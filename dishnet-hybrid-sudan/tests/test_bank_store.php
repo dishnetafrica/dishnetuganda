@@ -285,8 +285,9 @@ $applied = $tp->query('SELECT filename FROM _migrations ORDER BY filename')->fet
 // 5.18.104 (root docs/73 §H.2.14; coordinator items 2, 9b, 10c): re-pointed on purpose, never weakened — every migration
 // applied, by name, 088 among them and 5.18.104's 091 the last (089-091 are 5.18.104's, held by quote_followup N)
 $wantMig = array_map('basename', glob($root . '/migrations/*.sql') ?: []); sort($wantMig);
-t('SqliteStore::create() applies every migration, 088 among them, 091 last', [$applied, in_array('088_bank_statements.sql', $applied, true), (string)end($applied)],
-    [$wantMig, true, '091_wa_offers.sql']);
+// 5.18.107 (root docs/76 §X.1), re-pointed on purpose, never weakened: 5.18.107 adds 092 (wa_no_ai), the last; still every one applied
+t('SqliteStore::create() applies every migration, 088 among them, 092 last', [$applied, in_array('088_bank_statements.sql', $applied, true), (string)end($applied)],
+    [$wantMig, true, '092_wa_no_ai.sql']);
 $mlog = (string)@file_get_contents($TPL['dir'] . '/migration.log');
 t('088: migration.log holds OK: 088_bank_statements.sql (27 stmts,', strpos($mlog, 'OK: 088_bank_statements.sql (27 stmts,') !== false, true);
 $bad088 = array_values(array_filter(explode("\n", $mlog), function ($l) { return strpos($l, '088_') !== false && strpos($l, 'OK: ') === false; }));

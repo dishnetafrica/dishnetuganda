@@ -1799,6 +1799,10 @@ class NotificationService
 
         $to = preg_replace('/[^0-9]/', '', $toPhone);
         if (empty($to)) return;
+        // 5.18.107 (root docs/76 §J F-8): on Uganda an image first passes the opt-out check sendDocument() has
+        // (CLASS_TRANSACTIONAL: a STOP lets it through, an `all` opt-out stops it), and only then goes as CLASS_STAFF
+        $imgUg = $this->imageCheckUg();
+        if ($imgUg && $this->optedOut($to, $sender, ContactOptOut::CLASS_TRANSACTIONAL, $event)) return;
 
         if ($this->dryRunMode) {
             $this->logDryRunNotification($to, "[IMAGE] {$publicUrl}: {$caption}", $event, ['url' => $publicUrl]);
@@ -1822,7 +1826,8 @@ class NotificationService
         // Both callers already hold a public URL, which is what Evolution's
         // media field takes. Everything downstream — log, retry queue — is
         // shared with the WASender branch on purpose.
-        $evoRes = $this->sendMediaViaEvolution($sender, $to, 'image', $publicUrl, $caption, '');
+        $evoRes = $this->sendMediaViaEvolution($sender, $to, 'image', $publicUrl, $caption, '',
+                                               $imgUg ? ContactOptOut::CLASS_STAFF : ContactOptOut::CLASS_PROACTIVE);   // 5.18.107 (root docs/76 §J F-8)
         if ($evoRes !== null) {
             $success  = $evoRes['ok'];
             $httpCode = $evoRes['status'];
@@ -2010,7 +2015,8 @@ class NotificationService
      * @return array{ok:bool,status:int,error:?string,raw:string}|null
      */
     private function sendMediaViaEvolution(string $sender, string $to, string $kind,
-                                           string $url, string $caption, string $fileName): ?array
+                                           string $url, string $caption, string $fileName,
+                                           string $imageClass = ContactOptOut::CLASS_PROACTIVE): ?array   // 5.18.107 (root docs/76 §J F-8)
     {
         $evo = $this->evoFor($sender);
         if ($evo === null) return null;
@@ -2018,7 +2024,7 @@ class NotificationService
 
         $res = $kind === 'document'
              ? $evo->sendDocument($chan, $to, $url, $fileName, $caption, ContactOptOut::CLASS_STAFF)
-             : $evo->sendImage($chan, $to, $url, $caption);
+             : $evo->sendImage($chan, $to, $url, $caption, $imageClass);   // 5.18.107 (root docs/76 §J F-8): sendImage()'s class
 
         $waId = (string)($res['data']['key']['id'] ?? $res['key']['id'] ?? '');
         if ($waId !== '') {
@@ -2696,6 +2702,18 @@ class NotificationService
             // Return partial results
         }
         return $result;
+    }
+
+    /** 5.18.107 (root docs/76 §J F-8): Uganda only — NotifyGate::uganda(), StaffJobsGate's own answer. */
+    private function imageCheckUg(): bool
+    {
+        try {
+            require_once __DIR__ . '/NotifyGate.php';
+            $dir = method_exists($this->store, 'getDataDir') ? $this->store->getDataDir() : null;
+            return \NotifyGate::uganda((array)$this->cfgForContacts, $dir);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** 5.18.54 (docs/46 row 46): Uganda only. */

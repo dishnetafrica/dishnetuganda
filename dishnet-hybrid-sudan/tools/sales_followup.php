@@ -113,6 +113,7 @@ function sf_usage(): void
 {
     sf_out('usage: sales_followup.php show | on <step> [options] | skip <step> --reason "<text>" | off <step>|sending|all [--rollback]');
     sf_out('       | --check [<step>] | doctor | set <key|alias> <value> | erase');
+    sf_out('       | --check burst-drain   (5.18.107, root docs/76 §W.1: the marks a rollback would leave; read-only)');
     sf_out('steps: ' . implode(', ', SalesFollowupLadder::steps()));
 }
 
@@ -155,6 +156,9 @@ function sf_save(string $dataDir, array $changes): bool
 
 function sf_check_cmd(\PDO $ro, string $root, string $dataDir, array $config, array $pos, int $now): int
 {
+    // 5.18.107 (root docs/76 §W.1): a named mode, before the ladder-step lookup — judged whatever ai_burst_merge_enabled
+    // reads, never "OFF — not judged"
+    if ((string)($pos[0] ?? '') === 'burst-drain') return sf_burst_drain($ro, $root, $config, $now);
     $checker = sf_checker($ro, $root, $dataDir, $config, $now);
     $step = (string)($pos[0] ?? '');
     if ($step === '') {
@@ -178,6 +182,92 @@ function sf_check_cmd(\PDO $ro, string $root, string $dataDir, array $config, ar
     }
     sf_coverage_note($st);
     return $st['kind'] === 'FAIL' ? 3 : 0;
+}
+
+/**
+ * 5.18.107 (root docs/76 §W.1): `--check burst-drain`, on the read-only connection. Over typed ai.reply events of
+ * conversations above 0, with the marks parsed as BurstMerge::marks() parses them (never LIKE):
+ *   (a) marks naming an event still pending, processing or failed; a named event is counted apart only when
+ *       answeredMeanwhile would drop it now (a cooldown set, and a colleague message stored after its received time);
+ *   (b) marked events that are themselves pending, processing or failed;
+ *   the control: typed ai.reply events created in the last day, marked or not. 0 reads INDETERMINATE.
+ * Counts, and the conversation and event ids behind them — never a phone or a text. Exits 0 whatever the counts: a
+ * reading, not a failed check.
+ */
+function sf_burst_drain(\PDO $ro, string $root, array $config, int $now): int
+{
+    require_once $root . '/lib/BurstMerge.php';
+    require_once $root . '/lib/ConversationService.php';
+    $waiting = ['pending', 'processing', 'failed'];
+    $typed = function (array $r): bool {
+        $pl = json_decode((string)($r['payload'] ?? ''), true);
+        return !is_array($pl) || (string)($pl['origin'] ?? '') !== 'voice';
+    };
+    $where = "event_type = 'ai.reply' AND entity_type = 'conversation' AND entity_id > 0 AND created_by = 'evo_webhook'";
+    try {
+        $st = $ro->prepare("SELECT payload FROM events WHERE {$where} AND created_at >= ?");
+        $st->execute([gmdate('Y-m-d H:i:s', $now - 86400)]);
+        $control = 0;
+        while (($r = $st->fetch(\PDO::FETCH_ASSOC)) !== false) if ($typed($r)) $control++;
+        $st = $ro->prepare("SELECT id, entity_id, status, error, payload FROM events WHERE {$where} AND instr(error, ?) > 0 ORDER BY id");
+        $st->execute([BurstMerge::MARK]);
+        $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+        $one = $ro->prepare('SELECT id, entity_id, status, payload, created_at FROM events WHERE id = ?');
+        $a = []; $apart = []; $b = [];
+        foreach ($rows as $r) {
+            if (!$typed($r)) continue;
+            $id = (int)$r['id'];
+            $conv = (int)$r['entity_id'];
+            if (in_array((string)$r['status'], $waiting, true)) $b[] = "conv {$conv}: #{$id}";
+            foreach (BurstMerge::marks((string)$r['error']) as $m) {
+                if ($m === $id) continue;
+                $one->execute([$m]);
+                $t = $one->fetch(\PDO::FETCH_ASSOC);
+                if (!$t || !in_array((string)$t['status'], $waiting, true)) continue;
+                $line = "conv {$conv}: #{$id} waits for #{$m}";
+                if (sf_burst_answered($ro, $config, $t)) $apart[] = $line; else $a[] = $line;
+            }
+        }
+    } catch (\Throwable $e) {
+        sf_out('burst-drain: INDETERMINATE — the events could not be read (' . get_class($e) . ')');
+        return 0;
+    }
+    sf_out('burst-drain: (a) ' . count($a) . ' mark(s) naming an event that has not run yet');
+    foreach ($a as $l) sf_out('  ' . $l);
+    sf_out('burst-drain: (a) counted apart: ' . count($apart) . ' — the named event was answered by a colleague, so it never runs');
+    foreach ($apart as $l) sf_out('  ' . $l);
+    sf_out('burst-drain: (b) ' . count($b) . ' marked event(s) not yet settled');
+    foreach ($b as $l) sf_out('  ' . $l);
+    sf_out('burst-drain: control: ' . $control . ' typed message(s) in the last day');
+    if ($control === 0) sf_out('burst-drain: INDETERMINATE — no typed message in the last day; this reading cannot tell "nothing to drain" from a read that saw nothing');
+    return 0;
+}
+
+/**
+ * 5.18.107 (root docs/76 §W.1): would answeredMeanwhile drop this named event now? wa_human_cooldown_minutes not 0 (unset
+ * reads 1440, as the worker reads it) and a colleague message stored after its received time (ConversationService::
+ * humanRepliedSince()'s rule, read here on the read-only connection). A read that fails answers no.
+ */
+function sf_burst_answered(\PDO $ro, array $config, array $event): bool
+{
+    $mins = $config['wa_human_cooldown_minutes'] ?? null;
+    $mins = ($mins === null || $mins === '' || !is_numeric($mins)) ? 1440 : max(0, (int)$mins);
+    if ($mins === 0) return false;
+    $pl = json_decode((string)($event['payload'] ?? ''), true);
+    $t = UtcClock::parse(is_array($pl) ? (string)($pl['received_at'] ?? '') : '');
+    if ($t <= 0) $t = UtcClock::parse((string)($event['created_at'] ?? ''));
+    if ($t <= 0) return false;
+    try {
+        $st = $ro->prepare("SELECT 1 FROM wa_messages
+                             WHERE conversation_id = ? AND direction = 'out' AND role = 'agent'
+                               AND COALESCE(agent_name, '') NOT IN ('', 'DishNet AI', 'DishNet Plugin', ?)
+                               AND sent_at > ?
+                             LIMIT 1");
+        $st->execute([(int)$event['entity_id'], ConversationService::AGENT_AUTO_REPLY, UtcClock::stamp($t)]);
+        return (bool)$st->fetchColumn();
+    } catch (\Throwable $e) {
+        return false;
+    }
 }
 
 /** Coordinator item 9f: step 2 at FAIL coverage refuses every later `on` until `off ack`, then `on ack`, re-stamp it. */
@@ -763,6 +853,13 @@ function sf_show(\PDO $ro, string $root, string $dataDir, array $config, int $no
         if (trim((string)($config['sf_override_' . $s] ?? '')) !== '') sf_out('    accepted NOT_YET: ' . substr((string)$config['sf_override_' . $s], 0, 19));
     }
     sf_out('  the ledger: ' . (SalesFollowupLadder::ledgerOn($config) ? 'on since ' . (string)($config['wa_send_ledger_since'] ?? '?') : 'off'));
+    // 5.18.107 (root docs/76 §E.4): Part K's switch is not a ladder step — `on`, `off`, `off all` and the rollback never
+    // write it (tools/set_config.php does). show reports it beside the one step it needs, tracking (3), so a K left on
+    // without tracking is seen here.
+    require_once $root . '/lib/QuoteInPlay.php';
+    $sfQuoted = QuoteInPlay::on($config, $dataDir);
+    sf_out('  5.18.107 K, no prices to a quoted customer (quoted_no_prices_enabled): ' . ($sfQuoted ? 'on' : 'off')
+         . ($sfQuoted && !SalesFollowupLadder::isOn($config, 'tracking') ? '  (WARNING: it needs 3 tracking, which is off)' : ''));
     sf_out('keys:');
     foreach (array_merge(SalesFollowupLadder::allKeys(), SalesFollowupLadder::settingKeys()) as $k) {
         if (!sf_set_now($config, $k)) continue;

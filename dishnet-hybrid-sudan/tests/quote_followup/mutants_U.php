@@ -382,6 +382,7 @@ $__ub1 = 1;
      'edits' => [['cron/followup_send.php', 'if ($fsStale !== null && $dKind === \'enquiry\' && (string)($conv[\'last_customer_at\'] ?? \'\') < $fsStale) {', 'if ($fsStale !== null && $dKind === \'enquiry\' && (string)($conv[\'last_customer_at\'] ?? \'\') < $fsStale && !str_contains($fsStale, \'x\')) {']],
      'sections' => 'U',
      'cases' => 'U24',
+     'r107_outside' => 'cron/followup_send.php',   // 5.18.107 (root docs/76 §I rule 6; review recheck): U24 judges r107_less, so the planted line must stay outside 5.18.107's windows
      'pattern' => '/U24 php -l/'],
     ['label' => 'UB7 a new setting read on an added line (review T6)',
      'edits' => [['lib/FollowUpService.php', '$hours = (float)($config[\'followup_max_age_hours\'] ?? 336);', '$hours = (float)($config[\'followup_max_age_hours\'] ?? ($config[\'followup_stale_hours_new\'] ?? 336));']],

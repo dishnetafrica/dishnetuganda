@@ -79,6 +79,25 @@ if (StaffJobsGate::applies($config, $dataDir)) {
     $holdSql .= " AND NOT EXISTS (SELECT 1 FROM followups p WHERE p.conversation_id = c.id AND p.last_customer_at >= c.last_customer_at"
               . " AND COALESCE(p.close_reason, '') <> 'send_failed'" . $scPk . ")"
               . " AND (SELECT COUNT(*) FROM followups p2 WHERE p2.conversation_id = c.id AND p2.last_customer_at >= c.last_customer_at" . $scPk2 . ") < 2";
+    // 5.18.107 (root docs/76 §X.3, §X.5): a number on the assistant-off list is never followed up. In the SQL, so a
+    // listed conversation takes none of the LIMIT's places; a list that cannot be read fails the whole statement, and
+    // the catch below ends the scan with nothing opened.
+    $holdSql .= " AND NOT EXISTS (SELECT 1 FROM wa_no_ai n WHERE n.active = 1 AND n.phone = c.phone)";
+    // 5.18.107 (root docs/76 §E.3; F-2): with quoted_no_prices_enabled on, a phone with a live tracked quotation gets no
+    // AI-written enquiry follow-up: it is left out in the SQL (QuoteInPlay::scanExclusion, only where quote_tracker
+    // exists), so it takes none of the LIMIT's places. Its one argument, this run's moment, goes last in $holdArgs, as the
+    // clause goes last in $holdSql. A quotation the tracker has not derived yet is the loop's backstop ($scQip, below). A
+    // clause that cannot be built ends the scan with nothing opened, as a list that cannot be read does.
+    require_once $pluginRoot . '/lib/QuoteInPlay.php';
+    try {
+        $scQip = QuoteInPlay::on($config, $dataDir);
+        [$scQipSql, $scQipArgs] = QuoteInPlay::scanExclusion($pdo, $config, $dataDir, $now);
+    } catch (\Throwable $e) {
+        error_log('[followup_scan] the quotation clause could not be built: ' . $e->getMessage());
+        return;
+    }
+    $holdSql .= $scQipSql;
+    $holdArgs = array_merge($holdArgs, $scQipArgs);
 }
 $perScan = (int)($config['followup_scan_limit'] ?? 25);
 
@@ -158,6 +177,19 @@ foreach ($rows as $conv) {
             'several customers share this number', 'scan');
         $skipped++;
         continue;
+    }
+
+    // 5.18.107 (root docs/76 §E.3, §E.1 item 2): the backstop for a quotation stored in the last 48 hours that the tracker
+    // has not derived yet, which the SQL above cannot see. A live quotation, or one that cannot be read, is not opened:
+    // no AI-written follow-up to a quoted customer. Only where $scQip was set — Uganda, quoted_no_prices_enabled on.
+    if (!empty($scQip)) {
+        $qip = QuoteInPlay::forPhone($pdo, $config, $dataDir, (string)$conv['phone'], (int)strtotime($now . ' UTC'));
+        if ($qip !== null) {
+            $svc->log(null, (int)$conv['id'], 'skipped',
+                $qip === QuoteInPlay::UNKNOWN ? 'a quotation could not be read' : 'a quotation is in play', 'scan');
+            $skipped++;
+            continue;
+        }
     }
 
     $r = $svc->open($conv);

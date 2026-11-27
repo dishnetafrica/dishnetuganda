@@ -157,6 +157,10 @@ final class SalesFollowupLadder
         'offers_stop_pause_pct'                 => ['type' => 'int', 'min' => 1, 'max' => 20, 'part' => 'O'],
         'offers_max_days'                       => ['type' => 'int', 'min' => 1, 'max' => 30, 'part' => 'O'],
         'quote_agent_cc_admins'                 => ['type' => 'int', 'min' => 0, 'max' => 1, 'part' => 'P', 'alias' => 'agent-cc-admins'],
+        // 5.18.107 (root docs/76 §W.1): one reply to a burst — the switch (off by default; it gates the mark and the claim)
+        // and its window in minutes (15 by default; BurstMerge::window() reads anything outside 1–60 as 15)
+        'ai_burst_merge_enabled'                => ['type' => 'int', 'min' => 0, 'max' => 1, 'part' => 'W'],
+        'ai_burst_merge_window_minutes'         => ['type' => 'int', 'min' => 1, 'max' => 60, 'part' => 'W'],
     ];
 
     /** The pairs `set` takes as one alias with two values, first then second (§H.2.12.7). */

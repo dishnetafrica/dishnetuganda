@@ -36,7 +36,8 @@ final class ShopCatalogue
             $match = array_values(array_filter(array_map(
                 fn($m) => trim((string)$m), (array)($it['match'] ?? [$name])), 'strlen'));
             if ($match === []) $match = [$name];
-            $items[] = [
+            // 5.18.107 (root docs/76 §D.2): built as $item, so a kit's pairing can be added below
+            $item = [
                 'slug'     => $slug,
                 'kind'     => (string)($it['kind'] ?? 'accessory') === 'kit' ? 'kit' : 'accessory',
                 'name'     => $name,
@@ -46,6 +47,16 @@ final class ShopCatalogue
                 'specs'    => trim((string)($it['specs'] ?? '')),
                 'image'    => basename(trim((string)($it['image'] ?? ''))),
             ];
+            // 5.18.107 (root docs/76 §D.2): a kit's pairing for the connection quotation (ConnectionQuote) — its option
+            // (standard | mini), the exact name of its mount and of its plan. Kept only on a kit marked with an option, so
+            // every other item is the array it was.
+            $opt = is_string($it['option'] ?? null) ? trim($it['option']) : '';
+            if ($item['kind'] === 'kit' && in_array($opt, ['standard', 'mini'], true)) {
+                $item['option'] = $opt;
+                $item['mount']  = is_string($it['mount'] ?? null) ? trim($it['mount']) : '';
+                $item['plan']   = is_string($it['plan'] ?? null) ? trim($it['plan']) : '';
+            }
+            $items[] = $item;
         }
         return ['version' => (int)($d['version'] ?? 0), 'items' => $items];
     }

@@ -302,6 +302,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['wa_action'] ?? '') !== '')
                 : 'Evolution refused: ' . $r['error']];
         }
 
+    } elseif ($act === 'no_ai_add' || $act === 'no_ai_lift') {
+        // 5.18.107 (root docs/76 §X.2): the assistant-off list, Uganda only; this tab is admin-only. Besides the global gate
+        // (csrfToken(), one daily value printed on the public login form), the session's own token (NoAiGuard). The log
+        // line names the list row and the staff id, never the phone.
+        require_once dirname(__DIR__, 2) . '/lib/StaffJobsGate.php';
+        require_once dirname(__DIR__, 2) . '/lib/NoAiGuard.php';
+        require_once dirname(__DIR__, 2) . '/lib/NoAiList.php';
+        if ($_wPdo === null || !StaffJobsGate::applies($_wCfg, $_wData)) {
+            $_wMsg = ['ok' => false, 'text' => 'The assistant-off list is not available on this install.'];
+        } elseif (!NoAiGuard::check($_POST['no_ai_token'] ?? null)) {
+            $_wMsg = ['ok' => false, 'text' => 'Refused: reload this page and try again.'];
+        } else {
+            $_naList = new NoAiList($_wPdo, $_wCfg, $_wData);
+            $_naBy = trim((string)($retailer['name'] ?? '')) !== '' ? (string)$retailer['name'] : ('staff #' . (int)($retailer['id'] ?? 0));
+            try {
+                if ($act === 'no_ai_add') {
+                    $r = $_naList->add((string)($_POST['no_ai_phone'] ?? ''), (string)($_POST['no_ai_reason'] ?? ''), $_naBy);
+                    if (empty($r['ok'])) {
+                        $_wMsg = ['ok' => false, 'text' => 'Not added. ' . (string)$r['error']];
+                    } else {
+                        error_log('[wa_no_ai] list row #' . (int)$r['id'] . ($r['already'] ? ' already active' : ' added')
+                                  . ' on the AI setup screen by staff #' . (int)($retailer['id'] ?? 0));
+                        $_wMsg = ['ok' => true, 'text' => ($r['already'] ? '+' . $r['phone'] . ' was already on the list.'
+                            : 'Saved as +' . $r['phone'] . '. The assistant will not answer, follow up or send offers to this number.')];
+                    }
+                } else {
+                    $_naId = (int)($_POST['no_ai_id'] ?? 0);
+                    if ($_naList->lift($_naId, $_naBy)) {
+                        error_log('[wa_no_ai] list row #' . $_naId . ' lifted on the AI setup screen by staff #' . (int)($retailer['id'] ?? 0));
+                        $_wMsg = ['ok' => true, 'text' => 'Removed from the list. The assistant answers this number again.'];
+                    } else {
+                        $_wMsg = ['ok' => false, 'text' => 'That number was not on the list any more.'];
+                    }
+                }
+            } catch (\Throwable $e) {
+                $_wMsg = ['ok' => false, 'text' => 'The assistant-off list could not be read or written just now. Nothing was changed.'];
+            }
+        }
+
     } elseif ($_wSN !== null && in_array($act, SalesNumbersAdmin::ACTIONS, true)) {
         // 5.18.89: a salesperson's number — every change through the channel registry, with this admin's name.
         $r = $_wSN->handle($act, $_POST, (array)($retailer ?? []), function () use ($_wCfg, $_wData): string {
@@ -1103,6 +1142,53 @@ $_wPhotos = MediaLibrary::all($_wData);
 $_wDocs   = MediaLibrary::documents($_wData);
 $_wKB     = function (int $b): string { return number_format($b / 1024, 0) . ' KB'; };
 ?>
+<?php
+// 5.18.107 (root docs/76 §X.2): the numbers the assistant never answers — Uganda only. The session's own token goes into
+// both forms, made here if this session never rendered the Inbox.
+require_once $_wRoot . '/lib/StaffJobsGate.php';
+if ($_wPdo !== null && StaffJobsGate::applies($_wCfg, $_wData)):
+    require_once $_wRoot . '/lib/NoAiGuard.php';
+    require_once $_wRoot . '/lib/NoAiList.php';
+    $_naTok = NoAiGuard::token();
+    $_naRows = null;
+    try { $_naRows = (new NoAiList($_wPdo, $_wCfg, $_wData))->rows(300); } catch (\Throwable $e) { $_naRows = null; }
+?>
+<div class="wa-card" id="assistant-off">
+  <h3>Numbers the assistant never answers</h3>
+  <div class="wa-note">
+    For a number on this list the assistant does not answer, does not follow up and sends no offer or win-back message.
+    Invoices, receipts and payment reminders still go, and so does anything you send yourself. The messages still show in
+    the Inbox, and the customer's salesperson is told when the number writes in (at most once every few hours).
+  </div>
+  <form method="post" class="wa-row"><?= $_csrf ?>
+    <input type="hidden" name="wa_action" value="no_ai_add">
+    <input type="hidden" name="no_ai_token" value="<?= h($_naTok) ?>">
+    <input type="text" name="no_ai_phone" placeholder="Phone number" required>
+    <input type="text" name="no_ai_reason" placeholder="Reason (optional)" maxlength="200">
+    <button class="wa-btn p" type="submit">Add</button>
+  </form>
+  <?php if ($_naRows === null): ?>
+    <div class="wa-row"><span class="d">The list could not be read just now.</span></div>
+  <?php elseif ($_naRows === []): ?>
+    <div class="wa-row"><span class="d">No numbers on the list.</span></div>
+  <?php else: foreach ($_naRows as $_naR): ?>
+    <div class="wa-row">
+      <span class="n">+<?= h((string)$_naR['phone']) ?></span>
+      <span class="d"><?= h((string)($_naR['reason'] ?? '')) ?>
+        — added by <?= h((string)$_naR['added_by']) ?>, <?= h((string)$_naR['added_at']) ?> UTC<?php if ((int)$_naR['active'] !== 1): ?>;
+        removed by <?= h((string)$_naR['lifted_by']) ?>, <?= h((string)$_naR['lifted_at']) ?> UTC<?php endif; ?></span>
+      <?php if ((int)$_naR['active'] === 1): ?>
+      <form method="post" style="margin-left:auto"><?= $_csrf ?>
+        <input type="hidden" name="wa_action" value="no_ai_lift">
+        <input type="hidden" name="no_ai_token" value="<?= h($_naTok) ?>">
+        <input type="hidden" name="no_ai_id" value="<?= (int)$_naR['id'] ?>">
+        <button class="wa-btn d" type="submit">Remove</button>
+      </form>
+      <?php endif; ?>
+    </div>
+  <?php endforeach; endif; ?>
+</div>
+<?php endif; /* 5.18.107 (root docs/76 §X.2) */ ?>
 <div class="wa-card">
   <h3>What the assistant can show a customer</h3>
   <div class="wa-note">

@@ -35,6 +35,63 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
     }
     $_convSvc = $GLOBALS['_convSvc'];
 
+    // ── 5.18.107 (root docs/76 §X.2): the Inbox toggle "Assistant off for this number" / "Assistant on" ───────────────
+    // Uganda only. The role rule is the blanket wa_ guard above, the one sending has. The change itself also needs a JSON
+    // request and the session's own token (NoAiGuard: csrfToken() is one daily value printed on the public login form, so
+    // it protects nothing here), and turning the assistant off needs evidence that the chat's phone is the real number.
+    // The log line names the list row and the staff id, never the phone.
+    if ($act === 'wa_no_ai_status' || $act === 'wa_no_ai_toggle') {
+        require_once $GLOBALS['_PLUGIN_ROOT'] . '/lib/StaffJobsGate.php';
+        require_once $GLOBALS['_PLUGIN_ROOT'] . '/lib/NoAiGuard.php';
+        require_once $GLOBALS['_PLUGIN_ROOT'] . '/lib/NoAiList.php';
+        $_naCfg = is_array($config ?? null) ? $config : [];
+        $_naDir = (string)($GLOBALS['dataDir'] ?? '');
+        if (!StaffJobsGate::applies($_naCfg, $_naDir !== '' ? $_naDir : null)) $er2('Not available on this install.', 404);
+        if ($act === 'wa_no_ai_toggle' && $met !== 'POST') $er2('POST only.', 405);
+        if ($act === 'wa_no_ai_toggle' && !NoAiGuard::jsonRequest()) $er2('Refused: the request must be JSON.', 415);
+        if ($act === 'wa_no_ai_toggle' && !NoAiGuard::check($body['no_ai_token'] ?? null)) {
+            $er2('Refused: reload the Inbox and try again.', 403);
+        }
+        $_naConvId = (int)($act === 'wa_no_ai_toggle' ? ($body['conversation_id'] ?? 0) : ($_GET['conversation_id'] ?? 0));
+        $_naConv = $_naConvId > 0 ? $_convSvc->getConversation($_naConvId) : null;
+        if (!$_naConv) $er2('Conversation not found.', 404);
+        $_naList = new NoAiList($store->getPdo(), $_naCfg, $_naDir !== '' ? $_naDir : null);
+        $_naBy = trim((string)($retailer['name'] ?? '')) !== '' ? (string)$retailer['name'] : ('staff #' . (int)$rid);
+        try {
+            $_naRow = $_naList->listedId((string)$_naConv['phone']);
+        } catch (\Throwable $e) {
+            $er2('The assistant-off list could not be read just now.', 503);
+        }
+        if ($act === 'wa_no_ai_status') {
+            $_naWhy = $_naRow === null ? NoAiGuard::evidence($store->getPdo(), $_naConv) : null;
+            // 5.18.107 (root docs/76 §X.1, §X.2; review R1): a number the list cannot hold (the converter refuses it, read as
+            // the international number it is) is not offered, so the toggle never draws a button it would refuse
+            if ($_naRow === null && $_naWhy === null && empty($_naList->convertRaw('+' . preg_replace('/\D+/', '', (string)$_naConv['phone']))['phone'])) {
+                $_naWhy = 'The assistant-off list cannot hold this number.';
+            }
+            $ok2(['off' => $_naRow !== null, 'can_turn_off' => $_naRow === null && $_naWhy === null, 'why_not' => $_naWhy]);
+        }
+        $_naOff = $body['off'] ?? null;
+        if (!is_bool($_naOff)) $er2('off (true or false) required.', 422);
+        if ($_naOff) {
+            if ($_naRow !== null) $ok2(['off' => true, 'row_id' => $_naRow], 'The assistant was already off for this number.');
+            $_naWhy = NoAiGuard::evidence($store->getPdo(), $_naConv);
+            if ($_naWhy !== null) $er2($_naWhy, 422);
+            // 5.18.107 (root docs/76 §X.1, §X.2; review R1): the conversation's phone is the webhook's international digits, so
+            // it reaches the converter as an international number — never read as a national one, which would store a short
+            // foreign number as an unrelated Uganda number; one shorter than the converter's minimum is refused, not stored
+            $_naRes = $_naList->add('+' . preg_replace('/\D+/', '', (string)$_naConv['phone']), '', $_naBy);
+            if (empty($_naRes['ok'])) $er2((string)$_naRes['error'], 422);
+            error_log('[wa_no_ai] list row #' . (int)$_naRes['id'] . ' added from the Inbox by staff #' . (int)$rid);
+            $ok2(['off' => true, 'row_id' => (int)$_naRes['id'], 'phone' => '+' . $_naRes['phone']],
+                 'The assistant is off for this number.');
+        }
+        if ($_naRow === null) $ok2(['off' => false], 'The assistant was not off for this number.');
+        $_naList->lift($_naRow, $_naBy);
+        error_log('[wa_no_ai] list row #' . (int)$_naRow . ' lifted from the Inbox by staff #' . (int)$rid);
+        $ok2(['off' => false, 'row_id' => $_naRow], 'The assistant is on for this number again.');
+    }
+
     // ── wa_debug: Check webhook log + bot config (admin only) ──────────
     if ($act === 'wa_debug') {
         if (!$isAdmin) $er2('Admin only', 403);

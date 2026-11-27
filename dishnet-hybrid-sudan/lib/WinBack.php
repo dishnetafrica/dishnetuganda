@@ -17,10 +17,17 @@ final class WinBack
     /** @var object NotificationService */ private $notify;
     /** @var object SqliteStore */ private $store;
     /** @var callable(string):void */ private $log;
+    /** @var array 5.18.107 (root docs/76 §X.3, O13): the install's configuration, for the tenant the contact phone is read by */
+    private $config;
+    /** @var string|null 5.18.107 (root docs/76 §X.3, O13): the data folder, so TenantProfile::current() reads Uganda's selector */
+    private $dataDir;
 
-    public function __construct($crm, $notify, $store, callable $log)
+    // 5.18.107 (root docs/76 §X.3, O13): $config and $dataDir are trailing and optional. A caller that passes neither still
+    // runs: the assistant-off list is read through the store's PDO, and with the list empty nothing changes.
+    public function __construct($crm, $notify, $store, callable $log, array $config = [], ?string $dataDir = null)
     {
         $this->crm = $crm; $this->notify = $notify; $this->store = $store; $this->log = $log;
+        $this->config = $config; $this->dataDir = $dataDir;
     }
 
     /** @return array{sent:int,skipped:int} */
@@ -55,6 +62,16 @@ final class WinBack
             foreach ((array)($client['contacts'] ?? []) as $c) { if (!empty($c['phone'])) { $phone = (string)$c['phone']; break; } }
             if ($phone === '') continue;
             $name = trim(($client['firstName'] ?? '') . ' ' . ($client['lastName'] ?? '')) ?: ((string)($client['companyName'] ?? '') ?: 'Customer');
+            // 5.18.107 (root docs/76 §X.3, §X.5, O13): no win-back to a number on the assistant-off list — counted as skipped,
+            // WB<id> left unmarked. While the list holds any row a contact phone the converter refuses is held the same way,
+            // and a list that cannot be read holds every number. With the list empty nothing changes. No phone is logged.
+            $noAi = $this->noAiHold($phone);
+            if ($noAi !== '') {
+                $out['skipped']++;
+                ($this->log)("  Win-back held: client #{$clientId} — " . ($noAi === 'unreadable'
+                    ? 'the assistant-off list could not be read' : 'the assistant is off for this number'));
+                continue;
+            }
 
             if (!$this->notify->dedupMark($key)) continue;                          // claimed just before the send
             $this->notify->winBackFollowup($phone, $name, $svcName, $activeTo, \ContactOptOut::CLASS_PROACTIVE);
@@ -77,5 +94,22 @@ final class WinBack
             if (is_string($k) && strncmp($k, 'WB', 2) === 0) $out[$k] = (string)$v;
         }
         return $out;
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §X.3, §X.5, O13): why the assistant-off list holds this uCRM contact phone — 'listed',
+     * 'unconvertible' (the list's converter refuses it while the list holds any row), 'unreadable' — or '' when it does not.
+     */
+    private function noAiHold(string $phone): string
+    {
+        try {
+            if (!class_exists('NoAiList')) require_once __DIR__ . '/NoAiList.php';
+            $list = new \NoAiList($this->store->getPdo(), (array)$this->config, $this->dataDir);
+            $conv = $list->convertRaw($phone);
+            if ($conv['phone'] === null) return $list->anyActive() ? 'unconvertible' : '';
+            return $list->listedId((string)$conv['phone']) !== null ? 'listed' : '';
+        } catch (\Throwable $e) {
+            return 'unreadable';
+        }
     }
 }

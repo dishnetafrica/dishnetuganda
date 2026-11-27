@@ -268,6 +268,12 @@ function qf_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
                 : r105_planted_outside($copy, (string)$m['r105_outside_layer'], 31, true);   // 5.18.105 (root docs/74 §H.1.0): QN8b
             if ($p105 !== '') $bad = 'not planted outside every 5.18.105 marker\'s window: ' . $p105;
         }
+        // 5.18.107 (root docs/76 §I rule 6): the same for the 5.18.107 layer ('r107_outside' names its file) — QN8, moved again
+        if ($bad === '' && isset($m['r107_outside'])) {
+            require_once dirname(__DIR__) . '/fixtures/r107_revert.php';
+            $p107 = r107_planted_outside($copy, (string)$m['r107_outside']);
+            if ($p107 !== '') $bad = 'not planted outside every 5.18.107 marker\'s window: ' . $p107;
+        }
         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
         $out = [];
         $want = array_values(array_filter(explode(',', $m['sections'])));

@@ -542,6 +542,115 @@ the same field names.
 
 # 🔖 VERSION LOG (append after every session)
 
+## 5.18.107 (root docs/76 §A, §M; built 2026-11-26, not deployed) — Uganda: the connection quotation built in code; a customer holding a live quotation gets no price from the assistant; the numbers the assistant never answers; one reply to a burst; the topic rule built in; the office line; the AI Knowledge Base screen reachable; a two-prices warning; four defect fixes; migration 092; every new switch off
+
+### Why
+The owner's requests of 18–25 Nov and the week after 5.18.106's deploy, each mapped read-only against `bf29cbd`:
+- the assistant typed connection prices itself, and got totals wrong;
+- a customer who already held a quotation was given other prices by the assistant and its enquiry follow-ups;
+- some numbers must never get an AI reply, follow-up or offer (staff decide), while invoices and receipts still go;
+- 58% of typed messages had a newer one within 15 minutes (§N.1), and each got its own reply;
+- the assistant drifted off DishNet topics; "customer care" got the hand-over but no way to reach the office;
+- the AI Knowledge Base screen could not be reached (F-9); a plan's two uCRM prices disagreed unseen;
+- four defects: an enquiry follow-up made the assistant drop the customer's message (F-1); a reply an opt-out blocked
+  was retried through the model (F-7); a STOP dropped the assistant's photo and flyer (F-8); the account block never had
+  an invoice number (F-11).
+
+The design is root docs/76 (5.18.107; Parts H, S, N and L moved to 5.18.108, docs/77). Where it and an earlier spec
+differ, docs/76 is right.
+
+### What (Uganda only: every change is behind `StaffJobsGate::applies`, and South Sudan runs exactly as before)
+- **F-1, `cron/followup_send.php`**: an enquiry follow-up is stored as `DishNet Plugin`, never as role `agent`
+  `DishNet`, so `answeredMeanwhile` no longer counts it as a colleague's reply.
+- **F-7, `lib/EvolutionApiService.php` + the worker**: a reply an opt-out suppressed is final: no retry, no second
+  model call; one hand-over through `escalate()` with `alreadyAnswered`, so no holding line; one log line, no phone.
+- **F-8, `sendImage($class)`**: the worker's photo and flyer go as `CLASS_REPLY`; `NotificationService::sendImage`
+  checks the transactional opt-out first, then sends as `CLASS_STAFF`. The default class stays `CLASS_PROACTIVE`.
+- **F-11, `lib/DishNetTools.php`**: `normaliseInvoice` reads `number` when `invoiceNumber` is absent.
+- **Part X, the "assistant off" list** (no switch: an empty, readable list changes nothing):
+  - **migration 092**, table `wa_no_ai`: a row is lifted, never deleted (triggers), and the file verifies itself
+    (`_schema_checks`, 5 of 5);
+  - **`lib/NoAiList.php`**: the one reader and writer, and its converter (the tenant's dial code then `0` then a
+    national number: the `0` is dropped; the dial code with any other length: refused; another country: kept);
+  - **who changes it**: Engage → WhatsApp → AI setup (admins), and the Inbox toggle, which needs a token bound to the
+    session, a JSON request and evidence that the phone is the person's real number (`lib/NoAiGuard.php`);
+  - **what stops for a listed number**: AI replies (checked before the brain, no model call), the voice
+    acknowledgement, the media worker's hand-overs, enquiry follow-ups (the scan's SQL; the sender closes
+    `cancelled: assistant off for this number`), quote chase steps, offers and the win-back. Invoices, receipts,
+    payment reminders and anything staff send still go;
+  - **the alert** (`wa.no_ai_alert`, raised in `evo_webhook.php`; `lib/NoAiAlert.php`): to the line owner, then the
+    lead's salesperson, then the central number; key `no_ai:<row id>`, cooldown `no_ai_alert_cooldown_hours` (3). The
+    watchdog leaves listed numbers out;
+  - **while the list cannot be read, no Uganda customer gets an AI reply**: each `ai.reply` retries without a model
+    call, is counted, and dies to one central alert per conversation with no hand-over (docs/76 §X.5).
+- **Part K, a customer holding a live quotation** (`quoted_no_prices_enabled`, off): `lib/QuoteInPlay.php` finds the
+  live quotation (any doubt holds the price); the prompt gets the QUOTATION ALREADY SENT block; `lib/QuotedFloor.php`
+  replaces a reply that still carries a figure with `quoted_reply_text`; `lib/QuotedAlert.php` alerts the quotation's
+  owner (cooldown `quoted_alert_cooldown_hours`, 6); no AI-written enquiry follow-up to that phone (the scan, and the
+  sender's close `superseded — a quotation is in play`). WhatsApp only: the website chat cannot know the visitor.
+- **Part Q, the connection quotation** (`connection_quote_enabled`, off; needs `ai_hardware_expert`):
+  `lib/ConnectionQuote.php` builds both options, Standard then Mini (kit, installation, mount, plan, and the total
+  with the first month), from uCRM's own rows when the model writes `<<QUOTATION>>`. Any item missing, unpriced,
+  duplicated, or a plan not priced for one month, is a refusal: the colleague line and a hand-over, never a guess.
+  `assets/shop/catalogue.json` pairs each kit with its mount and plan; `web_chat.php` does the same without Part K.
+  Settings: `connection_quote_transport`, `_tax_line`, `_closing`.
+- **O7 (no switch, live at the deploy)**: "Nothing is added on top." leaves `QuoteTaxLine::TEXT`,
+  `KitTaxNote::DEFAULT_NOTE` and set_config's price-fact description.
+- **W.1, one reply to a burst** (`ai_burst_merge_enabled`, off; `ai_burst_merge_window_minutes`, 15): `lib/BurstMerge.php`.
+  The newest typed message gathers the older unanswered ones within the window and answers them together; older texts
+  share 1,500 characters; voice notes are never merged. `tools/sales_followup.php --check burst-drain` reads the marks a
+  rollback would leave (read-only).
+- **W.2, the topic rule** (`lib/TopicRule.php`): rule 8, STAY ON DISHNET TOPICS, among the absolute rules on WhatsApp
+  and the website chat. No setting removes it.
+- **W.3, the office line**: the customer-care hand-over also gives the approved `OFFICE_LOCATION`'s short answer (cut at
+  400 characters). Blank that answer to stop it.
+- **W.5, the AI Knowledge Base screen**: its own tab id `ai_knowledge` (admins), its links, a redirect and one
+  confirmation after a save or a toggle, and a menu link under WhatsApp.
+- **W.6, the two-prices warning**: the uCRM catalogue screen lists a plan whose service plan and product disagree, with
+  both prices; the KYC form's admin hint gains one line.
+- **`manifest.json`**: the version line, 5.18.106 → 5.18.107. Nothing else in it changes.
+- **Every new switch is off.** Turn them on one at a time after the deploy, K before Q (with the v10 settings text),
+  then W.1 (docs/76 §K).
+
+### Rules for whoever edits next
+1. **The list is read only through `NoAiList`.** A read error never becomes "not listed" for a customer message: the
+   worker throws before the brain. Never delete a row; lift it.
+2. **Part K fails closed.** `QuoteInPlay` answering `unknown` holds the price.
+3. **Part Q's figures come only from uCRM's rows**, by exact name and product id. A doubtful item is a refusal, and a
+   plan's price must be for one month. Never fill a gap from the catalogue or the prompt.
+4. **Burst marks are parsed as integers** (`BurstMerge::marks()`), never with `LIKE`. Before any rollback of
+   5.18.107: `ai_burst_merge_enabled` off, then `--check burst-drain` (docs/76 §K).
+5. **Every prompt without the new blocks is byte for byte `bf29cbd`'s** (the golden files): rule 7's line, the
+   marker's absence, the topic rule's placement.
+6. **The 5.18.107 boundary is `tests/fixtures/r107_revert.php`** (`R107_DECLARED`, `R107_HELD`, `R107_SETTINGS`, `R107_MARK`), judged by
+   section XB of `tests/test_quote_followup.php`. Every hunk in an existing file carries a `5.18.107 (root docs/76 §…)`
+   marker in its own lines or in the 30 above it. A weakened copy within such a window declares `r107_outside`.
+
+### Tests
+Sections of `tests/test_quote_followup.php`: FX (F-1, F-7, F-8, F-11), XB (the boundary), X and XW (Part X in-process
+and through the plugin), K, KP and KR (Part K), Q, QP, QR and QW (Part Q and O7), WB and WD (W.1 and its drain), TR
+(W.2), HA (W.3), AK (W.5); and section W of `tests/test_catalogue_direct.php` (W.6). 279 weakened copies, each caught:
+FX 26, X 39, K 46, KP 33, KR 30, Q 35, WB 39, TR 10, HA 9, AK 8, W 4.
+
+The older boundaries are re-pointed on purpose, never weakened: `r106_less_build()` takes 5.18.107 out first
+(`r107_less()`, against `bf29cbd` from Git), and the boundaries that render Uganda pages or read files 5.18.107 changes
+(the bank and cashbook lists, `test_quote_company` S, `test_wa_offers` J06 and M03–M05, `test_catalogue_direct` E10,
+`test_quote_from_ucrm` F6) judge the tree with 5.18.107 taken out, or the older release's run with O7 applied. South
+Sudan is judged on the real tree. The version pins move to 5.18.107.
+
+### Known limits
+- **W.4 is not in this release**: `gpt-transcribe` as the code's default waits on voice step 7's check (docs/76 §W.4).
+- **While the list cannot be read, every Uganda AI reply stops** (Part X); the conversations are not marked red (X-O1).
+- **One reply to a burst** is decided before the model is asked; an older message can wait up to about an hour while
+  the newer event retries; a rollback inside a burst can leave a marked message gathered by nobody unless the drain
+  read 0 first (docs/76 §P).
+- **The website chat** has no reply guard (F-5) and no Part K: a visitor holding a quotation can still get prices there.
+- **A quoted customer's mixed reply** is replaced whole when the model types a figure anyway.
+- **An owner whose first name is an ordinary word**, or a customer who shares it, can draw one wrong alert per
+  quotation per 6 hours.
+- **The topic rule is prompt-level**, like every absolute rule; email drafts never get it.
+- **F-3, F-4, F-6, F-9 and F-10** are recorded, not changed (docs/76 §J).
+
 ## 5.18.106 (root docs/75 §C, §J; built 2026-11-15, not deployed) — Uganda: the enquiry follow-up sender unjammed — a draft Evolution keeps refusing is closed, a stale one is never sent, stale follow-ups expire, one follow-up per quiet spell, one approved draft per follow-up; no new setting; no migration
 
 ### Why

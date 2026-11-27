@@ -133,6 +133,7 @@ $skipped = 0;
 $_evoJ8  = null;   // 5.18.50 (docs/44 J8): Uganda's active staff numbers, read once per request when first needed
 $mediaQueued = 0; $ackQueued = 0;   // 5.18.104 (root docs/73 §H.3.4): voice notes recorded for the media worker; acknowledgements queued
 $_evoVoiceUg = null;                // 5.18.104 (root docs/73 §H.3.4): Uganda, for step 8c, computed once per request
+$_evoNoAi = null; $noAiQueued = 0;  // 5.18.107 (root docs/76 §X.4): the assistant-off list on Uganda, read when first needed; alerts queued
 $bus     = new EventBus($pdo);
 $convSvc = new ConversationService($dataDir, $pdo);
 
@@ -388,6 +389,38 @@ foreach ($messages as $msg) {
         }
     }
 
+    // ── 8b1. 5.18.107 (root docs/76 §X.4): a number the assistant does not answer. On Uganda, when the list holds this
+    // number, one wa.no_ai_alert event tells its salesperson (AiReplyWorker; key no_ai:<row id>, with a cooldown). Every
+    // Uganda inbound from a non-staff number passes here — photos, documents, voice notes, a message to a number whose
+    // assistant is off — and nothing below changes: the workers hold the number themselves. A read error raises nothing
+    // and writes one line without the number; the workers' own checks cover the replies (§X.5).
+    if ($_evoNoAi === null) {
+        $_evoNoAi = false;
+        try {
+            require_once __DIR__ . '/lib/StaffJobsGate.php';
+            if (StaffJobsGate::applies(is_array($config) ? $config : [], $dataDir)) {
+                require_once __DIR__ . '/lib/NoAiList.php';
+                $_evoNoAi = new NoAiList($pdo, is_array($config) ? $config : [], $dataDir);
+            }
+        } catch (\Throwable $e) {
+            $_evoNoAi = false;
+        }
+    }
+    if ($_evoNoAi !== false) {
+        try {
+            $_evoNoAiId = $_evoNoAi->listedId($phone);
+            if ($_evoNoAiId !== null) {
+                $bus->emit('wa.no_ai_alert', 'conversation', (int)($convId ?? 0), [
+                    'channel' => $channel, 'customer_phone' => $phone, 'conversation_id' => (int)($convId ?? 0),
+                    'no_ai_id' => $_evoNoAiId,
+                ], 3, 'evo_webhook');
+                $noAiQueued++;
+            }
+        } catch (\Throwable $e) {
+            error_log('[evo_webhook] the assistant-off list could not be read — no alert raised (' . $channel . ')');
+        }
+    }
+
     // ── 8b2. 5.18.86 (docs/65 §D): the assistant is switched off on this number. The message is stored above and its
     // STOP read; nothing is queued for the assistant. Never true with the registry off.
     if (!$aiOnChannel) {
@@ -487,7 +520,8 @@ foreach ($messages as $msg) {
 // run. Best-effort: if exec() is unavailable in this container, main.php
 // picks the work up within a minute instead. Nothing is lost either way.
 // 5.18.104 (root docs/73 §H.3.4 (e)): an acknowledgement rides the reply worker; with both new counters 0 this is 5.18.103's path.
-if ($queued + $ackQueued > 0) {
+// 5.18.107 (root docs/76 §X.4): an assistant-off alert rides the reply worker too; with none queued this is 5.18.106's path.
+if ($queued + $ackQueued + $noAiQueued > 0) {
     $worker = __DIR__ . '/run_worker.php';
     $execOk = function_exists('exec')
         && !in_array('exec', array_map('trim', explode(',', (string)ini_get('disable_functions'))), true);

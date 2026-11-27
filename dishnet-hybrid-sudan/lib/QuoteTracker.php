@@ -638,6 +638,26 @@ final class QuoteTracker
 
     // ── what the book holds about a quotation (reads) ────────────────────────────────────────────────────────────
 
+    /**
+     * 5.18.107 (root docs/76 §E.1 item 2): what derive() reads for a quotation the tracker has not derived yet, by the same
+     * readers (plan(): quoteIdOf, kycByQuote, logOf, clientOf, cashPaid), so QuoteInPlay's stored-text lag judges it as the
+     * tracker will minutes later: whether its uCRM id is known (valid_until), made_by (the 'registered' stop's KYC
+     * exemption), crm_client_id (the client-keyed stops) and whether a Cash KYC already paid it (plan()'s 'paid' at
+     * creation). $conv: the conversation it was sent on (crm_client_id, crm_link_method), as plan() reads it. The
+     * colleague status needs the store and is not read here: a colleague's number then reads live, the safe side. Reads only.
+     *
+     * @return array{quote_id_known:bool,made_by:string,crm_client_id:?int,cash_paid:bool}
+     */
+    public static function lagFacts(\PDO $pdo, string $number, string $event, array $conv): array
+    {
+        $quoteId = self::quoteIdOf($pdo, [], $number);
+        $kycApp  = self::kycByQuote($pdo, [], $quoteId, $number);
+        $log     = self::logOf($pdo, [], $quoteId, $number);
+        return ['quote_id_known' => $quoteId !== null, 'made_by' => QuoteSendEvidence::madeBy($event, $kycApp, $log),
+                'crm_client_id' => self::clientOf($kycApp, $log, $conv),
+                'cash_paid' => $quoteId !== null && self::cashPaid($pdo, [], $quoteId)];
+    }
+
     /** The tenant alone: what the stops need to read a number (phoneOf). */
     private static function tenantContext(array $config, ?string $dataDir): array
     {

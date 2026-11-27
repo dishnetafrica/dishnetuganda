@@ -217,10 +217,12 @@ $M = array_merge($M, [
      'sections' => "G",
      'cases' => "^G15 ",
      'pattern' => "/G15 /"],
-    ['label' => "QM38c everything off: the enquiry stored as the chase is (DishNet Plugin)",
+    // 5.18.107 (root docs/76 §J F-1): amended, not deleted — 'DishNet Plugin' is now the enquiry's label on Uganda, so the copy is
+    // the old label put back, and G15 still catches a store that differs from what Uganda now writes
+    ['label' => "QM38c everything off: the enquiry stored as 'DishNet' on Uganda (5.18.107 F-1 undone)",
      'file' => "cron/followup_send.php",
-     'old' => "            'agent_name' => 'DishNet', 'wa_message_id' => \$waId ?: null,",
-     'new' => "            'agent_name' => QuoteChase::AGENT, 'wa_message_id' => \$waId ?: null,",
+     'old' => "            'agent_name' => \$fsUg ? QuoteChase::AGENT : 'DishNet', 'wa_message_id' => \$waId ?: null,",
+     'new' => "            'agent_name' => 'DishNet', 'wa_message_id' => \$waId ?: null,",
      'sections' => "G",
      'cases' => "^G15 ",
      'pattern' => "/G15 /"],

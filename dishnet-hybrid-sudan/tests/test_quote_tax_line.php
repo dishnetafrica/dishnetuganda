@@ -48,7 +48,8 @@ function is_(bool $c, string $m, string $d = ''): void {
 }
 
 // The operator's words, 27 Sep 2026 — written out here, never read from the code under test.
-const APPROVED = 'All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.';
+// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the owner's decision of 25 Nov drops "Nothing is added on top." (transport is charged extra)
+const APPROVED = 'All prices include all taxes — URA taxes and UCC charges are already in them.';
 const SEP      = '━━━━━━━━━━━━━━━━━━━━━━';
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -123,7 +124,10 @@ is_(count($lines) === 1, 'clause 2 is one line, which staff can paste alone');
 $pdfSentence = 'All prices include all taxes &mdash; URA taxes and UCC charges are already in them. Nothing is added on top.';
 is_(strpos($line, '{% if totals.taxes|length > 0 %}VAT is itemised in the totals on page 1.{% else %}' . $pdfSentence . '{% endif %}') !== false,
     'where uCRM itemises tax, it says so; everywhere else, the sentence', $line);
-is_(html_entity_decode($pdfSentence, ENT_QUOTES | ENT_HTML5, 'UTF-8') === APPROVED, '…in the same words as the WhatsApp line');
+// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the tie to the WhatsApp line is cut on purpose. The repository's template keeps clause 2 as it was, because
+// the owner edits clause 2 in uCRM (O7); so the template's sentence is the WhatsApp line plus the dropped phrase, no longer the same.
+is_(html_entity_decode($pdfSentence, ENT_QUOTES | ENT_HTML5, 'UTF-8') === APPROVED . ' Nothing is added on top.',
+    '…the template\'s clause 2 unchanged: the owner edits it in uCRM (O7), so it is no longer tied to the WhatsApp line');
 is_(substr_count($tpl, $pdfSentence) === 1, '…once in the template');
 is_(strpos($tpl, 'No VAT is charged') === false, '"No VAT is charged on this quotation" is gone: it said the opposite of the chat');
 is_(strpos($tpl, 'has_kit') === false && strpos($tpl, 'The kit price includes') === false,

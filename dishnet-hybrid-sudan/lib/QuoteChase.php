@@ -107,6 +107,13 @@ final class QuoteChase
             $why = QuoteTracker::openingHold($pdo, $config, $dataDir, $row, $store);
             if ($why === null && self::escalationWord($pdo, $row)) $why = 'escalation';
             if ($why === null && ((int)$row['backfilled'] === 1 || UtcClock::parse($row['sent_at']) < $notBefore)) $why = 'before_switch_on';
+            // 5.18.107 (root docs/76 §X.3, §X.5): a number on the assistant-off list is never chased (held no_ai); while
+            // the list cannot be read the quotation waits, unheld, for the next pass
+            if ($why === null) {
+                $noAi = self::noAi($pdo, (string)($row['phone'] ?? ''));
+                if ($noAi === null) { $c['waiting']++; continue; }
+                if ($noAi) $why = 'no_ai';
+            }
             $n = null;
             if ($why === null) {
                 $n = QuoteTracker::number($pdo, $config, $dataDir, $row, $owned, $policy);
@@ -383,7 +390,30 @@ final class QuoteChase
             QuoteTracker::setStatus($pdo, (string)$tr['quote_key'], 'taken', 'escalation_word', $now, 'sender');
             return $fail('taken');
         }
+        // 5.18.107 (root docs/76 §X.3, §X.5): a number on the assistant-off list gets no chase step — the follow-up closes
+        // no_ai, so the quotation stays open held no_ai (QuoteTracker::closeOutcome); while the list cannot be read the
+        // draft waits, approved and unsent, for the next pass
+        $noAi = self::noAi($pdo, (string)($draft['phone'] ?? $tr['phone'] ?? ''));
+        if ($noAi === null) return $fail('no_ai_unreadable');
+        if ($noAi) {
+            $svc->close($fid, 'no_ai', 'assistant off for this number', 'sender');
+            return $fail('no_ai');
+        }
         return ['ok' => true, 'code' => null, 'cold' => (int)($tr['spoke_conv_id'] ?? 0) <= 0, 'step' => $id[0]];
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §X.3): is this phone on the assistant-off list? true, false, or null when the list cannot be
+     * read (the caller holds). The phone is the follow-up's or the tracker's, international digits.
+     */
+    private static function noAi(\PDO $pdo, string $phone): ?bool
+    {
+        try {
+            if (!class_exists('NoAiList')) require_once __DIR__ . '/NoAiList.php';
+            return (new \NoAiList($pdo))->listedId($phone) !== null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** Item 4 (B11-02): the draft still approved and its follow-up still open, read again by id. */

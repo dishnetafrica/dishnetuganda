@@ -77,6 +77,24 @@ if ($_wd_alerts->target() === '') {
                 return $_wd_policy->senderClass((string)($c['channel'] ?? ''), (string)($c['phone'] ?? '')) === '';
             }));
         }
+        // 5.18.107 (root docs/76 §X.4): on Uganda a number on the assistant-off list is not paged about — its salesperson is
+        // told when it writes in, at most once every few hours. When the list cannot be read nothing is filtered and the
+        // watchdog pages as before: paging staff is not messaging a customer. One line, no phone.
+        require_once $_wd_root . '/lib/StaffJobsGate.php';
+        if (StaffJobsGate::applies($_wd_config, $_wd_data)) {
+            try {
+                require_once $_wd_root . '/lib/NoAiList.php';
+                $_wd_noAi = (new NoAiList($_wd_store->getPdo(), $_wd_config, $_wd_data))->activePhones();
+                if ($_wd_noAi !== []) {
+                    $_wd_rows = array_values(array_filter($_wd_rows, function ($c) use ($_wd_noAi) {
+                        return !isset($_wd_noAi[(string)preg_replace('/\D+/', '', (string)($c['phone'] ?? ''))]);
+                    }));
+                }
+            } catch (\Throwable $e) {
+                echo "wa_watchdog: the assistant-off list could not be read — every unanswered chat is watched\n";
+            }
+            unset($_wd_noAi);
+        }
 
         $_wd_waiting = AlertService::findUnanswered($_wd_rows, $_wd_seen, time(), $_wd_patience);
 

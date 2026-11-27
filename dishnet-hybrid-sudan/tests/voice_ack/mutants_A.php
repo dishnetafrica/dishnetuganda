@@ -12,8 +12,9 @@ $M = array_merge($M, [
      'old' => "        return StaffJobsGate::applies(\$config, \$dataDir);\n    }\n\n    /** sf_persona_confirmed", 'new' => "        return true;\n    }\n\n    /** sf_persona_confirmed",
      'sections' => 'A', 'cases' => 'A02', 'pattern' => '/A02 /'],
     ['label' => 'A1b the Uganda gate removed from the reply worker\'s event types', 'file' => $AW,
-     'old' => "            if (\\StaffJobsGate::applies(\$this->config, \$this->dataDir !== '' ? \$this->dataDir : null)) return ['ai.reply', 'ai.voice_ack'];",
-     'new' => "            return ['ai.reply', 'ai.voice_ack'];",
+     // 5.18.107 (root docs/76 §X.4): re-pointed on purpose — the anchor is the list as 5.18.107 writes it; the copy still drops the gate
+     'old' => "            if (\\StaffJobsGate::applies(\$this->config, \$this->dataDir !== '' ? \$this->dataDir : null)) return ['ai.reply', 'ai.voice_ack', 'wa.no_ai_alert'];",
+     'new' => "            return ['ai.reply', 'ai.voice_ack', 'wa.no_ai_alert'];",
      'sections' => 'A', 'cases' => 'A02', 'pattern' => '/A02 /'],
     ['label' => 'A2 the switch ignored', 'file' => $VA,
      'old' => " || !self::flag(\$config['wa_voice_ack_enabled'] ?? null)) return false;", 'new' => ") return false;",

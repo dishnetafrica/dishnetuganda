@@ -174,7 +174,9 @@ $QF_SECTIONS['M'] = ['title' => 'Logging: counts and fixed codes only (§H.2.14 
         $conv = qf_conv($p2, $phones[2], 'support');
         $p2->prepare('UPDATE wa_conversations SET display_name = ? WHERE id = ?')->execute([$names[0], $conv]);
         qf_in($p2, $conv, 'Hello, I need a kit (fixture)', '2026-10-30 08:00:00');
-        qf_qmsg($p2, $conv, 'quote_manual', qf_ref_text('Q-9903') . "\n💰 *Total:* UGX 1,250,000\n", '2026-10-30 09:00:00');
+        // 5.18.107 (root docs/76 §T.15): the quotation valid 30 days past the run, not to 20 Nov 2026's default — quote_chase tracks it at the
+        // real clock, so the fixed date tracked it expired and the daily list below built nothing, every run after it
+        qf_qmsg($p2, $conv, 'quote_manual', qf_ref_text('Q-9903', gmdate('j M Y', time() + 30 * 86400)) . "\n💰 *Total:* UGX 1,250,000\n", '2026-10-30 09:00:00');
         [, $o2] = qf_cron($ctx, $b2, 'cron/quote_chase.php', ['_qf_test_now' => qf_gnow()]);
         $out .= $o2;
         $ctx->t(strpos($o2, 'quote_chase: tracking') !== false && strpos($o2, 'inserted=1') !== false, 'M02 control: quote_chase ran, tracked the quotation and wrote its tracking line', $o2);

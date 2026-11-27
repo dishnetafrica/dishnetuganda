@@ -423,6 +423,17 @@ JS
     };
     foreach (['ss' => 'South Sudan', 'ss_keyset' => 'South Sudan with the setting 1', 'ug_off' => 'Uganda with the setting 0', 'ug_off_word' => 'Uganda with the setting off'] as $scen => $what) {
         [$a, $b] = $cmp(qfu_f_run($c, $trees['old'], $scen), qfu_f_run($c, $trees['new'], $scen));
+        // 5.18.107 (root docs/76 §O, O7), re-pointed on purpose, never weakened: on Uganda, f2055baf's run with O7 applied —
+        // its tax line without "Nothing is added on top." (QuoteTaxLine::TEXT, live at the deploy with no switch). South
+        // Sudan never prints that line, so there nothing is replaced and the comparison is f2055baf's exactly as before.
+        $o7n = 0;
+        array_walk_recursive($a, function (&$v) use (&$o7n) {
+            if (!is_string($v)) return;
+            $v = str_replace('URA taxes and UCC charges are already in them. Nothing is added on top.', 'URA taxes and UCC charges are already in them.', $v, $k);
+            $o7n += $k;
+        });
+        $c->t(($o7n > 0) === in_array($scen, ['ug_off', 'ug_off_word'], true) && strpos((string)json_encode($b, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false,
+            "F6 {$what} control: O7 applied to f2055baf's run on Uganda only ({$o7n} occurrence(s)), and this tree never says \"Nothing is added on top\"");
         $nReq = 0; foreach ($a['steps'] as $s) $nReq += count($s['requests']);
         $d = qfu_first_diff($a, $b);
         $c->t($d === '' && $nReq > 10 && count($a['texts']) > 3,

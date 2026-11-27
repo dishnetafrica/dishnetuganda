@@ -292,7 +292,8 @@ $mutants = [
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'starve'), $drive($GLOBALS['__copy'], 'claim')]; },
    fn(array $m): bool => $m[0]['own_status'] === 'pending' && $m[1]['untouched_crm.lead.sync'] === true],
   ['crm.lead.sync dropped from the worker-owned list', 'cron/event_processor.php',   // 5.18.104 (root docs/73 §H.3.2): Uganda's list re-read
-   "\$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] :", "\$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack'] :",
+   // 5.18.107 (root docs/76 §X.4): re-pointed on purpose, never weakened — Uganda's list carries wa.no_ai_alert too; each copy still removes one entry
+   "\$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] :", "\$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'wa.no_ai_alert'] :",
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'claim'), $drive($GLOBALS['__copy'], 'flow')]; },
    fn(array $m): bool => ($m[0]['row_crm.lead.sync']['status'] ?? '') === 'done' && $m[1]['clients'] === 0],
   ['EventBus ignores the exclusion', 'lib/EventBus.php',
@@ -318,16 +319,19 @@ $mutants = [
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'claim')]; },
    fn(array $m): bool => ($m[0]['row_crm.lead.sync']['status'] ?? '') === 'done'],
   ['ai.media introduced into South Sudan\'s list', 'cron/event_processor.php',   // 5.18.104 (root docs/73 §H.3.2): Uganda's list re-read
-   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply', 'ai.media'];",
+   // 5.18.107 (root docs/76 §X.4): re-pointed on purpose — the anchor is Uganda's list as 5.18.107 writes it
+   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply', 'ai.media'];",
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'ss_claim')]; },
    fn(array $m): bool => ($m[0]['row_ai.media']['status'] ?? '') === 'pending' && $m[0]['log_unknown_media'] === false],
   // 5.18.104 (root docs/73 §H.3.24 V10): re-pointed on purpose — each voice-note event dropped from Uganda's list is swallowed.
   ['V10 ai.media missing from Uganda\'s list', 'cron/event_processor.php',
-   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply'];",
+   // 5.18.107 (root docs/76 §X.4): re-pointed on purpose — the anchor is Uganda's list as 5.18.107 writes it
+   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];",
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'claim')]; },
    fn(array $m): bool => ($m[0]['row_ai.media']['status'] ?? '') === 'done' && $m[0]['log_unknown_media'] === true],
   ['V10 ai.voice_ack missing from Uganda\'s list', 'cron/event_processor.php',
-   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'crm.lead.sync'] : ['ai.reply'];",
+   // 5.18.107 (root docs/76 §X.4): re-pointed on purpose — the anchor is Uganda's list as 5.18.107 writes it
+   "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];", "\$_epWorkerOwned = \$_epUg ? ['ai.reply', 'ai.media', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];",
    function () use ($drive) { return [$drive($GLOBALS['__copy'], 'claim')]; },
    fn(array $m): bool => ($m[0]['row_ai.voice_ack']['status'] ?? '') === 'done' && $m[0]['log_unknown_voice_ack'] === true],
 ];

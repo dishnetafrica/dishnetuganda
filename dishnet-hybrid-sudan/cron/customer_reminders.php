@@ -60,7 +60,8 @@ try {
     log_msg_customer_reminders('Reminders ERROR: ' . $e->getMessage());
 }
 try {
-    $w = (new WinBack($crm, $notify, $store, 'log_msg_customer_reminders'))->run($today);
+    // 5.18.107 (root docs/76 §X.3, O13): the tenant passed in, so a uCRM phone stored in local form is read as Uganda's
+    $w = (new WinBack($crm, $notify, $store, 'log_msg_customer_reminders', $config, $dataDir))->run($today);
     log_msg_customer_reminders("Win-back done — sent={$w['sent']}, skipped={$w['skipped']}");
 } catch (\Throwable $e) {
     log_msg_customer_reminders('Win-back ERROR: ' . $e->getMessage());

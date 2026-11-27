@@ -245,6 +245,10 @@
     {
       "slug": "mini-kit",
       "kind": "kit",
+      "_note": "5.18.107 (root docs/76 §D.2): option, mount and plan pair this kit for the connection quotation (ConnectionQuote)",
+      "option": "mini",
+      "mount": "Pivot Mount | Mini",
+      "plan": "Starlink Residential Lite ( up to 100 Mbps)",
       "name": "Starlink Mini Kit",
       "match": [
         "Starlink Mini Kit",
@@ -259,6 +263,10 @@
     {
       "slug": "standard-kit",
       "kind": "kit",
+      "_note": "5.18.107 (root docs/76 §D.2): option, mount and plan pair this kit for the connection quotation (ConnectionQuote)",
+      "option": "standard",
+      "mount": "Pivot Mount | Standard 4 and 4 X, Enterprise",
+      "plan": "Residential (up to 350 Mbps)",
       "name": "Starlink Standard Kit",
       "match": [
         "Starlink Standard Kit",

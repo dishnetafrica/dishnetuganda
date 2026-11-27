@@ -19,8 +19,12 @@
  */
 final class QuoteTaxLine
 {
-    /** The operator's wording, 27 Sep 2026 (docs/42 §9). The quotation PDF's clause 2 carries the same words. */
-    public const TEXT = 'All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.';
+    /**
+     * The operator's wording, 27 Sep 2026 (docs/42 §9).
+     * 5.18.107 (root docs/76 §O, O7, 25 Nov): without its closing sentence, "Nothing is added on top." — transport is
+     * charged extra. The repository's uCRM template keeps its clause 2: the owner edits that one in uCRM.
+     */
+    public const TEXT = 'All prices include all taxes — URA taxes and UCC charges are already in them.';
 
     /** Whether this install's quotations carry the line: Uganda's. Never throws; anything unclear is "no". */
     public static function applies(array $config, ?string $dataDir = null): bool

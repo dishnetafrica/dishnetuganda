@@ -25,9 +25,13 @@ $M = array_merge($M, [
     // test_quote_company's I3: the refused values at :1826, 82 lines above that file's first 5.18.105 marker (:1908),
     // where no marker's window reaches — asserted from the planted file. N04 still compares CD_I_KEPT's text; no copy of
     // N's plants there any more.
-    ['label' => 'QN8 test_quote_company\'s I3 edited (a refused value, \'1O\', taken off it)', 'file' => 'tests/test_quote_company.php',
-     'old' => "foreach (['disabled', 'n', '1O', '#1', '-1'] as \$v) {", 'new' => "foreach (['disabled', 'n', '#1', '-1'] as \$v) {", 'sections' => 'N', 'pattern' => '/N04 /',
-     'r105_outside' => 'tests/test_quote_company.php'],
+    // 5.18.107 (root docs/76 §I rule 6; review, 26 Nov): QN8 moved again, the same check (N04, C1). Step 2's I3 re-point put a
+    // 5.18.107 marker 24 lines above the old anchor, so the 5.18.107 layer put the planted edit back and N04 never saw it. It
+    // now plants in I3's expected block (an off word taken off its list), above I3's 5.18.107 marker and both of its hunks —
+    // asserted from the planted file by r107_outside; r105_outside, kept from 5.18.105, checks 5.18.105's markers only.
+    ['label' => 'QN8 test_quote_company\'s I3 edited (an off word, \'none\', taken off its expected block)', 'file' => 'tests/test_quote_company.php',
+     'old' => "    if (!in_array(\$new, ['0', 'off', 'no', 'none', 'false'], true)) {", 'new' => "    if (!in_array(\$new, ['0', 'off', 'no', 'false'], true)) {", 'sections' => 'N', 'pattern' => '/N04 /',
+     'r105_outside' => 'tests/test_quote_company.php', 'r107_outside' => 'tests/test_quote_company.php'],
     // 5.18.105 (root docs/74 §H.1.0): QN8b, 5.18.104's own QN8 put back beside the moved one, so N04's CD_I_KEPT half is
     // proved to bite again; the I0 re-point's marker stands below it, which cannot mark it (r105_outside_layer)
     ['label' => 'QN8b CD_I_KEPT edited (webhook.php taken off it)', 'file' => 'tests/catalogue_direct/I_boundary.php',

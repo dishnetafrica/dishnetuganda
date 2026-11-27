@@ -49,6 +49,13 @@ $WO_SECTIONS['M'] = ['title' => 'The boundary: a read of Part F\'s N over the on
         $ctx->eq(array_values(array_diff($owned, WO_M_NEW, WO_M_CHANGED)), [], 'M02 … and O owns nothing §H.4.4 does not name');
     });
 
+    // 5.18.107 (root docs/76 §I rule 6), re-pointed on purpose, never weakened: M03-M05 read P6's slice of the judged tree with
+    // 5.18.107 taken out (r107_less: its marked hunks put back to bf29cbd's lines and its new files, 092 among them, removed),
+    // as N does through r106_less; M01 still runs N on the judged tree itself. A checkout whose Git cannot supply bf29cbd
+    // fails here, never skips.
+    require_once dirname(__DIR__) . '/fixtures/r107_revert.php';
+    try { $T = r107_less($ctx->root, $ctx->tmp . '/r107'); } catch (\RuntimeException $e107) { $ctx->t(false, 'M the judged tree with 5.18.107 taken out', $e107->getMessage()); return; }
+
     $ctx->run('M03 public.php and includes/navigation.php carry both Part F\'s and P6\'s markers, in hunks of their own', function () use ($ctx, $T, $B) {
         foreach (['public.php' => ['§H.2.11.5', '§H.4.'], 'includes/navigation.php' => ['§H.2.11.5', '§H.4.7']] as $rel => [$f, $o]) {
             $hunks = qf_n_hunks($B . '/' . $rel, $T . '/' . $rel);

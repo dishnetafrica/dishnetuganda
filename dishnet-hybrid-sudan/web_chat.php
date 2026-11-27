@@ -268,6 +268,9 @@ if (!$gate['ok']) {
 require_once __DIR__ . '/lib/KnowledgeBase.php';
 $config['knowledge_block'] = KnowledgeBase::promptBlock($store->getPdo(), KnowledgeBase::answerLimit($config));
 $brain = new DishNetAiBrain($config);
+// 5.18.107 (root docs/76 §W.2): rule 8 on Uganda, as the WhatsApp worker sets it — the website chat stays on topic too
+require_once __DIR__ . '/lib/TopicRule.php';
+$brain->setTopicRule(TopicRule::applies($config, $dataDir));
 if (!$brain->isConfigured()) {
     // The visitor gets a courteous fallback; the operator needs to know which
     // key is missing, or this is invisible until someone reports it.
@@ -374,6 +377,22 @@ require_once __DIR__ . '/lib/BrainContext.php';
 // The stock statement, and the accessories only where the hardware advice module is on — the
 // sales number's rule (BrainContext::catalogue, 5.18.44).
 $_catalogue = BrainContext::catalogue($products['ok'] ? $products['data'] : [], $config);
+// 5.18.107 (root docs/76 §D.4): Part Q's offer flag, by the worker's conditions except Part K's — the visitor is anonymous,
+// and a phone typed into the lead form is never used to look up a quotation. The flag and the builder read $_catalogue.
+$_quoteOffer = false;
+try {
+    require_once __DIR__ . '/lib/ConnectionQuote.php';
+    if ($products['ok'] && ConnectionQuote::offerable($config, $dataDir, 'sales')) {
+        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
+        $_quoteOffer = !empty($_qb['ok']);
+        if (!$_quoteOffer) {
+            @file_put_contents($dataDir . '/ai_platform.log', sprintf("[%s] web_chat: connection quotation not offered — %s\n",
+                gmdate('c'), (string)$_qb['reason']), FILE_APPEND);
+        }
+    }
+} catch (\Throwable $e) {
+    $_quoteOffer = false;
+}
 $ctx = BrainContext::build(ConversationService::STATE_ANONYMOUS, [
     'channel'   => 'sales',
     'transport' => 'web',
@@ -382,6 +401,8 @@ $ctx = BrainContext::build(ConversationService::STATE_ANONYMOUS, [
     'products'  => $_catalogue,
     // Twenty entries is ten exchanges; the brain trims again if it needs to.
     'history'   => array_slice($history, -20),
+    // 5.18.107 (root docs/76 §D.4): Part Q's per-turn leaf, only when the flag is set
+    'turn'      => $_quoteOffer ? ['quotation_offer' => true] : null,
 ]);
 if (!$products['ok']) {
     // The brain falls back to refusing to quote, which is correct, but this
@@ -397,6 +418,26 @@ try {
     webChatFail($dataDir, 'ai', $e, $handoff);
 }
 $reply = trim((string)($result['reply'] ?? ''));
+// 5.18.107 (root docs/76 §D.4): Part Q — with the flag set, the marker's block goes after the model's text, or is the
+// whole reply (a marker-only turn, or parseMarkers' holding line), BEFORE the empty-reply check below, so a marker-only
+// reply reaches the normal store and escalation path. A refusal now gives the website's own line and escalates. With the
+// flag unset the marker was stripped as before and nothing here runs.
+if ($_quoteOffer && !empty($result['quotation'])) {
+    $_own = !empty($result['filled']) ? '' : $reply;
+    try {
+        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
+    } catch (\Throwable $e) {
+        $_qb = ['ok' => false, 'reason' => get_class($e)];
+    }
+    if (!empty($_qb['ok'])) {
+        $reply = ($_own === '' ? '' : $_own . "\n\n") . (string)$_qb['text'];
+    } else {
+        $reply = ($_own === '' ? '' : $_own . "\n\n") . ConnectionQuote::WEB_LINE;
+        $result['escalate'] = true;
+        @file_put_contents($dataDir . '/ai_platform.log', sprintf("[%s] web_chat: connection quotation refused at reply time — %s\n",
+            gmdate('c'), (string)$_qb['reason']), FILE_APPEND);
+    }
+}
 
 if ($reply === '') {
     // An escalation with no text still needs to say something to the visitor.

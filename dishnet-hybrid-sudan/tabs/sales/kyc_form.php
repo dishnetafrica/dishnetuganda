@@ -94,6 +94,8 @@ if (!empty($_q102Set['on'])) {
                 foreach ((array)$_q103Off['not_offered'] as $_q103R) {
                     if (($_q103R['kind'] ?? '') === 'plan') $_q103['not_plans']++;
                     else $_q103['not_products']++;
+                    // 5.18.107 (root docs/76 §W.6): a plan with two prices in uCRM, for the admin hint below
+                    if (($_q103R['kind'] ?? '') === 'plan' && ($_q103R['why'] ?? '') === 'price_differs') $_q103['two_prices'] = (int)($_q103['two_prices'] ?? 0) + 1;
                 }
                 // the installation: offered()'s own judgement of the product in force — its cell, or the reason
                 $_q103In = (array)($_q103Off['install'] ?? []);
@@ -1574,6 +1576,9 @@ function q103Standard(id) {
       <?= (int)$_q103['not_plans'] ?> uCRM service plan<?= (int)$_q103['not_plans'] === 1 ? '' : 's' ?> and <?= (int)$_q103['not_products'] ?> uCRM product<?= (int)$_q103['not_products'] === 1 ? '' : 's' ?> are not offered on this form.
 <?php if (!empty($_q103['admin'])): ?>
       The <a href="?page=dashboard&amp;tab=ucrm_catalogue" style="color:#D41C1C;font-weight:700;">uCRM catalogue</a> screen lists them, and why.
+<?php if ((int)($_q103['two_prices'] ?? 0) > 0): /* 5.18.107 (root docs/76 §W.6) */ ?>
+      <br><span class="q107-two-prices">A plan has two different prices in uCRM, so it is not offered here — see the uCRM catalogue.</span>
+<?php endif; ?>
 <?php else: ?>
       An admin sees them, and why, on the uCRM catalogue screen.
 <?php endif; ?>

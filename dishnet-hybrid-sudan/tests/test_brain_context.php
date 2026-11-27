@@ -83,11 +83,16 @@ function everything(): array
 $built = BrainContext::build(ConversationService::STATE_IDENTIFIED, everything());
 $json  = json_encode($built);
 
-echo "\nFifteen keys, and only the fifteen\n";   // 5.18.104 (root docs/73 §H.3.24, re-pointed on purpose): + voice
+echo "\nSeventeen keys, and only the seventeen\n";   // 5.18.104 (root docs/73 §H.3.24, re-pointed on purpose): + voice; 5.18.107 (root docs/76 §E.2.1, §D.4, re-pointed on purpose): + quotation, + turn
 foreach (array_keys($built) as $k) {
     is_(array_key_exists($k, BrainContext::CONTRACT), "\"{$k}\" is in the contract");
 }
-t('and every one of them is declared', count(BrainContext::CONTRACT), 15);   // Batch 0 (docs/55 defect c): + location; 5.18.89: + line_owner; 5.18.104 (root docs/73 §H.3.12): + voice
+t('and every one of them is declared', count(BrainContext::CONTRACT), 17);   // Batch 0 (docs/55 defect c): + location; 5.18.89: + line_owner; 5.18.104 (root docs/73 §H.3.12): + voice; 5.18.107 (root docs/76 §E.2.1, §D.4): + quotation, + turn
+// 5.18.107 (root docs/76 §D.4): the seventeenth is Part Q's per-turn leaf — one boolean, and only a true one travels.
+t('the seventeenth is turn, with exactly its one leaf', BrainContext::CONTRACT['turn'] ?? null, ['quotation_offer']);
+$tu = function ($v) { return BrainContext::build(ConversationService::STATE_UNKNOWN, ['channel' => 'sales', 'message' => 'x', 'turn' => $v])['turn'] ?? null; };
+t('a true quotation_offer travels, and nothing beside it', $tu(['quotation_offer' => true, 'lead_ask' => true, 'x' => 'SECRET']), ['quotation_offer' => true]);
+t('false, "1", 1, a string or no array never travel', [$tu(['quotation_offer' => false]), $tu(['quotation_offer' => '1']), $tu(['quotation_offer' => 1]), $tu('quotation_offer'), $tu(null)], [null, null, null, null, null]);
 t('the thirteenth is the pin, with exactly its four leaves', BrainContext::CONTRACT['location'] ?? null, ['lat', 'lng', 'name', 'in_bounds']);
 // 5.18.89 (docs/65 §AA, D3): the first name of the salesperson whose own number this is — a word of letters, or nothing.
 t('the fourteenth is the line owner, a scalar', BrainContext::CONTRACT['line_owner'] ?? null, ['*']);

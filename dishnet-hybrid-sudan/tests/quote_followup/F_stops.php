@@ -499,8 +499,11 @@ $QF_SECTIONS['F'] = ['title' => 'A person took over (C7) and the seen marks (§H
         $sent = gmdate('Y-m-d H:i:s', time() - 120);
         $sup = (int)$cs->ensureConversation('256772502601', 'support')['id'];
         $sal = (int)$cs->ensureConversation('256772502602', 'sales')['id'];
-        qf_qmsg($pdo, $sup, 'quote_manual', qf_ref_text('Q-8601'), $sent);
-        qf_qmsg($pdo, $sal, 'quote_manual', qf_ref_text('Q-8602'), $sent);
+        // 5.18.107 (root docs/76 §T.15): the two quotations valid 30 days past the run, not to 20 Nov 2026's default — the case runs on the
+        // real clock (the route stamps its own rows), so the fixed date read as expired, not taken, every run after it
+        $vu = gmdate('j M Y', time() + 30 * 86400);
+        qf_qmsg($pdo, $sup, 'quote_manual', qf_ref_text('Q-8601', $vu), $sent);
+        qf_qmsg($pdo, $sal, 'quote_manual', qf_ref_text('Q-8602', $vu), $sent);
         $b = ['pdo' => $pdo, 'store' => $store, 'data' => $s->data, 'cfg' => qf_tcfg(['_data_dir' => $s->data], gmdate('Y-m-d H:i:s', time() - 3600))];
         qf_track($b, time());
         $ctx->eq([qf_trow($pdo, 'ref:Q-8601')['status'], qf_trow($pdo, 'ref:Q-8602')['status']], ['open', 'open'], 'F19 control: both open before any reply');

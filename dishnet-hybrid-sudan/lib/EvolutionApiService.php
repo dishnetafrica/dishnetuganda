@@ -681,9 +681,14 @@ class EvolutionApiService
         return $this->request('POST', '/message/sendMedia/' . rawurlencode($instance), $body);
     }
 
-    public function sendImage(string $channel, string $phone, string $media, string $caption = ''): array
+    /**
+     * 5.18.107 (root docs/76 §J F-8): the image's class, as sendDocument() takes one. The default is the one every image
+     * went with before (sendMedia()'s, CLASS_PROACTIVE), so a caller that names none sends exactly as before.
+     */
+    public function sendImage(string $channel, string $phone, string $media, string $caption = '',
+                              string $class = ContactOptOut::CLASS_PROACTIVE): array
     {
-        return $this->sendMedia($channel, $phone, 'image', $media, $caption);
+        return $this->sendMedia($channel, $phone, 'image', $media, $caption, '', $class);
     }
 
     /** Invoices and quotations go out this way. */

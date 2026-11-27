@@ -61,7 +61,12 @@ $SECTIONS['VK'] = ['title' => 'Part V\'s rows through the switch tool (§H.3.5, 
         foreach (qf_declared('V') as $p => $row) if (substr($p, -4) === '.php' && strpos($p, 'tests/') !== 0 && is_file($ctx->tree() . '/' . $p)) $vfiles[] = $p;
         $ctx->t(in_array('lib/VoiceAck.php', $vfiles, true) && in_array('evo_webhook.php', $vfiles, true) && in_array('workers/MediaWorker.php', $vfiles, true),
                 'VK1 control: the slice holds Part V\'s new files and its changed ones (' . count($vfiles) . ' PHP files)');
-        $reads = array_values(array_filter(sft_key_reads($ctx->tree(), $base), function ($r) use ($vfiles) { return in_array($r[0], $vfiles, true); }));
+        // 5.18.107 (root docs/76 §T.15), re-pointed on purpose, never weakened: TL14's main scan reads the judged tree with 5.18.105 onward
+        // taken out (r105_less, through the 5.18.106 and 5.18.107 layers); Part V's slice of it now does the same, since
+        // 5.18.107 adds reads to workers/AiReplyWorker.php, judged by 5.18.107's own boundary (FX's XB05, R107_SETTINGS).
+        // The plant controls below keep reading $ctx->tree(), the copy they plant into.
+        require_once dirname(__DIR__) . '/fixtures/r105_revert.php';
+        $reads = array_values(array_filter(sft_key_reads(r105_less($ctx->root, $ctx->tmp), $base), function ($r) use ($vfiles) { return in_array($r[0], $vfiles, true); }));
         $ctx->t(count($reads) > 10, 'VK1 control: the scan reads Part V\'s files (' . count($reads) . ' reads)');
         $declared = array_merge(SalesFollowupLadder::allKeys(), SalesFollowupLadder::settingKeys(), SalesFollowupLadder::preexistingKeys());
         $bad = [];

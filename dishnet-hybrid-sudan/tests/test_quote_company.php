@@ -1362,6 +1362,10 @@ foreach (['lead' => 16, 'manual' => 17, 'kyc' => 20] as $call => $cid) {
     $new = $text($qs(qc_book('uganda'), $call, ['cid' => $cid]));
     qc_fake($o12, [qcj_client($cid, 1, 'Client')]);
     $old = $TB !== null ? $text($qs(qc_book('uganda', [], [], $TB), $call, ['cid' => $cid])) : '';
+    // 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: ce7ac388's text with O7 applied — its tax line without
+    // "Nothing is added on top." — so the lines that may differ are still exactly those that carry the company
+    $old = str_replace("\n✅ All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.\n",
+                       "\n✅ All prices include all taxes — URA taxes and UCC charges are already in them.\n", $old);
     $d = $diffLines($new, $old);
     $company = [];
     foreach (explode("\n", $new) as $i => $l) foreach ($one as $w) if (strpos($l, $w) !== false) { $company[] = $i; break; }
@@ -1804,8 +1808,13 @@ $afterLead = "    'ucrm_lead_organization_id' => ['text',\n        'uCRM organiz
 $beforeIa  = "// 5.18.82 (docs/63): the customer authorisation link's life in days, 1 to 90 — refused outside the range, never clamped silently.\n";
 $want = str_replace($afterLead, $afterLead . $I3_ENTRY . "\n", $sbase, $n1);
 $want = str_replace($beforeIa, $I3_BLOCK . "\n" . $beforeIa, $want, $n2);
+// 5.18.107 (root docs/76 §I rule 6, §E.4), re-pointed on purpose, never weakened: 5.18.107 adds Part K's three settings to
+// tools/set_config.php, declared in tests/fixtures/r107_revert.php and held by quote_followup XB; I3 judges the file with
+// 5.18.107 taken out (r107_file), as I5 judges the migrations.
+require_once __DIR__ . '/fixtures/r107_revert.php';
+$i3File = null; try { $i3File = r107_file($ROOT, $TMP . '/r107', 'tools/set_config.php'); } catch (\RuntimeException $eI3) { $i3File = null; }
 t('I3 tools/set_config.php is ce7ac388\'s bytes plus exactly the entry (text, the SPEC §1.1 wording) and the validation block',
-    [$sbase !== '', $n1, $n2, hash('sha256', $want) === hash_file('sha256', $T . '/tools/set_config.php')], [true, 1, 1, true]);
+    [$sbase !== '', $n1, $n2, $i3File !== null && hash('sha256', $want) === hash_file('sha256', $i3File)], [true, 1, 1, true]);
 $sc = function (array $ctx, array $args) use ($T): array {
     $cmd = 'cd ' . escapeshellarg($T) . ' && exec ' . escapeshellarg(PHP_BINARY) . ' tools/set_config.php ' . implode(' ', array_map('escapeshellarg', $args)) . ' 2>&1';
     qcj_point($ctx);
@@ -1987,7 +1996,12 @@ is_($BASE !== null && $RBASE !== null && $mig($RBASE) === $mig($BASE) && count((
 // 5.18.100 but 5.18.104's three — 089, 090 and 091, declared in tests/quote_followup/declared.php (QF_N_MIGRATIONS), 091
 // the last; every one of ca05ada5's byte for byte, and nothing else new. quote_followup N holds the three.
 require_once __DIR__ . '/quote_followup/declared.php';
-$mig104 = (array)$mig($T);
+// 5.18.107 (root docs/76 §I rule 6), re-pointed on purpose, never weakened: 5.18.107 adds 092 (Part X), declared in
+// tests/fixtures/r107_revert.php and held by quote_followup XB; the migrations judged here are the tree's with 5.18.107
+// taken out (r107_less), so 091 is still 5.18.104's last and nothing else is new.
+require_once __DIR__ . '/fixtures/r107_revert.php';
+$L107 = null; try { $L107 = r107_less($ROOT, $TMP . '/r107'); } catch (\RuntimeException $e107) { $L107 = null; }
+$mig104 = $L107 === null ? [] : (array)$mig($L107);
 $mig104new = array_diff_key($mig104, (array)$mig($RBASE));
 $mig104sql = array_values(array_filter(array_keys($mig104), function ($f) { return substr($f, -4) === '.sql'; }));
 is_($RBASE !== null && array_intersect_key($mig104, (array)$mig($RBASE)) === $mig($RBASE) && array_keys($mig104new) === array_values(QF_N_MIGRATIONS) && end($mig104sql) === '091_wa_offers.sql',
@@ -1995,8 +2009,8 @@ is_($RBASE !== null && array_intersect_key($mig104, (array)$mig($RBASE)) === $mi
 $mb = $BASE !== null ? str_replace('    "version": "5.18.98",', '    "version": "5.18.99",', (string)file_get_contents($BASE . '/manifest.json'), $mn) : '';
 t('I5 ' . QC_DELTA_REL . '\'s manifest.json is ' . QC_BASE_COMMIT . '\'s with its version line moved to 5.18.99',
     [$mn ?? 0, $RBASE !== null && hash('sha256', $mb) === hash_file('sha256', $RBASE . '/manifest.json')], [1, true]);
-$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.106",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.106 (root docs/75 §J; was 5.18.105, 5.18.104)
-t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.106 (a later release moves this pin on; was 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
+$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.107",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.107 (a later release moves this pin on; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
     [$mrn ?? 0, hash('sha256', $mr) === hash_file('sha256', $T . '/manifest.json')], [1, true]);
 
 // I6 — PHP 7.4 syntax on every added line, and php -l on every new or changed PHP file. php -l runs under this machine's
@@ -2201,6 +2215,28 @@ if ($BASE === null || $TB === null) {
         foreach (array_intersect_key($s1, $s2) as $k => $v) $seenBoth[$k] = true;
         t("S {$sc}: ce7ac388 run twice, two seconds apart, is identical to itself after the normaliser (a field differing here and not on the list fails, by name)",
             $diffs($n1, $n2), []);
+        // 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: on Uganda, ce7ac388's journey with O7 applied — its tax
+        // line without "Nothing is added on top." (QuoteTaxLine::TEXT, live at the deploy with no switch). South Sudan never
+        // prints that line, so there nothing is replaced and the comparison is ce7ac388's exactly as before.
+        $o7n = 0;
+        array_walk_recursive($n1, function (&$v) use (&$o7n) {
+            if (!is_string($v)) return;
+            $v = str_replace('URA taxes and UCC charges are already in them. Nothing is added on top.', 'URA taxes and UCC charges are already in them.', $v, $k);
+            $o7n += $k;
+        });
+        t("S {$sc} control: O7 is applied to ce7ac388's journey on Uganda only ({$o7n} occurrence(s)), and this tree's journey never says \"Nothing is added on top\"",
+            [$o7n > 0, strpos((string)json_encode($nn, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false], [in_array($sc, ['ug_off', 'ug_off_word'], true), true]);
+        // 5.18.107 (root docs/76 §W.5, §I rule 6), re-pointed on purpose, never weakened: on Uganda an admin's menu gains one
+        // entry, the AI Knowledge Base screen, on every page. This tree's pages are compared with ce7ac388's with that one
+        // entry taken out — exactly once on each page, as drawn; a page holding it any other number of times is compared as
+        // it is, and so differs. South Sudan draws none. The entry itself is held by tests/test_quote_followup.php AK.
+        $akEntry = "<a href=\"?page=dashboard&tab=ai_knowledge\" class=\"kyc-tab \">\n    <span>AI Knowledge Base</span>\n</a>\n";
+        $akN = 0;
+        foreach ((array)($nn['pages'] ?? []) as $pk => $ph) {
+            if (substr_count((string)$ph, $akEntry) === 1) { $nn['pages'][$pk] = str_replace($akEntry, '', (string)$ph); $akN++; }
+        }
+        t("S {$sc} control: the AI Knowledge Base entry is taken out of this tree's pages on Uganda only ({$akN} of " . count((array)($nn['pages'] ?? [])) . ')',
+            [$akN, count((array)($nn['pages'] ?? [])) > 0], [in_array($sc, ['ug_off', 'ug_off_word'], true) ? count((array)($nn['pages'] ?? [])) : 0, true]);
         t("S {$sc}: this tree's journey is ce7ac388's, byte for byte — requests, results, flashes, WhatsApp texts, PDF HTML, pages and the store",
             $diffs($n1, $nn), []);
         if ($sc === 'ss') $firstSs = $n1;

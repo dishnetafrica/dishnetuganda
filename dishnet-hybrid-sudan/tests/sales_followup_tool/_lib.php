@@ -190,19 +190,21 @@ function sft_ledger(array $b, int &$T, array $cfg = []): WaSendBudget
 function sft_chase(array $b, string $phone, string $ref, int $T, array $o = []): array
 {
     $p = $b['pdo'];
+    // 5.18.107 (root docs/76 §T.15): valid_until an option (20 Nov 2026 by default, as before), for a case that runs on the real clock
     $o += ['step' => 1, 'variant' => 'A', 'persona' => null, 'channel' => 'support', 'attempt' => null, 'existing' => null, 'wa' => 'WA-CK-' . $ref . '-' . $T,
-           'settle' => 'sent', 'cfg' => []];
+           'settle' => 'sent', 'cfg' => [], 'valid_until' => '2026-11-20'];
     $svc = new FollowUpService($p);
     if ($o['existing'] === null) {
-        $q = sft_quote($p, $phone, $ref, ['channel' => $o['channel']]);
+        // 5.18.107 (root docs/76 §T.15): the quotation, its follow-up and the chase's text carry the one valid_until
+        $q = sft_quote($p, $phone, $ref, ['channel' => $o['channel'], 'valid_until' => $o['valid_until']]);
         $fid = $svc->openQuote(['id' => $q['conv'], 'channel' => $o['channel'], 'phone' => $phone],
-                               ['quote_key' => $q['key'], 'ref' => $ref, 'valid_until' => '2026-11-20', 'sent_at' => '2026-11-01 07:00:00', 'due_at' => '2026-11-02 07:00:00']);
+                               ['quote_key' => $q['key'], 'ref' => $ref, 'valid_until' => $o['valid_until'], 'sent_at' => '2026-11-01 07:00:00', 'due_at' => '2026-11-02 07:00:00']);
         $p->prepare('UPDATE quote_tracker SET followup_id = ? WHERE quote_key = ?')->execute([$fid, $q['key']]);
     } else {
         [$q, $fid] = $o['existing'];
     }
     $attempt = $o['attempt'] ?? $o['step'];
-    $body = (string)QuoteChaseText::render($o['step'], $o['variant'], $ref, '2026-11-20', $o['persona'], true);
+    $body = (string)QuoteChaseText::render($o['step'], $o['variant'], $ref, $o['valid_until'], $o['persona'], true);
     $d = $svc->draftTemplate($fid, $body, QuoteChaseText::templateId($o['step'], $o['variant'], $o['persona'] !== null));
     $did = (int)($d['id'] ?? 0);
     if ($did > 0) $svc->approve($did, 'auto:quote_chase');

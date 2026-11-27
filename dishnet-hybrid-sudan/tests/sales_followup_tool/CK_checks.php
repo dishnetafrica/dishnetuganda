@@ -193,7 +193,9 @@ $SECTIONS['CK'] = ['title' => 'The checks after the world moved (§H.2.12.5; rul
         $q = (int)$p->query("SELECT id FROM notification_queue WHERE event = 'ops_pre_due_d1' AND status = 'failed' ORDER BY id DESC LIMIT 1")->fetchColumn();
         $first = $p->query("SELECT outcome FROM wa_auto_sends WHERE kind = 'reminder' ORDER BY id")->fetchAll(\PDO::FETCH_COLUMN);
         $ctx->eq([$q > 0, $first], [true, ['not_sent']], 'CK12 control: the reminder failed through the real sendVia, in the Failed Queue and the ledger not_sent');
-        $c = sft_chase($b, '256772501801', 'Q-CK12', qf_t($day . ' 10:00:00'));
+        // 5.18.107 (root docs/76 §T.15): the quotation valid 30 days past the run — the case runs on the real day, so 20 Nov 2026's default read
+        // every run after it as FAIL after_valid_until
+        $c = sft_chase($b, '256772501801', 'Q-CK12', qf_t($day . ' 10:00:00'), ['valid_until' => gmdate('Y-m-d', time() + 30 * 86400)]);
         $ctx->eq($c['code'], 'ok', 'CK12 control: the chase to that phone claimed at 10:00');
         $retry = (new NotificationService($b['store'], $b['cfg']))->retryOne($q, 'Test Admin');
         $after = $p->query("SELECT outcome FROM wa_auto_sends WHERE kind = 'reminder' AND id > {$c['claim']} ORDER BY id")->fetchAll(\PDO::FETCH_COLUMN);

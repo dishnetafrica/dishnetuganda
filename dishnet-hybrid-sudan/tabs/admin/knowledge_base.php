@@ -13,6 +13,11 @@ require_once dirname(__DIR__, 2) . '/lib/KnowledgeBase.php';
 
 $pdo = $store->getPdo();
 $flash = null;
+// 5.18.107 (root docs/76 §W.5): the screen's own address (public.php's ai_knowledge key, Uganda only). A save or a toggle
+// that succeeds sets the page's flash and redirects here (302), so a refresh posts nothing and the confirmation is drawn
+// once by the page's flash box; an error stays on the page, as before.
+$_kbSelf = '?page=dashboard&tab=ai_knowledge';
+$_kbDone = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && function_exists('csrfCheck') && csrfCheck()) {
     $act = (string)($_POST['kb_action'] ?? '');
@@ -34,17 +39,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && function_exists('csrfCheck') && csr
                     mb_substr(trim((string)($_POST['wa_answer'] ?? '')), 0, 1000),
                     (string)($_SESSION['agent_name'] ?? $_SESSION['user_name'] ?? 'admin'),
                 ]);
-            $flash = ['ok', "Saved {$key} — both AI channels use it from their next message."];
+            $_kbDone = "Saved {$key} — both AI channels use it from their next message.";
         }
-        if ($act === 'toggle' && $key !== '') {
-            $pdo->prepare("UPDATE knowledge_items
+        // 5.18.107 (root docs/76 §W.5): the toggle key passes the save path's pattern before it is used (the page's flash box
+        // prints its message unescaped), and only a toggle that changed a row is confirmed
+        if ($act === 'toggle' && $key !== '' && !preg_match('/^[A-Z0-9_]{3,60}$/', $key)) {
+            $flash = ['err', 'Not a knowledge item key.'];
+        } elseif ($act === 'toggle' && $key !== '') {
+            $_kbT = $pdo->prepare("UPDATE knowledge_items
                               SET status = CASE status WHEN 'approved' THEN 'disabled' ELSE 'approved' END,
                                   updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')
-                            WHERE item_key = ?")->execute([$key]);
-            $flash = ['ok', "Toggled {$key}."];
+                            WHERE item_key = ?");
+            $_kbT->execute([$key]);
+            if ($_kbT->rowCount() > 0) $_kbDone = "Toggled {$key}.";
         }
     } catch (\Throwable $e) {
         $flash = ['err', 'Save failed: ' . htmlspecialchars($e->getMessage())];
+    }
+    if ($_kbDone !== null && function_exists('flash') && function_exists('redirect')) {   // 5.18.107 (root docs/76 §W.5)
+        flash($_kbDone, 'success');
+        redirect($_kbSelf);
     }
 }
 
@@ -99,7 +113,7 @@ $kindChip = fn(string $k): string => ['fact'=>'#177245','rule'=>'#0e7490','tbc'=
     <textarea name="wa_answer" rows="2" placeholder="Optional short WhatsApp form"
       style="width:100%;margin-top:8px;padding:8px"><?= htmlspecialchars($edit['wa_answer'] ?? '') ?></textarea>
     <div style="margin-top:10px"><button style="padding:8px 18px">Save (both channels)</button>
-      <?php if ($edit): ?><a href="?page=knowledge_base" style="margin-left:10px">cancel</a><?php endif; ?></div>
+      <?php if ($edit): ?><a href="<?= $_kbSelf /* 5.18.107 (root docs/76 §W.5) */ ?>" style="margin-left:10px">cancel</a><?php endif; ?></div>
   </form>
 
   <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -115,7 +129,7 @@ $kindChip = fn(string $k): string => ['fact'=>'#177245','rule'=>'#0e7490','tbc'=
       <td><?= htmlspecialchars($r['status']) ?></td>
       <td style="color:#888;white-space:nowrap"><?= htmlspecialchars(substr((string)$r['updated_at'],0,10)) ?><br><span style="font-size:11px"><?= htmlspecialchars($r['updated_by']) ?></span></td>
       <td style="white-space:nowrap">
-        <a href="?page=knowledge_base&edit=<?= urlencode($r['item_key']) ?>">edit</a>
+        <a href="<?= $_kbSelf /* 5.18.107 (root docs/76 §W.5) */ ?>&edit=<?= urlencode($r['item_key']) ?>">edit</a>
         <form method="post" style="display:inline;margin-left:8px">
           <?= function_exists('csrfField') ? csrfField() : '' ?>
           <input type="hidden" name="kb_action" value="toggle">

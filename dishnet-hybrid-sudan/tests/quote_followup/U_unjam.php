@@ -622,7 +622,10 @@ $QF_SECTIONS['U'] = ['title' => 'The enquiry sender unjammed (5.18.106, root doc
     $ctx->t($B !== null, 'U20 control: Git supplies ' . R106_BASE . ' (5.18.105) — without it nothing below is measured: a failure, never a skip', (string)$why);
     if ($B === null) return;
     $base = r106_walk($B);
-    $tree = r106_walk($ctx->root);
+    // 5.18.107 (root docs/76 §I rule 6): the judged root with 5.18.107 taken out against bf29cbd (r107_less), so U20–U24 judge
+    // 5.18.106 against 7835906 exactly as before
+    $T = r107_less($ctx->root, $ctx->dir('r107'));
+    $tree = r106_walk($T);
     $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
             'U20 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
     $changed = []; $added = []; $removed = [];
@@ -651,12 +654,12 @@ $QF_SECTIONS['U'] = ['title' => 'The enquiry sender unjammed (5.18.106, root doc
                  'U20 against ' . R106_BASE . ' the tree changes or adds exactly the ' . count(R106_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
     });
 
-    $ctx->run('U21 every hunk of every declared changed file carries the 5.18.106 marker, none 5.18.105\'s; manifest.json changes its version line only', function () use ($ctx, $B, $changed) {
+    $ctx->run('U21 every hunk of every declared changed file carries the 5.18.106 marker, none 5.18.105\'s; manifest.json changes its version line only', function () use ($ctx, $B, $changed, $T) {   // 5.18.107 (root docs/76 §I rule 6): $T
         $bad = []; $n = 0;
         foreach ($changed as $rel) {
             $e = r106_declared_entry($rel);
             if ($rel === 'manifest.json' || $e === null || R106_DECLARED[$e][0] !== 'changed') continue;
-            foreach (r106_hunks($B . '/' . $rel, $ctx->root . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
+            foreach (r106_hunks($B . '/' . $rel, $T . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
                 $n++;
                 if (!$marked) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (no 5.18.106 marker in it or the 30 lines above)';
                 if (preg_match(R105_MARK, implode("\n", $plus)) === 1) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.105\'s marker)';
@@ -664,7 +667,7 @@ $QF_SECTIONS['U'] = ['title' => 'The enquiry sender unjammed (5.18.106, root doc
         }
         $ctx->eq($bad, [], 'U21 every hunk is 5.18.106\'s by its marker');
         $ctx->t($n >= 20, 'U21 control: the hunks were read (' . $n . ')');
-        $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r106_hunks($B . '/manifest.json', $ctx->root . '/manifest.json'));
+        $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r106_hunks($B . '/manifest.json', $T . '/manifest.json'));
         $ctx->eq($mh, [[['    "version": "5.18.106",'], ['    "version": "5.18.105",']]], 'U21 manifest.json: one hunk, its version line, 5.18.105 → 5.18.106');
     });
 
@@ -683,28 +686,28 @@ $QF_SECTIONS['U'] = ['title' => 'The enquiry sender unjammed (5.18.106, root doc
         $ctx->t($n > 50, 'U22 control: ' . $n . ' files compared (the migrations among them)');
     });
 
-    $ctx->run('U23 the layer takes exactly 5.18.106 out: r106_less() of this tree is ' . R106_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base) {
+    $ctx->run('U23 the layer takes exactly 5.18.106 out: r106_less() of this tree is ' . R106_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base, $T) {   // 5.18.107 (root docs/76 §I rule 6): $T
         try { [$L, $left] = r106_less_build($ctx->root, $ctx->dir('r106')); } catch (\RuntimeException $e) { $ctx->t(false, 'U23 the layer was built', $e->getMessage()); return; }
         $lw = r106_walk($L);
         $diff = [];
         foreach ($base as $r => $p) if (!isset($lw[$r]) || hash_file('sha256', $lw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
         foreach ($lw as $r => $p) if (!isset($base[$r])) $diff[] = $r . ' (not in ' . R106_BASE . ')';
         $ctx->eq([$diff, $left], [[], 0], 'U23 the judged tree with 5.18.106 taken out is ' . R106_BASE . '\'s, and no unmarked 5.18.106 hunk was left');
-        $ctx->t(count($lw) === count($base) && hash_file('sha256', $ctx->root . '/cron/followup_send.php') !== hash_file('sha256', $L . '/cron/followup_send.php'),
+        $ctx->t(count($lw) === count($base) && hash_file('sha256', $T . '/cron/followup_send.php') !== hash_file('sha256', $L . '/cron/followup_send.php'),
                 'U23 control: the layer changed something (the sender differs from the judged tree\'s) and kept every file (' . count($lw) . ')');
     });
 
-    $ctx->run('U24 5.18.106\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting 7835906 does not already read', function () use ($ctx, $B, $changed, $added, $base) {
+    $ctx->run('U24 5.18.106\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting 7835906 does not already read', function () use ($ctx, $B, $changed, $added, $base, $T) {   // 5.18.107 (root docs/76 §I rule 6): $T
         require_once dirname(__DIR__) . '/quote_from_ucrm/I_boundary.php';   // QFU_I_RULES
         $keyRe = '/\$(?:config|cfg|fc|lc|qc|fresh|this->config)\[\s*\'([a-z0-9_]+)\'\s*\]/';
         $runtime = array_values(array_filter(array_merge($changed, $added), function ($r) { return substr($r, -4) === '.php' && strpos($r, 'tests/') !== 0; }));
         $lint = []; $bad = []; $lines = 0; $keys = [];
         foreach ($runtime as $rel) {
-            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($ctx->root . '/' . $rel) . ' 2>&1', $lo, $lrc);
+            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($T . '/' . $rel) . ' 2>&1', $lo, $lrc);
             if ($lrc !== 0) $lint[] = $rel;
             $cb = $ctx->tmp . '/u24_base.php'; $cn = $ctx->tmp . '/u24_new.php';
             file_put_contents($cb, isset($base[$rel]) ? qf_n_code((string)file_get_contents($B . '/' . $rel)) : '');
-            file_put_contents($cn, qf_n_code((string)file_get_contents($ctx->root . '/' . $rel)));
+            file_put_contents($cn, qf_n_code((string)file_get_contents($T . '/' . $rel)));
             $d = []; exec('diff ' . escapeshellarg($cb) . ' ' . escapeshellarg($cn), $d);
             foreach ($d as $l) {
                 if (strpos($l, '> ') !== 0) continue;
@@ -716,7 +719,7 @@ $QF_SECTIONS['U'] = ['title' => 'The enquiry sender unjammed (5.18.106, root doc
             // the settings read: on the raw added lines (the rules above read code with strings blanked, which hides the keys)
             $rb = $ctx->tmp . '/u24_rbase.php';
             file_put_contents($rb, isset($base[$rel]) ? (string)file_get_contents($B . '/' . $rel) : '');
-            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($ctx->root . '/' . $rel), $rd);
+            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($T . '/' . $rel), $rd);
             foreach ($rd as $l) if (strpos($l, '> ') === 0 && preg_match_all($keyRe, $l, $km)) foreach ($km[1] as $k) $keys[$k] = $rel;
         }
         $known = [];

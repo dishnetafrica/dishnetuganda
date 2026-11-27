@@ -174,6 +174,23 @@ foreach (array_merge($quoteDrafts, $enqDrafts) as $d) {
         $held++;
         continue;
     }
+    // 5.18.107 (root docs/76 §X.3): on Uganda an enquiry follow-up to a number on the assistant-off list is closed. While
+    // the list cannot be read the draft is held, never sent, and stays approved for the next pass (§X.5). A quote draft's
+    // hold is QuoteChase::preSendCheck's.
+    if ($fsUg && $dKind === 'enquiry') {
+        require_once $pluginRoot . '/lib/NoAiList.php';
+        try {
+            $fsNoAi = (new NoAiList($pdo, $config, $dataDir))->listedId($phone);
+        } catch (\Throwable $e) {
+            $held++; $fsCount('enquiry_no_ai_unreadable');
+            continue;
+        }
+        if ($fsNoAi !== null) {
+            $svc->close($fuId, 'cancelled', 'assistant off for this number', 'sender');
+            $held++; $fsCount('enquiry_no_ai');
+            continue;
+        }
+    }
     // 5.18.104 (root docs/73 §H.2.10.6 item 1; R104-02): the untimed human_active check and the reply-on-this-conversation
     // check are the enquiry's; a quote draft's are QuoteChase::preSendCheck's, time-bounded, across every conversation.
     if ($dKind === 'enquiry' && (string)($conv['state'] ?? '') === 'human_active') {
@@ -192,6 +209,20 @@ foreach (array_merge($quoteDrafts, $enqDrafts) as $d) {
         $svc->close($fuId, 'expired', 'the customer last wrote more than ' . FollowUpService::staleHours($config) . ' hours ago', 'sender');
         $held++; $fsCount('enquiry_expired');
         continue;
+    }
+    // 5.18.107 (root docs/76 §E.3; F-2): on Uganda, with quoted_no_prices_enabled on, an enquiry draft to a phone with a
+    // live quotation is closed (superseded: a quotation is in play) — before the window, so it clears outside sending
+    // hours too, and before any fence, policy, budget or claim. A quotation that cannot be read holds the draft, approved,
+    // for the next pass. A quote draft's checks are QuoteChase::preSendCheck's, unchanged.
+    if ($fsUg && $dKind === 'enquiry') {
+        require_once $pluginRoot . '/lib/QuoteInPlay.php';
+        $fsQip = QuoteInPlay::forPhone($pdo, $config, $dataDir, $phone, $fsClock());
+        if ($fsQip === QuoteInPlay::UNKNOWN) { $held++; $fsCount('enquiry_quote_unknown'); continue; }
+        if ($fsQip !== null) {
+            $svc->close($fuId, 'superseded', 'a quotation is in play', 'sender');
+            $held++; $fsCount('enquiry_quoted');
+            continue;
+        }
     }
     $win = FollowUpPolicy::withinSendingWindow($now);
     if (!$win['ok']) { $held++; continue; }   // wait for the window; stay approved
@@ -378,7 +409,9 @@ foreach (array_merge($quoteDrafts, $enqDrafts) as $d) {
     try {
         $convSvc->storeMessage((int)$d['conversation_id'], $dKind === 'quote' ? QuoteChase::storedRow($body, $waId, $fuId, $d) : [
             'direction' => 'out', 'role' => 'agent', 'body' => $body,
-            'agent_name' => 'DishNet', 'wa_message_id' => $waId ?: null,
+            // 5.18.107 (root docs/76 §J F-1): on Uganda an enquiry follow-up is 'DishNet Plugin' too, so a customer message
+            // that arrives while it is sent is still answered by the AI (humanRepliedSince counts 'DishNet' as a colleague)
+            'agent_name' => $fsUg ? QuoteChase::AGENT : 'DishNet', 'wa_message_id' => $waId ?: null,
             'metadata' => ['source' => 'followup', 'followup_id' => $fuId],
         ]);
     } catch (\Throwable $e) { /* the customer has it; bookkeeping must not retry */ }

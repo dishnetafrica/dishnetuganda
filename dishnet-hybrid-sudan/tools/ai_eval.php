@@ -36,6 +36,9 @@ $config  = PluginConfig::load($root, $dataDir);
 $config['knowledge_block'] = KnowledgeBase::promptBlock($store->getPdo(), KnowledgeBase::answerLimit($config));
 
 $brain = new DishNetAiBrain($config);
+// 5.18.107 (root docs/76 §W.2): rule 8 as the live worker sets it, so the consistency check asks the live prompt
+require_once $root . '/lib/TopicRule.php';
+$brain->setTopicRule(TopicRule::applies($config, $dataDir));
 if (!$brain->isConfigured()) exit("AI provider key not configured — set claude_api_key or openai_api_key.\n");
 
 $tools    = new DishNetTools($store, $config, $root);

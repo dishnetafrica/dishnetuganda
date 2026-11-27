@@ -60,7 +60,8 @@ try {
 }
 // 5.18.104 (root docs/73 §H.3.2): on Uganda the voice-note events are their workers' too — ai.media is MediaWorker's,
 // ai.voice_ack AiReplyWorker's (P5) — so this loop never acknowledges one as unknown. South Sudan's list is unchanged.
-$_epWorkerOwned = $_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync'] : ['ai.reply'];
+// 5.18.107 (root docs/76 §X.4): wa.no_ai_alert, the assistant-off alert, is AiReplyWorker's too on Uganda
+$_epWorkerOwned = $_epUg ? ['ai.reply', 'ai.media', 'ai.voice_ack', 'crm.lead.sync', 'wa.no_ai_alert'] : ['ai.reply'];
 
 // ── Consume events ──────────────────────────────────────────────────────────
 if ($_epUg) {

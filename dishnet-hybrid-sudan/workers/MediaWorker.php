@@ -342,6 +342,11 @@ final class MediaWorker extends WorkerBase
             $this->log('warn', sprintf('media #%d: no conversation to hand over', (int)($row['id'] ?? 0)));
             return;
         }
+        // 5.18.107 (root docs/76 §X.3, §X.5): the one funnel. On Uganda a voice note from a number on the assistant-off list
+        // is never handed over — no needs_human, no wa.escalation, no holding line; the transcript stays for staff, and the
+        // webhook's alert has told its salesperson. While the list cannot be read: no hand-over either, and one central
+        // alert for this note now (the row is settled before this runs, so a retry would stop at the duplicate check).
+        if ($this->noAiHolds($row, $convId, $channel, $phone)) return;
         try {
             $now = PluginConfig::read(dirname(__DIR__), $this->dataDir);
         } catch (\Throwable $e) {
@@ -371,6 +376,35 @@ final class MediaWorker extends WorkerBase
      * Whether P5, the instant acknowledgement, serves this number on the read given: then it has already answered the
      * customer and a holding line would be a second message. A read that failed, or one that throws, counts as serving.
      */
+    /** 5.18.107 (root docs/76 §X.3, §X.5): true when the assistant-off list stops this hand-over. One line, the media id, no phone. */
+    private function noAiHolds(array $row, int $convId, string $channel, string $phone): bool
+    {
+        $mediaId = (int)($row['id'] ?? 0);
+        try {
+            require_once dirname(__DIR__) . '/lib/StaffJobsGate.php';
+            if (!\StaffJobsGate::applies($this->config, $this->dataDir !== '' ? $this->dataDir : null)) return false;
+        } catch (\Throwable $e) {
+            return false;
+        }
+        try {
+            require_once dirname(__DIR__) . '/lib/NoAiList.php';
+            $id = (new \NoAiList($this->pdo, $this->config, $this->dataDir !== '' ? $this->dataDir : null))->listedId($phone);
+        } catch (\Throwable $e) {
+            $sent = 'not sent';
+            try {
+                require_once dirname(__DIR__) . '/lib/NoAiAlert.php';
+                $r = \NoAiAlert::unreadable($this->store, $this->config, $this->evoClient(), $this->pdo, 'media:' . $mediaId,
+                                            $channel, $phone, $convId);
+                $sent = $r['sent'] ? 'sent' : 'not sent (' . $r['reason'] . ')';
+            } catch (\Throwable $e2) { /* the line below still says what happened */ }
+            $this->log('warn', sprintf('media #%d: not handed over — the assistant-off list could not be read; central staff alert %s', $mediaId, $sent));
+            return true;
+        }
+        if ($id === null) return false;
+        $this->log('info', sprintf('media #%d: not handed over — the assistant is off for this number (list row #%d)', $mediaId, $id));
+        return true;
+    }
+
     private function p5Serves(?array $cfg, string $channel): bool
     {
         if ($cfg === null) return true;

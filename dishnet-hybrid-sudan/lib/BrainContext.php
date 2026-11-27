@@ -54,7 +54,8 @@ require_once __DIR__ . '/ConversationService.php';
 final class BrainContext
 {
     /**
-     * The contract. Fifteen top-level keys, and the only fifteen. (Fourteen until 5.18.104 (root docs/73 §H.3.12) added 'voice'.)
+     * The contract. Seventeen top-level keys, and the only seventeen. (Fourteen until 5.18.104 (root docs/73 §H.3.12) added
+     * 'voice'; fifteen until 5.18.107 (root docs/76 §E.2.1) added 'quotation', and sixteen until it (§D.4) added 'turn'.)
      *
      * Each entry names the leaves that survive under it; '*' is a scalar
      * that travels as itself.
@@ -90,6 +91,15 @@ final class BrainContext
         // automatic transcript, every name and figure unconfirmed, ask rather than guess); the one leaf is the
         // announced duration.
         'voice'          => ['seconds'],
+        // 5.18.107 (root docs/76 §E.2.1): Part K — the live quotation a customer already holds: its number and the day it is
+        // valid until (Y-m-d). Presence is the fact the prompt acts on (DishNetAiBrain's QUOTATION ALREADY SENT block). Never
+        // its owner: the owner's first name stays in code (§E.1). Set only by the WhatsApp worker, on Uganda, with
+        // quoted_no_prices_enabled on.
+        'quotation'      => ['ref', 'valid_until'],
+        // 5.18.107 (root docs/76 §D.4): Part Q — per-turn facts the prompt acts on. One boolean, quotation_offer: the
+        // worker (or the website chat) found that this turn may offer <<QUOTATION>> (ConnectionQuote). Travels only when
+        // true, so every other turn's contract is what it was. 5.18.108's Part N adds lead_ask (docs/77 §G.2).
+        'turn'           => ['quotation_offer'],
     ];
 
     /**
@@ -251,8 +261,37 @@ final class BrainContext
         // 5.18.89 (D3): checked again here, whatever the caller did — a first name is one word of letters, or nothing.
         $owner = self::str($in['line_owner'] ?? '');
         if ($owner !== '' && preg_match("/^[\\p{L}][\\p{L}'\\-]{0,29}$/u", $owner)) $out['line_owner'] = $owner;
+        // 5.18.107 (root docs/76 §E.2.1): Part K's live quotation — its number and the day it is valid until, nothing else,
+        // checked again here whatever the caller did (quotationOf()). Absent on every other turn.
+        $q = self::quotationOf($in['quotation'] ?? null);
+        if ($q !== null) $out['quotation'] = $q;
+        // 5.18.107 (root docs/76 §D.4): Part Q's offer flag, only as a true boolean — anything else is no offer.
+        if (is_array($in['turn'] ?? null) && ($in['turn']['quotation_offer'] ?? null) === true) {
+            $out['turn'] = ['quotation_offer' => true];
+        }
 
         return $out;
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §E.2.1): the live quotation as a prompt may carry it — ['ref' => its number, 'valid_until' =>
+     * Y-m-d] — or null. The ONE check: build() applies it whatever the caller did, DishNetAiBrain::quotation() applies it to
+     * the legacy context of the support and accounts numbers, and AiReplyWorker applies it to QuoteInPlay's answer, so a
+     * quotation the prompt cannot show is not live to any other part of the turn either. A number of at most 40 letters,
+     * digits, spaces and . / # _ -, starting with a letter or a digit; a real Y-m-d date. Never an owner.
+     *
+     * @param mixed $q
+     * @return array{ref:string,valid_until:string}|null
+     */
+    public static function quotationOf($q): ?array
+    {
+        if (!is_array($q)) return null;
+        $ref   = is_scalar($q['ref'] ?? null) ? trim((string)$q['ref']) : '';
+        $until = is_scalar($q['valid_until'] ?? null) ? trim((string)$q['valid_until']) : '';
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9 .\/#_-]{0,39}$/', $ref) !== 1) return null;
+        $d = \DateTime::createFromFormat('!Y-m-d', $until);
+        if ($d === false || $d->format('Y-m-d') !== $until) return null;
+        return ['ref' => $ref, 'valid_until' => $until];
     }
 
     /**

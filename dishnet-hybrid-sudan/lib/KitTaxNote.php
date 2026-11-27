@@ -23,10 +23,12 @@
  */
 final class KitTaxNote
 {
-    /** The operator's approved wording, 27 Sep 2026 (docs/42 §1). Overridden by ai_fact_kit_taxes. */
+    /**
+     * The operator's approved wording, 27 Sep 2026 (docs/42 §1). Overridden by ai_fact_kit_taxes.
+     * 5.18.107 (root docs/76 §O, O7, 25 Nov): without "Nothing is added on top." — transport is charged extra.
+     */
     public const DEFAULT_NOTE =
-        'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it. '
-      . 'Nothing is added on top.';
+        'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.';
 
     /** The note for this install, or '' where it is off: the hardware module is off, or ai_fact_kit_taxes is omit. */
     public static function note(array $config): string

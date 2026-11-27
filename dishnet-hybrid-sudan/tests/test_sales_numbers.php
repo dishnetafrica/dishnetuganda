@@ -1487,8 +1487,15 @@ if ($gd === null || $mbR === null || $mrR === null) {
         'R manifest.json is ' . SN_R_BASE . '\'s with one line changed, its version, 5.18.99 → 5.18.100');
     $sbR = (string)$showR('lib/SalesNumbersAdmin.php');
     $snR = (string)$showR('lib/SalesNumbersAdmin.php', SN_R_REL);
-    $treeR = array_map(function ($rel) use ($root, $showR) { $r = $showR($rel, SN_R_REL); return $r !== null && $r === (string)@file_get_contents($root . '/' . $rel); },
-                       ['lib/SalesNumbersAdmin.php', 'tabs/engage/wa_ai_setup.php']);
+    // 5.18.107 (root docs/76 §I rule 6, §X.2), re-pointed on purpose, never weakened: 5.18.107 adds the assistant-off list to
+    // tabs/engage/wa_ai_setup.php, declared in tests/fixtures/r107_revert.php and held by quote_followup XB; R holds the two
+    // files with 5.18.107 taken out (r107_file) to 5.18.100's bytes.
+    require_once __DIR__ . '/fixtures/r107_revert.php';
+    $treeR = array_map(function ($rel) use ($root, $showR) {
+        $r = $showR($rel, SN_R_REL);
+        try { $f = r107_file($root, sys_get_temp_dir() . '/sn_r107_' . getmypid(), $rel); } catch (\RuntimeException $e) { return false; }
+        return $r !== null && $f !== null && $r === (string)@file_get_contents($f);
+    }, ['lib/SalesNumbersAdmin.php', 'tabs/engage/wa_ai_setup.php']);
     is_($treeR === [true, true], 'R this tree holds 5.18.100\'s two code files as ' . SN_R_REL . ' left them, byte for byte (5.18.101 changes neither)', $j($treeR));
     $keepR = ["    const SALES_ROLES = ['sales', 'sales_staff', 'field_agent'];\n", "    const ID_PREFIX = 'sales-';\n",
               "    const ACTIONS = ['sn_add', 'sn_pair', 'sn_verify', 'sn_webhook', 'sn_ai', 'sn_status', 'sn_owner', 'sn_verify_department'];\n",

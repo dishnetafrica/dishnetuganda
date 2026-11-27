@@ -81,9 +81,17 @@ $WO_SECTIONS['J'] = ['title' => 'South Sudan unchanged, and the switches off (§
         };
         $books = ['south-sudan' => ['tenant_profile' => 'south-sudan', 'offers_test_enabled' => '1', 'offers_live_enabled' => '1', 'offers_live_since' => '2026-11-01 06:00:00'],
                   'uganda' => ['tenant_profile' => 'uganda', 'timezone' => QF_TZ]];
+        // 5.18.107 (root docs/76 §I rule 6, §W.5, §X.2), re-pointed on purpose, never weakened: 5.18.107 changes these pages on
+        // Uganda (the AI Knowledge Base menu entry, the Inbox's assistant-off toggle), declared in tests/fixtures/r107_revert.php
+        // and held by tests/test_quote_followup.php AK and XW; on Uganda J06 renders the judged tree with 5.18.107 taken out
+        // (r107_less), so P6's claim — dark, it changes nothing on these pages — is judged as before. South Sudan, where
+        // 5.18.107 changes nothing, is still rendered from the judged tree itself (§I rule 5). A checkout whose Git cannot
+        // supply bf29cbd is a failure here, never a skip.
+        require_once dirname(__DIR__) . '/fixtures/r107_revert.php';
+        try { $new107 = r107_less($ctx->root, $ctx->tmp . '/r107'); } catch (\RuntimeException $e107) { $ctx->t(false, 'J06 the judged tree with 5.18.107 taken out', $e107->getMessage()); return; }
         foreach ($books as $tenant => $cfg) {
             $pages = [];
-            foreach (['old' => $base, 'new' => $ctx->root] as $which => $tree) {
+            foreach (['old' => $base, 'new' => $tenant === 'uganda' ? $new107 : $ctx->root] as $which => $tree) {
                 $sb = SjSandbox::start($tree, $cfg, 'woj' . $which);
                 try {
                     $sb->staff('admin', ['name' => 'Sandbox Admin', 'email' => 'admin@example.test', 'role' => 'admin', 'is_admin' => true]);

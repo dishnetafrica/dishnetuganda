@@ -232,7 +232,8 @@ $want = "📦 Starlink Mini Kit — UGX 2,249,000\n"
 is_($count === 1 && money_lines($t) === $want, 'the items, then One-time 2,399,000, First month 249,000 — then 249,000 per month — and the Total',
     "got:\n" . money_lines($t));
 is_(strpos($t, 'Hardware:') === false && strpos($t, 'Monthly:') === false, 'no "Hardware" and no "Monthly" line');
-is_(strpos($t, "*Total: UGX 2,648,000*\n✅ All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.\n\n💳 Cash / Transfer / Card\n✅ Reply *YES* to proceed.") !== false,
+// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the tax line without "Nothing is added on top."
+is_(strpos($t, "*Total: UGX 2,648,000*\n✅ All prices include all taxes — URA taxes and UCC charges are already in them.\n\n💳 Cash / Transfer / Card\n✅ Reply *YES* to proceed.") !== false,
     'the Total, the line saying what the prices include (5.18.49), then the payment lines exactly as before', $t);
 is_($plans === 1, 'the webhook asked uCRM for its service plans once', "asked {$plans} time(s)");
 
@@ -299,7 +300,8 @@ is_(strpos($t, '💰') === false && strpos($t, "🏷️ *Total: UGX 249,000*") !
 // ── K. 5.18.49: every Uganda quotation says what its prices include ──────────
 echo "\nK. 5.18.49 — under the Total, every Uganda quotation says its prices include all taxes\n";
 // The operator's words, 27 Sep 2026 (docs/42 §9), pinned here as written — not read from the code under test.
-$TAXLINE = '✅ All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.';
+// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the tax line without "Nothing is added on top."
+$TAXLINE = '✅ All prices include all taxes — URA taxes and UCC charges are already in them.';
 [$t, $count, ] = summary($UG, $Q_ORDER, 40);
 is_($count === 1 && substr_count($t, $TAXLINE) === 1 && strpos($t, "🏷️ *Total: UGX 2,648,000*\n" . $TAXLINE . "\n\n") !== false,
     'order 000114: the approved sentence, once, right under the Total', $t);

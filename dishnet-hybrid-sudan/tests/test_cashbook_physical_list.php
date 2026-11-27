@@ -697,13 +697,14 @@ function pl_norm(string $x, SjSandbox $s, array $stamps, bool $page = false): st
 /** One output from each tree, read within one clock minute (a pair that straddles a minute is read again). */
 function pl_pair(callable $get, SjSandbox $a, SjSandbox $b, bool $page): array
 {
+    // 5.18.107 (root docs/76 §W.5): this tree's output loses 5.18.107's AI Knowledge Base link first (pl_r107), then 5.18.103's entry
     for ($try = 0; $try < 4; $try++) {
         $t0 = time();
         $stamps = ['long-date' => date('l, d M Y', $t0), 'date' => date('d M Y', $t0), 'time' => date('g:i A', $t0)];
         $x = $get($a); $y = $get($b);
-        if (date('Y-m-d H:i', time()) === date('Y-m-d H:i', $t0)) return [pl_norm($x, $a, $stamps, $page), pl_norm(pl_r103($y, $page), $b, $stamps, $page), true];
+        if (date('Y-m-d H:i', time()) === date('Y-m-d H:i', $t0)) return [pl_norm($x, $a, $stamps, $page), pl_norm(pl_r103(pl_r107($y, $page), $page), $b, $stamps, $page), true];
     }
-    return [pl_norm($x, $a, $stamps, $page), pl_norm(pl_r103($y, $page), $b, $stamps, $page), false];
+    return [pl_norm($x, $a, $stamps, $page), pl_norm(pl_r103(pl_r107($y, $page), $page), $b, $stamps, $page), false];
 }
 
 /**
@@ -718,6 +719,35 @@ function pl_r103(string $html, bool $page): string
     $entry = "<a href=\"?page=dashboard&tab=ucrm_catalogue\" class=\"kyc-tab \">\n"
            . "    <span class=\"nav-icon\"><i class=\"bi bi-box-seam\"></i></span> uCRM catalogue\n</a>\n";
     return substr_count($html, $entry) === 1 ? str_replace($entry, '', $html) : $html;
+}
+
+/**
+ * 5.18.107 (root docs/76 §W.5, §I rule 6, rewritten on purpose, never weakened): on Uganda an admin's menu gains one more
+ * entry, the AI Knowledge Base screen (includes/navigation.php, beside WhatsApp AI, behind StaffJobsGate). This tree's page
+ * is compared with 5.18.97's with that one entry taken out — exactly once, as drawn; a page that does not hold it exactly
+ * once is compared as it is (and so differs). Every other byte is still held. The entry itself is held by
+ * tests/test_quote_followup.php AK.
+ */
+function pl_r107(string $html, bool $page): string
+{
+    if (!$page) return $html;
+    $entry = "<a href=\"?page=dashboard&tab=ai_knowledge\" class=\"kyc-tab \">\n"
+           . "    <span>AI Knowledge Base</span>\n</a>\n";
+    return substr_count($html, $entry) === 1 ? str_replace($entry, '', $html) : $html;
+}
+
+/**
+ * 5.18.107 (root docs/76 §I rule 6, §W.5), re-pointed on purpose, never weakened: $rel of the tree under test with 5.18.107
+ * taken out (tests/fixtures/r107_revert.php's r107_file(): its marked hunks put back to bf29cbd's lines, from this
+ * checkout's Git), under this run's own folder. A checkout whose Git cannot supply bf29cbd gives a path that holds no file:
+ * a failure, never a skip.
+ */
+function pl_r107_file(string $rel): string
+{
+    global $root, $RUN;
+    require_once __DIR__ . '/fixtures/r107_revert.php';
+    try { $f = r107_file($root, $RUN . '/r107', $rel); } catch (\RuntimeException $e) { $f = null; }
+    return $f ?? ($RUN . '/r107-none/' . $rel);
 }
 
 /** One request: [code, body, headers (lower-case names)]. */
@@ -1931,8 +1961,8 @@ if (count($BASEB) < 300 || $gitShow('manifest.json') === null || count($RELB) < 
     }
     t('every file 5.18.98 added or changed, besides documents, is ' . PL_REL . "'s, byte for byte, in this tree (" . count($held) . ' files)',
         [$since, count($held)], [[], 6]);
-    $mt = str_replace('    "version": "5.18.98",', '    "version": "5.18.106",', $mr, $mtn);   // 5.18.106 (root docs/75 §J; was 5.18.105, 5.18.104)
-    t('manifest.json in this tree is ' . PL_REL . "'s with one line changed, its version, 5.18.98 → 5.18.106",
+    $mt = str_replace('    "version": "5.18.98",', '    "version": "5.18.107",', $mr, $mtn);   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+    t('manifest.json in this tree is ' . PL_REL . "'s with one line changed, its version, 5.18.98 → 5.18.107",
         [$mtn, hash('sha256', $mt) === hash('sha256', (string)@file_get_contents($root . '/manifest.json'))], [1, true]);
     foreach (['lib/BankGate.php', 'lib/BankStatementStore.php', 'lib/EcobankDetailsCsv.php', 'tabs/accounts/bank.php', 'includes/post/post_bank.php',
               'includes/navigation.php', 'tabs/admin/ceo_dashboard.php', 'tabs/sales/more_menu.php', 'includes/styles.php', 'includes/post/post_cashbook.php'] as $rel) {
@@ -1951,7 +1981,8 @@ if (count($BASEB) < 300 || $gitShow('manifest.json') === null || count($RELB) < 
             if ($rel !== 'includes/navigation.php' || !is_file($f)) return $blob($f);
             $s4 = r104_revert($rel, (string)file_get_contents($f));   // 5.18.104 (root docs/73 §H.2.14)
             $s = $s4 === null ? null : r103_revert($rel, $s4); return $s === null ? null : sha1('blob ' . strlen($s) . "\0" . $s); };
-        t("{$rel} is byte-identical to " . PL_BASE, [isset($BASEB[$rel]), $r103($root . '/' . $rel) === ($BASEB[$rel] ?? 'absent')], [true, true]);
+        // 5.18.107 (root docs/76 §I rule 6, §W.5): each file read with 5.18.107 taken out first (pl_r107_file), then as before
+        t("{$rel} is byte-identical to " . PL_BASE, [isset($BASEB[$rel]), $r103(pl_r107_file($rel)) === ($BASEB[$rel] ?? 'absent')], [true, true]);
     }
     $WORDS = ['UPDATE', 'DELETE', 'INSERT', 'CREATE', 'ALTER', 'accounts(', 'ensureAccountsTable'];
     foreach ($added as $rel) {
@@ -2019,7 +2050,9 @@ TXT
         if ($rel === 'tests/test_cash_in_hand_p3b_south_sudan.php') {
             if (!is_file($root . '/' . $rel)) return null;
             require_once __DIR__ . '/fixtures/r103_revert.php';
-            $s = r103_revert($rel, (string)file_get_contents($root . '/' . $rel));
+            // 5.18.107 (root docs/76 §W.5, §L), re-pointed on purpose, never weakened: 5.18.107 re-points this test for its own
+            // Uganda menu link (declared in tests/fixtures/r107_revert.php); read with 5.18.107 taken out first, then as before
+            $s = r103_revert($rel, (string)@file_get_contents(pl_r107_file($rel)));
             return $s === null ? null : sha1('blob ' . strlen($s) . "\0" . $s);
         }
         // 5.18.104 (root docs/73 §H.2.14; coordinator item 2): tests/test_bank_store.php's "091 last" re-point taken out
@@ -2027,7 +2060,9 @@ TXT
         if ($rel === 'tests/test_bank_store.php') {
             if (!is_file($root . '/' . $rel)) return null;
             require_once __DIR__ . '/fixtures/r104_revert.php';
-            $s = r104_revert($rel, (string)file_get_contents($root . '/' . $rel));
+            // 5.18.107 (root docs/76 §I rule 6, §X.1; review R6), re-pointed on purpose, never weakened: 5.18.107 re-points this
+            // test's "092 last" line (declared in tests/fixtures/r107_revert.php); read with 5.18.107 taken out first, then as before
+            $s = r104_revert($rel, (string)@file_get_contents(pl_r107_file($rel)));
             return $s === null ? null : sha1('blob ' . strlen($s) . "\0" . $s);
         }
         if ($rel !== 'tests/test_bank_screen.php') return $blob($root . '/' . $rel);
@@ -2036,7 +2071,7 @@ TXT
         foreach ($bsRevert as [$new, $old]) { if (substr_count($c, $new) !== 1) return null; $c = str_replace($new, $old, $c); }
         return sha1('blob ' . strlen($c) . "\0" . $c);
     };
-    t('the tests that must stay green unedited are 5.18.97\'s, byte for byte (' . count($keep) . ' files; tests/test_bank_screen.php with 5.18.100\'s one declared change taken out, tests/test_cash_in_hand_p3b_south_sudan.php with 5.18.103\'s)',
+    t('the tests that must stay green unedited are 5.18.97\'s, byte for byte (' . count($keep) . ' files; tests/test_bank_screen.php with 5.18.100\'s one declared change taken out, tests/test_bank_store.php with 5.18.104\'s and 5.18.107\'s, tests/test_cash_in_hand_p3b_south_sudan.php with 5.18.103\'s and 5.18.107\'s)',
         array_values(array_filter($keep, function ($rel) use ($BASEB, $kept) { return !isset($BASEB[$rel]) || $kept($rel) !== $BASEB[$rel]; })), []);
 } catch (\Throwable $e) { pl_threw('section M', $e); }
 

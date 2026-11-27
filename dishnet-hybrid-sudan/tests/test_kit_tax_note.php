@@ -41,8 +41,8 @@ function is_(bool $c, string $m, string $d = ''): void {
     if ($c) { $pass++; echo "  ok   {$m}\n"; } else { $fail++; echo "  FAIL {$m}\n"; if ($d !== '') echo "       {$d}\n"; }
 }
 
-const APPROVED = 'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it. '
-               . 'Nothing is added on top.';
+// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the owner's decision of 25 Nov drops "Nothing is added on top." (transport is charged extra)
+const APPROVED = 'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.';
 
 // The live price list (docs/41 §8): the kits as uCRM names them, and the accessories as the shop catalogue does.
 $PLANS = [['name' => 'Starlink Residential Lite ( up to 100 Mbps)', 'price' => 249000, 'period_months' => 1],

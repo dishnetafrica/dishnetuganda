@@ -174,6 +174,15 @@ if ($_waNavShow):
     <span>WhatsApp AI</span>
     <span style="background:#0b6b5b;color:#fff;font-size:9px;font-weight:800;padding:1px 5px;border-radius:8px;margin-left:2px;">AI</span>
 </a>
+<?php
+// 5.18.107 (root docs/76 §W.5): the AI Knowledge Base screen, beside WhatsApp AI, admins on Uganda only (StaffJobsGate,
+// fail-closed) — South Sudan's pages are unchanged
+if (!class_exists('StaffJobsGate')) require_once dirname(__DIR__) . '/lib/StaffJobsGate.php';
+if (StaffJobsGate::applies(is_array($config ?? null) ? $config : [], $dataDir ?? null)): ?>
+<a href="?page=dashboard&tab=ai_knowledge" class="kyc-tab <?= $tab==='ai_knowledge'?'active':'' ?>">
+    <span>AI Knowledge Base</span>
+</a>
+<?php endif; ?>
 <?php endif; ?>
 
 <a href="?page=dashboard&tab=lifecycle" class="kyc-tab <?= $tab==='lifecycle'?'active':'' ?>">

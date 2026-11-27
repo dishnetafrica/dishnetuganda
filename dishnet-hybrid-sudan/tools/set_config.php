@@ -135,6 +135,26 @@ $FLAGS = [
     'followup_auto_send' => ['bool',
         'Send WhatsApp enquiry follow-ups WITHOUT a person approving them '
         . '(account-level and escalated ones still wait; e-mail is unaffected)'],
+    // 5.18.107 (root docs/76 §E.4): Part K, Uganda only — a customer who already holds a live quotation is given no price
+    // by the assistant, only the pointer to that quotation, and gets no AI-written enquiry follow-up. Not a ladder step:
+    // tools/sales_followup.php show reports it beside the step it needs, tracking (quote_tracking_enabled).
+    'quoted_no_prices_enabled' => ['bool',
+        'Uganda: a customer holding a live quotation gets no price from the assistant, only the pointer to that quotation, and no AI-written enquiry follow-up (needs quote tracking on). Absent means OFF'],
+    'quoted_reply_text' => ['text',
+        'Uganda: what a quoted customer is sent in place of a reply with a price. {ref}, {valid_until} and {salesperson} are filled in; blank = the built-in text'],
+    'quoted_alert_cooldown_hours' => ['number',
+        'Uganda: the least hours between two alerts about the same quotation to its owner (default 6)'],
+    // 5.18.107 (root docs/76 §D.7): Part Q, Uganda only — the two-option connection quotation, built by code from the uCRM
+    // catalogue when the assistant writes <<QUOTATION>>. Needs ai_hardware_expert on, and ai_sales_on_all_numbers for any
+    // number other than sales. Switch it on only after Part K (quoted_no_prices_enabled), with the v10 settings text.
+    'connection_quote_enabled' => ['bool',
+        'Uganda: the assistant offers the connection quotation (both kits with installation, mount, totals and first month), built by code from uCRM (needs ai_hardware_expert on). Absent means OFF'],
+    'connection_quote_transport' => ['text',
+        'Uganda: the line under the connection quotation about transport; blank = "Transport is charged extra.", omit = no line'],
+    'connection_quote_tax_line' => ['text',
+        'Uganda: the tax line of the connection quotation; blank = the built-in sentence (keep "UCC" and "tax" in it, or the kit note is added too)'],
+    'connection_quote_closing' => ['text',
+        'Uganda: the question that ends the connection quotation; blank = "Which option suits you better?"'],
 
     // On every quotation the team sends. QuotationService compiles South Sudan
     // defaults for all three, so an unset key is not a blank — it is Juba's
@@ -147,9 +167,10 @@ $FLAGS = [
     // not calculate a tax amount or rate.
     // 5.18.49 (docs/42 §9): on Uganda the operator chose the quotations' sentence (QuoteTaxLine::TEXT), so the
     // assistant answers a tax question in the words every quotation uses.
+    // 5.18.107 (root docs/76 §O, O7, 25 Nov): the quoted sentence without "Nothing is added on top." — transport is charged extra
     'ai_fact_prices' => ['text',
         'What to say about tax on listed prices — Uganda uses the quotations\' sentence: "All prices include all taxes — '
-      . 'URA taxes and UCC charges are already in them. Nothing is added on top." (unset = the AI hedges)'],
+      . 'URA taxes and UCC charges are already in them." (unset = the AI hedges)'],
     // Appended by PlanFenceGuard to any reply that names a Business plan
     // without naming Residential. It is here, and not in the prompt, because
     // the prompt version was measured: 18 of 21 replies ignored it. "omit"

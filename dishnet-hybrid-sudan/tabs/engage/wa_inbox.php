@@ -209,6 +209,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['_wai_action'] ?? '') === '
                 <button onclick="waiQuickAction('create_kyc_lead')">&#x1F4CB; Lead</button>
                 <button onclick="waiCatMenu()">&#x1F4C2; Cat</button>
                 <button onclick="waiCloseThread()">&#x2705;</button>
+<?php require_once dirname(__DIR__, 2) . '/lib/StaffJobsGate.php'; if (StaffJobsGate::applies(is_array($config ?? null) ? $config : [], $dataDir ?? null)): /* 5.18.107 (root docs/76 §X.2): the assistant-off toggle, Uganda only; drawn when the status says it may be used */ ?>
+                <button id="waiNoAi" style="display:none;" onclick="waiNoAiToggle()"></button>
+<?php endif; /* 5.18.107 (root docs/76 §X.2) */ ?>
             </div>
         </div>
         <div class="wai-msgs" id="waiMsgs" style="display:none;"></div>
@@ -339,6 +342,9 @@ function renderChat(conv, msgs, isNewConv, hasNew){
     if(conv.state==='needs_human') sub+='  \u2022  <span style="color:#dc2626;font-weight:700;">🔴 Needs Reply</span>';
     else if(conv.state==='human_active') sub+='  \u2022  <span style="color:#16a34a;">👤 You\'re handling this</span>';
     document.getElementById('waiChdrSub').innerHTML=sub;
+<?php require_once dirname(__DIR__, 2) . '/lib/StaffJobsGate.php'; if (StaffJobsGate::applies(is_array($config ?? null) ? $config : [], $dataDir ?? null)): /* 5.18.107 (root docs/76 §X.2): the toggle's state, read once per chat opened */ ?>
+    if(isNewConv) waiNoAiLoad(conv);
+<?php endif; /* 5.18.107 (root docs/76 §X.2) */ ?>
 
     // Async: fetch CRM balance if linked
     if(conv.crm_client_id){
@@ -572,6 +578,30 @@ var _pollChat = setInterval(function(){
     if(curConvId) loadThread(curConvId);
 }, 3000);
 
+<?php require_once dirname(__DIR__, 2) . '/lib/StaffJobsGate.php'; if (StaffJobsGate::applies(is_array($config ?? null) ? $config : [], $dataDir ?? null)): require_once dirname(__DIR__, 2) . '/lib/NoAiGuard.php'; /* 5.18.107 (root docs/76 §X.2) */ ?>
+// ── 5.18.107 (root docs/76 §X.2): "Assistant off for this number" / "Assistant on" ─────────────
+// The session's own token, printed here so another site cannot learn it; sent with every change, which is JSON.
+var NOAI_TK=<?= json_encode(NoAiGuard::token()) ?>;
+function waiNoAiLoad(conv){
+    var b=document.getElementById('waiNoAi'); if(!b||!conv) return;
+    b.style.display='none'; b.dataset.off='';
+    ap('wa_no_ai_status','&conversation_id='+conv.id).then(function(d){
+        if(!d||d.status!=='success'||!curConv||curConv.id!==conv.id) return;
+        var x=d.data||{};
+        if(x.off){ b.textContent='\u{1F916} Assistant on'; b.title='The assistant does not answer this number. Turn it back on.'; b.dataset.off='1'; b.style.display=''; }
+        else if(x.can_turn_off){ b.textContent='\u{1F515} Assistant off for this number'; b.title='The assistant stops answering and following up this number. Invoices, receipts and payment reminders still go.'; b.dataset.off='0'; b.style.display=''; }
+    }).catch(function(){});
+}
+window.waiNoAiToggle=function(){
+    var b=document.getElementById('waiNoAi'); if(!b||!curConvId||b.dataset.off==='') return;
+    var off=b.dataset.off!=='1';
+    if(off&&!confirm('Turn the assistant off for this number? It will not answer, follow up or send offers to it. Invoices, receipts and payment reminders still go, and its salesperson is told when it writes in.')) return;
+    pp('wa_no_ai_toggle',{conversation_id:curConvId,off:off,no_ai_token:NOAI_TK}).then(function(d){
+        alert((d&&d.message)||'Not changed.');
+        waiNoAiLoad(curConv);
+    }).catch(function(){ alert('Not changed: the request failed.'); });
+};
+<?php endif; /* 5.18.107 (root docs/76 §X.2) */ ?>
 // ── Init ──────────────────────────────────────────────────
 loadThreads();
 

@@ -79,6 +79,24 @@ $_c3Card = 'background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:
 <?php elseif (!empty($_c3Pg['stale'])): ?>
   <div style="<?= $_c3Card ?>border-color:#fed7aa;background:#fff7ed;color:#7c2d12;">uCRM could not be read just now — this is the last list read, and it may be out of date. The switch cannot be turned on until uCRM answers.</div>
 <?php endif; ?>
+<?php
+// 5.18.107 (root docs/76 §W.6): a plan whose uCRM service plan and uCRM product of the same name have different prices is
+// not offered (price_differs). Each one is listed here, above the switch, not collapsed, with its existing reason, which
+// names the plan and both prices — from the read this screen already made (no other uCRM call), saying how old that read is
+// when it is the last good copy. Every other reason stays in the list below only.
+$_c3Two = array_values(array_filter($_c3NotPlan, function ($n) { return ($n['why'] ?? '') === 'price_differs'; }));
+if ($_c3Two !== []):
+    $_c3At = (!empty($_c3Pg['stale']) && $_c3Pg['uql'] !== null) ? (int)($_c3Pg['uql']->catalogue()['at'] ?? 0) : 0;
+    $_c3Ago = $_c3At > 0 ? max(0, time() - $_c3At) : -1; ?>
+  <div id="ucrm-two-prices" style="<?= $_c3Card ?>border-color:#fecaca;background:#fef2f2;color:#7f1d1d;">
+    <h3 style="margin:0 0 6px;font-size:16px;">A plan has two different prices in uCRM (<?= count($_c3Two) ?>)</h3>
+    <p style="margin:0 0 6px;font-size:13px;">Its service plan and its product of the same name differ, so it is not offered on the KYC form or in Send Quotation. Make the two prices the same in uCRM.</p>
+    <ul style="margin:0;padding-left:18px;font-size:13px;"><?php foreach ($_c3Two as $_c3N): ?><li><?= h($_c3N['reason']) ?></li><?php endforeach; ?></ul>
+<?php if ($_c3Ago >= 0): ?>
+    <p style="margin:6px 0 0;font-size:12px;">From the last list read from uCRM, <?= h($_c3Ago < 3600 ? max(1, intdiv($_c3Ago, 60)) . ' minute(s)' : ($_c3Ago < 172800 ? intdiv($_c3Ago, 3600) . ' hour(s)' : intdiv($_c3Ago, 86400) . ' day(s)')) ?> ago.</p>
+<?php endif; ?>
+  </div>
+<?php endif; ?>
 
   <div style="<?= $_c3Card ?>">
     <h3 style="margin:0 0 8px;font-size:16px;">The switch: <?= $_c3Direct ? '<span style="color:#166534;">ON</span>' : '<span style="color:#9a3412;">OFF</span>' ?></h3>

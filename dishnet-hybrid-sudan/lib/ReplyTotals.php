@@ -100,6 +100,40 @@ final class ReplyTotals
     }
 
     /**
+     * 5.18.107 (root docs/76 §E.2.3): every TOTAL label line in $text, each with its byte offset, by this class's own rules:
+     * LABEL first — judged by its own word rules (at most six words, no NOT_A_LABEL), never by what follows it, so a figure
+     * written "3m" or "950k" (no amount to totalOf()) still makes the line a label; a line LABEL refuses as a sentence is
+     * never read as VERB_LABEL — and VERB_LABEL only with its figure (totalOf()), so "The total will be confirmed by our
+     * sales team" is none. Both about money (MONEY_WORDS, or no words at all), so "Total users: 50" is none either. With its
+     * figure or with the figure missing, on its line or on a later one: Part K's floor refuses the label itself. findings()
+     * does not call this, so the totals rule is unchanged by it.
+     *
+     * @return array<int,array{line:string,offset:int}>
+     */
+    public static function labelSpans(string $text): array
+    {
+        if (!class_exists('ReplyPrivacyGuard')) require_once __DIR__ . '/ReplyPrivacyGuard.php';
+        $parts = preg_split('/\R/u', $text, -1, PREG_SPLIT_OFFSET_CAPTURE) ?: [];
+        $lines = array_map(function (array $p): string { return (string)$p[0]; }, $parts);
+        $out = [];
+        foreach ($parts as $i => [$line, $at]) {
+            $body = self::body((string)$line);
+            if (preg_match(self::LABEL, $body, $lm) === 1) {
+                $w = trim((string)preg_replace('/[*_#~`]/', '', (string)$lm['words']));
+                if ($w !== '' && (str_word_count($w) > 6 || preg_match(self::NOT_A_LABEL, $w) === 1)) continue;   // a sentence
+            } elseif (preg_match(self::VERB_LABEL, $body, $lm) === 1) {
+                if (self::totalOf($lines, $i, true) === null) continue;   // VERB_LABEL only with its figure
+                $w = trim((string)preg_replace('/[*_#~`]/', '', (string)$lm['words']));
+            } else {
+                continue;
+            }
+            if ($w !== '' && preg_match(self::MONEY_WORDS, $w) !== 1) continue;
+            $out[] = ['line' => (string)$line, 'offset' => (int)$at];
+        }
+        return $out;
+    }
+
+    /**
      * The total a line states, if it is a total line.
      *
      * @return array{missing:bool,value:?float}|null  null: not a total line

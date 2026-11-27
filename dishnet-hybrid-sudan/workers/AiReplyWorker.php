@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/lib/ContactOptOut.php';
+// 5.18.107 (root docs/76 §W.1): loaded with the worker, not on first use — `\BurstMerge::marks($this->burst()->…)`
+// looks the class up before its argument runs, so a lazy load inside burst() came too late in a fresh process.
+require_once dirname(__DIR__) . '/lib/BurstMerge.php';
 
 /**
  * AiReplyWorker — turns a queued inbound WhatsApp message into a reply.
@@ -89,6 +92,10 @@ class AiReplyWorker extends WorkerBase
             $config['photo_block'] = \MediaLibrary::promptBlock($dataDir);
         }
         $this->brain = new DishNetAiBrain($config);
+        // 5.18.107 (root docs/76 §W.2): absolute rule 8, STAY ON DISHNET TOPICS, on Uganda only (TopicRule::applies; no
+        // setting turns it on, and South Sudan's prompts stay byte for byte)
+        if (!class_exists('TopicRule')) require_once dirname(__DIR__) . '/lib/TopicRule.php';
+        $this->brain->setTopicRule(\TopicRule::applies($config, $dataDir));
         $this->config = $config;
 
         $this->convSvc = new ConversationService($dataDir, $this->pdo);
@@ -100,7 +107,8 @@ class AiReplyWorker extends WorkerBase
         // every other install consumes exactly what 5.18.103 did.
         try {
             require_once dirname(__DIR__) . '/lib/StaffJobsGate.php';
-            if (\StaffJobsGate::applies($this->config, $this->dataDir !== '' ? $this->dataDir : null)) return ['ai.reply', 'ai.voice_ack'];
+            // 5.18.107 (root docs/76 §X.4): on Uganda the assistant-off alert the webhook raises is this worker's too
+            if (\StaffJobsGate::applies($this->config, $this->dataDir !== '' ? $this->dataDir : null)) return ['ai.reply', 'ai.voice_ack', 'wa.no_ai_alert'];
         } catch (\Throwable $e) { /* the 5.18.103 list */ }
         return ['ai.reply'];
     }
@@ -157,6 +165,31 @@ class AiReplyWorker extends WorkerBase
      */
     private ?\LineOwner $lineOwner = null;
 
+    /**
+     * 5.18.107 (root docs/76 §E.1): Part K's answer for this turn — QuoteInPlay::forPhone()'s array for a live quotation,
+     * 'unknown' on a doubt (the turn is then today's), null otherwise; always null off Uganda or with
+     * quoted_no_prices_enabled off. Read once in buildContext(), reset at the start of every event. Part Q reads it too.
+     * @var array|string|null
+     */
+    private $quotedAnswer = null;
+    /** 5.18.107 (root docs/76 §E.2.3-§E.2.5): what this turn's Part K step decided, for the alert after the send; null: no step ran. */
+    private ?array $quotedTurnState = null;
+    /** 5.18.107 (root docs/76 §E.4): the alert's recipient, resolved once a turn; {salesperson} reads the same answer. */
+    private ?array $quotedRecipientMemo = null;
+    /** 5.18.107 (root docs/76 §E.2.3): the customer's own number, a known number for the floor. Never logged. */
+    private string $quotedPhone = '';
+    /**
+     * 5.18.107 (root docs/76 §D.2): Part Q — the raw getProducts rows this turn loaded, as salesCatalogue() returns them (ids
+     * kept), on every number that loaded a catalogue. Kept BESIDE the context, never written back into it: the legacy
+     * $ctx['products'] of the support and accounts numbers stays as it was. The offer flag, the builder in guardReply() and
+     * the guard's figures all read these same rows. Null: no catalogue this turn.
+     */
+    private ?array $quoteRows = null;
+    /** 5.18.107 (root docs/76 §D.4): this turn's offer flag (turn.quotation_offer), computed once in buildContext(). */
+    private bool $quoteOffer = false;
+    /** 5.18.107 (root docs/76 §D.6): the block's one-time sums and totals with the first month, the guard's own list. */
+    private array $quoteFigures = [];
+
     private function turnConversationId(array $ctx): int
     {
         return (int)($this->turnIds['conversation_id'] ?? ($ctx['conversation_id'] ?? 0));
@@ -171,8 +204,15 @@ class AiReplyWorker extends WorkerBase
     {
         // 5.18.104 (root docs/73 §H.3.15): an acknowledgement event is P5's decision, before anything below reads the payload.
         if (($event['event_type'] ?? '') === 'ai.voice_ack') { $this->handleVoiceAck($event); return; }
+        // 5.18.107 (root docs/76 §X.4): the assistant-off alert is its own handler, before the required-fields check below,
+        // which would drop it for having no message
+        if (($event['event_type'] ?? '') === 'wa.no_ai_alert') { $this->handleNoAiAlert($event); return; }
         $this->turnIds = [];
         $this->lineOwner = null;
+        // 5.18.107 (root docs/76 §E): Part K's per-turn state starts empty on every event
+        $this->quotedAnswer = null; $this->quotedTurnState = null; $this->quotedRecipientMemo = null; $this->quotedPhone = '';
+        // 5.18.107 (root docs/76 §D.4): and so does Part Q's
+        $this->quoteRows = null; $this->quoteOffer = false; $this->quoteFigures = [];
         $p       = $event['_payload'] ?? [];
         $channel = (string)($p['channel'] ?? '');
         $phone   = (string)($p['customer_phone'] ?? '');
@@ -184,12 +224,24 @@ class AiReplyWorker extends WorkerBase
             return;   // not retryable; a retry cannot make the payload valid
         }
 
+        // 5.18.107 (root docs/76 §W.1 step 1): on Uganda a typed message re-reads its own row first. A mark naming another
+        // event — whatever this row's status — means a newer message has taken its text into one reply: nothing to send.
+        // A read that fails propagates (a counted failure, never WorkerDefer).
+        $burstOn = $this->burstApplies($event, $p, $convId);
+        if ($burstOn && $this->burstCarried($event, $convId)) return;
+
         // 5.18.50 (docs/44 J8): on Uganda a colleague's number is never answered by the AI. The webhook stops these
         // before they are queued; this catches one queued before the deploy, or by any other route. No number logged.
         if ($this->isStaffNumber($phone)) {
             $this->log('info', "conv {$convId}: a colleague's number — kept for the team, not answered by the AI");
             return;
         }
+
+        // 5.18.107 (root docs/76 §X.3, §X.5): on Uganda a number on the assistant-off list is never answered — no model
+        // call, no typing, no reply, no hand-over — and the event is settled done. Its salesperson is told under the
+        // webhook's key and cooldown, so an event queued before the deploy is still reported, and never twice. A list that
+        // cannot be read throws here, before the brain: the attempt is counted and onDead decides (never WorkerDefer).
+        if ($this->noAiHolds($channel, $phone, $convId)) return;
 
         // 5.18.90 (docs/65 §AD): one of DishNet's own numbers — a department's or a salesperson's line, or on a
         // salesperson's number a line owner or an internal alert number — is never answered by the assistant: no reply,
@@ -234,6 +286,10 @@ class AiReplyWorker extends WorkerBase
             }
         }
 
+        // 5.18.107 (root docs/76 §W.1 step 2): with ai_burst_merge_enabled, a typed message steps aside for a newer typed
+        // one of this conversation that has not run yet — it will gather this text — unless this one asks for a person.
+        if ($burstOn && $this->burstStepAside($event, $convId, $message)) return;
+
         // 5.18.104 (root docs/73 §H.3.12, F20 and R-13): on Uganda, where R4 answers this number's voice notes, a typed
         // message waits for an earlier voice note still being heard, and a voice turn that comes up after a later message
         // was answered, or after R4 was switched off, goes to a person. Off Uganda nothing here runs.
@@ -252,6 +308,11 @@ class AiReplyWorker extends WorkerBase
 
         // Let the customer see something is happening while the model thinks.
         $this->evo->sendTyping($channel, $phone);
+
+        // 5.18.107 (root docs/76 §W.1 step 3): the newest message gathers the burst, immediately before the context is built
+        // — the claim behind ai_burst_merge_enabled, the collection whenever the Uganda gate holds. The turn's message
+        // becomes the older texts, oldest first, then this one; an older pin is carried when this message has none.
+        if ($burstOn) [$message, $p] = $this->burstGather($event, $p, $convId, $message);
 
         // The brain is told the ROLE (5.18.86): for the three department numbers it is the channel itself, as always.
         $context = $this->buildContext($role, $phone, $message, $p, $convId);
@@ -283,6 +344,13 @@ class AiReplyWorker extends WorkerBase
         if (\EvolutionApiService::policyRefused($send)) {
             // 5.18.90 (docs/65 §AD): refused at the send itself — nothing left, from any number. Never a retry.
             $this->refusedByPolicy(\EvolutionApiService::policyReason($send), $convId, $channel, $phone);
+            return;
+        }
+        // 5.18.107 (root docs/76 §J F-7): on Uganda a reply an opt-out suppressed is final — no retry, so the model is not
+        // asked again. The team is told once (needs_human, the staff alert) and no holding line is tried. No number logged.
+        if (!empty($send['suppressed']) && $this->voiceUg()) {
+            $this->log('info', "conv {$convId}: the reply was not sent — this number has opted out of automatic messages; handed to a person");
+            $this->escalate($convId, $channel, $phone, 'no reply sent: this number has opted out of automatic messages', true);
             return;
         }
         if (!$send['ok']) {
@@ -390,6 +458,11 @@ class AiReplyWorker extends WorkerBase
                     $this->log('warn', 'lead capture failed: ' . $e->getMessage());
                 }
             }
+
+            // 5.18.107 (root docs/76 §E.2.5): the Part K alert, after the reply went and before the hand-over it is judged
+            // against; never through Handover::escalate (needs_human, the quotation taken, its follow-ups stopped for good).
+            // Nothing when this turn had no Part K step.
+            $this->quotedAlertAfterSend($convId, $channel, $phone, $reply, !empty($ai['escalate']));
 
             if (!empty($ai['escalate'])) {
                 // The customer already has a reply. Passing true stops the holding
@@ -614,6 +687,19 @@ class AiReplyWorker extends WorkerBase
         // customer asking what they owe that we will check — a functionality
         // regression bought with no security gain. They migrate in B3.5,
         // accounts last, after B3.4 has shown the tool answers match.
+        // 5.18.107 (root docs/76 §E.1, §E.2.1): Part K — the turn's one QuoteInPlay lookup (Uganda, quoted_no_prices_enabled
+        // on), before the channel branch, so the legacy context support and accounts return below carries `quotation` too.
+        // Only the number and valid_until reach the prompt (BrainContext::quotationOf()); the owner stays in code. 'unknown'
+        // and null add nothing, and the turn is today's. Part Q's offer flag (§D.4) is computed after this line.
+        $this->quotedPhone  = $phone;
+        $this->quotedAnswer = $this->quotedLookup($phone);
+        $live = $this->quotedLive();
+        if ($live !== null) $ctx['quotation'] = \BrainContext::quotationOf($live);
+        // 5.18.107 (root docs/76 §D.4): Part Q's offer flag — once, here, before the channel branch, so the legacy context
+        // support and accounts return carries turn.quotation_offer as the sales contract does. Absent unless it is set.
+        $this->quoteOffer = $this->connectionQuoteOffer($channel, $convId);
+        if ($this->quoteOffer) $ctx['turn'] = ['quotation_offer' => true];
+
         if ($channel === EvolutionApiService::CHANNEL_SALES) {
             require_once dirname(__DIR__) . '/lib/BrainContext.php';
             $products = self::salesCatalogue((array)($ctx['products'] ?? []), (array)$this->config);
@@ -635,6 +721,10 @@ class AiReplyWorker extends WorkerBase
                     'voice'     => $ctx['voice'] ?? null,
                     // 5.18.89 (docs/65 §AA, D3): whose own line this is, if a salesperson's.
                     'line_owner' => $ctx['line_owner'] ?? null,
+                    // 5.18.107 (root docs/76 §E.2.1): the live quotation's number and valid_until, when Part K found one.
+                    'quotation'  => $ctx['quotation'] ?? null,
+                    // 5.18.107 (root docs/76 §D.4): Part Q's per-turn leaf, when the flag is set.
+                    'turn'       => $ctx['turn'] ?? null,
                 ]);
         }
 
@@ -778,6 +868,8 @@ class AiReplyWorker extends WorkerBase
         $products = $this->tools->getProducts();
         if ($products['ok']) {
             $ctx['products'] = $products['data'];
+            // 5.18.107 (root docs/76 §D.2): Part Q's rows, kept beside the context and never written back into it
+            $this->quoteRows = self::salesCatalogue((array)$products['data'], (array)($this->config ?? []));
             $mirrors = (int)($products['data']['hardware_plan_mirrors'] ?? 0);
             $acc = (int)($products['data']['accessory_count'] ?? 0);
             $this->log('info', sprintf('conv %d: catalogue loaded, %d plan(s), %d hardware item(s)%s%s',
@@ -793,6 +885,24 @@ class AiReplyWorker extends WorkerBase
             $this->log('error', 'conv ' . $convId . ': product lookup FAILED — '
                 . (string)($products['error'] ?? 'unknown') . ' (AI will not quote prices)');
         }
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §W.3): the office line — the approved OFFICE_LOCATION knowledge row's wa_answer, trimmed and cut
+     * at 400 characters; '' when the row is absent, disabled or its wa_answer empty, or the table is absent
+     * (KnowledgeBase::load() reads approved rows only and answers empty without the table). Never the row's answer field.
+     */
+    private function officeLine(): string
+    {
+        if (!class_exists('KnowledgeBase')) require_once dirname(__DIR__) . '/lib/KnowledgeBase.php';
+        foreach (\KnowledgeBase::load($this->pdo) as $rows) {
+            foreach ((array)$rows as $r) {
+                if ((string)($r['item_key'] ?? '') !== 'OFFICE_LOCATION') continue;
+                $w = trim((string)($r['wa_answer'] ?? ''));
+                return $w === '' ? '' : mb_substr($w, 0, 400);
+            }
+        }
+        return '';
     }
 
     /**
@@ -815,13 +925,18 @@ class AiReplyWorker extends WorkerBase
      */
     private function guardReply(array $ai, array $ctx, string $prompt): array
     {
+        // 5.18.107 (root docs/76 §D.4): Part Q's marker, read before the early return below — a live quotation drops it (and
+        // an empty marker turn becomes Part K's pointer), an unset flag drops it (today's path), a set flag builds the block.
+        [$ai, $quoteBlock, $ownEmpty] = $this->connectionQuoteMarker($ai, $ctx);
         $reply = (string)($ai['reply'] ?? '');
-        if (trim($reply) === '') return $ai;   // nothing to send; the escalate flag stands
+        if ($quoteBlock === null && trim($reply) === '') return $ai;   // nothing to send; the escalate flag stands
 
         if (!class_exists('ReplyPrivacyGuard')) {
             require_once dirname(__DIR__) . '/lib/ReplyPrivacyGuard.php';
         }
-        try {
+        // 5.18.107 (root docs/76 §D.4 step 4): a marker turn with no text of the model's — nothing of the model's to check
+        if ($ownEmpty) $res = ['safe' => true];
+        else try {
             $res = \ReplyPrivacyGuard::check($reply, [
                 'values' => $this->permittedValues($ctx, $prompt),
                 'prompt' => $prompt,
@@ -840,6 +955,11 @@ class AiReplyWorker extends WorkerBase
             $res = ['safe' => false, 'reply' => \ReplyPrivacyGuard::SAFE_FALLBACK, 'categories' => ['guard_error']];
         }
         if (!empty($res['safe'])) {
+            // 5.18.107 (root docs/76 §D.4 steps 4-5): Part Q's block — or the colleague line, when the builder refused at
+            // reply time — after the model's checked text (or as the whole reply), before the fence and the kit note.
+            if ($quoteBlock !== null) {
+                $ai['reply'] = $ownEmpty ? $quoteBlock : rtrim((string)$ai['reply']) . "\n\n" . $quoteBlock;
+            }
             // The fact the prompt could not make stick. Applied AFTER the
             // privacy guard has passed the model's own words: this text is
             // the operator's, listed in DishNetAiBrain::operatorText, so it
@@ -866,7 +986,22 @@ class AiReplyWorker extends WorkerBase
                 $this->log('info', sprintf('conv %d: kit tax note appended — %s',
                     $this->turnConversationId($ctx), $kit['reason']));
             }
-            return $ai;
+            // 5.18.107 (root docs/76 §W.3): "customer care", "call me" — the fixed hand-over, then a blank line and the office
+            // line: the approved OFFICE_LOCATION row's wa_answer, trimmed and cut at 400 characters, and nothing else (never the
+            // row's answer field, never ai_fact_office: both are prompt text written for the model). Uganda only. Operator text,
+            // appended after the check as the fence is; Part K's floor below still judges it, with exactly this text among the
+            // facts it excuses ($ai['office_line']). No row, an empty wa_answer or no table: today's reply.
+            if (!empty($ai['human_ask']) && $this->voiceUg()) {
+                $office = $this->officeLine();
+                if ($office !== '') {
+                    $ai['reply'] = rtrim((string)$ai['reply']) . "\n\n" . $office;
+                    $ai['office_line'] = $office;
+                }
+            }
+            // 5.18.107 (root docs/76 §E.2.2-§E.2.4): Part K, last — after every block code appends (the fence and the kit note
+            // above; W.3's office line and Part Q's block are placed above this line), so the floor judges the final text. A
+            // guard block never reaches here: its fallback and its hand-over stand. No live quotation: $ai as it was.
+            return $this->quotedTurn($ai, $ctx, $prompt);
         }
 
         $convId = $this->turnConversationId($ctx);
@@ -964,7 +1099,8 @@ class AiReplyWorker extends WorkerBase
     private function permittedValues(array $ctx, string $prompt): array
     {
         // `?? []`: a worker built without its constructor (the tests, the AI check) has no config yet.
-        return self::permittedAmounts($ctx, $prompt, (array)($this->config ?? []));
+        // 5.18.107 (root docs/76 §D.6): and Part Q's block figures, only while this turn's offer flag holds
+        return self::permittedAmounts($ctx, $prompt, (array)($this->config ?? []), $this->quoteOffer ? $this->quoteFigures : []);
     }
 
     /**
@@ -992,9 +1128,11 @@ class AiReplyWorker extends WorkerBase
      * instead of them. Nothing wider: only an access point is multiplied, and each value is still an
      * exact sum of listed prices, so an invented figure is refused as before.
      *
+     * 5.18.107 (root docs/76 §D.6): $quoteFigures, Part Q's own list — the root AI check passes it the same way.
+     *
      * @return string[]
      */
-    public static function permittedAmounts(array $ctx, string $prompt, array $config): array
+    public static function permittedAmounts(array $ctx, string $prompt, array $config, array $quoteFigures = []): array
     {
         $values = [];
         $walk = function ($node) use (&$walk, &$values): void {
@@ -1094,6 +1232,10 @@ class AiReplyWorker extends WorkerBase
         if ($prompt !== '' && preg_match_all('/\+?\d[\d\s,.-]{4,}\d/', $prompt, $m) > 0) {
             foreach ($m[0] as $found) $values[] = $found;
         }
+        // 5.18.107 (root docs/76 §D.6): Part Q's own list — the one-time sums and the totals with the first month the
+        // connection quotation prints (ConnectionQuote::figures()), passed only while the turn's offer flag holds. The block
+        // comes back as history; a later turn repeating one of its figures is not an invention. Empty: nothing added.
+        foreach ($quoteFigures as $f) if (is_string($f) && preg_match('/^\d+$/', $f) === 1) $values[] = $f;
 
         $out = [];
         foreach ($values as $v) {
@@ -1205,7 +1347,9 @@ class AiReplyWorker extends WorkerBase
                 return;
             }
 
-            $send = $this->evo->sendImage($channel, $phone, $media, (string)$photo['caption']);
+            // 5.18.107 (root docs/76 §J F-8): on Uganda the photo is part of the reply, so it goes as CLASS_REPLY, as the
+            // document does — a STOP (scope proactive) no longer drops it; an `all` opt-out still does
+            $send = $this->evo->sendImage($channel, $phone, $media, (string)$photo['caption'], $this->imageClass());
             if (empty($send['ok'])) {
                 $this->log('warn', "conv {$convId}: photo '{$name}' failed — "
                     . (string)($send['error'] ?? '?'));
@@ -1323,7 +1467,7 @@ class AiReplyWorker extends WorkerBase
             }
 
             $caption = trim((string)($this->config['wa_flyer_caption'] ?? ''));
-            $send = $this->evo->sendImage($channel, $phone, $media, $caption);
+            $send = $this->evo->sendImage($channel, $phone, $media, $caption, $this->imageClass());   // 5.18.107 (root docs/76 §J F-8)
             if (empty($send['ok'])) {
                 $this->log('warn', "conv {$convId}: flyer send failed — " . (string)($send['error'] ?? '?'));
                 return;
@@ -1515,10 +1659,16 @@ class AiReplyWorker extends WorkerBase
         // went or may have gone; a dead acknowledgement event tells nobody, and the watchdog still pages the note.
         if (($event['event_type'] ?? '') === 'ai.voice_ack') return;
         $p       = $event['_payload'] ?? [];
+        // 5.18.107 (root docs/76 §X.5): a dead alert event never hands over, even if the number was lifted meanwhile — at
+        // most the alert itself, under its key and cooldown, so it cannot double one that already went
+        if (($event['event_type'] ?? '') === 'wa.no_ai_alert') { $this->handleNoAiAlert($event, true); return; }
         $channel = (string)($p['channel'] ?? '');
         $phone   = (string)($p['customer_phone'] ?? '');
         $convId  = (int)($event['entity_id'] ?? 0);
         if ($channel === '' || $phone === '') return;
+        // 5.18.107 (root docs/76 §X.5): on Uganda the list is read again before any hand-over. Listed, or still unreadable:
+        // no hand-over, one central alert and one line without the phone. Only a readable list without the number goes on.
+        if ($this->noAiDead($channel, $phone, $convId)) return;
         $attempts = (int)($event['attempts'] ?? 0) + 1;
         // 5.18.86 (docs/65 §I): the holding line is a send like any other. With the registry on it goes only where the
         // reply could have gone — the number the message arrived on, still that channel's; otherwise the person is told
@@ -1629,6 +1779,148 @@ class AiReplyWorker extends WorkerBase
             $this->handoverOwner($channel));
     }
 
+    // ── 5.18.107 (root docs/76 §W.1): one reply to a burst of typed messages, Uganda only ────────────────────────
+
+    /** @var \BurstMerge|null */
+    private $burstMemo = null;
+
+    /** 5.18.107 (root docs/76 §W.1): the burst's queries — the one object a test replaces to make one of them fail. */
+    protected function burst(): \BurstMerge
+    {
+        if ($this->burstMemo === null) {
+            $this->burstMemo = new \BurstMerge($this->pdo);
+        }
+        return $this->burstMemo;
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §W.1): the steps apply to a typed message (queued by the webhook, not a voice transcript) of a
+     * conversation above 0 — conversation 0 is shared by every message whose store failed — and only behind the Uganda
+     * gate (voiceUg(), false on any doubt). On South Sudan nothing is read or written.
+     */
+    private function burstApplies(array $event, array $p, int $convId): bool
+    {
+        if ($convId <= 0) return false;
+        if ((string)($event['created_by'] ?? '') !== 'evo_webhook' || (string)($p['origin'] ?? '') === 'voice') return false;
+        return $this->voiceUg();
+    }
+
+    /** 5.18.107 (root docs/76 §W.1): a stored event's payload, decoded ([] when it cannot be). */
+    private static function burstPayload(array $row): array
+    {
+        $pl = json_decode((string)($row['payload'] ?? ''), true);
+        return is_array($pl) ? $pl : [];
+    }
+
+    /** 5.18.107 (root docs/76 §W.1 step 1): is this row's text already carried by a newer message? Logs ids only. */
+    private function burstCarried(array $event, int $convId): bool
+    {
+        $eid = (int)$event['id'];
+        $by = array_values(array_filter(\BurstMerge::marks($this->burst()->ownError($eid)),
+                                        function (int $m) use ($eid): bool { return $m !== $eid; }));
+        if ($by === []) return false;
+        $this->log('info', "conv {$convId}: event #{$eid} is answered with #{$by[0]} — nothing to send for it");
+        return true;
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §W.1 step 2): step aside for the newest typed event of this conversation that has not run yet
+     * (pending or processing), carries no mark (read with its status) and was created within the window after this one.
+     * One that is done, failed or dead does not count. The mark goes on this row, after any note; a write that fails
+     * propagates. Logs the conversation and event ids only.
+     */
+    private function burstStepAside(array $event, int $convId, string $message): bool
+    {
+        if (!\BurstMerge::on($this->config) || $this->brain->asksForHuman(trim($message))) return false;
+        $eid = (int)$event['id'];
+        $until = \BurstMerge::shift((string)($event['created_at'] ?? ''), \BurstMerge::window($this->config) * 60);
+        if ($until === '') return false;
+        $newer = 0;
+        foreach ($this->burst()->newer($convId, $eid, $until) as $r) {
+            if ((string)(self::burstPayload($r)['origin'] ?? '') === 'voice') continue;
+            if (\BurstMerge::marks(isset($r['error']) ? (string)$r['error'] : null) !== []) continue;
+            $newer = max($newer, (int)$r['id']);
+        }
+        if ($newer === 0) return false;
+        $this->burst()->markAside($eid, $newer);
+        $this->log('info', "conv {$convId}: event #{$eid} steps aside for the newer message #{$newer}");
+        return true;
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §W.1 step 3): the claim (switch on), then the collection from this event, the seed. An older
+     * event that asks for a person, that a colleague answered meanwhile (answeredMeanwhile), or that is a voice transcript
+     * is neither claimed nor collected; a marked one is never claimed again. The older texts share BurstMerge::BUDGET
+     * characters, dropped whole, oldest first; this message is never cut and comes last. A failure propagates.
+     *
+     * @return array{0:string,1:array} the turn's message and payload
+     */
+    private function burstGather(array $event, array $p, int $convId, string $message): array
+    {
+        $eid = (int)$event['id'];
+        $bm = $this->burst();
+        if (\BurstMerge::on($this->config)) {
+            $since = \BurstMerge::shift((string)($event['created_at'] ?? ''), -\BurstMerge::window($this->config) * 60);
+            if ($since !== '') {
+                $take = [];
+                foreach ($bm->older($convId, $eid, $since) as $r) {
+                    $pl = self::burstPayload($r);
+                    if ((string)($pl['origin'] ?? '') === 'voice') continue;
+                    if (\BurstMerge::marks(isset($r['error']) ? (string)$r['error'] : null) !== []) continue;
+                    if ($this->brain->asksForHuman(trim((string)($pl['message'] ?? '')))) continue;
+                    if ($this->answeredMeanwhile(['_payload' => $pl] + $r, $convId)) continue;
+                    $take[] = (int)$r['id'];
+                }
+                if ($take !== []) $bm->claim($take, $eid);
+            }
+        }
+
+        // the collection: from the seed, every typed event whose mark names one already in the set, until none is new
+        $rows = $bm->marked($convId, $eid);
+        $set = [$eid => true];
+        $texts = [];
+        $pins = [];
+        do {
+            $grew = false;
+            foreach ($rows as $r) {
+                $id = (int)$r['id'];
+                if (isset($set[$id])) continue;
+                $named = false;
+                foreach (\BurstMerge::marks(isset($r['error']) ? (string)$r['error'] : null) as $m) {
+                    if (isset($set[$m])) { $named = true; break; }
+                }
+                if (!$named) continue;
+                $set[$id] = true;
+                $grew = true;
+                $pl = self::burstPayload($r);
+                if ((string)($pl['origin'] ?? '') === 'voice') continue;
+                if ($this->answeredMeanwhile(['_payload' => $pl] + $r, $convId)) continue;
+                $text = (string)($pl['message'] ?? '');
+                if (trim($text) !== '') $texts[$id] = $text;
+                if (is_array($pl['location'] ?? null)) $pins[$id] = $pl['location'];
+            }
+        } while ($grew);
+        if ($texts === [] && $pins === []) return [$message, $p];
+
+        ksort($texts);
+        $dropped = 0;
+        while ($texts !== [] && array_sum(array_map('mb_strlen', $texts)) > \BurstMerge::BUDGET) {
+            reset($texts);
+            unset($texts[key($texts)]);   // never array_shift(): it renumbers the event-id keys
+            $dropped++;
+        }
+        // the pin: the handler's own always wins; else the newest in the set, even when its text was dropped
+        if (!is_array($p['location'] ?? null) && $pins !== []) {
+            krsort($pins);
+            $p['location'] = reset($pins);
+        }
+        $ids = array_keys($texts);
+        $this->log('info', sprintf('conv %d: event #%d answers %d earlier message(s)%s%s', $convId, $eid, count($ids),
+            $ids !== [] ? ' (#' . implode(', #', $ids) . ')' : '',
+            $dropped > 0 ? "; {$dropped} left out by the " . number_format(\BurstMerge::BUDGET) . '-character budget' : ''));
+        return [implode("\n", array_merge(array_values($texts), [$message])), $p];
+    }
+
     // ── 5.18.104 (root docs/73 §H.3.12, §H.3.15): Part V's voice paths, Uganda only ──────────────────────────────
 
     /** @var bool|null Uganda, for Part V's voice paths (StaffJobsGate, with the data directory); asked once per run. */
@@ -1648,9 +1940,109 @@ class AiReplyWorker extends WorkerBase
         return $this->voiceUgMemo;
     }
 
+    /**
+     * 5.18.107 (root docs/76 §J F-8): the class of the assistant's photo and flyer — CLASS_REPLY on Uganda (voiceUg(), the
+     * worker's Uganda gate), CLASS_PROACTIVE elsewhere, which is what sendImage() sent before it took a class.
+     */
+    private function imageClass(): string
+    {
+        return $this->voiceUg() ? ContactOptOut::CLASS_REPLY : ContactOptOut::CLASS_PROACTIVE;
+    }
+
+    /** 5.18.107 (root docs/76 §X): the assistant-off list, with this worker's store and tenant. */
+    private function noAiList(): \NoAiList
+    {
+        if (!class_exists('NoAiList')) require_once dirname(__DIR__) . '/lib/NoAiList.php';
+        return new \NoAiList($this->pdo, (array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
+    }
+
+    /** 5.18.107 (root docs/76 §X.4): the alert for a listed number, by NoAiAlert's rules; $central sends it to the central number. */
+    private function noAiAlert(int $rowId, string $channel, string $phone, int $convId, bool $central = false): string
+    {
+        if (!class_exists('NoAiAlert')) require_once dirname(__DIR__) . '/lib/NoAiAlert.php';
+        $r = \NoAiAlert::listed($this->store, (array)$this->config, $this->dataDir !== '' ? $this->dataDir : null, $this->evo,
+                                $this->pdo, $rowId, $channel, $phone, $convId, $central);
+        return $r['sent'] ? 'sent to the ' . str_replace('_', ' ', $r['to']) : 'not sent (' . $r['reason'] . ')';
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §X.3, §X.5): true when the list holds this number — the alert goes, nothing else happens.
+     * Throws, before the brain, when the list cannot be read. South Sudan: false, and the list is never read.
+     */
+    private function noAiHolds(string $channel, string $phone, int $convId): bool
+    {
+        if (!$this->voiceUg()) return false;
+        try {
+            $id = $this->noAiList()->listedId($phone);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('the assistant-off list could not be read, so nothing was answered');
+        }
+        if ($id === null) return false;
+        $this->log('info', "conv {$convId}: the assistant is off for this number (list row #{$id}) — not answered; staff alert "
+                           . $this->noAiAlert($id, $channel, $phone, $convId));
+        return true;
+    }
+
+    /** 5.18.107 (root docs/76 §X.4, §X.5): the alert event, or (from onDead) the dead one — never a hand-over. */
+    private function handleNoAiAlert(array $event, bool $dead = false): void
+    {
+        $p = $event['_payload'] ?? [];
+        $id = (int)($p['no_ai_id'] ?? 0);
+        $channel = (string)($p['channel'] ?? '');
+        $phone = (string)($p['customer_phone'] ?? '');
+        $convId = (int)($p['conversation_id'] ?? ($event['entity_id'] ?? 0));
+        if ($id <= 0 || $phone === '' || !$this->voiceUg()) {
+            $this->log('warn', 'wa.no_ai_alert event without its list row, or not on this install — dropping');
+            return;
+        }
+        $this->log($dead ? 'warn' : 'info', "conv {$convId}: " . ($dead ? 'the alert event gave up; ' : '')
+                   . "a number the assistant does not answer wrote in (list row #{$id}) — staff alert "
+                   . $this->noAiAlert($id, $channel, $phone, $convId));
+    }
+
+    /** 5.18.107 (root docs/76 §X.5): onDead's re-check. True when it decided (no hand-over); false to hand over as before. */
+    private function noAiDead(string $channel, string $phone, int $convId): bool
+    {
+        if (!$this->voiceUg()) return false;
+        try {
+            $id = $this->noAiList()->listedId($phone);
+        } catch (\Throwable $e) {
+            if (!class_exists('NoAiAlert')) require_once dirname(__DIR__) . '/lib/NoAiAlert.php';
+            $r = \NoAiAlert::unreadable($this->store, (array)$this->config, $this->evo, $this->pdo, 'conv:' . $convId,
+                                        $channel, $phone, $convId);
+            $this->log('warn', "conv {$convId}: no reply was sent and the assistant-off list could not be read — not handed over;"
+                               . ' central staff alert ' . ($r['sent'] ? 'sent' : 'not sent (' . $r['reason'] . ')'));
+            return true;
+        }
+        if ($id === null) return false;
+        $this->log('warn', "conv {$convId}: no reply was sent and the assistant is off for this number (list row #{$id}) — not"
+                           . ' handed over; central staff alert ' . $this->noAiAlert($id, $channel, $phone, $convId, true));
+        return true;
+    }
+
+    /** 5.18.107 (root docs/76 §X.3, §X.5): true when a voice acknowledgement must not go (listed, or the list unreadable). */
+    private function noAiAckSkip(array $event): bool
+    {
+        if (!$this->voiceUg()) return false;
+        $p = $event['_payload'] ?? [];
+        $convId = (int)($event['entity_id'] ?? 0);
+        try {
+            $id = $this->noAiList()->listedId(trim((string)($p['customer_phone'] ?? '')));
+        } catch (\Throwable $e) {
+            $this->log('warn', "conv {$convId}: no voice acknowledgement — the assistant-off list could not be read");
+            return true;
+        }
+        if ($id === null) return false;
+        $this->log('info', "conv {$convId}: no voice acknowledgement — the assistant is off for this number (list row #{$id})");
+        return true;
+    }
+
     /** 5.18.104 (root docs/73 §H.3.15): P5's decision, lib/VoiceAck.php, with this worker's echo claim and logger. */
     private function handleVoiceAck(array $event): void
     {
+        // 5.18.107 (root docs/76 §X.3, §X.5): no acknowledgement for a number on the assistant-off list, and none while the
+        // list cannot be read — never a message to the customer then. The event is settled done; one line, no phone.
+        if ($this->noAiAckSkip($event)) return;
         if (!class_exists('VoiceAck')) require_once dirname(__DIR__) . '/lib/VoiceAck.php';
         $log  = function (string $level, string $message): void { $this->log($level, $message); };
         $echo = function ($send, $ch, $src) { return $this->claimOwnEcho($send, $ch, $src); };
@@ -1759,6 +2151,326 @@ class AiReplyWorker extends WorkerBase
         if ($this->lineOwner === null || !$this->evo->registryOn()) return null;
         $ctx = $this->evo->channelContext($channel);
         return ($ctx !== null && $ctx->handoverTo() === 'owner') ? $this->lineOwner : null;
+    }
+
+    // ── 5.18.107 (root docs/76 §E): Part K, a customer who already holds a live quotation — Uganda only ──────────────────
+
+    /**
+     * 5.18.107 (root docs/76 §E.4): Uganda (voiceUg(), the worker's StaffJobsGate) and quoted_no_prices_enabled
+     * (QuoteInPlay::on()); false on any doubt. Off Uganda QuoteInPlay is never loaded.
+     */
+    private function quotedOn(): bool
+    {
+        if (!$this->voiceUg()) return false;
+        try {
+            if (!class_exists('QuoteInPlay')) require_once dirname(__DIR__) . '/lib/QuoteInPlay.php';
+            return \QuoteInPlay::on((array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §E.1): the turn's one QuoteInPlay lookup, by the customer's exact number, only with Part K on.
+     * Its answer: the live quotation (ref, valid_until, owner_staff_id, owner_source, owner_first_name); 'unknown' on any
+     * doubt — a read that failed, or a quotation whose number or date the prompt cannot show (BrainContext::quotationOf(),
+     * the one check), so the prompt and the code never disagree about it — and the turn is then today's; or null. Never
+     * throws, and the number is never logged.
+     *
+     * @return array|string|null
+     */
+    private function quotedLookup(string $phone)
+    {
+        if ($this->pdo === null || !$this->quotedOn()) return null;
+        try {
+            $r = \QuoteInPlay::forPhone($this->pdo, (array)$this->config, $this->dataDir !== '' ? $this->dataDir : null, $phone, time());
+        } catch (\Throwable $e) {
+            $this->log('warn', 'the live-quotation lookup failed, so this turn goes as before — ' . get_class($e));
+            return \QuoteInPlay::UNKNOWN;
+        }
+        if (!is_array($r)) return $r === \QuoteInPlay::UNKNOWN ? \QuoteInPlay::UNKNOWN : null;
+        if (!class_exists('BrainContext')) require_once dirname(__DIR__) . '/lib/BrainContext.php';
+        if (\BrainContext::quotationOf($r) === null) {
+            $this->log('warn', 'a live quotation whose number or date the prompt cannot show, so this turn goes as before');
+            return \QuoteInPlay::UNKNOWN;
+        }
+        return $r;
+    }
+
+    /** 5.18.107 (root docs/76 §E.1): this turn's live quotation, or null — none, 'unknown', Part K off, or not Uganda. */
+    private function quotedLive(): ?array
+    {
+        return is_array($this->quotedAnswer) ? $this->quotedAnswer : null;
+    }
+
+    /** 5.18.107 (root docs/76 §E.2.5, §E.4): the alert's recipient (QuoteInPlay::recipient()), resolved once a turn. */
+    private function quotedRecipient(): array
+    {
+        if ($this->quotedRecipientMemo === null) {
+            $this->quotedRecipientMemo = \QuoteInPlay::recipient($this->pdo, (array)$this->config,
+                $this->dataDir !== '' ? $this->dataDir : null, (array)$this->quotedLive());
+        }
+        return $this->quotedRecipientMemo;
+    }
+
+    /** 5.18.107 (root docs/76 §E.4): quoted_reply_text, by the one helper, with the alert's own recipient (Part Q calls this too). */
+    private function quotedReplyText(): string
+    {
+        return \QuoteInPlay::replyText((array)$this->config, (array)$this->quotedLive(), $this->quotedRecipient());
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §E.2.2-§E.2.4): Part K on a reply the guard passed, for a live quotation only; otherwise $ai
+     * comes back as it was (South Sudan, the switch off, no live quotation, 'unknown').
+     *
+     *   - no flyer, photo or document, and Part Q's quotation marker ignored;
+     *   - <<QUOTE>> no longer hands over: escalate is cleared only when quote_requested is set and escalate_requested is
+     *     not (the reason text is never read), and the alert goes instead;
+     *   - parseMarkers' holding line in place of an empty <<QUOTE>> turn (filled, not escalate_requested) becomes
+     *     quoted_reply_text, so a quoted customer never gets the holding line without a hand-over behind it; the holding
+     *     line before a real hand-over (filled and escalate_requested) stays, with no Part K alert;
+     *   - the floor (QuotedFloor) on the final text: anything it does not excuse puts quoted_reply_text in place of the
+     *     WHOLE reply, drops the lead, and stores a metadata-only event.
+     *
+     * What the alert needs is kept for handle(), which sends it only once the reply has gone. If any of this fails, the
+     * reply is withheld as a guard failure is — the safe fallback and a hand-over — and no Part K alert follows.
+     */
+    private function quotedTurn(array $ai, array $ctx, string $prompt): array
+    {
+        $q = $this->quotedLive();
+        if ($q === null) return $ai;
+        try {
+            $ai['send_flyer'] = false;
+            $ai['photo'] = '';
+            $ai['doc'] = '';
+            if (array_key_exists('quotation', $ai)) $ai['quotation'] = false;
+            $qr = !empty($ai['quote_requested']);
+            $er = !empty($ai['escalate_requested']);
+            if ($qr && !$er) {
+                $ai['escalate'] = false;
+                $ai['escalate_reason'] = '';
+            }
+            $holding = !empty($ai['filled']) && $er;
+            // 5.18.107 (root docs/76 §D.4 step 2, §E.2.4; review R2): a filled holding line with no hand-over asked for is a
+            // Part K refusal — quoted_reply_text takes its place, and the alert follows whatever that text says
+            $refusal = !empty($ai['filled']) && !$er;
+            if ($refusal) $ai['reply'] = $this->quotedReplyText();
+            if (!class_exists('QuotedFloor')) require_once dirname(__DIR__) . '/lib/QuotedFloor.php';
+            $fired = \QuotedFloor::fired((string)$ai['reply'], $this->quotedFloorInput($q, $ai, $ctx, $prompt));
+            if ($fired !== []) {
+                $was = strlen((string)$ai['reply']);
+                $ai['reply'] = $this->quotedReplyText();
+                $ai['lead'] = null;
+                $this->quotedFloorEvent($ctx, $fired, $was);
+            }
+            $this->quotedTurnState = ['floor' => $fired !== [], 'quote_requested' => $qr,
+                                      'refusal' => $refusal,   // 5.18.107 (root docs/76 §D.4 step 2; review R2)
+                                      'silent' => $holding || !empty($ai['human_ask'])];
+            return $ai;
+        } catch (\Throwable $e) {
+            $this->quotedTurnState = null;
+            $this->log('error', 'the quoted-customer check failed, reply withheld: ' . get_class($e));
+            return ['reply' => \ReplyPrivacyGuard::SAFE_FALLBACK, 'escalate' => true,
+                    'escalate_reason' => 'reply withheld: the quoted-customer check failed',
+                    'send_flyer' => false, 'lead' => null, 'photo' => '', 'doc' => ''];
+        }
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §E.2.3): what the floor may excuse on this turn, read by key — never a figure of the model's.
+     * The facts: the payment, office and location-pin facts and, from W.3, the OFFICE_LOCATION wa_answer it appended this
+     * turn (W.3 sets $ai['office_line'] to exactly the text it appended; nothing else sets it). Never the delivery or
+     * prices fact, the stock statement, the business cap, the kit note or the unlimited fact. The units: this turn's
+     * hardware and accessory names, and the role each network item is printed with (NetworkEquipment::split()).
+     */
+    private function quotedFloorInput(array $q, array $ai, array $ctx, string $prompt): array
+    {
+        $cfg = (array)$this->config;
+        $facts = [];
+        foreach (['ai_fact_payment', 'ai_fact_office', 'ai_fact_location_pin'] as $k) {
+            $v = is_scalar($cfg[$k] ?? null) ? trim((string)$cfg[$k]) : '';
+            if ($v !== '' && strtolower($v) !== 'omit') $facts[] = $v;
+        }
+        $office = is_scalar($ai['office_line'] ?? null) ? trim((string)$ai['office_line']) : '';
+        if ($office !== '') $facts[] = $office;
+        $units = [];
+        foreach (['hardware', 'accessories'] as $k) {
+            foreach ((array)($ctx['products'][$k] ?? []) as $row) {
+                if (is_array($row) && is_scalar($row['name'] ?? null)) $units[] = (string)$row['name'];
+            }
+        }
+        $hw = $ctx['products']['hardware'] ?? null;
+        if (is_array($hw) && $hw !== []) {
+            try {
+                if (!class_exists('NetworkEquipment')) require_once dirname(__DIR__) . '/lib/NetworkEquipment.php';
+                foreach (\NetworkEquipment::split(dirname(__DIR__), $hw)[1] as $n) {
+                    if (is_scalar($n['role'] ?? null)) $units[] = (string)$n['role'];
+                }
+            } catch (\Throwable $e) { /* the names alone */ }
+        }
+        $account = null;
+        $acct = $ctx['account'] ?? null;
+        if (($ctx['channel'] ?? '') === EvolutionApiService::CHANNEL_ACCOUNT && is_array($acct) && $acct !== []) {
+            $inv = is_array($acct['invoice'] ?? null) ? $acct['invoice'] : [];
+            $pay = is_array($acct['last_payment'] ?? null) ? $acct['last_payment'] : [];
+            $amounts = [];
+            if (isset($acct['balance']) && is_numeric($acct['balance'])) $amounts[] = abs((float)$acct['balance']);
+            if (isset($inv['amount_due']) && is_numeric($inv['amount_due'])) $amounts[] = (float)$inv['amount_due'];
+            if (isset($pay['amount']) && is_numeric($pay['amount'])) $amounts[] = (float)$pay['amount'];
+            $account = ['amounts' => $amounts, 'number' => is_scalar($inv['number'] ?? null) ? (string)$inv['number'] : ''];
+        }
+        $dial = '';
+        $nsn = 9;
+        try {
+            if (!class_exists('TenantProfile')) require_once dirname(__DIR__) . '/lib/TenantProfile.php';
+            $t = \TenantProfile::current($cfg, $this->dataDir !== '' ? $this->dataDir : null);
+            $dial = $t->dialCode();
+            $nsn = $t->nsnLength();
+        } catch (\Throwable $e) { /* the digits are then compared as written */ }
+        return ['ref' => (string)$q['ref'], 'facts' => $facts,
+                'phones' => [$this->quotedPhone, (string)($cfg['quote_company_phone'] ?? '')], 'prompt' => $prompt,
+                'units' => implode("\n", $units), 'account' => $account, 'dial' => $dial, 'nsn' => $nsn];
+    }
+
+    /** 5.18.107 (root docs/76 §E.2.3): the floor's event — metadata only: the rules that fired, never a figure or the text. */
+    private function quotedFloorEvent(array $ctx, array $fired, int $was): void
+    {
+        $convId = $this->turnConversationId($ctx);
+        $this->log('info', sprintf('conv %d: quoted customer — a figure in the reply, replaced by the quotation pointer (%s)',
+            $convId, implode(',', $fired)));
+        try {
+            $this->store->append('ai_security_events.json', [
+                'event' => 'quoted_floor', 'at' => gmdate('c'),
+                'conversation_id' => $convId, 'customer_id' => $this->turnCustomerId($ctx),
+                'channel' => (string)($this->turnIds['channel_id'] ?? ($ctx['channel'] ?? '')),
+                'provider' => 'ai_reply_worker', 'modality' => is_array($ctx['voice'] ?? null) ? 'voice' : 'text',
+                'rules' => array_values($fired), 'replaced_length' => $was, 'status' => 'replaced',
+            ]);
+        } catch (\Throwable $e) {
+            $this->log('warn', 'quoted floor event not stored: ' . get_class($e));
+        }
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §E.2.5): tell the quotation's owner when this turn's Part K step ran and any of the four
+     * triggers holds on the reply that was SENT (QuotedAlert::triggers()), or the turn was a Part K refusal — a filled holding
+     * line with no <<ESCALATE>>, replaced by quoted_reply_text (§D.4 step 2, §E.2.4), whatever that text says (review R2).
+     * Never on the human_ask turn or the holding line
+     * before a hand-over; a guard block and an empty reply never reach the step. Skipped when the hand-over alert of this
+     * turn is routed to the same phone — predicted by AlertService::handover()'s own routing before either is sent, phones
+     * compared by digits on the international form. Never throws; no phone and no reason text from a send in the log.
+     */
+    private function quotedAlertAfterSend(int $convId, string $channel, string $phone, string $sent, bool $handover): void
+    {
+        $st = $this->quotedTurnState;
+        $q = $this->quotedLive();
+        if ($st === null || $q === null || !empty($st['silent'])) return;
+        try {
+            if (!class_exists('QuotedAlert')) require_once dirname(__DIR__) . '/lib/QuotedAlert.php';
+            $why = \QuotedAlert::triggers($sent, $q, !empty($st['floor']), !empty($st['quote_requested']));
+            // 5.18.107 (root docs/76 §D.4 step 2, §E.2.4; review R2): the refusal is a reason of its own, whatever the text says
+            if (!empty($st['refusal'])) array_unshift($why, 'refusal');
+            if ($why === []) return;
+            $cfg = (array)$this->config;
+            $route = $this->quotedRecipient();
+            $mine = (string)($route['digits'] ?? '');
+            if ($handover && $mine !== '') {
+                $central = \QuoteInPlay::centralDigits($cfg, $this->dataDir !== '' ? $this->dataDir : null);
+                if (in_array($mine, \QuotedAlert::handoverDigits($cfg, $this->handoverOwner($channel), $central), true)) {
+                    $this->log('info', "conv {$convId}: quoted customer — the hand-over alert goes to the same phone, so no second alert");
+                    return;
+                }
+            }
+            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
+            $r = \QuotedAlert::send(new \AlertService($this->store, $cfg, $this->evo), $cfg, $q, $route, $phone, $channel);
+            $this->log('info', sprintf('conv %d: quoted customer (%s) — alert to the %s: %s', $convId, implode(',', $why),
+                !empty($route['own']) ? "quotation's owner" : 'central number',
+                !empty($r['sent']) ? 'sent' : 'not sent, ' . explode(':', (string)($r['reason'] ?? ''), 2)[0]));
+        } catch (\Throwable $e) {
+            $this->log('warn', "conv {$convId}: the quotation alert failed — " . get_class($e));
+        }
+    }
+
+    // ── 5.18.107 (root docs/76 §D): Part Q, the connection quotation built in code — Uganda only ─────────────────────
+
+    /**
+     * 5.18.107 (root docs/76 §D.4): this turn's offer flag — ConnectionQuote::offerable() (the switch, Uganda, the hardware
+     * module, a number that sells), Part K's answer null (no live quotation and not 'unknown'; it is null whenever Part K is
+     * off), and the builder returning both options from this turn's kept rows. A refusal is logged with its reason, never a
+     * price or a phone. Never throws: any doubt is no offer, and the turn is today's.
+     */
+    private function connectionQuoteOffer(string $channel, int $convId): bool
+    {
+        $this->quoteFigures = [];
+        if (!$this->voiceUg()) return false;
+        try {
+            if (!class_exists('ConnectionQuote')) require_once dirname(__DIR__) . '/lib/ConnectionQuote.php';
+            $cfg = (array)$this->config;
+            $dir = $this->dataDir !== '' ? $this->dataDir : null;
+            if (!\ConnectionQuote::offerable($cfg, $dir, $channel)) return false;
+            if ($this->quotedAnswer !== null) return false;
+            if ($this->quoteRows === null) {
+                $this->log('info', "conv {$convId}: connection quotation not offered — no catalogue this turn");
+                return false;
+            }
+            $b = \ConnectionQuote::build($this->quoteRows, $cfg, $this->store, $dir, dirname(__DIR__));
+            if (!$b['ok']) {
+                $this->log('info', "conv {$convId}: connection quotation not offered — " . $b['reason']);
+                return false;
+            }
+            $this->quoteFigures = $b['figures'];
+            return true;
+        } catch (\Throwable $e) {
+            $this->log('warn', "conv {$convId}: connection quotation not offered — " . get_class($e));
+            return false;
+        }
+    }
+
+    /**
+     * 5.18.107 (root docs/76 §D.4 steps 1-5): Part Q's marker in guardReply(), before its early return. Returns [the reply,
+     * the block to place (or null), whether the model wrote no text of its own]. The marker is read here once and cleared.
+     *   - a live quotation (Part K on): the marker is dropped and the builder never called; an empty, unescalated marker turn
+     *     gets parseMarkers' holding line, which quotedTurn() then puts quoted_reply_text in place of (with the alert);
+     *   - the flag unset: the marker is dropped, as the generic strip did — an empty reply takes today's empty-reply path;
+     *   - the flag set: the builder runs again over the same kept rows; its block goes after the model's text, or is the
+     *     whole reply when the model wrote only the marker (or parseMarkers filled the holding line for it); a refusal at
+     *     reply time puts the colleague line there instead, and the turn escalates — never a half-built quotation.
+     *
+     * @return array{0:array,1:?string,2:bool}
+     */
+    private function connectionQuoteMarker(array $ai, array $ctx): array
+    {
+        $marker = !empty($ai['quotation']);
+        if (array_key_exists('quotation', $ai)) $ai['quotation'] = false;
+        if (!$marker) return [$ai, null, false];
+        if ($this->quotedLive() !== null) {
+            if (trim((string)($ai['reply'] ?? '')) === '' && empty($ai['escalate'])) {
+                $ai['reply'] = \DishNetAiBrain::HOLDING_LINE;
+                $ai['filled'] = true;
+            }
+            return [$ai, null, false];
+        }
+        if (!$this->quoteOffer) return [$ai, null, false];
+        $convId = $this->turnConversationId($ctx);
+        $ownEmpty = trim((string)($ai['reply'] ?? '')) === '' || !empty($ai['filled']);
+        try {
+            $b = \ConnectionQuote::build((array)$this->quoteRows, (array)$this->config, $this->store,
+                $this->dataDir !== '' ? $this->dataDir : null, dirname(__DIR__));
+        } catch (\Throwable $e) {
+            $b = ['ok' => false, 'reason' => get_class($e), 'figures' => []];
+        }
+        if (!empty($b['ok'])) {
+            $this->quoteFigures = $b['figures'];
+            $this->log('info', "conv {$convId}: connection quotation placed" . ($ownEmpty ? ' as the reply' : ' after the reply'));
+            return [$ai, (string)$b['text'], $ownEmpty];
+        }
+        $this->quoteFigures = [];
+        $this->log('warn', "conv {$convId}: connection quotation refused at reply time — " . (string)$b['reason']);
+        $ai['escalate'] = true;
+        if (trim((string)($ai['escalate_reason'] ?? '')) === '') {
+            $ai['escalate_reason'] = 'the connection quotation could not be built; send it by hand';
+        }
+        return [$ai, \ConnectionQuote::COLLEAGUE_LINE, $ownEmpty];
     }
 
     // 5.18.104 (root docs/73 §H.3.2 (a)): alreadySaid() moved with the hand-over, to Handover::alreadySaid().

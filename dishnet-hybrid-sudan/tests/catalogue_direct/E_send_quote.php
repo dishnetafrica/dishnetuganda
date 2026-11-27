@@ -394,6 +394,17 @@ JS,
         [$a] = $run($trees['old'], $scen);
         [$b, $ctx] = $run($trees['new'], $scen);
         $news[$scen] = [$b, $ctx];
+        // 5.18.107 (root docs/76 §O, O7), re-pointed on purpose, never weakened: on Uganda, 1a0ea5f's run with O7 applied — its
+        // tax line without "Nothing is added on top." (QuoteTaxLine::TEXT, live at the deploy with no switch). South Sudan
+        // never prints that line, so there nothing is replaced and the comparison is 1a0ea5f's exactly as before.
+        $o7n = 0;
+        array_walk_recursive($a, function (&$v) use (&$o7n) {
+            if (!is_string($v)) return;
+            $v = str_replace('URA taxes and UCC charges are already in them. Nothing is added on top.', 'URA taxes and UCC charges are already in them.', $v, $k);
+            $o7n += $k;
+        });
+        $c->t(($o7n > 0) === in_array($scen, ['off', 'none'], true) && strpos((string)json_encode($b, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false,
+            "E10 {$what} control: O7 applied to 1a0ea5f's run on Uganda only ({$o7n} occurrence(s)), and this tree never says \"Nothing is added on top\"");
         $nReq = 0; foreach ($a['steps'] as $s) $nReq += count($s['requests']);
         $nTxt = 0; foreach ($a['steps'] as $s) $nTxt += count($s['texts']);
         $d = $cmp($a, $b);

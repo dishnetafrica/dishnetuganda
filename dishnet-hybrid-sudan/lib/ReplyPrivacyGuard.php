@@ -167,6 +167,23 @@ final class ReplyPrivacyGuard
     }
 
     /**
+     * 5.18.107 (root docs/76 §E.2.3): the phone-shaped runs of a text, in the order they are written, each with its byte
+     * offset — IDENTIFIER_SHAPES' own phone pattern, read here as amountSpans() reads its constants, so Part K's floor
+     * (QuotedFloor) judges the same shape the identifier check does. check() does not call this and is unchanged; the
+     * pattern itself is unchanged.
+     *
+     * @return array<int,array{0:string,1:int}>
+     */
+    public static function phoneSpans(string $text): array
+    {
+        $out = [];
+        if (preg_match_all(self::IDENTIFIER_SHAPES['phone'], $text, $m, PREG_OFFSET_CAPTURE) > 0) {
+            foreach ($m[0] as [$s, $o]) $out[] = [(string)$s, (int)$o];
+        }
+        return $out;
+    }
+
+    /**
      * Inspect a reply.
      *
      * @param string $reply     what the model produced

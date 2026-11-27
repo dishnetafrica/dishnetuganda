@@ -396,8 +396,9 @@ $QF_SECTIONS['G'] = ['title' => 'The sender: cron/followup_send.php\'s two passe
         $m = qf_rows($b['pdo'], "SELECT agent_name FROM wa_messages WHERE wa_message_id IN ('FAKE-EVO-MSG-1', 'FAKE-EVO-MSG-2') ORDER BY wa_message_id");
         $ctx->eq([count(qf_texts($evo)), array_column(qf_texts($evo), 'instance'), count(qf_rows($b['pdo'], 'SELECT id FROM wa_auto_sends')), array_column($m, 'agent_name'),
                   qf_rows($b['pdo'], 'SELECT event FROM evo_webhook_seen ORDER BY message_id'), $svc->getDraft($e['draft'])['status'], $svc->getDraft($e2['draft'])['status']],
-                 [2, ['DishNet-UG', 'DishNet-UG'], 0, ['DishNet', 'DishNet'], [['event' => 'followup.send'], ['event' => 'followup.send']], 'sent', 'sent'],
-                 'G15 both sent from the one handset (no per-handset cut), stored as DishNet, each echo followup.send, no claim and no ledger row', $out);
+                 // 5.18.107 (root docs/76 §J F-1): on Uganda an enquiry is stored as 'DishNet Plugin' with every switch off too (no switch)
+                 [2, ['DishNet-UG', 'DishNet-UG'], 0, ['DishNet Plugin', 'DishNet Plugin'], [['event' => 'followup.send'], ['event' => 'followup.send']], 'sent', 'sent'],
+                 'G15 both sent from the one handset (no per-handset cut), stored as DishNet Plugin (5.18.107 F-1), each echo followup.send, no claim and no ledger row', $out);
         $lines = array_values(array_map(function ($l) { return (string)preg_replace('/^.*?\[followup_send\] /', '', $l); },
                                         preg_grep('/\[followup_send\]/', explode("\n", $out))));
         $ctx->eq($lines, ['sent=2 held=0 failed=0'], 'G15 the run prints 5.18.103\'s one line and no 5.18.104 count (nothing held, deferred or claimed)', $out);

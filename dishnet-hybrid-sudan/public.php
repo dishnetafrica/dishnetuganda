@@ -2677,7 +2677,8 @@ $_tabFiles = [
     'leads'              => 'tabs/sales/leads.php',
     'wa_leads'           => 'tabs/sales/wa_leads.php',
     'starlink_orders'    => 'tabs/sales/starlink_orders.php',
-    'knowledge_base'     => 'tabs/admin/knowledge_base.php',
+    // 5.18.107 (root docs/76 §W.5): the AI Knowledge Base screen's key was knowledge_base here, and the Help Guide's later
+    // entry of the same key won, so the screen could not be opened. It is ai_knowledge now, added below on Uganda only.
     'collect_payment'    => 'tabs/sales/collect_payment.php',
     'applications'       => 'tabs/sales/applications.php',
     'wallet'             => 'tabs/sales/wallet.php',
@@ -2814,6 +2815,9 @@ $_tabFiles = [
     'faq'              => 'tabs/help/faq.php',
     'runbook'          => 'tabs/help/runbook.php',
 ];
+// 5.18.107 (root docs/76 §W.5): the AI Knowledge Base screen, under its own key, on Uganda only (StaffJobsGate) — on South
+// Sudan ?tab=ai_knowledge stays an empty content area and the screen unreachable, as before. Admins only ($_tabPerms).
+if ($_staffJobsUganda) $_tabFiles['ai_knowledge'] = 'tabs/admin/knowledge_base.php';
 
 // Permission map  only entries that need a gate. Absent = any logged-in user.
 $_tabPerms = [
@@ -2905,6 +2909,7 @@ $_tabPerms = [
     'followups'            => '*admin',
     'wa_offers'            => '*admin',   // 5.18.104 (root docs/73 §H.4.7): admins only, so the Staff permission matrix is unchanged
     'knowledge_base'       => '*admin',
+    'ai_knowledge'         => '*admin',   // 5.18.107 (root docs/76 §W.5): required — a tab with no entry is open to every signed-in user
     'lifecycle'            => ['support_dash', '*admin'],
     // Admin
     'ceo_dashboard'    => '*admin',

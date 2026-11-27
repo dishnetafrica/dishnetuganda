@@ -32,6 +32,9 @@ declare(strict_types=1);
  * the Uganda one. It is the exact text T3_CATALOGUE_NAV, taken out of this tree's pages only: each must carry it once
  * where this tree has lib/UcrmCatalogue.php and the book is UP, and never otherwise; f4b4c96's never. Two weakened copies
  * of navigation.php, the entry drawn on every tenant and the entry not drawn, show the count is not idle.
+ * 5.18.107 (root docs/76 §W.5, §L W.5) takes out a second block the same way: the AI Knowledge Base menu link, drawn for
+ * an admin on Uganda only (StaffJobsGate) — the exact text T3_AIKB_NAV, once on each of this tree's pages where the tree's
+ * navigation.php has it and the book is UP, never otherwise; f4b4c96's never; with its own two weakened copies.
  *
  * Two things are kept apart rather than normalised away, each as narrowly as it can be:
  *   - the tool's error stream (ConfigVault's notices go there, by error_log()) is compared on its own, byte for byte,
@@ -123,6 +126,9 @@ const T3_STDERR     = "\n\0 the error stream \0\n";
 // page other than the catalogue's own — the one block of these pages that changes where the quoting organization is in force.
 const T3_CATALOGUE_NAV = "<a href=\"?page=dashboard&tab=ucrm_catalogue\" class=\"kyc-tab \">\n"
                        . "    <span class=\"nav-icon\"><i class=\"bi bi-box-seam\"></i></span> uCRM catalogue\n</a>\n";
+// 5.18.107 (root docs/76 §W.5): the AI Knowledge Base menu link, exactly as includes/navigation.php draws it on a page other
+// than the screen's own — drawn for an admin where StaffJobsGate holds (Uganda), so on these books the UP pages only.
+const T3_AIKB_NAV = "<a href=\"?page=dashboard&tab=ai_knowledge\" class=\"kyc-tab \">\n    <span>AI Knowledge Base</span>\n</a>\n";
 
 // ── 1. The baseline tree ──────────────────────────────────────────────────────
 if (isset($opt['base'])) {
@@ -498,7 +504,7 @@ foreach ($BOOKS as $tag => $B) {
             return $rc . "\n" . (string)preg_replace('/^RULE .*$/m', '', $o);
         }, false];
 
-        $outside = []; $sameStmt = 0; $navSeen = [];
+        $outside = []; $sameStmt = 0; $navSeen = []; $kbSeen = [];   // $kbSeen: 5.18.107 (root docs/76 §W.5)
         foreach ($out as $lbl => [$get, $page]) {
             [$a, $b, $inMinute] = t3_pair($get, $old, $new, $page);
             if (!$inMinute) { is_(false, "[{$tag}] {$lbl}: read from both trees within one minute"); continue; }
@@ -506,6 +512,9 @@ foreach ($BOOKS as $tag => $B) {
             if ($page) {   // 5.18.103: the uCRM catalogue's menu entry, out of this tree's page only, and counted (header)
                 $navSeen[$lbl] = [substr_count($a, T3_CATALOGUE_NAV), substr_count($b, T3_CATALOGUE_NAV)];
                 $b = str_replace(T3_CATALOGUE_NAV, '', $b);
+                // 5.18.107 (root docs/76 §W.5): the AI Knowledge Base menu link, out of this tree's page only, and counted
+                $kbSeen[$lbl] = [substr_count($a, T3_AIKB_NAV), substr_count($b, T3_AIKB_NAV)];
+                $b = str_replace(T3_AIKB_NAV, '', $b);
             }
             is_($a === $b, "[{$tag}] {$lbl} (" . strlen($b) . ' bytes)', $a === $b ? '' : t3_where($a, $b));
             $outside[$lbl] = $b;
@@ -517,6 +526,12 @@ foreach ($BOOKS as $tag => $B) {
         is_(count($navSeen) >= 10 && $navOff === [],
             "[{$tag}] the uCRM catalogue's menu entry (5.18.103), taken out of the comparison: " . ($navWant ? 'once on each' : 'on none')
             . ' of this tree\'s ' . count($navSeen) . " pages, on none of f4b4c96's", json_encode($navOff));
+        // 5.18.107 (root docs/76 §W.5): the AI Knowledge Base menu link, counted where it was taken out
+        $kbWant = ($tag === 'UP' && strpos((string)@file_get_contents($root . '/includes/navigation.php'), 'tab=ai_knowledge') !== false) ? 1 : 0;
+        $kbOff  = array_filter($kbSeen, function ($p) use ($kbWant) { return $p !== [0, $kbWant]; });
+        is_(count($kbSeen) >= 10 && $kbOff === [],
+            "[{$tag}] the AI Knowledge Base menu link (5.18.107), taken out of the comparison: " . ($kbWant ? 'once on each' : 'on none')
+            . ' of this tree\'s ' . count($kbSeen) . " pages, on none of f4b4c96's", json_encode($kbOff));
 
         // tools/cash_in_hand.php: the banner and the rule line against fixed text, everything else byte for byte
         if ($sameStmt > 0) echo "  note [{$tag}] {$sameStmt} page(s) failed on both trees at the same statement; only its line number was normalised\n";
@@ -591,6 +606,7 @@ if ($withMutants) {
     $CB = 'lib/CashbookService.php'; $PAGE = 'tabs/accounts/cashbook.php'; $CEO = 'tabs/admin/ceo_dashboard.php'; $TOOL = 'tools/cash_in_hand.php';
     $NAV = 'includes/navigation.php';
     $NAVIF = "<?php if(\$_cat103Nav->open() && (\$can('plans') || \$can('hardware'))): /* 5.18.103 (§G.3) */ ?>";
+    $KBIF  = "if (StaffJobsGate::applies(is_array(\$config ?? null) ? \$config : [], \$dataDir ?? null)): ?>\n<a href=\"?page=dashboard&tab=ai_knowledge\"";   // 5.18.107 (root docs/76 §W.5)
     $GATE = "\$this->cashRuleCache = StaffJobsGate::applies(\$cfg, \$this->dataDir) && !dn_ssp_selectable(\$cfg);";
     // [label, the books that must catch it (for the M rows, the SPEC's "caught by"), [file, anchor, replacement]...]
     $MUTANTS = [
@@ -630,6 +646,9 @@ if ($withMutants) {
         ['5.18.103: the uCRM catalogue\'s menu entry drawn on every tenant', ['SS', 'SN'], [[$NAV, $NAVIF,
             "<?php if(\$can('plans') || \$can('hardware')): /* 5.18.103 (§G.3) */ ?>"]]],
         ['5.18.103: the uCRM catalogue\'s menu entry not drawn', ['UP'], [[$NAV, $NAVIF, "<?php if(false): /* 5.18.103 (§G.3) */ ?>"]]],
+        // 5.18.107 (root docs/76 §W.5): the AI Knowledge Base link's count is not idle — drawn on every tenant, and not drawn
+        ['5.18.107: the AI Knowledge Base menu link drawn on every tenant', ['SS', 'SN'], [[$NAV, $KBIF, "if (true): ?>\n<a href=\"?page=dashboard&tab=ai_knowledge\""]]],
+        ['5.18.107: the AI Knowledge Base menu link not drawn', ['UP'], [[$NAV, $KBIF, "if (false): ?>\n<a href=\"?page=dashboard&tab=ai_knowledge\""]]],
     ];
 
     // A copy runs sections 1–3 and the two closing checks: this run's passes so far, plus those two.

@@ -603,11 +603,28 @@ class DishNetTools
         ];
     }
 
+    /** @var bool|null 5.18.107 (root docs/76 §J F-11): Uganda, by the tools' own configuration; asked once per instance */
+    private $invoiceNumberUg = null;
+
     private function normaliseInvoice(array $i): array
     {
+        // 5.18.107 (root docs/76 §J F-11): this uCRM (API v2.1) sends the number as `number`, without `invoiceNumber`. On
+        // Uganda (TenantProfile::resolveId() over the tools' configuration) `number` is read when `invoiceNumber` is absent.
+        $number = $i['invoiceNumber'] ?? null;
+        if ($number === null) {
+            if ($this->invoiceNumberUg === null) {
+                try {
+                    if (!class_exists('TenantProfile')) require_once __DIR__ . '/TenantProfile.php';
+                    $this->invoiceNumberUg = TenantProfile::resolveId($this->config) === 'uganda';
+                } catch (\Throwable $e) {
+                    $this->invoiceNumberUg = false;
+                }
+            }
+            if ($this->invoiceNumberUg) $number = $i['number'] ?? null;
+        }
         return [
             'id'          => isset($i['id']) ? (int)$i['id'] : null,
-            'number'      => $i['invoiceNumber'] ?? null,
+            'number'      => $number,
             'total'       => isset($i['total']) ? (float)$i['total'] : null,
             'amount_due'  => isset($i['amountToPay']) ? (float)$i['amountToPay'] : null,
             'due_date'    => isset($i['dueDate']) ? substr((string)$i['dueDate'], 0, 10) : null,

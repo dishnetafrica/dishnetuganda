@@ -145,7 +145,22 @@ require_once __DIR__ . '/fixtures/r104_revert.php';
 // r103_revert(r104_revert(r105_revert(…))). Every other byte is still held to the base, wherever an edit stands. LN-35
 // itself is held by tests/test_log_mask.php.
 require_once __DIR__ . '/fixtures/r105_revert.php';
-function src102(string $rel): string { $s5 = r105_revert($rel, src($rel)); $s4 = r104_revert($rel, $s5); $s = $s4 === null ? null : r103_revert($rel, $s4); return ($s === null || $s4 === null || $s5 === null) ? "\0 5.18.105's, 5.18.104's or 5.18.103's declared lines not found" : $s; }
+// 5.18.107 (root docs/76 §I rule 6, §W.5), re-pointed on purpose, never weakened: 5.18.107 adds the AI Knowledge Base
+// screen's lines to public.php (the key ai_knowledge, on Uganda only, and its *admin entry) and to includes/navigation.php
+// (its menu link), declared in tests/fixtures/r107_revert.php and held by quote_followup XB and AK. Each file is read with
+// 5.18.107 taken out first — r107_file(): its marked hunks put back to bf29cbd's lines, from this checkout's Git — then
+// 5.18.105's, 5.18.104's and 5.18.103's lines as before; every other byte is still held to the base. A checkout whose Git
+// cannot supply bf29cbd reads as a text no base holds: a failure, never a skip.
+require_once __DIR__ . '/fixtures/r107_revert.php';
+define('BK_R107_TMP', sys_get_temp_dir() . '/bk_r107_' . getmypid() . '_' . bin2hex(random_bytes(3)));
+register_shutdown_function(function () { exec('rm -rf ' . escapeshellarg(BK_R107_TMP)); });
+function src107(string $rel): string
+{
+    global $root;
+    try { $f = r107_file($root, BK_R107_TMP, $rel); } catch (\RuntimeException $e) { return "\0 5.18.107 could not be taken out: " . $e->getMessage(); }
+    return $f === null ? '' : (string)file_get_contents($f);
+}
+function src102(string $rel): string { $s5 = r105_revert($rel, src107($rel)); $s4 = r104_revert($rel, $s5); $s = $s4 === null ? null : r103_revert($rel, $s4); return ($s === null || $s4 === null || $s5 === null) ? "\0 5.18.105's, 5.18.104's or 5.18.103's declared lines not found" : $s; }
 /** A file as BK_BASE (or $rev) holds it, from this checkout's Git; null when Git cannot supply it. */
 function base_of(string $rel, string $rev = BK_BASE): ?string
 {
@@ -253,10 +268,10 @@ if (!$gitOk) {
     // manifest.json: the release's version and nothing else — ec0accd4's bytes with the one version line moved to the
     // release's (5.18.102: the version pin moves with the release; was 5.18.101, 5.18.100, 5.18.99 and 5.18.98 before it).
     $mb = (string)base_of('manifest.json');
-    $mw = str_replace('    "version": "5.18.97",', '    "version": "5.18.106",', $mb, $mn);   // 5.18.106 (root docs/75 §J; was 5.18.105, 5.18.104)
-    t('manifest.json is ' . BK_BASE . '\'s with one line changed, its version, 5.18.97 → 5.18.106',
+    $mw = str_replace('    "version": "5.18.97",', '    "version": "5.18.107",', $mb, $mn);   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+    t('manifest.json is ' . BK_BASE . '\'s with one line changed, its version, 5.18.97 → 5.18.107',
         [$mn, hash('sha256', $mw) === hash('sha256', src('manifest.json')), (string)(json_decode(src('manifest.json'), true)['information']['version'] ?? '')],
-        [1, true, '5.18.106']);
+        [1, true, '5.18.107']);
     // includes/routes.php: the base with 5.18.98's changed lines put in their place; then every line of it is still there, in
     // order, and the extra lines are 5.18.98's, in blocks that each name it, and only these.
     $rb = (string)base_of('includes/routes.php'); $chg = [];
@@ -554,7 +569,7 @@ if ($withMutants) {
         ['the neutraliser without @', [$RT, "strpos(\"=+-@\\t\\r\", \$s[0])", "strpos(\"=+-\\t\\r\", \$s[0])"]],
         ['a changed line in public.php beside the hunks', ['public.php', "    'distributors' => '*admin',", "    'distributors' => null,"]],
         ['the forbidden hunk missing', ['public.php', "            'bank_account_profiles', 'bank_checks', 'bank_statements', 'bank_statement_lines', 'bank_line_events',\n", '']],
-        ['manifest.json left at 5.18.97', ['manifest.json', '    "version": "5.18.106",', '    "version": "5.18.97",']],   // 5.18.106 (root docs/75 §J; was 5.18.105, 5.18.104)
+        ['manifest.json left at 5.18.97', ['manifest.json', '    "version": "5.18.107",', '    "version": "5.18.97",']],   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
         ['manifest.json changed beside its version', ['manifest.json', '    "url": "https://dishnetafrica.com",', '    "url": "https://example.test",']],
         // 5.18.105 (root docs/74 §H.1.24, §H.3.4 "through the layer"): an edit 5.18.105 did not make, at :541, 70 lines above
         // LN-35's marker and outside every marker's window (asserted from the planted file, the fourth field), is left in

@@ -49,7 +49,8 @@ final class OfferAudience
     /** The list exclusions in the order a phone is judged (and counted) by. */
     const LIST_CODES = ['opted_out', 'offer_stop', 'stop_words', 'recent_voice_note', 'unread_inbound', 'colleague', 'dishnet_number',
                         'partner_contact', 'quote_hold', 'followup_open', 'followup_recent', 'recent_offer', 'person_handling',
-                        'escalation_words', 'ambiguous_identity'];
+                        'escalation_words', 'ambiguous_identity',
+                        'no_ai'];   // 5.18.107 (root docs/76 §X.3, O13): the assistant-off list — no offer, last so no earlier reason moves
 
     // ── the one phone form ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -169,6 +170,9 @@ final class OfferAudience
         $convArgs = $phone === null ? [] : [':l9' => $l9];
 
         foreach ($col('opted_out', 'SELECT phone FROM contact_optouts WHERE active = 1') as $p) $add('opted_out', $p);
+        // 5.18.107 (root docs/76 §X.3, §X.5): a number on the assistant-off list gets no offer; a list that cannot be read is
+        // audience_unreadable:no_ai, which stops the start and the send
+        foreach ($col('no_ai', 'SELECT phone FROM wa_no_ai WHERE active = 1') as $p) $add('no_ai', $p);
         foreach ($col('offer_stop', 'SELECT DISTINCT phone FROM wa_offer_recipients WHERE stop_at IS NOT NULL AND phone IS NOT NULL') as $p) $add('offer_stop', $p);
         foreach ($col('unread_inbound', "SELECT phone FROM wa_seen_marks WHERE direction = 'in' AND phone <> '' AND seen_at >= :w",
                       [':w' => $sinceWarm]) as $p) $add('unread_inbound', $p);

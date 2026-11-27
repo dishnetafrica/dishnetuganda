@@ -1097,9 +1097,10 @@ $mutants = [
      "    \$res = \$evo->sendText(\$chan, \$phone, \$body, ContactOptOut::CLASS_PROACTIVE);",
      "    \$res = \$evo->sendText('sales', \$phone, \$body, ContactOptOut::CLASS_PROACTIVE);", 'followup',
      function (array $x) { return ($x['g'] ?? null) === 'no open zone' ? null : ($x['g']['sent'] ?? null) !== [['sp-alpha', '256771900302']]; }],
+    // 5.18.107 (root docs/76 §J F-8): the anchor follows the send, which now names its class; the copy is the same weakening
     ['the photo leaves on the department sales number', 'workers/AiReplyWorker.php',
-     "            \$send = \$this->evo->sendImage(\$channel, \$phone, \$media, (string)\$photo['caption']);",
-     "            \$send = \$this->evo->sendImage('sales', \$phone, \$media, (string)\$photo['caption']);", 'media',
+     "            \$send = \$this->evo->sendImage(\$channel, \$phone, \$media, (string)\$photo['caption'], \$this->imageClass());",
+     "            \$send = \$this->evo->sendImage('sales', \$phone, \$media, (string)\$photo['caption'], \$this->imageClass());", 'media',
      function (array $x) { return ($x['h']['media'][0] ?? null) !== ['sp-alpha', 'image', '256771900401']; }],
     ['the document leaves on the department sales number', 'workers/AiReplyWorker.php',
      "            \$send = \$this->evo->sendMedia(\$channel, \$phone, 'document', \$media,",

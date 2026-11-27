@@ -43,7 +43,8 @@ $VA_SECTIONS['A'] = ['title' => 'P5: Uganda, its switch, R4\'s silence, our own 
                  'A01 a person is told at once: one wa.escalation by voice_ack, needs_human, one alert to the central number, no holding line (A22)');
         $ctx->eq(vm_q($b, "SELECT status FROM events WHERE id = ?", [$n['event']])[0]['status'] ?? '', 'done', 'A01 the event is done');
         $m = new \ReflectionMethod(AiReplyWorker::class, 'getEventTypes'); $m->setAccessible(true);
-        $ctx->eq($m->invoke($r['worker']), ['ai.reply', 'ai.voice_ack'], 'A01 on Uganda the reply worker consumes ai.voice_ack too');
+        // 5.18.107 (root docs/76 §X.4): re-pointed on purpose, never weakened — on Uganda the worker also takes the assistant-off alert
+        $ctx->eq($m->invoke($r['worker']), ['ai.reply', 'ai.voice_ack', 'wa.no_ai_alert'], 'A01 on Uganda the reply worker consumes ai.voice_ack too (and, since 5.18.107, wa.no_ai_alert)');
         $ctx->t(strpos($r['log'], '256771400101') === false && strpos($r['log'], 'Thanks for your voice note') === false,
                 'A01 the log names no phone and no text', $r['log']);
     });

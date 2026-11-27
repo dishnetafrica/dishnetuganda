@@ -117,6 +117,11 @@ $VA_SECTIONS['H'] = ['title' => 'The text of B6\'s files: PHP 7.4 only, no audio
     $ctx->run('H06 every hunk of B6\'s changed files carries its 5.18.104 marker', function () use ($ctx, $t, $changed) {
         $top = trim((string)shell_exec('git -C ' . escapeshellarg(dirname(__DIR__, 2)) . ' rev-parse --show-toplevel 2>/dev/null'));
         if ($top === '') { $ctx->t(false, 'H06 Git supplies 221c9dc'); return; }
+        // 5.18.107 (root docs/76 §I rule 6), re-pointed on purpose, never weakened: 5.18.107 changes four of the five files
+        // (§J, §X, §E), declared in tests/fixtures/r107_revert.php and held by quote_followup XB; H06 judges them with
+        // 5.18.107 taken out (r107_less), and every hunk left must still carry its 5.18.104 marker.
+        require_once dirname(__DIR__) . '/fixtures/r107_revert.php';
+        $t = r107_less($ctx->root, $ctx->tmp . '/r107');
         $bad = []; $hunks = 0;
         foreach ($changed as $f) {
             $base = $ctx->dir('h06') . '/base';
