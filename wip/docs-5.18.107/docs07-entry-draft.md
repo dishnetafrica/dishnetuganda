@@ -112,10 +112,22 @@ Every change sits behind `StaffJobsGate::applies()`, so South Sudan runs exactly
   - Building the rehearsal found two of the script's 092 probes wrong on every migration-built book (§T.16, S-1 and
     S-2). S-2 would have stopped the first deploy NO-GO at stage A on any book, and S-1 on a book carrying views that
     no longer compile; whether production's book does is not established. Both were fixed in the derivation.
-- **The rehearsal** (`scripts/harness/deploy-5.18.107/`, chained on 5.18.106's): 2,097 lines, sha256 `d513cc5f…`
-  (`f7dbf15`).
+- **The rehearsal** (`scripts/harness/deploy-5.18.107/`, chained on 5.18.106's): 2,135 lines, sha256 `056cb208…`
+  (`977a893`).
   - Built in parts and reviewed in three rounds, every finding fixed; three items are accepted as known limits
     (`wip/rehearsal-5.18.107/design-v3-build-notes.md`).
   - W.8, the stand-in docker's `-u` PATH, is applied again after each snapshot restore.
-  - Development trials: ⟦PENDING⟧. The record run: ⟦PENDING⟧.
+  - **Development trials** (28 Nov), each from a snapshot of 5.18.106's rehearsal, running 5.18.107's own sections. Trial 1d
+    ran to the end with 14 of those checks failed, every one the rehearsal's own expectation, plant or reader, none the
+    script's (T1-1…T1-12 in the build notes); three read-only reviews ran during it. **Trial 2** (`977a893`, 15:42 – 19:51
+    UTC): 3,558 passed, 5 failed — the five inherited from the chain the snapshot holds, **0 of 5.18.107's own** (404 passed).
+  - **The chain had passed known limit 17.** The pushed branches now hold more than 16,384 packed objects (17,248 in a fresh
+    clone, repacked), so the rehearsals' one clone wrote 8-character commits where every pin in the chain names 7: the first
+    record run failed 33 checks in its root and was stopped (foreseen in 5.18.106's chain notes on 20 Nov; the trials never
+    showed it, their runner setting the remedy on its restored clone). Not the script's — it refuses such a checkout at A0
+    with nothing changed and prints `git -C <checkout> config core.abbrev 7`. Two harness fixes, each shown before use:
+    5.18.94's gives the root clone `core.abbrev 7` where it writes more than 7 characters, and its case 1z puts back what
+    it found (`a6687f5`); 5.18.104's 104-0 control, found by a read-only review of that commit, accepts the setting past
+    16,384 and still fails without it (`5373b40`).
+  - The record run: ⟦PENDING⟧.
 - **Not pushed.** `release/5.18.107` is pushed, and the script is handed over, only on the owner's word.
