@@ -3930,7 +3930,8 @@ answered then silent, silent then a thrown reading, silent throughout, and `--af
 
 ### T.15 The suite's findings and the re-cut (27 Nov)
 
-**Suite pass D1 on the first cut, `5b6245b`.** 317 files, 23,873 passed, and 16 FAIL lines in nine files. Every line
+**Suite pass D1 on the first cut, `5b6245b`.** 317 files, 23,917 passed, and 16 FAIL lines in nine files (the log resumed
+twice in `test_sl_block_retry_scope.php`, counted once; first recorded here as 23,873 passed, corrected 29 Nov). Every line
 was read; none is a runtime defect.
 
 | Lines | Where | Cause |

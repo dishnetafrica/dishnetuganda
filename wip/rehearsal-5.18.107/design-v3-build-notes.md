@@ -108,8 +108,9 @@ part that follows it says so in its own comment. Nothing here has run yet: the d
 Each trial restores 5.18.106's rehearsal as `snap1` saved it (over snap4's lower chain) and runs 5.18.107's own lines; the
 record run is the whole chain from scratch. Trials 1–1c stopped early on the stand-in web server (T1-2, T1-3); trial 1d ran to
 the end on `dfe5f54`: **3,534 passed, 19 failed** — 5 inherited from the chain sections snap1 holds, and 14 of 5.18.107's own,
-every one explained below. **No finding was a defect of `deploy-5.18.107.sh`**: each was the rehearsal's own expectation, plant
-or reader, and each was fixed there, reassembled, committed and pushed.
+every one explained below. **No finding was a defect of `deploy-5.18.107.sh`**: each but T1-12 was the rehearsal's own
+expectation, plant or reader, and each was fixed there, reassembled, committed and pushed; T1-12 was folders an interrupted
+trial left in `/tmp`.
 
 - **T1-1, 107-infra m** — the anchor-missing file absent made `grep -c` print nothing, read as a failure; now through `n103`.
 - **T1-2, T1-3, 107-infra h (H5)** — the stand-in relaunched on the clock answered from `public.php` as compiled before H5's edit.
@@ -152,24 +153,30 @@ line and counting a send Evolution refused; 107-7b/7d's schedule plants asserted
 from the chain sections snap1 holds, and **0 of 5.18.107's own** (404 passed, against 380 and 14 failed in trial 1d: the cases
 T1-4…T1-11 fixed, the controls and plants R-1, P-1 and R-2 added). Every case those fixes touched passed: 107-infra h and m,
 107-3w, 107-3g" (and its vault reading), 107-4-0, 107-5c1 and 5c…5c\*, 107-5e# and 5e##, 107-6a, 107-6i, 107-7b3, the
-7bk/7dk plants, 107-8f", 107-8Rg0, 107-8Rh, 107-10b. Its two `note` lines are trial 1d's, word for word: RH-NOTE A2 (A6's
-reading, for the derivation's record) and 107-5h's V1 under H1 (recorded, not judged).
+7bk/7dk plants, 107-8f", 107-8Rg0, 107-8Rh, 107-10b. Its two `note` lines are two of trial 1d's three, word for word: RH-NOTE A2
+(A6's reading, for the derivation's record) and 107-5h's V1 under H1 (recorded, not judged); the third, RH-NOTE 107-3w, went
+with T1-4's fix.
 
 One thing outside the sandbox outlived it: `/tmp/dishnet_catalogue_<hash>.json` (2,253 bytes, mode 0600, the stand-in's
 user), the plugin's own uCRM catalogue cache (`lib/DishNetTools.php:387`, `sys_get_temp_dir()`). Not 5.18.107's: every run of
 the chain that serves the catalogue writes it, and 107-10 sweeps the sandbox and the plugin's folders, not the host's `/tmp`. It
 holds the synthetic catalogue only. Removed by name, and recorded, not changed. *Corrected 29 Nov:* its name is keyed by
 `crm_base_url` and the request's limit, not the install path, so every run writes the same name (the record run did too) — but
-it is served only within `catalogue_cache_seconds` (60) of being written, so a leftover can never reach a later run.
+it is served only while `time()` less its timestamp is under `catalogue_cache_seconds` (60). The chain moves `time()` by a
+preloaded clock and the timestamp is real time: every clock it sets runs forward, so a leftover is not served to a later run,
+but one set before the timestamp would be served it (a negative age).
 
 ## The record run (28–29 Nov) — the whole chain from scratch, from `/home/user/t106`
 
 **Run 1, on `a9e67d0`** (19:56:04 UTC), was stopped by hand at 19:58 UTC, in 94-1: 74 passed, 33 failed, every failure in the
-chain's root (the quarantine's rehearsal, 5.18.93's deploy, and 5.18.94's own checks) and every one the same cause, **docs/07
-known limit 17**. 5.18.94's harness repacks its clone into one pack, as a fresh clone of the remote is, so that Git's short form
-follows the real object count; the pushed branches alone now pass 16,384 packed objects (a fresh clone, repacked: **17,248**),
+chain's root (the quarantine's rehearsal, 5.18.93's deploy, and 5.18.94's own checks) and every one the same cause: **5.18.103's
+known limit 11** come true (the chain depends on 7-character short forms; 5.18.105's known limit 17 is its face on the server,
+the script's refusal and remedy). 5.18.94's harness repacks its clone into one pack, as a fresh clone of the remote is, so that
+Git's short form follows the real object count; the repository now passes 16,384 packed objects (the chain's fresh clone of
+this checkout, repacked: **17,248**; reachable from the pushed branches and tags alone: 16,973),
 so the clone writes `69c87a6f` where every pin in the chain names `69c87a6`. The quarantine's and 5.18.93's checks then compared
-7 characters with 8, A14 never passed, and nothing after it could. Foreseen in 5.18.106's chain notes on 20 Nov (*margin: 145
+7 characters with 8, A14 never passed, and nothing after it could. Foreseen in 5.18.103's known limit 11, and measured in
+5.18.106's chain notes on 18 Nov (`e62ea9c`; *margin: 145
 packed objects … once the pushed branches alone pass 16,384, every future chain fails there*); the development runners met it
 first and set the deploy scripts' own remedy on their restored clone, so the trials never showed it. **Not the script's**:
 `deploy-5.18.107.sh` refuses an 8-character checkout at A0 with nothing changed and prints `git -C <checkout> config
@@ -184,13 +191,15 @@ rehearsal parses, and its three inserted lines, run on a real clone of the check
 objects)*, set 7, and read `69c87a6f` back as `69c87a6`; 1z's put-back run both ways (from 7 → 7, from unset → unset).
 
 **Run 2, on `a6687f5`** (20:02:44 UTC), passed the root (*a fresh clone writes 8-character commits (17257 packed objects):
-core.abbrev 7 set on it*) and reached 94-2 with 151 passed and 0 failed; stopped by hand at about 20:20 UTC on a review's
+core.abbrev 7 set on it*) and reached 94-2 with 151 passed and 0 failed; stopped by hand at about 20:12 UTC (its log's last line
+20:11:27; run 3 began 20:13:23) on a review's
 finding. **The review** (one read-only agent, given the commit and not this note's reasoning) confirmed the change sound — the one
 clone, no re-init, re-clone or config reset anywhere in the chain, the A0 guard identical in all fourteen scripts and only 1z
 driving it, every pin's 7-character prefix unambiguous, the inserted line safe under the chain's `set -u`, both cuts still
 matching — and found **one thing it would still fail: 104-0's control** (`deploy-5.18.104/rehearse.sh`, before the cut 5.18.105
 makes at 104-10) wanted the clone's packed count *under* 16,384, *measured, never assumed*, and would read `over:17257`. Not one
-of trial 2's inherited five: snap1's 104-0 ran on 18–20 Nov at 16,239. **Fixed there**: the field reads `under` below 16,384, and
+of trial 2's inherited five: snap4's 104-0, the lower chain snap1 sits on, read 16,273 on 20 Nov. **Fixed there**: the field
+reads `under` below 16,384, and
 above it `held` only while the clone carries `core.abbrev 7`; above it without the setting, or with a count that cannot be read,
 it fails, naming both. Shown on a real repacked clone (with the setting `771a3c1|held|771a3c1`; without it a FAIL naming
 `over:17257:abbrev=unset`) and over every count/setting pair. The review's other point is recorded, not changed: the
@@ -199,12 +208,23 @@ catch a setting lost partway through the chain.
 
 **Run 3, the record, on `5373b40`** (28 Nov 20:13:23 – 29 Nov 10:41:50 UTC, 14 h 28 min, the whole chain from scratch):
 **3,563 passed, 3 failed** — the 3 the 98-0, 99-0 and 100-0 checks that read a development branch absent from this container
-and from GitHub (`cash-98`, `quote-99`, `tech-100`; docs/07 known limit 10), the same three as 5.18.105's record run, each
+and from GitHub (`cash-98`, `quote-99`, `tech-100`; 5.18.103's known limit 10), the same three as 5.18.105's record run, each
 counted FAIL and the run going on. **5.18.107's own sections, 107-infra to 107-10: 404 passed, 0 failed**, the same 404 as
 trial 2; before them, 3,159 passed. The root printed *a fresh clone writes 8-character commits (17266 packed objects):
-core.abbrev 7 set on it*, and 104-0's control read `994d660|held|994d660`. Its two `note` lines are trial 2's, word for word
-(RH-NOTE A2; 107-5h's V1 under H1). Trial 2's snapshot carried five inherited failures; the other two were 5.18.96's case 1a and
-its follow-on (A14 reading a state-file failure, `b106/rh/snap4.log` lines 627–628), which this run passed; why they failed in
-snap4's own run on 20 Nov is not established here. One container restart during the run (about 00:20 UTC) stopped only
-the session's watcher: the run's process, its stand-ins and its log kept going, the log unbroken. Left behind: no process, no
-`/tmp/dnb-*` folder, no temporary file; the catalogue cache file once more (written 08:05 UTC), removed by name.
+core.abbrev 7 set on it*, and 104-0's control passed (over 16,384 with the setting, the value it expects is
+`994d660|held|994d660`; the log prints only the pass). Its two `note` lines are trial 2's, word for word
+(RH-NOTE A2; 107-5h's V1 under H1). Trial 2's snapshot carried five inherited failures; the other two were 5.18.97's case 97-1 1a
+and its follow-on (A14 reading 5.18.96's state file, `b106/rh/snap4.log` lines 627–628), which this run passed. Their cause was
+recorded on 20 Nov in 5.18.106's chain notes: that run (`r97/run-167`) stopped before A14 at the pin's added-files check, a
+`printf | grep -qxF` under pipefail (status 141, `deploy-5.18.97.sh:2574`). One session restart during the run (about 00:21
+UTC; reported as a container restart, though the machine's uptime ran on) stopped only the session's watcher: the run's process,
+its stand-ins and its log kept going, the log unbroken. Left behind by run 3: no process, no `/tmp/dnb-*` folder, no temporary
+file; the catalogue cache file once more (written 08:05 UTC), removed by name. Found by the review of this record and removed
+by name: run 2's own folder (`/tmp/dnb-5.18.94-ep-20261128T201127Z-15753-9008`, left when it was stopped) and four of the
+session's watcher processes (`tail`/`grep` on `trial2.log` and `record.log`). Three folders of 13 Nov (`/tmp/dnb-5.18.94-`,
+`-96-`, `-98-code-…`, earlier rehearsals) remain, untouched; no check reads them.
+
+**The review of this record** (one read-only agent, every figure against the logs and the repository) confirmed the run-3
+figures, timings, failures and notes, trial 2's and trial 1d's, and both harness fixes, and found eight errors and four
+over-strong claims — every one checked against its source and corrected here and in `docs/07` (`docs/76` §T.15 too: suite
+pass D1 counted once per file, 23,917 passed, not 23,873).
