@@ -156,12 +156,13 @@ T1-4…T1-11 fixed, the controls and plants R-1, P-1 and R-2 added). Every case 
 reading, for the derivation's record) and 107-5h's V1 under H1 (recorded, not judged).
 
 One thing outside the sandbox outlived it: `/tmp/dishnet_catalogue_<hash>.json` (2,253 bytes, mode 0600, the stand-in's
-user), the plugin's own uCRM catalogue cache (`lib/DishNetTools.php:387`, `sys_get_temp_dir()`), keyed by the install path.
-Not 5.18.107's: every run of the chain that serves the catalogue writes it, and 107-10 sweeps the sandbox and the plugin's
-folders, not the host's `/tmp`. It holds the synthetic catalogue only. Removed by name; a new sandbox path gives a new name, so
-it cannot reach the record run. Recorded, not changed.
+user), the plugin's own uCRM catalogue cache (`lib/DishNetTools.php:387`, `sys_get_temp_dir()`). Not 5.18.107's: every run of
+the chain that serves the catalogue writes it, and 107-10 sweeps the sandbox and the plugin's folders, not the host's `/tmp`. It
+holds the synthetic catalogue only. Removed by name, and recorded, not changed. *Corrected 29 Nov:* its name is keyed by
+`crm_base_url` and the request's limit, not the install path, so every run writes the same name (the record run did too) — but
+it is served only within `catalogue_cache_seconds` (60) of being written, so a leftover can never reach a later run.
 
-## The record run (28 Nov) — the whole chain from scratch, from `/home/user/t106`
+## The record run (28–29 Nov) — the whole chain from scratch, from `/home/user/t106`
 
 **Run 1, on `a9e67d0`** (19:56:04 UTC), was stopped by hand at 19:58 UTC, in 94-1: 74 passed, 33 failed, every failure in the
 chain's root (the quarantine's rehearsal, 5.18.93's deploy, and 5.18.94's own checks) and every one the same cause, **docs/07
@@ -195,3 +196,15 @@ it fails, naming both. Shown on a real repacked clone (with the setting `771a3c1
 `over:17257:abbrev=unset`) and over every count/setting pair. The review's other point is recorded, not changed: the
 7-character controls of 94–99 (*in one pack as a fresh clone is*) now hold because of the setting, not the count; they still
 catch a setting lost partway through the chain.
+
+**Run 3, the record, on `5373b40`** (28 Nov 20:13:23 – 29 Nov 10:41:50 UTC, 14 h 28 min, the whole chain from scratch):
+**3,563 passed, 3 failed** — the 3 the 98-0, 99-0 and 100-0 checks that read a development branch absent from this container
+and from GitHub (`cash-98`, `quote-99`, `tech-100`; docs/07 known limit 10), the same three as 5.18.105's record run, each
+counted FAIL and the run going on. **5.18.107's own sections, 107-infra to 107-10: 404 passed, 0 failed**, the same 404 as
+trial 2; before them, 3,159 passed. The root printed *a fresh clone writes 8-character commits (17266 packed objects):
+core.abbrev 7 set on it*, and 104-0's control read `994d660|held|994d660`. Its two `note` lines are trial 2's, word for word
+(RH-NOTE A2; 107-5h's V1 under H1). Trial 2's snapshot carried five inherited failures; the other two were 5.18.96's case 1a and
+its follow-on (A14 reading a state-file failure, `b106/rh/snap4.log` lines 627–628), which this run passed; why they failed in
+snap4's own run on 20 Nov is not established here. One container restart during the run (about 00:20 UTC) stopped only
+the session's watcher: the run's process, its stand-ins and its log kept going, the log unbroken. Left behind: no process, no
+`/tmp/dnb-*` folder, no temporary file; the catalogue cache file once more (written 08:05 UTC), removed by name.
