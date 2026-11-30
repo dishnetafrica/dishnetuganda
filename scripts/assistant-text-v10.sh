@@ -21,7 +21,10 @@
 # on (§K's order); and the saved text is v9 — or already v10, which it reports and leaves.
 #
 # Before it saves, it keeps the v9 text it replaces in /root/dnb-sales/assistant-text-v9-kept.txt (mode 0600), read
-# from the server and checked by its sha256. Only scripts/assistant-text-v9-restore.sh puts it back — its own command,
+# from the server and checked by its sha256. The save writes kyc_config.json (what the assistant reads) and mirrors it
+# into the store row (what the settings screens read); both are read back and must be v10. The mirror can fail on its
+# own (PluginConfig::mirrorToStore is best effort, e.g. a locked book): then it says so and exits 1, and running it again
+# with the file already v10 saves v10 once more, to mirror it — never anything else. Only scripts/assistant-text-v9-restore.sh puts it back — its own command,
 # never run with this one, and it asks you to type RESTORE. The text is never printed: sizes and sha256 prefixes only.
 #
 # Its log: /root/dnb-sales/assistant-text-v10-<UTC>.log (mode 0600) — send back the LOG FILE, never the terminal.
@@ -47,12 +50,14 @@ $t = trim((string)($c["bot_custom_instructions"] ?? ""));
 $m = json_decode((string)@file_get_contents($argv[1] . "/manifest.json"), true);
 $ver = is_array($m) ? (string)($m["information"]["version"] ?? $m["version"] ?? "") : "";
 $ug = "no"; try { $ug = StaffJobsGate::applies($c, $argv[2]) ? "yes" : "no"; } catch (\Throwable $e) { $ug = "unread"; }
+$ss = "absent"; if (is_file($argv[2] . "/plugin.sqlite3")) { try { require_once $argv[1] . "/lib/StoreInterface.php"; require_once $argv[1] . "/lib/JsonStore.php"; require_once $argv[1] . "/lib/SqliteStore.php";
+  $r = SqliteStore::create($argv[2])->load("kyc_config.json"); $ss = hash("sha256", trim((string)((is_array($r) ? $r : [])["bot_custom_instructions"] ?? ""))); } catch (\Throwable $e) { $ss = "unread"; } }
 echo "version=", $ver, "\n", "uganda=", $ug, "\n",
      "hw=", filter_var($c["ai_hardware_expert"] ?? false, FILTER_VALIDATE_BOOLEAN) ? "on" : "off", "\n",
      "k=", QuoteInPlay::on($c, $argv[2]) ? "on" : "off", "\n",
      "q=", ConnectionQuote::on($c, $argv[2]) ? "on" : "off", "\n",
      "sa=", filter_var($c["ai_sales_on_all_numbers"] ?? false, FILTER_VALIDATE_BOOLEAN) ? "on" : "off", "\n",
-     "bytes=", strlen($t), "\n", "sha=", hash("sha256", $t), "\n";
+     "bytes=", strlen($t), "\n", "sha=", hash("sha256", $t), "\n", "store=", $ss, "\n";
 PHP
 
 # The saved text, raw, for the kept copy — stdout only, nothing else on it.
@@ -61,11 +66,24 @@ require_once $argv[1] . "/lib/PluginConfig.php";
 echo trim((string)(PluginConfig::read($argv[1], $argv[2])["bot_custom_instructions"] ?? ""));
 PHP
 
-# The save: v9 on stdin (the kept file), the four edits, the result's sha256 against V10, the saved text read again and
-# still v9, then PluginConfig::saveOverrides (the file and the store row) and a read-back that must equal v10.
+# The save, in one of two modes. save: v9 on stdin (the kept file), the four edits, the result's sha256 against V10, the
+# saved text read again and still v9, then PluginConfig::saveOverrides. mirror: the file already v10 and the store row
+# not, so v10 (read from the file, checked by its sha256) is saved once more for saveOverrides to mirror it. Either way
+# the file and the store row are read back and must both be v10.
 read -r -d '' PHP_SAVE <<'PHP'
 require_once $argv[1] . "/lib/PluginConfig.php";
-[$v9, $v10] = [$argv[3], $argv[4]];
+[$v9, $v10, $mode] = [$argv[3], $argv[4], $argv[5]];
+$storeText = function () use ($argv) {
+    if (!is_file($argv[2] . "/plugin.sqlite3")) return null;
+    try { require_once $argv[1] . "/lib/StoreInterface.php"; require_once $argv[1] . "/lib/JsonStore.php"; require_once $argv[1] . "/lib/SqliteStore.php";
+          $r = SqliteStore::create($argv[2])->load("kyc_config.json"); return trim((string)((is_array($r) ? $r : [])["bot_custom_instructions"] ?? "")); }
+    catch (\Throwable $e) { return null; }
+};
+$cur = trim((string)(PluginConfig::read($argv[1], $argv[2])["bot_custom_instructions"] ?? ""));
+if ($mode === "mirror") {
+    if (hash("sha256", $cur) !== $v10) { echo "STOP: the saved text is not v10 (now sha256 ", substr(hash("sha256", $cur), 0, 12), "); nothing was changed\n"; exit(1); }
+    $n = $cur;
+} else {
 $t = trim((string)stream_get_contents(STDIN));
 if (hash("sha256", $t) !== $v9) { echo "STOP: the kept v9 did not arrive intact (", strlen($t), " bytes); nothing was changed\n"; exit(1); }
 $E = [
@@ -85,13 +103,16 @@ foreach ($E as $i => [$a, $b]) {
     $n = str_replace($a, $b, $n);
 }
 if (hash("sha256", $n) !== $v10) { echo "STOP: the edited text is not the reviewed v10 (sha256 ", substr(hash("sha256", $n), 0, 12), "); nothing was changed\n"; exit(1); }
-$cur = trim((string)(PluginConfig::read($argv[1], $argv[2])["bot_custom_instructions"] ?? ""));
 if (hash("sha256", $cur) !== $v9) { echo "STOP: the saved text changed while this ran (now sha256 ", substr(hash("sha256", $cur), 0, 12), "); nothing was changed\n"; exit(1); }
+}
 [$ok, $err] = PluginConfig::saveOverrides($argv[2], ["bot_custom_instructions" => $n]);
 if (!$ok) { echo "FAILED: the save was refused (", $err, ")\n"; exit(1); }
 $back = trim((string)(PluginConfig::read($argv[1], $argv[2])["bot_custom_instructions"] ?? ""));
-echo "saved: bot_custom_instructions, ", strlen($back), " bytes, sha256 ", substr(hash("sha256", $back), 0, 12), "; read back ", $back === $n ? "identical: v10" : "DIFFERENT", "\n";
-exit($back === $n ? 0 : 1);
+$st = $storeText();
+echo "saved: bot_custom_instructions, ", strlen($back), " bytes, sha256 ", substr(hash("sha256", $back), 0, 12), "; read back ", $back === $n ? "identical: v10" : "DIFFERENT",
+     "; the store row ", $st === null ? "NOT READ" : ($st === $n ? "identical: v10" : "DIFFERENT (sha256 " . substr(hash("sha256", $st), 0, 12) . ")"), "\n";
+if ($back === $n && $st !== $n) echo "  The file the assistant reads is v10; the copy the settings screens read is not. Run this command again: it saves v10 once more to mirror it.\n";
+exit($back === $n && $st === $n ? 0 : 1);
 PHP
 
 refuse() { printf 'assistant-text-v10: REFUSED — %s. Nothing was changed.\n' "$*"; exit 1; }
@@ -101,7 +122,8 @@ main() {
   printf '== assistant text v9 → v10 (root docs/76 §K step 2) — %s — %s ==\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(hostname)"
   command -v docker >/dev/null 2>&1 || refuse "docker is not available here"
   command -v sha256sum >/dev/null 2>&1 || refuse "sha256sum is not available here"
-  if pgrep -f 'deploy-5\.18\.107\.sh' >/dev/null 2>&1; then refuse "a run of scripts/deploy-5.18.107.sh is going — wait until it has ended"; fi
+  command -v pgrep >/dev/null 2>&1 || refuse "pgrep is not available here (it tells whether a deploy run is going)"
+  if pgrep -f 'deploy-5\.18\.107\.sh' >/dev/null 2>&1; then refuse "a process naming scripts/deploy-5.18.107.sh is running (a run of it, or a program showing that file) — wait until it has ended"; fi
   docker exec "$CONTAINER" test -f "$IN_CONTAINER/lib/PluginConfig.php" </dev/null 2>/dev/null || refuse "the plugin is not installed in the '$CONTAINER' container"
 
   # The data directory and the book's owner, exactly as scripts/sales-followup.sh finds them; never <plugin>/data.
@@ -115,17 +137,21 @@ main() {
   local X=(docker exec -u "$OWNER" "$CONTAINER" php -d display_errors=stderr -r)
 
   local S; S="$("${X[@]}" "$PHP_STATUS" "$IN_CONTAINER" "$PDD" </dev/null)" || refuse "the settings could not be read"
-  local VER UG HW K Q SA BY SH
+  local VER UG HW K Q SA BY SH SS
   VER="$(kv version "$S")"; UG="$(kv uganda "$S")"; HW="$(kv hw "$S")"; K="$(kv k "$S")"; Q="$(kv q "$S")"; SA="$(kv sa "$S")"
-  BY="$(kv bytes "$S")"; SH="$(kv sha "$S")"
+  BY="$(kv bytes "$S")"; SH="$(kv sha "$S")"; SS="$(kv store "$S")"
   printf '  installed %s · Uganda %s · ai_hardware_expert %s · K %s · Q %s · sales on all numbers %s\n' "${VER:-?}" "${UG:-?}" "${HW:-?}" "${K:-?}" "${Q:-?}" "${SA:-?}"
-  printf '  saved text  %s bytes, sha256 %s%s\n' "${BY:-?}" "${SH:0:12}" "$( [ "$SH" = "$V9" ] && echo ' (v9)'; [ "$SH" = "$V10" ] && echo ' (v10)')"
+  printf '  saved text  %s bytes, sha256 %s%s · the store row %s%s\n' "${BY:-?}" "${SH:0:12}" "$( [ "$SH" = "$V9" ] && echo ' (v9)'; [ "$SH" = "$V10" ] && echo ' (v10)')" "${SS:0:12}" "$( [ "$SS" = "$V9" ] && echo ' (v9)'; [ "$SS" = "$V10" ] && echo ' (v10)')"
   [ "$VER" = "$EXPECTED_VERSION" ] || refuse "the installed plugin is ${VER:-unread}, not $EXPECTED_VERSION"
   [ "$UG" = yes ] || refuse "this install does not read as Uganda (${UG:-unread})"
   case "$SH" in [0-9a-f]*) [ "${#SH}" -eq 64 ] || refuse "the saved text's sha256 could not be read" ;; *) refuse "the saved text's sha256 could not be read" ;; esac
   if [ "$SH" = "$V10" ]; then
-    printf '  unchanged: the saved text is already v10%s\n' "$( [ -f "$KEPT" ] && echo ", and the v9 kept in $KEPT" || echo " — NOTE: no kept v9 at $KEPT")"
-    return 0
+    local KN; if [ -f "$KEPT" ] && [ "$(sha256sum < "$KEPT" | cut -c1-64)" = "$V9" ]; then KN=", and the v9 kept in $KEPT"; elif [ -e "$KEPT" ]; then KN=" — NOTE: $KEPT is NOT v9 by its sha256, so the restore would refuse"; else KN=" — NOTE: no kept v9 at $KEPT"; fi
+    if [ "$SS" = "$V10" ]; then printf '  unchanged: the saved text is already v10, in the file and the store row%s\n' "$KN"; return 0; fi
+    printf '  the file is v10 and the store row is not (%s): saving v10 once more, to mirror it%s\n' "${SS:0:12}" "$KN"
+    docker exec -u "$OWNER" "$CONTAINER" php -d display_errors=stderr -r "$PHP_SAVE" "$IN_CONTAINER" "$PDD" "$V9" "$V10" mirror </dev/null
+    local MR=$?; [ "$MR" -le 1 ] || { printf '  FAILED: the mirror ended with exit %s — read the lines above\n' "$MR"; MR=1; }
+    return "$MR"
   fi
   [ "$SH" = "$V9" ] || refuse "the saved text is not v9 (sha256 ${SH:0:12}): it was changed since 23 Nov — v10 is made only from v9"
   [ "$HW" = on ] || refuse "ai_hardware_expert is off — the quotation can never be offered (root docs/76 §K step 2: do not switch Q on, and do not save v10)"
@@ -145,8 +171,8 @@ main() {
   fi
 
   # The save, from the kept file.
-  docker exec -i -u "$OWNER" "$CONTAINER" php -d display_errors=stderr -r "$PHP_SAVE" "$IN_CONTAINER" "$PDD" "$V9" "$V10" < "$KEPT"
-  local RC=$?
+  docker exec -i -u "$OWNER" "$CONTAINER" php -d display_errors=stderr -r "$PHP_SAVE" "$IN_CONTAINER" "$PDD" "$V9" "$V10" save < "$KEPT"
+  local RC=$?; [ "$RC" -le 1 ] || { printf '  FAILED: the save ended with exit %s — read the lines above\n' "$RC"; RC=1; }
   if [ "$RC" -eq 0 ]; then
     printf '  v10 is saved. Q (connection_quote_enabled) is %s.\n' "$Q"
     printf '  Should v9 ever be needed again (before a rollback of 5.18.107, or by your decision): scripts/assistant-text-v9-restore.sh,\n'
