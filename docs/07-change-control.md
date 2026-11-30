@@ -17348,7 +17348,9 @@ deploy's paste begins partway through stage A; this records what it holds.
 - **K switched on, 30 Nov after 19:17 UTC** (`set_config.php --key quoted_no_prices_enabled --value 1`, as the
   `--after-only` printed it): it printed `quoted_no_prices_enabled = 1`, saved, and the usual `[ConfigVault] restored
   after re-install` line. The expected-output line was then pasted into the shell as a command (`command not found`,
-  nothing ran). §K's three tests: results not yet reported.
+  nothing ran). §K's three tests: NOT RUN — the owner has no spare phone holding a quotation (30 Nov). K's behaviour
+  rests on the release suite's Part K sections and on the first real quoted customer who asks a price: Part K's alert
+  reaches the quotation's owner (or the central number), and the conversation shows in the Inbox.
 - **`--after-only` after K, begun 23:22:20 UTC: PASSED, 158 ok, 0 failed, 26 notes.** LK-AO names the one change since
   the deploy, `quoted_no_prices_enabled` in the file and the store row (the operator's step; set per place 21/21);
   every step that was on still PASSES (QF-ON0–QF-ON4, VA-ON1, VN-ON1, VN-ON2: 22 calls, 22 ok). ME-CA1 PASS and R19
