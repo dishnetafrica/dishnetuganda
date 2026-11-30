@@ -17328,5 +17328,19 @@ deploy's paste begins partway through stage A; this records what it holds.
   - Pre-existing, low: `splynx_sync` took 69 s at the `--check`, every 300 s, over master's 60-s threshold.
 - **Before Q (root `docs/76` §K step 2):** the v10 save and the v9-restore are commands of their own, not in the
   deploy script; neither is built yet. Q waits on them.
-- **Not run yet:** `--after-only` (from 14:04:12 UTC), the quarantine's `--check`, and the owner's steps of root
-  `docs/76` §K (K, then Q with v10, then W.1), which only a PASSED `--after-only` prints.
+- **`--after-only`, begun 19:11:46 UTC: PASSED, 158 ok, 0 failed, 26 notes.**
+  - R19 conclusive: the retry job ran at 19:10:04 UTC, after the copy, and the quarantine holds.
+  - ME-CA1 PASS: `followup_close`, `followup_scan`, `followup_run` and `followup_send` each started in a cycle begun
+    after the copy (19:10:04 UTC) and returned. ME-CA2: `customer_reminders` not started since (it runs at 06:00 UTC).
+  - The steps that are on: QF-ON0 ack, QF-ON1 tracking, QF-ON2 list, QF-ON3 the ledger's claims (289 judged),
+    QF-ON4 chase, VA-ON1, VN-ON1 voice-measure and VN-ON2 voice-dry-run (17 calls, 17 ok) all PASS. LK-AO: every
+    ladder key as the deploy left it.
+  - V4: no fatal or parse error since 13:42:52 UTC (14,657 lines read). R13: the event queue 8,808, all done.
+  - Notes: MG-CA2, 092's OK line gone from `migration.log` (the deploy's stage R read it; the runner halves the log
+    within hours, since 071's checksum warning is logged on every boot); VN-CA4 prints its baseline as "not taken"
+    and its "added since the baseline" as the whole counts, because the baseline belongs to the deploy run (a
+    wording defect for the next script, beside those above); VA-ON1 counts 77 acknowledgements skipped as
+    `persona_unconfirmed` (Q1, the persona, still open).
+  - It printed the owner's steps of root `docs/76` §K with K's and Q's commands filled in.
+- **Not run yet:** the quarantine's `--check`, then the owner's steps of root `docs/76` §K (K, then Q with v10, then
+  W.1), each followed by `--after-only`.
