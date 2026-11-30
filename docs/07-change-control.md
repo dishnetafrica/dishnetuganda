@@ -17272,3 +17272,8 @@ Every change sits behind `StaffJobsGate::applies()`, so South Sudan runs exactly
     review checked every figure against the logs; its corrections are in.
 - **Pushed:** `release/5.18.107` = `771a3c1`, on 30 Nov at 04:38 UTC, on the owner's word (*"publish and deploy"*);
   the `--check` handed over first, the deploy after it, each its own command.
+- **`--check`, 30 Nov 13:29:55 UTC** (log pasted by the owner): **GO, 80 ok, 0 failed, 69 notes**; nothing changed.
+  A0 read the checkout's 7-character short form (`2e0ce50`), so known limit 17's stop did not come. MG-G1: no 092 on
+  the book (a first deploy), and QF-G2 applied it on a copy, ok, with its 7 statements and its negative control.
+  NS-G1: K, Q and W.1 off in every place. SA: the settings text v9 in the files and the store row; no burst mark
+  waiting. The notes are the carried ones (Q-G5 inconclusive, Q-N3 and QL-N2 unread, 071's checksum, QF-N6's log).
