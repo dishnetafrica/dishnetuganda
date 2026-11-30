@@ -1,11 +1,12 @@
 # 70 — Uganda website: the consultancy-led implementation (26 Oct 2026)
 
-**Status: LAUNCH APPROVED by the owner on 26 Oct 2026 and PREPARED (§10): the managed DishNet plan is held back, the
-unverified claims are removed, an independent review's findings are fixed and every check passes. NOT MERGED, NOT
-DEPLOYED.** The release pull request waits for the checks against the live systems (§10.4), which this session cannot
-reach. Production is untouched: nothing was merged into `main`, nothing was deployed to EasyPanel, the live server was
-not contacted. Until §10 the record below describes the build as the owner approved it; where §10 differs, §10
-applies.
+**Status: LAUNCH APPROVED by the owner on 26 Oct 2026, PREPARED (§10) and MERGED: into `main` by PR #26 (`647faccf`),
+then into `claude/study-this-jhe2eg` (`0de69559`), the branch EasyPanel's `web-uganda` app actually builds (§10.7). LIVE NOT
+VERIFIED from this session:** the live systems answer this session's proxy with 403, and the four checks of §10.4 were
+not run before the merge (the owner chose to proceed). **Later on 26 Oct the owner asked for the subscription prices and
+the shop to stay, as on the old site: the managed-plan hold-back of §10.1 is reversed on `claude/study-this-jhe2eg`, and
+the homepage shows the live plan prices and links the shop (§10.8).** Until §10 the record below describes the build as
+the owner approved it; where §10 differs, §10 applies.
 
 The owner reviewed revision 2 of the website demo and its content change report and asked for the next stage: a
 production implementation in the existing site structure and release process, keeping the approved consultancy-led
@@ -36,8 +37,9 @@ are **undecided by the owner, so they are kept** (§9) and their open points are
 ### 2.1 How the site is released today (unchanged)
 
 The site is a static nginx container (`nginx:1.27-alpine`; `Dockerfile` copies `nginx.conf` and `site/`). EasyPanel's
-`web-uganda` app builds branch **`main`**, build path **`/dishnet-web-uganda`**. **A merge into `main` is therefore a
-release**: EasyPanel rebuilds and serves it. There is no CI workflow; the checks in §6 are run by hand. This plan keeps
+`web-uganda` app builds branch **`claude/study-this-jhe2eg`**, build path **`/dishnet-web-uganda`** (corrected in §10.7:
+this section first said `main`, as `README-DEPLOY.md` does; `docs/07` records the branch). **A push to that branch is
+therefore a release** once EasyPanel redeploys. There is no CI workflow; the checks in §6 are run by hand. This plan keeps
 that process exactly as it is: no new service, no new host, no build step, no database.
 
 ### 2.2 What the implementation consists of
@@ -442,10 +444,11 @@ Kept apart from the release steps on purpose: they are never to be run together.
 
 **Before the release** there is nothing to roll back: `main` and the live site are unchanged.
 
-**After the release** (the branch merged into `main`, EasyPanel rebuilt):
+**After the release** (merged into `claude/study-this-jhe2eg`, EasyPanel rebuilt; §10.7):
 
-1. Revert the merge on `main` with a pull request (a `git revert -m 1` of the merge commit, reviewed like any change).
-   EasyPanel rebuilds from `main` and serves the site as it was at `e01696a2`. Or, in EasyPanel, redeploy the build
+1. Revert the merge on `claude/study-this-jhe2eg` (a `git revert -m 1` of `0de69559`), push, and redeploy in EasyPanel; it
+   then serves the site as it was at `e01696a2` (the branch's site tree before the merge equals it). Revert `647faccf`
+   on `main` too, by pull request, so the two branches agree. Or, in EasyPanel, redeploy the build
    made from `e01696a2`, if it is still listed.
 2. Check: the old homepage loads; `/fiber.html` answers 200 again; `og-uganda.png` answers 200.
 3. What a rollback cannot undo: a browser that followed a redirect keeps it for at most ten minutes; search engines
@@ -587,6 +590,8 @@ and *"Do not publish unverified claims or expose internal planning information."
 
 ### 10.1 The managed DishNet plan is held back
 
+*Reversed later the same day at the owner's request: see §10.8.*
+
 **Why.** The repository confirms neither condition: there is no written position from Starlink and no
 authorised-reseller agreement (`docs/67` §E item 1), and the UCC letter of 4 Sep 2026 is a conditional no-objection,
 not a licence; it requires an Equipment Vending and Installation Licence before services start, and whether
@@ -712,9 +717,9 @@ immediately after the merge:
    this record, nothing else (no plugin change). It is reviewed as `main`'s pull requests are, including the automatic
    review.
 2. **Before the merge:** the four checks in §10.4, by the owner or by a session that can reach the live systems.
-3. **The merge** is the release: EasyPanel's `web-uganda` app builds from `main` (`/dishnet-web-uganda`). Whether it
-   rebuilds by itself on a push is not established in the repository; if the site does not change within a few
-   minutes, redeploy the app in EasyPanel.
+3. **The merge** was meant to be the release, but EasyPanel's `web-uganda` app builds from `claude/study-this-jhe2eg`,
+   not `main` (§10.7). Whether it rebuilds by itself on a push is not established in the repository; if the site does
+   not change within a few minutes, redeploy the app in EasyPanel.
 4. **After the deploy, on the live site:** the homepage, `starlink-kits.html` (kit prices from the feed, no plans, the
    order flow to a WhatsApp message), the phone menu, `contact.html`, a policy page, `sitemap.xml`, `/fiber.html` →
    301 `/services.html`, `/login` → 302 to the CRM; no script error; no managed-plan text. The site is reported live
@@ -737,3 +742,103 @@ immediately after the merge:
 - **The programmes the owner has not decided** (§8.4): WiFi zones, reseller, distributor and shop. Their pages now
   describe what DishNet would scope, not what runs today.
 - The remaining items of §8.2 and §8.3.
+
+### 10.7 The deploy branch (26 Oct 2026)
+
+PR #26 was merged into `main` (`647faccf`) and the owner redeployed `web-uganda`, but the homepage did not change. The
+cause: the app builds from **`claude/study-this-jhe2eg`**, as `docs/07` records, not from `main` as §2.1, §10.5 and
+`README-DEPLOY.md` said; that branch did not contain the merge, so EasyPanel rebuilt the old site. At the owner's
+instruction `main` was merged into `claude/study-this-jhe2eg` (`0de69559`), conflict-free. Main brought only
+`dishnet-web-uganda/` and this record; the deployed tree (`site/`, `nginx.conf`, `Dockerfile`) is byte-identical to
+`main`'s, and the branch's only other difference there is `redesign-demo/`, which the `Dockerfile` does not copy. On
+the merged tree `verify-site.sh`, `verify-address.py`, `policies/build.py --check`, `stamp-assets.sh --check` and
+`node --check` all passed (exit 0). Future website releases go to `claude/study-this-jhe2eg` as well as `main`, or the
+app's source branch is changed to `main` in EasyPanel; the owner decides.
+
+### 10.8 Subscription prices and the shop kept (26 Oct 2026)
+
+**The owner's instruction**, after the launch was deployed: *"we need to keep shop and price for subscription so users
+get an idea the way it was"*. The old site (`e01696a2`) had a Shop link in its menu and a plan-price grid filled live
+from the billing system on its homepage. The new homepage had neither: its design carried two fixed "ask for today's
+price" managed-plan cards, and the hold-back (§10.1) had removed those too and hidden the plans everywhere else.
+
+**What changed, on `claude/study-this-jhe2eg`:**
+
+1. **The hold-back is reversed.**
+   - `f659a3bc` is reversed for the homepage, the kits page and `home.css`. The distributor page's internal planning
+     preview stays removed.
+   - Of `6be8b42e`, only the edits classified `hide-offer` or `first-month` are undone, plus the tutorial index's badge.
+     The `internal-info` and `unverified-claim` edits stay.
+   - The two FAQ answers that `bd522250` rewrote (moving a kit; refunds) are back to their original wording, in the
+     visible text and the JSON-LD alike.
+   - The Kampala intro gets back "or as a managed DishNet plan" only. Its WiFi-zone earnings phrase stays removed (§10.2).
+   - `prices.js` has `SELL_PLANS = true`. With the switch on, it behaves as before the hold-back, except for comment
+     changes, the removed claim "the total shown is the total invoiced", and a guard against a missing plan.
+   - The Terms of Service clause on the first month is restored, and the Terms page is rebuilt.
+   - Every claim removal (§10.2) and every launch-review fix (§10.3) is kept. A check found none of the 41 distinctive
+     held-back texts left, and all 56 original passages back.
+2. **The homepage shows the prices and links the shop.**
+   - **Menus:** "Shop" (`shop.html`) in the top menu; "Plans and prices", "Starlink kits" and "Shop" in the phone menu;
+     "Shop" in the footer. A "Prices" item was in the top menu for the first deploy and was taken out with the logo
+     change below, to make room.
+   - **Plan grid:** `prices.js` fills it from the price feed (same markup as the kits page). The two managed-plan cards
+     inside it stay when the feed does not answer.
+   - **Hero line:** "Managed DishNet home plans from UGX …/month", shown only when the feed has a home plan.
+   - **Band below:** the own-name card and the availability box.
+   - **Menu fit:** the extra links did not fit between 1141 and 1169 px. So menu links are 2 px narrower on each
+     side, and the phone menu now takes over at 1180 px instead of 1140 px (in `home.css` and `home.js`).
+   - **The logo (owner, after the first deploy: "on landing page i am not seeing DishNet Logo properly").** The homepage
+     header, phone menu and footer drew a red icon beside a black "DishNet". They now show the same wordmark as every
+     other page and the old homepage: a red **DishNet** with a red **UGANDA** badge (white "DishNet" on the dark
+     footer).
+     - The wordmark is wider than the icon, so "Prices" left the top menu; the hero price line and the phone menu
+       still lead to the prices.
+     - Measured on the elements themselves, not on the page width (items spilling into the header's side padding do not
+       widen the page), the desktop header has 29 px to spare at every width from 1181 px.
+     - The browser test checks that spare (at least 10 px) and the three wordmarks. Its logo check fails on the previous
+       homepage, as a control.
+3. **`verify-site.sh`:** the hold-back rule becomes its opposite, which requires:
+   - `SELL_PLANS` on;
+   - the plans grid on the kits page and on the homepage;
+   - `prices.js` loaded on the homepage;
+   - Shop in the homepage menu.
+
+   The website chat stays off (`CHAT_ON = false`) until the owner turns it back on. The nine removed-claim rules are
+   unchanged. Seven planted defects each fail the check, and an unplanted copy passes.
+
+**Checks on the working tree (exit 0 each):**
+- `verify-site.sh` PASS;
+- `verify-address.py`;
+- `policies/build.py --check`;
+- `stamp-assets.sh --check`;
+- `node --check` on every script;
+- the browser test, rewritten for the plans: **808 passed, 0 failed**, with a held-back `prices.js` as the control for
+  every plans assertion. Of the 70 files changed, 48 differ only by an asset stamp.
+- after the logo change: the same five checks exit 0 again, and the browser test passes **810, 0 failed**.
+
+**Independent review of this change.** Five reviewers looked at it: restore completeness, claims, the homepage in a
+browser, cross-page consistency, and `prices.js`. A second agent tried to refute each finding. Five were refuted and
+seven confirmed; the seven are five distinct defects, all fixed:
+
+1. **`services.html`:** the hold-back's last-row span (`bd522250`) left an empty cell once the sixth card was back.
+   It is removed, which gives the `6be8b42e^` markup.
+2. **Homepage services grid at 641–1000 px:** the CCTV card sat alone in a half row. It now spans the row, and its
+   pill keeps its own width (`align-self`; `justify-self` had no effect in that flex column).
+3. **Homepage fallback cards:** these are titled "Home internet" and "Business internet", as on the kits page and the
+   old site, not "DishNet Home plans" or "DishNet Business plans", which the repository records as no longer plan
+   names.
+4. **`prices.js`:** a uCRM plan name that starts with "Starlink" (the last recorded live list has four) is displayed
+   without that word, because a managed plan is DishNet's service, not a Starlink product. Matching, `data-plan` and
+   every WhatsApp text keep the exact uCRM name.
+5. **`home.css`:** a plain price size now comes before the container-unit size, as in `styles.css`, for browsers
+   without container units.
+
+The browser test adds a check for each: **818 passed, 0 failed**. The new layout and plan-name checks each fail on the
+previous version, as a control. The five site checks exit 0.
+
+**Still true, and the owner's decision:**
+- The reason for §10.1 is unchanged. There is no written position from Starlink and no authorised-reseller agreement,
+  and the UCC position is as `docs/67` §E records. The owner chose to show the plans regardless.
+- The four live checks of §10.4 have still not been run from this session.
+- `main` does not carry this change; the live app builds `claude/study-this-jhe2eg` (§10.7).
+

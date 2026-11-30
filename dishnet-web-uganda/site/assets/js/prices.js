@@ -45,14 +45,18 @@
   var FEATURED = (script.getAttribute('data-featured') || 'DishNet Home').toLowerCase();
   if (!ENDPOINT) return;
 
-  // Managed DishNet plans are not offered on this site at present. Off: no plans grid, no monthly figure beside a
-  // price, no Flex, no "first month of internet", and the order flow sells the kit only, with the Starlink service in
-  // the customer's own name. Turning it back on also needs the page sections removed with it.
-  var SELL_PLANS = false;
-  // A kit's description is its uCRM invoice label, which can still describe the package with plans ("... + first
-  // month of internet"). While plans are off, a description that mentions a plan, a month, internet service, a
-  // subscription or Flex is not shown, and the page's own kit text stands in.
+  // Managed DishNet plans: on, the plans grid, the monthly figures and the plan step of the order flow are shown.
+  // Off, the order flow sells the kit only, with the Starlink service in the customer's own name; turning it off also
+  // needs the plan sections taken out of the pages.
+  var SELL_PLANS = true;
+  // A kit's description is its uCRM invoice label, which can describe the package with plans ("... + first month of
+  // internet"). While plans are off, a description that mentions a plan, a month, internet service, a subscription or
+  // Flex is not shown, and the page's own kit text stands in.
   function kitDesc(d) { d = String(d || ''); return SELL_PLANS || !/month|plan|managed|flex|internet|subscription/i.test(d) ? d : ''; }
+
+  // A managed plan is DishNet's service, not a Starlink product, so a uCRM name that starts with "Starlink" is shown
+  // without it. Display only: matching, data-plan and every WhatsApp text keep the exact uCRM name.
+  function planLabel(n) { return String(n).replace(/^Starlink\s+/i, ''); }
 
   function fmt(cur, n) {
     var whole = Math.round(n) === n;
@@ -210,7 +214,7 @@
           (best ? '<span class="price-pill">Best value</span>' : '') +
           (!best && flex ? '<span class="price-pill price-pill-soft">Kit included</span>' : '') +
           (!best && biz ? '<span class="price-pill price-pill-soft">Public IP</span>' : '') +
-          '<h3>' + esc(p.name) + '</h3>' +
+          '<h3>' + esc(planLabel(p.name)) + '</h3>' +
           '<div class="price-amount">' + fmt(cur, p.price) + '<small>/' + (p.period || 'month') + '</small></div>' +
           (flex ? '<p class="price-desc">No kit to buy upfront — Starlink Mini, connectivity, professional installation and DishNet support in one monthly price.</p>'
            : biz ? '<p class="price-desc">' + esc(bizQty(p.name)) + ' priority data + public IP · for offices, remote access &amp; heavy users. When the priority data is used up, the speed drops until more is bought.</p>'
@@ -219,7 +223,7 @@
           (SVCMAP[p.name] ? '<p class="price-map">Starlink service: ' + esc(SVCMAP[p.name]) + '</p>' : '') +
           '<a class="btn btn-primary" href="https://wa.me/' + WA +
             '?text=' + encodeURIComponent('Hello DishNet, I would like to sign up for ' + p.name) +
-          '">Get ' + esc(p.name.replace(/^DishNet\s*/i, '')) + '</a>' +
+          '">Get ' + esc(planLabel(p.name).replace(/^DishNet\s*/i, '')) + '</a>' +
           '</article>';
       };
       var head = function (title, sub) {
@@ -296,7 +300,7 @@
       var one = function (p) {
         var biz = isBusiness(p);
         return '<button type="button" class="of-card" data-plan="' + esc(p.name) + '">' +
-          '<h4>' + esc(p.name) + '</h4>' +
+          '<h4>' + esc(planLabel(p.name)) + '</h4>' +
           (SVCMAP[p.name] ? '<div class="of-sub">Starlink service: ' + esc(SVCMAP[p.name]) + '</div>'
            : biz ? '<div class="of-sub">' + esc(bizQty(p.name)) + ' priority data · public IP included</div>'
                  : '<div class="of-sub">Monthly, cancel anytime</div>') +
@@ -338,7 +342,7 @@
         today = kit.price;
         recurNote = 'Then ' + fmt(cur, monthly) + '/month from month 2';
       } else {   // Flex; the own-kit option never reaches a receipt (it is an enquiry, see paint())
-        rows.push([state.plan.name + ' — Starlink Mini + installation + internet', fmt(cur, monthly) + '/month']);
+        rows.push([planLabel(state.plan.name) + ' — Starlink Mini + installation + internet', fmt(cur, monthly) + '/month']);
         rows.push(['Kit', 'Included in the monthly price']);
         today = monthly;
         recurNote = 'Then ' + fmt(cur, monthly) + ' every month';
@@ -368,7 +372,7 @@
       html +=
         '<div class="of-summary">' +
           '<div class="of-sumtext" data-of-sum>' +
-            (own ? '<b>' + esc(hwLabel()) + '</b> — our team goes through your kit and your options with you on WhatsApp: installation and support' + (SELL_PLANS ? ', registering it in your own name, or a managed DishNet plan' : ', and registering it in your own name') + '. No price is quoted until then.' :
+            (own ? '<b>' + esc(hwLabel()) + '</b> — our team goes through your kit and your options with you on WhatsApp: installation and support, registering it in your own name, or a managed DishNet plan. No price is quoted until then.' :
               state.hw && (state.plan || !SELL_PLANS) ? receipt() :
               state.hw ? '<b>' + esc(hwLabel()) + '</b> — now choose a plan' :
               'Pick your hardware to get started — prices are live from our billing system.') +

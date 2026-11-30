@@ -13210,3 +13210,4070 @@ claims confirmed, 5 corrected; the scratchpad keeps the full report):**
 - **Plan approved:** first a small Uganda-only release, 5.18.99 (the configured quoting organization, the refusal before
   any quote under another, the WhatsApp and fallback PDF naming the client's own company, *Sync All* admin-only, a
   failed uCRM quote shown to the salesperson); then the price-list release. South Sudan unchanged in both.
+
+## 20–24 Oct — 5.18.99: Uganda's app customers and app quotes on one company — every new app customer filed under the quoting organization (uCRM organization 1, from the Uganda profile); no uCRM quote for a client filed under another organization, the salesperson told to move the customer to company 1 first; the WhatsApp quotation and the fallback quote PDF name the client's own company; *Sync All* admin-only on every tenant; a failed uCRM quote shown to the salesperson; one setting, `ucrm_quote_organization_id` (0 or off switches it all off); no migration; the Cashbook, ECO Bank, South Sudan's quoting and Domain B unchanged. `release/5.18.99` = `ca05ada`, cut on live 5.18.98 (`ce7ac38`); `scripts/deploy-5.18.99.sh` pinned to it; the release suite PASSED twice (297 files, 16,534 passed, 0 failed, on `e15d299`, which differs only in the relay's test) and the two new tests twice on `ca05ada` — NOT pushed; dev suite PENDING; rehearsal PENDING; NOT deployed
+
+**Request.** The operator's report of 20 Oct, the findings and the decisions are the entry above (*"quotations from
+the staff app land on another company…"*). The KYC registration form filed every new uCRM client under "organization 2
+if it exists, else the only one", and Uganda's uCRM now holds a second organization, so app customers' quotations came
+out under the wrong company. The operator's answer was *"always company 1"*: every new app customer is filed under
+organization 1, and a customer filed under another organization is not quoted from the app — the salesperson is told to
+move the customer to company 1 first. Organization 1's default quote template was already the business's (V5, the
+operator's 1006), so a quote for a client filed there carries it; no release sends a template id. The plan approved:
+first this small Uganda-only release, then the price-list release (uCRM Products the only list). The design is
+SPEC-quote-company, revision 2, §1–§9. It applied the design review's findings (CC-1…CC-9, SSG-1…SSG-7,
+OPS-1…OPS-13): none was rejected outright, and the three parts not taken each have their reason in §9. Until 5.18.99 is
+live, a client registered from the app is moved by hand and its quote made again from uCRM.
+
+### Release notes
+
+**In plain words.** On the Uganda installation the app now works for one company, uCRM organization 1:
+- **New app customers are filed under organization 1.** That is the KYC registration form, its automatic retry, and an
+  AI lead's client when `ucrm_lead_organization_id` is not set. The old rules ("organization 2 if it exists", "the only
+  one", "the commonest") no longer decide on Uganda, unless the setting below is switched off.
+- **Before every app quote for a uCRM customer, the app reads that customer in uCRM** (reads only), and makes no quote
+  for one filed under another organization. The salesperson reads *"This customer is filed under <company> (#N) in
+  uCRM. Move them to <company> (#1) in uCRM (or ask an admin to), then make the quote again."* Nothing is created,
+  written or sent.
+- **The WhatsApp quotation and the fallback quote PDF name the client's own company**, never South Sudan's details.
+- **Sync All** (the plugin's products pushed to uCRM) **is for administrators only**, on every tenant.
+- **A uCRM quote that fails on Send Quotation is shown to the salesperson**, where 5.18.98 sent a plugin-only quotation
+  in its place without saying so.
+
+Nothing else moves: prices and the product push (Sync All's gate aside), template ids, how existing uCRM quotes are
+read, the Cash Proforma (plugin-only), the `quote.add` webhook's own text, the Cashbook and cash in hand, ECO Bank, the
+salesperson pilot and every other screen. No table, column or index is added, and nothing is migrated.
+
+**The setting, with no command needed.** The quoting organization is `ucrm_quote_organization_id` when it is set, else
+the Uganda profile's new `quoting.ucrm_organization_id`, which is 1. The release therefore works as soon as its files
+are copied, with no window in which the KYC form still files customers under organization 2. To change it, or switch all
+of it off:
+- `tools/set_config.php --key ucrm_quote_organization_id --value N` sets another organization. It reads uCRM's
+  organizations first (a read only) and saves nothing for a number uCRM does not list, or for a value that is neither a
+  number nor an off word;
+- `--value 0` (or `off`, `no`, `none`, `false`) switches it off. Uganda then quotes exactly as 5.18.98 did, except Sync
+  All, which stays admin-only;
+- `--clear` returns it to the profile's 1.
+
+No step of this release sets it. The deploy refuses an off value unless the run carries `--quote-company-off` (Q-G3).
+
+**Where it applies.** One new class, `lib/QuoteOrganization.php`, reads the gate. It is on for the Uganda tenant, read
+exactly as `QuoteTaxLine::applies` reads it (TenantProfile with the data directory; anything unclear reads off), **and**
+a quoting organization. An explicit value that is neither an organization number nor an off word is *invalid*, and every
+user of the gate then refuses: it never guesses. South Sudan carries no value and reads no other key. There, and on a
+Uganda book switched off, every uCRM request, WhatsApp text, PDF, page and store content is 5.18.98's byte for byte
+(`test_quote_company` §S). Two deliberate changes reach South Sudan, both inert to its quoting: Sync All's gate
+(item 6), and `tools/set_config.php` listing the key, which the tenant half of the gate leaves unread there.
+
+By item (SPEC §2):
+
+- **1 — KYC customers in the quoting organization.** `UcrmClientTarget::forInstall()`, used by the KYC form and its
+  retry (`KycCrmSync`), files the client under the quoting organization when uCRM lists it.
+  - When uCRM does not list it, or the setting is invalid, no client is posted. The application is kept `pending` with
+    the reason, as on any client-target refusal today, so the customer the agent typed is not lost.
+  - The agent's amber line then ends *"Once that is fixed it goes into the CRM at the next automatic retry. Automatic
+    retries stop about two and a half days after this; then an admin retries it from Orders."* The retry job counts
+    such a refusal like any failure: ten attempts over about 58 hours, then `failed`.
+- **2 — the check before every Uganda app quote** (`QuoteOrganization::checkClient()`). It sends GETs only, through the
+  same uCRM client that would make the quote (the admin token where one is set). It runs on every path that makes a
+  quote for a uCRM customer — the five create sites and no other; `test_quote_company` I1 proves there is no sixth:
+  - KYC existing customer, before the first write. The CRM ID is first made one canonical number, so a crafted id cannot
+    pass the check on one client and post the quote to another;
+  - KYC new customer and its retry, decided from the create answer's organization when it carries one (no extra
+    request);
+  - Send Quotation, Lead and Manual, **whether or not "Also create UCRM quote" is ticked**;
+  - LTE registration's uCRM quote;
+  - the admins' debug `retry_quote`, which answers 409.
+
+  A client filed under organization 1 costs one `GET clients/{id}`; the organization list is read only to word a
+  refusal. The refusals, each with an exact text: R1 filed under another organization (the operator's instruction, to
+  move the customer); R2 uCRM names no organization; R3 no such customer; R4 uCRM unreachable; R5 the quoting
+  organization is not in uCRM; R6 an invalid setting (no request is sent at all); R7 uCRM refused the app's key
+  (*"trying again will not help"*). Company names are cleaned and carry their number, so two similar companies are told
+  apart. Each refusal writes one line to PHP's log and to `data/plugin.log`, with ids and organization numbers only —
+  never a customer's name, phone or amount, or a company's name.
+  - **On KYC new and the retry the customer already exists in uCRM**, so the agent reads *"The customer is in uCRM as
+    #<id>, but no quotation was made: <reason> Then make the quotation from Send Quotation → Manual with CRM ID <id>. Do
+    not register this customer again, and do not use Existing Customer."* The flash is amber, not green. The
+    application records `quote_refused`, `quote_refused_text` and `quote_refused_at` (three JSON fields on the existing
+    row), and **Orders shows "⚠ No quotation was made"** with that text until a quote is made for it.
+  - **On LTE registration** the subscriber is registered, no cash proforma goes out, and both LTE screens show the
+    refusal with the CRM ID, on Uganda only.
+- **3 — AI leads.** With `ucrm_lead_organization_id` unset, an AI lead's uCRM client is filed under the quoting
+  organization once uCRM lists it, never "the commonest of 50". When uCRM does not list it, the lead is not synced: it
+  is flagged `quote_org_missing`, and one plugin-log line names the lead by its id. An explicit lead key still wins; the
+  deploy refuses one that differs from the quoting organization (Q-G6).
+- **4 — the WhatsApp letterhead.** The WhatsApp quotation names the client's own organization: Lead, Manual, KYC, and
+  the quotation cron's two flows. With no client (the Cash Proforma, the preview) it names the quoting organization, not
+  whichever organization uCRM marks *selected*. When uCRM cannot be read, the last fallback is the Uganda profile's
+  name, phone and reply-to address, never South Sudan's; an explicit `quote_company_*` setting still wins. A quote made
+  in uCRM for a client under another organization is letter-headed with that organization's details: it is that
+  company's quote, made in uCRM, not by the app.
+- **5 — the fallback quote PDF.** It is drawn only when uCRM serves no PDF, on the app's e-mail path or on the
+  `quote.add` webhook's. On Uganda it prints the client's organization's street, city, phone, e-mail and website,
+  *"Kampala, Uganda"*, *Amount (UGX)*, and the organization under *Prepared by*. A line the organization holds nothing
+  for is left out, and it never prints South Sudan's address, phone or website, or a default salesperson. Its five new
+  template fields are filled first, with the old text as their value elsewhere, so South Sudan's PDF is 5.18.98's byte
+  for byte.
+- **6 — Sync All admin-only, every tenant** (a security fix, not tenant-gated). `push_products_to_ucrm` joins the
+  admin-only actions: a non-admin gets `403 Admin only.` for a dry run and for a real one, before any uCRM read. The
+  three bulk screens are not changed (Known limits 1).
+- **7 — a failed uCRM quote shown.** On Send Quotation (Lead or Manual, the box ticked), a uCRM create that fails is
+  shown and nothing else happens: no WhatsApp, no lead update, no quotes-log row, and no plugin-only reference sent in
+  its place.
+  - *F7a*, uCRM refused it (an HTTP 4xx): *"…so nothing was sent to the customer. Tell an admin: trying again will not
+    help."*
+  - *F7k*, uCRM refused the app's key (401 or 403).
+  - *F7u*, anything uncertain: a timeout or another connection failure, a 5xx, an answer with no quotation number, or an
+    error after uCRM returned one. *"…It may have been made, so check the customer's quotes in uCRM before trying again.
+    Nothing was sent from the app."*
+
+  The screens already show the error; no page changed for it.
+- **Tests only — the fake mail relay** (`tests/fixtures/fake_smtp_server.php`), found by this release's own suite on 20
+  Oct (Tests, below). No plugin code is involved.
+
+### Files — 36 against `ce7ac38`: 6 added, 30 changed, none removed
+
+The release is the tree of `quote-99` (`d813d254`), built on the 5.18.98 release commit itself, as one commit: nothing
+ported, nothing differs.
+
+- **Added (6):**
+  - `lib/QuoteOrganization.php` (371 lines): the gate, the check, the organization list, the name cleaner and the
+    PDF's fields;
+  - `tests/test_quote_company.php` (1,957): sections A–I and S of SPEC §5;
+  - `tests/test_quote_company_mutants.php` (544): the weakened copies;
+  - `tests/fixtures/fake_ucrm_quote_org.php` (242): that test's fake uCRM;
+  - `tests/fixtures/quote_company_journey.php` (663): the journey J1–J14, which §S runs on both trees;
+  - `tests/test_fake_smtp_relay.php` (222): the mail relay's checks.
+- **Changed, the code (15):**
+  - `lib/QuotationService.php` (+145 −5): the check on Lead and Manual, the letterhead and its profile fallback, item 7;
+  - `lib/KycService.php` (+90 −17): the check on KYC existing and new, the canonical CRM ID, the refusal's record and
+    text;
+  - `lib/UcrmLeadSync.php` (+50 −3), `lib/UcrmClientTarget.php` (+47 −3), `lib/KycCrmSync.php` (+42 −10): items 1 and
+    3;
+  - `lib/PluginQuotePdf.php` (+44 −5), `lib/QuotePdfSource.php` (+8 −1): item 5;
+  - `includes/api/api_cron_debug.php` (+9), `includes/api/api_crm_misc.php` (+6 −1),
+    `includes/api/api_products_admin.php` (+3), `includes/post/post_kyc.php` (+3 −2), `cron_quote_wa.php` (+2);
+  - `tabs/sales/applications.php` (+6), `tabs/sales/kyc_form.php` (+1 −1), `tabs/lte/lte_dashboard.php` (+1 −1): each
+    hunk inside a condition on the refusal's record or on the gate.
+- **Changed, the configuration (2):** `profiles/uganda.json` (+4: `quoting.ucrm_organization_id` = 1) and
+  `tools/set_config.php` (+32: the key's entry and its validation block).
+- **Changed, the record (1):** `SAFETY.md` (+86): its 5.18.99 entry.
+- **Tests and fixtures changed on purpose (6):**
+  - `tests/fixtures/fake_smtp_server.php` (+29 −5): the relay fix;
+  - `tests/fixtures/fake_ucrm_staff_jobs.php` (+8): `organizations` served only when a seed holds them, else the 404
+    every other test relies on;
+  - `tests/test_notify_kyc_quote_send.php` (+15) and `tests/test_notify_quote_once.php` (+18): their Uganda customers
+    filed under organization 1, each with a control that the check ran and passed;
+  - `tests/test_bank_boundaries.php` (+12 −7): `tools/set_config.php` leaves `$UNTOUCHED` and is held instead by
+    `test_quote_company` I3 (5.18.98's bytes plus exactly the entry and the block); the manifest rule 5.18.97 → 5.18.99;
+  - `tests/test_cashbook_physical_list.php` (+48 −19), section M, rewritten, not weakened: 5.18.98's boundary is
+    measured on its own release commit, `ce7ac388`, from Git, and the tree is held to it for the six files 5.18.98 added
+    or changed.
+- **The version alone (6):** `manifest.json` (5.18.99) and the pins in the five `tests/test_distributor_*.php`.
+- **In the release only:** `test_quote_company` section I measures the delta against `ce7ac388`, where the development
+  branch's copy measures it against `ef143228`, that branch's 5.18.98. `test_bank_boundaries` compares with `ec0accd4`
+  (the development branch's copy with `b32dad87`), and `test_cashbook_physical_list` M with `ce7ac388` and `ec0accd4`
+  (the development branch's copy with `ef143228` and `b32dad87`).
+- **Untouched:** `master.php`, `main.php`, `migrations/`, `webhook.php`, `api/index.php`, `public.php`, the lead post
+  handler, every other tab (the three Sync All screens among them), the three legacy queue processors, the bank module,
+  the Cashbook's files and Domain B. Nothing outside the plugin folder changes. `MANIFEST.md` and the plugin's `docs/`
+  are the bytes 5.18.98 left in place; `MANIFEST.md` still holds the WASender key, to rotate, as 5.18.97's entry
+  records.
+- 36 files changed, 4,714 insertions(+), 86 deletions(-).
+
+### Ancestry
+
+`ca05ada` (5.18.99, release) ← `ce7ac38` (5.18.98, release, live) ← `ec0accd` (5.18.97). It carries the development
+change `ce7ac388..d813d254` on `quote-99`, five commits, its tree equal to the release's:
+- `7230bd12`, the code;
+- `6055301d`, the tests and the weakened copies;
+- `021ace28`, the build review's findings (code-1 to code-5, and the tests');
+- `dcd4c906`, the fake mail relay, tests only;
+- `d813d254`, the relay test's review fixes.
+
+It replaces two release commits that were never pushed. `c9aa49c` held `021ace28`'s tree (34 files: 5 added, 29
+changed), and `e15d299` held `dcd4c906`'s (36 files). `ca05ada` differs from `e15d299` in
+`tests/test_fake_smtp_relay.php` alone. From `c9aa49c` it differs in four files, none of them run on the server: the
+relay, its test, `SAFETY.md` and `test_quote_company`'s declared list.
+
+It was ported onto the development branch, on `c7855c13`, as `dev-99`: three commits, one per release commit.
+- `707dc039` (from `c9aa49ce`). Thirty-one files are taken whole, each checked by blob before and after.
+  - `tools/set_config.php` was ported hunk by hunk. The validation block is placed by its trailing context, because that
+    branch's media-ranges block sits between its two contexts.
+  - `test_bank_boundaries` keeps its base `b32dad87`; `test_cashbook_physical_list` M measures 5.18.98 on `ef143228`
+    against `b32dad87`.
+  - `test_quote_company` section I measures the delta against `ef143228`, with one new assertion, I0, that the tree is
+    at hand.
+  - The version pins move in the ten development-only tests.
+- `b1783e66` (from `e15d299`): the relay fix.
+- `bfd6c33e` (from `ca05ada`): the relay test's review fixes.
+
+That is 46 files against `c7855c13`: the release's 36 and the ten development-only version pins. Thirty-two of the 36
+are the release's blobs exactly; the four that differ (`tools/set_config.php`, `test_bank_boundaries`,
+`test_cashbook_physical_list`, `test_quote_company`) differ only as described.
+
+The script, on `dep-99` (on `c7855c13`): `19861e1d` (pinned to `c9aa49c`), `028f54d7` (re-pinned to `e15d299`),
+`ac7172dc` (the review's findings), `4ee6908e` (re-pinned to `ca05ada`), `df2b3a91` (the pipeline fix) and `8e38a876`
+(the Q-CA6 fix). The rehearsal: `679ea985`, `ac7172dc`, `4ee6908e`, `df2b3a91`, `7cf2204b` (the pipeline fix's
+review), `38aae3a3` and `b30b9b90` (trial 2's findings), in the rehearsal alone.
+
+**What is pushed for the install.** `release/5.18.99` at `ca05ada`, and the development branch fast-forwarded to
+`dep-99` with this entry: the script, its rehearsal and the record. **`dev-99`, the port of the code onto the
+development branch, is not pushed with them:** its suite is not finished (Tests, below). The deploy reads the release
+commit alone, never the development branch's plugin files, so the install does not wait for it.
+
+### Tests
+
+- **The release, the full suite twice** (23 Oct, by the resumable equivalent of `tests/run.sh`), on `e15d299`'s tree in
+  the worktree `rel-5.18.99`. Every file there is `ca05ada`'s but `tests/test_fake_smtp_relay.php`, whose review fixes
+  came after.
+  - Pass A ran 06:43:53–09:45:26 UTC and was resumed once, at 08:44:09. Pass B ran 09:45:26–12:08:06 UTC and was resumed
+    once, at 10:44:22. Each resumption came two hours after the previous command had begun, the runner's limit on one
+    command, and the file it cut off (`test_quote_company_mutants.php` in A, `test_job_notifier.php` in B) was run
+    again from scratch.
+  - **297 files, 16,534 passed, 0 failed**, in each run, file by file identical: 5.18.98's 294 plus the three new tests.
+  - The new and changed tests:
+    - `test_quote_company` 272, and its weakened-copy harness 79;
+    - `test_fake_smtp_relay` 15 (`dcd4c906`'s version);
+    - `test_install_authorisation` 381;
+    - `test_cashbook_physical_list` 496 (493 in 5.18.98, with M rewritten), and its harness 48;
+    - `test_bank_boundaries` 158 (159 in 5.18.98: `tools/set_config.php` is held by `test_quote_company` I3 instead);
+    - `test_notify_kyc_quote_send` 25 and `test_notify_quote_once` 20 (one control each added).
+  - As in 5.18.98: T1 (`test_cash_in_hand_p3b`) 548, T4 (`test_d1_bank_balance_readers`) 34 (the deploy runs it with
+    `--no-mutants`: 20), `test_cash_in_hand_p3b_screens` 155 and `test_pilot_safety` 177. `test_quote_tax_line` skips
+    one comparison (the repository is not beside the worktree), as before.
+- **On `ca05ada` itself** (23 Oct, after the relay test's review fixes): `tests/test_fake_smtp_relay.php` **22 passed,
+  0 failed, twice**; `tests/test_quote_company.php` **272 passed, 0 failed, twice**.
+- **The development branch** (`dev-99` = `bfd6c33e`, in the worktree `dev99`). **dev suite: NOT FINISHED.** Pass A
+  ran 230 of its 309 files on 23 Oct (12,802 passed, 0 failed, every file's exit status 0) and was paused, because no
+  two suites or rehearsals run at once; the other 79 files and pass B are still to run. That is why `dev-99` is not
+  pushed with this release.
+- **`test_quote_company.php`.** All data is invented, and every section starts with a positive control.
+  - **A**, the gate: every resolution case, the vault-only Uganda case, and the tenant half always equal to
+    `QuoteTaxLine::applies()`.
+  - **B**, item 1: `UcrmClientTarget`, `handleNew` through the `post_kyc.php` include, the retry and `runDue`, with the
+    retry window measured.
+  - **C**, item 2: every path, every refusal and failure mode, the same uCRM client as the POST, names cleaned, the log,
+    the canonical CRM ID, the injected log sink and the request counts.
+  - **D–H**, items 3–7: E with uCRM unreadable, F through both PDF paths, G over HTTP, H every outcome of a create.
+  - **I**, inventory and form: every quote POST guarded, every client POST on an allow-list, `set_config`'s behaviour,
+    the declared hunks, no migration, no PHP 8-only syntax, and every file that names `QuoteOrganization` loading it
+    itself.
+  - **§S, byte-identity.** The journey J1–J14 runs on `ce7ac388`'s tree and on this one: South Sudan, South Sudan with
+    the key set, and Uganda switched off by `0` and by `off`. The two JSON documents must be identical byte for byte,
+    after an explicit list of clock and random fields completed by measurement. The gate-on Uganda run differs where it
+    must, the control on the comparison; a copy writing an unlisted field fails it, the control on the normaliser.
+- **Weakened copies: 62 of 62 caught** (W1–W61 and W36b), each at the section the design names. The unchanged copy
+  comes first and passes every section.
+- **The fake mail relay** (`tests/fixtures/fake_smtp_server.php`).
+  - **Found:** the release suite's first pass, on 20 Oct, on `c9aa49c`, failed one assertion.
+    `test_install_authorisation` H3 counted the messages before a send and got 0, with forty-one already sent (380
+    passed, 1 failed). That run was not completed.
+  - **The cause:** the relay wrote a conversation down only after it had said goodbye and closed the connection, and it
+    rewrote its transcript in place (emptied, then written). A test reading the transcript at once could find the newest
+    message missing, or the file empty.
+  - **The fix:** each message is written down before the relay answers *queued* (250), and the conversation before it
+    answers *bye* (221); the transcript is written beside itself and renamed over. It ends up exactly as before.
+  - **`tests/test_fake_smtp_relay.php`**, 22 assertions: messages read the moment the relay answers; a sender that
+    hangs up; the readiness probe; one entry per connection; a reader in a tight loop that must never see a torn file;
+    and the other client shapes the suite uses (a silent probe, AUTH LOGIN with two messages and an RSET, a hang-up
+    after an RSET). **5.18.98's relay fails 4 of them; six weakened copies of the new one fail 1, 3, 11, 1, 2 and 3.**
+  - No plugin code is involved. It very likely explains 5.18.94's Known limits 7, the focused run of the same test on
+    13 Oct that failed *"the technician is told by the e-mail copy alone"* (380 passed, 1 failed). That run's output was
+    not kept, so it is not proved.
+- **The build's review** (`021ace28`): five code findings fixed, and the tests' findings applied.
+  - code-1: a refused `set_config` value leaves the vault untouched;
+  - code-2: Orders' block goes once a quote is made;
+  - code-3: the amber line says when the automatic retries stop;
+  - code-4: a CRM ID that is not a number is logged like every other refusal;
+  - code-5: the documents and tests of the delta are held to a declared list.
+- **PHP versions.** `php -l` ran under PHP 8.4 here; 7.4 and 8.1 are not installed. I6 rejects PHP 8-only syntax by
+  pattern, and the deploy lints every PHP file the release changes or adds with the server's own PHP (8.1), before and
+  after the copy (A2, Q-CA1).
+
+### `scripts/deploy-5.18.99.sh` — 7,278 lines, sha256 `8521883d5a24c144…`
+
+It was derived from `deploy-5.18.98.sh` (6,197 lines) by an asserted-edit tool: 15 line-range edits and 75 text
+replacements, each anchor and count asserted. It was written twice, from a scratch copy and from the source, with
+identical results, then one more asserted replacement (`19861e1d`). Then:
+- `028f54d7` re-pinned it to `e15d299`;
+- `ac7172dc` applied the review's findings by 24 asserted edits (conformance-1, conformance-2, OPS-1, OPS-2);
+- `4ee6908e` re-pinned it to `ca05ada`;
+- `df2b3a91` fixed 24 of its pipelines, a defect the rehearsal's first trial found (*The pipeline fix*, below).
+  `7cf2204b`, that fix's review, changed the rehearsal alone, and so did `38aae3a3` and `b30b9b90` (trial 2's);
+- `8e38a876` (24 Oct) made Q-CA6's throwaway data folder where the database's owner can make it, a defect the
+  rehearsal's fourth trial found (*The Q-CA6 fix*, below).
+
+Static checks at each step to `4ee6908e`: `bash -n`, `php -l` on its PHP, and its pinned sha256 lists against Git (0
+mismatches at `19861e1d`; since `028f54d7`, a checker's 45 passed, 0 failed). At `df2b3a91`: `bash -n` and the
+pipeline checks below. At `8e38a876`: `bash -n`, the pin checker again (45 passed, 0 failed), the pipeline checker (0
+consumed early-exit pipelines) and the Q-CA6 targeted test below. It has run nowhere but in the rehearsal.
+
+Every 5.18.98 check is kept, and so is its method:
+- copies only: `VACUUM INTO` copies of the book and copies of the code in the container's `/tmp`, each PHP process with
+  its own `DN_VAULT_FILE`;
+- the live vault checked around every batch (Z1), and nothing left under `/tmp` (Z2);
+- the 0600 sheet, and the quarantine's order (A14, R19, RB);
+- the pilot and every switch read as found and required unchanged;
+- 5.18.95's fixes read as text, the documents, P0, cash in hand under D2 = A, South Sudan, Domain B and ECO Bank.
+
+**Names.** SPEC §6 names this release's checks Q-G (refusals before the copy), Q-N (notes) and Q-CA (after the copy),
+so that none reads as a 5.18.98 check. 5.18.98's G2, G3, CA2–CA4, C1–C5 and N1–N4 keep their names; its G1 and CA1
+are folded into Q-G1 and Q-CA1. The summary says which is which.
+
+- **A0, the pin.**
+  - `release/5.18.99` is `ca05ada`, short and full (the short one naming no other commit), one commit on `ce7ac38`.
+  - Its delta is exactly the 36 files, 6 added and 30 changed, each by the sha256 the script pins.
+  - It holds no file under `migrations/`; `master.php` and `main.php` are 5.18.98's byte for byte; the checkout holds
+    no untracked file under the plugin folder outside `data/`.
+  - Two more lists, each found in Git by A0. The 30 changed files with **5.18.98's** sha256: what Q-G1 requires before,
+    and what a rollback must put back. And **31 files kept byte for byte**:
+    - ECO Bank's module (its gate, store, CSV reader, screen, post handler and migration 088), its two links, the
+      phone's More menu, the styles, the Cashbook's post handler, `public.php`, the post handlers and the cash-in-hand
+      tool;
+    - 5.18.98's list split: the Cashbook's service, page, tab, export, routes and the tab's class;
+    - the files the quoting code reads and 5.18.99 does not change: `webhook.php`, `api/index.php`, the lead post
+      handler, TenantProfile, QuoteTaxLine, CrmApiClient, PluginLog, ConfigVault, PluginConfig, the South Sudan profile
+      and `tools/org_probe.php`.
+- **Q-G1–Q-G6, the refusals, each before anything changes.**
+  - **Q-G1:** the live plugin is 5.18.98: its version, every file 5.18.99 changes by 5.18.98's pinned sha256, and the
+    31 kept files by theirs.
+  - **Q-G2:** the tenant is Uganda, through the **installed** code on a copy (`TenantProfile::current()` and
+    `QuoteTaxLine::applies()`). The copy holds the configuration files and a vault copy with the book's own keys and the
+    two organization keys, never a credential.
+  - **Q-G3:** the quoting organization, through the **release's** `QuoteOrganization::setting()` on the same copy,
+    printed with where it comes from (the profile or the setting). It refuses:
+    - an invalid value;
+    - an off value, unless the run carries `--quote-company-off`;
+    - beyond the design, configuration files and a store row that disagree, because the AI-lead worker and the KYC path
+      would then quote under different companies.
+  - **Q-G4:** uCRM's organizations, one GET through the plugin's own client and the release's `organizations()`. The log
+    prints one line per organization, `organization #<id> [selected] <currency> <name>`: DishNet's own companies,
+    printed on every quote, never a client. It refuses when the read fails, when the quoting organization is not listed,
+    or when uCRM gives its currency and that is not the book's (a note when uCRM gives none).
+  - **Q-G4b:** when `crm_auth_token` is set, the same read through the token client the KYC paths use, and in the debug
+    retry's shape where its base address differs. The token and `crm_base_url` are the one credential the deploy
+    copies: a 0600 file in a folder of mode 700, deleted by the probe once read and by the script after it, never
+    printed. Z2 checks that no copy is left.
+  - **Q-G5:** the evidence that Send Quotation's uCRM create works, from a copy of the quotes log. Over 30 days it
+    counts N, the Lead and Manual quotes with a uCRM client, and S, those of them with a uCRM quote (counts only). It
+    refuses when 2·S < N, unless the run carries `--quote-create-unproven`; when N = 0 it reads INCONCLUSIVE, a note,
+    never PASS. N − S bounds the failed creates from above: a quote whose box was left unticked cannot be told apart.
+  - **Q-G6:** `ucrm_lead_organization_id` set and not the quoting organization. It refuses unless the run carries
+    `--lead-org-differs`, because every new AI-lead client would then be filed where the check refuses it.
+- **Q-N1–Q-N7, notes, counts only.**
+  - **Q-N1:** the configuration that bears on the check, as set/unset, on/off or equal/differs: the lead organization,
+    `ai_crm_lead_sync`, `crm_auth_token` and how many retailers carry a personal uCRM key, `crm_base_url` and whether
+    its host is the plugin's, the three `quote_company_*` keys, `quote_email_via_plugin` and the `quotation` e-mail
+    switch.
+  - **Q-N2, the move-list:** the app's uCRM clients by organization. These are the distinct CRM ids of the applications,
+    the leads and the quotes log on the copy, one GET each, at most 300, under a time budget. The log prints
+    `org #1: n · org #2: m · not found: j · unreadable: k`; the ids filed outside the quoting organization go to the
+    sheet only.
+  - **Q-N3:** the newest uCRM quote, over a window fixed once in stage A (quotes created in the last two days) and kept
+    in the state file for stage R and `--after-only`.
+  - **Q-N4:** KycCrmSync's queue — pending (how many at ten attempts, and how many whose saved request names another
+    organization), review, failed. The design has no Q-N4; the name was free.
+  - **Q-N5:** `crm_queue.json` by status, what the legacy processors could still create clients from.
+  - **Q-N6:** LTE registrations in 90 days, and how many carry a uCRM id.
+  - **Q-N7:** the non-admin accounts that could open a Sync All screen.
+- **Q-CA1–Q-CA6, after the copy.**
+  - **Q-CA1:** the installed files are `ca05ada`'s by their pinned sha256, the 31 kept files 5.18.98's, and the server's
+    PHP accepts every PHP file the release changes or adds.
+  - **Q-CA2:** `setting()` through the installed code equals Q-G3's answer. Two controls, each in a PHP process of its
+    own: `tenant_profile=south-sudan` reads off, and `ucrm_quote_organization_id=0` reads explicit off.
+  - **Q-CA3:** through the installed code, GETs only.
+    - `organizations()` equals Q-G4's list.
+    - `checkClient()` on a Q-N2 client inside the quoting organization passes, and on one outside is refused; again
+      through the token client when one is set. Both client ids go to the sheet only.
+    - If Q-N2 found none inside, one `GET clients?limit=50` picks one. If that finds none either, the result is
+      INCONCLUSIVE, never PASS, and the first real quote is the proof.
+    - The refusal lines go to the run's own sink, labelled `deploy-check`. Its code copy's plugin log and PHP error log
+      must hold none of them, while a control line made with no sink must land once in each. The live `data/plugin.log`
+      must gain no line labelled as this run's; an unlabelled line naming a probed client is a note (staff working).
+    - The newest quote over Q-N3's window must be Q-N3's. A newer one is a note (staff may be quoting); one no longer
+      listed is *not comparable*.
+  - **Q-CA4:** the installed admin-only list names `push_products_to_ucrm` (read as text), and the route refuses a
+    visitor with no session.
+  - **Q-CA5:** the KYC form, Send Quotation, Quote History, Orders and the LTE dashboard send a visitor with no session
+    to the sign-in page, with no PHP fatal.
+  - **Q-CA6:** the installed profile gives organization 1. The installed `tools/set_config.php` lists the key as `text`,
+    and refuses `--value disabled` on a throwaway data folder, before any uCRM read and before any save.
+- **The GET-only rule.** Every uCRM client the quoting checks hold is wrapped: the plugin's own
+  (`CrmApiClient::fromUcrm`, the live `ucrm.json` read in place) and the token client. A GET is passed on and counted;
+  anything else is counted and refused before it reaches the client. The run's count of other requests must be 0
+  (Q-G4, Q-CA3), and the summary prints both counts. Nothing is ever created, changed or deleted in uCRM (the plugin
+  WhatsApps every new quote), and no key is set.
+- **Carried from 5.18.98, against 5.18.98's code:**
+  - **C1–C5**, on one copy: first 5.18.98's code against 5.18.99's from Git (A23), then 5.18.98's against the installed
+    (CA2). Cash in hand, the list with no key, the partition, the counts, the pending disbursements and the P&L must be
+    old = new, and C5's digests must be unchanged by every read of the new code. **C3 now also requires the list split
+    and the tab's buttons to be the same under both codes.** N1 stays as C3's cross-check from outside the code; CA3
+    (the drift, a note) and CA4 (the Cashbook page, its tab and both exports refuse a visitor with no session) keep
+    their names.
+  - **G2**, rule A through the installed code, and **G3**, both ECO Bank cards show a figure (`--without-bank-balance`
+    its note).
+  - **ECO Bank exactly as it is:** BR1 (the installed plugin is live 5.18.98, every tracked file byte for byte), BR2,
+    BR3, BN5, BK1, BK2, BK3 (the two links, as text), BA1 (088 and every row of its five tables unchanged by the run: an
+    HMAC compared, never printed), BA2, BA4, and V3j (the switch ON, as the operator left it, and unchanged).
+  - T1 548/0 (A22-T1, R25) and T4 20/0 (R24): 5.18.99 changes no file T1 reads, and its three tab pages add no balance
+    reader.
+- **Modes:**
+  - `--check`: stage A alone, GO / NO-GO; nothing is backed up, copied or deployed. On GO it prints the deploy command,
+    with only the flags its checks needed.
+  - **New: `--move-list-only`**, read-only, while 5.18.98 is live: Q-G1–Q-G4 and Q-N2 alone, the move-list on its own
+    sheet. Nothing is backed up, copied, deployed or set.
+  - `--after-only`: the checks again, against stage A's readings in the state file.
+  - `--check-bank`, read-only.
+  - `--rollback` to 5.18.98: one step, after typing `ROLLBACK`.
+  - `--redeploy`, after its own rollback: the six files 5.18.99 adds, which a rollback leaves on disk, are expected.
+  - **New, the operator's explicit choices:** `--quote-company-off` (Q-G3; with a deploy, `--check` or
+    `--move-list-only`), `--quote-create-unproven` (Q-G5) and `--lead-org-differs` (Q-G6), the last two with a deploy or
+    `--check`. Each is recorded only where its check needed it. A refusal prints its own command, alone, with the flag;
+    a flag typed where nothing needed it is said so and left out of the command printed. `--without-bank-balance` is
+    as in 5.18.98.
+- **What it prints and what it never does.**
+  - It prints counts, hashes, organization ids, the organizations' own names (Q-G4) and PASS/FAIL/NOTE. It never prints
+    a figure, a customer's name, phone or amount, an account's name, number or ending, or a credential.
+  - Client ids, the figures and the drift go to one sheet per run, `/root/dnb-5.18.99/cash-<mode>-<stamp>.txt`, mode
+    0600.
+  - It sets no key (`ucrm_quote_organization_id` and ECO Bank's switch among them), applies no migration, creates
+    nothing in uCRM, sends nothing, and renders no page or CSV with a login. **Its summary prints no switch command.**
+
+**The pipeline fix — `df2b3a91`, 23 Oct.** A measured defect, found by the rehearsal's first trial inside an earlier
+release's script (*The trials*, below), and fixed in this script.
+- **The defect.** The script runs under `set -o pipefail`. A pipeline whose last stage exits early (`grep -q`) can kill
+  its writer with SIGPIPE when the writer writes more than once, and bash writes a `printf '%s\n' "$LIST"` once per
+  line (its standard output is line-buffered). The pipeline's status is then 141, which reads as "no match" although
+  the reader matched. A positive check (a match expected) then refuses falsely; a negative one
+  (`… | grep -q PARTIAL && bad`) misses what it looks for, a false pass.
+- **Measured** by a probe outside the repository (`sigpipe_probe2.sh`: bash alone, the script's own options, the match
+  on the first line, 5,000 runs of each form):
+  - the original form falsely failed **1 of 5,000** on a 40-line list, about the size of this pin's file list, and
+    500 of 500 and 137 of 500 on the probe's harder list (100 lines of about 1 KB), written by `printf` and by another
+    command;
+  - the fixed forms (a here-string, and `drained` for any other writer) falsely failed **0 of 5,000** each, on both
+    lists, in the same run;
+  - the fixed forms' statuses for no match, a bad pattern, a late match, a `$`-anchored pattern and an empty value are
+    unchanged (100 runs of each, none different).
+
+  The original's rate on the 40-line list varies from run to run: 1 in 3,000 when first measured, then 0 of 5,000,
+  1 of 5,000 twice, and 3 of 20,000. It was not measured on the server.
+- **24 pipelines fixed:** every pipeline the script's own bash evaluates with an early-exit reader and a judged status.
+  A static checker outside the repository (`check_sigpipe99.py`) finds them by parsing the script; heredoc bodies and
+  the strings `docker exec … sh -c` hands to another shell are not this bash's. It reads 24 on `4ee6908e`'s script
+  (and 2 on its rehearsal), and 0 on both after.
+  - **20 became here-strings** (`grep -q X <<<"$v"` for `printf '%s\n' "$v" | grep -q X`): the same bytes, and one
+    final newline more than `printf '%s' "$v"`, which none of these checks can see (none matches an empty line; R2b,
+    the one anchored with `$`, matches before a final newline as at the end).
+  - **4 with another writer pipe into `drained`**: the two `php -l` lints through `docker exec`, K2's repair-key line
+    and Q-CA4's gate read as text. `drained`, defined once beside `set -uo pipefail`, runs the reader, reads the rest
+    of its input to the end, and returns the reader's status.
+- **What each could have done:**
+  - **20 positive checks**, a false refusal or FAIL, which reads worse than the truth and changes nothing: K2's key
+    line, A0's file lists (three), the two lints (A2, Q-CA1), V12, BA4 (two), CA4, Q-CA4 (two), Q-CA5, V3, R2, R3's
+    086 completeness, 087's three readings and R2b;
+  - **4 negative checks**, a missed detection, a false pass: A0's *"changed, not added"* (an added file passed as
+    changed), A23.5's note wording (an adjustment on an account worded *"not approved"*), and the migration log's
+    `PARTIAL` for 086 and `PARTIAL|ERROR|WARNING` for 087.
+- The script's other 40 early-exit pipelines (`… | head -1` and the like) are read for their value only, and are
+  unchanged. So are the earlier releases' scripts (Known limits 14).
+
+**The Q-CA6 fix — `8e38a876`, 24 Oct.** A measured defect, found by the rehearsal's fourth trial, the first whose
+deploy reached stage R. Q-CA6 runs the installed `tools/set_config.php` with a value that is not a number, on a
+throwaway data folder, and expects the refusal. The folder was made by the database's owner (`dxo mkdir -m 700`, a
+`docker exec -u`) inside the code copy (`$CHK`), which `docker cp` makes root's and the script makes mode 755: nobody
+else may write in it. So the folder could never be made, and every deploy and every `--after-only` would have reported
+Q-CA6 as FAILED after the copy. On the server it is the same: the code copy is made by `docker cp`, as root. The
+rehearsal's fake docker runs `-u` as that user (`setpriv`), as a container does, which is why it showed.
+- **The fix:** the folder is made where every folder the database's owner makes is,
+  `/tmp/dnb-$EXPECTED_VERSION-qca6-$TS-$$-$RANDOM`, as `ep_run`, `b2_run`, `p90_run`, `slr_run` and `cih_init` name
+  theirs. `cih_drop` removes it at once, and `chk_cleanup`'s pattern at the end. One line changed, three of comment
+  added; nothing else.
+- **The targeted test** (`q99/target_qca6.sh`, scratchpad; 14 passed, 0 failed, on `dep-99` and again on the frozen
+  `reh99-t5`). The script's own lines run verbatim — the Q-CA6 block, `dxo`, `cih_drop`, `QO_PHP` and `chk_cleanup`'s
+  command — against release/5.18.99's code, under a fake docker that honours `-u`, the code copy made as the script
+  makes it (root, 755). The frozen script reproduces trial 4's failure. The fixed one passes all three Q-CA6 checks,
+  its folder uid 1000, mode 700, and gone afterwards. With `-u` ignored the frozen script passes: the folder's
+  ownership is the whole cause. A fixed copy without `cih_drop` leaves its folder and is caught, and `chk_cleanup`'s
+  command removes it.
+
+### The rehearsal — `scripts/harness/deploy-5.18.99/rehearse.sh` (1,988 lines, sha256 `79b8621444feeaa7…` at `8e38a876`, with three PHP helpers, `rh99-{oracle,seed,ucrm}.php`)
+
+**What it builds.** It builds the sandbox with 5.18.98's own rehearsal, run up to just before its section 98-10 (the cut
+is asserted), which builds every earlier sandbox from its own rehearsal. By then 5.18.98 has been deployed, rolled back
+and deployed again with `--redeploy`; ECO Bank is switched on in both copies; and a statement is kept on each Ecobank
+card. Then 5.18.98's `--after-only` runs once more after its copy (R19 conclusive), followed by the quarantine's
+`--check`: production's state on the day.
+
+On it, synthetic only:
+- a stand-in uCRM (`rh99-ucrm.php`, on 127.0.0.1, never the network) holding two organizations, a few clients and two
+  quotes, every name, contact and key a marked secret of the rehearsal's;
+- the plugin's `ucrm.json` naming it, and an admin token in the store row;
+- the app's own records of uCRM clients — applications, leads, the quotes log, the legacy queue — added through the
+  installed code's own writer (`rh99-seed.php`);
+- every plant and weakened copy named below.
+
+The stand-in records every request — its method, path, query keys and which key it carried — never a key's value, and
+the rehearsal reads that record after every run.
+
+Then this release's sections, every command run as the summary prints it:
+- 99-pre: the sandbox as production is;
+- 99-0: the controls (the pin, the instruments, the GET-only wrapper, the token copy, and sigpipe99 since `df2b3a91`);
+- 99-c: `--check`;
+- 99-m: `--move-list-only`, and its refusals before uCRM is asked;
+- 99-1: a deploy's quoting refusals, the flags, GETs only, and every new check's weakened copy;
+- 99-2: 5.18.98's carried checks still bite;
+- 99-4: the deploy, through a pseudo-terminal, `DEPLOY` typed;
+- 99-5: `--after-only` as printed, and each after-check's plant and weakened copy;
+- 99-6: the rollback, `ROLLBACK` typed, and a `--redeploy` too soon;
+- 99-7: `--redeploy` with all three quoting flags typed where only Q-G5 needs its own;
+- 99-8: a rollback whose copy leaves 5.18.99's debug route behind;
+- 99-10: the sweeps.
+
+**What it is to show** (its header; not shown yet):
+- **The pin.** The script is pinned to the release commit on `release/5.18.99`, cut on the live release. The delta is
+  exactly the 36 reviewed files, its tree `quote-99`'s, each sha256 as the script pins it, computed from Git; the 31
+  kept files and the 30 changed files' previous forms are byte for byte as pinned; there is no migration.
+- **No status the script judges comes from a pipeline whose reader exits early** (99-0, sigpipe99, since `df2b3a91`):
+  no pipe into `grep -q`, `-m`, `-l` or `-L` on the script's code lines (the option before or after the pattern,
+  `egrep` and `fgrep`, a variable set before the grep), four pipes through `drained`, and `drained` defined once
+  (`0|4|1`). Four weakened copies are each caught: a here-string put back as `printf '%s\n' | grep -qxF` (A0's file
+  list, `1|4|1`), `drained` taken from Q-CA1's `php -l` pipe (`1|3|1`), and R2's line put back as a pipe into
+  `grep '=' -q` and into `LC_ALL=C egrep -q '='` (`1|4|1` each; the reading before `7cf2204b` gave `0|4|1` for both).
+  `head`, `sed …q` and `awk …exit` are not read there: the script's forty were inventoried once, by the checker
+  outside the repository, each read for its value alone, and one added later is not caught.
+- **`--check` is GO** on 5.18.98 as production has it. The stand-in's record shows nothing but GETs, as many as the
+  script counts; the move-list is on the sheet by id, never a name; nothing changes; the token copy is made and gone.
+- **`--move-list-only` PASSES**, with its sheet (0600, ids only) and nothing changed. Each of its refusals holds — Q-G1
+  on a kept file and on a file 5.18.99 changes, Q-G2, Q-G3's three and Q-G4's three — and each one's weakened copy,
+  which turns it into a PASS, is caught.
+- **The quoting refusals:** the quoting organization not in uCRM's list, the admin token refused, Q-G3's off, Q-G5 and
+  Q-G6. Each flag is recorded only where its check needed it. A release that asks uCRM a POST is refused by the pinned
+  sha256, then by the GET-only count; with the wrapper weakened the POST reaches the stand-in (caught).
+- **5.18.98's carried checks still bite:** ECO Bank's gate edited by hand, its switch cleared, a write on a read path,
+  and South Sudan's books read with the rule on.
+- **The deploy PASSES**, `DEPLOY` typed: GETs only, the token copy made twice and gone each time, nothing secret
+  printed.
+- **`--after-only` PASSES**, and each after-check bites, its weakened copy caught: Q-CA1 a kept file; Q-CA2 and both its
+  controls; Q-CA3 a POST, a client moved between its discovery and its check, the token client answering otherwise, the
+  probe's lines in its code copy's logs, and a line of this run's in the live plugin log; Q-CA4–Q-CA6; Z2 a token copy
+  left behind; V3j the switch cleared.
+- **The rollback PASSES:** 5.18.98's files by sha256, the quoting code gone, ECO Bank, its switch and every kept row
+  unchanged. A `--redeploy` before the quarantine's `--check` is refused at A14.
+- **`--redeploy` PASSES** with all three quoting flags typed over a book where only Q-G5 needs its own, the state file
+  recording what each flag did, not that it was typed.
+- **A rollback whose copy leaves 5.18.99's debug route behind FAILs RB twice**, and a copy of RB blind to the quoting
+  code there is caught. With 5.18.99's Sync All gate, Uganda profile and `set_config` left behind, RB FAILs naming all
+  three; over rows 5.18.99 wrote, RB counts them.
+- **The sweeps:** nothing reaches Evolution; no figure, secret, client id, client name or contact, or uCRM key in any
+  output, log, state file or request record (the sheets aside, for ids); no stand-in uCRM, token copy or code copy
+  left; `/tmp`, the host and the checkout as found.
+
+**The earlier releases' scripts are left as found, knowingly** (`7cf2204b`). They are records, each pinned byte for
+byte by its own rehearsal, and this rehearsal runs them again (5.18.98's `--after-only` in 99-pre, the quarantine's
+`--check`s) as the earlier rehearsals do. Only 5.18.99's script was changed, and this rehearsal's own two such
+pipelines (the stand-in's orphan check and the triggers-ready loop), which became here-strings although the rehearsal
+runs with `set -u` alone and neither could return 141. When anything failed, the rehearsal's last line says how many
+of the failures came before this release's own sections (`FAIL_PRE99`) and what such a refusal is (Known limits 15).
+
+**The trials: one clean trial is required** — the operator's rule of 23 Oct: one full rehearsal once the targeted
+tests pass, and a second only with its own reason and approval — **each run from a worktree frozen at a fixed commit**,
+never from a working tree that may be committed into. A failure before 99-pre may be excused only one by one, as an
+inherited A0 false stop shown by the run's kept output and by Git (the classifier, below). Any other failure, any
+failure from 99-pre on, or one that cannot be shown, means the trial is not clean. A clean trial is evidence for the
+rehearsal only: it authorises no push and no deploy by itself.
+- **Trial 1 (23 Oct 12:16–14:08 UTC, of `4ee6908e`, with `REHEARSE_KEEP`): VOID for 5.18.99's own sections**, which
+  it never reached. Its log holds 1,085 ok lines and one FAIL, all in the sections inherited from the earlier
+  rehearsals, and no count of its own.
+  - **The FAIL is where the pipeline defect was found.** It is inherited, from 5.18.94's rehearsal, which the chain runs
+    to build the sandbox, and it is inside the 5.18.94 script itself. Its case 94-2, *"2d a pin whose v1.1 text changed
+    refuses (A17)"*, got *"the pin lacks files 5.18.94 is made of: tests/test_consent_identity.php"* (12:23 UTC): a
+    false STOP before A17 could refuse. It came from A0's MISSING loop over the changed files
+    (`printf '%s\n' "$CHANGED" | grep -qxF -- … && ! … || MISSING=…`). The same variant rebuilt by hand holds that
+    file.
+  - **Why it is void:** it ran from the `dep-99` working tree, and the fix was committed into the same files while it
+    ran (`df2b3a91` at 13:12 UTC, `7cf2204b` at 13:44 UTC). bash reads its script as it runs: once the inherited
+    sections ended, it read the changed file at the old offsets (*"line 151: o98() {,: command not found"* …
+    *"syntax error near unexpected token"*) and stopped.
+  - **The lesson, recorded:** every later trial runs from a frozen worktree at a fixed commit, never from a working
+    tree that may be committed into.
+- **Trial 2 (23 Oct 14:09–16:40 UTC, the worktree `reh99-t2` at `7cf2204b`): 1,257 passed, 177 failed, exit 1.**
+  - **175 were in 5.18.99's own sections, nearly all one cascade.** The sandbox this rehearsal inherits holds
+    `crm_base_url = http://127.0.0.1:1`, a port nothing answers, and the rehearsal had assumed the key unset. So the
+    token client went to the dead port, and every `--check` and the deploy stopped at Q-G4b (*"token client: curl"*).
+    The script was right to stop; the rehearsal's model was wrong. Fixed in the rehearsal alone (`38aae3a3`, its
+    review `b30b9b90`): the key is taken out of both copies in 99-pre, asserted, with a new case that the inherited
+    value makes `--check` NO-GO at Q-G4b, and its control.
+  - **The other 2 were inherited:** 5.18.97's case 6c got *"the pin lacks files 5.18.97 is made of:
+    lib/EcobankDetailsCsv.php(added)"*, an A0 false stop, and its follow-on check failed with it.
+- **A targeted test of Q-G4 and Q-G4b** (23 Oct, `q99/target_qg4b.sh`, scratchpad): `crm_base_url` unset → GO, the
+  stand-in's second path → GO, the dead port → NO-GO at Q-G4b, the control → GO. 28 passed, 0 failed; a weakened copy
+  caught.
+- **Trial 3 (23 Oct 18:21–19:25 UTC, `reh99-t3` at `b30b9b90`): STOPPED** at 19:25 UTC under the operator's budget
+  rule, with 729 ok and 0 FAIL. Its last section was 97-4 (inherited); 5.18.99's sections were not reached. Its partial
+  log is kept.
+- **The inherited-failure classifier** (23 Oct, `q99/classify_inherited.py`, scratchpad; read-only, it changes no count
+  and no exit status). For one kept run it decides whether the STOP is an inherited A0 false stop that Git contradicts:
+  directly, by `git diff` of the pin, or, where the pin was a rehearsal variant gone with its sandbox, by the counts the
+  run printed against the script's expected lists at the frozen commit. **22 of 22** of its tests, after two defects in
+  the classifier itself were found by them and fixed:
+  - trial 1's 2d and trial 2's 6c shown to be inherited false stops;
+  - trial 2's A17 (a planted refusal) and its 5.18.99 Q-G4b failure kept as they are;
+  - ten synthetic cases, a file really missing among them, never excused;
+  - three weakened classifiers fooled, each by the case meant to catch it.
+- **Trial 4 (23 Oct 20:24–22:40 UTC, `reh99-t3` at `b30b9b90`): STOPPED EARLY** at its first FAIL from 99-pre on,
+  in 99-4, the deploy; exit 143 (the watcher's TERM). 1,323 ok and 3 FAIL, none before 99-pre: no inherited false stop
+  occurred. **The first trial whose deploy reached stage R.** The deploy's own tally was 166 ok, 1 failed, 21 notes:
+  *"Q-CA6 the throwaway data folder for set_config's refusal could not be made in the container's /tmp"*. The
+  rehearsal's other two FAILs followed from it. Fixed in the script: *The Q-CA6 fix*, above.
+- **Trial 5 (24 Oct 05:14–08:44 UTC, `reh99-t5` at `8e38a876`, with `REHEARSE_KEEP`): STOPPED by its 3 h 30 min
+  limit in 99-5; exit 124. Not a clean trial.** 1,351 ok and **0 FAIL** in every section it reached, the inherited
+  ones included. It ran about forty minutes slower than trial 4 through the inherited sections, which took 2 h 22 min.
+  - **The deploy (99-4) PASSED: 167 ok, 0 failed, 21 notes**, Q-CA6's three checks among the ok lines; every refusal
+    case of 99-1 and 99-2, `--check` (99-c) and `--move-list-only` (99-m) as designed.
+  - 99-5, the `--after-only` and its weakened copies, had passed 27 checks when the limit came. **99-6 (the rollback),
+    99-7 (`--redeploy` after it), 99-8 and 99-10 (the sweeps) were not reached.**
+  - **The operator chose, on 24 Oct, to deploy on this evidence** (*"give command to deploy"*) rather than run a sixth
+    trial with a longer limit (Known limits 16).
+
+### Runbook
+
+1. **Pushed with this entry, 24 Oct:** `release/5.18.99` at `ca05ada`, and the development branch carrying the script
+   (`8e38a876`), its rehearsal and this record. The port `dev-99` is not pushed (its suite is not finished); the deploy
+   does not need it. Step 3's `git pull origin claude/study-this-jhe2eg` brings the script, and its
+   `git fetch origin release/5.18.99` the release.
+2. **First, if it has not been run: 5.18.98's next-day `--after-only`**, after 15:10 UTC, once the evening WhatsApp
+   (18:00 Kampala) has run on 5.18.98. It is its own command, with its own log to send. It can run only while 5.18.98 is
+   live: it refuses once the container serves anything but `ce7ac38`.
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.98.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.98/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+3. **The move-list, before the deploy and as often as needed: `--move-list-only`.** It is read-only and runs only while
+   5.18.98 is live. It lists, on its sheet and by uCRM client id only, the app's customers filed under another
+   organization. Move each listed client to organization 1 in uCRM, then run it again until the list is empty, or until
+   what remains is accepted. While it runs, use none of the screens step 4 names. Send its log file.
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.99 && mkdir -p /root/dnb-5.18.99 && bash scripts/deploy-5.18.99.sh --move-list-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.99/movelist-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Whether uCRM lets staff move a client that has invoices, services or payments, or move one across currencies, is not
+   established. A client uCRM will not move stays unquotable by the app until an admin decides.
+4. **The deploy.** Run it as root on the server, as its own command, outside 14:55–15:10 UTC (the evening WhatsApp,
+   18:00 Kampala). A14 needs a quarantine `--check` that passed after 5.18.98's copy: the one begun 20 Oct 06:24:22 UTC
+   passed. Type `DEPLOY` when asked, and send back **the log file**: never a copy of the terminal, never the cash sheet.
+   While it runs, and during every `--after-only`, `--move-list-only` and the rollback, do not use the Salesperson
+   numbers card, ECO Bank (keep no statement), Send Quotation, the KYC form, `tools/set_config.php` or Settings: a
+   change made then fails the checks that compare before and after. A dry run first is possible but not needed:
+   `--check` runs stage A alone, changes nothing, and on GO prints this same command.
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.99 && mkdir -p /root/dnb-5.18.99 && bash scripts/deploy-5.18.99.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.99/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   **Expected: PASSED, 0 failed, with notes.**
+   - **Q-N1–Q-N7** are always notes, counts only. Q-N2 is the move-list, its ids on the sheet.
+   - **Q-G5** is a note when it reads INCONCLUSIVE (no Lead or Manual quote with a uCRM client in 30 days); **Q-G4** is
+     a note when uCRM gives no currency for organization 1.
+   - **R19** (not yet conclusive right after the copy), and **A17** if installation requests made under v1.0 are still
+     pending.
+   - On this server, most likely **R3** (`migration.log` holds no line for 087).
+   - **BK2** and **BA2**, when the book has no active staff record that is not an administrator's; **C5**, when
+     5.18.98's own reads move a digest (said, not judged); **CA3**, if the book moved between the before-copy and the
+     after-copy; **Q-CA3**'s notes for staff working (a newer quote, an unlabelled log line).
+   - The book's own notes, where they apply (A23.4–A23.6, R23.9).
+
+   **If a Q-G check refuses, nothing was changed.** Q-G3 (an off value), Q-G5 (creates unproven) and Q-G6 (the lead
+   organization differs) each print their own command with their flag; running it is the operator's explicit choice,
+   never a default. Q-G1, Q-G2, Q-G4 and Q-G4b have no flag. For any failure, or a note you cannot place: send the log
+   file and stop.
+5. **Read the figures and the move-list on the server** with the `less` command the summary prints. Each run has its own
+   sheet. Never paste, copy or send a sheet.
+6. **In uCRM, nothing to do for the template.** Organization 1's default quote template was already V5 (the operator's
+   1006) on 20 Oct, by the operator's screenshot of 10:31 Kampala. Only check that it still is. The deploy's summary and
+   `SAFETY.md` still word this as a step to take (Known limits 9).
+7. **Right after PASSED, at a quiet moment (not between 14:55 and 15:10 UTC), look at the screens**, signed in as an
+   administrator:
+   - the Cashbook and its tab *"🏦 Bank & other accounts"* as before, and cash in hand as before (the Cashbook's card,
+     the landing page, the CEO page's tiles);
+   - ECO Bank as before, both cards with a figure;
+   - UCRM Product Mapping, Subscription Plans and Hardware: Sync All still works for an administrator.
+
+   **Do not make a test quote for a real customer**: the plugin WhatsApps every new quote. The proof is the next real
+   quote: made for a customer filed under company 1, its PDF on template V5. Report only what the screens show.
+8. **At least 20 minutes after the deploy copied the release's files into place** (the summary's *check it* line prints
+   the time), run `--after-only`, then the quarantine's `--check`, each its own command, each with its own log file to
+   send. If R19 still says not yet conclusive, run `--after-only` again after the time it prints.
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.99.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.99/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+9. **The next day after 15:10 UTC** (18:10 Kampala): `--after-only` again, as in step 8. The script's header says
+   "after 15:00 UTC", the WhatsApp's own time; follow 15:10.
+
+There is no switch to set. No step here sets `ucrm_quote_organization_id`, ECO Bank's switch stays ON as the operator
+left it, and the summary prints no switch command.
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, "only if it is ever needed", followed
+by the by-hand put-back, each its own command. On a failure, send the log file and do not roll back on your own unless
+staff or customers are affected.
+
+It is one step. `--rollback` asks you to type `ROLLBACK` before it changes anything, puts 5.18.98 (`ce7ac38`) back
+through `deploy-hybrid.sh` and checks it (RB). There is no switch to clear first. As root on the server, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.99.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.99/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+What changes and what stays:
+- **Goes:** the quoting organization and the check before every quote. A new KYC customer is filed by 5.18.98's rule
+  again, "organization 2 if it exists" — the cause of the wrong quotes — so new app customers are moved by hand again,
+  as before 5.18.99. Sync All is open to every signed-in account again, and the WhatsApp quotation and the fallback PDF
+  are as before.
+- **Stays, inert, counted by RB:** what 5.18.99 may have written — `quote_refused*` on applications, `quote_org_missing`
+  on leads, and an explicit `ucrm_quote_organization_id`. 5.18.98 reads none of them. Its `tools/set_config.php` cannot
+  clear the key, because it does not list it.
+- **Stays exactly as it is:** the Cashbook's list, its tab and cash in hand (D2 = A); ECO Bank — its switch, screen and
+  links, 088's tables and every statement kept. 5.18.99 wrote nothing to the book, so there is nothing to undo.
+- **Stays:** 5.18.95's fixes, 5.18.94's documents and every other switch.
+- **Stays on disk, read by nothing:** the six files 5.18.99 added.
+
+Afterwards:
+- Run the quarantine's own `--check`, its own command, as the rollback's summary prints it.
+- A later deploy of 5.18.99 uses `--redeploy`, and A14 refuses it until a quarantine `--check` begun after the
+  rollback's copy has passed.
+- If the script cannot run, the deploy's summary also prints the by-hand put-back, its own command.
+
+### Known limits
+
+1. **A non-admin who presses Sync All now gets a 403 that the three bulk screens show as success** (*"Done… Created:
+   0"*, *"Push complete — 0 created"*) on Subscription Plans, Hardware and UCRM Product Mapping. The write is stopped.
+   The screens are unchanged so that South Sudan's pages stay byte-identical; Q-N7 counts who can reach them. Showing
+   the message, as the per-row sync does, is a candidate for a later release.
+2. **The three legacy queue processors are not gated.** Only stale `crm_queue.json` rows reach them (Q-N5 counts them),
+   and a client they create is still refused at quote time.
+3. **Orders' Retry does not remake a refused KYC quote.** The refusal is shown on Orders, and the agent is sent to Send
+   Quotation → Manual, which is checked. A remake from Retry would be a sixth quote path, and would change the retry's
+   "already in the CRM" answer on every tenant.
+4. **A Lead or Manual quote naming a uCRM client cannot be made while uCRM is unreachable** (R4), even with the box
+   unticked; 5.18.98 sent a plugin-only quote then. Clearing the CRM ID on a Manual quote makes a plugin-only quote,
+   letter-headed with company 1.
+5. **An LTE quote create that fails without a refusal** keeps the WhatsApp-only cash-proforma fallback, even when the
+   failure is uncertain. Item 7 covers Send Quotation only.
+6. **Agents' personal uCRM keys are not probed by the deploy.** Q-N1 counts them; a revoked one answers R7 *"Tell an
+   admin"* on the existing-customer path.
+7. **Item 7 makes every failed Send Quotation create a hard stop.** Whether `POST billing/quotes` succeeds on uCRM
+   4.5.33 is bounded only by Q-G5, from the quotes log, where an unticked box and a failed create cannot be told apart.
+   The N and S the deploy measures go into this entry's RESULT before item 7 is relied on.
+8. **Not established** (SPEC §7):
+   - whether uCRM applies the organization's default template to quotes created through the API (the next real quote
+     is the evidence);
+   - whether uCRM lets staff move a client that has invoices, services or payments, or move one across currencies;
+   - whether uCRM's `POST clients` answer carries `organizationId` (when it does not, the check reads the client);
+   - whether LTE registration is used on Uganda (Q-N6 counts it);
+   - the vault's fallback path: where the plugin's parent folder is not writable, two readers in KycService may read
+     different vault files. This cannot be tested as root.
+9. **The template step's wording.** `SAFETY.md`'s 5.18.99 entry and the deploy's summary still say *"make template 1006
+   organization 1's default quote template"*. On 20 Oct it already was (the entry above). There is nothing to do
+   unless it has changed since; the release does not change the text.
+10. **A rollback brings back 5.18.98's "organization 2 if it exists" rule** for new KYC customers. Until 5.18.99 is
+    deployed again, app-registered clients are moved by hand and their quotes made again from uCRM, as the operator
+    decided on 20 Oct.
+11. **The relay fix is tests only.** 5.18.94's Known limits 7 (13 Oct) very likely had the same cause; it is not proved,
+    because that run's output was not kept.
+12. **5.18.98's own `--after-only` cannot run once 5.18.99 is live**, because it requires the container to serve
+    `ce7ac38`. Its next-day check comes first (Runbook step 2); otherwise 5.18.99's next-day `--after-only` covers the
+    evening's run on the new code.
+13. **The evening WhatsApp's window is the operator's to keep**, as in 5.18.96–5.18.98: the script does not refuse to
+    start between 14:55 and 15:10 UTC.
+14. **The earlier releases' scripts keep such pipelines.** They are records, each pinned byte for byte by its own
+    rehearsal, and were not changed. By the checker: 5.18.93's 18, 5.18.94's 16, 5.18.95's 16, 5.18.96's 17, 5.18.97's
+    20 and 5.18.98's 21, and the quarantine's 1.
+    - On the server each was run only for its own purpose: a release's deploy and after-checks, or the quarantine and
+      its `--check`s. A false result at a positive check there reads worse than the truth and shows, and none appears
+      in their recorded results (5.18.94's one refusal, its first run at A18, has its real cause recorded with it).
+    - **Their negative checks could, in principle, have missed a detection**, at the rate measured here (up to about
+      1 in 3,000 per evaluation on a 40-line list; not measured on the server). By a search for the four forms 5.18.99
+      fixed, 5.18.93–5.18.95 hold three each (A0's *"changed, not added"* and the migration log's readings for 086 and
+      087), 5.18.96 and 5.18.98 four (A23.5's wording too) and 5.18.97 five (its 088 reading too); the quarantine's
+      one is a positive check. **A residual, not established to have happened.**
+    - 5.18.98's one unexplained failure in its trial 2, at 95-5f (`0|0|0`: that weakened copy's `--after-only`
+      printed no R23 line at all), is plausibly the same race: a false stop before R23. Not established, because that
+      run's output was not kept.
+15. **Any trial of this rehearsal can still stop falsely in an inherited section**, as trials 1 and 2 did, because it
+    runs the earlier scripts again. Such a stop is not a defect of 5.18.99's, and it is never counted as a pass. It is
+    excused only one by one, when the classifier shows from the run's kept output and from Git that it is an inherited
+    A0 false stop; any other inherited failure, or one that cannot be shown, fails the trial. When anything failed, the
+    last line says how many of the failures came before this release's own sections. An inherited step is not re-run
+    inside a trial: that would need its state put back, which could not be proved here.
+16. **No clean trial; deployed on the operator's decision.** Trial 5 (`8e38a876`) ran out of time in 99-5 with 0
+    failures. The deploy passed in the rehearsal (167 ok, 0 failed), and so did every after-check case it reached. **The
+    rollback to 5.18.98, the `--redeploy` after it, 99-8 and the final sweeps were not rehearsed clean for 5.18.99**:
+    trial 2 ran them, over 175 failures from another cause. The rollback is the script's own, printed after the verdict;
+    if it is ever needed, send its log file. The development branch's suite is not finished either (pass A 230 of 309
+    files, 0 failed), and `dev-99` is not pushed.
+
+## 23 Oct — sales-002 switched on; a technician's number designed
+
+**sales-002, Rogers' salesperson number, was switched on on 23 Oct** through the WhatsApp AI screen's own three actions
+on its Salesperson numbers card, in order: *Verify number*, *Register webhook* and *Switch on*. The operator's earlier
+presses of those buttons had not taken; the cause is not established here. The three actions were then run from the
+browser's console by the signed-in administrator. All three answered OK, and the card then read
+*active · assistant on · connected · number verified*. Nothing was deployed and no code changed; no setting was made by
+hand.
+- 5.18.99's deploy reads the pilot and every switch as it finds them (A5, A5b, A8–A11) and requires only that the run
+  changes none of them (V3–V3j, R2–R22). sales-002 switched on is the state it will find.
+- Runbook step 4 above stands: nothing is pressed on the card while a deploy, an `--after-only`, a `--move-list-only` or
+  a rollback runs.
+
+**A technician's number (Elish): the operator's decisions of 23 Oct** (root `docs/65` §AE, on `tech-100`):
+- **D6:** a new work SIM, not his personal WhatsApp.
+- **D1:** any technician role (`support`, `support_leader`, `support_engineer`) may own a number, labelled
+  *"— technician"* on the card; an admin adds each number for one named person. A technician whose account is flagged
+  `is_admin` is neither offered nor accepted. The salespeople's rule is 5.18.99's, unchanged; the review withdrew a
+  narrowing of it that nobody had decided.
+- **D4:** the line stays a sales line. A recognised customer's support problem is acknowledged, one question is asked,
+  and it is handed to him with the central copy: no troubleshooting, no ticket.
+- **D2:** he owns the leads from his line, and reaches them by a Leads bookmark (`?page=dashboard&tab=leads&f=all`); no
+  menu changes. The 60-minute escalation applies as for a salesperson.
+- **D3, D5, D7, D8 and D9**, told to the operator as the recommended defaults:
+  - hand-overs go to his phone of record, with the central copy on;
+  - the persona is unchanged, and his agreement is still to be confirmed;
+  - one owner list, with labels;
+  - the `wa_inbox_roles` STOP rule widened to the technician roles;
+  - the card keeps its title, *Salesperson numbers*.
+
+**Built as 5.18.100 on `tech-100`:** `66f75a94`, the build, and `ad0d72b8`, the review's findings, on the development
+branch's 5.18.99 (`b1783e66`). It changes 27 files and adds no migration.
+- In the code, only the card's owner rule and its words change (`lib/SalesNumbersAdmin.php`,
+  `tabs/engage/wa_ai_setup.php`). The registry, migration 087 and every runtime reader already ask only "staff-owned and
+  active", and are untouched. The other 25 files are `SAFETY.md`, the manifest, `tests/test_sales_numbers.php` and its
+  new weakened copies, version pins and boundary tests, and the records: root `docs/65` §AE and `docs/66`'s section
+  *"A technician's number"*.
+- South Sudan is untouched; the card is Uganda-only.
+- The version is 5.18.100, not 5.19.0: every reader of the plugin version compares it by string equality, by
+  `sort -V` or by a digit pattern.
+- Static checks only. **It has not been tested or released, and nothing of it is deployed.** It comes after 5.18.99.
+
+Still the operator's (root `docs/65` §AE.4): his exact role, whether his row has `is_admin` set, and whether it carries
+his own phone; the production values of `wa_inbox_roles`, `alert_whatsapp`, `lead_supervisor_phone` and
+`wa_handover_copy_central`; whether his role holds `all_leads`; and his agreement to the persona.
+
+## 24 Oct — 5.18.99 DEPLOYED (copy 10:39:23 UTC) — PASSED 169 ok / 0 failed / 17 notes
+
+**From the operator's terminal**, pasted on 24 Oct; the script prints no secret and no figure there. Two runs, each its
+own command, as root on the server.
+
+- **The move-list** (`--move-list-only`, begun 10:37:17 UTC): **PASSED, 8 ok, 0 failed, 2 notes**, 10 GETs and nothing
+  else asked of uCRM. Q-G1–Q-G4 and Q-G4's organizations read through the plugin's client: 1 and 2, the quoting
+  organization #1 among them. Q-N2: the app's 9 uCRM clients, **4 under organization #1, 5 under #2**, none not found or
+  unreadable; the 5 are on its sheet by id (`cash-movelist-20261024T103717Z.txt`, 0600).
+  - **The deploy was run straight after it, without moving the five.** By design they stay unquotable by the app
+    (Q-CA3's refusal: *filed under organization #2*) until each is moved to organization #1 in uCRM.
+- **The deploy** (begun 10:37:50 UTC; the backup in `/root/dnb-5.18.99/backup-20261024T103750Z`): every check of stage A
+  held — A0 the 36 files by their pinned sha256, A7, A22/A22L, BR1–BR3, Q-G1–Q-G6, A23 and BK1–BK3, C1–C5, A24, A6 and
+  A11–A17 — then GO; `DEPLOY` typed; **the container serves `ca05ada`**; V1–V13 over the public address; R1–R26,
+  Q-CA1–Q-CA6, Z1 and Z2 after the copy. **PASSED, 169 ok, 0 failed, 17 notes.** uCRM was asked 21 GETs and nothing
+  else.
+  - **Q-CA6 passed on the server** — the throwaway folder `8e38a876` moved into the container's `/tmp` was made, and
+    `set_config` refused `--value disabled` on it with nothing saved: the defect trial 4 found would have been this
+    run's one failure.
+  - **The notes:** A17 (two pending requests under v1.0), Q-G4 (no currency given for organization #1), Q-G5
+    INCONCLUSIVE (no Lead or Manual quote with a uCRM client in 30 days: the first real quote is the evidence), Q-N1–Q-N7,
+    N1–N4, R3 (no `migration.log` line for 087), R19 (not yet conclusive: the retry job had not run since the copy) and
+    Q-CA3's.
+  - **One note not seen in the rehearsal: Q-N3 could not read uCRM's newest quote, `?:http404`**, in stage A and again
+    after the copy (Q-CA3's note). It decides nothing — the check is a comparison of two readings, a note either way —
+    but which request answered 404, and why on this uCRM, is not established. To be looked at, read-only.
+- **The quarantine's `--check`** (begun 10:41:53 UTC, two minutes after the deploy, before its `--after-only`):
+  **PASSED, 9 ok, 0 failed, 2 notes** — K2 (the container serves `ca05ada`), K7 (`config.json` removed and made again
+  in `<plugin>/data` since the move: names only, not a database). K13 holds on the retry job's run at 10:30:06 UTC,
+  which came before the copy (10:39:23 UTC): it says the quarantine holds, not yet that it holds under 5.18.99's code.
+  That is R19's question, and the `--after-only` asks it.
+- **Still to come:** `--after-only` after 10:59:23 UTC, then the quarantine's `--check` again, each with its own log; the next
+  day after 15:10 UTC, `--after-only` again; the five clients moved to organization #1 in uCRM (the next `--after-only`
+  counts them again, Q-N2); the screens as an administrator; and the first real quote, for a customer under
+  organization #1, as the proof. No test quote for a real customer.
+
+## 24–25 Oct — 5.18.100: a technician can own a WhatsApp number on the WhatsApp AI screen (Uganda) — any technician role (`support`, `support_leader`, `support_engineer`) whose account is not an administrator's, offered and labelled *"— technician"* beside the salespeople; the number stays a sales line, and he keeps his role and his install jobs; no migration; no switch; South Sudan and Domain B unchanged. `release/5.18.100` = `8ff469f`, cut on live 5.18.99 (`ca05ada`); `scripts/deploy-5.18.100.sh` pinned to it; the release suite PASSED twice (298 files, 16,598 passed, 0 failed, on `8ff469f`); the rehearsal PASSED, a clean trial (trial 3, 25 Oct: 1,538 ok, 0 failed); NOT deployed
+
+**Request.** The operator's decisions of 23 Oct are the entry *"23 Oct — sales-002 switched on; a technician's number
+designed"* above (root `docs/65` §AE). On 24 Oct, after 5.18.99 was live, the operator asked for the command, and chose
+*"Go ahead end to end"*: the tests, the release branch on `ca05ada`, the release suite twice, the deploy script, one full
+rehearsal, then the push and the command, stopping only if something fails. One test failed on the way
+(`test_cashbook_physical_list` M, a test of the tests): on the operator's *"Fix and continue"* it was fixed (`6d6f0bc5`,
+Tests below). The rehearsal's second trial then stopped on a fault of its own, not the script's. On the operator's
+*"Run trial 3 now"* (25 Oct), the third trial ran on the fix and passed (*The trials*, below).
+
+### Release notes
+
+**In plain words.** On the Uganda installation, the Salesperson numbers card of the WhatsApp AI screen now offers a
+technician as well as a salesperson, for a new number and for a new owner:
+- **Who is offered:** every active staff account whose role is `sales`, `sales_staff` or `field_agent` (5.18.99's rule,
+  unchanged, an administrator's account included), and every active account whose role is `support`, `support_leader`
+  or `support_engineer` **and that is not flagged `is_admin`**. A technician shows as *"<name> — technician"*.
+- **Who is refused:** an inactive account, a technician's account flagged `is_admin`, and every other role. The card
+  says: *"A number belongs to a salesperson (role sales, sales_staff or field_agent) or a technician (role support,
+  support_leader or support_engineer) whose account is not an administrator's."*
+- **What the number is:** a sales line, exactly as a salesperson's: role `sales`, owner `staff`, portfolio `own`,
+  hand-over `owner`, assistant on, added **switched off**, *"Sales — <name>"*, id `sales-NNN`. The leads from it are
+  his; the hand-over goes to his phone of record, with the central copy as configured.
+- **What does not change:** his staff row — role, `is_admin`, phone, install jobs — which the card never writes; the
+  registry, migration 087 and every reader after the card (LineOwner, the hand-over, OwnedLead, the internal-number
+  guard, the automated-send policy, the worker, the brain, the webhook); the card's title, *Salesperson numbers*; its
+  switch-on gates.
+- **Nothing is switched on by the deploy.** A number is added only by an administrator, on the card, after the deploy.
+
+### Files — 15 against `ca05ada`: 1 added, 14 changed, none removed
+
+The release is `tech-100`'s change (`b1783e66..6d6f0bc5`), built on the 5.18.99 release commit itself, as one commit.
+- **The code (2):** `lib/SalesNumbersAdmin.php` (+45 −16): `TECHNICIAN_ROLES` beside the untouched `SALES_ROLES`, the
+  rule in one helper (`ownerKind()`), `owners()` (was `salespeople()`) and `eligibleOwner()` (was `salesperson()`) with
+  their refusals; `tabs/engage/wa_ai_setup.php` (+8 −7): the card's words and its call of `owners()`.
+- **The record (1):** `SAFETY.md` (+70): its 5.18.100 entry.
+- **Tests, on purpose (6):**
+  - `tests/test_sales_numbers.php` (+414 −12): U9 and S rewritten, U10 new (in process, and in the sandbox: the
+    worker, his lead, the alert loop's seed, his job messages), R new (this release's boundary against `ca05ada5`);
+  - `tests/test_sales_numbers_mutants.php` (new, 250 lines): the weakened copies X-a … X-k;
+  - `tests/test_quote_company.php` (+62 −12): section I measures 5.18.99's delta on its own release commit, `ca05ada5`,
+    from Git, and holds this tree to it;
+  - `tests/test_cashbook_physical_list.php` (+42 −5), section M: `tests/test_bank_screen.php` held to 5.18.97 with this
+    release's one declared change taken out;
+  - `tests/test_bank_screen.php` (+12 −2) and `tests/test_bank_boundaries.php` (+5 −5): the version rule and the one
+    declared change.
+- **The version alone (6):** `manifest.json` (5.18.100) and the pins in the five `tests/test_distributor_*.php`.
+- **In the release only:** six of the 15 differ from `tech-100`'s, and only in what they measure against —
+  `SAFETY.md` and `test_sales_numbers` R name `ca05ada5` where `tech-100` names `b1783e66`; `test_quote_company` I,
+  `test_bank_boundaries`, `test_bank_screen` and `test_cashbook_physical_list` M name the release commits (`ca05ada5`,
+  `ce7ac388`, `ec0accd4`, `e35eccee`) where `tech-100` names the development branch's (`b1783e66`/`707dc039`,
+  `ef143228`, `b32dad87`, `419e2ffd`), and the release's `test_quote_company` has no `--delta-base` and no
+  development-only tests in its declared list; `test_sales_numbers`' list of files it lets change holds the release's
+  15, not the branch's 25 (the branch changes 27 files, two of them root docs/65 and docs/66, outside the plugin), and
+  its persona base in G is `6464204` (release/5.18.89) where `tech-100` has `7195253`, each inherited from its parent.
+  The other nine are
+  `tech-100`'s blobs exactly; the class and its page among them (the rehearsal's 100-0 and the pin check both
+  compare them with `tech-100`'s, byte for byte).
+- **Untouched:** `migrations/`, `master.php`, `main.php`, `webhook.php`, `public.php`, `lib/ChannelRegistry.php`,
+  `lib/StaffDirectory.php`, `lib/WhatsAppAccess.php`, every runtime reader of a number's owner, the quoting code,
+  ECO Bank, the Cashbook, South Sudan and Domain B. Nothing outside the plugin folder changes.
+- 15 files changed, 914 insertions(+), 65 deletions(-).
+
+### Ancestry
+
+`8ff469f` (5.18.100, release) ← `ca05ada` (5.18.99, release, live since 24 Oct) ← `ce7ac38` (5.18.98). It carries the
+development change on `tech-100`, three commits on `b1783e66` — `dev-99`'s relay-fix commit, one before its tip
+`bfd6c33e` (the relay test's review fixes), which `tech-100` does not contain:
+- `66f75a94`, the build;
+- `ad0d72b8`, the review's findings;
+- `6d6f0bc5`, tests only: `test_cashbook_physical_list` M holds `tests/test_bank_screen.php` to 5.18.97 with this
+  release's one declared change taken out (it had failed 495/1 on `tech-100`, rightly: that file was changed on
+  purpose, and M did not yet know it).
+
+**What is pushed for the install:** `release/5.18.100` at `8ff469f`, and the development branch with the script, its
+rehearsal and this record, plus the records of the decision (root `docs/65` §AE, root `docs/66` *"A technician's
+number (5.18.100)"*). **`tech-100` itself is not pushed:** it is built on `dev-99`'s history, whose suite is not finished
+(5.18.99's entry); the two records are carried onto the development branch by themselves. The deploy reads the release commit alone.
+
+### Tests
+
+- **On `tech-100`, the 21 files the change touches or names** (24 Oct, one at a time): 20 passed at once —
+  `test_sales_numbers` 162, `test_sales_numbers_mutants` 21 (X-a … X-k, each weakened copy caught), `test_quote_company`
+  278, `test_bank_boundaries` 158, `test_bank_screen` 341, the five distributor tests, the media, document, partner and
+  voice tests. **`test_cashbook_physical_list` failed 495/1, rightly:** its M held `tests/test_bank_screen.php` to 5.18.97
+  byte for byte, and 5.18.100 changes that file on purpose. On the operator's *"Fix and continue"*, M now takes this
+  release's one declared change out before comparing (`6d6f0bc5`): 496/0, and two controls — one line added to the
+  file, one line missing — each fail it (495/1).
+- **On the release tree, the 12 files it changes or that name it** (before the commit, on `ca05ada` plus the 15):
+  `test_sales_numbers` 162/0, `test_sales_numbers_mutants` 21/0, `test_quote_company` 277/0,
+  `test_quote_company_mutants` 79/0, `test_bank_boundaries` 158/0, `test_bank_screen` 341/0,
+  `test_cashbook_physical_list` 496/0 and the five distributor tests. After `SAFETY.md` was set to name `ca05ada5`, the
+  four tests that read it again: `test_sales_numbers` 162/0, `test_quote_company` 277/0, `test_sl_block_retry_scope`
+  86/0, `test_starlink_connector` 97/0.
+- **The release, the full suite twice** (24 Oct, by the resumable equivalent of `tests/run.sh`), on `8ff469f` in the
+  worktree `rel-5.18.100`, clean: **pass A** 14:52–17:16 UTC and **pass B** 17:16–19:39 UTC, each **298 files, 16,598
+  passed, 0 failed, EXIT=0**. 5.18.99's release suite was 297 files and 16,534; the one file more is
+  `test_sales_numbers_mutants`. `test_cash_in_hand_p3b`, the script's T1, read 548 passed, 0 failed in both, as
+  `T1_SIGNATURE` pins it.
+- **The script's own checks, outside the suite** (after it, one at a time):
+  - its pins, by an independent checker: 46/0 — the 15 release files by sha256 at `8ff469f`, the 60 kept and the 14
+    changed at `ca05ada`, every single-file pin, no stale wording;
+  - the TN judges, taken from the script itself and run on canned readings (stage A, after the copy, after a
+    rollback): 32/0; the same test against the script as first derived, before the reviews' fixes, fails 15 of them —
+    the owner's current role never compared (TN-1) and the swapped entry never seen among them;
+  - the two probes on a synthetic book: 14/0 — the owners' roles and the granted entries hashed alike, free text
+    never printed, a value that is not text read as WhatsAppAccess casts it, the two lists of known role names one
+    list;
+  - the owner-list probe against six weakened copies of the class, each caught (6/6), and the rule-as-text reader
+    against five, each caught (5/5).
+
+### `scripts/deploy-5.18.100.sh` — 7,622 lines, sha256 `f7b09f91acc64512…`
+
+Derived from 5.18.99's script (the one that PASSED on 24 Oct) by 89 asserted edits, each anchor found exactly the stated
+number of times or nothing written; its two release tokens filled with `8ff469f` by a second asserted step that checks
+every pinned sha256 against Git. 5.18.99's and 5.18.98's checks are carried with their names. New:
+- **A0, pinned:** the 15 files by sha256, 1 added and 14 changed; the 60 files it must not touch by theirs in both
+  commits; the 14 it changes by their 5.18.99 form (Q-G1 installed, before anything changes).
+- **TN-G1–TN-G3, stage A, before anything changes (refusals):**
+  - **TN-G1** the owner rule as text, in the pin (5.18.100's: the technician roles once, never `admin`; the sales roles
+    exactly as 5.18.99; an administrator's technician account refused; a number still added with the role `sales`;
+    the page calling `owners()`) and installed (5.18.99's: `salespeople()`).
+  - **TN-G2** the two owner lists on one consistent copy of the book (VACUUM INTO, the settings row cut to the book's
+    keys), through each code's own class — no Evolution client is ever constructed — judged against the rule written
+    out in the probe: the installed list the active salespeople and nobody else; the pin's the same salespeople and the
+    active technicians whose account is not an administrator's, each labelled; both readings of the same rows (an HMAC
+    under the run's key, never printed).
+  - **TN-G3 `wa_inbox_roles` (the decision D8, A),** read from the live store row, read-only, parsed as
+    `WhatsAppAccess::inboxRoles()` parses it: it must be unset, or grant no role that owns, or after 5.18.100 may own,
+    a number — **neither one of the six sales and technician roles nor the role any number's active owner holds now**
+    (a number keeps working for any active owner, whatever his role became). The two sides are compared as keyed
+    hashes under the run's key; an entry that is not a known role name is counted and **never printed** (the setting is
+    free text). The Inbox is not filtered by number, so such a grant would show every number's chats to everyone with
+    that role.
+  - Notes: TN-N1 the registry's numbers by their owner's kind (counts); TN-N2 no technician account to offer, or
+    administrators' technician accounts left out.
+- **After the copy (R; `--after-only` too):** TN-CA1 the installed rule as text; TN-CA2 the installed `owners()` on a
+  new copy, as the rule makes it, its counts against stage A's (a difference a note: staff accounts change); TN-CA3
+  `wa_inbox_roles` again and unchanged by the run — in the deploy every entry compared as keyed hashes; in an
+  `--after-only` its known role names and the count of the others, from the state file.
+- **After a rollback (RB):** the owner rule 5.18.99's again, as text and on a copy; the numbers a technician owns
+  counted — a note: they keep their owner and keep working under 5.18.99, whose card offers no technician for a new
+  number or a new owner.
+- **The copy's time** is read off `lib/SalesNumbersAdmin.php` (COPY_MARK), a file this release changes.
+
+**Reviews before the trial.** Three independent read-only reviews of the script and its rehearsal, each finding
+verified by a second reader before it was acted on:
+- Round 1: seven confirmed, all fixed — TN-G3 compared `wa_inbox_roles` with the six roles only, not with the roles
+  the numbers' owners hold now (TN-1); the inbox probe could print free text from the setting (conf-1); six stale
+  comments; and in the rehearsal three checks that could never pass, two that compared a value with itself, and a sweep
+  of every run's observers lost when 5.18.99's last section was cut.
+- Round 2: three confirmed, all fixed — a derivation one edit behind its blocks; the judges' targeted test could not
+  run (`grab` never stopped when start and end were the same line); and TN-CA3 no longer saw an unknown entry swapped
+  during a deploy (stage A's keyed hashes now kept in memory for stage R).
+- Round 3, every literal expectation of the rehearsal set against the script's own text: one confirmed and fixed (4a
+  counted keyed hashes over the whole state file, where 087's own reading rightly keeps its `sig`).
+
+### The rehearsal — `scripts/harness/deploy-5.18.100/rehearse.sh` (588 lines, sha256 `34912494afa35f4b…` at `5b26be3d`, with `rh100-oracle.php`)
+
+The sandbox is 5.18.99's rehearsal's, built by its own code up to just before its last section (the cut asserted),
+which builds every earlier sandbox from their own rehearsals; 5.18.99 is then deployed once more with `--redeploy`, its
+copy moved back, its `--after-only` and the quarantine's `--check` passed: production's state on the day. On it, four
+staff records are added through the installed code's writer — a technician, a technician with no name, a technician
+leader whose account is an administrator's, an inactive engineer — each name a marked secret of the rehearsal's. Its own
+oracle (`rh100-oracle.php`) reads who the card may offer, independently of the class.
+- **100-0** the pins against Git (short and full; the 15, the 60, the 14), the class and its page `tech-100`'s, the
+  header's two commands alone, COPY_MARK on a changed file, TN-G1's reader on both commits.
+- **100-c** `--check` GO: TN-G1–TN-G3 ok, TN-G2's counts the oracle's; nothing changed, no name printed, GETs only.
+- **100-1** TN-G3 refuses a technician role and a sales role in `wa_inbox_roles`; accepts one naming neither, its free
+  text counted and never printed; TN-G1 refuses a release whose rule takes an administrator's technician account in
+  (re-pinned so A0 lets it through), and with TN-G1 weakened TN-G2 refuses it on its own; four weakened copies, each
+  caught; nothing changed by any of them.
+- **100-4** the deploy, DEPLOY typed: PASSED; the TN lines, the carried ones, the state file without a keyed hash, the
+  copy's time, the three commands printed alone; no name, no stand-in secret; the ledger, ECO Bank and the quarantine
+  as they were.
+- **100-5** `--after-only` as printed: PASSED; a number given to the technician: TN-N1; `wa_inbox_roles` set to a
+  technician role: TN-CA3 FAILS; his role changed to one outside the six and `wa_inbox_roles` naming it: TN-CA3 FAILS
+  (TN-1); two weakened copies caught; `--check` with 5.18.100 live refused.
+- **100-6** the rollback as printed, ROLLBACK typed: PASSED — 5.18.99's files, owner rule and quoting code; his number
+  still his and counted; `--redeploy` too soon refused at A14.
+- **100-7** `--redeploy`: PASSED; BR1 the one file on disk; its `--after-only` PASSED.
+- **100-10** every run of the 5.18.100 script: copy observers quiet, token copies gone, the stand-in uCRM given GETs
+  only, the vault as it was; no figure, secret, client id, staff name, keyed hash or bash runtime error in any output,
+  log or state file; nothing left in /tmp; every anchor found and every option known, each with its control on the
+  control; the checkout as found.
+
+**The trials: one clean trial is required**, under 5.18.99's rule of 23 Oct. Each trial runs from a worktree frozen at a fixed commit, with an early stop at the first FAIL from 100-pre on. Any failure from 100-pre on, or one that cannot be shown, means the trial is not clean. A clean trial is evidence for the rehearsal only. It authorises no push and no deploy by itself. The operator approved one full rehearsal on 24 Oct. They approved trial 3, with its own reason, on 25 Oct (*"Run trial 3 now"*).
+- **Trial 1 (24 Oct 19:43 UTC, `reh100-t1` at `64532cdd`): refused at once; nothing ran.** The rehearsal's own check of the chain it cuts asserted that 5.18.99's rehearsal defines `mutant()`. It does not: 5.18.90's rehearsal, which the chain also runs, defines it. Fixed in the rehearsal (`0a4911af`): the cut no longer asks for it, and every helper the 5.18.100 sections call is asserted defined once the chain is sourced.
+- **Trial 2 (24 Oct 19:46–22:53 UTC, `reh100-t2` at `0a4911af`): STOPPED EARLY at its first FAIL from 100-pre on**, in 100-1, case 1f; exit 143 (the runner's TERM).
+  - 1,424 ok and **0 FAIL** in every inherited section: 5.18.90's to 5.18.99's rehearsals and the quarantine's. 28 more ok in 100-pre, 100-0, 100-c and 100-1's cases 1a–1e.
+  - **The FAIL was the rehearsal's, not the script's.** Case 1f re-pins the variant's `lib/SalesNumbersAdmin.php` with 5.18.99's helper `pinned_copy99`, which asserts that the file's sha256 line occurs once in the whole script. 5.18.100 *changes* that file, so its script lists it twice: 5.18.99's sha256 in `PREV_CHANGED_SHA256S` and the release's in `PIN_SHA256S`. The assertion failed, no copy was written, and 1f and 1g ran a script that did not exist (*"got 'nononono…'"*, then *"No such file or directory: …/.var100s.sh"*).
+  - Fixed in the rehearsal alone (`5b26be3d`), with three changes:
+    - `pinned_copy100` re-pins the file inside `PIN_SHA256S` only, asserted once there, and leaves 5.18.99's line as it is.
+    - A control before 1f runs its copy: the copy differs from the script in three lines (the two commit pins and the class's line in the release's list), and 5.18.99's line is as it was.
+    - In 100-10, a control on the control: a file the release's list does not hold is recorded as such, and its line is replaced nowhere.
+  - **The script is unchanged.**
+  - **The targeted test** (`q100/reh/target_pin100.sh`, scratchpad) used the real script, the real variant commit, and the patched rehearsal's own lines verbatim: **13 passed, 0 failed**.
+    - The copy's own TN-G1 reader gives the variant `kind=0`, as 1f expects.
+    - 1g's and 1h's anchors are found once on the copy.
+    - Trial 2's call and two weakened helpers are each caught: one re-pins the first line in the whole script, which is 5.18.99's; one has no count and no block.
+  - Before trial 3, the sections that trial 2 never reached (100-4 to 100-10) were read for the same kind of fault: a helper inherited from 5.18.99's rehearsal whose assumption a changed file breaks. Every function and variable they use is defined in the chain. Their raw SQL names the store's real columns: staff records are `id` + JSON `data`, and `wa_channels` and `wa_channel_log` are as migration 087 has them. Nothing else was found.
+- **Trial 3 (25 Oct 05:09–08:42 UTC, `reh100-t3` at `5b26be3d`): **PASSED, a clean trial: 1,538 ok, 0 failed, exit 0** (*"RESULT: 1538 ok, 0 failed (the script: the committed script)"*), in 3 h 33 min.
+  - 1,424 ok in the inherited sections and 114 in 5.18.100's own, 100-pre to 100-10. **0 FAIL anywhere.** 23 runs of the 5.18.100 script were kept: 17 by option, and 6 as a summary printed them.
+  - 1e–1h, where trial 2 stopped, passed, with the new control before 1f.
+  - **The deploy (100-4) PASSED: 175 ok, 0 failed, 24 notes.** Every line 100-4 looks for is among them: A0, BR1, Q-G1, A14, A22-T1, G3, Q-G2–Q-G4, TN-G1–TN-G3, R1, Q-CA1, Q-CA2, TN-CA1–TN-CA3, Z1 and Z2. The state file's owner and inbox lines carry no keyed hash (087's own reading keeps its `sig`, as 5.18.99's did), and the three commands are each printed alone.
+  - **`--after-only` (100-5) PASSED as printed, R19 conclusive.** Then the technician's number: TN-N1 noted it. TN-CA3 FAILED both plants: `wa_inbox_roles` naming a technician role, and naming a role outside the six that a number's owner now holds (review TN-1). Both weakened copies were caught, and `--check` with 5.18.100 live was refused.
+  - **The rollback (100-6) PASSED, ROLLBACK typed:**
+    - 5.18.99's files, quoting code and owner rule (as text and on a copy) are back;
+    - RB noted the one number a technician owns, and it is still his;
+    - 088 stays;
+    - `--redeploy` too soon was refused at A14;
+    - the quarantine's `--check` PASSED.
+  - **`--redeploy` (100-7) PASSED.** BR1 found the one file on disk, and its `--after-only` and the quarantine's `--check` PASSED.
+  - **The sweeps (100-10):**
+    - every anchor was found exactly once, and each of these checks has its control on the control: anchors, a re-pinned copy, unknown options and the sweeps;
+    - the copy observers were quiet, every token copy was gone, and the stand-in uCRM received GETs only;
+    - no figure, secret, client id, staff name, keyed hash or bash runtime error appears in any output;
+    - nothing of this release's is left in /tmp, and the checkout is as it was found.**
+
+### Runbook
+
+1. **Pushed with this entry:** `release/5.18.100` at `8ff469f`, and the development branch carrying the script, its
+   rehearsal and this record. Step 3's `git pull origin claude/study-this-jhe2eg` brings the script, and its
+   `git fetch origin release/5.18.100` the release.
+2. **First, while 5.18.99 is still live: its own after-checks, if they have not been run** (5.18.99's entry, steps 8
+   and 9). They can run only while 5.18.99 is live: its script refuses once the container serves anything but `ca05ada`.
+   - `--after-only` (at least 20 minutes after 5.18.99's copy at 10:39:23 UTC on 24 Oct), then the quarantine's
+     `--check`, each its own command, each with its own log file to send;
+   - the next day after 15:10 UTC (18:10 Kampala), `--after-only` once more.
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.99.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.99/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+3. **The deploy.** Run it as root on the server, as its own command, outside 14:55–15:10 UTC (the evening WhatsApp,
+   18:00 Kampala). A14 needs a quarantine `--check` that passed after 5.18.99's copy: the one begun 24 Oct 10:41:53 UTC
+   passed. Type `DEPLOY` when asked, and send back **the log file**: never a copy of the terminal, never the cash sheet.
+   While it runs, and during every `--after-only` and the rollback, do not use the Salesperson numbers card, ECO Bank
+   (keep no statement), Send Quotation, the KYC form, `tools/set_config.php` or Settings: a change made then fails the
+   checks that compare before and after. **His number is added only after the deploy run has finished** (step 7).
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.100 && mkdir -p /root/dnb-5.18.100 && bash scripts/deploy-5.18.100.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.100/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   **Expected: PASSED, 0 failed, with notes.**
+   - **TN-N1** always: the registry's numbers by their owner's kind, counts only. **TN-N2** if no active technician
+     account without `is_admin` exists yet (the card then offers salespeople only), or if technician accounts with
+     `is_admin` are left out — never clear `is_admin` or change a role to fit the card.
+   - 5.18.99's notes, carried: **Q-N1–Q-N7** (counts; Q-N2 the app's clients outside organization 1, on the sheet),
+     **Q-G5** INCONCLUSIVE when there is no Lead or Manual quote with a uCRM client in 30 days, **Q-G4** when uCRM gives
+     no currency for organization 1, **Q-N3**'s `?:http404` as on 24 Oct (not yet looked at), **N1–N4**, **R3** (no
+     `migration.log` line for 087), **R19** (not yet conclusive right after the copy), **A17** if requests made under
+     v1.0 are still pending, and Q-CA3's.
+
+   **If TN-G3 refuses, nothing was changed.** Either `wa_inbox_roles` grants the shared Inbox to a role that owns, or
+   may own, a number, or the script could not judge it. In the first case its message ends by telling you to set or
+   clear `wa_inbox_roles` and run it again. **Do not do that part:** do not change `wa_inbox_roles` on your own. Send
+   the log file and stop — the change is a decision (D8, A; docs/66 P2: a STOP). Any other refusal or failure, or a
+   note you cannot place: send the log file and stop.
+4. **Right after PASSED, at a quiet moment (not between 14:55 and 15:10 UTC), look at the card**, signed in as an
+   administrator: the WhatsApp AI screen's *Salesperson numbers* card, its owner list in *Add a number* and in each
+   number's owner change — the salespeople as before, and each active technician whose account is not an
+   administrator's as *"<name> — technician"*; every number on it as before. Look only; add nothing yet. The Cashbook,
+   ECO Bank, Send Quotation and the KYC form as before. **Do not make a test quote for a real customer**: the plugin
+   WhatsApps every new quote.
+5. **At least 20 minutes after the deploy copied the release's files into place** (the summary's *check it* line prints
+   the time), run `--after-only`, then the quarantine's `--check`, each its own command, each with its own log file to
+   send. If R19 still says not yet conclusive, run `--after-only` again after the time it prints.
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.100.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.100/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+6. **The next day after 15:10 UTC** (18:10 Kampala): `--after-only` again, as in step 5. The script's header and
+   summary say "after 15:00 UTC", the WhatsApp's own time; follow 15:10.
+7. **Then his number, one step at a time, by root `docs/66` *"A technician's number (5.18.100)"*:** section 0 for a
+   technician — a new work SIM, his staff row (active, a technician role, **no `is_admin`**, his own phone), his role
+   holding no *All Leads (Admin View)* grant **and his own module list, if his row has one, without `all_leads`**
+   (either one shows him every lead); `alert_whatsapp` set and not his phone, checked with docs/66's read-only
+   command — expect `set, no active technician phone of record`, and **stop if it says `IS`**; whether
+   `lead_supervisor_phone` is set; and his agreement to the persona — **if he does not agree, do not add the number**.
+   **If any of these is not so, stop and ask** — never change his role, his `is_admin` flag or his phone to fit the card.
+   Then P2 (`wa_inbox_roles`), the card (*"<name> — technician"*, **Add, switched off**), pairing, *Verify number*,
+   *Register webhook*, *Switch on* with the assistant stopped, the tests and 5.5's loop test, and the Leads bookmark
+   `?page=dashboard&tab=leads&f=all` — never "My Leads" ticked in his modules and never `all_leads` granted — with the
+   60-minute rule told to him. Then section 6, its cross-visibility row checked as another technician too (no number's
+   owner, salesperson or technician, sees another owner's leads), and record the go-live in docs/07. Report only what
+   the screens show.
+
+There is no switch to set. No step here sets `wa_inbox_roles`, a staff role or `is_admin`, and the summary prints no
+switch command.
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, "only if it is ever needed", followed
+by the by-hand put-back, each its own command. On a failure, send the log file and do not roll back on your own unless
+staff or customers are affected.
+
+It is one step. `--rollback` asks you to type `ROLLBACK` before it changes anything, puts 5.18.99 (`ca05ada`) back
+through `deploy-hybrid.sh` and checks it (RB). There is no switch to clear first. As root on the server, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.100.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.100/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+What changes and what stays:
+- **Goes:** the card's technicians. Its owner lists offer the active salespeople again, and nobody else; a technician
+  cannot be chosen for a new number or as a new owner.
+- **Stays, and keeps working:** a number already given to a technician under 5.18.100. The rollback rewrites no registry
+  row, and 5.18.99 switches a number on for any active owner, so it keeps its owner, its leads and its hand-overs. RB
+  counts such numbers; to stop one, switch it off on the card.
+- **Stays exactly as it is:** his staff row (the card never wrote it); 5.18.99's quoting organization and its check
+  before every quote; the Cashbook's list, its tab and cash in hand (D2 = A); ECO Bank — its switch, screen and links,
+  088's tables and every statement kept; 5.18.95's fixes, 5.18.94's documents and every other switch.
+- **Stays on disk, read by nothing:** the one file 5.18.100 added (`tests/test_sales_numbers_mutants.php`).
+
+Afterwards:
+- Run the quarantine's own `--check`, its own command, as the rollback's summary prints it.
+- A later deploy of 5.18.100 uses `--redeploy`, and A14 refuses it until a quarantine `--check` begun after the
+  rollback's copy has passed.
+- If the script cannot run, the deploy's summary also prints the by-hand put-back, its own command.
+
+### Known limits
+
+1. **The check of `wa_inbox_roles` is the deploy's, not the runtime's.** TN-G3 and TN-CA3 refuse, or fail, when it grants a
+   role that owns or may own a number, at the moment they run. Nothing stops a later change of `wa_inbox_roles`, or of an
+   owner's role, from granting the Inbox to an owner's role afterwards; docs/66's P2 is the rule for every number added.
+   The Inbox itself is not filtered by number (5.18.88's design, unchanged).
+2. **The comparison is stricter than the Inbox.** The script compares roles trimmed and lower-cased; the Inbox
+   lower-cases the signed-in role without trimming it. A role written with spaces around it can make the check stop where
+   the Inbox would not grant, never the other way round.
+3. **An `--after-only` compares `wa_inbox_roles` with the deploy's reading by its known role names and the count of its
+   other entries only.** Entries that are not known role names are compared, as keyed hashes, within one run; the key
+   is the run's own and is never recorded. Each run still judges the value it reads against the numbers' owners in full.
+4. **The list of known role names is written out** in the two probes (the roles the staff screen offers: sales,
+   sales_staff, field_agent, support, support_leader, support_engineer, accountant, field_accountant, collection, dealer).
+   A role added to the plugin later is counted as "not a known role name" and compared all the same; only its name is not
+   printed.
+5. **A technician's account with `is_admin` set is never offered** (D1). If his account carries it, the card will not
+   list him, and TN-N2 says how many such accounts there are; clearing `is_admin` is not a step of this release.
+6. **After a rollback his number keeps working under 5.18.99** (above), but 5.18.99's card cannot give it to another
+   technician or back to him if its owner is changed.
+7. **TN-G3's refusal tells the operator to set or clear `wa_inbox_roles` and run again.** The runbook overrides it
+   (step 3): the change is a decision, so the operator sends the log and stops. The wording is the script's as
+   rehearsed; changing it would have meant a new pin and a new trial.
+8. **Q-N3's `?:http404`**, seen in 5.18.99's deploy on 24 Oct, is carried as it was: a note, a comparison of two
+   readings, not yet looked at.
+
+## 25 Oct — 5.18.100 DEPLOYED (copy 11:24:06 UTC) — PASSED 177 ok / 0 failed / 19 notes
+
+**From the operator's terminal**, pasted on 25 Oct; the script prints no secret and no figure there. One run, as root on
+the server, of the command step 3 of the runbook gives.
+
+- **The deploy** (begun 11:21:47 UTC; the backup in `/root/dnb-5.18.100/backup-20261025T112147Z`): every check of
+  stage A held, then GO.
+  - **The release:** A0 the 15 files by their pinned sha256, and A7.
+  - **5.18.95's fixes:** A22a–A22g and A22L.
+  - **The live install:** BR1 (all 1,487 files 5.18.99 tracks under the plugin, byte for byte), Q-G1, and A2–A6 and
+    A8–A18 and A21.
+  - **The cash checks:** A22-T1, A23.1–A23.8, G2, G3, BK1–BK3, BR2, BR3, BN5, C1–C5 and A24.
+  - **5.18.99's quoting checks:** Q-G2–Q-G6.
+  - **5.18.100's own:** TN-G1 as text, TN-G2 and TN-G3.
+- **`DEPLOY` was typed and the container serves `8ff469f`.** After the copy: V1–V13 over the public address, BA4, CA4,
+  Q-CA4 and Q-CA5; then R1–R26, BA1, BA2, CA2, CA3, Q-CA1–Q-CA6, TN-CA1–TN-CA3, Z1 and Z2. **PASSED, 177 ok, 0 failed,
+  19 notes.** uCRM was asked 21 GETs and nothing else.
+- **What 5.18.100 found and left:**
+  - The pin's `owners()` offers the 3 active salesperson accounts, as 5.18.99's `salespeople()` does, and **7 active
+    technician accounts**, none of them an administrator's (0 left out). TN-N2 did not arise.
+  - The registry: 2 salesperson numbers, 0 a technician's, 3 departments' — none added or changed (TN-N1, R11).
+  - `wa_inbox_roles` is unset, so the shared Inbox stays administrators' only (TN-G3, TN-CA3).
+- **The notes, each expected by the runbook:**
+  - A17: two pending requests under v1.0.
+  - N1–N4.
+  - Q-G4: no currency given for organization #1.
+  - Q-G5 INCONCLUSIVE: no Lead or Manual quote with a uCRM client in 30 days.
+  - Q-N1–Q-N7. Q-N2 still counts **the 9 clients, 4 under organization #1 and 5 under #2: the five are not yet moved**.
+    Q-N3 reads `?:http404`, as on 24 Oct.
+  - TN-N1, twice; R3: no `migration.log` line for 087; Q-CA3's note.
+  - R19: not yet conclusive. The retry job last ran at 11:15:03 UTC, before the copy; run `--after-only` after
+    11:44:06 UTC.
+- **Run before 5.18.99's day-later check.** The deploy came at 11:21 UTC, before the 15:10 UTC that check waited for.
+  Whether 5.18.99's first `--after-only` (due after 10:59:23 UTC on 24 Oct) was run is not recorded here. Neither can
+  run now: 5.18.99's script refuses once the container serves anything but `ca05ada`. 5.18.100's `--after-only` carries
+  5.18.99's checks (Q-CA1–Q-CA6, R19).
+- **Still to come:**
+  - `--after-only`, now that 11:44:06 UTC has passed, then the quarantine's `--check`, each its own command with its own
+    log file;
+  - the next day after 15:10 UTC, `--after-only` again;
+  - the screens as an administrator: the card's owner lists, the salespeople as before and each technician as
+    *"<name> — technician"*;
+  - his number, only after those checks, by root `docs/66` *"A technician's number (5.18.100)"*;
+  - the five clients moved to organization #1 in uCRM;
+  - Q-N3's `?:http404`, to be looked at, read-only.
+
+## 26–27 Oct — 5.18.101: the WhatsApp Quotation & Order Summary signs off as DishNet Uganda (Uganda) — when a quote is made in uCRM, the summary the plugin sends ends *"🛰️ \*DishNet Uganda — Starlink, installation & support\*"* instead of *"🚀 \*DishNet Internet Services\*"*; one line of `webhook.php`, behind the gate the tax line already uses; South Sudan's summary byte for byte as before; no migration; no switch. `release/5.18.101` = `f2055ba`, cut on live 5.18.100 (`8ff469f`); `scripts/deploy-5.18.101.sh` pinned to it; the release suite twice (27 Oct): 298 files, 16,608 passed and 2 failed in each pass — two old tests whose planted dates the calendar overtook, failing the same way on live 5.18.100 and fixed on the development branch (known limit 8); the rehearsal PASSED, a clean trial (trial 4, 27 Oct: 1,630 ok, 0 failed); NOT deployed
+
+**Request.** The owner, 26 Oct: *"also can we update our wroding on whatsapp message we are sending instead of dishent
+internet services use relevant wording ?"*. Asked to choose, the owner picked *"Starlink, installation & support
+(Recommended)"*, that is **"🛰️ \*DishNet Uganda — Starlink, installation & support\*"**, for Uganda only. South Sudan,
+which also sells fibre and LTE, keeps its line. Then: *"ok go ahed push relased branch when its ready"*.
+
+### Release notes
+
+**In plain words.** On the Uganda installation, the WhatsApp *Quotation & Order Summary* that goes to the customer when
+a quote is made in uCRM now ends with *"🛰️ DishNet Uganda — Starlink, installation & support"*.
+- **What changes:** that last line alone, in the summary the webhook sends. Every line above it and the quote PDF that
+  goes with it are as before.
+- **Who sees it:** Uganda's customers, from the next quote on. The gate is the tax line's (5.18.49): `$ugPlans !== false`,
+  that is `TenantProfile::current()->id() === 'uganda'`. The webhook sends that summary:
+  - for a quote made in uCRM;
+  - on Uganda, for a KYC customer's quote too, because `kyc_messages_like_crm` has been on since 25 Sep (its entry
+    above), so the webhook sends it exactly as one made in uCRM;
+  - for a quote made on the quote screens (Send Quotation) that also made a uCRM quote, whenever the webhook claims it
+    first (QUOTE_ONCE, Uganda only).
+
+  South Sudan's summaries end *"🚀 DishNet Internet Services"*, byte for byte as before.
+- **What does not change:**
+  - summaries already sent;
+  - QuotationService's own message (`buildProformaMessage()`), which ends *"Thank you for choosing {company}!"* and
+    never carried the phrase, so it carries neither line, as under 5.18.100. It is the message:
+    - the quote screens send when they claim the quote first;
+    - `cron_quote_wa.php` sends as the fallback, for a KYC quote (Flow A) or a uCRM quote (Flow B) the webhook did not
+      send;
+  - the pending PDF the cron re-sends, with its own caption;
+  - the *"Welcome to DishNet Internet!"* template on the WhatsApp screen (a separate, staff-editable template);
+  - the Salesperson numbers card, the quoting organization, the Cashbook, ECO Bank.
+- **Nothing to switch on.** There is no setting; the next quote shows the line.
+
+### Files — 13 against `8ff469f`: none added, 13 changed, none removed
+
+The release is one commit on the 5.18.100 release commit itself.
+- **The code (1):** `webhook.php` (+3 −1): the sign-off line and its two lines of comment.
+- **The record (1):** `SAFETY.md`: its 5.18.101 entry, the owner's words verbatim.
+- **Tests, on purpose (5):**
+  - `tests/test_quote_summary.php` (+94):
+    - section **L** pins the owner's wording as written, not read from the code under test: once, at the very end,
+      also when uCRM cannot list its plans, and no *"DishNet Internet Services"* left; South Sudan still ends with its
+      line;
+    - **J** gains two weakened webhooks, each caught: the Uganda line sent to South Sudan, and the old line kept for
+      Uganda;
+    - section **M** holds the release to its boundary against `8ff469f5`, from Git:
+      - outside tests and documents, exactly `manifest.json` and `webhook.php` change;
+      - the manifest by its version line only;
+      - `webhook.php` by the sign-off alone: 5.18.100's line put back gives `8ff469f5`'s file byte for byte;
+      - the 11 declared tests and documents change, and no other;
+      - `php -l` passes.
+  - `tests/test_sales_numbers.php` R: now measures 5.18.100's delta between its own two release commits (`ca05ada5` →
+    `8ff469f5`) and checks this tree still holds 5.18.100's class and page byte for byte.
+  - `tests/test_quote_company.php` I5: the version pin and its label.
+  - `tests/test_bank_boundaries.php`, `tests/test_cashbook_physical_list.php`: the version rule.
+- **The version alone (6):** `manifest.json` (5.18.101) and the pins in the five `tests/test_distributor_*.php`.
+- **Untouched:** `migrations/`, `master.php`, `main.php`, `public.php`, `cron_quote_wa.php`, `lib/QuotationService.php`,
+  `lib/QuoteTaxLine.php`, `lib/TenantProfile.php`, `lib/SalesNumbersAdmin.php` and its page, every other runtime file,
+  South Sudan and Domain B. Nothing outside the plugin folder changes.
+- 13 files changed, 179 insertions(+), 27 deletions(-).
+
+### Ancestry
+
+`f2055ba` (5.18.101, release) ← `8ff469f` (5.18.100, release, live since 25 Oct) ← `ca05ada` (5.18.99). Built on the
+release commit itself, in the worktree `rel101-wip`; there is no development branch for it. The commit was amended
+three times before any push, each time for `SAFETY.md` alone, and nothing was pushed before the last:
+- `25af93b` → `5127a78`: its *What* bullet said `cron_quote_wa.php` re-sends the webhook's message. It does not: the cron
+  builds its own message (above). The first review found the same claim in the deploy script's header.
+- `5127a78` → `39a0b0d`: its control figures. Against 5.18.100's `webhook.php` the test fails **49 passed, 7 failed** —
+  L's three Uganda checks, J's two new copies whose anchor is not there, and M's code set and webhook span — not the
+  46/5 first written. Measured again on `8ff469f`'s `webhook.php` in a separate worktree.
+- `39a0b0d` → `f2055ba`: who sends the summary. Its parenthesis said the cron sends *"the app and KYC quotes"*. The
+  code says otherwise:
+  - the quote screens send QuotationService's own message themselves when they claim first;
+  - on Uganda, a KYC customer's quote goes from the webhook, with the new line (`kyc_messages_like_crm`);
+  - the cron's message is only the fallback.
+
+  An independent check of this entry's draft against the code found it; the deploy script's header and summary said
+  the same and were corrected with it.
+
+The release suite runs on `25af93b` and `5127a78` were stopped when the commit changed. The run on `39a0b0d` was paused
+by hand after 30 of 298 files of its first pass, so that trial 2 could run alone, and the commit changed before it was
+resumed. None of them is counted.
+
+### Tests
+
+- **On the release tree, the 14 test files it changes or that name it** (one at a time, before the last amend):
+  - `test_quote_summary` 56/0;
+  - section M's seven planted faults each caught: another runtime file, an untracked one, an undeclared test, a second
+    manifest line, a second change in `webhook.php`, the old line kept beside the new, and a syntax error;
+  - `test_sales_numbers` 163/0, `test_sales_numbers_mutants` 21/0, `test_quote_company` 277/0;
+  - `test_bank_boundaries` 158/0, `test_bank_screen` 341/0, `test_cashbook_physical_list` 496/0;
+  - the five distributor tests 61, 33, 66, 59 and 47, each with 0 failed;
+  - `test_sl_block_retry_scope` 86/0 and `test_starlink_connector` 97/0.
+- **On `f2055ba`, the seven that read `SAFETY.md` or the version, again** (as on `39a0b0d` before it, with the same
+  counts):
+  - `test_quote_summary` 56/0, `test_sales_numbers` 163/0, `test_quote_company` 277/0;
+  - `test_sl_block_retry_scope` 86/0, `test_starlink_connector` 97/0;
+  - `test_bank_boundaries` 158/0, `test_cashbook_physical_list` 496/0.
+- **The release, the full suite twice** (by the resumable equivalent of `tests/run.sh`), on `f2055ba` in the worktree
+  `rel101-wip`, its tree with no local change: **pass A** 00:48:03–03:08:17 UTC and **pass B** 03:08:17–05:28:15 UTC,
+  each **298 files, 16,608 passed, 2 failed, EXIT=1**, the same file by file.
+  - **The two failures are known limit 8's**, one assertion each: `test_field_cash_in_currency` 47/1 and
+    `test_staff_manual_entry_currency` 35/1. Nothing else failed.
+  - **Against 5.18.100's release suite** (24 Oct: the same 298 files, 16,598 passed, 0 failed), four files differ, and
+    only these:
+    - `test_quote_summary` 45 → 56: this release's sections L and M, and J's two new weakened copies;
+    - `test_sales_numbers` 162 → 163: this release changes it;
+    - the two date tests, 48/0 → 47/1 and 36/0 → 35/1.
+  - **Nothing heavy ran beside them.** No trial ran during either pass, and no other suite. During pass A, single test
+    files ran beside it, one at a time, for the investigation in known limit 8. During pass B nothing else was started;
+    only pass A's leftover server (next bullet) was still up, idle. The two passes agree file by file.
+  - **`test_customer_pwa`'s `php -S` server outlived the test** in each pass. Each leftover server's parent was process
+    1, and both were stopped by hand after the suite. This predates the release: the test is not one of the 13
+    files.
+- **The script's sign-off checks, outside the suite:** the QS readers, taken from the script itself (its QS block byte
+  for byte), on the release's and 5.18.100's `webhook.php` and six weakened copies: 10/0, each weakened copy caught —
+  - the Uganda line sent to South Sudan too;
+  - the old line kept beside the new;
+  - the gate gone;
+  - the wording changed;
+  - the phrase elsewhere in the file;
+  - the new line twice.
+
+### `scripts/deploy-5.18.101.sh` — 7,694 lines, sha256 `eeb7e17849b79832…`
+
+**How it is made.** Derived from 5.18.100's script, the one that PASSED on 25 Oct, by 120 asserted edits. Each anchor
+must be found exactly the stated number of times, or nothing is written. Its two release tokens are then filled with
+the release commit, short and full, by a second asserted step. That step checks the release's own 13 pinned sha256
+(`PIN_SHA256S`) against Git at that commit. On the server, A0 itself checks the rest against Git before anything
+changes: the 63 kept files in both commits, the 13 changed files' 5.18.100 forms, the two migrations and `main.php`.
+Here, the three lists were also checked by hand against Git: 63/63 at both commits, 13/13 at 5.18.100 and 13/13 at
+the release. 5.18.100's, 5.18.99's and 5.18.98's
+checks are carried with their names.
+
+**New:**
+- **A0, pinned:** the 13 files by sha256, none added; the 63 files it must not touch by theirs in both commits; the 13 it
+  changes by their 5.18.100 form (Q-G1 installed, before anything changes). The copy's time is read off `webhook.php`
+  (COPY_MARK), a file this release changes.
+- **QS-G1, stage A, before anything changes (a refusal).** `webhook.php` is read as text, counting whole lines:
+  - the new line;
+  - the old line on its own;
+  - the old phrase anywhere;
+  - the line that sets the gate.
+
+  The pin's file from Git must read `new=1 old=0 phrase=1 gate=1`: the phrase only inside the new line. The installed
+  file must still be 5.18.100's, `new=0 old=1 phrase=1 gate=1`. None of `webhook.php` is ever run.
+- **QS-CA1, after the copy (R; `--after-only` too):** the installed `webhook.php` reads as the pin's.
+- **RB, after a rollback:** it reads as 5.18.100's again.
+- **Whether this server sees the new line** is Q-G2's question, carried: the tenant is Uganda through the installed code
+  on a copy, the gate's own rule.
+- **5.18.100's TN checks**, now against 5.18.100 as the baseline: the installed owner rule and the pin's are the same
+  rule, so TN-G1 and TN-G2 compare it with itself in both, and RB expects 5.18.100's rule after a rollback.
+- **The summary** prints, before the verdict:
+  - the `--after-only` and the quarantine's `--check`, each on its own line;
+  - the screens, none of which changes, with **no test quote** for a real customer;
+  - *your steps: none*.
+
+  After the verdict, alone in its own block: the rollback, then the by-hand put-back.
+
+**Reviews before the trial.** Three independent read-only reviews of the script and its rehearsal. A second reader
+verified each finding before it was acted on.
+- **Round 1: eight confirmed, all fixed; two refuted.** The fixes:
+  - the rollback's stage-A note said the card would offer salespeople only;
+  - G3 and N1 said *"since $BASELINE_VERSION"* for the bank rows (5.18.98's);
+  - Q-CA1's comment listed `webhook.php` among the kept files;
+  - A8 said this release adds 088 (5.18.97's);
+  - the header and the summary said `cron_quote_wa.php` re-sends the webhook's message (the release's `SAFETY.md` was
+    amended for the same claim);
+  - in the rehearsal, the RB line named 5.18.100's quoting code wrongly;
+  - in the rehearsal, 1e's put-back check never looked at `webhook.php`.
+- **Round 2: three confirmed, all fixed; three refuted.** The fixes:
+  - `SAFETY.md`'s control figures (the release amended);
+  - Q-CA5's and Q-CA4's failure messages credited 5.18.99's pages and gate to this release;
+  - the by-hand put-back line was never asserted, in 1e's refusal or in the summary.
+- **Round 3: nine confirmed, all fixed; two refuted.** The fixes:
+  - six carried comments and messages named the baseline where they meant an older release: the SIGPIPE stop (5.18.99's
+    rehearsal); T1's files, three pinned and two held by A0; the quoting guard (5.18.99's); and A12's and R18's notes and
+    A12's comment (the ungated job is 5.18.90's);
+  - in the rehearsal, 7b carried a part that could never fail;
+  - in the rehearsal, 4c's joined-line test missed the put-back on its right-hand side;
+  - in the rehearsal, 4c and 6 never asserted that the rollback is printed after the verdict, as root docs/44 §16.9
+    requires. Both now do, each tested against 5.18.100's real outputs with two controls: the line moved before the
+    verdict, and the line printed twice.
+
+- **The record, checked against the code** (this entry's draft; three readers, a verifier for each finding): ten
+  confirmed, one refuted. One reached the release and the script: who sends the summary (Ancestry, `39a0b0d` →
+  `f2055ba`), corrected in `SAFETY.md`, the script's header and its summary. The other nine were this entry's own
+  wording, corrected here. Among them was known limit 6, which first said the lock reading could never pass falsely.
+
+### The rehearsal — `scripts/harness/deploy-5.18.101/rehearse.sh` (551 lines, sha256 `16495d63595e7eb6…` at `2ff5294d`)
+
+**The sandbox.** It is 5.18.100's rehearsal's, built by its own code up to just before its last section (the cut
+asserted), and that rehearsal builds every earlier sandbox from their own rehearsals. By the time 5.18.101's sections
+begin, the sandbox matches production on the day:
+- 5.18.100 serving after its `--redeploy`, its copy moved back;
+- its `--after-only` and the quarantine's `--check` passed;
+- its four staff records in place, with a technician's number in the registry.
+
+**What each section proves:**
+- **101-pre** 5.18.100 serving, every file as its pin has it.
+- **101-0** the pins against Git (short and full; the 13, the 63, the 13), T1's pinned count as 5.18.100's, the
+  header's two commands alone, COPY_MARK on `webhook.php`, and the QS and owner-rule readers on the pin, 5.18.100 and
+  5.18.99.
+- **101-c** `--check` GO: QS-G1 and TN-G1–TN-G3 ok. Nothing changed, no name printed, GETs only.
+- **101-1** refusals, each before anything changes, nothing changed by any of them:
+  - a release that sends the Uganda line to every tenant: refused at A0, then re-pinned so A0 lets it through, refused
+    at QS-G1, and with QS-G1 weakened, caught;
+  - TN-G3, carried, refuses `wa_inbox_roles` naming a technician role;
+  - a hand-edited installed `webhook.php` is refused (BASE_DIFFERS), with the by-hand put-back printed exactly.
+- **101-4** the deploy, DEPLOY typed: PASSED.
+  - QS-G1, QS-CA1 and the carried lines;
+  - the state file without a keyed hash, and the copy's time;
+  - the `--after-only`, the quarantine's `--check`, the rollback and the put-back each printed alone on its line, the
+    rollback once and after the verdict;
+  - no name, no stand-in secret; the ledger, ECO Bank and the quarantine as they were.
+- **101-5** `--after-only` as printed: PASSED.
+  - `webhook.php` hand-edited back to the old line: QS-CA1 FAILS, and its weakened copy says ok (caught);
+  - `--check` with 5.18.101 live is refused.
+- **101-6** the rollback as printed (after its verdict), ROLLBACK typed: PASSED.
+  - 5.18.100's files and sign-off are back;
+  - the technician's number is counted;
+  - `--redeploy` too soon is refused at A14.
+- **101-7** `--redeploy`: PASSED, and its `--after-only` PASSED.
+- **101-10** the sweeps:
+  - observers quiet, token copies gone, GETs only, the vault as it was;
+  - no figure, secret, client id, staff name or bash runtime error in any output;
+  - nothing left in /tmp, every anchor found, and the checkout as found.
+
+**The trials: one clean trial is required**, under 5.18.99's rule of 23 Oct.
+- Each trial runs from a worktree frozen at a fixed commit, with an early stop at the first FAIL from 101-pre on.
+- Any failure, or one that cannot be shown, means the trial is not clean.
+- A clean trial is evidence for the rehearsal only. It authorises no push and no deploy by itself.
+
+- **Trial 1 (26 Oct 13:00–13:09 UTC, `dep-101` at `07b9364a`): stopped by hand, not clean.** It ran beside the release
+  suite. In 5.18.94's inherited section 94-2, cases 2d and 2h failed. Those variants never reached the check they test:
+  `deploy-5.18.94.sh`'s A13 read `locks=dropped` first (2 of the 19 runs that reached A13).
+  - The cause was found and reproduced (known limit 6): a duplicated entry in a read of `/proc/locks` while other
+    processes changed their locks.
+  - From then on, a trial runs alone and the suite waits.
+- **Trial 2 (26 Oct 13:24–17:23 UTC, `dep-101b` at `2ff5294d`, the script pinned to `39a0b0d`): clean — 1,630 ok, 0
+  failed, exit 0.**
+  - 1,521 ok in the inherited sections and 109 in 5.18.101's own; no `locks=dropped` reading in any run.
+  - It is not the final script's trial: the release was amended afterwards for `SAFETY.md` (Ancestry), which moved its
+    pins, and the script's header and summary changed with it.
+- **Trial 3 (26 Oct 17:40 UTC, `dep-101c` at `ef728a62`): killed by a container restart** in 5.18.100's first
+  section, at 1,424 ok and 0 FAIL: everything before that section, whose header was the log's last line. It is not a
+  result. Its leftovers in /tmp were moved aside, not deleted.
+- **Trial 4 (26 Oct 21:11 – 27 Oct 00:47 UTC, `dep-101c` at `ef728a62`, the final script pinned to `f2055ba`): PASSED,
+  a clean trial — 1,630 ok, 0 failed, exit 0** (*"RESULT: 1630 ok, 0 failed (the script: the committed script)"*), in
+  3 h 36 min, alone.
+  - 1,521 ok in the inherited sections and 109 in 5.18.101's own. **0 FAIL anywhere**, and no `locks=dropped` reading
+    in any kept run. 16 runs of the 5.18.101 script were kept.
+  - **101-1:** each refusal before anything changed, 1e with the by-hand put-back printed exactly.
+  - **The deploy (101-4) PASSED: 177 ok, 0 failed, 24 notes.** In 4c each command was printed exactly and alone, the
+    put-back included, and the rollback once, after the verdict.
+  - **101-5:** `--after-only` PASSED, and a hand-edited `webhook.php` fails QS-CA1.
+  - **101-6:** the rollback PASSED, 5.18.100's sign-off back; `--redeploy` too soon was refused at A14.
+  - **101-7:** `--redeploy` PASSED, with its `--after-only`.
+  - **101-10:** the sweeps clean, and the checkout as found.
+
+### Runbook
+
+1. **Pushed with this entry:** `release/5.18.101` at `f2055ba`, and the development branch with the script, its
+   rehearsal and this record. Step 3's `git pull origin claude/study-this-jhe2eg` brings the script, and its
+   `git fetch origin release/5.18.101` the release.
+2. **First, while 5.18.100 is still live: its own after-checks** (5.18.100's DEPLOYED entry, *Still to come*). They can
+   run only while 5.18.100 is live, because its script refuses once the container serves anything but `8ff469f`.
+   **5.18.101's A14 refuses until a quarantine `--check` begun after 5.18.100's copy (25 Oct 11:24:06 UTC) has PASSED.**
+   No such `--check` is recorded here yet.
+   - `--after-only`, then the quarantine's `--check`, each its own command, each with its own log file to send:
+
+         cd /opt/dishnet && bash scripts/deploy-5.18.100.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.100/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+     Then, on its own:
+
+         ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   - 5.18.100's day-later `--after-only` (due after 15:10 UTC on 26 Oct), if it has not been run: the same first
+     command once more. 5.18.101's own `--after-only` carries 5.18.100's checks (TN-CA1–TN-CA3, R19), so a deploy
+     before it loses nothing, but running it first keeps 5.18.100's record whole.
+3. **The deploy.** Run it as root on the server, as its own command, outside 14:55–15:10 UTC (the evening WhatsApp,
+   18:00 Kampala). Type `DEPLOY` when asked, and send back **the log file**: never a copy of the terminal, never the
+   cash sheet. While it runs, and during every `--after-only` and the rollback, do not use any of these:
+   - the Salesperson numbers card;
+   - ECO Bank (keep no statement);
+   - Send Quotation or the KYC form;
+   - `tools/set_config.php` or Settings.
+
+   A change made then fails the checks that compare before and after. **Make no quote in uCRM to try the line**: the
+   plugin WhatsApps every new quote to its customer.
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.101 && mkdir -p /root/dnb-5.18.101 && bash scripts/deploy-5.18.101.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.101/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   **Expected: PASSED, 0 failed, with notes.** None is 5.18.101's own. Each is carried with its name, as the summary's
+   *names* line says:
+   - 5.18.100's TN-N1 and TN-N2;
+   - 5.18.99's Q-G4, Q-G5, Q-N1–Q-N7 and Q-CA3's;
+   - 5.18.98's N1–N4;
+   - the older A17, R3 and R19.
+
+   When each appears:
+   - TN-N1 always. TN-N2 only if no active technician account without `is_admin` exists, or if one with `is_admin` is
+     left out. Never change a role or `is_admin` to fit the card;
+   - A17 if requests made under v1.0 are still pending;
+   - N1–N4;
+   - Q-G4 when uCRM gives no currency for organization 1;
+   - Q-G5 INCONCLUSIVE when there is no Lead or Manual quote with a uCRM client in 30 days;
+   - Q-N1–Q-N7: Q-N2 the app's clients outside organization 1, on the sheet; Q-N3's `?:http404`;
+   - R3 (no `migration.log` line for 087);
+   - R19 (not yet conclusive right after the copy);
+   - Q-CA3's.
+
+   **If QS-G1 or any other check refuses, nothing was changed:** send the log file and stop. A note you cannot place:
+   send the log file and stop.
+4. **Right after PASSED there is nothing to look at.** No screen changes. The proof is the next real quote made in uCRM
+   for a Uganda customer: its WhatsApp summary ends *"🛰️ DishNet Uganda — Starlink, installation & support"* when the
+   webhook sends it. A quote whose summary the cron sends later ends *"Thank you for choosing …!"*, as before (known
+   limit 2). Report only what the customer's message shows; never paste the customer's number or name.
+5. **At least 20 minutes after the copy** (the summary's *check it* line prints the time), run `--after-only`, then the
+   quarantine's `--check`, each its own command, each with its own log file to send. If R19 still says not yet
+   conclusive, run `--after-only` again after the time it prints.
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.101.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.101/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+6. **The next day after 15:10 UTC** (18:10 Kampala): `--after-only` again, as in step 5. The script's header and
+   summary say "after 15:00 UTC", the WhatsApp's own time; follow 15:10.
+
+There is no switch to set, and the summary prints no switch command.
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, under "only if it is ever needed", and
+then the by-hand put-back, each its own command. On a failure, send the log file. Do not roll back on your own unless
+staff or customers are affected.
+
+It is one step. `--rollback` asks you to type `ROLLBACK` before it changes anything, puts 5.18.100 (`8ff469f`) back
+through `deploy-hybrid.sh` and checks it (RB). There is no switch to clear first. As root on the server, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.101.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.101/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+What changes and what stays:
+- **Goes:** the new sign-off. The next quote's summary ends *"🚀 DishNet Internet Services"* again. Summaries already
+  sent are not changed either way.
+- **Stays exactly as it is:**
+  - the card's owner lists, every number and its owner (the rollback rewrites no registry row);
+  - the quoting organization and every quote;
+  - the Cashbook's list, its tab and cash in hand (D2 = A);
+  - ECO Bank: its switch, screen and links, 088's tables and every statement kept;
+  - 5.18.95's fixes, 5.18.94's documents and every other switch.
+
+Afterwards:
+- Run the quarantine's own `--check`, its own command, as the rollback's summary prints it.
+- A later deploy of 5.18.101 uses `--redeploy`. A14 refuses it until a quarantine `--check` begun after the rollback's
+  copy has passed.
+- If the script cannot run, the deploy's summary also prints the by-hand put-back, its own command.
+
+### Known limits
+
+1. **Summaries already sent are not changed.**
+2. **A quote whose WhatsApp the webhook does not send itself goes with QuotationService's own message.** That message
+   ends *"Thank you for choosing {company}!"* and carries neither line, as under 5.18.100. It is sent:
+   - by the quote screens (Send Quotation), when they claim the quote before the webhook does;
+   - later by `cron_quote_wa.php`, when the webhook's send record could not be written, when the webhook never ran for
+     it, or when the cron's five-minute run claimed it first.
+
+   Which of the two messages a Send Quotation customer receives depends on which side claims first, as before.
+3. **The deploy proves the line as text, not on a message.** QS-G1, QS-CA1 and RB read `webhook.php` and run none of it;
+   Q-G2 shows the tenant is Uganda through the installed code. The message itself is proved in the suite, by
+   `tests/test_quote_summary.php` against a fake uCRM: section L, J's two new weakened copies, and A for South Sudan
+   byte for byte. M holds the change to that one line, from Git. The live proof is the next real quote; no test quote is
+   made.
+4. **The wording is in the code, not a setting.** Changing it again is a release.
+5. **The *"Welcome to DishNet Internet!"* template** on the WhatsApp screen (`ops_kyc_customer_welcome`) is separate,
+   staff-editable and not touched.
+6. **A13's and R18's lock reading can refuse falsely, and one missed entry can let a dropped lock through** (found in
+   this release's first trial; it predates this release; RB runs the same probe after a rollback but only prints its
+   reading and never judges it).
+   - **How it reads.** Carried unchanged since 5.18.91, the probe counts master's POSIX locks on the live database and
+     on its -shm by reading `/proc/locks` once before the retry job and once after. On throwaway layouts, master holds
+     one entry on each.
+   - **What goes wrong.** When other processes on the machine take and release locks during that read, the kernel's
+     listing can show an entry twice or miss one. Measured with a background process churning POSIX locks on throwaway
+     files, as `deploy-5.18.94.sh`'s own probe:
+     - an entry shown twice: the count rises (before 1, after 2) and reads as `dropped`, and a re-read a moment later
+       shows 1 again;
+     - the database's own entry missed before the job: the reading is `n/a`.
+
+     The probe is single-threaded and takes no lock between its reads, so no lock was lost.
+   - **The consequences**, from the rule `before[db] <= 0 ? n/a : (after === before ? kept : dropped)`:
+     - a duplicate, a missed -shm entry before the job, or any entry missed after it, reads `dropped`. That is a false
+       **NO-GO at A13, before anything changes**, or a false **FAIL at R18 after the copy**;
+     - an `n/a` refuses nothing. At A13 it adds the note that the lock is measured by the test and the rehearsal, not
+       here, and a pin run's ok line reads *"not measurable here"*. At R18 it passes with no note, shown only as
+       `locks=n/a` in R18's ok line.
+   - **A duplicate alone never lets a dropped lock pass:** it can only raise a count. **A single missed entry can.** If
+     the database's entry is missed before the job, a real drop reads `n/a` and is not refused. If the -shm's entry is
+     missed before a real -shm drop, the reading is `[1,0]` before and `[1,0]` after, which reads `kept`.
+   - **How often.** In this release's first trial, run beside the release suite, 2 of the 19 runs of
+     `deploy-5.18.94.sh` that reached A13 read `dropped`. In isolation, the pin's reading did so in 2 of 60, 1 of 80 and
+     0 of 120 runs while the suite ran, and in 1 of 120 under the lock churn. It has never happened in a production run.
+   - **What to do.** A false refusal or failure on the server means: send the log file and run again. Reading
+     `/proc/locks` until two readings agree, and counting entries without duplicates, would remove both errors; that is
+     a separate change, not this release's.
+7. **Q-N3's `?:http404`**, seen since 24 Oct, is carried as it was: a note, a comparison of two readings, not yet looked
+   at.
+8. **Two files of the release suite fail on this release's tree, and on live 5.18.100's, because of the calendar.**
+   The two files are:
+   - `tests/test_field_cash_in_currency.php`: section E's *"both now count in the UGX tile: UGX 100,000.00 (70,000 +
+     30,000)"* fails (47 passed, 1 failed);
+   - `tests/test_staff_manual_entry_currency.php`: section D's *"the relabelled row counts: the tile reads
+     240,000.00"* fails (35 passed, 1 failed).
+   - **Why.** Both tests plant records dated 25 Sep 2026: cash-ins in the first, two manual collections in the second.
+     The Staff Cashbooks page shows the last 30 days unless it is asked for other dates
+     (`tabs/accounts/staff_cashbooks.php:726`, filtered at `:806`, in the tenant's own zone, Africa/Kampala).
+     - Since 26 Oct (Kampala), which is 25 Oct 21:00 UTC, the planted rows are out of range and the tile leaves them
+       out.
+     - The "does not count" checks beside those assertions kept passing, but only because the rows were not counted
+       at all: C, D and E in the first test, and D in the second.
+     - 5.18.100's release suite ran on 24 Oct, when the rows were still in range.
+   - **Not this release.** This release changes neither test nor the page. Run alone on `8ff469f`, the first test fails
+     the same assertion. Run alone twice on `f2055ba`, it fails the same way both times. The second fails its assertion
+     (35/1) run alone on `8ff469f`, and the same way as a copy of the unfixed file run in the development tree.
+   - **The fix is in the two tests, on the development branch** (`fa509fc` and `7377847`). No product code changes. The
+     first commit fixed the first test. An independent read-only review of it, which ran no test while the suite ran,
+     found the second test and the half check below; the second commit fixed both.
+     - The page loads that look at planted rows now ask for dates from 25 Sep: four in the first test, two in the
+       second. The loads that count only entries made that day keep the page's default view.
+     - Section E's "before" check in the first test now asserts that the tile reads `UGX 0.00`. It used to assert only
+       that the tile did not read 100,000, so it could not catch one of the two rows being counted.
+     - The fixed tests, as `7377847` leaves them, pass 48/0 and 36/0, run alone on the development tip and again as
+       copies in a worktree of `f2055ba`.
+   - **The fix proves itself**, each by a single test run:
+     - copies of the fixed tests whose window starts on 26 Sep fail the same assertions again (47/1 and 35/1);
+     - a page copy that counts USD rows in the UGX tile is caught by the fixed tests and missed by the unfixed ones;
+     - a page copy that counts only the 30,000 USD row is caught by the new E check and missed by the one before it.
+   - **This release is not re-cut for them.**
+     - The server never runs either test.
+     - The release commit is the one the deploy script pins and trial 4 deployed. The reviews were of its earlier
+       amendments, which differ from it only in `SAFETY.md`.
+     - Section M of the release's own test refuses any changed file it does not declare.
+
+     The fix goes with the next release.
+   - **The five tests the script does run on the server do not depend on the date.** They are:
+     - T1, `test_cash_in_hand_p3b`, at A22-T1 and R25;
+     - T4, `test_d1_bank_balance_readers`, at R24;
+     - `test_master_lock_release`, at A15 and R20;
+     - `test_main_auto_pull_retired`, at A16 and R21;
+     - `test_legal_overrides`, at A17 and R22.
+
+     What each depends on:
+     - T1's data all carry fixed dates. `CashbookService` does have windows counted from today:
+       `getLastExchangeContext` (7 days), `getOpenExchangeBatches` (30 days, 90 from `deductFromBatchesFIFO`),
+       `getAllExchangeBatchSummary` (60 days) and `getStaffCashPosition`'s 30-day overdue mark. T1 calls none of them,
+       and nothing it calls reaches them.
+     - The lock and documents tests read no clock.
+     - The auto-pull test picks a zone in which the hour is the one it needs.
+     - T4's only `date()` calls are inside the source text it reads.
+
+     In this release suite they read the same in both passes:
+     - T1 548/0, as `T1_SIGNATURE` pins it;
+     - `test_master_lock_release` 78/0, `test_main_auto_pull_retired` 47/0 and `test_legal_overrides` 80/0, each as
+       its signature pins it;
+     - T4 34/0. The script runs T4 with `--no-mutants` against a baseline and pins that run at 20/0.
+   - **Unrelated, and recorded before** (the 5.18.93 entry): the follow-up tests that look for a zone inside the
+     sending hours find none on a Sunday. Then:
+     - `test_pilot_safety` fails between about 07:00 and 19:00 UTC;
+     - `test_sales_pilot` and `test_multi_number_routing` leave their follow-up cases out from about 06:00;
+     - `test_notify_evo_retry` counts its three as skips, about 08:00–18:00.
+
+     This release suite did not run on a Sunday.
+
+## 27 Oct — 5.18.101 DEPLOYED (copy 06:38:20 UTC) — PASSED 179 ok / 0 failed / 19 notes; after-checks PASSED 1 Nov
+
+**From the log files**, printed on the server on 1 Nov by a read-only command and pasted from between its markers; the
+same text is kept there as `/root/dnb-5.18.101/record-20261101T054023Z.txt` (0600), each log with its line count and
+the start of its sha256. The scripts print no secret and no figure in a log; the command also withheld anything shaped
+like a credential or a phone number before printing (it withheld one status field, `token=`, on the quoting checks'
+uCRM line). The cash sheets stayed on the server. Three runs, each its own command, as root on the server.
+
+- **The deploy** (`deploy-20261027T063628Z.log`, 430 lines, sha256 `02350baba152ba3c…`; begun 06:36:28 UTC; the backup
+  in `/root/dnb-5.18.101/backup-20261027T063628Z`): every check of stage A held, then GO.
+  - **The release:** A0 the 13 files by their pinned sha256 (13 changed, 0 added, no migration), A7 and A2.
+  - **5.18.95's fixes:** A22a–A22g and A22L.
+  - **The live install:** BR1 (all 1,488 files 5.18.100 tracks under the plugin, byte for byte), Q-G1, A3–A6, A8–A18
+    and A21; A14 on the quarantine's `--check` begun 27 Oct 06:35:59 UTC, after 5.18.100's copy.
+  - **The cash checks:** A22-T1, A23.1–A23.8, G2, G3, BK1–BK3, BR2, BR3, BN5, C1–C5 and A24.
+  - **5.18.99's quoting checks:** Q-G2–Q-G4b and Q-G6. **5.18.100's:** TN-G1–TN-G3. **5.18.101's own:** QS-G1 as text.
+- **`DEPLOY` was typed and the container serves `f2055ba`**, the copy at 06:38:20 UTC. After the copy: V1–V13 over the
+  public address, BA4, CA4, Q-CA4 and Q-CA5; then R1–R26, BA1, BA2, BK3, CA2, CA3, Q-CA1–Q-CA6, TN-CA1–TN-CA3,
+  QS-CA1, Z1 and Z2. **PASSED, 179 ok, 0 failed, 19 notes.** uCRM was asked 21 GETs and nothing else.
+- **What it found and left:**
+  - QS-CA1: the installed `webhook.php` ends the summary with the owner's wording on Uganda and the old line otherwise
+    (`new=1 old=0`).
+  - `owners()` offers 4 active salesperson accounts and 7 active technician accounts, none an administrator's (0 left
+    out). The registry: 3 salesperson numbers, 0 a technician's, 3 departments' — none added or changed (TN-N1, R11).
+    `wa_inbox_roles` is unset.
+- **The notes, each expected by the runbook:**
+  - A17: two pending requests under v1.0.
+  - N1–N4.
+  - Q-G4: no currency given for organization #1.
+  - Q-G5 INCONCLUSIVE: no Lead or Manual quote with a uCRM client in 30 days.
+  - Q-N1–Q-N7. Q-N2 still counts **the 9 clients, 4 under organization #1 and 5 under #2: the five are not yet moved**.
+    Q-N3 reads `?:http404`, as on 24 and 25 Oct.
+  - TN-N1, twice; R3: no `migration.log` line for 087; Q-CA3's note.
+  - R19: not yet conclusive. The retry job last ran at 06:30:05 UTC, before the copy.
+- **The after-checks** (`after-20261101T053452Z.log`, 270 lines, sha256 `e510736066143613…`; begun 1 Nov 05:34:52 UTC):
+  **PASSED, 113 ok, 0 failed, 4 notes**; uCRM was asked 12 GETs and nothing else. Run five days after the copy, this one
+  run is both the check due 20 minutes after it and the next day's after 15:10 UTC.
+  - **R19 conclusive: the quarantine holds.** Master ran the retry job at 05:25:04 UTC, after the copy, and nothing
+    appeared at the stray store's old name; the kept file is unchanged.
+  - V4: no fatal or parse error of the plugin in the 290,980 container-log lines since the copy.
+  - R7: the migration ledger as at the deploy; the database 3,112,960 bytes larger (a live plugin writes). Z1: the
+    vault as the deploy's stage A found it.
+  - The notes: R3; CA3, 8 rows added to the book since the deploy's reading and none changed or removed (webhooks, the
+    evening pull and staff; the ids on the sheet only); Q-CA3's; TN-N1.
+- **The quarantine's `--check`** (`check-20261101T054147Z.log`, 45 lines, sha256 `aa20e9adec4c20a6…`; begun 1 Nov
+  05:41:47 UTC): **PASSED, 9 ok, 0 failed, 2 notes** — K2 (the container serves `f2055ba`, not `69c87a6`: expected) and
+  K7 (`config.json` removed and made again in `<plugin>/data`, names only; judged only for a database). K13: the retry
+  job ran at 05:35:06 UTC and the quarantine holds. **It is the check 5.18.102's A14 requires**: begun after 5.18.101's
+  copy, and PASSED. Its own `.own.log` and `quarantine.env` were not sent; the 5.18.102 script reads both on the server.
+- **Still to come:**
+  - the next real quote made in uCRM for a Uganda customer: its WhatsApp summary ends *"🛰️ DishNet Uganda — Starlink,
+    installation & support"* when the webhook sends it. Report only what the message shows;
+  - the five clients moved to organization #1 in uCRM (Q-N2);
+  - Q-N3's `?:http404`, to be looked at, read-only.
+
+## 27 Oct – 1 Nov — 5.18.102: on Uganda the plugin's KYC quotations take their lines and prices from the uCRM Product and Service Plan an admin links to each plan, kit and the installation on the Plans and Hardware screens — matched by link, never by spelling (D14); a Cash sale collects exactly the quotation's total; the installation a separate line only when DishNet installs; "Prepared by" from the client attribute `salesPerson`; internal text in `adminNotes`, not the customer's notes; Make the quotation on the Orders card; no product push and no Delivery Acknowledgment PDF on Uganda; all behind `QuoteOrganization::setting()['on']`; South Sudan, and Uganda with the setting 0/off, as 5.18.101; no migration. `release/5.18.102` = `1a0ea5f`, cut on 5.18.101 (`f2055ba`), pushed on the operator's word on 1 Nov (05:25 UTC); `scripts/deploy-5.18.102.sh` pinned to it; the release suite twice on it (31 Oct–1 Nov, 299 files): pass A 18,307 passed and 4 failed, pass B 18,346 passed and 1 failed — in both, one weakened copy of `test_quote_from_ucrm` that round 11's code no longer lets be planted (known limit 13), and in pass A only 5.18.98's cashbook test inside its 21:00–24:00 UTC window (known limit 12); the rehearsal PASSED, a clean trial (run 5, 31 Oct: 1,949 ok, 0 failed); NOT deployed
+
+**Request.** The owner, 27 Oct, of quotation 000314: *"currently plugin creating this quotation which is not good for us
+its passes wrong information"*, and whether the plugin takes its prices from uCRM. It did not: every KYC line was priced
+by the plugin, the customer's notes carried internal text, "Prepared by" named nobody of ours, no installation line was
+ever added on a Starlink sale, and the cash collected was computed apart from the quote. The operator's decisions of 27
+Oct are D1–D6 in root `docs/71` §B: keep the auto-quote and fix it; the installation a separate line only when DishNet
+installs; a "Sales Person" client attribute for "Prepared by"; no auto-quote when anything is unpriced, and the agent
+told; the cash equals the quotation's total; cut on 5.18.101. On 28 Oct: *"use name of ucrm sync it with plugin"*. Asked
+what they meant, they chose *"Pick the product per item"* — an admin picks the uCRM Product for each plan and kit on the
+Plans and Hardware screens, matched by that link, never by spelling, nothing guessed — into 5.18.102, re-cut, retested
+and rehearsed before it is deployed (D14, `docs/71` §R). On 1 Nov the operator gave the word to push the release branch,
+and chose to keep `1a0ea5f` with known limit 13 recorded rather than re-cut it.
+
+**About this entry.** The entry reviewed on 31 Oct was lost with the session's scratch area when its container was
+replaced on 1 Nov, before it was committed, and so was the local branch `quote-102-d14` that held D14's working commits
+and known limit 13's fix (nothing of either had been pushed; the release commit holds D14's final tree). This entry was
+rebuilt from what was pushed — the release commit and its `SAFETY.md` entry, root `docs/71`, the deploy script and its
+rehearsal — and from the session's record of the suite, the trial and 5.18.101's logs, then checked against them.
+
+### Release notes (Uganda, with the quoting organization in force; root `docs/71` §R, the release's `SAFETY.md`)
+
+- **One resolver, `lib/UcrmQuoteLines.php` (new).** It reads uCRM's Products and Service Plans and prices each item by
+  the uCRM item an admin linked it to, by id: a plan through its Product and its Service Plan's 1-month price, a kit
+  through its Product, the installation through the Product on the Hardware screen's installation card — only when
+  DishNet installs (the form's new question, "Who installs?"). No name is matched. An item without a valid link is
+  unpriced, with its reason: not linked, its row replaced, another quoting organization, two active links, or a linked
+  item uCRM no longer lists, archived, priced at 0, taxable, with more than 2 decimals or a differing invoice label; a
+  kit and the installation linked to one product are both refused. Fiber on Uganda is always unpriced. A failed read is
+  never cached.
+- **The links, `lib/UcrmQuoteLinks.php` (new).** One record per act of linking in the table `ucrm_quote_links` of
+  `plugin.sqlite3`, created when first used behind the gate — no migration; a relink or an unlink ends a record and
+  keeps it. Only admins link, judged on the account re-read by id. The Plans and Hardware screens show uCRM's name and
+  price beside each row, live, never copied into the plugin's rows.
+- **Cash.** A Cash sale collects exactly the quotation's total, and is refused before anything is written when the sale
+  cannot be priced, or the total or an item's link changed since the form read it (`CASH_UNPRICED`, `CASH_RELINKED`). An
+  unpriced Credit sale is registered with no quotation and the agent told (P1); a retry never re-prices a Cash sale
+  (P2).
+- **The entry rule (E-1).** Only this release's web KYC form is priced. A sale from the retailer app or the mobile API,
+  a form opened before the deploy, and every application saved before the deploy are not: they are quoted in uCRM by
+  hand.
+- **Make the quotation**, on the Orders card, admins only: for a web registration left unpriced because an item was not
+  yet linked. It looks in uCRM first, never makes a second quotation, and records the links it used.
+- **The quotation.** "Prepared by" is the client attribute keyed `salesPerson`, PATCHed after the create (a new customer
+  only; never attribute id 1). Internal text goes to `adminNotes`; the customer's notes hold only Settings' prefix. No
+  line is ever sent at price 0. The created quote is read back and a mismatch is shown on the Orders card.
+- **Send Quotation and the lead quotes** take their plan prices from uCRM and refuse a line priced 0. The fallback PDF
+  has Uganda's header and five terms.
+- **No Delivery Acknowledgment PDF on Uganda (D9), and no product push (D12):** Sync All, the per-row sync and the sync
+  when a plan or kit is saved are refused; prices are set in uCRM Products.
+- **Unchanged:** South Sudan, and Uganda with `ucrm_quote_organization_id` 0/off, byte for byte 5.18.101; `webhook.php`
+  (the summary's sign-off), `cron_quote_wa.php`, `QuoteOrganization`, `QuoteTaxLine`, `TenantProfile`,
+  `PublicPriceFeed`, the brain, the leads, the follow-ups, the Inbox, the channel registry, the Cashbook, ECO Bank and
+  every Balance.
+
+**Files** (against `f2055ba`): 69 — 31 added, 38 changed; 14,800 insertions, 184 deletions; no migration. The added ones
+are the two libraries, the new test `tests/test_quote_from_ucrm.php` and its folder `tests/quote_from_ucrm/`; the
+changed ones include `KycService`, `QuotationService`, `KycCrmSync`, `CrmApiClient`, `DeliveryPdfService`,
+`PluginQuotePdf`, the KYC form, Send Quotation, the Plans, Hardware, Product Mapping, Settings and Orders screens,
+`post_sync.php`, the cron debug and products admin APIs, the manifest, `SAFETY.md` and the rewritten tests (`docs/71`
+§R.11).
+
+**Ancestry.** `1a0ea5f` (5.18.102, release) ← `f2055ba` (5.18.101, release; DEPLOYED 27 Oct, copy 06:38:20 UTC — its
+record above) ← `8ff469f` (5.18.100). The release was cut on 5.18.101 five times, the first cut and four re-cuts:
+`00d2be1` (27 Oct, the first build, which matched by spelling; re-cut after `test_timezone` failed, `docs/71` §P.5);
+`9e66565` (28 Oct; its release suite twice: 299 files, 17,130 passed, 0 failed in each pass); `273c354` (round 9 of
+D14's review); `8196a40` (round 10); `1a0ea5f` (round 11, the final tree). Only `1a0ea5f` was pushed.
+
+### Tests
+
+- **`tests/test_quote_from_ucrm.php` (new):** sections A–I and L, 1,353 passed, 0 failed, as `SAFETY.md` records — A the
+  resolver 146, B the KYC submission and its cash 60, C the retries and Make the quotation 410, D "Prepared by" 15, E
+  the read-back 8, F Send Quotation and leads 58, G the PDFs, the push, Settings and the Orders card 205, H the KYC form
+  in headless Chromium 126 (71 browser checks among them), I the release's boundary from Git against `f2055baf` 30, L
+  the links 295.
+- **368 weakened copies**, each one fault planted in a copy of the plugin and caught by the section that guards it — not
+  all on the final tree: the review's first round ran its 285 on that round's tree; the second its new and re-anchored
+  ones on its own; the 75 added in rounds 3–11 (ML85a–ML92l, MG26–MG28) ran on the final tree, 75 passed, 0 failed.
+- **Rewritten on purpose, never weakened** (`docs/71` §L.2, §P.3, §R.9.2): `test_quote_company` 291/0 (its weakened
+  copies 83/0), its S journey byte for byte `ce7ac388`'s (5.18.98) for South Sudan and for Uganda with the setting off;
+  `test_kyc_crm_messages` 60, `test_notify_kyc_quote_send` 26, `test_notify_kyc_race` 15 — each 0 failed.
+- **The release, the full suite twice**, on `1a0ea5f` in a frozen worktree, no other suite or trial running (what ran
+  beside it is below):
+  - **Pass A** 31 Oct 20:46:02 – 1 Nov 01:33:33 UTC: **299 files, 18,307 passed, 4 failed, EXIT=1**, in three files:
+    `test_quote_from_ucrm` **1,720 passed, 1 failed** — sections A–I and L 1,353 passed, 0 failed; 367 of the 368
+    weakened copies caught; the one failure ML79's copy, which can no longer be planted (known limit 13); and
+    `test_cashbook_physical_list` 495/1 with its mutants 4/2, run at 21:15 UTC, inside its time window (known limit 12).
+  - **Pass B** 1 Nov 01:33:33 – 06:24:39 UTC: **299 files, 18,346 passed, 1 failed, EXIT=1**, in one file:
+    `test_quote_from_ucrm` 1,720 passed, 1 failed, the same ML79 line. Against pass A: the cashbook test 496/0 and its
+    mutants 48/0, run at 01:57 and 01:58 UTC, outside the window; `test_sales_pilot` 119/0 against 125/0 — run at 06:12
+    UTC on a Sunday, it left out its follow-up cases (*"no time zone is inside the follow-up sending window now
+    (09:00–18:00, not Sunday)"*), as recorded since 5.18.93. Every other file reads as in pass A.
+  - **Against 9e66565's release suite**, the passes differ in these files only: `test_quote_from_ucrm` 513 → 1,720/1;
+    `test_quote_company` 283 → 291 and its mutants 80 → 83; `test_kyc_crm_messages` 58 → 60;
+    `test_notify_kyc_quote_send` 25 → 26; `test_notify_kyc_race` 14 → 15 (D14's own); and, by the clock, the two
+    cashbook files in pass A and `test_sales_pilot` in pass B. The other 290 files read the same.
+  - **Beside the suite:** during pass A, four single-file runs for known limit 12 (21:17–21:23 UTC), one at a time;
+    during pass B, no PHP — the push of the release branch and the reading of 5.18.101's logs. `test_customer_pwa`
+    (unchanged by this release) left its `php -S` server running after each pass's run of it; both were stopped by hand.
+  - **After the suite, alone:** ML79's copy re-anchored, with section C (1 Nov 06:25:35–06:26:39 UTC): section C 410
+    passed and the copy is caught by C — 411 passed, 0 failed, exit 0 (known limit 13).
+
+### `scripts/deploy-5.18.102.sh` — 10,136 lines, sha256 `0cace7fecaef8204…`
+
+**How it is made.** By asserted edits, in two stages — every anchor found exactly the stated number of times, every new
+text present and every superseded one absent, `bash -n` clean, or nothing is written: from 5.18.101's script, pinned
+first to `9e66565` and reviewed twice; then for D14 (`docs/71` §R.7.8) by part modules A, B, C and E, then F (there is
+no part D), the last from the one check of 31 Oct. A separate re-pin step filled the release commit, the file lists, the
+counts and QL-RB1's and QL-RB3's marks from Git at `1a0ea5f`, and verified every sum against Git. It carries every check
+of 5.18.101's (stage A, the backup, V, R, the cash, bank, quoting, owner and sign-off checks, the quarantine's A14 and
+R19, Z).
+
+**New — 5.18.102's own checks (QL, "quote lines")**, counts only in the log; names, ids and prices only on the 0600 cash
+sheet:
+- **QL-G1, stage A, before anything changes.** The catalogue the KYC form offers — every active plan and kit and the
+  installation — through the pin's resolver and link class, on a copy of the book, from uCRM GET-only. Right after the
+  copy nothing is linked, so *not linked* is the expected reading. NO-GO for an unreadable catalogue, a reason the
+  script cannot classify, the link store unread, and — unless `--accept-unpriced` is typed — a kind of item (plans;
+  hardware and the installation) for which uCRM offers nothing an admin could link. Its sheet lists, per item, *"uCRM
+  items with the same spelling — a hint only"*, each with whether it could be linked or the rule that stops it.
+- **QL-N1–QL-N7, notes:** the `salesPerson` attribute; quotation 000314's item types; the applications saved before the
+  deploy that the retry will not price (E-1); the entry points of 90 days; the newest plan save and kit; the notes
+  prefix and auto-quote settings; the retailer-app packages, never priced.
+- **After the copy:** QL-CA1 the catalogue again through the installed code, each verdict equal to stage A's (compared
+  as a keyed hash, its key in a 0600 file beside the state file, never printed); QL-CA2; QL-CA3 the Plans and Hardware
+  screens and the Orders card without a session.
+- **`--after-only`, after linking: QL-LK1** judges every item the form offers by its link — a FAIL unless every one
+  resolves, or `--accept-unpriced` is typed for items left unlinked on purpose — and counts the window's web
+  registrations an admin quotes with Make the quotation, apart from the app-origin ones quoted by hand.
+- **Rollback: QL-RB1–QL-RB3.** The 31 added files left on disk and reached by nothing; the applications waiting for uCRM
+  with no plan price recorded counted — the rollback refuses while one is pending, or while that count cannot be made,
+  because 5.18.101's cron would quote each at price 0 and uCRM would WhatsApp it to the customer, unless
+  `--rollback-unpriced-pending` is typed; the links left in the store, named by no 5.18.101 file, and the applications
+  5.18.102 could not confirm a quotation for, counted.
+
+**Modes:** a deploy; `--check` (stage A alone, stopped before the backup: nothing is backed up, copied or deployed);
+`--after-only`; `--rollback`; `--redeploy`, `--move-list-only`, `--check-bank`; flags each the operator's explicit
+choice (`--accept-unpriced`, `--without-bank-balance`, `--quote-company-off`, `--quote-create-unproven`,
+`--lead-org-differs`, `--rollback-unpriced-pending`). The script's header is the full reference.
+
+### The rehearsal — `scripts/harness/deploy-5.18.102/rehearse.sh`, 1,806 lines, sha256 `aae25add1e5a8be9…`
+
+Chained on 5.18.101's rehearsal, with `rh102-seed.php`, `rh102-ref.php`, `rh102-links.php` (new), `rh102q.py`: a fake
+uCRM, the release's resolver, the deploy, the links an admin makes, `--after-only`, the rollback and the redeploy, and
+copies of the script with planted faults. Runs, each alone: run 1 void (its TMPDIR); run 2 1,919 ok, 18 failed; run 3
+1,904 ok, 36 failed; run 4 stopped by hand — runs 2–4 each met the inherited A0 false stop of an older script in the
+chained part (known limit 10); **run 5, the clean trial, 31 Oct 14:29:45–20:45:11 UTC: 1,949 ok, 0 failed.** The script
+and the rehearsal committed on the development branch (`78de2bb9`) are byte for byte the files of run 5.
+
+### Runbook
+
+`docs/71` §R.6's ten steps. As root on the server; each command its own paste; send back each run's **log file**, never
+a copy of the terminal and never a cash sheet. No KYC registration and no quote to try the release: the plugin WhatsApps
+every new quote.
+
+0. **The release branch is pushed** (1 Nov 05:25 UTC: `origin` holds `release/5.18.102` at `1a0ea5f`). The `--check` and
+   deploy commands below fetch it, and the `&&` stops them if that fails. Every run of the script also fetches it itself
+   when the checkout lacks it, and refuses if it still finds no `1a0ea5f`.
+1. **5.18.101's deployment record — done** (*"5.18.101 DEPLOYED"* above). Its after-checks PASSED with R19 conclusive,
+   and the quarantine's `--check` begun after its copy (1 Nov 05:41:47 UTC) PASSED: the check A14 needs. After any
+   rollback, or an upload of the plugin through uCRM, run that `--check` again first.
+2. **Add the "Sales Person" client attribute** in uCRM (System → Customisation → Custom attributes → Client) and confirm
+   that its key is exactly `salesPerson`. QL-N1 says whether it is there.
+3. **Prepare uCRM, and decide the picks** (`docs/71` §R.6 step 3): for each plan sold, one Product and one Service Plan
+   spelled alike, with equal 1-month prices, and no other service plan spelled like that plan; no service plan with a
+   price of its own other than its 1-month price, and fewer than 200 service plans; for each kit, a Product not spelled
+   like any service plan; one installation Product, which no kit is linked to; each priced above 0, Taxable off, its
+   invoice label empty or the same as its name. Then the read-only check — it changes nothing; its 0600 sheet lists, per
+   item, the uCRM items spelled like it, a hint only, with whether each could be linked:
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.102 && mkdir -p /root/dnb-5.18.102 && bash scripts/deploy-5.18.102.sh --check 2>&1 | ( umask 077; exec tee /root/dnb-5.18.102/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Expected: GO, every item *not linked*. A NO-GO from QL-G1 changes nothing: prepare uCRM and run it again. Decide each
+   pick on paper from the sheet, by uCRM id. No link is written before the deploy.
+4. **Settings → "Quote notes prefix"** empty, or only text meant for customers (QL-N6 says set or unset).
+5. **Tell the agents**, before the deploy: from the deploy until an admin says it is done, Uganda sales are registered
+   as Credit, or wait; no quotation is made by hand for a web KYC registration whose screen says *"Do not make it by
+   hand"* — an admin makes it from the Orders card afterwards; a registration from the retailer app, the mobile API or a
+   form opened before the deploy, and every application saved before it, is quoted in uCRM by hand. **Tell every
+   admin:** no link, unlink, or plan or kit save from the moment the deploy starts until it prints its last line.
+6. **Deploy**, at a quiet hour, not between 14:55 and 15:10 UTC (the evening WhatsApp, 18:00 Kampala). Type `DEPLOY`
+   when asked:
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.102 && mkdir -p /root/dnb-5.18.102 && bash scripts/deploy-5.18.102.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.102/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Expected: PASSED, 0 failed, with notes; *not linked* everywhere, and the counts still to link. Any refusal before
+   `DEPLOY` changed nothing: send the log file and stop.
+7. **Link, as an admin, once the deploy has printed its last line:** on Plans each active plan that is not Fiber, on
+   Hardware each active kit that is not Fiber, and the installation on its card. A kit row the import tool made for the
+   installation product is deactivated rather than linked (and unlinked first if it was linked).
+8. **`--after-only`**, once every offered item is linked and at least 20 minutes after the copy (the summary prints the
+   time) — read-only; a run before every item is linked fails QL-LK1 by design:
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.102.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.102/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own, the quarantine's check:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Once `--after-only` passes, an admin presses **Make the quotation** on the Orders card of each web registration of
+   the window that QL-LK1 counts — after checking the customer in uCRM, and only where there is no quotation.
+9. **Tell the agents** that Cash is back for the linked items, and that the window's web registrations are quoted by an
+   admin, never by hand; any other registration left with no quotation is quoted in uCRM by hand, as its screen says.
+10. **The next real KYC quotation is the second proof.** Report only what the quotation shows, never the customer's name
+    or number. Run `--after-only` once more the next day after 15:00 UTC, its own command as in step 8.
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, on its own. Do not roll back on your
+own unless staff or customers are affected; send the log file first. It asks you to type `ROLLBACK` before it changes
+anything, puts 5.18.101 (`f2055ba`) back and checks it. It refuses before anything changes while an application waiting
+for uCRM with no plan price recorded is still pending, or while that count cannot be made (QL-RB2): within minutes
+5.18.101's cron would quote each one with its plan line at price 0, and uCRM's quote.add webhook would WhatsApp that
+quotation to the customer. To clear it, let them sync under 5.18.102 first (they retry on the cron), or do not roll
+back. `--rollback-unpriced-pending`, typed after `--rollback`, is the operator's explicit choice: it rolls back all the
+same, and each such application is then quoted at price 0 and WhatsApped. As root, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.102.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.102/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+Then the quarantine's `--check`, its own command, as in step 8. **What the rollback brings back on Uganda:** quotations
+and the Cash amount from the plugin's own plans and kits; the internal text in the quotation's customer notes; no
+"Prepared by" on a new customer; Send Quotation and the lead quotes at the plugin's prices, a line priced 0 accepted;
+the old fallback PDF; saving a plan or kit and Sync All writing uCRM's Products; the Delivery Acknowledgment PDF, with
+South Sudan's terms and phone; a Cash sale from the retailer app or the mobile API accepted. **What stays:** ECO Bank,
+the quoting organization, the channel registry and every number's owner; the quotes already in uCRM and what 5.18.102
+wrote on applications; the 31 added files on disk, reached by nothing; the links in the store, never read by 5.18.101
+and judged again by a later deploy of 5.18.102 (`--redeploy`). **After it:** a KYC registration made since the copy with
+no quotation is quoted by an admin in uCRM by hand, after checking that the customer has none; an application on which
+5.18.102 could not confirm a quotation may already have one in uCRM — check there before quoting it by hand or with
+`retry_quote`, which in 5.18.101 does not look first (QL-RB3 counts them). The rollback prints a by-hand put-back for
+when the script cannot run. It counts nothing: an application still waiting for uCRM with no plan price recorded is then
+quoted by 5.18.101's cron at price 0 and WhatsApped, as above.
+
+### Known limits (recorded, accepted — the release's `SAFETY.md`, `docs/71` §N, §P, §R.6)
+
+1. **The entry rule.** A sale from the retailer app or the mobile API, a form opened before the deploy, and every
+   application saved before the deploy are never quoted from uCRM: they are quoted in uCRM by hand, and get no Make the
+   quotation button.
+2. **The window.** Right after the copy nothing is linked: until an admin has linked every item the form offers, every
+   Uganda Cash sale is refused and every web Credit sale is registered with no quotation (`docs/71` §R.6).
+3. **Not measured in uCRM:** what uCRM 4.5.33 does with a quote line's `productId` (every KYC quote is read back after
+   it is made), and whether it shows `adminNotes` only to staff. Marking products taxable in uCRM stops automatic quotes
+   until a VAT release.
+4. **No Delivery PDF on Uganda, as decided (D9), has two side effects**, `webhook.php` and `post_kyc.php` kept byte for
+   byte: a Uganda credit KYC customer's payments each read the payments once more and log *"Delivery PDF generation
+   failed … skipped"*; and with `kyc_messages_like_crm` off a Uganda Cash customer would get the "Request Confirmed!"
+   welcome (docs/07 records it on since 25 Sep).
+5. **The retailer app and the mobile API** cannot answer "Who installs?" or send the total they showed: a Cash sale from
+   them is refused, and a Credit Starlink New Connection gets no quotation (the Orders card says so; the app does not).
+6. **Send Quotation's panel manual form** is stopped by the page on a 0-priced line; its handler (`post_leads.php`,
+   unchanged) drops such a line before the service could refuse it.
+7. **The fallback PDF's tax rows** assume a quote carries tax as an invoice does; the fallback still carries no Service
+   Agreement and no Flex sentence. "Prepared by" on Send Quotation, lead and existing-customer quotations is the
+   client's `salesPerson` or the template's fallback, never the person sending the quote.
+8. **Two older exposures, not widened** (`docs/71` §R.17): `postQuote` logs uCRM's whole quote answer, the staff's notes
+   among it, as 5.18.101 does; and the state-changing GET admin actions of `api_cron_debug.php`, `retry_quote` among
+   them, accept the session cookie from another site. Make the quotation narrows the second for quotations. Both are
+   left for a later release.
+9. **The deploy proves the catalogue through the release's own code on copies**, GET-only, and the links as the admin
+   makes them; the quotation itself is proved in the suite against a fake uCRM, and live by the next real KYC quotation.
+   No test quote is made.
+10. **The inherited A0 false stop** (runs 2–4 above) is a race in 5.18.94's, 5.18.97's and 5.18.98's scripts, which the
+    chained rehearsal runs again: a list printed into `grep -q`, whose early exit can leave the writer without a reader.
+    5.18.102's script judges no status from such a pipeline. It has never stopped a production run.
+11. **Carried from 5.18.101:** A13's and R18's lock reading (its known limit 6) and Q-N3's `?:http404` (its known limit
+    7), unchanged.
+12. **`test_cashbook_physical_list` fails one control between 21:00 and 24:00 UTC, and its mutants test with it** —
+    5.18.98's test, which this release changes only by the version pin. It plants its "today" and "yesterday" rows with
+    `date()` under `Africa/Kampala`, but reads them back through a separate PHP process that sets no zone, so php.ini's
+    UTC applies; from 21:00 to 24:00 UTC Kampala's date is UTC's plus one, and the daily report's read of "yesterday"
+    holds nothing. The mutants test runs the main test as its control, so it judges no copy and fails closed. Reproduced
+    on 5.18.101's tree at the same hour (495/1 and 4/2); with every PHP process defaulting to `Africa/Kampala`,
+    5.18.101's test and the release's each pass 496/0. The server never runs either test. The fix belongs in the test
+    (its reader to use the tenant's zone), on the development branch, and is not made here.
+13. **One weakened copy of `test_quote_from_ucrm` cannot be planted on the release tree, so the test fails 1** (each
+    pass: 1,720 passed, 1 failed). ML79's refusal copy (*"quote_made_by_id and quote_made_via recorded on a refusal"*,
+    `tests/quote_from_ucrm/mutants_C.php`) anchors on `makeQuotation`'s `recordNoQuote` call, to which round 11
+    (CK11-B2) added the claim (`lib/KycService.php:2051`); round 11 re-ran its own copies (ML92a–ML92l) and the two it
+    re-anchored (ML90b, ML91b), not ML79. The code is the release's and is not in question; what the release tree lacks
+    is that proof. A static check of all 368 copies' anchors against `1a0ea5f` found that one and no other.
+    - **The fix**: in ML79's `'old'` and `'new'`, the call's line becomes exactly the release's
+      `lib/KycService.php:2051`, the claim and round 11's comment added (with the claim alone the anchor is still found
+      0 times) — as written in `mutants_C.php`:
+
+              self::recordNoQuote(\$this->store, \$appId, \$r['code'], \$r['text'], \$claim);   // round 11 (CK11-B2): never before the claim
+
+      Proved alone after the suite: section C 410 passed and the copy is caught by C, 411 passed, 0 failed, exit 0. Its
+      commit was on the lost local branch; the change is made again with the next release.
+    - **The owner's decision, 1 Nov: keep `1a0ea5f`** and record this limit, as 5.18.101 did its known limit 8.
+
+## 1 Nov — 5.18.102 DEPLOYED (copy 07:37:25 UTC) — PASSED 186 ok / 0 failed / 30 notes
+
+**From the operator's terminal**, pasted on 1 Nov from the summary up and from stage A's last part down (the log's
+opening lines were not in the paste); the script prints no secret and no figure there. Two runs, each its own command,
+as root on the server, after 5.18.101's record above.
+
+- **The check** (`--check`, begun 07:15:34 UTC): **GO, 67 ok, 0 failed, 25 notes**; nothing backed up, copied or
+  deployed; uCRM asked 25 GETs and nothing else. QL-G1: the form offers 7 plans, 4 kits and the installation, all *not
+  linked*; uCRM offers 5 plan pairs and 31 products an admin could link. QL-N1: no client attribute keyed `salesPerson`.
+  - **Between the two runs:** the operator added the "Sales Person" client attribute; the first one made took the key
+    `salesperson` (uCRM derives the key from the name, and a name typed as one word lost its capital), so it was
+    replaced by one named "Sales Person", key `salesPerson` (#7). On the sheet, two plans (DishNet Business 500 and 1TB)
+    had no uCRM item, and two kit rows were not to be linked (the import tool's "Professional Installation" row, and
+    "Starlink Mini Package", which uCRM does not have): the operator chose to switch those four rows off after the
+    deploy and link the rest.
+- **The deploy** (begun 07:35:04 UTC; the backup in `/root/dnb-5.18.102/backup-20261101T073504Z`): every check of stage
+  A held, then GO; `DEPLOY` typed; **the container serves `1a0ea5f`**, the copy at 07:37:25 UTC. After the copy: V1–V13
+  over the public address, BA4, CA4, Q-CA4, Q-CA5, QL-CA3; then R1–R26, BA1, BA2, BK3, CA2, CA3, Q-CA1–Q-CA6,
+  TN-CA1–TN-CA3, QS-CA1, QL-CA1, QL-CA2, Z1 and Z2. **PASSED, 186 ok, 0 failed, 30 notes.** uCRM was asked 44 GETs and
+  nothing else.
+  - QL-N1 and QL-CA2: exactly one client attribute keyed `salesPerson`, #7 — "Prepared by" is set on each new KYC
+    customer.
+  - QL-CA1: the installed resolver gives the 24 items it compares the verdicts stage A gave them, none different; 7
+    plans, 4 kits and the installation not linked, as expected right after the copy.
+  - The cash, bank and copy checks (A23, BK1, C1–C5, R23, BA2, CA2): cash in hand the same to the last digit under both
+    codes; CA3: no drift since stage A. South Sudan, Domain B, the pilot, every switch and the quotation summary's
+    sign-off as before.
+  - The notes include R19: not yet conclusive — the retry job last ran at 07:35:04 UTC, before the copy; run
+    `--after-only` after 07:57:25 UTC. QL-N2: quotation 000314 unreadable (http404); Q-N2: the five clients still under
+    organization #2; Q-N3's `?:http404`.
+- **Still to come:**
+  - the picks on the Plans and Hardware screens (step 7): the 5 plans and 2 kits uCRM has, and the installation card;
+    the four rows above switched off;
+  - `--after-only` once every offered item is linked (QL-LK1), then the quarantine's `--check`, each its own command;
+  - Make the quotation for the window's web registrations that QL-LK1 counts; the agents told that Cash is back;
+  - `--after-only` again the next day after 15:00 UTC; the next real KYC quotation, the second proof.
+- **The after-checks, 1 Nov** (`after-20261101T074621Z.log` and `after-20261101T093107Z.log`): each **118 and 119 ok,
+  1 failed** — QL-LK1, by design while items are not linked: 3 of 12 resolve (the two kits, and the import tool's
+  "Professional Installation" kit row, which was linked though step 7 says to deactivate it), 9 not linked (the 7
+  plans, "Starlink Mini Package" and the installation card). The second run's R19 is conclusive: the retry job ran
+  at 09:25:03 UTC, after the copy, and the quarantine holds. Nothing else failed; uCRM was asked GETs only.
+- **The operator's decision, 1 Nov (root `docs/72` D6, D7): the plans are not linked.** 5.18.102 stays live; until
+  the next build no quotation is made from the plugin — quotations are made in uCRM by hand, a KYC Cash sale is refused
+  and a Credit one gets no automatic quotation. The next build, 5.18.103, takes plans and hardware straight from uCRM
+  and hides the plugin's own lists on Uganda. The kit-row link to the installation product stays until then: no sale
+  can use it while the plans are unpriced.
+
+## 1–3 Nov — 5.18.103: on Uganda the uCRM catalogue — plans and hardware straight from uCRM's Products and Service Plans, by uCRM id at uCRM's prices, nothing linked; standard quotations in one click; the plugin's Plans and Hardware leave the menu; all behind an admin's switch, OFF until an admin turns it on, and off it quotes as 5.18.102 exactly (an admin's menu gains the screen's entry); South Sudan, and Uganda with the quoting organization 0/off, as 5.18.102; no migration. `release/5.18.103` = `221c9dc`, one commit on 5.18.102 (`1a0ea5f`) — re-cut once, after the first cut's suite found a test it had to rewrite and had not — NOT pushed; `scripts/deploy-5.18.103.sh` pinned to it; the release suite twice on it (300 files): pass A2 (2 Nov) and pass B3 (3 Nov) each 18,856 passed and 7 failed — in both only the same seven checks in four files, which fail the same way on `1a0ea5f` in this container (known limit 9); a pass B2 between them was cut off by a container restart and does not count; the rehearsal, trial 4 (2 Nov, on `8b9191b`): 2,103 ok and 3 failed — only the three inherited checks no trial in this container can pass (known limit 10); 5.18.103's own sections 182 ok, 0 failed; not a clean trial, so the deploy is the operator's decision; NOT deployed
+
+**Request.** The owner, 1 Nov, after linking 5.18.102's plans, kits and installation to uCRM items by hand proved hard
+(root `docs/72` §A; at 5.18.102's after-checks 9 of its 12 items were not linked, QL-LK1): *"i dont want to link plan
+lets forcs on next build where it will show all the plans from ucrm .remove or hide plugin plans please"*, *"instead of
+matching why dont we show all the things of hardaware lets show in plugin as well same like website and give standard
+one click predefind quote"*, and *"i will not create quotation from plugin until next build"* (D6). Asked what the next
+release holds first, they chose *"Yes, catalogue first"* (D7): this release is the catalogue and the standard quotation;
+AI media (D2), the day 1/3/7 follow-ups (D3), the daily list and after-sales follow as one release after it, each part
+switched on step by step (D4); the read-only report may come at any time, being a tool, not a release (D7). The design
+is root `docs/72` §G, reviewed adversarially before it was built (§G.15).
+
+### Release notes (Uganda, with the quoting organization in force; root `docs/72` §G, the release's `SAFETY.md`)
+
+- **The switch, OFF until an admin turns it on**, on a new screen, *uCRM catalogue* (`tabs/sales/ucrm_catalogue.php`),
+  shown to those who may see Plans or Hardware; its settings are an admin's. Turning it on reads uCRM fresh and needs at
+  least one plan offered and the installation product set and passing its rules; turning it off reads nothing. **Off, the
+  forms and the quotations are 5.18.102's exactly:** the deploy changes nothing an agent sees; an admin's menu (Plans or
+  Hardware permission) gains the screen's entry, the one change to the pages.
+- **The store, `lib/UcrmCatalogue.php` (new):** the table `ucrm_catalogue` in `plugin.sqlite3`, created by the first save
+  behind the gate — no migration — holding the switch, the installation product, the products kept off the forms and up
+  to ten standard quotations (ids only, never a price); one record per act, with who and when; a change ends the record
+  in force and keeps it.
+- **What is offered (`UcrmQuoteLines::offered()`):** a plan is a uCRM pair — a Service Plan passing 5.18.102's rules and
+  exactly one Product spelled like it — at its 1-month price; hardware is every Product the website would show that
+  passes 5.18.102's product rules, is not spelled like a plan, is not the installation and is not kept off, grouped as
+  the website groups them. The screen lists every other item with why it is not offered.
+- **With the switch on:** the KYC form, Send Quotation and the lead quotes offer those items by uCRM id at uCRM's prices,
+  with the standard quotations as buttons (they fill the form, never submit it); a direct sale is priced once from a
+  fresh read before anything is written and stores its uCRM items (`quote_sale_entry = 'web-direct'`); a Cash sale
+  collects exactly the quotation's total and is refused on a changed total or item; every picked line is re-priced
+  inside `QuotationService` at the send, the mobile API's sends too; the plugin's Plans and Hardware leave the menu and
+  their link pickers refuse; when uCRM cannot be read the form shows the last good list, out of date, Cash disabled,
+  Credit still accepted. A 5.18.102 web registration left unpriced gets no Make the quotation: its Orders card says to
+  quote it in uCRM by hand, and the deploy's QC-N4 puts their ids on its sheet; the uCRM catalogue screen lists those
+  waiting only while the switch is off.
+- **Unchanged:** the retailer app and the mobile API keep the plugin's lists (`docs/72` §G.11); South Sudan, and Uganda
+  with `ucrm_quote_organization_id` 0/off, byte for byte 5.18.102; `webhook.php`, `cron_quote_wa.php`, `api/index.php`,
+  `QuoteOrganization`, `PublicPriceFeed`, `UcrmQuoteLinks`, the Cashbook, ECO Bank and every Balance.
+
+**Files** (against `1a0ea5f`): 59 — 26 added, 33 changed; 6,148 insertions, 113 deletions; no migration. The added ones
+are the two new files above, the new test `tests/test_catalogue_direct.php`, its folder `tests/catalogue_direct/` and
+the fixture `tests/fixtures/r103_revert.php`; the changed ones include `UcrmQuoteLines`, `KycService`, `KycCrmSync`,
+`QuotationService`, the KYC form, Send Quotation, the Plans, Hardware, Orders and Product Mapping screens,
+`post_sync.php`, `post_leads.php`, `navigation.php`, `public.php`, the cron debug and products admin APIs, the manifest,
+`SAFETY.md` and the rewritten tests (`docs/72` §G.13), `test_cash_in_hand_p3b_south_sudan` among them since the re-cut.
+
+**Ancestry.** `221c9dc` (5.18.103, release) ← `1a0ea5f` (5.18.102, release; DEPLOYED 1 Nov, copy 07:37:25 UTC — its
+record above). The release is one commit, squashed from its working commits (kept on `wip/5.18.103-pre-squash`,
+`bfab0dc`) and the re-cut's six files, all tests or documents (Tests, below); its tree identical to the one tested. The
+first cut, `c09c03c`, is kept on `wip/5.18.103-first-cut`; it was never pushed.
+
+### Tests
+
+- **`tests/test_catalogue_direct.php` (new):** 504 passed, 0 failed — A the store and the switch 33, B what the forms
+  offer and a direct sale priced 62, C the KYC submission 35, D retries, Make the quotation and the gate off 24, E Send
+  Quotation and lead quotes 87 (its E9 drives the two pages in headless Chromium), F the uCRM catalogue screen and its
+  actions 38, G the KYC form 115 (55 of them browser checks in headless Chromium), I the release's boundary from Git
+  against `1a0ea5f` 12, R the rollback reading — 5.18.102's code, from Git, on what 5.18.103 leaves — 7; and **91
+  weakened copies**, each one fault planted in a copy of the plugin and caught by the section that guards it.
+- **`tests/test_quote_from_ucrm.php`:** 1,722 passed, 0 failed — sections A–I and L 1,354 (section I rewritten on
+  purpose, still measured against `f2055baf`: its declared files gain 5.18.103's and I6 its direct sites, 30 → 31;
+  5.18.103's own boundary against `1a0ea5f` is `test_catalogue_direct`'s section I), and all **368 weakened copies**
+  caught, the ones anchored on lines this release changes re-anchored (`docs/72` §G.13). 5.18.102's known limit 13 —
+  ML79's copy that could not be planted — no longer occurs.
+- **Rewritten on purpose, never weakened** (`docs/72` §G.13): the manifest version pins (`test_quote_company` 291/0 and
+  its weakened copies 83/0, `test_bank_boundaries` 157/0, `test_cashbook_physical_list` 496/0, the five
+  `test_distributor_*` files 61, 33, 66, 59, 47 — each 0 failed); `navigation.php` and `public.php` (held byte for byte
+  by `test_bank_boundaries`, `navigation.php` also by `test_cashbook_physical_list`) are still held whole but for
+  5.18.103's declared lines, read through `tests/fixtures/r103_revert.php`; those lines are held by the new boundary
+  (`test_catalogue_direct` I). **And one the review's list missed, found by the suite:**
+  `test_cash_in_hand_p3b_south_sudan`, which holds whole rendered pages — 171/0 (was 166 assertions), its two new
+  weakened copies of `navigation.php` each caught by exactly their books. The re-cut (`docs/72` §G.16) changed six files
+  against `c09c03c`, 113 lines in and 4 out, all tests or documents: this test, `tests/fixtures/r103_revert.php`,
+  `test_cashbook_physical_list.php`, the two section I files (`catalogue_direct/I_boundary.php`,
+  `quote_from_ucrm/I_boundary.php`) and `SAFETY.md`.
+- **The first cut's pass, stopped (not counted):** `c09c03c`, 1 Nov 17:01:51 UTC, stopped by hand at 21:37 UTC in file
+  223 of 300 (`test_quote_from_ucrm`, its process ended; the runner went on through file 224 into 225 before the log
+  ends) when the release had to be re-cut. The 222 files before file 223: 13,339 passed, 39 failed — 18 the defect
+  (`test_cash_in_hand_p3b_south_sudan` 148/18), the rest this container's (`test_cli_data_dir` 10/9, run from a folder
+  the test's `nobody` user could not read: 19/0 from a world-readable one), the clock's (`test_pilot_safety` 157/8,
+  Sunday 07:00–19:00 UTC), and three of the four environmental files below (`test_secure_file` comes later and was not
+  reached).
+- **The release, the full suite twice**, on `221c9dc` in a frozen, world-readable worktree, no other suite or trial
+  running beside it:
+  - **Pass A2** 2 Nov 01:11:24 – 06:55:20 UTC: **300 files, 18,856 passed, 7 failed, EXIT=1**, every failure this
+    container's and identical, check by check, on `1a0ea5f` here (known limit 9): `test_install_authorisation`
+    379/2 and `test_mail_quote` 91/1 (the decoded e-mail subject keeps the whitespace between encoded words under this
+    container's PHP 8.3.6; the server runs 8.1.34; `MailService` is untouched by this release);
+    `test_migration_integrity` 27/1 (*"while the run that trimmed it is still recorded"*); `test_secure_file` 22/3 (the
+    0600 checks). No test ran at an hour that fails it or cuts it short: `test_cashbook_physical_list` 496/0 and its
+    mutants 48/0, outside its 21:00–24:00 UTC window; `test_pilot_safety` 177/0 and `test_sales_pilot` 125/0, on a
+    Monday inside their follow-up sending window.
+  - **Pass B3** 3 Nov 01:14:03 – 07:32:08 UTC: **300 files, 18,856 passed, 7 failed, EXIT=1** — the same seven checks in
+    the same four files as pass A2, check by check, and every file's count equal to A2's. It began after 01:00 UTC:
+    `test_cashbook_physical_list` 496/0 and its mutants 48/0; `test_pilot_safety` 177/0 and `test_sales_pilot` 125/0, on
+    a Tuesday inside their follow-up sending window, as each test's output says. Pass B2, begun 2 Nov 23:32:43 UTC, does
+    not count: a restart of this container killed it at 01:12 UTC in file 221 (`test_quote_company_mutants`), with 220
+    files complete — 13,258 passed, 7 failed. It had also begun inside 5.18.102's known limit 12 window (carried in
+    known limit 8): `test_cashbook_physical_list`, the 35th file, ran before midnight and failed as that limit records
+    (495/1, its mutants 4/2); every other complete file's count equals B3's.
+  - **Against 1a0ea5f's release suite** (299 files): one file more, `test_catalogue_direct`; `test_quote_from_ucrm`
+    1,720/1 → 1,722/0; `test_cash_in_hand_p3b_south_sudan` 166 → 171. With the clock (`test_sales_pilot` 119 → 125, its
+    pass B having run on a Sunday) and the seven environmental checks, the totals reconcile exactly with its pass B:
+    18,346 + 504 + 2 + 5 + 6 − 7 = 18,856. The four environmental files fail the same way on `1a0ea5f` in this
+    container; they passed on 31 Oct–1 Nov in the earlier one. (Its per-file logs are not in this container, so the
+    comparison is by the record's counts.)
+  - **Beside the suite:** nothing. `test_customer_pwa` (unchanged by this release) left its `php -S` server running
+    after its run, in both passes; it was stopped by hand after pass A2, and after pass B3 it was left running, on
+    loopback, serving the temporary folder the test had already removed, because this session was not permitted to
+    stop it.
+- **T1 and T4, the script's signatures:** `test_cash_in_hand_p3b.php` *"548 passed, 0 failed"* rc=0, and
+  `test_d1_bank_balance_readers.php --no-mutants` *"20 passed, 0 failed, 0 skipped"* rc=0, on `221c9dc` — as
+  `T1_SIGNATURE` and `T4_SIGNATURE` expect.
+
+### `scripts/deploy-5.18.103.sh` — 10,137 lines, sha256 `00b585c73d4eb38a…`
+
+**How it is made.** From 5.18.102's script by asserted edits (`wip/derive-5.18.103/`), every anchor found exactly the
+stated number of times, every new text present and every superseded one absent, or nothing is written; the release
+commit, the file lists, the counts (59 pinned, 33 of 5.18.102's changed, 97 kept), every sha256 (the release's 59 at
+`221c9dc`; 5.18.102's 33 changed and 97 kept at `1a0ea5f`, each kept file asserted equal in both) and QC-RB1's 26 marks
+computed from Git and verified against it. Derived first against a work-in-progress pin (`318d43a`, `4a42c63`), then on
+the first cut (`c09c03c`, `104e91e`), then again, the derivation unchanged, on the re-cut (`d28c8f3`): 44 lines differ
+(24 in, 20 out) — the pin; the counts (58 → 59, 32 → 33) and the changed-file list; the sha256s of the six files the
+re-cut changed (`test_cash_in_hand_p3b_south_sudan.php` newly pinned in both lists, the other five re-pinned); and
+QC-RB1's two new marks (24 → 26). That the whole script parses, rehearsal trials 3 and 4 show: they ran it. It carries
+every check of 5.18.102's except five: the two `docs/72` §G.13 retires, **QL-LK1** (with the switch on links decide
+nothing, and under D6 every item is unlinked, so it would fail every run) and **QL-CA1** (replaced by QC-CA1); and
+**QL-RB1–QL-RB3**, retired with `--rollback-unpriced-pending` because they guarded a rollback to 5.18.101.
+
+**New — 5.18.103's own checks (QC, "quote catalogue")**, counts and fixed codes only in the log; names, ids and prices
+only on the 0600 cash sheet:
+- **QC-G1, stage A, before anything changes:** what the forms would offer from uCRM in direct mode, through the pin's
+  `offered()` over the copy's catalogue settings, GET-only — plans and hardware offered, and every other item counted by
+  its reason; NO-GO for an unreadable catalogue, a reason the script cannot classify, any request but the two GET lists
+  once each, the copy's catalogue settings unread or created by the reading, a pin without `lib/UcrmCatalogue.php`, or
+  the items' keyed hashes not made; with no quoting organization in force, QC-G1 is a note.
+- **QC-N1–QC-N7, notes:** N1 the switch as stored — **in capitals if it is already on** (a redeploy after a rollback);
+  N2 the installation product and the standard quotations, defined and usable now; N3 the applications by entry
+  (`quote_sale_entry` `web`, `app`, `web-direct` — from an earlier, rolled-back run — or none, saved before 5.18.102) —
+  F11's measure; N4 the 5.18.102 web applications waiting with no quotation, their ids on the sheet; N5 the offered
+  hardware with no active stock category of the same title; N6 the offered items the website's `public_price_exclude`
+  names; N7 the plugin's own active plans by type, none of which direct mode draws.
+- **After the copy:** QC-CA1 the same through the installed code, equal item by item to stage A's; QC-CA2 the new screen
+  without a session (the sign-in page, none of its actions in the answer, no PHP fatal) and the guards on its five
+  actions as text beside the pin's; QC-CA3 Send Quotation's re-pricing as text.
+- **`--after-only`, once the switch is on:** QC-ON1 the switch on; QC-ON2 the installation set and passing; QC-ON3 every
+  standard quotation usable; QC-ON4 G-7 over the book's records, read on a fresh copy — every `web-direct` application
+  with `package_choice` and `device_id` empty and only id 0 in its cart. A run before the switch is on fails QC-ON1 by
+  design.
+- **Rollback:** QC-RB1 the files 5.18.103 adds and the `ucrm_catalogue` table left in place, reached by no 5.18.102
+  file; QC-RB2 the web-direct applications with no quotation counted, their ids on the sheet to quote by hand — a note,
+  never a refusal (5.18.102 quotes nothing at price 0). 5.18.102's `--rollback-unpriced-pending` and QL-RB2's refusal
+  are gone with it: the hazard was 5.18.101's.
+
+**Modes:** as 5.18.102's — a deploy; `--check`; `--after-only`; `--rollback`; `--redeploy`, `--move-list-only`,
+`--check-bank`; flags each the operator's explicit choice (`--accept-unpriced`, now with its deploy and `--check`
+meaning only, `--without-bank-balance`, `--quote-company-off`, `--quote-create-unproven`, `--lead-org-differs`). The
+script's header is the full reference.
+
+### The rehearsal — `scripts/harness/deploy-5.18.103/rehearse.sh`, 1,051 lines, sha256 `e4b43610f1fbe60d…`
+
+Chained on 5.18.102's rehearsal, read up to just before its own last section (the cut asserted: its anchor exactly once,
+its last check the one named), with `rh103-cat.php` (the catalogue settings written as an admin writes them, through the
+release's own `UcrmCatalogue` writers — raw only for the one state they never make, two switch records in force),
+`rh103-ref.php` (the release's own `offered()`, from Git or, once 5.18.103 serves, the installed copy), `rh103-sale.php`
+(a direct sale through the installed `KycService` and `UcrmQuoteLines`) and `rh103q.py`: 103-pre production's state on 1
+Nov; 103-0 the controls; 103-c `--check`; 103-1 QC-G1's refusals and two switch records in force; 103-4 the deploy;
+103-5 `--after-only` before the switch (a FAIL by design), after an admin turns it on, a direct sale and G-7, a standard
+quotation unusable, uCRM unreadable, the screen's guard; 103-6, 6v and 6w the rollback, typed and the deploy's own;
+103-7 `--redeploy` with the switch left on; 103-8 `--quote-company-off`; 103-10 what it left behind. Every pin is read
+from the script and every expectation computed from Git or from the release's own code. Trials, each alone:
+- **trial 1** (2 Nov 06:57 UTC, on `d28c8f3`) refused at once, nothing ran: this container's clone of the repository was
+  shallow, and `git clone --no-hardlinks` of a linked worktree does not carry `.git/shallow`, so the sandbox clone could
+  not be repacked. Fixed in the environment only (`git fetch --unshallow`), no file changed;
+- **trial 2** (06:59 UTC) stopped by hand a minute in, at section 0's pin check: the sandbox clone sees only local
+  heads, and `release/5.18.90`–`93` existed here only as `origin/…`. Fixed in the environment only (local heads made
+  from origin's, 94–102 checked equal), no file changed;
+- **trial 3** (07:00:58 – 12:40:14 UTC, on `d28c8f3`): 2,102 ok, 4 failed — the three inherited checks below, and **one
+  in 5.18.103's own sections** (181 ok, 1 failed): 103-4's check 4e looked for the summary line's QC-N4 sentence
+  without the `docs/72 G-10;` that the deploy script has printed since its first commit, so it could never match. A
+  rehearsal defect, not the script's: the rehearsal fixed in `8b9191b` (that one needle; the deploy script unchanged),
+  and the trial not the record;
+- **trial 4, the record, 2 Nov 12:41:22 – 18:14:24 UTC, on the committed files (`8b9191b`): 2,103 ok,
+  3 failed** — exactly the three inherited checks that read a development branch absent from this container
+  and from GitHub (98-0, 99-0, 100-0; known limit 10), each one counted FAIL, the run going on. **5.18.103's own
+  sections, 103-pre to 103-10: 182 ok, 0 failed.** Under the 23 Oct rule this is not a clean trial (only an
+  inherited A0 false stop may be excused); whether it is enough to deploy is the operator's decision, as for 5.18.99.
+
+### Runbook
+
+As root on the server; each command its own paste; send back each run's **log file**, never a copy of the terminal and
+never a cash sheet. No KYC registration and no quote to try the release: the plugin WhatsApps every new quote.
+
+0. **The release branch is pushed** — on the operator's word. The `--check` and deploy commands below fetch it, and the
+   `&&` stops them if that fails; every run of the script also fetches it itself when the checkout lacks it, and refuses
+   if it still finds no `221c9dc`.
+1. **The quarantine's `--check`, begun after 5.18.102's copy (07:37:25 UTC)**, if none has PASSED since: stage A's A14
+   refuses without one. Its own command:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+2. **Optional, read-only: `--check`.** It changes nothing; its 0600 sheet lists what the forms would offer from uCRM and
+   why every other item is not offered (QC-G1), and the hardware with no active stock category of its title (QC-N5):
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.103 && mkdir -p /root/dnb-5.18.103 && bash scripts/deploy-5.18.103.sh --check 2>&1 | ( umask 077; exec tee /root/dnb-5.18.103/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+3. **Tell every admin**: no one opens the uCRM catalogue screen, links, unlinks, or saves a plan or a kit from the moment
+   the deploy starts until it prints its last line. Nothing changes for the agents at the deploy.
+4. **Deploy**, at a quiet hour, not between 14:55 and 15:10 UTC (the evening WhatsApp, 18:00 Kampala). Type `DEPLOY`
+   when asked:
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.103 && mkdir -p /root/dnb-5.18.103 && bash scripts/deploy-5.18.103.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.103/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Expected: PASSED, 0 failed, with notes; the switch `never set`. Any refusal before `DEPLOY` changed nothing: send the
+   log file and stop.
+5. **On the uCRM catalogue screen, as an admin, once the deploy has printed its last line** (the summary's *your
+   steps*): check what it offers; keep off the forms any product that is not to be sold (a fee, a service); set the
+   installation product; save the standard quotations wanted. Where QC-N5 counted hardware with no active stock category
+   of its title, title those categories as uCRM names the hardware, where stock categories are kept, not on this screen;
+   then, back on the uCRM catalogue screen, turn the switch on.
+6. **`--after-only`**, once the switch is on and at least 20 minutes after the copy (the summary prints the time) —
+   read-only; a run before the switch is on fails QC-ON1 by design:
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.103.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.103/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own, the quarantine's `--check`, as in step 1.
+7. **Tell the agents** that on Uganda the KYC form, Send Quotation and the lead quotes offer uCRM's plans and hardware at
+   uCRM's prices, with the standard quotations as buttons; an admin quotes in uCRM by hand each 5.18.102 web
+   registration left unpriced (QC-N4 lists their ids), after checking that the customer has none.
+8. **The next real KYC quotation is the second proof.** Report only what the quotation shows, never the customer's name
+   or number. Run `--after-only` once more the next day after 15:00 UTC, its own command as in step 6.
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, on its own. Do not roll back on your
+own unless staff or customers are affected; send the log file first. It asks you to type `ROLLBACK` before it changes
+anything, puts 5.18.102 (`1a0ea5f`) back and checks it. As root, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.103.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.103/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+Then the quarantine's `--check`, its own command, as in step 1. **What the rollback brings back on Uganda:** the Plans
+and Hardware screens with their uCRM link pickers; the KYC form, Send Quotation and the lead quotes offering the
+plugin's own plans and kits, priced through the uCRM item linked to each — one not linked unpriced, as under 5.18.102.
+**What stays:** ECO Bank, the quoting organization, the channel registry and every number's owner; the quotes already in
+uCRM; the files 5.18.103 adds, on disk, reached by nothing, and the uCRM catalogue's settings in the store, read by
+nothing under 5.18.102 (QC-RB1) — a later deploy of 5.18.103 goes with `--redeploy` and finds them as they were: with the
+switch left on, direct mode comes back the moment its copy lands (its QC-N1 says so in capitals). **After it:** a
+web-direct application stays as written and 5.18.102 never quotes it; an admin quotes each in uCRM by hand — the
+rollback counts them and puts their ids on its sheet (QC-RB2). Nothing is quoted at price 0. The rollback prints a
+by-hand put-back for when the script cannot run; it counts nothing.
+
+### Known limits (recorded, accepted — the release's `SAFETY.md`, `docs/72` §G)
+
+1. **The switch is OFF after the deploy.** Until an admin turns it on, the forms and the quotations are 5.18.102's
+   exactly — the plugin's own plans and kits, priced through the uCRM item linked to each — with 5.18.102's known limits
+   1 (sales from the retailer app or the mobile API, a form opened before its deploy and every application saved before
+   it are quoted in uCRM by hand) and 2 (while an item the form offers is not linked, every Uganda Cash sale is refused
+   and every web Credit sale is registered with no quotation). The one change an admin sees is the uCRM catalogue's menu
+   entry (Plans or Hardware permission).
+2. **Applications on the wrong side of the switch are quoted in uCRM by hand.** With the switch on, a 5.18.102 web
+   application gets no Make the quotation: its Orders card says to quote it in uCRM by hand, and QC-N4 puts their ids
+   on the deploy's sheet (the uCRM catalogue screen lists those waiting only while the switch is off). After a
+   rollback, 5.18.102 never quotes a `web-direct` application: QC-RB2 counts them and puts their ids on its sheet.
+   Nothing is quoted at price 0.
+3. **The retailer app and the mobile API are unchanged** (`docs/72` §G.11): they post plugin ids, so they stay `app` —
+   a Credit sale gets no quotation and a Cash sale is refused — and they list the plugin's kits whole, at the plugin's
+   prices. F11 is measured by the deploy (QC-N3), not settled by this release.
+4. **Stock deduction at job completion matches cart titles to stock categories** (`docs/72` §G.7). A direct sale's cart
+   carries uCRM's names; the deploy counts the offered hardware with no active stock category of the same title (QC-N5),
+   and the categories are titled as in uCRM by hand.
+5. **Who may press a standard quotation** is, by the build's default, whoever may already use the KYC form or Send
+   Quotation; only admins define them. A narrower rule needs a permission, so a migration (`docs/72` §G.14, open).
+6. **Not measured in uCRM**, carried from 5.18.102's known limit 3: what uCRM 4.5.33 does with a quote line's
+   `productId` (every KYC quote is still read back after it is made), and whether it shows `adminNotes` only to staff.
+   That limit's last sentence stands too, until a VAT release: a product marked taxable in uCRM gets no automatic
+   quote — with the switch on it is not offered, and as the installation product it fails its rules, so the switch
+   cannot be turned on with it.
+7. **The deploy proves the catalogue through the release's own code on copies**, GET-only; the quotations are proved in
+   the suite against a fake uCRM, and live by the next real quotation. No test quote is made.
+8. **Carried from 5.18.102 unchanged:** its known limits 4 (no Delivery PDF on Uganda and its two side effects), 6 (Send
+   Quotation's panel manual form and a 0-priced line), 7 (the fallback PDF's tax rows; "Prepared by"), 8 (the two older
+   exposures), 10 (the inherited A0 false stop, which the chained rehearsal still runs), 11 (A13's and R18's lock
+   reading; Q-N3's `?:http404`) and 12 (`test_cashbook_physical_list` between 21:00 and 24:00 UTC). **Its known limit 13
+   is closed:** ML79's weakened copy is re-anchored and all 368 copies are caught.
+9. **Four test files fail in this container and nowhere else on record** — `test_install_authorisation` 379/2,
+   `test_mail_quote` 91/1, `test_migration_integrity` 27/1, `test_secure_file` 22/3 — identically, check by check, on
+   `1a0ea5f` here; on 31 Oct–1 Nov, in the earlier container, `1a0ea5f`'s two passes ran them without a failure. This
+   container runs PHP 8.3.6, the server 8.1.34. None of the four is touched by this release, and the server runs none of
+   them. Cause established for the first two (the decoded subject keeps the whitespace between encoded words); not for
+   the other two.
+10. **No clean rehearsal trial is possible in this container** (the 23 Oct rule: only an inherited A0 false stop may be
+    excused). Three of the chain's inherited checks compare a release with a development branch that existed only in
+    an earlier container and was never pushed — 98-0 (`cash-98`, `5870933d`), 99-0 (`quote-99`, `d813d254`) and 100-0
+    (`tech-100`) — absent here and on GitHub; each is one counted FAIL, and the run goes on. 5.18.103's own sections
+    are judged on their own (the rehearsal, above). **Whether that is enough to deploy is the operator's decision**, as
+    it was for 5.18.99 (its known limit 16).
+11. **The chained rehearsal depends on Git's 7-character short forms.** The sandbox's clone held 15,340 objects when
+    measured before trial 3 (a few more at `8b9191b`); at 16,384 Git lengthens short forms to 8 characters. About 1,000
+    more objects in the repository and a rerun of this chain cannot pass, though it goes on: every check comparing a
+    short form with a 7-character pin fails, each counted, from the quarantine sandbox's real 5.18.93 deploy on, and
+    every deploy script from 5.18.94 on stops at its A0 guard before anything changes. The deploy script carries the
+    same guard (5.18.94's) over the server's checkout: there it stops before anything changes and names the fix, `git -C
+    /opt/dishnet config core.abbrev 7`.
+12. **One sentence of the release's `SAFETY.md` is wrong** (Operator action, step 3): it says that once the switch is
+    on the screen lists the 5.18.102 web registrations still waiting with no quotation. The screen lists them only
+    while the switch is off. Their ids are on the deploy's sheet either way (QC-N4), and with the switch on each one's
+    Orders card says to quote it in uCRM by hand. Found after the suite passes; correcting it would mean a re-cut, so it
+    is recorded here, for the next release's `SAFETY.md` to correct.
+
+## 3 Nov — 5.18.103 DEPLOYED (copy 09:01:02 UTC) — PASSED 190 ok / 0 failed / 37 notes
+
+**From the operator's terminal**, pasted on 3 Nov: the first runs whole, the deploy from the middle of stage A down (the
+log's opening lines were not in the paste); the script prints no secret and no figure there. Each run its own command,
+as root on the server, after 5.18.103's entry above.
+
+- **The quarantine's `--check`** (begun 08:54:13 UTC): **PASSED, 9 ok, 0 failed, 2 notes** — K13: the retry job ran at
+  08:45:05 UTC, after the move, and the quarantine holds. The check stage A's A14 requires, begun after 5.18.102's copy.
+- **A first attempt, 08:55 UTC, changed nothing.** `release/5.18.103` was not yet on GitHub: the deploy command's
+  `git fetch origin release/5.18.103` failed and its `&&` stopped it before the script ran (the `git pull` before it
+  brought the development branch to `28b2b30`). The `--after-only` and `--rollback` commands, run next, each stopped at
+  stage A — *"the checkout does not hold 221c9dc … Nothing was changed"*. The `--after-only` left no log file (its
+  `tee` opened before the script made `/root/dnb-5.18.103`); the `--rollback` left `rollback-20261103T085512Z.log`. A
+  rollback run with no deploy behind it stopped before changing anything, as it must.
+- **The push:** `release/5.18.103` = `221c9dc`, pushed on the operator's word at 08:56:15 UTC.
+- **The deploy** (begun 08:57:28 UTC; the backup in `/root/dnb-5.18.103/backup-20261103T085728Z`): every check of stage
+  A held, then GO; `DEPLOY` typed; **the container serves `221c9dc`**, the copy at 09:01:02 UTC. After the copy: V1–V13
+  over the public address, BA4, CA4, Q-CA4, Q-CA5, QL-CA3, QC-CA2 and QC-CA3; then R1–R26, BA1, BA2, BK3, CA2, CA3,
+  Q-CA1–Q-CA3, Q-CA6, TN-CA1–TN-CA3, QS-CA1, QL-CA2, QC-CA1, Z1 and Z2. **PASSED, 190 ok, 0 failed, 37 notes.** uCRM
+  was asked 44 GETs and nothing else.
+  - QC-G1, then QC-CA1 on the installed code: in direct mode the forms would offer **5 plans and 31 hardware items**,
+    from 6 service plans and 38 products, through both clients alike; 3 not offered — 2 *"no usable price, taxable, or
+    an invoice label unlike its name"*, 1 *"no product spelled like the service plan"*, each reason on the sheet. The
+    installed code offers exactly what stage A's pin offered: 80 compared, 0 different.
+  - QC-N1: the switch never set, so 5.18.103 quotes as 5.18.102 until an admin turns it on. QC-N2: the installation
+    product not set, no standard quotation. QC-N3: the applications by entry — none 11, web 0, app 0, web-direct 0.
+    QC-N4: no 5.18.102 web application waiting. QC-N5: the 31 hardware items have no active stock category of the same
+    title (`rows:1`). QC-N6: `public_price_exclude` names none of them. QC-N7: the plugin's own plans, 7, all
+    Starlink.
+  - QL-G1, 5.18.102's catalogue, which the switch-off path reads: 12 items, 3 resolve, 9 not linked; the link store 3
+    records, 3 active.
+  - The cash, bank and copy checks (A23, BK1, C1–C5, R23, BA2, CA2): cash in hand the same to the last digit under both
+    codes; CA3: no drift since stage A; R7: no migration, the ledger and the file size unchanged. South Sudan, Domain B,
+    the pilot, every switch and the quotation summary's sign-off as before.
+  - The notes include R19: not yet conclusive — the retry job last ran at 09:00:08 UTC, before the copy; run
+    `--after-only` after 09:21:02 UTC. Q-G5: inconclusive, no Lead or Manual quote with a uCRM client in 30 days, so
+    the first real quotation is the evidence. Q-N2: the five clients still under organization #2. Q-N3 and QL-N2:
+    `http404`, as on 1 Nov.
+- **The after-check, 3 Nov** (`--after-only`, begun 10:03:07 UTC, from the terminal pasted): **123 ok, 2 failed, 5
+  notes** — QC-ON1 (the switch not on) and QC-ON2 (the installation product not set), each failing by design until the
+  screen's steps are done. QC-ON3: both standard quotations an admin saved on the screen are usable now.
+  R19 conclusive: the retry job ran at 09:55:04 UTC, after the copy, and the quarantine holds. The book's copy has 258
+  tables, 257 at the deploy: the uCRM catalogue's table, made by its first save. Q-CA3: uCRM asked 18 GETs and nothing
+  else; CA3: no drift; the cash, bank and copy checks as at the deploy.
+- **Found on the screen, 3 Nov — an order trap, for the next release.** The admin had saved both standard quotations
+  with the uCRM product *Professional Installation* as a hardware line, before any installation product was set. Then
+  neither way forward saves: the installation product is refused while a standard quotation lists that product as
+  hardware (`UcrmCatalogue::setInstall`, *"change it first"*), and a standard quotation with *includes installation*
+  ticked is refused while no installation product is set (`UcrmQuoteLines::standardFrom`: *"Nothing was saved: the
+  installation product is not set"*), so the switch stays off. The way through is three saves in order: each standard
+  quotation without that line and without the tick; then the installation product; then each one again with the tick.
+  My first instructions to the operator gave the wrong order (the tick in the same save). Nothing was written wrongly:
+  every refusal changed nothing.
+- **The switch turned ON, 4 Nov 07:13:08 Kampala** (04:13 UTC), by an admin on the uCRM catalogue screen, after the
+  three saves the order trap above requires: both standard quotations without the installation line, the
+  installation product set, both again with *includes installation*.
+- **The second after-check, 4 Nov** (`--after-only`, begun 04:48:10 UTC, from the terminal pasted): **PASSED, 124 ok,
+  0 failed, 6 notes.** QC-ON1: the switch on; QC-ON2: the installation product set and passing through both
+  clients; QC-ON3: both standard quotations usable; QC-CA1: 5 plans and 30 hardware items offered (the installation
+  product is no longer hardware). R19 conclusive again (the retry job ran at 04:35:05 UTC). V4: no fatal or parse
+  error since the deploy, over the evening WhatsApp of 3 Nov, which ran on the new code. Notes: QC-ON4 has no
+  web-direct application yet; CA3: one row added to the book since stage A (staff and webhooks write; every equality
+  held on the copy).
+- **The quarantine's `--check`, 4 Nov** (begun 04:57:22 UTC, from the terminal pasted): **PASSED, 9 ok, 0 failed, 2
+  notes** — K13: the retry job ran at 04:50:04 UTC under 5.18.103 and the quarantine holds. 5.18.103's runbook is
+  done but for QC-ON4, which waits for the first direct sale.
+- **Still to come**, the summary's *your steps*:
+  - on the uCRM catalogue screen, as an admin: check what it offers, keep off the forms any product not to be sold (a
+    fee, a service), set the installation product, save the standard quotations wanted, title the stock categories as
+    uCRM names the hardware where stock is kept (QC-N5), then turn the switch on;
+  - `--after-only` once the switch is on (QC-ON1 fails before that, by design) and after 09:21:02 UTC, then the
+    quarantine's `--check`, each its own command;
+  - the agents told; `--after-only` again the next day after 15:00 UTC; the next real KYC quotation, the second proof;
+  - the owner's three questions (root `docs/72` §G.14): who may press a standard quotation, what the first one holds,
+    which products stay off the forms.
+
+## 4–9 Nov — 5.18.104: on Uganda, the sales follow-up — a read-only sales report; every quotation tracked and chased on day 1, 3 and 7; a morning list for each salesperson and a *My quotations* page; voice notes heard through OpenAI in four rungs, with an instant reply meanwhile; offers on the Evolution numbers; the agent's visible Cc of the quotation e-mail — one send ledger, at most 60 automatic messages a day per number; every part OFF, switched on only through `tools/sales_followup.php` in one order, each step after the step before it has passed its check; South Sudan as 5.18.103; migrations 089, 090, 091, each verifying itself. `release/5.18.104` = `994d660`, one commit on 5.18.103 (`221c9dc`), pushed 7 Nov on the owner's word; `scripts/deploy-5.18.104.sh` pinned to it; the release suite twice on it (7 Nov, 316 files): passes A3 and B each 22,578 passed and 7 failed, in both only the same seven checks in four files that fail on `221c9dc` in this container (known limit 11); passes A and A2, cut by container restarts in file 226, do not count; the rehearsal's record, the whole chain unrestored, 2,584 ok and 3 failed, only the three inherited checks; NOT deployed
+
+**Request.** The owner, 4 Nov, after 5.18.103 was switched on: *"now lets foucs on how to incease sales"*. Of the
+recommendation they chose *"lets do all three"* (root `docs/72` §B D8): the read-only report, the day 1/3/7 quote chase,
+the morning list per salesperson, voice notes heard through OpenAI with the AI answering in text, and meanwhile an
+instant acknowledgement of a voice note. Then: *"keep working Evolution until we get official meta whatsapp"* (D10);
+offers on the Evolution numbers the careful way, *"we have option to send all or to send 100 or 200 … and we are allow
+to send images"* (D11); at most 60 automatic messages a day per number (D12); quote numbers and counts only in the
+morning list (D13); the Privacy Policy names OpenAI (D14); the voice-note reply every day, 07:00–21:00 Kampala (D15).
+And: *"if agent creating quote and he has his email in system … he also get cc"*, as a visible Cc inside 5.18.104
+(D16). The design is root `docs/73`, reviewed adversarially before it was built; the owner approved it on 5 Nov with
+every question's default (*"approved and go with your recommandation"*). Q1, the assistant wording on a salesperson's
+own number, is unanswered, so its fallback ships.
+
+### Release notes (Uganda only; root `docs/73`, the release's `SAFETY.md`)
+
+- **Everything ships OFF.** After the deploy no part is on and no new job runs: the four new jobs in
+  `cron/master.php` are dispatched only on Uganda and only while their switch is on, and `tools/cron_status.php` lists
+  them `OFF (switch)`. With every switch off, the enquiry follow-ups send what 5.18.103 sends, the quotation e-mail's
+  headers are 5.18.103's, and neither *My quotations* nor *WhatsApp offers* is in the menu.
+- **One switch tool, one order** (`tools/sales_followup.php`: `show`, `on`, `skip`, `off`, `--check`, `set`, `erase`,
+  `doctor`). A step turns on only after the step before it has passed its check; `off all --rollback` is the one
+  rollback sequence. The order, `docs/73` §H.2.12.2: 1 `report` · 1b `agent-cc` (optional) · 2 `ack` (the ledger and
+  P5) · 3 `tracking` · 4 `list` · 5 `voice-measure` · 6 `chase` (after 72 h of tracking) · 7 `voice-dry-run` ·
+  8 `voice-staff` · 9 `voice-reply` · 10 `cold` (optional) · 11 `offers-test` · 12 `offers-live`.
+- **One ledger and one budget per WhatsApp number** (`wa_auto_sends`, `lib/WaSendBudget.php`, migration 089): every
+  automated proactive send claims before it sends and settles after; replies to customers and staff alerts are
+  recorded, never deferred. At most 60 a day per number, 15 an hour, 60–180 s apart, 08:00–20:00 Kampala, never on
+  Sunday; chases first, offers use what is left. On a payment-reminder day, chases and offers wait for the reminder job.
+- **P1, the report** (`tools/sales_followup_report.php`): run by hand over a copy of the book; it changes nothing.
+- **P2, the chase:** every Uganda quotation is tracked (`quote_tracker`) and chased on day 1, 3 and 7 with D9's
+  approved wording, STOP on each. It stops when the customer writes, a person takes over (`lib/HumanTakeover.php`),
+  the customer says STOP, or the quotation is accepted or expires.
+- **P3, the morning list:** each salesperson gets their own list on WhatsApp — quote numbers and counts only — and the
+  names are on *My quotations* (`tabs/sales/my_quotes.php`), their own leads only.
+- **P4, voice notes** (migration 090, `workers/MediaWorker.php`, `lib/OpenAiTranscriber.php`): four rungs, each with its
+  own check — measure only; transcribe without acting; staff see the transcript in the Inbox; the AI answers in text.
+  The second rung, the first that sends a recording to OpenAI, refuses until the Privacy Policy paragraph naming OpenAI
+  is published and its date recorded (`set ai_media_voice_privacy_line <date>`). The OpenAI key is never printed:
+  pages and the tool say "set" or "not set".
+- **P5, the instant reply to a voice note** (`lib/VoiceAck.php`): every day 07:00–21:00 Kampala, until the AI hears
+  voice notes.
+- **P6, offers** (migration 091, `tabs/engage/wa_offers.php`, `cron/offers_send.php`): an admin screen that exists only
+  while `offers-test` is on; a daily batch to customers who chatted in the last 30 days, from the number they chatted
+  on, varied wording, STOP on each, an optional image; 100, 200 or all, "all" spread over days within each number's
+  limit; preview, a test to the admin's own phone, then start, pause and stop.
+- **P7, the agent's copy** (`lib/QuoteAgentCopy.php`): when the plugin — never uCRM's own mailer — sends the quotation
+  e-mail, the agent who made the quotation is in its visible Cc, in the same e-mail, where the agent is known and has
+  a valid address different from the customer's.
+- **Unchanged:** South Sudan, byte for byte 5.18.103 in what it sends, stores and shows (`test_voice_south_sudan`,
+  `test_quote_followup` L); the Cashbook, ECO Bank, the uCRM catalogue, the quoting organization and every Balance.
+
+**Files** (against `221c9dc`): 260 — 215 added, 45 changed; 43,561 insertions, 151 deletions; migrations 089, 090 and
+091. Of the 215 added, 165 (the 16 new test files, the 144 files in their seven folders and
+5 new fixtures in `tests/fixtures/`) are tests and their folders; the rest are the parts' new files (above) and
+`run_media_worker.php`. The 45 changed include `cron/master.php`, `cron/followup_send.php`, `evo_webhook.php`,
+`webhook.php`, `lib/QuotationService.php`, `workers/AiReplyWorker.php`, `lib/AlertService.php`, `navigation.php`,
+`public.php`, `post_handlers.php`, `tools/cron_status.php`, the manifest, `SAFETY.md` and the re-pointed tests (below).
+
+**Ancestry.** `994d660` (5.18.104, release) ← `221c9dc` (5.18.103, release; DEPLOYED 3 Nov, copy 09:01:02 UTC, switched
+on 4 Nov — its record above). The release is one commit, squashed from 23 working commits (`abfccb7` … `1845009`, kept
+locally under `refs/keep/wip/5.18.104`, never pushed); its tree is identical to `1845009`'s. The development branch
+keeps it as a patch (`wip/release-5.18.104.patch`) against a container restart.
+
+### Tests
+
+- **The release's new tests — 16 files: 3,686 passed, 0 failed, and 1,043 weakened copies, every one caught.** Each
+  copy plants one fault in a copy of the plugin, and the section that guards it catches it. Each file's count is the
+  same in both suite passes (below). By part of `docs/73`:
+  - **Part F (P1–P3 and what every part shares): 5 files, 1,518 passed, 451 copies.**
+    - **`tests/test_quote_followup.php`, 760.** A migration 089 75 · B evidence and tracking 52 · C owners, the cursor
+      and `ref_conflict` 15 · D the chase's schedule, opening and drafting 36 · E which number 18 · F a person took
+      over, and the seen marks 82 · G the sender, `cron/followup_send.php`'s two passes 58 · H STOP, the kill switch and
+      the enquiry engine 15 · I the templates and `approve()` 17 · J the daily list and *My quotations* 70 · L South
+      Sudan unchanged, proved against `221c9dc` 21 · M logging, counts and fixed codes only 16 · N the boundary, the one
+      merged declared list against `221c9dc` from Git 20 · OH the offers hold 18 · and 247 weakened copies.
+    - **`test_wa_send_budget`, 244**: LG the ledger 139, HK the record-only hooks 37, and 68 copies.
+    - **`test_sales_followup_tool`, 397**: TL the tool and its one ladder 241, CK the checks after the world moved 54,
+      and 102 copies.
+    - **`test_sales_followup_report`, 57**: K the read-only report 36, and 21 copies.
+    - **`test_master_104`, 60**: master's four lines read as text; dispatch, in a copy whose job scripts are stubs;
+      `JobBudget` against master's deadline; `cron_status` showing `OFF (switch)` on Uganda and never listing the four
+      jobs on South Sudan; and 13 copies.
+  - **Part V (P4, P5): 9 files, 880 passed, 261 copies.**
+    - **`test_voice_media`, 255** (A–K): the rungs, the webhook's step 8c, R1 to R4, the budget, the runner, dead
+      letters, the prune, and the hand-over moved into `lib/Handover.php`; and 75 copies.
+    - **`test_voice_ack`, 342**: A–H P5, R4 in the reply worker and R3's transcript in the Inbox; K `VoiceSteps`;
+      L–P the checks VA-ON1 and VN-ON1 to VN-ON4; and 124 copies.
+    - **The seven smaller files**: `test_media_foundation` 30 (8 copies), `test_migration_090` 46 (8),
+      `test_openai_transcriber` 54 (16), `test_voice_duration` 44 (8), `test_voice_key_never_printed` 19 (3),
+      `test_voice_south_sudan` 40 (9) and `test_voice_switches` 50 (10).
+  - **Part O (P6): `tests/test_wa_offers.php`, 931 passed, 227 copies.** A migration 091 74 · B the switch's callables
+    107 · C the Offers screen and its seven actions 54 · D the audience 59 · E STOP 15 · F the sender 92 · G the
+    gateway 28 · H per-offer counts 8 · I the job 13 · J South Sudan 24 · K Part F's ledger, hold and person rule under
+    P6's calls 196 · L logging 11 · M the boundary 9 · and 227 weakened copies. Then **CC, the control on the controls,
+    14 checks**: the tree judged is `221c9dc`'s, without P6, and it fails every one of the thirteen sections.
+  - **Part P (P7): `tests/test_quote_agent_copy.php`, 357 passed, 104 copies.** A the rules 61 · B the app path 28 ·
+    C the webhook path 31 · D the dispatcher 17 · E the relay 16 · F row 1b's precondition 32 · G the check AC-ON 22 ·
+    H South Sudan, and Uganda with P7 off, as `221c9dc` 27 · I privacy and logging 7 · J P7's slice of the boundary
+    against `221c9dc` 12 · and 104 weakened copies.
+  - **New fixtures**: `fake_openai_server.php`, `fake_smtp_refuse.php`, `ogg_opus.php`, `r104_revert.php` and
+    `sales_followup_report_book.php`. `fake_evo_server.php` gains the development tree's media additions.
+- **Rewritten on purpose, never weakened** (`docs/73` §H.2.14, §H.3.24, §H.5.13; `docs/73` §S.2 item 1). These are 18
+  of the 45 changed files: 15 test files, the two section I files and the fake Evolution server. Each test among them
+  still holds its assertion against `221c9dc`.
+  - **The manifest version pin, 5.18.103 → 5.18.104, and the migration pins**:
+    - the five `test_distributor_*` files: 61, 33, 66, 59 and 47;
+    - `test_quote_company` 291/0. Its I5 also holds `migrations/` to 5.18.103's plus exactly 089, 090 and 091, with
+      091 the last. Its weakened copies, `test_quote_company_mutants`, read 83/0.
+    - `test_bank_store` 255/0: "088 is the last migration" now reads 091.
+  - **`navigation.php`, `public.php` and `post_handlers.php`** are held whole except for 5.18.104's declared lines,
+    which are read through the new `tests/fixtures/r104_revert.php`:
+    - `test_bank_boundaries` 157/0, the same count as before: its manifest pin moves, and its eight checks that
+      5.18.104's declared lines broke, `post_handlers.php` byte-identical to `ec0accd4` among them, now read their files
+      through `r104_revert.php`;
+    - `test_cashbook_physical_list` 496/0, and its mutants 48/0.
+  - **5.18.103's own boundaries** (`tests/catalogue_direct/I_boundary.php`, `tests/quote_from_ucrm/I_boundary.php`) now
+    list P6's files and `webhook.php`'s declared P7 hunks, from the one merged declared list:
+    - `test_catalogue_direct` 506/0 (section I 12 → 14), with all 91 weakened copies caught;
+    - `test_quote_from_ucrm` 1,724/0 (section I 31 → 33), with all 368 caught.
+  - **Six more files**:
+    - `test_quote_summary` 58/0 (was 57): section M takes `webhook.php`'s two P7 hunks out by their markers, with a
+      control.
+    - `test_cron_keepalive_order` 12/0 (was 8): ruling R1's four lines are last, byte for byte.
+    - `test_event_processor_protected` 45/0 (was 41): Uganda's list now names `ai.media` and `ai.voice_ack`; South
+      Sudan's is still `ai.reply` alone.
+    - `test_brain_context` 132/0 (was 128): a fifteenth key, `voice`, which carries the note's duration only.
+    - `test_plan_fence` 55/0 (was 52): `Handover.php`, `VoiceAck.php` and `EvolutionOfferGateway.php` send fixed
+      texts, no model output.
+    - `test_staff_jobs_gate` 49/0 (was 41): the methods that ask the gate are now derived from the code, not listed
+      (`docs/73` §S.2 item 2).
+  - **`test_pilot_safety` is unchanged and reads 185/0 (was 177).** Its *Media (development tree)* section (5 checks
+    and 3 weakened copies) runs only where `workers/MediaWorker.php` exists, and this release adds that file. The clock
+    plays no part here.
+- **The release: the full suite twice** on `994d660`, exactly as pushed. Both passes ran in a frozen, clean,
+  world-readable worktree, with no other suite or trial running beside either:
+  - **Pass A3**, 7 Nov 04:37:26 – 09:31:39 UTC: **316 files, 22,578 passed, 7 failed, EXIT=1.** The seven are this
+    container's, in four files (known limit 11): `test_install_authorisation` 379/2, `test_mail_quote` 91/1,
+    `test_migration_integrity` 27/1 and `test_secure_file` 22/3.
+  - **Pass B**, 7 Nov 13:46:13 – 18:55:54 UTC: **316 files, 22,578 passed, 7 failed, EXIT=1.** The seven FAIL lines are
+    A3's, and every file's count equals A3's (316 compared, none differs).
+  - **The seven failures are word for word the same as in 5.18.103's passes A2 and B3 on `221c9dc`.**
+  - **Passes A and A2 do not count.** This container stopped under each of them in file 226 of 316
+    (`test_quote_company_mutants`), with 225 files complete before it: A at about 02:58 UTC on a restart, A2 at
+    04:33:53 UTC on a SIGTERM from outside. Before each cut only the known container failures had failed. 5.18.103's
+    pass B2 was cut in the same file; why is not established.
+  - **Hours and folder.** Neither counted pass ran at an hour or from a folder that fails a test or cuts it short:
+    - `test_cashbook_physical_list` 496/0 and its mutants 48/0. Its window is 21:00–24:00 UTC (00:00–03:00 Kampala);
+      A3 ran 04:37–09:31 UTC and B 13:46–18:55 UTC.
+    - `test_pilot_safety` 185/0 and `test_sales_pilot` 125/0, on a Saturday inside their follow-up sending window, as
+      each test's output says.
+    - `test_cli_data_dir` 19/0, because the worktree is world-readable.
+  - **Against `221c9dc`'s pass B3** (300 files, 18,856 passed):
+    - 16 files more, with 3,686 passed;
+    - the eight re-pointed files that grew add 28;
+    - `test_pilot_safety` adds 8;
+    - every other file's count is equal.
+
+    So 18,856 + 3,686 + 36 = 22,578, and the seven failures are the same.
+  - **Beside the suite.** `test_customer_pwa` (31/0, unchanged since 5.18.40) left its `php -S` server running after
+    it ended, in both passes. It starts the server through a shell, and ending the shell does not end PHP. The server
+    was stopped by hand each time: after pass A3, and in pass B at 15:47 UTC while the suite went on.
+- **T1 and T4, the script's signatures, are 5.18.103's unchanged**: `548 passed, 0 failed rc=0` and
+  `20 passed, 0 failed, 0 skipped rc=0`.
+  - Both passes read `test_cash_in_hand_p3b` at 548/0.
+  - The suite runs `test_d1_bank_balance_readers` whole (34/0), not `--no-mutants`. T4's `--no-mutants` form is read by
+    the deploy itself, at R24, on the installed files after the copy (A22-T1 runs T1 only): every R24 line in the
+    records of development trials 3–7 read it as pinned, `20 passed, 0 failed, 0 skipped rc=0` (46 in each); the
+    record's own reading is in the rehearsal's record, below.
+
+### `scripts/deploy-5.18.104.sh` — 14,499 lines, sha256 `1aafc15bd1cdb1d7…`
+
+**How it is made.** From 5.18.103's script exactly as committed (sha256 `00b585c73d4eb38a…`) by asserted edits
+(`wip/derive-5.18.104/derive104.py`, root `docs/73` §H.2.15): every anchor found exactly the stated number of times,
+every new text present and every superseded one absent, or the run exits non-zero and writes nothing. The release
+commit is a parameter; the derivation refuses one whose parent is not `221c9dc` or whose manifest does not say
+5.18.104, and it ran on `994d660` itself from its first stage. The file lists and counts (260 files: 215 added,
+45 changed; 158 of 5.18.103's kept, each asserted the same file at both commits), every sha256, the three migrations
+by sha256, md5 and `_schema_checks` count (089 38, 090 79, 091 25), and every value a check carries from the release
+are read off Git, never typed. Eleven parts, in the order they run, 394 edits:
+
+- **A** (41) identity: the pin, the baseline, the earlier releases' state files, the three sha256 lists, the counts;
+- **B** (31) the carried checks 5.18.104's delta moves: A0's migrations (exactly 089, 090 and 091); master's pin
+  (ruling R1's four jobs; the live master and the rollback's stay 5.18.92's); the event processor's Uganda signature
+  (A6, R13, RB: `ai.media` and `ai.voice_ack` now their workers'); the copy's time mark (`lib/NotificationService.php`);
+  R4's undeployed work (the media layer is now this release's, pinned file by file); R7's migration ledger;
+- **F** (10) Part F's QF checks, `--clear-switches`, and the slots the other parts fill;
+- **R** (7) the one rollback sequence — QF-RB1 before the put-back, QF-RB2, QF-RB3 after it, the by-hand put-back —
+  and 5.18.103's QC-RB1 re-pointed to what 5.18.104 adds;
+- **H** (27) what the operator reads: the header, the options, the commands each alone, the summary;
+- **V** (23) Part V's VN and VA; **O** (26) Part O's OF; **P** (15) Part P's AC;
+- **C** (184) the texts carried from 5.18.103 that named the wrong release one step on, and four script findings of the
+  rehearsal's build, S1–S4 (DS5, below);
+- **T** (9) what the rehearsal's development trials found, T-D1–T-D3 (below);
+- **Z** (21) the consistency pass: the 20 slots closed (17 filled, three left empty under the comment that says why),
+  no marker left; the design's 78 deploy codes — QF 28, VN and VA 26, OF 16, AC 8 — each reported in a function
+  reached from its own stage's root, the stages disjoint; 5.18.102's five retired codes silent; the summary's steps in
+  the ladder's order (`SalesFollowupLadder::STEPS`, from Git) and the printed rollback block in the one sequence.
+
+Before anything is written the result and both wrappers pass `bash -n`, and the result passes a folder check: on every
+call path, the run's folder in the container's `/tmp` is made in the main shell before any `$( … )` reads it
+(269 functions, 3,104 subshells), beside three weakened copies it must refuse, each for its own reason. Every fix round
+derived it twice, byte for byte the same. The script itself never ran during the derivation. Its PHP fragments were
+linted (`php -l`); Part O's by-hand statements ran in Python's `sqlite3` (below); T-D1's and T-D2's fixes (part T)
+were tried on their own: R6's new lines pass on the pin's files and fail on 5.18.103's, and QF-N2's cast reads one draft
+per age bucket where the text binds read none. What the script prints, the rehearsal measures. The rehearsal was first
+written against DS4's fixed build (14,339 lines); DS5's texts and the trials' fixes came after, the rehearsal
+re-pointed where it quotes them.
+
+**The two wrappers beside it.** `scripts/sales-followup.sh` (89 lines, sha256 `bbde2d04…`), the operator's
+one way to run the installed switch tool: inside the container as the book's owner, never root; a terminal only for
+`erase`, `on chase` and `on cold`; everything the tool prints also to a log of its own under umask 077, any run of 9 or
+more digits masked. `scripts/sales-followup-report.sh` (157 lines, `c2bb770262a0b877…`), P1's report on a copy of the
+book, written by the derivation with its pins from Git: the release commit, the report's and `QuoteSendEvidence`'s
+sha256, the five installed files it reads asserted equal at `221c9dc` and the pin (so it runs on 5.18.103 too), and the
+23 settings keys its copy keeps beside the tenant selectors (`tenant_profile` is in both), read off the code that
+reads them, none a secret.
+
+**New — 5.18.104's own checks**, counts, fixed codes, key names and handset labels in the log; ids, the baselines'
+largest ids and the report's owners on the 0600 cash sheet:
+
+- **Part F (QF, "follow-up"; `docs/73` §H.2.15–§H.2.16).** Stage A, on copies through the pin's code: QF-G1 the copy's
+  shape — 088 last and none of 089–091 (a first deploy), or all three applied (a redeploy after its rollback), anything
+  else NO-GO; QF-G2 the one migration trial for every part (ruling R10) — 089 → 090 → 091 through the pin's
+  `MigrationRunner`, each `_schema_checks` row at its count, the pin's doctor, and Part V's negative control (an
+  085-shaped `wa_media`: PARTIAL, no row); QF-G3 the record-only hooks and marks as text, and HK7, the pin's send-site
+  inventory scanned on its own tree (an unclassified Evolution send site is NO-GO); QF-G4 the one rule for every part's
+  keys (ruling R7): every key of `SalesFollowupLadder::allKeys()` unset in the live files and the store row; notes
+  QF-N1–QF-N7. After the copy, through the installed code, QF-CA1–QF-CA8: 089–091 applied at the first boot; nothing
+  written by the dark build and no run of the four jobs; the four jobs listed `OFF (switch)`; the tool's `show` with
+  every step off, and "not this install" as South Sudan. `--after-only`: QF-ON0–QF-ON5. Rollback: QF-RB1–QF-RB3.
+- **Part V (VN, VA; §H.3.25).** Nothing calls OpenAI; the key is "set" or "not set". VN-G1–VN-G7 at stage A (090's
+  objects and row, the voice gates as text, no voice event on a first deploy); VN-M1, VN-M2, VN-CA1–VN-CA4, VN-K1 (the
+  key in none of the plugin's logs) and VN-K2 (the installed key field, empty) after the copy; VA-ON1, VN-ON1–VN-ON4;
+  VN-RB1–VN-RB4 before the put-back, VN-RB5 and VN-RB6 after it — an instruction to rotate the key whenever OpenAI was
+  called, printed also when that count cannot be read.
+- **Part O (OF; §H.4.18–§H.4.19).** Nothing is ever sent: every OF reading runs with PHP's network and process
+  functions off. OF-G1 and OF-G2 on QF-G2's trial copy — 091 at 25 of 25, `OfferSchema::check()` sound, every existing
+  table's rows unchanged by count and by a hash of every row — and the notes OF-N1–OF-N3 (the audience through the pin's
+  store-free `OfferAudience::build()`); OF-M1, OF-M2, OF-CA1–OF-CA5 after the copy (the job, included as South Sudan on
+  a scratch folder with no book, writes nothing and loads no sender); OF-ON1, OF-ON2; OF-RB1 before the put-back, OF-RB2
+  after. Part O's four by-hand statements were asserted equal to §H.4.19's and run at derive time in Python's `sqlite3`
+  against 091's own tables, beside two weakened statements 091 must refuse.
+- **Part P (AC; §H.5.14–§H.5.15).** Nothing asks uCRM, and no e-mail leaves the container. AC-L1, a NO-GO before
+  anything is copied: the server's PHP lints the pin's `lib/QuoteAgentCopy.php` and the three files P7 changes, each by
+  sha256. AC-N1, AC-N2 notes. AC-CA1, and AC-CA2 — the positive and negative controls on a copy of the book, its
+  configuration replaced by the check's own and read back before every drive: twelve drives through the installed code
+  and 5.18.103's, uCRM the pin's recording fake, the pin's relay on 127.0.0.1, fixture accounts under `example.test`
+  only (its two files are the only sandbox test files the server runs). AC-ON1, with `quote_mail.log` copied before the
+  book, so that no line it reads can lack its decision. AC-RB1 before the put-back, AC-RB2 after.
+
+**Carried: every 5.18.103 check** (§H.2.15 retires none; 5.18.102's QL-CA1, QL-LK1 and QL-RB1–QL-RB3 stay retired),
+re-pointed only where 5.18.104 moves what it reads: QC-RB1 to what 5.18.104 adds (no file of 5.18.103's, as installed
+after a rollback, names any of its 56 words — classes, jobs, screens, tools and 089–091's tables — each read beside its
+control on the pin); QC-N1 a note either way, and QC-ON1–QC-ON3 judged on the uCRM catalogue's switch as found (on in
+production since 4 Nov, an admin's choice; off, one note); R6 on the pin's worker-owned list and owner hand-over
+(T-D1); V3g's one exception, the keys the switch tool removes where this run runs it, each named in a note (S2).
+Recorded, not changed: QL-G1 still refuses, with the catalogue switch on and without `--accept-unpriced`, a kind for
+which uCRM offers nothing an admin could link — latent: 5.18.103's deploy record shows it passing.
+
+**Every reading of a copy names its own vault** — the header's ON COPIES rule, 5.18.103's, now for 5.18.104's own
+readings too: the 16 that load the plugin's configuration read the copy's `vault.json`, a copy of the live vault cut
+to the keys they need, never a secret; the 28 that load none name a vault never made, in the reading's own folder, by
+a line in their own source (T-D3); the 17 that read live files by design name none. 61 reading modes in all, traced
+statically over all 71 calls of the four readers.
+
+**Modes.** As 5.18.103's — a deploy; `--check`; `--after-only`; `--rollback`; `--redeploy`, `--move-list-only`,
+`--check-bank`; the flags each the operator's explicit choice — and one new flag, `--clear-switches`:
+
+- **The deploy:** stage A; DEPLOY typed; then, before the checkout, so that a stop leaves it where it was, the clear
+  where `--clear-switches` is typed, QF-G4 read again, and on a redeploy a 6 s pause (`busy_timeout` plus 1 s) and the
+  redeploy baseline — QF's, VN-CA4's and OF-CA3's, in one PHP call, at one moment; then the copy, V, R, Z and the
+  summary: every switch OFF, every command alone, the rollback once, after the verdict, its own block. A deploy that
+  finds 5.18.104 already serving runs the `--after-only` checks instead.
+- **`--check`:** stage A alone, stopped before the backup — nothing backed up, copied or deployed; with `--redeploy`
+  and the flags, as the deploy would run with them, `--clear-switches` clearing nothing and saying what the deploy
+  would clear. The deploy command it prints carries a flag only where its check needed one.
+- **`--redeploy`:** after its own rollback. QF-G1 reads 089–091 applied, QF-G2 applies none, every key must read
+  unset; QF-CA2, QF-CA3, VN-CA4 and OF-CA3 judge the dark build against the baseline — a write it could have made, in a
+  later second than the copy's start, FAILs; what earlier acts left is counted and printed.
+- **`--clear-switches`:** with a redeploy or `--check`. The keys an earlier 5.18.104 left set, rolled back without its
+  off, are cleared once DEPLOY is typed and before the copy, by the pin's `tools/sales_followup.php off all --rollback`
+  as the book's owner, every part's hooks; the keys cleared go on the sheet. Refused on a book 5.18.104 never ran on,
+  and for a key held by `data/config.json` or `<data>/config.json`, which the tool never writes.
+- **`--after-only`:** the after-the-copy checks again, and the ON checks of each step that is on — QF-ON0–QF-ON5,
+  VA-ON1, VN-ON1–VN-ON4, OF-ON1, OF-ON2, AC-ON1, through the installed tool's `--check` on a copy; a step that is off
+  reads "OFF — not judged". At least 20 minutes after the copy, again the next day after 15:00 UTC, and after each step
+  of the ladder.
+- **`--rollback`:** ROLLBACK typed. QF-RB1 runs `scripts/sales-followup.sh off all --rollback`, the checkout's wrapper
+  running the installed tool — the one sequence, O (12, 11) → F (10, 6) → V (9, 8, 7, 5) → 4, 3 → 2 → the record keys
+  and Part P's two, each end state asserted and every key read back — and VN-RB1–VN-RB4, OF-RB1 and AC-RB1 read its
+  result. Any failure — a hook, a
+  key still set, Part P still on, an open quote follow-up (5.18.103's follow-up run has no kind filter and would draft
+  about it) — stops before the put-back and prints the by-hand put-back, its own block. Then 5.18.103 is put back and
+  QF-RB3 reads it (the 45 files by `221c9dc`'s sha256, master with none of the four jobs, no 5.18.104 key, no open quote
+  follow-up), with VN-RB5, VN-RB6, OF-RB2 and AC-RB2. 089–091's tables and the 215 added files stay, reached by nothing
+  (QF-RB2, QC-RB1).
+- **V1's automatic rollback**, for a deploy whose public sign-in page redirects: QF-RB1 first, the put-back, QC-RB2
+  counted, and QF-RB3 once the put-back verifies; one that does not verify says it did not complete and prints
+  5.18.103's by-hand put-back.
+
+**What it never does**, beyond 5.18.103's list (the header's is the full one): turn a step or a switch on, or set a
+setting — its only write to the settings is the switch tool's `off all --rollback` (QF-G4's `--clear-switches` with the
+pin's tool, QF-RB1 with the installed one), which clears 5.18.104's own keys only, never a setting such as
+`sf_persona_confirmed` or `quote_agent_cc_admins`, and whose off-hooks close or pause rows; apply or undo a migration;
+send anything but AC-CA2's drives to its own loopback relay; call Evolution, Splynx or a model; print the OpenAI key, a
+phone, a person's name or a staff id.
+
+**Reviewed, stage by stage.** Each stage was built, then reviewed by someone who had not built it; every finding was
+verified against the design and the release before it was fixed, then rechecked:
+
+- **DS1** (the frame, identity, QF, the rollback, both wrappers): 11 findings, one a blocker — QF-G2 would have stopped
+  every redeploy, because the runner logs nothing for a migration already applied. Also QC-RB1, which could not pass,
+  re-pointed; the vault of QF's copy readings; HK7 run rather than read; QF-N4 per handset and Kampala day; the report
+  wrapper's copy without `wa_force_accounts`. All fixed in DS1-fix1.
+- **DS2** (VN, VA): 3 — VN's copy readings named no vault, so a tenant held only in the vault read absent; the
+  transcriber factory's "none" could not fail (now judged with a sentinel key, beside a control that must build one);
+  VN-RB6's instruction skipped when the count could not be read.
+- **DS3** (OF): 2 — in an explicit `--rollback` the run's folder was first made inside a `$( … )`, so every later
+  reading of a copy, 5.18.103's included, read "could not be read" (now made in the main shell by each part's entry,
+  proved by the folder check); OF-RB1 bounded by QF-RB1's start, not by the copy's moment.
+- **DS4** (AC and the consistency pass): 1 — AC-ON1 judged a copy that held neither `quote_mail.log` nor
+  `email_settings.json`.
+- **DS5** (the carried texts): while the rehearsal was being written, sentences carried from 5.18.103 were found that,
+  with the release variables one step on, said false things — QC-N1, in capitals, telling the operator that a
+  rolled-back 5.18.104 had left the catalogue switched on, and the rollback's notes describing a put-back to 5.18.102,
+  which, followed, risked a second quotation to a customer. Every carried text was audited: 384 suspects, 216 distinct
+  lines, 189 confirmed by at least two adversarial readings, 27 refuted; part C's 184 asserted edits write each fixed
+  release as a literal read off Git, and each of the 174 hunks against DS4's fixed build maps to a confirmed line or a
+  finding. With them, the rehearsal build's four script findings: S1 a NO-GO's reason lost in a subshell; S2 V3g failing
+  on keys the switch tool clears by design; S3 V1's rollback skipping QF-RB3; S4 a stop that printed prose after a
+  command on its line, a copy hazard. Its review: 4, fixed and rechecked.
+- **Found by the rehearsal's development trials**, fixed in part T: **T-D1** (trial 2, 7 Nov) every 5.18.104 deploy and
+  `--after-only` failed R6 (*"R6 incomplete: event-processor:lists ai-worker:no-owner-handover"*) — two carried
+  literals that 5.18.104 moves on purpose, the event processor's worker-owned list and the owner hand-over, now in
+  `lib/Handover.php`; **T-D2** (trial 2) QF-N2's approved drafts by age always read 0 — its limits were bound as text
+  against an expression with no affinity; now cast to REAL; **T-D3** (seen in trial 3, 7 Nov; measured over trial 4's
+  98 runs, 8 Nov) 28 of 5.18.104's readings of a copy named no vault of their own. None of the 28 loads the
+  configuration and no live vault was touched, so no verdict changes; each now names one never made (above). Seven
+  weakened copies of part T were each refused; its review's items (a comment, part T's header, and a control proving
+  the rehearsal can still count a reading with no vault) fixed.
+
+### The rehearsal — `scripts/harness/deploy-5.18.104/rehearse.sh`, 4,522 lines, sha256 `d217e8b1a62b7839…`
+
+**What it builds.** It is chained on 5.18.103's rehearsal, read up to just before that rehearsal's last section, 103-10.
+The cut is asserted: its anchor exactly once and after line 900; its last check the one 103-8 ends on, read from the
+file; and the one line that names its own folder pointed at that folder, also exactly once. 5.18.103's rehearsal builds
+every earlier sandbox from its own rehearsal. When 5.18.104's sections begin, 5.18.103 has been deployed, rolled back,
+deployed again and rolled back by its 103-8, so 5.18.102 is serving. Five helpers are copied into the sandbox:
+
+- `rh104-seed.php`, the fixtures, written through the code root's own writers (the installed 5.18.103's before the
+  deploy), never raw SQL;
+- `rh104-ref.php`, the release's own reading, which the script's lines are set against: the pin's code from Git, run on
+  scratch copies of the book;
+- `rh104-live.php`, the live cases' acts, each through the installed code: switch keys through
+  `PluginConfig::saveOverrides`, a quotation stored as the Send Quotation path stores it, master's schedule, a ledger
+  claim, a webhook payload POSTed to the real `evo_webhook.php`, the installed `MediaWorker`, and an admin's offer acts;
+- `rh104-clock.c`, the clock (below);
+- `rh104q.py`, the rehearsal's own reading of the store and of the runs' records. It is written in Python, opens the
+  store read-only and never goes through the release's code, so the script's reading is set against an independent
+  one.
+
+5.18.103's copy audit becomes `rh104.py` by asserted replacements. The chain's fake docker, which records every exec,
+learns this release's folders in `/tmp` and the wrapper's `-it` in the same way.
+
+The sections: 104-pre production's state on 4 Nov; 104-0 the controls; 104-c `--check`; 104-1 QF-G's refusals and
+`--clear-switches`; 104-4 the deploy; 104-5, 5v, 5o, 5p `--after-only` and the ladder step by step, the voice rungs,
+offers and Part P; 104-6, 6v, 6w the rollback, typed and the deploy's own; 104-7f/p/v/o `--redeploy --clear-switches`
+with acts moved around the clear; 104-7c the controls on the redeploy baseline; 104-10 what it left behind.
+
+**How it judges.** Every pin is read from the script. Every expectation is computed from Git or from the release's own
+code; no commit, count of files, line count or hash is written in the rehearsal.
+- From Git: the delta, the sha256 lists, and 089–091's tables and columns.
+- From the pin's code on scratch copies: the keys, the ladder's order, and the readings of the book.
+- Beside both: the rehearsal's own reading of the store.
+
+Every command is run as the script's summary prints it, through a pseudo-terminal wherever it asks a question.
+Everything seeded is fictitious: names, phones, e-mail addresses, quotation numbers and keys. Each is an `RH104SECRET-`
+value or a number of the rehearsal's own range, listed in its 0600 pattern files for the sweeps. It refuses to run
+where the server could be: where `/data/ucrm`, `/opt/dishnet` or a Docker socket exists.
+
+It was written in five stages, RH1–RH5, on 7 and 8 Nov, each reviewed and fixed. Nothing of it ran while it was written:
+`bash -n`, `php -l` and Python's compiler only. Every result below is a trial's. DS5's re-pointed texts and S1–S4 moved
+its expectations with them (`8597193`).
+
+**The stand-ins**, all on 127.0.0.1. Each records what it is asked, and none is on the network:
+- **Evolution**: the chain's stand-in, taught two answers by asserted edits of its router. Each answer works only
+  while a file of the rehearsal's is beside the router:
+  - a voice note's bytes (a 7-second Ogg Opus note);
+  - a send answered as Evolution answers it, with a message id (`key.id`).
+
+  It records each request by method and path alone. Every case's own sends are counted and moved aside where the case
+  made them. That is how 104-10 can say that no deploy called it.
+- **OpenAI**: the release's own fake (`tests/fixtures/fake_openai_server.php`, from Git); every answer is an
+  `RH104SECRET-` transcript.
+  - The installed `OpenAiTranscriber` points at api.openai.com, and its one production construction names no other
+    endpoint (a control reads this from the release's code). So the installed `MediaWorker` is driven through its own
+    seam, `useTranscriber()`, with the installed transcriber pointed at the stand-in under its loopback rule.
+  - The webhook is served with `exec` disabled, so it starts neither worker.
+  - The key is fictitious.
+  - Before the key is stored, the assistant's provider is moved off OpenAI on the copy. Rungs 7–9 and every
+    reply-worker run are gated on a reading that the assistant can reach no provider.
+  - The book, the vault and the settings are put back afterwards.
+- **uCRM**: the chain's stand-in (5.18.99's). An asserted edit teaches it the client and the quotation PDF of the
+  rehearsal's e-mails, only while its file is there. It answers GETs only, and records each request's path and whether
+  a key was present, never the key.
+- **SMTP**: the release's own fake relay (`tests/fixtures/fake_smtp_server.php`, from Git). Its transcript holds every
+  message it is handed — sender, recipients and message — so a Cc is counted as the relay saw it.
+- **IMAP**: one of the rehearsal's own, for AC-CA2. The live e-mail settings, made hostile, point the sent-mail copy at
+  it. It records every connection it is offered, and is offered none.
+
+**The clock** is `rh104-clock.c`, compiled by the rehearsal and given with `LD_PRELOAD` to 104-5's runs and every later
+one: the tool, `--after-only`, master, the webhook's server and the live acts. With it, the days the ladder needs pass
+as they would on the server: L-ON's 24 h, step 6's 72 h, VN-ON1's 48 h, and a chase's days.
+- It moves `time()`, `gettimeofday()` and `clock_gettime(CLOCK_REALTIME)` by an offset it reads from a file at every
+  call, and only ever forward.
+- Monotonic clocks and the kernel's file times do not move. So the served plugin's session files are stamped with the
+  clock's time before each request, because PHP's session clean-up compares them with the moved `time()`.
+- **It preloads the system SQLite after the shim.** PHP loads its extensions with `RTLD_DEEPBIND`. So the `libsqlite3`
+  that `pdo_sqlite` pulls in bound `gettimeofday()` to libc, past the shim: PHP's `time()` moved and SQLite's `'now'`
+  did not (trial 2: off by exactly −86,400 s). Loaded at start-up instead, the library is relocated in the global
+  scope, where the shim comes first.
+- Its control: under the shim, a day ahead, PHP's `time()`, SQLite's `'now'` and `date` all read a day ahead. Without
+  the shim, and under it at an offset of 0, all read the wall clock.
+
+**Weakened copies and controls.** Each weakened copy is an asserted edit of the script's own text, its anchor found
+exactly once and its replacement different. Each is caught by the check it weakens:
+- each QF-G guard, and the guards of `--clear-switches` (104-1);
+- AC-CA2 skipping its fresh settings file (104-5p);
+- the by-hand put-back printed beside a command, QF-RB1's guard and QF-RB3 (104-6);
+- VN-G6 (104-7v);
+- in 104-7c, the redeploy baseline taken in stage A (W1), "at or after" the copy's start (W2), no pause before the
+  baseline (W3), and absolute counts or every added row judged FAIL (W4).
+
+The rehearsal's instruments have controls of their own. Where a control could itself be hollow, there is a control
+on the control:
+- an entry missing from the anchor table is recorded;
+- a replacement given a script that holds its anchor twice refuses and changes nothing;
+- check 10's audit is shown to count a reading of a copy with no vault (T-D3's line taken out);
+- 10h's pause sweep counts a planted pause, and sets aside only the rehearsal's own committed source, and only while
+  that source is byte-identical.
+
+**One deviation, printed in every run as an `RH-NOTE`, accepted.** 104-5o starts its offer over two handsets, where
+`docs/73` §H.4.18 names three. Production's support and account numbers share one Evolution instance, so with the
+channel registry off, the release's audience yields two handsets. A third would need 5.18.90's registry switched on,
+which would route every later section through it.
+
+**Trials, each alone.** 5.18.103's chain takes about four hours to reach 5.18.104's sections, so the development trials
+ran from a snapshot of it.
+- The chain was run once, up to 5.18.103's 103-10 anchor (7 Nov 09:32:34–13:37:35 UTC): 2,078 ok, 3 failed. The three
+  failures are exactly the inherited checks (5.18.103's known limit 10).
+- The snapshot saved the chain's shell (its variables, functions and trap), its sandbox's files with their owners and
+  modes, and its four stand-in servers.
+- Each trial restored the snapshot with a development runner (`devsnap104`/`devres104`, not committed) and ran
+  5.18.104's sections alone. The rehearsal's header names the one block such a runner may skip.
+- Trials 1–4 ran one after another in one detached worktree, apart from the working branch `wip/dev-5.18.104` (where
+  DS5 was being written); the fixes from them, T1-a–T1-n, were committed in that worktree (T1-d is the derivation's
+  part T, the rest the rehearsal's). Trials 5, 6 and 7 each ran in a detached worktree of its own, so no fix committed
+  in the meantime could change them. Each trial below names the rehearsal commit it ran (local working commits, never
+  pushed).
+
+**What the trials found, by kind. None was a defect of this release's own code; one older issue was recorded (below).**
+- **Three defects in the deploy script:** T-D1 and T-D2 (trial 2), and T-D3 (seen in trial 3, measured over trial
+  4's runs). Each was fixed by asserted edits in the derivation's part T. The derivation was run twice, byte for byte
+  the same, and the rehearsal was re-pointed wherever it quotes them.
+- **Defects in the rehearsal:** T1-a–T1-c and T1-e–T1-n (trials 1–4), T5-a–T5-e (trial 5), T6-a (trial 6) and
+  T7-a, T7-b (trial 7) and T8-a (the first full run), each a commit of its own.
+- **Two in the development runner**, fixed there: trial 1's restored file identities, and trial 3's deploy script taken
+  from the chain's checkout. The record trial uses no such runner.
+- **In the release's own code, nothing.** Where a failure first looked like the release's or the script's, they were
+  right:
+  - Evolution answers a send with a message id; the stand-in did not (trial 3).
+  - An admin cannot press Start in the same second as the server-side `on offers-live` (trial 5).
+  - OF-CA3's baseline is read after QF-G4's clear, as the design (`docs/73` §H.4.18, Q18-O03) and the script have it
+    (trial 6).
+
+The trials:
+
+- **Trial 1** (7 Nov, from 19:09 UTC; the rehearsal at `7630095`; the script at `9b9cd3a`, sha256 `ff45e83a…`, 14,339
+  lines) was stopped by hand in 104-1 after a cascade: a restore artefact of the development runner (A14's quarantine
+  record names the data folder by inode and birth time, which an untar renews; fixed in the runner only, a path the
+  record never takes) and T1-a.
+- **Trial 2** (7 Nov, ended 21:28 UTC; `6b0fb08`; the same script): 2,470 ok, 107 failed — 3 inherited and 104 in its
+  own sections (392 ok there), most of the 104 cascades of T-D1 and of the clock. It found T-D1, T-D2, T1-b, T1-c and
+  T1-e.
+- **Trial 3** (7 Nov 21:35–23:51 UTC; `8646a94`): 2,487 ok, 90 failed — 3 inherited, 87 own, 409 ok. The clock held.
+  It found the runner's gap (it took the deploy script from the chain's checkout, still `9b9cd3a`'s, so part T never
+  ran), T1-f–T1-j, and first saw T-D3.
+- **Trial 4** (8 Nov 00:09–02:23 UTC; `1a9958a`; the first script with T-D1's and T-D2's fixes, sha256 `b881ff84…`):
+  2,546 ok, 31 failed — 3 inherited, 28 own, 468 ok. It found T1-k–T1-n, measured T-D3 over its 98 runs, and found the
+  opt-out line (5o13, below).
+- **Trial 5** (8 Nov 05:10–07:31 UTC; `fe0eb2a`, the first with DS5's script, sha256 `d19e4989…`): 2,554 ok, 25 failed
+  — 3 inherited, 22 own, 476 ok; check 10 still counted T-D3, whose fix came after it began. It found T5-a–T5-e.
+- **Trial 6** (8 Nov 07:33–09:56 UTC; `75f0174`, with T-D3's fix; the script at sha256 `1aafc15b…`, 14,499 lines):
+  2,574 ok, 7 failed — 3 inherited, 4 own, 496 ok. The four, 7c1, 7c3, 10h and 7o5, failed in trial 5 too, each a
+  rehearsal expectation whose fix (T5-e, T6-a) came after trial 6 began. Every other check trial 5 failed on passed:
+  check 10, the offers week, 6-4 and the checks that followed from it, 7v1r, 7x, 10d and 1k-d. It found T6-a.
+- **Trial 7** (8 Nov 09:57–12:19 UTC; `8243cf2`, which adds T5-e and T6-a; the script as in trial 6):
+  2,575 ok, 9 failed: the three inherited checks and six of 104-5o's. 5o9's Start landed on the sign-in page —
+    the admin's session file was gone, where trial 6, with the same steps, kept it — and 5o10–5o13 followed from it;
+    7c1, 7c3, 10h and 7o5 passed, so T5-e and T6-a held. The likeliest cause, PHP's 1 % session clean-up in a redirect
+    followed inside one curl call right after a session write (the file then carries the kernel's time, which the clock
+    never moves), is closed by T7-a (a stamper beside the served plugin; any offers action that lands on the sign-in
+    page recorded and failed by name in 5o13', with a control) and T7-b (each redirect followed as a request of its
+    own, after a stamp).
+- **A first full run** (8 Nov 12:21:17–18:45 UTC; the whole chain unrestored, on `9bcd2e2`, which adds T7-a and T7-b):
+  2,582 ok, 4 failed — the three inherited checks and one in this release's own sections, 6-5, which counted four
+  acknowledgement events pending where three were planted. The twentieth of 104-5p's voice notes had left its
+  acknowledgement deferred by the release's own gap (`wa_voice_ack_gap_s`, 20 s from the last claim on the number;
+  the notes are 25 s apart, so a worker that claims a few seconds late defers the next), and no later note's worker
+  took it. A rehearsal defect, not the release's: T8-a runs the installed reply worker once more after the gap, as the
+  webhook's next spawn would, and 5p' checks that none is left. So that run is not the record.
+- **The record**, the whole chain run unrestored on the committed files at the working branch's last commit, as
+  5.18.103's record ran: begun 8 Nov at 18:46:07 UTC on `9cf9b86`, which adds T8-a, ended 9 Nov at 01:00:30 UTC: **2,584 ok, 3 failed** — the three inherited checks, 98-0, 99-0 and 100-0, and none in this release's own sections (489 ok from 104-0 on). 6-5, 5p' and 5o13' passed: no acknowledgement left pending, and the admin's session held through every offers action. Every R24 line its deploy records held when they were read during 104-7c, 40, read T4 as pinned, `20 passed, 0 failed, 0 skipped rc=0`; the runs after that reading are not counted, their records having gone with the sandbox, which the run removes at its end.
+
+**A known older issue, printed by 5o13 since trial 6:**
+
+> RH-NOTE KNOWN OLDER ISSUE (owner's ruling, 8 Nov: masked in 5.18.105, before offers are switched on): the webhook
+> logs an opted-out customer's number — 1 such line(s) in this section's webhook log, left out of 5o13's name scan by
+> their exact form
+
+- It is `evo_webhook.php`'s opt-out line, which this release does not change. 5o13 leaves that one exact form out of
+  its name scan and counts it: exactly one, from 5o11's STOP, the positive control that the form excluded is the form
+  written. Every other line is scanned as before. The line's history, the three older lines that also carry a number
+  and the owner's rulings (step 12, `offers-live`, waits for 5.18.105 to be deployed; step 6, `chase`, does not) are
+  known limit 13.
+
+### Runbook
+
+As root on the server; each command its own paste; send back each run's **log file**, never a copy of the terminal,
+never a cash sheet and never the report's sheet. Each log is 0600 and goes where its script puts it: the deploy
+script's runs under `/root/dnb-5.18.104/`; the report's under `/root/dnb-report/`; the switch tool's wrapper writes its
+own, `/root/dnb-sales/followup-<UTC>.log`, and prints its path at the end; the quarantine's `--check` under
+`/root/dnb-stray-quarantine/`. The report's and the switch tool's folders are the ones the design names (root `docs/73`
+§H.2.8.5 and §H.2.12.1, approved with it on 5 Nov); the scripts print them and the rehearsal checks them line by
+line. The quarantine's folder is every release's. Send each log from the folder its command names. No KYC
+registration and no quote to try the release: the plugin WhatsApps every new quote.
+
+**The deploy**
+
+0. **Both branches are on GitHub.** `release/5.18.104` = `994d660`, pushed 7 Nov on the owner's word. The `--check` and
+   deploy commands below fetch it, and the `&&` stops them if that fails; every run of the script also fetches it when
+   the checkout lacks it, and refuses if it still finds no `994d660`. `claude/study-this-jhe2eg`, which they pull, must
+   carry `scripts/deploy-5.18.104.sh` (sha256 `1aafc15bd1cdb1d7…`) and its two wrappers, on top of `29797c8` (the
+   Privacy Policy's source, step 7): done on 9 Nov — they arrive in `befe95b`, pushed with these records.
+1. **The quarantine's `--check`, begun after 5.18.103's copy (3 Nov, 09:01:02 UTC)**: stage A's A14 refuses without
+   one. One PASSED on 4 Nov, begun 04:57:22 UTC (5.18.103's deploy record above). Run it again only if none has PASSED
+   since, or if A14 asks for it (it then prints this command); never while a deploy, an `--after-only` or a rollback is
+   running. Its own command:
+
+       ( umask 077 && cd /opt/dishnet && bash scripts/quarantine-stray-store.sh --check 2>&1 | tee /root/dnb-stray-quarantine/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+2. **Optional, read-only: `--check`.** Stage A alone: nothing is backed up, copied, deployed or switched, and it writes
+   only its own 0600 cash sheet and row digest. Its notes print what the design could not establish without the server
+   (known limit 9): the sends per number and Kampala day against the 60 (QF-N4), the master cycle's durations and when
+   the reminder job finishes (QF-N5), the baseline audience for offers (OF-N1), whether the OpenAI key is set (VN-G3),
+   and how plugin mail is configured, which `agent-cc` needs (AC-N1). It ends GO or NO-GO; a GO prints the deploy
+   command, with a flag only where a check needed one (each flag your explicit choice); with none, it is step 4's. The
+   `--check`, its own command:
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.104 && mkdir -p /root/dnb-5.18.104 && bash scripts/deploy-5.18.104.sh --check 2>&1 | ( umask 077; exec tee /root/dnb-5.18.104/check-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+3. **Tell every admin and the agents** that nothing changes for them at the deploy: every switch of the sales follow-up
+   is off, and 5.18.104 sends, writes and shows nothing 5.18.103 does not — but, on Uganda, the WhatsApp AI screen's
+   OpenAI key field, which says *set* or *not set* and never shows the key. No one turns a step on until the deploy
+   has printed its last line. While the deploy, its `--after-only` or a rollback runs, no one uses the Salesperson
+   numbers card, ECO Bank (keep no statement), Send Quotation, the KYC form, `tools/set_config.php` or Settings; and
+   from the moment the deploy starts until its last line, no admin touches the uCRM catalogue screen, makes or removes a
+   uCRM link, saves a plan or a kit, or changes uCRM's Products, Service Plans or client attributes.
+4. **Deploy**, at a quiet hour, not between 14:55 and 15:10 UTC (the evening WhatsApp, 18:00 Kampala). Type `DEPLOY`
+   when asked:
+
+       cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && git fetch origin release/5.18.104 && mkdir -p /root/dnb-5.18.104 && bash scripts/deploy-5.18.104.sh 2>&1 | ( umask 077; exec tee /root/dnb-5.18.104/deploy-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Expected: PASSED, 0 failed, with notes; every switch off (QF-CA5: all 13 steps off and the ledger off); 089, 090 and
+   091 applied at the first boot, each verifying itself (QF-CA1); master's four new jobs registered and none dispatched
+   (QF-CA3). Any refusal before `DEPLOY` changed nothing: send the log file and stop. A deploy whose public sign-in page
+   redirects rolls itself back at once — QF-RB1 first, then 5.18.103 — and says so. Run it once: a second run that
+   finds 5.18.104 serving runs the `--after-only` checks instead. The cash sheet is read on the server only (`less`, its
+   path in the log). Where QC-N4 counts web applications still waiting, their ids are on that sheet: an admin
+   quotes each in uCRM by hand only after checking in uCRM that the customer has no quotation yet (known limit 10).
+5. **`--after-only`**, at least 20 minutes after the copy (the summary prints the time) — read-only:
+
+       cd /opt/dishnet && bash scripts/deploy-5.18.104.sh --after-only 2>&1 | ( umask 077; exec tee /root/dnb-5.18.104/after-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+   Then, on its own, the quarantine's `--check`, as in step 1. Run `--after-only` again the next day after 15:00 UTC,
+   once the evening WhatsApp has run on the new code, and after each step below: QF-ON0–QF-ON5, VA-ON1, VN-ON1–VN-ON4,
+   OF-ON1, OF-ON2 and AC-ON1 judge each step that is on; a step that is off reads `OFF — not judged`.
+
+**The steps — yours alone, one at a time, only in this order** (root `docs/73` §H.2.12; the release's `SAFETY.md`:
+every switch through the tool, never `tools/set_config.php`, never a hand edit). The deploy script turns none on.
+`scripts/sales-followup.sh` runs the installed `tools/sales_followup.php` as the book's owner, never as root; its exit
+is 0 done, 2 refused (nothing saved), 3 a check, hook or assertion failed, and 1 when the wrapper itself refuses, having
+changed nothing. Each `on` refuses, saving nothing, unless every step before it is on, skipped or optional (1b and 10) —
+so `voice-measure` is on or skipped before `chase`, and 7–9 before `cold` and the offers; no step before it that is on
+reads FAIL (a FAIL is turned off or skipped, never stepped past); the checks its row needs read PASS; and its own
+precondition holds. A step that is off is not judged, so each comes on first and is checked after: its `--check`, then
+`--after-only` (the deploy's step 5, above). Where the ladder stands, read-only:
+
+    cd /opt/dishnet && bash scripts/sales-followup.sh show
+
+A step not wanted yet is passed with `skip`, the step and `--reason "…"` in your own words, no number: refused while
+the step is on, never for `report` or `agent-cc`, and it skips every step that needs it, each named; a later `on`
+clears it. A needed check that still reads `NOT_YET no_traffic` after 72 hours on may be accepted with
+`--accept-not-yet "…"` on the next `on`, the reason in your own words, no number (it is stored, and `show` prints it)
+— never a FAIL, never the voice chain's needs nor offers' L-ON.
+
+- **1 `report`** (P1) — read-only, on a copy of the book. First the report, its log
+  `/root/dnb-report/report-<UTC>.log` (the sheet it keeps in the same folder, `owners-<UTC>.txt`, holds the owners'
+  staff ids, owner n = staff id: read it on the server, never send it; send the `.log` only):
+
+      cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && mkdir -p /root/dnb-report && bash scripts/sales-followup-report.sh 2>&1 | ( umask 077; exec tee /root/dnb-report/report-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+  then, once you have read it, its record. `--ran` is the day the report ran, in Kampala; run on another day, put that
+  day, `YYYY-MM-DD`, in place of the `$( … )`:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on report --ran $(TZ=Africa/Kampala date +%Y-%m-%d)
+
+  then its check, PASS once the report is recorded:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check report
+
+- **1b `agent-cc`, optional** (P7) — the agent who made a quotation in the visible Cc of the quotation e-mail when the
+  plugin sends it (never uCRM's own mailer), where the agent is known and has a valid address other than the
+  customer's. It needs step 1 and plugin mail configured (AC-N1 says how it is); an administrator who quotes is copied
+  too, unless `set agent-cc-admins 0`. While it is on and its check reads FAIL, every later `on` is refused until
+  `off agent-cc`. Its first live copies are the proof of DishNet's relay (known limit 7): report only whether the
+  agent's copy arrived, never the customer's name, number or e-mail address, and never forward the e-mail.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on agent-cc
+
+  then its check (AC-ON):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check agent-cc
+
+- **2 `ack`** (the ledger and P5) — the one send ledger per WhatsApp number comes on (at most 60 automatic messages a
+  day per number; chases first, offers use what is left), and with it P5, the instant reply to a voice note, every day
+  07:00–21:00 Kampala. Its precondition: 089's and 090's self-checks, `dn_tz()` Africa/Kampala and the AI on
+  (`ai_enabled`); where you want the ledger without the voice-note reply, `skip ack` instead.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on ack
+
+  then its check, L-ON and VA-ON1 read as one status, the worse of the two (L-ON reads `NOT_YET too_soon` for the
+  first 24 h the ledger is on, and a `too_soon` is never accepted, so `on tracking` waits a day):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check ack
+
+  If VA-ON1 reads FAIL for an acknowledgement that died with no decision, every later `on` is refused until `off ack`
+  and `on ack` again; the tool says so.
+- **3 `tracking`** (P2a) — every Uganda quotation tracked; nothing is sent. It needs the ledger on and L-ON.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on tracking
+
+  then its check (Q1-ON, `NOT_YET` until 24 h and one quote):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check tracking
+
+- **4 `list`** (P3) — each salesperson's morning list on WhatsApp, Monday to Saturday 08:00–11:00 Kampala, quote
+  numbers and counts only; *My quotations* appears in their menu with the names, their own leads only. Tell the
+  salespeople.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on list
+
+  then its check (Q2-ON, `NOT_YET` until the first Monday to Saturday after switch-on, after 11:00):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check list
+
+- **5 `voice-measure`** (P4, first rung) — voice notes fetched and measured only: nothing goes to OpenAI and nothing is
+  done with them. It needs the ledger on.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on voice-measure
+
+  then its check, VN-ON1, `NOT_YET` until 2 days and 20 audio rows:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check voice-measure
+
+  `FAIL fetch_unavailable` means Evolution may not keep media: `off voice-measure`, then `skip voice-measure`. The
+  voice rungs stop there; chases and offers stay open.
+- **6 `chase`** (P2b) — each quotation chased on day 1, 3 and 7 with the approved wording, STOP on each; the chase stops
+  when the customer writes, a person takes over, the customer says STOP, or the quotation is accepted or expires. It
+  needs tracking on for at least 72 hours. `on chase` prints what it would do — the R-01 measurement, the would-be
+  chases by handset (named by role and index, never a phone), the holds by reason, the persona state, the enquiry
+  drafts that become paced — and asks you to type `yes`: run it in a terminal, never piped. It comes on once tracking
+  has run 72 hours, without waiting for 5.18.105 (the owner's ruling, 9 Nov, which replaces their earlier one of the
+  same day; known limit 13): each STOP it brings writes one more line of a kind the logs already carry every day.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on chase
+
+  then its check (Q3-ON, `NOT_YET` until an open day with a chase due):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check chase
+
+  Tell the agents: a customer who writes back, or whom a colleague answers, is chased no more.
+- **7 `voice-dry-run`** (P4, second rung: transcribed, nothing acted on) — the first rung that sends a recording to
+  OpenAI, so it refuses, and so does the voice worker, until the Privacy Policy paragraph naming OpenAI is published on
+  the website (in its source on the development branch, `29797c8`; a website deploy, the owner's) and its publish date
+  is recorded — the date it went live in place of `YYYY-MM-DD`, which the tool refuses as written:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh set ai_media_voice_privacy_line YYYY-MM-DD
+
+  It also needs the OpenAI key saved on the WhatsApp AI screen (the tool can never set it; `show` says *set* or *not
+  set*), the model in its allow-list (`whisper-1` by default) and `voice-measure` at VN-ON1 PASS. Before it, confirm on
+  OpenAI's own pages the ten points of root `docs/73` §H.3.22, each with the date you read it.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on voice-dry-run
+
+  then its check, VN-ON2, `NOT_YET` until 2 days and 10 calls (`FAIL opus_rejected`: OpenAI refuses WhatsApp's audio
+  on this model — do not go on):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check voice-dry-run
+
+  To take steps 10–12 before the Privacy Policy is live, skip it instead — 8 and 9 are skipped with it, and a later
+  `on voice-dry-run` clears its own skip:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh skip voice-dry-run --reason "waiting for the Privacy Policy"
+
+- **8 `voice-staff`** (third rung) — each voice note handed to a person with its transcript in the Inbox; the AI does
+  not answer it. It needs VN-ON2 at PASS. Tell staff to judge the transcripts' quality in the Inbox, Luganda and
+  Swahili above all, and to report their judgement, never a transcript or a customer's number: going on to step 9 is
+  the owner's decision.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on voice-staff
+
+  then its check, VN-ON3, `NOT_YET` for 7 days:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check voice-staff
+
+- **9 `voice-reply`** (fourth rung) — the AI answers voice notes in text on the numbers listed, and the instant reply
+  stops there. It needs VN-ON3 at PASS and the owner's approval, recorded by its date in place of `YYYY-MM-DD`;
+  `--channels` is `all`, or the numbers chosen, comma-separated — registry ids with the channel registry on, `sales`,
+  `support` or `account` with it off:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on voice-reply --channels all --owner-approved=YYYY-MM-DD
+
+  then its check, VN-ON4, `NOT_YET` for 3 days on the listed numbers:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check voice-reply
+
+- **10 `cold`, optional** (Q5) — a cold chase leaves from the quotation's own number (support or account), and a reply
+  is answered there in that number's role. It needs `chase` on for at least 72 hours and Q3-ON. `on cold` prints what it
+  would chase and what it refuses, by reason, and asks for one line on the state of support's assistant (no number):
+  run it in a terminal, never piped.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on cold
+
+  then its check (Q5-ON):
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check cold
+
+- **11 `offers-test`** (P6) — the *WhatsApp offers* screen opens for admins: an offer drafted with two or three
+  wordings, an optional image and 100, 200 or all; its preview; a test of each wording to the admin's own phone of
+  record. Nothing reaches a customer. It needs the ledger with L-ON at PASS and tracking with Q1-ON, at least one active
+  admin with a phone, and no offer running; `on offers-test` prints the baseline audience, counts only.
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on offers-test
+
+  then its check, `NOT_YET no_test` until each wording of an offer has a recorded test:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check offers-test
+
+- **12 `offers-live`** (P6) — **not until 5.18.105 is deployed.** Since 12 Sep the webhook's opt-out log line
+  (`evo_webhook.php`) carries the customer's number, as three older lines in `cron/staff_ssp_report.php`,
+  `lib/QuotationService.php` and `lib/WaAutoReplyService.php` carry a number; the owner ruled on 8 Nov that 5.18.105
+  masks all four and is ready before this step is switched on. The masking holds only once 5.18.105 serves, and
+  5.18.104's tool does not check for it: run the two commands below only then. It needs `offers-test` on with its
+  check at PASS. Then an admin presses Start on the screen — Pause and Stop are there too: a daily batch to customers
+  who chatted in the last 30 days, from the number they chatted on, STOP on each, "all" spread over days. WhatsApp's
+  tolerance of offers on these numbers is not known (known limit 4).
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh on offers-live
+
+  then its check:
+
+      cd /opt/dishnet && bash scripts/sales-followup.sh --check offers-live
+
+**Q1 is unanswered** (known limit 2): while `sf_persona_confirmed` is unset, on a salesperson's own number the day-3
+chase and the voice-note reply are held and day 7 uses form B. Once the owner answers, its date in place of
+`YYYY-MM-DD` — unless the words change, which is a rebuild:
+
+    cd /opt/dishnet && bash scripts/sales-followup.sh set persona-confirmed YYYY-MM-DD
+
+### Rollback — its own block, never pasted with the deploy
+
+Only if it is needed. Every deploy and `--after-only` prints it after the verdict, on its own. Do not roll back on your
+own unless staff or customers are affected; send the log file first. To stop one part only, turn its step off instead,
+with the same tool, in a command of its own (`off` and the step's name). The steps that need it go off with it, each
+named, and a step's off-hook runs where its row has one: the offers' hooks pause running offers; the chase's runs only
+in a rollback, so a plain `off chase` closes no open quote follow-up. `off sending` takes the ledger off, and every send
+that claims in it stops. That is not a rollback: 5.18.104 stays, and the step comes back with `on`, in its order.
+
+The rollback asks you to type `ROLLBACK` before it changes anything. As root, on its own:
+
+    cd /opt/dishnet && bash scripts/deploy-5.18.104.sh --rollback 2>&1 | ( umask 077; exec tee /root/dnb-5.18.104/rollback-$(date -u +%Y%m%dT%H%M%SZ).log )
+
+Then the quarantine's `--check`, its own command, as in the deploy's step 1 (the runbook, above).
+
+**What it does, in order.** First QF-RB1, under 5.18.104's installed code: `scripts/sales-followup.sh off all
+--rollback` turns every 5.18.104 switch off in the one sequence — offers (12, 11) → `cold` and `chase` (10, 6) → the
+voice rungs (9, 8, 7, 5) → `list`, `tracking` (4, 3) → `ack` (P5's keys, then the ledger last) → the record keys and
+`agent-cc`'s two, last — each part's hook asserted and every key read back. Running offers are paused and their claimed
+recipients settled `uncertain` or returned to `queued`, so nothing is sent twice; open quote follow-ups are closed and
+their drafts expired, none left (5.18.103's follow-up run has no kind filter and would draft about them); pending audio
+rows are settled and the voice turns drained; a key held by `data/config.json` or `<data>/config.json` fails
+`key_outside_overrides`. **Any failure stops before the put-back and puts nothing back**: it prints what is still open —
+rows and key names — with their by-hand put-back, in its own block; send the log file before doing anything by hand.
+Then 5.18.103 (`221c9dc`) is put back and checked (QF-RB3): the 45 files 5.18.104 changes, 5.18.103's by sha256;
+master with none of the four jobs; no 5.18.104 key; no open quote follow-up. It refuses a copy that stopped part-way,
+and prints 5.18.103's by-hand put-back.
+
+**What it brings back on Uganda:** 5.18.103 — no chase, no morning list, no voice-note handling, no acknowledgement, no
+offers screen, no agent Cc. 5.18.103's WhatsApp AI screen prints the stored OpenAI key into its page again, so wherever
+OpenAI was ever called, or that count cannot be read, the rollback says to rotate the key (VN-RB6): do it.
+
+**What stays:** 089's, 090's and 091's tables, columns, ledger and marks, read by nothing under 5.18.103 (QF-RB2); the
+215 files 5.18.104 adds, on disk, reached by nothing; the rows the hooks wrote — quote follow-ups closed, never resumed;
+offers paused, resumed only by an admin after a redeploy with `offers-test` and `offers-live` on again; every setting,
+`sf_persona_confirmed` and `quote_agent_cc_admins` among them, which `off` never clears. The uCRM catalogue, 5.18.103's
+own, exactly as an admin left it; ECO Bank, its switch and every statement kept; the quoting organization; the channel
+registry and every number's owner; the quotes already in uCRM. The web-direct applications with no quotation are
+counted for the record (QC-RB2): 5.18.103 handles each as 5.18.104 does, and none is left to quote by hand.
+
+**After it:** a later deploy of 5.18.104 goes with `--redeploy` (the rollback's summary prints it, its own command, to
+run only once the cause is understood), finds every switch off (QF-G4), and each step comes on again in its order with
+its check. Where 5.18.104's keys were left set — a put-back by hand without its `off` — QF-G4 refuses, and
+`--clear-switches`, typed with the redeploy, clears them once `DEPLOY` is typed; its `--check` says so first. **Only if
+the script cannot run**, every deploy and `--after-only` prints the same put-back by hand, two commands, each its own:
+first every switch off with the installed tool, and only once that has exited 0, 5.18.103's put-back, which counts
+nothing.
+
+### Known limits (recorded, accepted — the release's `SAFETY.md`, `docs/73`)
+
+1. **Every part is OFF after the deploy**, and each is switched on by hand, in the one order. A step turns on only
+   after the step before it has passed its check; step 6, the chase, needs tracking on for 72 hours first.
+2. **Q1 is unanswered.** While `sf_persona_confirmed` is unset, on a salesperson's own number the day-3 chase and the
+   voice-note reply are held and day 7 uses form B. A later answer is one command, `set persona-confirmed <date>`,
+   unless the words change, which is a rebuild.
+3. **The Privacy Policy paragraph naming OpenAI is not published.** It is in the website's source on the development
+   branch (`29797c8`). Until it is published and its date recorded, step 7 and the voice worker refuse.
+4. **WhatsApp's tolerance of offers on these numbers is not known.** The ban risk is reduced, not removed (`docs/73`
+   §H.4.21): marketing at scale belongs on the official WhatsApp Business Platform (D10).
+5. **What a message the webhook cannot store hides.** A reply or a STOP sent in disappearing-message or view-once mode
+   is not stored; offers leave out any phone with such a mark, but an `@lid` sender with no number cannot be marked. A
+   colleague's voice note or captionless media from the handset stops the chase and the acknowledgement, but does not
+   stand the AI down, as today (`docs/73` OQ3).
+6. **The stop-word scans read English only.** A stop in another language is missed; a false match costs only offers.
+   A spoken STOP is heard only once the AI hears voice notes (step 9).
+7. **The quotation e-mail's copy depends on DishNet's relay**, which the suite proves only against a fake one: how the
+   relay answers an extra `RCPT` and what header length it refuses are measured by the first live copies.
+8. **Observed in passing and not changed** (`docs/73` §H.5.18): the double quotation e-mails OB1 and OB2 that are
+   already live; `quote_mail.log` writes the customer's address in clear (OB3); `tools/quote_email_send.php` sends
+   without the client's other contacts (OB4).
+9. **Not established, read-only, until the deploy prints it**: the server's values, the volumes per number, the
+   reminder job's usual finish, and the master cycle's real durations (`docs/73` §H.2.20, §H.3.28, §H.4.22, §H.5.19).
+10. **Carried from 5.18.103:** its known limits 2 (with the switch on, a 5.18.102 web registration still waiting is
+    quoted in uCRM by hand, its id on QC-N4's sheet, once an admin has checked in uCRM that the customer has no
+    quotation yet, as QC-N4's own note says,
+    and nothing is quoted at price 0; its sentence on a rollback, that 5.18.102 never quotes a `web-direct` application,
+    does not apply, since a rollback of this release puts back 5.18.103, which keeps the uCRM catalogue and quotes
+    `web-direct` applications itself, so QC-RB2 is a record only), 3 (the retailer app and the
+    mobile API keep the plugin's lists), 4 (stock deduction matches cart titles; QC-N5), 5 (who may press a standard
+    quotation; `docs/72` §G.14's three questions are still open), 6 (not measured in uCRM 4.5.33: a quote line's
+    `productId`, and whether it shows `adminNotes` only to staff; a taxable product gets no automatic quote), 7 (the
+    deploy proves the catalogue on copies, GET-only, and makes no test quote; real quotations prove it live), 8
+    (5.18.102's 4, 6, 7, 8, 10, 11 and 12), 10 (no clean rehearsal trial in this container: the three inherited checks
+    98-0, 99-0 and 100-0) and 11 (Git's 7-character short forms: on 7 Nov, after three `wip/*` heads were moved to
+    `refs/keep/` in this container's repository only, a repacked scratch clone held 15,707 objects and wrote `994d660`
+    and `221c9dc` in 7 characters; the rehearsal's own control, 104-0, then read 15,707 in trials 1–3, 15,857 in trial
+    4, 15,909 in trial 5, 15,960 in trial 6 and 15,972 in trial 7, 412 under the limit, and 15,987 (397 under) in the
+    record); its 9 is limit 11 below and its 12 limit 12. **Its known limit 1 no longer describes the server:** an admin
+    turned the uCRM catalogue's switch on on 4 Nov, at 07:13:08 Kampala (its record above); this release leaves the
+    catalogue's files, settings and switch as they are, and if an admin turned the switch off, limit 1 would hold again
+    as written.
+11. **Four test files fail in this container and nowhere else on record** — `test_install_authorisation` 379/2,
+    `test_mail_quote` 91/1, `test_migration_integrity` 27/1, `test_secure_file` 22/3 — 5.18.103's known limit 9,
+    unchanged: the same seven FAIL lines, word for word, in 5.18.103's passes A2 and B3 on `221c9dc` and this release's
+    A3 and B on `994d660`, and the build's stage runs read the same on `221c9dc` beside their own. This release touches
+    none of the four, nor `lib/MailService.php` or `lib/SecureFile.php`, and the server runs none of them. Cause
+    established for the first two (the decoded subject keeps the whitespace between encoded words:
+    `mb_decode_mimeheader` under this container's PHP 8.3.6; the server runs 8.1.34); not for the other two.
+12. **5.18.103's known limit 12 is not corrected here.** The one wrong sentence of 5.18.103's `SAFETY.md` (Operator
+    action, step 3) is still in this release's `SAFETY.md`; it is left for the next release.
+13. **Phone numbers in four log lines, older than this release, to be masked in 5.18.105.** `evo_webhook.php`
+    writes `opt-out recorded for <number> (matched "…")` each time it records a new opt-out.
+    - **Its history:** it has done so since `88c317a` (12 Sep). It is in 5.18.103 as deployed, and this release leaves
+      it unchanged (line 357 there, 381 here). Every STOP the webhook records as a new opt-out writes one such line.
+    - **Three older lines also log a number:**
+      - `cron/staff_ssp_report.php:123`: a staff member's name and number, in its "sent" line;
+      - `lib/QuotationService.php:1585`: the number a quotation's WhatsApp could not reach;
+      - `lib/WaAutoReplyService.php:1576`: the number a CRM job was created for.
+    - **How it was found:** by the rehearsal's log scan in its offers week (5o13). The scan now leaves out that one exact
+      form and counts it: one line, from 5o11's STOP, which proves the form excluded is the form written. It prints a
+      note, `RH-NOTE KNOWN OLDER ISSUE`, with that count, never the line itself. Every other line is scanned as before.
+    - **The owner ruled on 8 Nov:**
+      - 5.18.104 deploys as built.
+      - 5.18.105 masks all four lines, and is ready before step 12 (`offers-live`) is switched on. Step 12 is not
+        switched on until 5.18.105 is deployed: the masking holds only once it serves, and 5.18.104's tool does not
+        check for it (the runbook, step 12).
+    - **The owner ruled on 9 Nov** that step 6 (`chase`) waits for 5.18.105 too: each chase ends with STOP, and each
+      STOP the webhook records writes the line. Tracking's 72 hours run meanwhile; `skip chase` lets the voice steps
+      and `offers-test` come on if 5.18.105 is later than that (the runbook, step 6).
+    - **Later on 9 Nov, the owner replaced that ruling.** 5.18.105's design (root `docs/74`) found about 25 more log
+      lines that carry a customer's or a staff member's number on Uganda every day — invoices, the quotation
+      WhatsApps, the lead and watchdog jobs, staff reminders — so the chase's STOPs add little. The owner ruled: the
+      chase comes on once tracking has run 72 hours, without waiting; `offers-live` still waits for 5.18.105; and
+      5.18.105 masks every log line that can carry a number on Uganda, not only these four.
+
+    This release's own rule, that new logs carry counts and fixed codes only, holds for every line it adds; these four
+    are older.
+
+## 9 Nov — 5.18.104 DEPLOYED (copy 03:50:25 UTC) — PASSED 231 ok / 0 failed / 57 notes
+
+**From the operator's terminal**, pasted on 9 Nov: the `--check` whole, the deploy from the middle of stage A down (the
+log's opening lines were not in the paste); the script prints no secret and no figure there. Each run its own command,
+as root on the server, after 5.18.104's entry above.
+
+- **The `--check`** (begun 03:43:21 UTC; its `git pull` brought the checkout from `28b2b30` to `347e557`, and
+  `release/5.18.104` was fetched for the first time): **GO, 81 ok, 0 failed, 51 notes**; nothing was backed up, copied
+  or switched. A0: the release delta exactly the 260 pinned files and the 3 migrations. BR1 and Q-G1: the installed
+  plugin was 5.18.103 (`221c9dc`), all 1,545 tracked files byte for byte. A14: the quarantine's `--check` of 4 Nov
+  (04:57:22 UTC) accepted, so none was needed. QF-G1: a first deploy. QF-G2: on a copy, 089, 090 and 091 applied
+  through the release's runner, each verifying itself (38, 79 and 25 checks), with Part V's negative control. QF-G4:
+  none of the 55 switch and record keys set. VN-G3: the OpenAI key is set (never printed).
+  - **The migration trial also printed `071_dpo_payments.sql:checksum_mismatch`.** Not 5.18.104's: 071 was edited on
+    13 Sep (`df5a100`, `cd65458`) after the server had applied it, so `MigrationRunner` has warned about it and skipped
+    it at every boot since, under 5.18.103 as now. 5.18.104 changes neither 071 nor the runner, and the script names
+    this case as the book's history, not judged. Left for a later release.
+  - **AC-N1:** one active account's e-mail address is the company's Reply-To or sender. If step 1b (`agent-cc`) is
+    ever turned on, a customer would see that address in Cc on that agent's quotations (`docs/73` PQ4).
+  - Other notes: the PHP log could not be read (QF-N6, VN-G5, OF-N2), so those counts come from the marks once step 2
+    is on; QF-N5's longest master cycle not established; Q-G5 inconclusive; Q-N3 and QL-N2 `http404`, as before; QC-N5:
+    the 31 hardware items still have no stock category of the same title.
+- **The deploy** (begun 03:47:12 UTC; the backup in `/root/dnb-5.18.104/backup-20261109T034712Z`: the book, one
+  consistent copy, integrity ok, 259 tables; the data folder; the installed 5.18.103; the stray folder's files; the
+  vault; the event queue, 0 events not done; the QL key): every check of stage A held again, then GO; `DEPLOY` typed;
+  **the container serves `994d660`**, the copy at 03:50:25 UTC. After the copy: V1–V13 over the public address, BA4,
+  CA4, Q-CA4, Q-CA5, QL-CA3, QC-CA2 and QC-CA3; then R1–R26, BA1, BA2, BK3, CA2, CA3, Q-CA1–Q-CA3, Q-CA6,
+  TN-CA1–TN-CA3, QS-CA1, QL-CA2, QC-CA1, QF-CA1–QF-CA8, VN-M1, VN-M2, VN-CA1–VN-CA4, VN-K1, VN-K2, OF-M1, OF-M2,
+  OF-CA1–OF-CA5, AC-CA1, AC-CA2, Z1 and Z2. **PASSED, 231 ok, 0 failed, 57 notes.** uCRM was asked 48 GETs and
+  nothing else.
+  - R7: the migration ledger moved by exactly 089, 090 and 091, applied at the first boot (84 rows to 87); QF-CA1,
+    VN-M1 and OF-M1: each verifying itself. QF-CA5: all 13 steps off and the ledger off. QF-CA3: master registers the
+    four new jobs and dispatches none.
+  - VN-K1: the OpenAI key is in none of the plugin's 19 log files. QC-CA1: the forms offer exactly what stage A's pin
+    offered, 82 compared, 0 different. CA3: no drift since stage A; BA2: cash in hand the same under both codes. V4: no
+    fatal or parse error since the copy. South Sudan, Domain B, the pilot, every switch, the Cashbook, ECO Bank and the
+    quotation summary's sign-off as before.
+  - R19: not yet conclusive. The retry job last ran at 03:50:07 UTC, before the copy; run `--after-only` after
+    04:10:25 UTC.
+- **The after-check, 9 Nov** (`--after-only`, begun 04:18:36 UTC, from the terminal pasted): **PASSED, 146 ok, 0
+  failed, 28 notes.** R19 conclusive: the retry job ran at 04:15:03 UTC, after the copy, and the quarantine holds. V4:
+  no fatal or parse error since the deploy (3,971 log lines read). QC-ON1–QC-ON3 as on 4 Nov, and **QC-ON4 now
+  passes**: the four web-direct applications on the copy each keep G-7 — the check 5.18.103's runbook had left
+  waiting for the first direct sale. QF-CA5 and QF-ON0–QF-ON5, VA-ON1, VN-ON1–VN-ON4, OF-ON1, OF-ON2 and AC-ON1: all
+  13 steps and the ledger off, each `OFF — not judged`. Z1: the live vault unwritten since the deploy's stage A. uCRM
+  was asked 22 GETs and nothing else.
+- **The first steps, 9 Nov** (the terminal pasted; each wrapper wrote its own log in `/root/dnb-sales/`):
+  - **The report** (begun 04:24:39 UTC): read-only on a copy, exit 0. Its headline: of the last 30 days' quotations,
+    46 of 136 neither answered nor chased within 7 days (112 of 319 over 90 days); `AFTER 5.18.104` all zero, nothing
+    tracked yet. Found in it, for 5.18.105: in the BY NUMBER table a four-digit conversation count runs into the
+    masked number before it (`••••57` and `1013` print as one field).
+  - **Step 1, `report`**: `on report --ran 2026-11-09` at 04:25:09 UTC, run a second time at 04:25:25 (the same key
+    written again); `--check report` PASS.
+  - **Step 2, `ack`**: on at 04:26:06 UTC — its preconditions read (step 1 PASS, 089's and 090's self-checks present,
+    `dn_tz()` Africa/Kampala, the assistant on, `VoiceAckLimits` valid); the ledger and the voice-note acknowledgement
+    on. `--check ack` `NOT_YET too_soon` (L-ON and VA-ON1), as it must for the first 24 hours.
+- **The quarantine's `--check`, 9 Nov** (begun 04:39:36 UTC, from the terminal pasted): **PASSED, 9 ok, 0 failed, 2
+  notes** — K13: the retry job ran at 04:35:04 UTC under 5.18.104 and the quarantine holds; K2: the container serves
+  `994d660`; K7: `config.json` in `<plugin>/data` rewritten by another writer since the move (names only; judged only
+  for a database).
+- **Still to come**, the summary's *your steps*:
+  - `--after-only` again after 15:00 UTC on 9 Nov, once the evening WhatsApp has run on the new code;
+  - the agents told that nothing changes for them until a step is on;
+  - the report (`scripts/sales-followup-report.sh`), then `on report --ran <its Kampala date>` and its `--check`, then
+    each step in the ladder's order, each after its check. Step 12 (`offers-live`) waits for 5.18.105; step 6
+    (`chase`) comes on once tracking has run 72 hours (the owner's rulings, 8 and 9 Nov, known limit 13); step 7
+    (`voice-dry-run`) waits for the Privacy Policy page to be published and its date recorded.
+
+## 13 Nov — step 2's check PASS; a console script to switch a salesperson number on; why the card's buttons do nothing by hand
+
+**The gap.** This session did not run from about 17:20 UTC on 9 Nov until 03:39 UTC on 13 Nov (container restarts). The
+reminder set for 04:30 UTC on 10 Nov reached it on 13 Nov, so the commands for steps 3–5 were not given on 10 Nov, and
+5.18.105's first suite pass was cut (below). Nothing on the server changed in between by this session's hand.
+
+**Step 2's check, 13 Nov 05:23:24 UTC** (from the terminal pasted; the log is
+`/root/dnb-sales/followup-20261113T052324Z.log` on the server): **`ack: PASS`**, on the installed `994d660`.
+- **L-ON PASS:** `rows=388`, `hook_write_lost=0`, `wasender=0`, `noinstance=0`, no orphans, `log_rows_matched=317`;
+  `wa_send_ledger_since` 2026-11-09 04:26:06; one note, `hook_write_lost 2026-11-11 other lines=1`.
+- **VA-ON1 PASS:** 50 voice notes since the switch-on, each with a decision and **none acknowledged**
+  (`wa_media_ack_rows=0`): 32 `persona_unconfirmed` — on salespeople's numbers, held because Q1 (the assistant's wording
+  there, root `docs/73` §Q) is still unanswered — 15 `quiet_hours`, 2 `human_active`, 1 `person_active`.
+- **Step 3, `tracking`: on at 05:27:38 UTC on 13 Nov** (from the terminal pasted; the log is
+  `/root/dnb-sales/followup-20261113T052738Z.log`): *"the ledger: L-ON PASS"*, then `ON tracking:
+  quote_tracking_enabled, quote_tracking_since`, exit 0. Every Uganda quotation is tracked from now; nothing is sent.
+- **What comes when** (read from `lib/SalesFollowupLadder.php` and `lib/SalesFollowupChecks.php` at `994d660`; the
+  earlier plan to turn steps 3–5 on in one day could not have worked):
+  - `on list` (step 4) is refused until tracking's check Q1-ON reads PASS, and Q1-ON reads `NOT_YET no_traffic` until
+    tracking has been on 24 hours **and** a quotation has been sent since. So from 05:28 UTC on 14 Nov, a Saturday, at
+    the earliest; the salespeople are told first.
+  - `on voice-measure` (step 5) needs only the ledger, but the order rule wants step 4 on or recorded skipped before
+    it, so it follows `on list`.
+  - `on chase` (step 6) needs tracking on for 72 hours and Q1-ON at PASS, and steps 4 and 5 on or skipped: from 05:28
+    UTC on 16 Nov, a Monday.
+
+**Step 3's check, 15 Nov 10:28:30 UTC** (from the terminal pasted; the log is
+`/root/dnb-sales/followup-20261115T102830Z.log` on the server): **`tracking: PASS`**, Q1-ON PASS, on the installed
+`994d660`: confirming 17, tracked 17, awaiting a run 0, evidence gone 0, ref conflicts 0, no phone 0, pending 0; owner
+sources channel 54, conversation lead 1, KYC salesperson 13, none 132; out-marks 17 on 13 Nov, 18 on 14 Nov and 2 on
+15 Nov by then. So step 4 (`on list`) may follow once the salespeople are told, then step 5, and step 6 from 05:28 UTC
+on 16 Nov.
+
+**Step 4, `list`: on at 10:50:40 UTC on 15 Nov** (from the terminal pasted; the log is
+`/root/dnb-sales/followup-20261115T105040Z.log`): *"step 3 (tracking): Q1-ON PASS"*, then `ON list:
+quote_daily_list_enabled, quote_daily_list_since`, exit 0. The first lists go on Monday 16 Nov, between 08:00 and 11:00
+Kampala. Its check, Q2-ON, reads `NOT_YET too_soon` until a list day's 11:00 Kampala has passed and been swept (read
+from `lib/SalesFollowupChecks.php` at `994d660`), so it is run on Monday after 08:00 UTC. Step 5 may follow now.
+
+**Step 5, `voice-measure`: on at 10:58:46 UTC on 15 Nov** (from the terminal pasted; the log is
+`/root/dnb-sales/followup-20261115T105846Z.log`): *"_schema_checks 090_wa_voice.sql: present"*, then `ON voice-measure:
+ai_media_enabled, ai_media_since`, exit 0. Voice notes are fetched and measured only; nothing goes to OpenAI. Its check,
+VN-ON1, reads `NOT_YET` until 2 days and 20 audio rows, so it is run from 17 Nov. Steps 1–5 are now on; step 6 (`on
+chase`) from 05:28 UTC on 16 Nov.
+
+**A console script to switch a salesperson number on.** Asked for by the owner on 13 Nov (*"i need chrom script to
+enable sales number"*): `scripts/console/sales-number-on.console.js` (`9a4a77d`, sha256 `9624e44b89be7d86…`), pasted
+into Chrome's console on the plugin's WhatsApp AI page by a signed-in administrator. **Not yet run by the owner.**
+- **What it does:** for one number it sends what the Salesperson numbers card's own buttons send, in the card's order,
+  each once — Verify number, Register webhook, Switch on — and, only when asked, *Let the assistant answer on this
+  number*. It reads the card again from the plugin first, asks the person to confirm the number, and asks again with the
+  last two digits of the phone found when they are new or the card had flagged the row (root `docs/66` §1 step 3: the two
+  digits are a STOP point). It stops at the first answer that is not OK. It never adds, pairs, pauses, retires or
+  re-owns a number.
+- **What it prints:** the plugin's answers with the number's name, its instance name and its owner's name taken out,
+  every run of digits cut to the last two, and an answer Evolution itself wrote cut to the plugin's fixed words and the
+  HTTP status.
+- **Tests** (`scripts/harness/sales-number-console/`): headless Chromium against a sandbox of `994d660` (the real plugin
+  under `php -S`, a fake Evolution): **51 checks without the plugin's service worker, 43 with it, 0 failed**; seventeen
+  weakened copies, **each caught** by the check that names its fault.
+- **Review:** two rounds by reviewers who had not written it, each finding checked by a skeptic. Round 1: 12 raised, 11
+  confirmed, all fixed and rechecked resolved. Round 2: 5 raised, 5 confirmed, all fixed. None was in what the script
+  sends; the largest was that the first version asked about the number but not about the phone.
+
+**Why the card's buttons "seemed to do nothing"** (10 and 23 Oct above: *"the cause is not established"*) — now
+established, and measured on `994d660`'s own page (the rig's C19):
+- `public.php`'s global double-submit guard disables every submit button of a POST form in a capture-phase `submit`
+  listener. The browser builds the form's data after that event and leaves a disabled button's name and value out.
+- A form whose action rides on its button therefore reaches the plugin without it (measured for Verify number; the
+  other eight read from the page's markup). On the WhatsApp AI page that is nine buttons: Show QR code, Verify number and Register webhook on a salesperson's row (`wa_action` on the button: no action
+  runs and no answer is shown); Switch on, **Pause and Switch off** (`status` on the button: *"Unknown status."*); and
+  Log out, Show QR code and Register webhook on the Connect & webhooks card.
+- **What still works by hand** (the action is a hidden field): Add a number, *Stop the assistant on this number* and
+  *Let the assistant answer*, Give the number to them, Retire, and a department row's Verify number.
+- **So a salesperson's number cannot be paused or switched off by hand today**; the assistant on it can be stopped by
+  hand. The plugin is not changed here. Proposed to the owner: a fix in the release after 5.18.105.
+
+**5.18.105, where it stands:** `release/5.18.105` = `f764699`, one commit on `994d660`, local only (its patch is
+`wip/release-5.18.105.patch`); `scripts/deploy-5.18.105.sh` derived and pinned to it (`2db0431`); the rehearsal written
+and reviewed twice (21 defects fixed; a third review did not run), not yet run. Suite pass A was cut by the restart in file 189 — to that
+point 11,788 passed and 4 failed, the three files of known limit 11 it had reached — and does not count; both passes and
+the rehearsal are still to run.
+
+## 9–16 Nov — 5.18.105: on Uganda, no phone number in any log line — 35 edits in 19 files take the number out of 37 log statements, and the sales report's BY NUMBER table lines up again; no message, send, stored record, setting or migration changes, and every sales follow-up switch stays as found; South Sudan's shared lines lose their numbers too, and nothing else changes there. `release/5.18.105` = `7835906`, one commit on 5.18.104 (`994d660`), re-cut on 14 Nov for two test fixes (the first cut, `f764699`, kept); pushed 15 Nov on the owner's word; `scripts/deploy-5.18.105.sh` pinned to it; the release suite twice on it, passes B1 and B2 identical: 317 files, 22,979 passed, 7 failed — the seven container-only checks alone; the rehearsal's record, the whole chain unrestored: 2,710 ok, 3 failed — the three inherited checks alone; DEPLOYED 16 Nov (copy 04:44:05 UTC): PASSED 232 ok / 0 failed / 81 notes — the entry below
+
+**Request.** The owner's rulings of 8 and 9 Nov (5.18.104's known limit 13, above): 5.18.105 masks every log line that
+can carry a phone number on Uganda, not only the four older lines named there; the chase (step 6) does not wait for
+it; step 12 (`offers-live`) waits until 5.18.105 serves and its `--after-only` has passed. The report's column fault,
+seen in the live report on 9 Nov (5.18.104's deploy entry, above), is in scope. The design is root `docs/74` (9 Nov);
+what was built, and where it departs from the design, is its §S.
+
+**What changes** (root `docs/74` §A and §H.1; the release's `SAFETY.md`):
+- **35 edits, LN-01…LN-35, in 19 runtime files, cover 37 log statements:** the four lines of 5.18.104's known limit 13
+  and 33 more — the webhook and Evolution webhook logs, the quotation WhatsApps in `quote_wa_log.json`, the invoice,
+  lead, watchdog, reconcile, reminder and sync jobs, the staff reports, and three admin actions in the Activity Log.
+- **What stands in the number's place:** usually nothing, since the line already names its record; a record id where
+  it named nothing else (conversation, client, lead or invoice); `••••` and the last two digits in the webhook log's
+  three phone fields, through a new `PluginLog::tail()`; `<number>` where free text passes through `PluginLog::mask()`
+  (LN-03, LN-24); `changed` for the mobile and note fields of a KYC edit (LN-34).
+- **The BY NUMBER table** of `tools/sales_followup_report.php` pads by characters, not bytes, so `••••57` and a
+  four-digit count print as two fields again.
+- **One search changes:** a new entry can no longer be found by a full phone number in the Failed Queue's CRM Events
+  search or the Activity Log's filter. The client id, the invoice number and the name still find it.
+- **Unchanged:** every message and send, every stored record, every screen's code, every setting, the migrations (091
+  stays last) and every sales follow-up switch. The deploy never runs the switch tool, and a rollback puts 5.18.104
+  back with every step as found.
+
+**Files** (against `994d660`): 89 — 43 added, 46 changed; 4,175 insertions, 76 deletions; no migration. Outside the
+tests, 23 changed files: the 19 log files, `lib/PluginLog.php`, `tools/sales_followup_report.php`, `SAFETY.md` (a
+5.18.105 section) and `manifest.json` (the version line). The tests, 66 files: `tests/test_log_mask.php` with
+`tests/log_mask/` — each LN driven through its real path, in 21 groups, with 73 weakened copies, each caught — and
+`tests/fixtures/r105_revert.php`, the layer through which every older boundary test still judges `994d660`'s tree; the
+rest are re-points and version pins (root `docs/74` §S.1).
+
+**The re-cut, 14 Nov** (root `docs/74` §S.1, §S.2 items 6 and 7). The first cut, `f764699` (9 Nov), failed two checks
+of its own suite in pass A3: `test_quote_summary` M, a hold on `webhook.php` that the design's list of re-points
+(§H.1.24) missed, and 5.18.104's TL40 control, which the date had broken from 12 Nov. M now reads `webhook.php` through
+the layer, with a new control that the raw file fails; TL40's control book is judged at one fixed moment, 7 Nov 2026
+12:00 Kampala. The fix is three test files and `SAFETY.md`, nothing else, and the release was cut again as one commit
+on `994d660`, as the pin must be (§H.4.1); the re-cut and the script derived again on it are recorded in `2a41c9d`.
+Every runtime file is `f764699`'s, byte for byte. The first cut is kept as `refs/keep/5.18.105-cut1`.
+
+**The suite** (root `docs/74` §S.3, §S.6). Two passes on `7835906`, 317 files each: B1 (14 Nov, 11:48:16–18:12:07
+UTC, in one piece) and B2 (begun 16 Nov, 00:00 UTC). They read identically: **22,979 passed, 7 failed**, the seven in
+the four files that fail in this container only (`test_install_authorisation` 379/2, `test_mail_quote` 91/1,
+`test_migration_integrity` 27/1, `test_secure_file` 22/3), as in 5.18.104's pass B. Beside that pass, every other
+difference is a count that 5.18.105's own tests and re-points add. Passes A and A2 (each cut by a container restart)
+and A3 (which found the two faults above), all on `f764699`, do not count.
+
+**The deploy script**, `scripts/deploy-5.18.105.sh` (14,745 lines, sha256 `c70820cd69af899b…`), pinned to `7835906`:
+derived from 5.18.104's by 300 asserted edits in eleven parts, and derived again on the new pin after the re-cut
+(`2a41c9d`). It deploys over a sales follow-up that is switched on and changes no switch: every ladder key reads after
+the copy, and after a rollback, exactly as before (LK-G1, LK-B1, LK-CA1, LK-CA2, LK-ON, LK-RB0, LK-RB1). The masked
+lines are checked in the release at stage A (LM-G1, LM-G2), installed after the copy (LM-CA1, LM-CA2), and back after a
+rollback (LM-RB1). `--clear-switches` is refused (root `docs/74` §S.4).
+
+**The rehearsal** (`scripts/harness/deploy-5.18.105/`, chained on 5.18.104's up to just before its 104-10; root
+`docs/74` §S.4): reviewed three times before any run, then six development trials, their defects fixed in the
+derivation or the rehearsal. **The record run** (14 Nov, 19:53:46 – 15 Nov, 05:41:41 UTC, on `a7b52e7`, nothing beside
+it): the whole chain in one piece, from 5.18.93's rehearsal to 5.18.105's, unrestored — **2,710 ok, 3 failed**, the
+three inherited checks alone (98-0, 99-0 and 100-0; 5.18.103's known limit 10). 5.18.105's own sections read 153 ok,
+0 failed. Recorded in `d0e6d7f`.
+
+**Pushed and checked.** `release/5.18.105` was pushed on 15 Nov at 10:15 UTC on the owner's word (*"Push now, deploy
+after B2"*; `9b7e356`). The server's `--check` read GO at 10:23:30 UTC: 78 ok, 0 failed, 62 notes; nothing was changed
+(`299d00d`).
+
+**Known limits** (root `docs/74` §H.2 and §S.2–§S.4; the release's `SAFETY.md`):
+1. **The masking holds only from the moment 5.18.105 serves.** Lines already written stay until their log drops or
+   rotates them; no clean-up tool is designed.
+2. **A rollback brings the numbers back in all 37 statements.** It is never blocked; if step 12 is on, the script says
+   so in capitals before `ROLLBACK` is typed.
+3. **Only phone numbers are masked**, as ruled. Names, amounts and record ids stay, and so do e-mail addresses except
+   where a line passes through `mask()` (limit 6); so a name field that holds a number is logged as it is.
+4. **Lines left unmasked on purpose**, K-01…K-18 (root `docs/74` §H.1.20, §H.2): lines only South Sudan runs or that
+   nothing runs on Uganda; error messages and uCRM's or URA's answers, which hold a number only if someone else put one
+   there; the dry-run capture; the operator's own tools. Each that names a phone variable stays on test E2's list.
+5. **Stores that code reads back are records, not logs, and keep the number:** the Message Log, `quotes_log.json`, a
+   KYC application's audit record, `evo_sync_state.json` and the dry-run capture file.
+6. **`PluginLog::mask()`** (LN-03, LN-24) replaces runs of seven characters or more of digits, spaces, brackets and
+   hyphens that start and end with a digit; a number written with dots, slashes or in words passes. It also replaces
+   e-mail-like text, dates and long references, puts the text on one line and cuts it at 400 characters.
+7. **The search may still have missed** a whole record handed to a log, or a number under a name that does not say
+   phone. Test E2 fails on any new log statement that names a phone variable.
+8. **Whether LN-02, LN-04 and LN-24…LN-27 ever run on Uganda is not established:** read from the code, the live
+   settings not read. They are masked all the same.
+9. **LN-35 is reached only by a hand-made request** (root `docs/74` §S.2 item 1).
+10. **Five older faults the tests met, recorded and not changed** (root `docs/74` §S.2 item 3; measured in the tests'
+    harness on `994d660`'s own files, not on the server): renewal reminders are never sent; the queued quotation PDFs
+    are dropped; the `cashbook_add_entry` handler answers 500 after its work; `cron/cashbook_reconcile.php` stops on a
+    book fresh from the migrations; `cron_wa_sync.php` run alone stops at every row. The first two are in jobs that
+    run on Uganda. Each is the owner's to decide, for a later release.
+11. **Observed, not changed:** `cron_wa_sync.php` runs unless `wa_sync_enabled` is false, and the feed it polls
+    defaults to South Sudan's WASender feed (inferred from the defaults; the live value not read).
+12. **The `071_dpo_payments.sql` checksum mismatch is untouched** (5.18.104's deploy entry, above).
+13. **The switch tool does not check for 5.18.105.** Step 12 only after 5.18.105's `--after-only` has passed is the
+    operator's rule to keep, as is root `docs/75` §F's hold on steps 6, 11 and 12 until 5.18.106 is deployed.
+14. **The design's eight questions (root `docs/74` §Q) ship with their defaults.**
+15. **5.18.104's known limits 11 and 12 stand:** the seven container-only checks, the same seven in B1 and B2, and
+    the one wrong sentence of 5.18.103's `SAFETY.md` section. Its limit 13 is what this release answers.
+16. **Some of 5.18.104's tests depend on the day they run** (root `docs/74` §S.3), none changed here: CK12 and HK11
+    on a Kampala Sunday, CK12 also from 20 Nov 21:00 UTC; `test_pilot_safety` on Sunday daytime UTC; wa_offers K07,
+    which has passed without exercising its recent-offer exemption since 9 Nov; voice_ack K02 from 31 Dec 2026;
+    `test_tick_auto_pull_log` at hh:59:5x UTC; `test_cashbook_physical_list` between 21:00 and 24:00 UTC (5.18.102's
+    known limit 12); and **`test_master_104` D03 `--all`, by chance, in 38 of 530 runs (7.2%)**, measured on 15 Nov
+    (`536663c`). The cause was shown by experiment: in 11 of 300 runs the two printouts differed only in job 1's
+    last-run column, which D03 does not mask, and with that column masked 0 of 300 failed. A suite pass runs D03
+    twice. No deploy script runs it; the fix, masking that column too, is for a later release.
+17. **Git's short form:** from 16,384 packed objects a checkout writes 8-character short ids, and the script refuses
+    at A0 with nothing changed; the remedy it prints is `git -C /opt/dishnet config core.abbrev 7`.
+
+## 16 Nov — 5.18.105 DEPLOYED (copy 04:44:05 UTC) — PASSED 232 ok / 0 failed / 81 notes
+
+**From the operator's records** of 16 and 22 Nov; the run logs themselves are not in the repository. Each run its own
+command, as root on the server (root `docs/74` §S.6).
+
+- **The deploy, 16 Nov:** the copy at 04:44:05 UTC; **PASSED, 232 ok, 0 failed, 81 notes.** With 0 failed, no ladder
+  (LK) or masking (LM) check failed; their single readings are not in the records.
+  - It ran before suite pass B2 had ended; the word of 15 Nov was to deploy after it. B2 then came out identical to B1
+    (5.18.105's entry, above), so it found nothing that would have held the deploy.
+- **The after-check** (`--after-only`, begun 05:07:30 UTC): **PASSED, 151 ok, 0 failed, 28 notes.** R19 conclusive:
+  the retry job ran after the copy, and the quarantine holds.
+- **A second `--after-only`**, the next day after 15:00 UTC, as the entry's draft runbook asked
+  (`wip/docs07-5.18.105-entry-draft.md`, step 4): not in the records.
+- **The quarantine's own `--check`**, which the draft runbook put after `--after-only`, was not run after the copy until
+  22 Nov (begun 05:39:46 UTC), when 5.18.106's stage A required one begun after 5.18.105's copy (A14; root `docs/75`
+  §L.6): **PASSED, 9 ok, 0 failed, 2 notes.**
+- **For the ladder:** from 16 Nov, 5.18.105 served and its `--after-only` had passed — the condition the owner set on
+  step 12 (`offers-live`; the rulings of 8 and 9 Nov). Root `docs/75` §F holds steps 6, 11 and 12 until 5.18.106 is
+  deployed, for a reason of its own. The masking holds from the copy; lines written before it stay (known limit 1).
+
+## 15–22 Nov — 5.18.106: on Uganda, the enquiry follow-up sender unjammed (root `docs/75`) — outside claim mode, a follow-up whose draft Evolution keeps refusing while its number delivers other messages is closed (F1); a draft whose customer last wrote past the age limit is never sent (F2); stale follow-ups expire and no longer take the run's places (F3); one follow-up per quiet spell (F4); one approved draft per follow-up (F5); no setting, no migration; South Sudan unchanged. `release/5.18.106` = `bf29cbd`, one commit on 5.18.105 (`7835906`); the release suite twice on it (C1: 317 files, 23,132 passed, 7 failed, only the container-only checks; C2 the same failing files); `scripts/deploy-5.18.106.sh` pinned to it; the rehearsal's record run never completed; pushed and DEPLOYED 22 Nov — next entry
+
+**Request.** The owner, 15 Nov, after two runs of the read-only report on the server (`scripts/enquiry-followup-report.php`):
+*"yes build it"*. The report (root `docs/75` §A) found the enquiry sender stopped: no enquiry follow-up had been sent for
+44.5 days. The sender's ten places were held by ten approved drafts that had each failed about 38,000 times since
+approval, the latest failure of each an Evolution `HTTP 400`. 1,979 approved drafts waited, held by only 40 follow-ups,
+and every one of their customers had last written more than 30 days ago. The causes are in `docs/75` §B and the design
+in §C–§J; §K says where the build departs from it.
+
+### Release notes (Uganda only; root `docs/75` §C and §K, the release's `SAFETY.md`)
+
+- **F1** (`cron/followup_send.php`): outside claim mode, an enquiry follow-up is closed `send_failed` once its draft has
+  been refused three times (`HTTP 400` to `sendText`). A refusal counts only if the same number delivered another
+  message between it and the refusal before it (for the first, since the approval), so an outage's refusals do not
+  count (§K items 1 and 6).
+- **F2** (the sender): a draft whose customer last wrote longer ago than `followup_max_age_hours` is closed `expired` and
+  never sent. That is the scan's own limit, default 336.
+- **F3** (`cron/followup_close.php`; `FollowUpService::expireStale()` and `due()`): the close job expires up to 200
+  stale open enquiry follow-ups a pass, and the run leaves them out.
+- **F4** (`cron/followup_scan.php`): one follow-up per quiet spell, with one second chance after `send_failed`.
+- **F5** (the run and the sender):
+  - the run does not judge again a follow-up that holds an approved draft, or an uncertain draft of its current attempt;
+  - the sender handles one draft of a follow-up a pass and never sends a draft whose attempt is taken;
+  - after a send, the sender expires the follow-up's other approved drafts.
+- Every change sits behind `StaffJobsGate::applies()`, so South Sudan is unchanged. No migration, no new setting, no new
+  screen. The release touches no sales follow-up switch.
+- **Files:** 23 differ from `7835906`: 20 changed and 3 added, with 1,749 insertions and 28 deletions.
+  - Runtime: the four follow-up jobs (`cron/followup_close.php`, `followup_run.php`, `followup_scan.php`,
+    `followup_send.php`) and `lib/FollowUpService.php`, plus `SAFETY.md` and `manifest.json`.
+  - Tests, 16 files: among them section U (`tests/quote_followup/U_unjam.php`), its 67 weakened copies
+    (`mutants_U.php`) and the r106 layer (`tests/fixtures/r106_revert.php`). Every older boundary still judges
+    `7835906`'s tree through that layer.
+
+### Tests, the script, the rehearsal
+
+- **Section U:** 85 passed, 0 failed, and its 67 weakened copies each caught (`docs/75` §K).
+- **The release suite on `bf29cbd`.** C1 ran from 16 Nov 05:10 to 18 Nov 08:45 UTC and was resumed once, at file 230.
+  It read 317 files: 23,132 passed and 7 failed, only the seven container-only checks of 5.18.104's known limit 11. It
+  differs from 5.18.105's pass B2 only in `test_quote_followup`, 921 checks against 768. C2 failed in the same files.
+- **`scripts/deploy-5.18.106.sh`** (`745e668`): derived by 277 asserted edits on 5.18.105's script; 16,197 lines, sha256
+  `3189cee2…`; committed after five review rounds. The derivation's 28 whole-text rules refuse 67 weakened copies, each
+  by its own rule.
+  - Its design is `docs/75` §L, reviewed four times (43 → 35 → 25 → 9 points, all applied).
+  - New checks: CS-G1 and CS-B1 (the three claim switches absent), FE-G1 (`followup_enabled` on), the readings U1–U5
+    and UJ-CA (notes), UJ-ON (F3, judged in `--after-only`) and ME-CA1.
+  - The rollback (§L.7) makes the script's one write, `followup_auto_send` off (AS-RB1, only when §L.7's conditions
+    hold), before it puts `7835906` back.
+- **The rehearsal** (`scripts/harness/deploy-5.18.106/`):
+  - Trial 1, from a snapshot: 440 ok and 30 failed in 5.18.106's own sections, none of them the script's (fixed in
+    `58dec53`). Trial 2, the same sections from a snapshot: 470 ok, 0 failed.
+  - **The full-chain record run never completed.** Run 1 was cut by a container restart on 21 Nov at 09:22 UTC, and the
+    rerun stopped at 09:47 UTC.
+  - The cause, found on 22 Nov, is in the harness, not the script. The session's `rm` wrapper comes first on PATH and
+    uid 1000 cannot read it, so the fake docker's `-u` deletes exit 2.
+  - **The owner chose to deploy without the record run.** The fix comes before 5.18.107's rehearsal: the fake docker's
+    `-u` exec gets the container's PATH.
+- **Pushed:** `release/5.18.106` = `bf29cbd`, on 22 Nov before the first `--check` at 05:38 UTC, on the owner's word
+  (*"publish and give deploy"*).
+
+## 22–23 Nov — 5.18.106 DEPLOYED (copy 05:48:21 UTC) — PASSED 234 ok / 0 failed / 93 notes; after-checks PASSED 22 and 23 Nov
+
+**From the terminal, pasted by the owner** on 22 and 23 Nov. Each run was its own command, as root on the server.
+
+- **`--check`, 05:38:04 UTC: NO-GO at A14**, nothing changed. The quarantine's newest passing `--check` (9 Nov, above)
+  was older than 5.18.105's copy (16 Nov).
+- **The quarantine's `--check`, 05:39:46 UTC: PASSED, 9 ok, 0 failed, 2 notes.** K2: the container served `7835906`.
+  K7: `config.json` rewritten by another writer since the move.
+- **`--check` again, 05:40:25 UTC: GO, 79 ok, 0 failed, 68 notes.** CS-G1: no claim switch present. `followup_enabled`
+  on (FE-G1). The interim of 18 Nov (`docs/75` §L.8) was not in effect, so there was nothing to undo.
+- **The deploy** (begun 05:44:41 UTC; the backup is in `/root/dnb-5.18.106/backup-20261122T054441Z`): `DEPLOY` typed;
+  **the container serves `bf29cbd`**, copied at 05:48:21 UTC. **PASSED, 234 ok, 0 failed, 93 notes.** R19 was not yet
+  conclusive, because the retry job had not run since the copy. ME-CA1 read NOT ESTABLISHED, a note (DL10).
+- **The after-check, 22 Nov** (`--after-only`, begun 18:26:41 UTC): **PASSED, 154 ok, 0 failed, 32 notes.**
+  - R19 conclusive: the retry job ran at 18:20:04 UTC and the quarantine holds.
+  - **UJ-ON PASS:** the close job had expired 3,088 stale enquiry follow-ups (F3), the sender had closed 13 (F2), and F5
+    had expired 3 drafts.
+  - Open enquiry follow-ups went from 4,160 at stage A to 1,032, none older than 14 days. The approved drafts on them
+    went from 2,336 to 0. 981 were due, and none was sent (a Sunday).
+  - ME-CA1 still NOT ESTABLISHED: no `[master]` lines in `data/plugin.log`.
+- **The owner's steps, 22 Nov** (`docs/75` §F):
+  - `followup_daily_cap` set to 20 (saved, and printed back).
+  - `on chase`, first attempt: refused. The confirmation was typed `yesyes`, so the tool answered `not_confirmed` and
+    saved nothing.
+  - `on chase`, second attempt: on at 18:34:46 UTC (`quote_chase_enabled`, `quote_chase_not_before`,
+    `sf_chase_first_on`). From then on, enquiry sends claim through the ledger, where F1 does not apply.
+  - `--check chase` at 18:35:42 UTC: `NOT_YET no_traffic`.
+  - Q1 is still unanswered (the persona is unconfirmed), so on a salesperson's own number the day-3 chase stays held
+    (root `docs/73` §Q).
+- **The after-check, 23 Nov** (`--after-only`, begun 06:37:15 UTC, a Monday): **PASSED, 155 ok, 0 failed, 31 notes.**
+  - It ran at 09:37 Kampala: inside the sender's window, but not in the window the summary names, the next day, Monday
+    to Saturday, between 15:00 and 17:00 UTC (`scripts/deploy-5.18.106.sh:16022`).
+  - R19 conclusive: the retry job ran at 06:30:05 UTC.
+  - **UJ-ON PASS:** 3,121 follow-ups expired by the close job since the copy; 1,000 open (4,160 at stage A); 991 due.
+    2 approved drafts wait, on 2 follow-ups, and neither has failed since approval.
+  - **9 enquiry follow-ups sent since the copy**, all on Monday, the last at 06:31:02 UTC. F1 has closed none.
+  - QF-ON4 (chase) PASS: 9 claims, which are the enquiry sends in claim mode; no quotation chase sent yet.
+  - VA-ON1 PASS: 74 voice notes skipped as `persona_unconfirmed`.
+  - LM-ON: the PHP log could not be read (no `error_log` is set), a note.
+  - **ME-CA1 NOT ESTABLISHED again: a defect in the check, for 5.18.107.** The check looks for `[master]` lines in
+    `<plugin>/data/plugin.log` (`docs/75` §L.5; `scripts/deploy-5.18.106.sh:8185-8205`), and the runs found none there.
+    `master_log()` only echoes them to standard output (`cron/master.php:440-443`); where that output goes on this server
+    is NOT ESTABLISHED. The result is a note in every mode (DL10), so it held nothing back.
+- **The quarantine's `--check`, 23 Nov, 06:46:27 UTC: PASSED, 9 ok, 0 failed, 2 notes.**
+  - K13: the retry job ran at 06:45:04 UTC and the quarantine holds.
+  - K2: the container serves `bf29cbd`. K7: as before.
+  - The quarantine's newest passing `--check` now postdates 5.18.106's copy, which is what 5.18.107's A14 looks for.
+- **Not run:**
+  - the `--after-only` in the named window, the next day, Monday to Saturday, between 15:00 and 17:00 UTC, which would
+    cover a full day of sends and the first quotation chases;
+  - `--check chase`, once the first quotation chase has been sent.
+
+## 22–24 Nov — on the live Uganda install, no release: the assistant's settings text v7–v9, the office answer, plan prices from uCRM, the website and the voice notes
+
+**None of this is a code release.** The installed plugin stays 5.18.106 (`bf29cbd`). Each change below is a setting or a
+database row written on the server, or the website's own deploy. Items left for the next release are marked *5.18.107*.
+
+**The assistant's settings text (`bot_custom_instructions`).**
+- **v7, 22 Nov about 06:00 UTC** (4,329 bytes, sha256 `a28a97fc0031…`, read back identical). The quotation text as
+  before, plus one paragraph, *STAY ON DISHNET TOPICS*. The owner had reported the assistant answering questions that had
+  nothing to do with DishNet. A topic rule built into the code: 5.18.107.
+- **v8, 23 Nov about 13:15 UTC** (4,690 bytes, `ed93f6491af4…`). No fixed prices (see the prices below), and an answer
+  for DATA PLANS.
+- **v9, 23 Nov about 13:45 UTC** (5,617 bytes, `fca936af7760…`). A paragraph, *OFFICE PHONE NUMBER*. The assistant had
+  refused to give the office number, citing its rules 4 and 4a and the lines that say never to send a customer to
+  another number. Two agents reviewed the wording.
+- **The v8 and v9 save commands each refused to run unless the saved text was the expected previous version.** Each was
+  tested with the real prompt builder and reply guard: sample replies pass; old prices, wrong totals and a number running
+  into the next figure are refused.
+- **Not reached by v9:** the pre-model shortcut `asksForHuman` (`lib/DishNetAiBrain.php:1986`). It catches *"customer
+  care"* and *"call me"* and answers with a fixed hand-over before the model is asked, so it never gives the number.
+  5.18.107.
+
+**The office answer, 23 Nov.**
+- The reply to *"where is your office"* is the short form of the knowledge row `OFFICE_LOCATION`. It left out TT06, which
+  the full answer had.
+- **The screen for that row cannot be reached.** `public.php` lists the tab key `knowledge_base` twice: `:2680` is the
+  admin screen and `:2813` is the Help Guide. PHP keeps the later, so Admin → *AI Knowledge Base* opens the Help Guide.
+  5.18.107.
+- **A one-off command updated the row instead:** *Office TT06* and the office mobile, in both the answer and the WhatsApp
+  short form.
+  - The owner typed the number at a prompt, and it was never logged.
+  - `updated_by` is set to `admin`. The seeder corrects only rows still marked `seed` (`lib/KnowledgeSeeder.php:39`,
+    `:70`), so it will not revert the row, and no release that edits the office entry in `knowledge_seed.json` will
+    reach it.
+  - Tested in a harness first (27 checks; 4 weakened copies, each caught) and reviewed.
+- **Then `ai_fact_office` was aligned.** It is a second, older office text: the address, with neither TT06 nor a number.
+  - It now reads TT06 and gives the office mobile in its +256 form and its 07 form, so that a reply using the local form
+    passes the reply guard.
+  - The opening-hours rule and *"off Acacia Avenue"* are kept.
+  - Tested first (21 checks; 5 weakened copies, each caught), and read back identical.
+
+**Plan prices: from uCRM, 23 Nov.**
+- **Two prices for each plan.** A read-only probe found that the assistant reads a plan's price from the uCRM **service
+  plan** (`lib/DishNetTools.php:373`, `getProducts`). The staff quotation forms quote the uCRM **product** of the same
+  name, and refuse the plan when the two prices differ (`price_differs`, `lib/UcrmQuoteLines.php:406`).
+- The owner had changed the two residential products, to 203,704 and 285,000, but not their service plans, which still
+  read 249,000 and 329,000.
+- **The owner's decisions:**
+  - **The prices.** The real monthly prices are UGX 203,704 for Residential Lite (up to 100 Mbps) and UGX 285,185 for
+    Residential (up to 350 Mbps). The owner sets them in uCRM, on both service plans and on the Residential product;
+    that was still pending when this was written.
+  - **Every quotation price comes from uCRM**, so the settings text carries no fixed price (v8).
+  - **The *TOTAL WITH THE FIRST MONTH* line is dropped.** The reply guard's permitted sums never add a monthly plan to
+    one-time items (`workers/AiReplyWorker.php:997`, `permittedAmounts`).
+- A screen warning when a plan's two prices differ: 5.18.107.
+
+**The website, 24 Nov.**
+- The website (EasyPanel app `web-uganda`, built from `claude/study-this-jhe2eg`) was still the 26 Oct launch.
+- **The owner chose to publish everything waiting:**
+  - `718e74f`, the prices and the shop;
+  - `1003a2a`, the wordmark;
+  - `d4aa8ba`, five fixes;
+  - `29797c8`, the Privacy Policy's paragraph naming OpenAI (root `docs/73` §H.3.23).
+
+  The policy pages are dated the day they went live.
+- **`f94cbbe`:** `UPDATED` in `policies/build.py` set to 24 November 2026, and the nine policy pages rebuilt.
+  - `build.py --check`, `verify-address.py`, `stamp-assets.sh --check` and `node --check` each exit 0.
+  - `verify-site.sh` was **NOT RUN**: it needs nginx, and this session has none.
+- **The owner deployed.** At 07:23 UTC the live Privacy Policy carried the paragraph once, in section 7, dated
+  24 November 2026.
+
+**The voice notes, 24 Nov.**
+- **06:21:59 UTC, `sf_persona_confirmed` = 2026-11-24.** The owner confirmed the wordings on salespeople's numbers: the
+  voice-note reply, and the day-3 and day-7 quote chase forms (root `docs/73` Q1). Until then, 74 of 120 voice-note
+  replies had been held.
+- **07:25:38 UTC, `ai_media_voice_privacy_line` = 2026-11-24.**
+- **OpenAI's ten points** (root `docs/73` §H.3.22), read on 24 Nov from search excerpts only. §H.3.22 asks for them on
+  OpenAI's own pages; this session cannot reach openai.com, so none was read there.
+  - `whisper-1` and the gpt-4o transcribe models are deprecated, shutting down on 26 Feb 2027. `gpt-transcribe`
+    ($0.0045 a minute) is the file-transcription replacement.
+  - ogg is in the accepted list; Opus is not named.
+  - API data is not used for training by default.
+  - The transcription row shows no retention (not read directly).
+  - Processing happens in OpenAI's regions, the US and Europe, none of them in Africa.
+  - Swahili is supported; Luganda is not listed.
+  - No key can be limited to audio alone.
+- **07:34:38 UTC, `ai_media_openai_stt_model` = `gpt-transcribe`.** The owner's decision; D2 had said Whisper. Making it
+  the code's default: 5.18.107.
+- **07:35:05 UTC, step 7 (`voice-dry-run`) on.** Its conditions held: VN-ON1 PASS, the privacy line's date, and the key
+  set.
+  - Voice notes now go to OpenAI to be transcribed and are counted only. Customers and staff see nothing new (root
+    `docs/73` §H.3.1).
+  - Its check, VN-ON2, reads `too_soon` for the first 2 days (§H.3.20), so it is due from 26 Nov.
+
+## 21–29 Nov — 5.18.107: on Uganda, the connection quotation built in code (Part Q); a customer holding a live quotation gets no price from the assistant (Part K); the numbers the assistant never answers (Part X, migration 092); one reply to a burst (W.1); the topic rule built in (W.2); the office line on the customer-care hand-over (W.3); the AI Knowledge Base screen reachable (W.5); a two-prices warning (W.6); "Nothing is added on top." leaves the tax lines (O7); four defect fixes (F-1, F-7, F-8, F-11) — every new switch off; South Sudan unchanged. `release/5.18.107` = `771a3c1`, one commit on 5.18.106 (`bf29cbd`), re-cut once on 27 Nov for test fixes only (the first cut, `5b6245b`, kept); pushed 30 Nov on the owner's word; `scripts/deploy-5.18.107.sh` pinned to it; the release suite twice on it: pass E1, 317 files, 23,917 passed, 7 failed (the container-only seven alone), and pass E2, the same but for known limit 16's D03 flake once (23,916 passed, 8 failed); the rehearsal's record run, the whole chain on `5373b40`: 3,563 passed, 3 failed — 5.18.103's known limit 10's three, before 5.18.107's sections — and 5.18.107's own 404 passed, 0 failed; NOT deployed
+
+**Request.** The owner's requests of 18–25 Nov, and two defects found on 23 Nov, each mapped read-only against
+`bf29cbd` (root `docs/76` §B and §W):
+
+- the assistant typed connection prices itself, and got totals wrong;
+- a customer who already held a quotation was given other prices by the assistant and its enquiry follow-ups;
+- some numbers must never get an AI reply, follow-up or offer, while invoices and receipts still go (staff decide which);
+- 58% of typed messages had a newer one within 15 minutes (§N.1), and each got its own reply;
+- the assistant drifted off DishNet topics, and "customer care" got the hand-over but no way to reach the office;
+- found on 23 Nov: the AI Knowledge Base screen could not be opened, and a plan's two uCRM prices disagreed unseen
+  (`docs/76` §W.5, §W.6). The release's `SAFETY.md` labels the first F-9; F-9 is the Help Guide's own defect (§J),
+  recorded and not changed.
+
+The design is root `docs/76`, reviewed eleven times; Parts H, S, N and L moved to 5.18.108 (its draft,
+`wip/design-5.18.107/77-…`). The owner's decisions are in §O: O7, O10, O11 and O13 on 25 Nov, the six defaults
+confirmed (*"Keep all six"*), and O14–O17.
+
+### Release notes (Uganda only; root `docs/76` §A, the release's `SAFETY.md`)
+
+Every change sits behind `StaffJobsGate::applies()`, so South Sudan runs exactly as before.
+
+- **Part Q, the connection quotation** (`connection_quote_enabled`, off; needs `ai_hardware_expert`).
+  - When the model writes `<<QUOTATION>>`, `lib/ConnectionQuote.php` builds both options, Standard then Mini: kit,
+    installation, mount, plan, and the total with the first month. The figures come only from uCRM's own rows.
+  - Any item missing, unpriced or duplicated, or a plan not priced for one month, is a refusal: the colleague line and
+    a hand-over, never a guess.
+  - It works on WhatsApp (every selling number) and the website chat. Settings: `connection_quote_transport`,
+    `connection_quote_tax_line`, `connection_quote_closing`.
+- **Part K, a customer holding a live quotation** (`quoted_no_prices_enabled`, off), on WhatsApp only.
+  - `lib/QuoteInPlay.php` finds the live quotation, and any doubt holds the price.
+  - The prompt gets the QUOTATION ALREADY SENT block. A reply that still carries a figure is replaced with
+    `quoted_reply_text` (`lib/QuotedFloor.php`), and the quotation's owner is alerted (`lib/QuotedAlert.php`, at most
+    once in `quoted_alert_cooldown_hours`, 6).
+  - That phone gets no AI-written enquiry follow-up.
+  - The website chat cannot know who the visitor is, so it has no Part K.
+- **Part X, the numbers the assistant never answers** (no switch). Migration 092 creates `wa_no_ai` empty, so nothing
+  changes until staff list a number.
+  - A row is lifted, never deleted (triggers). The migration verifies itself, 5 of 5.
+  - `lib/NoAiList.php` is the one reader and writer. Admins change the list on Engage → WhatsApp → AI setup, or with the
+    Inbox toggle (a token bound to the session, `lib/NoAiGuard.php`).
+  - For a listed number, these stop: AI replies (before the model is called), the voice acknowledgement, the media
+    worker's hand-overs, enquiry follow-ups, quote chase steps, offers and the win-back. Invoices, receipts, payment
+    reminders and anything staff send still go.
+  - When a listed number writes, the line owner is alerted, else the lead's salesperson, else the central number
+    (`lib/NoAiAlert.php`, `no_ai_alert_cooldown_hours`, 3).
+  - **While the list cannot be read, no Uganda customer gets an AI reply** (`docs/76` §X.5).
+- **W.1, one reply to a burst** (`ai_burst_merge_enabled`, off; `ai_burst_merge_window_minutes`, 15;
+  `lib/BurstMerge.php`).
+  - The newest typed message gathers the older unanswered ones, each within the window of the next, and answers them
+    together. Voice notes are never merged.
+  - `tools/sales_followup.php --check burst-drain` reads the marks a rollback would leave, and writes nothing.
+- **W.2:** rule 8, *STAY ON DISHNET TOPICS*, among the absolute rules on WhatsApp and the website chat
+  (`lib/TopicRule.php`). No setting removes it.
+- **W.3:** the customer-care hand-over also gives the office's approved short answer from the knowledge base.
+- **W.5:** the AI Knowledge Base screen gets its own tab, an admin-only menu link, and a redirect after a save.
+- **W.6:** the uCRM catalogue screen lists a plan whose service-plan and product prices disagree, with both prices; the
+  KYC form's admin hint says a plan has two prices and points there.
+- **O7**, live at the deploy, with no switch: "Nothing is added on top." leaves the tax lines.
+- **Four defect fixes**, live at the deploy:
+  - **F-1:** an enquiry follow-up is stored as `DishNet Plugin`, so it never makes the assistant drop a customer's
+    message.
+  - **F-7:** a reply an opt-out blocked is final, never retried through the model.
+  - **F-8:** the assistant's photo and flyer go as replies, so a STOP no longer drops them.
+  - **F-11:** the account answers carry the latest invoice's number.
+- **Not in this release:** W.4 (`gpt-transcribe` as the code's default) waits on voice step 7's check (`docs/76` §W.4). W.7 is in
+  the deploy script and W.8 in the rehearsal's harness.
+- **Files:** 115 differ from `bf29cbd`, 75 changed and 40 added (`git diff --name-status bf29cbd 771a3c1`).
+  - Runtime: 36 changed and 10 added, plus `SAFETY.md` and `manifest.json` (5.18.106 → 5.18.107).
+  - Tests: 37 changed and 30 added. Among them are the 5.18.107 boundary, `tests/fixtures/r107_revert.php`, judged by
+    section XB.
+- **Every new switch is off.** The owner turns them on one at a time after the deploy: K before Q (with the v10
+  settings text), then W.1 (`docs/76` §K).
+
+### Tests, the script, the rehearsal
+
+- **The release's sections.**
+  - Sixteen new sections of `tests/test_quote_followup.php` (FX, XB, X, XW, K, KP, KR, Q, QP, QR, QW, WB, WD, TR, HA,
+    AK) and section W of `tests/test_catalogue_direct.php`.
+  - 279 weakened copies, each caught (the release's `SAFETY.md`, *Tests*).
+  - The older boundaries are re-pointed on purpose, never weakened.
+- **Suite pass D1, on the first cut `5b6245b`** (27 Nov): 317 files, 23,917 passed, 16 FAIL lines (`docs/76` §T.15). The log resumed twice in
+  `test_sl_block_retry_scope.php`, counted once; first recorded as 23,873 passed, corrected 29 Nov.
+  - 7 are the container-only checks.
+  - 1 is known limit 16's flake (D03).
+  - 6 were aged by the calendar: F19 ×2, M02 ×2, QM-M6 and CK12.
+  - 2 were new, `test_timezone` and VK1.
+
+  None was a runtime defect. The fixes are tests only.
+- **The re-cut, `771a3c1`.** It differs from `5b6245b` in nine test files only. Batch R1 ran its 15 affected files:
+  7,633 passed, 0 failed (§T.15).
+- **Suite pass E1 on `771a3c1`** (27 Nov 17:31 – 28 Nov 00:05 UTC): 317 files, 23,917 passed, 7 failed — only the seven
+  container-only checks, the same lines as D1's and 5.18.106's C2 (`test_install_authorisation` ×2, `test_mail_quote`,
+  `test_migration_integrity`, `test_secure_file` ×3). None of D1's date-aged lines, its D03 flake, `test_timezone` or VK1
+  came back. Counted as D1 was: each `ok` line and each `FAIL` line of the log.
+- **Suite pass E2 on `771a3c1`** (28 Nov 00:06 – 06:28 UTC): 317 files, 23,916 passed, 8 failed — E1's seven and one more,
+  `test_quote_followup` L05, whose own output names D03 alone (*"D03 --all: byte for byte 221c9dc's output"*): known
+  limit 16's flake (5.18.105's D03 measurement, 38 runs in 530). Every other file passed exactly as many checks as in E1,
+  in the same order.
+- **`scripts/deploy-5.18.107.sh`** (`abf0a25`): derived by 349 asserted edits on 5.18.106's script. 16,306 lines, sha256
+  `8b67f903…`; two runs gave the same bytes (§T.16).
+  - Its design is `docs/76` §T, reviewed four times. Five reviews of the derived script followed, each fixed in the
+    derivation, never in the script (§T.14).
+  - Building the rehearsal found two of the script's 092 probes wrong on every migration-built book (§T.16, S-1 and
+    S-2). S-2 would have stopped the first deploy NO-GO at stage A on any book, and S-1 on a book carrying views that
+    no longer compile; whether production's book does is not established. Both were fixed in the derivation.
+- **The rehearsal** (`scripts/harness/deploy-5.18.107/`, chained on 5.18.106's): 2,135 lines, sha256 `056cb208…`
+  (`977a893`).
+  - Built in parts and reviewed in three rounds, every finding fixed; three items are accepted as known limits
+    (`wip/rehearsal-5.18.107/design-v3-build-notes.md`).
+  - W.8, the stand-in docker's `-u` PATH, is applied again after each snapshot restore.
+  - **Development trials** (28 Nov), each from a snapshot of 5.18.106's rehearsal, running 5.18.107's own sections. Trial 1d
+    ran to the end with 14 of those checks failed (T1-4…T1-12 in the build notes), none the script's: thirteen the
+    rehearsal's own expectation, plant or reader, one folders an interrupted earlier trial left in `/tmp`; three
+    read-only reviews ran during it. **Trial 2** (`977a893`, 15:42 – 19:51
+    UTC): 3,558 passed, 5 failed — the five inherited from the chain the snapshot holds, **0 of 5.18.107's own** (404 passed).
+  - **5.18.103's known limit 11 came true.** The repository now holds more than 16,384 objects (17,248 packed in the
+    chain's fresh clone of this checkout; 16,973 reachable from the pushed branches and tags alone), so the rehearsals' one
+    clone wrote 8-character commits where every pin in the chain names 7: the first record run failed 33 checks in its
+    root and was stopped (measured in 5.18.106's chain notes on 18 Nov; the trials never showed it, their runner setting
+    the remedy on its restored clone). Not the script's — it refuses such a checkout at A0 with nothing changed and prints
+    `git -C <checkout> config core.abbrev 7` (5.18.105's known limit 17). Two harness fixes, each shown before use:
+    5.18.94's gives the root clone `core.abbrev 7` where it writes more than 7 characters, and its case 1z puts back what
+    it found (`a6687f5`); 5.18.104's 104-0 control, found by a read-only review of that commit, accepts the setting past
+    16,384 and still fails without it (`5373b40`).
+  - **The record run** (28 Nov 20:13:23 – 29 Nov 10:41:50 UTC, on `5373b40`, the whole chain from scratch): **3,563 passed,
+    3 failed** — exactly the three checks that read a development branch absent from this container and from GitHub (98-0,
+    99-0, 100-0; 5.18.103's known limit 10), the same three as 5.18.105's record run, each counted FAIL and the run going
+    on. **5.18.107's own sections, 107-infra to 107-10: 404 passed, 0 failed.** Left behind by it: nothing but the
+    plugin's own one-minute catalogue cache file in `/tmp`, as trial 2 left it; removed by name, as were a folder of the
+    stopped second run and four of the session's watcher processes, found by a read-only review of this record. That
+    review checked every figure against the logs; its corrections are in.
+- **Pushed:** `release/5.18.107` = `771a3c1`, on 30 Nov at 04:38 UTC, on the owner's word (*"publish and deploy"*);
+  the `--check` handed over first, the deploy after it, each its own command.
+- **`--check`, 30 Nov 13:29:55 UTC** (log pasted by the owner): **GO, 80 ok, 0 failed, 69 notes**; nothing changed.
+  A0 read the checkout's 7-character short form (`2e0ce50`), so known limit 17's stop did not come. MG-G1: no 092 on
+  the book (a first deploy), and QF-G2 applied it on a copy, ok, with its 7 statements and its negative control.
+  NS-G1: K, Q and W.1 off in every place. SA: the settings text v9 in the files and the store row; no burst mark
+  waiting. The notes are the carried ones (Q-G5 inconclusive, Q-N3 and QL-N2 unread, 071's checksum, QF-N6's log).
