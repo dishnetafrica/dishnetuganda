@@ -17342,5 +17342,8 @@ deploy's paste begins partway through stage A; this records what it holds.
     wording defect for the next script, beside those above); VA-ON1 counts 77 acknowledgements skipped as
     `persona_unconfirmed` (Q1, the persona, still open).
   - It printed the owner's steps of root `docs/76` §K with K's and Q's commands filled in.
-- **Not run yet:** the quarantine's `--check`, then the owner's steps of root `docs/76` §K (K, then Q with v10, then
-  W.1), each followed by `--after-only`.
+- **The quarantine's `--check`, 19:17:06 UTC: PASSED, 9 ok, 0 failed, 2 notes.** K13: the retry job ran at 19:10:04
+  UTC and the kept file is unchanged. The notes as before: K2, the container serves `771a3c1`; K7, `config.json`
+  rewritten by another writer since the move.
+- **Not run yet:** the owner's steps of root `docs/76` §K (K, then Q with v10, then W.1), each followed by
+  `--after-only`.
