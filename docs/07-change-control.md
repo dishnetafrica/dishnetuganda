@@ -17138,7 +17138,7 @@ database row written on the server, or the website's own deploy. Items left for 
     `docs/73` §H.3.1).
   - Its check, VN-ON2, reads `too_soon` for the first 2 days (§H.3.20), so it is due from 26 Nov.
 
-## 21–29 Nov — 5.18.107: on Uganda, the connection quotation built in code (Part Q); a customer holding a live quotation gets no price from the assistant (Part K); the numbers the assistant never answers (Part X, migration 092); one reply to a burst (W.1); the topic rule built in (W.2); the office line on the customer-care hand-over (W.3); the AI Knowledge Base screen reachable (W.5); a two-prices warning (W.6); "Nothing is added on top." leaves the tax lines (O7); four defect fixes (F-1, F-7, F-8, F-11) — every new switch off; South Sudan unchanged. `release/5.18.107` = `771a3c1`, one commit on 5.18.106 (`bf29cbd`), re-cut once on 27 Nov for test fixes only (the first cut, `5b6245b`, kept); pushed 30 Nov on the owner's word; `scripts/deploy-5.18.107.sh` pinned to it; the release suite twice on it: pass E1, 317 files, 23,917 passed, 7 failed (the container-only seven alone), and pass E2, the same but for known limit 16's D03 flake once (23,916 passed, 8 failed); the rehearsal's record run, the whole chain on `5373b40`: 3,563 passed, 3 failed — 5.18.103's known limit 10's three, before 5.18.107's sections — and 5.18.107's own 404 passed, 0 failed; NOT deployed
+## 21–29 Nov — 5.18.107: on Uganda, the connection quotation built in code (Part Q); a customer holding a live quotation gets no price from the assistant (Part K); the numbers the assistant never answers (Part X, migration 092); one reply to a burst (W.1); the topic rule built in (W.2); the office line on the customer-care hand-over (W.3); the AI Knowledge Base screen reachable (W.5); a two-prices warning (W.6); "Nothing is added on top." leaves the tax lines (O7); four defect fixes (F-1, F-7, F-8, F-11) — every new switch off; South Sudan unchanged. `release/5.18.107` = `771a3c1`, one commit on 5.18.106 (`bf29cbd`), re-cut once on 27 Nov for test fixes only (the first cut, `5b6245b`, kept); pushed 30 Nov on the owner's word; `scripts/deploy-5.18.107.sh` pinned to it; the release suite twice on it: pass E1, 317 files, 23,917 passed, 7 failed (the container-only seven alone), and pass E2, the same but for known limit 16's D03 flake once (23,916 passed, 8 failed); the rehearsal's record run, the whole chain on `5373b40`: 3,563 passed, 3 failed — 5.18.103's known limit 10's three, before 5.18.107's sections — and 5.18.107's own 404 passed, 0 failed; DEPLOYED 30 Nov (copy 13:44:12 UTC) — next entry
 
 **Request.** The owner's requests of 18–25 Nov, and two defects found on 23 Nov, each mapped read-only against
 `bf29cbd` (root `docs/76` §B and §W):
@@ -17277,3 +17277,56 @@ Every change sits behind `StaffJobsGate::applies()`, so South Sudan runs exactly
   the book (a first deploy), and QF-G2 applied it on a copy, ok, with its 7 statements and its negative control.
   NS-G1: K, Q and W.1 off in every place. SA: the settings text v9 in the files and the store row; no burst mark
   waiting. The notes are the carried ones (Q-G5 inconclusive, Q-N3 and QL-N2 unread, 071's checksum, QF-N6's log).
+
+## 30 Nov — 5.18.107 DEPLOYED (copy 13:44:12 UTC) — PASSED 238 ok / 0 failed / 93 notes
+
+**From the log files, pasted by the owner** on 30 Nov. Each run was its own command, as root on the server. The
+deploy's paste begins partway through stage A; this records what it holds.
+
+- **`--check`, 13:29:55 UTC: GO, 80 ok, 0 failed, 69 notes** (the entry above).
+- **The deploy** (begun 13:38:25 UTC; the backup is in `/root/dnb-5.18.107/backup-20261130T133825Z`):
+  - The backup: `plugin.sqlite3` (64M, integrity ok, 272 tables), the data folder (443M), the installed 5.18.106
+    (13M), `<plugin>/data` (76K), the configuration vault, the event queue (8,722 events, all done); the QL and LK
+    keys kept, mode 0600.
+  - `DEPLOY` typed. NS-B1: K, Q and W.1 still off. LK-B1: every ladder key as at LK-G1; on: report, ack, tracking,
+    list, voice-measure, chase, voice-dry-run.
+  - **The container serves `771a3c1`**, copied at 13:44:12 UTC; the checkout went back to its branch.
+  - **092 applied at the first boot after the copy** (13:44:13 UTC). The ledger went from 87 rows, last
+    `091_wa_offers.sql`, to 88, last `092_wa_no_ai.sql` (`c51beb50b567131e`); its row 5 of 5 and its five objects
+    (MG-CA1, R7, LK-CA2); `migration.log` holds its OK line and no PARTIAL (MG-CA2). `wa_no_ai` reads the way the
+    worker reads it (NA-CA1), and is empty (LK-CA2).
+  - R1, Q-CA1: the 115 files at the release's sha256 (40 new), the 416 kept files at 5.18.106's; the manifest says
+    5.18.107; PHP 8.1.34 accepts the 111 changed or new PHP files as installed.
+  - Every V check ok; V4: no fatal or parse error since 13:44:03 UTC (96 lines read).
+  - Every switch as found (V3–V3j, R2, LK-CA1), K, Q and W.1 off. The seven steps that are on: their own checks PASS
+    at stage A and after the copy (LK-ON).
+  - Cash in hand the same under both codes in all 8 cells, and no drift since A23 (13:39:48 UTC): R23, BA2, CA2, CA3.
+    uCRM: 58 GETs, nothing else (Q-CA3). The live vault unchanged (Z1).
+  - **R19 not yet conclusive:** the quarantine holds; the retry job's last run began 13:45:05 UTC, 53 s after the
+    copy, and R19 counts only a run begun two minutes or more after it (`scripts/deploy-5.18.107.sh:15129`).
+  - **ME-CA1 NOT YET, a note in the deploy run:** `followup_close`, `followup_scan` and `followup_run` ran at
+    13:45:05 UTC; `followup_send` (every 300 s) last at 13:40:06 UTC. `plugin.log`'s control did not hold (0
+    `[master]` lines), so errors master caught are not judged, as for 5.18.106. ME-CA2: none of its seven at -1.
+  - The drain, read at 13:47:51 UTC for the rollback paragraph: the switch off; (a) 0, (b) 0, control 214.
+  - **What changed**, on Uganda, from the copy: Part X's assistant-off list (092, created empty), F-1, F-7, F-8 and
+    F-11, rule 8 (W.2), the office line on the customer-care hand-over (W.3), the AI Knowledge Base screen (W.5), the
+    two-prices warning (W.6), and the tax lines without "Nothing is added on top." (O7). Built and off: K, Q, W.1.
+  - **Notes carried:** 071's checksum mismatch, as every boot reports it; the PHP log unreadable, so QF-N6, VN-G5,
+    OF-N2 and LM-CA2 measure nothing; no `migration.log` line for 087 or 089–091; the newest uCRM quote unread,
+    http404, as since 24 Oct (Q-N3, Q-CA3); QF-N5's longest master cycle not established.
+- **The log, reviewed read-only by two agents against the script and the records.** No server fault. Wording defects
+  in the checks, none of which changes a verdict, for the next release's script:
+  - R19's note says the retry job "has not completed a run since the copy" while printing a run after it; the rule
+    is the two-minute margin, which the note and the summary's "check it" never name (carried since 5.18.94).
+  - The copy line says V4 judges from the copy; V4 reads from the deploy's start (13:44:03 UTC), the wider window.
+  - OF-M2 reads "holds none line" and "5.18.107 adds none"; 5.18.107 adds 092 (missed in §T.3 item 8's rewording).
+  - QF-N5's `slow_jobs=0` counts lines master never writes to `plugin.log`: vacuous, it should read NOT-ESTABLISHED.
+  - LM-CA2: `webhook_log.json` entries carry `received_at`, which the reader does not look for (always undated);
+    and the reader parses Kampala-stamped logs with no zone set, so `quote_wa_log.json:87` may count older records
+    (unverified; a note, 0 with long digits).
+  - "Your steps" says each step logs in `/root/dnb-sales`; K's and Q's commands log in `/root/dnb-5.18.107`.
+  - Pre-existing, low: `splynx_sync` took 69 s at the `--check`, every 300 s, over master's 60-s threshold.
+- **Before Q (root `docs/76` §K step 2):** the v10 save and the v9-restore are commands of their own, not in the
+  deploy script; neither is built yet. Q waits on them.
+- **Not run yet:** `--after-only` (from 14:04:12 UTC), the quarantine's `--check`, and the owner's steps of root
+  `docs/76` §K (K, then Q with v10, then W.1), which only a PASSED `--after-only` prints.
