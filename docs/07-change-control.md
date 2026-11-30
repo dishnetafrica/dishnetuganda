@@ -17345,5 +17345,18 @@ deploy's paste begins partway through stage A; this records what it holds.
 - **The quarantine's `--check`, 19:17:06 UTC: PASSED, 9 ok, 0 failed, 2 notes.** K13: the retry job ran at 19:10:04
   UTC and the kept file is unchanged. The notes as before: K2, the container serves `771a3c1`; K7, `config.json`
   rewritten by another writer since the move.
-- **Not run yet:** the owner's steps of root `docs/76` §K (K, then Q with v10, then W.1), each followed by
-  `--after-only`.
+- **K switched on, 30 Nov after 19:17 UTC** (`set_config.php --key quoted_no_prices_enabled --value 1`, as the
+  `--after-only` printed it): it printed `quoted_no_prices_enabled = 1`, saved, and the usual `[ConfigVault] restored
+  after re-install` line. The expected-output line was then pasted into the shell as a command (`command not found`,
+  nothing ran). §K's three tests and the `--after-only` after them: pending.
+- **The v10 save and the v9-restore, built for Q** (root `docs/76` §K step 2; `scripts/assistant-text-v10.sh`,
+  `scripts/assistant-text-v9-restore.sh`, `e824acc`). v10 is v9 with §K's four edits, applied on the server to anchors
+  that must each occur once and saved only when the result's sha256 is `fb5bf654fb7f…` (5,945 bytes); the text is not
+  in the repository. The save refuses unless 5.18.107, Uganda, `ai_hardware_expert` on, K on and the saved text v9,
+  keeps v9 in `/root/dnb-sales/assistant-text-v9-kept.txt` (0600), and reads back the file and the store row; the
+  restore writes only v9 over v10, after a typed `RESTORE` asked on the terminal. Tested on `771a3c1` in a fake root:
+  38 passed, 0 failed, 21 weakened copies each caught; the released prompt builder with v10 (offer turn, live
+  quotation, the guard's cases) all passed, v9 in its place failing 6. Two read-only reviews: no blocker; their
+  minor points fixed (the store row, Q on a 5.18.106 tree, the question on the terminal, the rollback wording).
+  Not run yet.
+- **Not run yet:** Q (the v10 save, then `connection_quote_enabled`), then W.1, each followed by `--after-only`.
