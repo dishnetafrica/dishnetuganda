@@ -17366,4 +17366,9 @@ deploy's paste begins partway through stage A; this records what it holds.
   quotation, the guard's cases) all passed, v9 in its place failing 6. Two read-only reviews: no blocker; their
   minor points fixed (the store row, Q on a 5.18.106 tree, the question on the terminal, the rollback wording).
   Not run yet.
-- **Not run yet:** Q (the v10 save, then `connection_quote_enabled`), then W.1, each followed by `--after-only`.
+- **The settings text v10 saved, 30 Nov 23:38:42 UTC** (`scripts/assistant-text-v10.sh`, after a `git pull` to
+  `7fec2b8`; log `/root/dnb-sales/assistant-text-v10-20261130T233842Z.log`): installed 5.18.107, Uganda,
+  `ai_hardware_expert` on, K on, Q off, sales on all numbers on; before v9 (5,617 bytes, `fca936af7760`) in the file
+  and the store row; v9 kept in `/root/dnb-sales/assistant-text-v9-kept.txt` (0600); saved v10 (5,945 bytes,
+  `fb5bf654fb7f`), read back identical in the file and the store row; exit 0.
+- **Not run yet:** Q's switch (`connection_quote_enabled`) and its tests, then W.1, each followed by `--after-only`.
