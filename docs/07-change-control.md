@@ -17348,7 +17348,12 @@ deploy's paste begins partway through stage A; this records what it holds.
 - **K switched on, 30 Nov after 19:17 UTC** (`set_config.php --key quoted_no_prices_enabled --value 1`, as the
   `--after-only` printed it): it printed `quoted_no_prices_enabled = 1`, saved, and the usual `[ConfigVault] restored
   after re-install` line. The expected-output line was then pasted into the shell as a command (`command not found`,
-  nothing ran). §K's three tests and the `--after-only` after them: pending.
+  nothing ran). §K's three tests: results not yet reported.
+- **`--after-only` after K, begun 23:22:20 UTC: PASSED, 158 ok, 0 failed, 26 notes.** LK-AO names the one change since
+  the deploy, `quoted_no_prices_enabled` in the file and the store row (the operator's step; set per place 21/21);
+  every step that was on still PASSES (QF-ON0–QF-ON4, VA-ON1, VN-ON1, VN-ON2: 22 calls, 22 ok). ME-CA1 PASS and R19
+  conclusive again (the retry job at 23:20:04 UTC); V4: no fatal or parse error since the deploy (25,582 lines). The
+  rollback paragraph now carries K's switch-off as its own command, as designed. Notes as before.
 - **The v10 save and the v9-restore, built for Q** (root `docs/76` §K step 2; `scripts/assistant-text-v10.sh`,
   `scripts/assistant-text-v9-restore.sh`, `e824acc`). v10 is v9 with §K's four edits, applied on the server to anchors
   that must each occur once and saved only when the result's sha256 is `fb5bf654fb7f…` (5,945 bytes); the text is not
