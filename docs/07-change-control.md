@@ -17371,4 +17371,13 @@ deploy's paste begins partway through stage A; this records what it holds.
   `ai_hardware_expert` on, K on, Q off, sales on all numbers on; before v9 (5,617 bytes, `fca936af7760`) in the file
   and the store row; v9 kept in `/root/dnb-sales/assistant-text-v9-kept.txt` (0600); saved v10 (5,945 bytes,
   `fb5bf654fb7f`), read back identical in the file and the store row; exit 0.
-- **Not run yet:** Q's switch (`connection_quote_enabled`) and its tests, then W.1, each followed by `--after-only`.
+- **Q switched on**, between 30 Nov 23:43 and 1 Dec 05:15 UTC (`set_config.php --key connection_quote_enabled --value 1`;
+  its output not pasted, its log `/root/dnb-5.18.107/seton-connection_quote_enabled-<UTC>.log`). The `--after-only`
+  below reads it changed in the file and the store row. §K's three tests (sales number, support number, website chat):
+  results not yet reported.
+- **`--after-only` after Q, begun 1 Dec 05:15:32 UTC: PASSED, 158 ok, 0 failed, 26 notes.** LK-AO names K and Q
+  changed since the deploy, each in the file and the store row (set per place 22/22), and nothing else; every step
+  that was on still PASSES; ME-CA1 PASS (05:15:03 UTC; `followup_send` 05:10:04); R19 conclusive (05:15:03 UTC);
+  V4: no fatal or parse error since the deploy (42,959 lines); R13: one `ai.reply` in flight, none failed. The
+  rollback paragraph now carries K's and Q's switch-offs, each its own command.
+- **Not run yet:** Q's tests, then W.1 and its test, then `--after-only`.
