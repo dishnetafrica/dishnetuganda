@@ -17393,4 +17393,9 @@ deploy's paste begins partway through stage A; this records what it holds.
     taxable, invoice label as the name — the prices decided on 23 Nov, and the two plans Part Q names. The 30 Nov
     `--check` read 5 plans offered and none refused as `price_differs` (QC-G1), so their service plans most likely
     already carry the same prices; not verified from here.
-- **Not run yet:** Q's tests, then W.1 and its test, then `--after-only`.
+- **W.1 switched on, 1 Dec 07:00:06 UTC** (`scripts/sales-followup.sh set ai_burst_merge_enabled 1`, log
+  `/root/dnb-sales/followup-20261201T070006Z.log`, installed `771a3c1`, the book owned by 1000:1000): `SET
+  ai_burst_merge_enabled = 1`, exit 0. Its test (two short messages, one reply) and Q's tests: results not yet
+  reported. **Before any rollback of 5.18.107 from now on:** W.1 off, then the burst drain, as §K and the rollback
+  paragraph say.
+- **Not run yet:** the final `--after-only`, with K, Q and W.1 on.
