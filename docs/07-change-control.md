@@ -17380,4 +17380,13 @@ deploy's paste begins partway through stage A; this records what it holds.
   that was on still PASSES; ME-CA1 PASS (05:15:03 UTC; `followup_send` 05:10:04); R19 conclusive (05:15:03 UTC);
   V4: no fatal or parse error since the deploy (42,959 lines); R13: one `ai.reply` in flight, none failed. The
   rollback paragraph now carries K's and Q's switch-offs, each its own command.
+- **Plan prices from uCRM products 6 and 7, 1 Dec.** The owner asked for the assistant to quote whatever price is set
+  on uCRM products 6 and 7 as subscription plans. Measured from the code (read-only, two readers): the assistant, the
+  website chat and Part Q read a plan's name and monthly price only from uCRM **service plans** (`getProducts`, the
+  plan's top-level price or its shortest enabled period); a product spelled like an active service plan is dropped as
+  a plan mirror and its price is never used; the staff forms pair a service plan with the product spelled like it and
+  refuse the pair when the two prices differ (W.6 shows it). **The owner's decision: the recommendation** — in uCRM,
+  give each of products 6 and 7 a service plan of the same name whose 1-month price is exactly the product's, and
+  change both together from then on; the service plan is what uCRM bills monthly. No code change. Part Q's plan lines
+  follow only if products 6 and 7 are its two residential plans.
 - **Not run yet:** Q's tests, then W.1 and its test, then `--after-only`.
