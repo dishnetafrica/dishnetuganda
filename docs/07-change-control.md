@@ -17387,6 +17387,10 @@ deploy's paste begins partway through stage A; this records what it holds.
   a plan mirror and its price is never used; the staff forms pair a service plan with the product spelled like it and
   refuse the pair when the two prices differ (W.6 shows it). **The owner's decision: the recommendation** — in uCRM,
   give each of products 6 and 7 a service plan of the same name whose 1-month price is exactly the product's, and
-  change both together from then on; the service plan is what uCRM bills monthly. No code change. Part Q's plan lines
-  follow only if products 6 and 7 are its two residential plans.
+  change both together from then on; the service plan is what uCRM bills monthly. No code change.
+  - **Products 6 and 7 are the two residential plans** (the owner's screenshots, 1 Dec): 6 "Residential (up to 350
+    Mbps)", 285,185, unit typed "Monhtly"; 7 "Residential Lite (up to 100 Mbps)", 203,704, unit "Monthly"; both not
+    taxable, invoice label as the name — the prices decided on 23 Nov, and the two plans Part Q names. The 30 Nov
+    `--check` read 5 plans offered and none refused as `price_differs` (QC-G1), so their service plans most likely
+    already carry the same prices; not verified from here.
 - **Not run yet:** Q's tests, then W.1 and its test, then `--after-only`.
