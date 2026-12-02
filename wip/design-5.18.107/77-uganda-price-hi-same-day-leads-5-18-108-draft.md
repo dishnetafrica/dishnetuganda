@@ -21,8 +21,8 @@
     `quotation_offer`. Part N adds `lead_ask` to it.
 - **What review 6 asked for here and was never reviewed** (docs/76 §R.7): the changes in §B.6, §H (the switch list,
   §H.1, §H.10), O1b, O1c and these parts' tests.
-- **The owner's decisions for these parts are still open**: O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9 and O12 (below).
-  They are asked when 5.18.108 is designed. O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
+- **The owner's decisions for these parts are still open**: O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9 and O12 (below),
+  and Part E's E5–E10 (§Y.10). They are asked when 5.18.108 is designed. O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
 - **Scope:** Uganda only (`StaffJobsGate::applies`), each part with its own switch, off by default; South Sudan byte for
   byte unchanged. 5.18.108 is cut from 5.18.107 and can be deployed only after it.
 
@@ -519,7 +519,7 @@ After the switch is on, the owner removes the NAME AND EMAIL paragraph from Extr
 - `lead_source_value`;
 - `ai_crm_lead_sync_since` (written by the tool, never typed).
 
-## Y. Part E — an existing customer writes: one fixed reply, then staff (owner, 28 Nov; designed 2 Dec, review 1 applied)
+## Y. Part E — an existing customer writes: one fixed reply, then staff (owner, 28 Nov; designed 2 Dec, reviews 1 and 2 applied)
 
 **Request** (owner, 28 Nov, paraphrased, no customer data): stop the assistant's automatic replies to people who are
 already DishNet customers, as uCRM shows them.
@@ -545,105 +545,120 @@ Paths are relative to `dishnet-hybrid-sudan/`; `W:` is `workers/AiReplyWorker.ph
   `WaAutoReplyService` (`lib/WaAutoReplyService.php:667`), which the code itself calls "not the path running in
   production" (`lib/UcrmCustomerDataGateway.php:204-205`).
   - The live function reads the local `client_search_index.json` first. It asks uCRM (`clients?phone=`, then
-    `clients?search=`) **only when the index matched nothing**, then reads `clients/{id}` for the record.
-  - One client → found; several → `ambiguous`; none → `no_match`.
+    `clients?search=`) **only when the index matched nothing**, then reads `clients/{id}` for the record. One client →
+    found; several → `ambiguous`; none → `no_match`.
   - **A uCRM outage is not an error here.** `CrmApiClient::request()` returns `null` on a network or HTTP failure
     (`lib/CrmApiClient.php:486-488`), and the function reads that as no match (`?? []`). With an index hit and uCRM
     down, the turn is still identified, from the index row (`DishNetTools.php:131-136`).
-  - No cache and no timeouts are set, so each uCRM request may take up to 30 s (`CrmApiClient.php:463, 477`).
-    `withTimeouts(3, 5)` exists and `QuoteChase` uses it (`lib/QuoteChase.php:246`).
+  - No cache and no timeouts are set: each uCRM request may take up to 30 s (`CrmApiClient.php:463, 477`).
+    `withTimeouts(3, 5)` exists, and `QuoteChase` uses it (`lib/QuoteChase.php:246`).
 - **F-D — the customer's `is_lead` is not uCRM's lead flag.** `normaliseCustomer()` sets it when `isLead` is true **or
   `clientType` is 1** (`DishNetTools.php:594`). Paying clients can keep `clientType` 1:
-  - KYC creates a paid "Regular Customer" with `clientType` 1 and `isLead` false (`lib/KycService.php:774-776, 806-807`);
+  - KYC creates a paid "Regular Customer" with `clientType` 1 and `isLead` false (`lib/KycService.php:774-776,
+    806-807`);
   - FTTH creates confirmed clients with `clientType` 1 (`lib/FtthCrmService.php:116-117`);
-  - the plugin turns 1 into 2 only when **it** posts a payment (`CrmApiClient.php:114-123`).
+  - the plugin turns 1 into 2 only when it posts a payment itself (`CrmApiClient.php:114-123`).
 
   Today's sales prompt prints *"Status: Prospect, not yet a customer"* from the same flag
   (`lib/DishNetAiBrain.php:1635-1636`). So a paying customer whose record still has `clientType` 1 is described to the
-  model as a prospect. Part E does not use `is_lead` (§Y.3). The prompt's use is recorded here for its own decision.
+  model as a prospect. Part E does not use `is_lead` (§Y.3, C4). The prompt's use is recorded here for its own
+  decision.
 - **Services are read on two of the three department numbers, and the read cannot tell an outage from "no service".**
   - The sales number and every line with registry role `sales` count services with status 1 or 3 into
-    `customer.has_service` (comment: "1 active, 3 suspended"; W:576-589). The support number passes the raw list to
-    its prompt (W:592-595). **The accounts number reads no services**, only `getAccount`: the balance, the latest
-    unpaid invoice and the last payment (W:613-617).
+    `customer.has_service`, with the comment "1 active, 3 suspended" (W:576-589). The support number passes the raw
+    list to its prompt (W:592-595). **The accounts number reads no services**, only `getAccount` (the balance, the
+    latest unpaid invoice and the last payment; W:613-617).
   - `DishNetTools::getCustomerServices()` returns `ok` with an **empty list** when uCRM fails (`DishNetTools.php:163`).
     **A non-empty list can only come from a real uCRM answer.**
 - **F-B — the code disagrees with itself about the uCRM service status codes.** Only `1 = active` is unanimous.
   - The worker and `CustomerAccountService` (`:329-332`) read 3 as **suspended**.
   - `WinBack` (`lib/WinBack.php:39-40`) and the old `cron_maintenance.php:1215` read 3 as **ended** ("varies by UCRM
     version").
-  - `includes/api/api_crm_misc.php:2289-2292`, which calls itself authoritative, has 3 "Suspended (admin)" **and**
-    4 "Suspended (no pay)".
+  - `includes/api/api_crm_misc.php:2289-2292`, which calls itself authoritative, has 3 "Suspended (admin)" **and** 4
+    "Suspended (no pay)".
   - `includes/api/api_whatsapp.php` holds two more maps (`:134`/`:977` and `:390`), each different from all of these.
-  - The only live evidence in the repository is one Uganda service with status 1. **The live mapping is UNVERIFIED**
-    and is read in production before the build (§Y.9, N-E1).
+
+  The only live evidence in the repository is one Uganda service with status 1. **The live mapping is UNVERIFIED** and
+  is read in production before the build (§Y.9, N-E1).
 - **F-C — a consequence for win-back, outside Part E.** If the production read confirms 3 = suspended, `WinBack`'s
   "ended services" query (`statuses[]=3`) picks **suspended** services. Existing customers who have not paid would then
-  be sent win-back messages as if they were former customers. E3 keeps win-back unchanged, so Part E does not touch
-  it. It is recorded here for its own decision once N-E1 is read.
+  be sent win-back messages as former customers. E3 keeps win-back unchanged, so Part E does not touch it. It is
+  recorded here for its own decision once N-E1 is read.
 
 **The turn and its conversation**
 
+- **One reply worker at a time.** `AiReplyWorker` takes a per-class `flock` (`LOCK_EX | LOCK_NB`) before it claims any
+  event (`workers/WorkerBase.php:62-64, 96-99, 212-219`; `run_worker.php` relies on it). Two of its events therefore
+  never run at once. Other processes (the webhook, cron) do write the same SQLite database.
 - **A conversation starts in state `bot_active`** (`lib/ConversationService.php:86, 155`). The only writer of `new` is
-  `cron_wa_bot.php:66`, and its job is commented out (`cron/master.php:229`). **Nothing ever clears `human_active`**: a
+  `cron_wa_bot.php:66`, whose job is commented out (`cron/master.php:229`). **Nothing ever clears `human_active`**: a
   chat a colleague has answered once stays `human_active` after the pause expires (W:277-287).
 - **Conversation 0 is shared.** A message whose inbound store failed is queued with conversation id 0
-  (`evo_webhook.php:494-497`; W:1797-1798), and the assistant stores its reply only when the id is above 0 (W:383).
+  (`evo_webhook.php:494-497`; W:1797-1798). The assistant stores its reply only when the id is above 0 (W:383).
 - **The hand-over (`Handover::escalate`, `lib/Handover.php:20-83`) is not what E3 allows.** It writes `needs_human`
   **and** a `wa.escalation` event. The pair:
   - holds offers for 72 h (`OfferAudience` `person_handling`, `OfferAudience.php:46, 215-216`);
   - can stop a quotation chase as `taken` (`QuoteTracker.php:336`);
-  - makes the voice acknowledgement of a note received within 30 minutes after it skip as `person_active`
+  - makes the acknowledgement of a voice note received within 30 minutes after it skip as `person_active`
     (`VoiceAck.php:48, 171`; `HumanTakeover.php:161-164`).
-- **Four paths in today's code hand a turn over whatever Part E decides**, because they run before the proposed check
-  or around it:
-  - a voice transcript whose note came before a message that has already been answered (W:296-302, :2102-2130). Any
-    `role = 'assistant'` outbound row counts as that answer, the fixed reply included;
-  - a voice turn after its reply mode was switched off (W:323-326);
-  - a turn whose retries are exhausted (`onDead`, W:1656-1680);
-  - a send-policy refusal at the reply route (W:263-271, through `refusedByPolicy`, W:1715-1729), which runs before
-    the check.
+- **Five paths in today's code hand a turn over by themselves, before Part E's check could run:**
+  1. a refusal at the reply route (W:263-271): `replyRoleOrRefuse` escalates when the chat's number cannot be confirmed
+     (W:1701-1703), and `refusedByPolicy` escalates for a non-silent policy reason (W:1715-1729);
+  2. a voice transcript whose note came before a message that has already been answered (W:296-302, :2102-2130). Any
+     `role = 'assistant'` outbound row counts as that answer, the fixed reply included;
+  3. a voice turn after its reply mode was switched off (W:323-326);
+  4. a reply-mode voice note that cannot be fetched or transcribed (`workers/MediaWorker.php:170-171, 258, 320, 484` →
+     `Handover::escalate`);
+  5. a run that dies before the check (`onDead`, W:1656-1680). `onDead` receives the last attempt's exception
+     (`WorkerBase.php:141`), so it can tell Part E's own failures apart (§Y.3, A5).
 - **Part X (5.18.107, `wa_no_ai`) is not what E3 allows either.** A `wa_no_ai` row stops enquiry follow-ups, chases,
   offers and win-back. Part E writes no such row.
+- **An uncertain send has no message id, so its echo cannot be claimed.** If it was delivered, the echo is stored as
+  "Team" (`evo_webhook.php:212-233`) and sets `human_active`. `HumanTakeover` then counts it as a team message: the
+  chase can close as `taken`, offers are held 72 h, the follow-up scan skips the chat, and the assistant pauses. This
+  file records the same mechanism for Part H's uncertain "Hi" (§P).
 
 **Alerts**
 
-- **Two recipient rules exist today:**
+- **Two recipient rules exist today.**
   - **A hand-over** alerts the line's salesperson only when the line's `handover_to` is `owner`, with a copy to the
-    central number unless `wa_handover_copy_central` is off; otherwise only the central number
+    central number unless `wa_handover_copy_central` is off. Otherwise it alerts the central number alone
     (`lib/AlertService.php:96-125`; W:2149-2154). The default `handover_to` is `department`
     (`lib/ChannelContext.php:57`).
   - **Part X's alert** (`NoAiAlert::recipient()`, private, `lib/NoAiAlert.php:78-113`) goes to the line owner whenever
-    one exists, else the lead's assigned salesperson, else the central number. It never sends a copy to the central
-    number.
-  - A partner-owned line has no `LineOwner` (`lib/LineOwner.php:47`).
+    there is one, else to the lead's assigned salesperson, else to the central number. It never sends a central copy.
+
+  A partner-owned line has no `LineOwner` (`lib/LineOwner.php:47`).
 - **Every alert delays proactive sends a little.** With `wa_send_ledger` on, `AlertService` records each alert as a
   settled ledger row of kind `other` (`AlertService.php:142-153`; `lib/WaSendBudget.php:737-758`), with
-  `gap_s = wa_send_gap_min_s` (`WaSendBudget.php:427-431`). The proactive spacing check takes the latest `claimed_at +
-  gap_s` over **every** row on the handset (`WaSendBudget.php:278-288`). So the next chase, follow-up or offer claim on
-  the sales handset waits up to that gap (60 s by default). It is a delay, never a stop, and it is true of every alert
-  today.
-- **The watchdog pages unanswered chats.** `cron/wa_watchdog.php` pages the central number once per customer message
-  left unanswered for `alert_patience_minutes` (default 10), between `alert_hours_from` and `alert_hours_to` (default
-  07–21; `:47-53, 99-111`). Part X's numbers are filtered out (`:79-95`).
+  `gap_s = wa_send_gap_min_s` (`WaSendBudget.php:427-431`).
+  - The proactive spacing check takes the latest `claimed_at + gap_s` over **every** row on the handset
+    (`WaSendBudget.php:278-288`). So the next chase, follow-up or offer claim on the sales handset waits up to that gap
+    (60 s by default).
+  - It is a delay, never a stop, and every alert today has the same effect.
+- **AlertService's own lock is check-then-set, not atomic.** It reads with `load()`, then writes in a separate
+  `withLock` and swallows a failed write (`AlertService.php:124-131, 205-239`). Part E does not copy it (§Y.5).
+- **The watchdog pages about unanswered chats.** `cron/wa_watchdog.php` pages the central number once per customer
+  message left unanswered for `alert_patience_minutes` (default 10). It does so only between `alert_hours_from` and
+  `alert_hours_to` (default 07–21; `:47-53, 99-111`). Part X's numbers are filtered out (`:79-95`).
 
 **Follow-ups**
 
 - **The fixed text is read by one follow-up gate.** `FollowUpPolicy::gate` scans the **last 60 messages, outbound rows
-  included** (`cron/followup_run.php:126-127`; `ConversationService.php:857-861`; `FollowUpPolicy.php:333-340`), for
-  `EmailReplyPolicy::ESCALATION_WORDS` (`lib/EmailReplyPolicy.php:111-117`). On a match it closes the follow-up as
-  `escalated`.
+  included** (`cron/followup_run.php:126-127`; `ConversationService.php:857-861`; `FollowUpPolicy.php:333-340`). It
+  looks for `EmailReplyPolicy::ESCALATION_WORDS` (`lib/EmailReplyPolicy.php:111-117`) and on a match closes the
+  follow-up as `escalated`.
   - The match is on whole words, after lowercasing and collapsing spaces (`:122-133`).
-  - **A fixed text containing one of those words would stop enquiry follow-ups**, against E3.
-  - The words include "complaint", "cancel my", "terminate" and "refund". The text proposed in §Y.6 and the E1 example
-    match none of them; review 1 ran `scanForEscalation` on both.
+  - **A fixed text containing one of those words would stop enquiry follow-ups**, against E3. The words include
+    "complaint", "cancel my", "terminate" and "refund".
+  - The text proposed in §Y.6 and the E1 example match none of them. Review 1 ran `scanForEscalation` on both.
 - **An identified conversation's follow-ups never send themselves today.**
   - `buildContext` links every identified conversation with method `ai_identified` (W:542;
     `ConversationService.php:402-411`). That method is in `FollowUpPolicy::TRUSTED_LINKS`, so the content level is
     `account`.
-  - `mayAutoSend` refuses anything that is not at the `enquiry` level (`FollowUpPolicy.php:112-114`), **before** it
+  - `mayAutoSend` refuses anything not at the `enquiry` level (`FollowUpPolicy.php:112-114`). It does so **before** it
     reads the conversation's state (`:133-136`).
-  - The draft is still written for a person to approve (`followup_run.php:205-217`).
+  - The draft is still written, for a person to approve (`followup_run.php:205-217`).
 
 ### Y.3 The design
 
@@ -662,126 +677,163 @@ So:
 - Part X wins: a listed number never reaches the check.
 - A colleague's pause holds the turn exactly as today.
 - With `ai_burst_merge_enabled` on, a burst of texts reaches the check once, as one turn.
-- The identity is the one this turn already resolved, and the conversation is already linked to its uCRM client, so
-  what follow-ups and offers read about the conversation is what they read today.
+- The identity is the one this turn already resolved, and the conversation is already linked to its uCRM client. What
+  follow-ups and offers read about the conversation is therefore what they read today.
 - No model call is made: no lead capture, no Part Q quotation, no Part K substitution.
 
-**One addition before the typing indicator (W:310):** when the switch is on and the conversation's repeat window is
-already armed (§Y.5, a local read with no uCRM request), the typing indicator is not shown. Otherwise a customer
-inside the window would see "typing…" and then nothing. Part X skips it for the same reason (W:240-244).
+**One addition before the typing indicator (W:310): the typing guard.** The typing indicator is not shown when all of
+these hold:
+- C1–C3 below hold (all local);
+- **Part E's own claim row** for the conversation is armed (§Y.5).
+
+Without the guard, a customer inside the window would see "typing…" and then nothing; Part X skips the indicator for
+the same reason (W:240-244). Holding lines, voice acknowledgements and colleagues' replies never affect the guard, so
+a prospect after a hand-over still sees "typing…".
 
 **Who counts** (`lib/ExistingCustomer.php`, new). All of these, in this order. The first that fails means "not an
-existing customer", and the assistant answers as today:
+existing customer", and the assistant answers as today.
 
-1. Uganda (`StaffJobsGate::applies`) and the switch `existing_customer_enabled` on.
-2. The conversation id is above 0. Conversation 0 is shared (§Y.2), so neither a window nor a mark can belong to it.
-3. The number is in scope (`existing_customer_scope`, §Y.6):
-   - every line with registry role `sales`: the sales number, each salesperson's line and partner-owned lines;
-   - with scope `all`, also the support and accounts numbers.
+- **C1** — Uganda (`StaffJobsGate::applies`) and the switch `existing_customer_enabled` on.
+- **C2** — the conversation id is above 0. Conversation 0 is shared (§Y.2), so neither a window nor a mark can belong
+  to it.
+- **C3** — the number is in scope (`existing_customer_scope`, §Y.6). The scope covers:
+  - every line with registry role `sales`: the sales number, each salesperson's line, and partner-owned lines;
+  - with scope `all`, also the support and accounts numbers.
 
-   The website chat never reaches this worker (it has its own path, `web_chat.php`) and is never in scope.
-4. The turn identified **exactly one** client: not ambiguous, not unknown. **Neither `is_lead` nor `clientType` is
-   read** (F-D). Step 5 alone decides, as E2 says.
-5. **The client has at least one service whose status is in `ExistingCustomer::LIVE_STATUSES`.**
-   - **The list.** On the sales lines and the support number, `buildContext` has already read the client's services.
-     That raw list is kept beside the context, as Part Q keeps its catalogue rows. Kept means stored and read, not
-     re-sorted.
-   - **When the list already decides.** If it holds a live status, the step is met with no further request. A
-     non-empty list can only come from a real uCRM answer (§Y.2).
-   - **Otherwise Part E reads the services itself.** This covers an empty list, no list (the accounts number), and a
-     list with no live status. The read is `DishNetTools::liveServices($clientId)`, new: one `GET clients/{id}/services`
-     with **short timeouts** (connect 3 s, total 5 s). Unlike `getCustomerServices()`, it returns an **error** when uCRM
-     answered nothing.
-   - **When that read fails**, one log line is written (*"conv N: existing-customer check could not read services — the
-     assistant answers"*) and the assistant answers (**E4**).
-   - **The set.** `LIVE_STATUSES` is a constant pinned at the build from the production read N-E1 (§Y.9),
-     provisionally `[1, 3]`. Every other status, "ended" among them, does not count (**E2**: a former customer gets the
-     assistant).
+  The website chat never reaches this worker: it has its own path, `web_chat.php`.
+- **C4** — the turn identified **exactly one** client: not ambiguous, not unknown. **Neither `is_lead` nor `clientType`
+  is read** (F-D). C5 alone decides, as E2 says.
+- **C5** — the client has at least one service whose status is in `ExistingCustomer::LIVE_STATUSES`.
+  - **A non-empty list decides, either way.** On the sales lines and the support number, `buildContext` has already
+    read the client's services, and the raw list is kept beside the context, as Part Q keeps its catalogue rows. A
+    non-empty list can only come from a real uCRM answer (§Y.2). So a live status means existing, and none means not
+    existing. No further request is made.
+  - **An empty list, or no list, means Part E reads the services itself.** No list happens on the accounts number. The
+    read is one `GET clients/{id}/services` with **short timeouts** (connect 3 s, total 5 s), through
+    `DishNetTools::liveServices($clientId)`, which is new. Unlike `getCustomerServices()`, it returns an **error** when
+    uCRM answered nothing.
+  - **A failed read sends the turn to the assistant (E4)**, with one log line: *"conv N: existing-customer check could
+    not read services — the assistant answers"*.
+  - **The set.** `LIVE_STATUSES` is a constant, pinned at the build from the production read N-E1 (§Y.9). It is
+    provisionally `[1, 3]`. Every other status, "ended" among them, does not count (E2: a former customer gets the
+    assistant).
 
 With the switch off, no extra uCRM request is made and the turn is byte for byte today's. With it on, the only extra
-request is step 5's own read, and only when the context's list did not already decide.
+request is C5's own read, and only for an empty or absent list.
 
-**What it does** for an existing customer:
+**What it does** for an existing customer.
 
-1. **If the repeat window is armed** (§Y.5): nothing is sent, the alert is sent if its cooldown allows (§Y.7), and the
-   event is done.
-2. **Otherwise it arms the window first, then sends.** The window is claimed atomically **before** the send (§Y.5),
-   the way `AlertService` takes its lock before sending (`AlertService.php:128-131`). A claim that finds the window
-   already armed (another worker got there first) falls back to step 1. The fixed reply (§Y.6) then goes on the number
-   the customer wrote to: `sendText(channel, phone, CLASS_REPLY)`.
-3. **On a confirmed send:**
-   - `claimOwnEcho`, then `storeMessage` with role `assistant`, agent `DishNet AI`,
-     **`event_key = 'wa_existing_customer'`** and metadata `{channel, source: existing_customer}` (an array, encoded
-     once). Like the assistant's own replies, it is never read as a colleague typing (`HumanTakeover.php:30, 195-199`).
-     No reader treats an unknown `event_key` specially: each filters with its own list.
-   - **The Inbox mark:** `UPDATE wa_conversations SET state = 'needs_human' … WHERE id = ? AND state NOT IN
-     ('needs_human', 'human_active')`. The chat shows "Needs Reply". A colleague's `human_active` is never downgraded
-     (§Y.11 says what that costs).
-   - **No `wa.escalation` event is written.** So the 72-hour offer hold, the chase's `taken` and the voice
-     `person_active` skip are not triggered (§Y.8).
-   - The alert (§Y.7), and one log line: *"conv N: existing customer, M live service(s) — fixed reply sent"*. The log
-     line carries no phone number, no name and no client id.
-4. **When the send is not confirmed**, Part E's own branch runs. It never calls `refusedByPolicy` or `Handover`:
+- **A1 — Is the window armed?** (§Y.5). If it is, nothing is sent to the customer. The chat gets the Inbox mark
+  (below), the in-window alert goes if its cooldown allows (§Y.7), and the event is done. One exception: when the
+  armed claim is **this event's own** — a re-run after a crash or a throw — the outcome recorded on the claim decides:
+  - `sent` → the mark and the after-reply alert, whose key stops a second copy;
+  - `claimed` (never settled) → treated as doubtful: the claim becomes `doubtful`, then the mark and the "may not have
+    reached them" alert.
+- **A2 — Claim the window, then send.** The claim is written before the send (§Y.5), with this event's id, the client
+  id and the state `claimed`.
+  - A claim that cannot be written (the store throws) sends the turn to the assistant, with one log line. Part E fails
+    open, as E4 does.
+  - Then the fixed reply (§Y.6) goes on the number the customer wrote to: `sendText(channel, phone, CLASS_REPLY)`.
+- **A3 — On a confirmed send:**
+  - the claim becomes `sent`;
+  - then `claimOwnEcho`;
+  - then `storeMessage` with role `assistant`, agent `DishNet AI`, **`event_key = 'wa_existing_customer'`** and
+    metadata `{channel, source: existing_customer}`. The metadata is an array, encoded once. Like the assistant's own
+    replies, the row is never read as a colleague typing (`HumanTakeover.php:30, 195-199`), and no reader treats an
+    unknown `event_key` specially: each filters with its own list;
+  - then the Inbox mark, the alert (§Y.7), and one log line: *"conv N: existing customer, M live service(s) — fixed
+    reply sent"*. The log line has no phone number, no name and no client id.
 
-   | Outcome | The window | Then |
-   |---|---|---|
-   | Refused by the send policy | released | one log line naming the policy's reason; the alert |
-   | Suppressed by an opt-out (only a `SCOPE_ALL` opt-out blocks `CLASS_REPLY`) | released | one log line; the alert |
-   | May have been sent (`mayHaveBeenSent`) | **kept** | one log line; the alert says the reply may not have arrived; nothing stored; no retry |
-   | Any other failure (certainly not sent) | released | throw, so `EventBus` retries and the retry reaches the check again |
+  **No `wa.escalation` event is written**, so the 72-hour offer hold, the chase's `taken` and the voice `person_active`
+  skip are not triggered (§Y.8).
+- **A4 — When the send is not confirmed**, Part E's own branch runs; it never calls `refusedByPolicy` or `Handover`.
+  Every row below also gets the Inbox mark.
 
-   A worker that dies between the send and the store leaves the window armed, so the re-run sends nothing. The same
-   holds when `storeMessage` throws after a confirmed send.
+  | Outcome | The claim | Then |
+  |---|---|---|
+  | Refused by the send policy | released | one log line naming the policy's reason; the alert |
+  | Suppressed by an opt-out (only a `SCOPE_ALL` opt-out blocks `CLASS_REPLY`) | released | one log line; the alert |
+  | May have been sent (`mayHaveBeenSent`) | **`doubtful`**, kept | one log line; the "may not have reached them" alert; nothing stored; no retry |
+  | Any other failure (certainly not sent) | released | throw `ExistingCustomerSendFailed`; `EventBus` retries, and the retry reaches the check again |
+
+  If a claim update or release itself throws, the error is logged and swallowed. A claim left at `claimed` is read
+  later as doubtful (A1); a release that failed leaves the window armed (§Y.11).
+- **A5 — When every attempt has failed.** `onDead` (W:1656), after Part X's re-check (`noAiDead`), sees
+  `ExistingCustomerSendFailed` and does this instead of today's hand-over:
+  - no `Handover`;
+  - no holding line;
+  - the Inbox mark and the "could not be sent" alert.
+
+  Any other exception keeps today's path.
+
+**The Inbox mark** is `UPDATE wa_conversations SET state = 'needs_human' … WHERE id = ? AND state NOT IN
+('needs_human', 'human_active')`. It is applied wherever Part E alerts staff: A1, A3, every row of A4, and A5. The chat
+shows "Needs Reply". A colleague's `human_active` is never downgraded (§Y.11 says what that costs).
 
 **What Part E's own code never does:** call `Handover::escalate` or `refusedByPolicy`; write a `wa_no_ai` row; ask the
-model; capture a lead; send a holding line. The four paths in §Y.2 that hand a turn over by themselves are inherited
-unchanged (§Y.4, §Y.11).
+model; capture a lead; send a holding line. The five paths in §Y.2 that hand a turn over by themselves come before the
+check and are inherited unchanged (§Y.4, §Y.11).
 
 ### Y.4 How it meets the rest
 
 | Meets | What happens | Why |
 |---|---|---|
-| **Part X** (`wa_no_ai`) | No reply, Part X's alert | Part X runs first (W:244) |
+| **Part X** (`wa_no_ai`) | No reply, Part X's alert | Part X runs first (W:244); A5 runs after `noAiDead` |
 | **Human pause** (a colleague replied within `wa_human_cooldown_minutes`) | Parked behind the pause, as today | The pause runs before the check |
+| **A colleague replied earlier, the pause has ended, the window is not armed by a claim** | No fixed reply: a colleague's reply inside the window arms it (§Y.5). The alert goes | Staff have already taken over |
 | **W.1, burst on** | One fixed reply to the burst | The gather runs before the check |
 | **W.1, burst off**, or a message that asks for a person (it never steps aside, W:1834) | The first gets the fixed reply; the others fall inside the window | §Y.5 |
 | **Part K on, live quotation** | The fixed reply, not the quotation pointer; no `QuotedAlert`; the Part E alert names the quotation and also goes to its owner (E8) | The check comes before `askBrain`, where the substitution happens (W:2255-2268), and before the post-send `QuotedAlert` (W:465) |
 | **Part K off** | The fixed reply; the alert goes by the ordinary rule | Part K's lookup runs only with `quoted_no_prices_enabled` on (W:2162-2184) |
 | **Part Q** | Never offered | No model call |
 | **A message asking for a person** | The fixed reply. The W.3 office line does not follow | `asksForHuman` and the office line are inside `askBrain` (W:989) |
-| **Voice notes, acknowledgement modes** | **Unchanged**: the acknowledgement and today's hand-over (E9). A typed message within the window afterwards gets nothing more (§Y.5) | The acknowledgement is its own event (W:203, :2041-2051) |
-| **Voice notes, mode `reply`** | The transcript's turn gets the fixed reply, **unless** the note came before a message already answered: then it is today's out-of-order hand-over, before the check | W:296-302 |
-| **Voice notes, mode switched off mid-turn** | Today's hand-over with the holding line, before the check | W:323-326 |
-| **Conversation 0** | The assistant, as today | §Y.3 step 2 |
-| **A partner-owned line** (role `sales`) | In scope with `sales`; the alert goes to the central number | No `LineOwner` (`LineOwner.php:47`) |
+| **Voice notes, acknowledgement modes** | **Unchanged** (E9): the acknowledgement and today's hand-over. A fixed reply inside the window does not stop a later acknowledgement, so the customer may get both (§Y.11) | The acknowledgement is its own event (W:203, :2041-2051), and `VoiceAck` reads no Part E row |
+| **Voice notes, mode `reply`** | The transcript's turn gets the fixed reply, unless the note came before a message already answered: then today's out-of-order hand-over, before the check | W:296-302 |
+| **Voice notes, mode switched off mid-turn, or a note that cannot be transcribed** | Today's hand-over with the holding line | W:323-326; `MediaWorker` |
+| **A refused reply route** | Today's hand-over | W:263-271 |
+| **Conversation 0** | The assistant, as today | C2 |
+| **A partner-owned line** (role `sales`) | In scope under `sales`; the alert goes to the central number | No `LineOwner` (`LineOwner.php:47`) |
 | **The website chat** | Unchanged | Its own path, `web_chat.php` |
-| **South Sudan** | Byte for byte unchanged | The Uganda gate, step 1 |
+| **South Sudan** | Byte for byte unchanged | C1 |
 | **A colleague's number, a DishNet number** | Unchanged | Filtered before the check |
-| **A failed run** (retries exhausted) | Today's dead path: a hand-over with the holding line | `onDead` cannot know the turn was Part E's (§Y.11) |
+| **A Part E send that fails on every attempt** | No hand-over; the mark and the alert | A5 |
 
 ### Y.5 The repeat rule
 
 The fixed reply goes **at most once per conversation in `existing_customer_reply_hours`** (default 12).
 
-- **The window is a claim, written before the send.** It lives in `existing_customer_locks.json`, in the plugin's
-  store, one row per conversation (`conv:<id>`, the time it was armed). Claiming it reads and writes inside one
-  `SqliteStore::withLock` callback, so two workers cannot both win. Rows older than 8 days are pruned, which is longer
-  than the longest window.
-- **Kept or released.** The claim is kept on a confirmed send and on a doubtful one, and released only when the reply
-  certainly did not go (§Y.3 step 4).
-- **The window is also armed when another automated "a person will reply" message is already in the conversation
-  within the window:**
-  - a hand-over holding line (metadata `handover: true`, `lib/Handover.php:62-73`);
-  - or a voice acknowledgement (metadata `source: voice_ack`, `lib/VoiceAck.php:269`).
+**The claim.** One row per conversation, `conv:<id>`, in `existing_customer_locks.json` in the plugin's store, holding
+`{client_id, event_id, state, at}`.
+- `state` is `claimed`, `sent` or `doubtful`. A released claim is removed.
+- `at` is a Unix time, so no time zone enters.
+- The claim is read and written inside one `SqliteStore::withLock` callback, which returns whether it was armed.
+- Only one reply worker runs at a time (§Y.2), so two Part E claims never race. A webhook or cron write that holds the
+  database longer than its busy timeout makes the claim throw, and the turn goes to the assistant (A2).
+- Rows older than 8 days are pruned on each write. That is longer than the longest window.
 
-  These are read from `wa_messages` with `VoiceAck::metaHas`, against `created_at` (UTC). The customer then gets one
-  automated promise, not two within minutes.
-- **Inside the window** the customer is sent nothing more. The team hears again through the alert when its cooldown
-  allows (§Y.7) and through the watchdog, which pages the central number about a message left unanswered for 10
-  minutes between 07:00 and 21:00 (§Y.2). Part E does not filter its conversations out of the watchdog: a chat whose
-  second message has no reply is exactly what the watchdog is for (E7).
-- **After the window**, the next message gets the fixed reply again.
-- Changing the text does not reset the window: the rule reads the claim, not the body.
+**Armed** means any of these, measured from now back `existing_customer_reply_hours`:
+
+1. **Part E's own claim**, for **the same client id**, with `at` inside the window. A claim for another client (a
+   reassigned number) is not armed; the new claim replaces it.
+2. **A colleague replied inside the window** — `ConversationService::humanRepliedSince($conv, start)`, which counts
+   `role = 'agent'` rows. Staff have taken over, so no automatic promise is needed.
+3. **Another automated "a person will reply" message was sent inside the window:**
+   - a hand-over holding line, read from `wa_messages` with `VoiceAck::metaHas('metadata', '"handover":true')`;
+   - or a voice acknowledgement with outcome `sent` or `uncertain` in `wa_voice_acks`, as `VoiceAck::ackedWithin` reads
+     it.
+
+   Both compare `created_at` with `UtcClock::stamp()` of a Unix time, as `ackedWithin` does, so the worker's two
+   process zones (UTC and Africa/Kampala, W:1534-1540) give the same answer.
+
+Only form 1 hides the typing indicator (§Y.3), and only form 1 tells the A1 exception which event owns the window.
+
+**Inside the window** the customer is sent nothing more. The team hears again through the in-window alert, when its
+cooldown allows (§Y.7), and through the watchdog. The watchdog pages the central number about a message left
+unanswered for 10 minutes between 07:00 and 21:00 (§Y.2). Part E does not filter its conversations out of the
+watchdog: a chat whose second message has no reply is exactly what the watchdog is for (E7).
+
+**After the window**, the next message gets the fixed reply again. Changing the text does not reset the window: the
+rule reads the claim, not the body.
 
 ### Y.6 Settings (all in `tools/set_config.php`, Uganda only, read every turn)
 
@@ -789,201 +841,250 @@ The fixed reply goes **at most once per conversation in `existing_customer_reply
 |---|---|---|---|
 | `existing_customer_enabled` | bool | absent = **off** | — |
 | `existing_customer_scope` | text | `sales` | `sales` or `all`. Anything else is refused, as `tenant_profile`'s value is; an unreadable stored value reads as `sales` |
-| `existing_customer_reply_text` | text | blank = the built-in text | **Refused when `EmailReplyPolicy::scanForEscalation` matches it** (§Y.2), and above 300 characters. A stored value that matches, written around the tool, is not used: the built-in text goes and a warn line is logged. No placeholders |
-| `existing_customer_reply_hours` | number | 12 | A whole number 1–168, else 12 |
-| `existing_customer_alert_cooldown_hours` | number | 3 | A whole number 1–168, else 3 |
+| `existing_customer_reply_text` | text | blank = the built-in text | Refused when `EmailReplyPolicy::scanForEscalation` matches it (§Y.2), or when it is longer than 300 characters. A matching value stored around the tool is not used: the built-in text goes and a warn line is logged. No placeholders |
+| `existing_customer_reply_hours` | number | 12 | a whole number 1–168, else 12 |
+| `existing_customer_alert_cooldown_hours` | number | 3 | a whole number 1–168, else 3 |
 
 The two refusals are new per-key blocks in `set_config.php`, of the same kind as its existing enum and placeholder
 refusals. Every key is added to `$FLAGS`.
 
 **The built-in text** is the owner's to word (E5). Proposed: *"Thank you for contacting DishNet. Our customer care team
-will get back to you shortly."* It matches no escalation word (review 1 ran the scan), and a test pins that. On a
-salesperson's own line it goes from that salesperson's number, so the wording must suit both (E5).
+will get back to you shortly."*
+- It matches no escalation word: review 1 ran the scan, and a test pins it.
+- On a salesperson's own line it goes from that salesperson's number, so the wording must suit both.
 
 `tools/sales_followup.php show` reports the switch and the scope beside the other parts' switches.
 
 ### Y.7 The alert
 
-- **Who (E10; recommended: the line's hand-over setting, as every hand-over today).** A new
-  `AlertService::existingCustomer()` routes exactly as `AlertService::handover()` does:
-  - **the line's salesperson** when the line's `handover_to` is `owner`, with a copy to the central number unless
-    `wa_handover_copy_central` is off;
-  - **the central number** on every other line, including the department numbers and partner lines.
+**Who (E10; recommended: the line's hand-over setting, as for every hand-over today).** A new
+`AlertService::existingCustomer()` routes exactly as `AlertService::handover()` does, with the same `LineOwner` that
+the worker's `handoverOwner()` resolves:
+- **the line's salesperson** when the line's `handover_to` is `owner`, with a central copy unless
+  `wa_handover_copy_central` is off;
+- **the central number** on every other line, the department numbers and partner lines included.
 
-  The alternative is Part X's rule: the line owner always, else the lead's salesperson, else the central number, with
-  no central copy. If the owner chooses it, `NoAiAlert::recipient()` becomes public and is called as it stands. Nothing
-  moves, so Part X's weakened copy NM13, anchored inside it (`tests/quote_followup/mutants_X.php:54-56`), still finds
-  its anchor.
+**The alternative is Part X's rule:** the line owner always, else the lead's salesperson, else the central number, with
+no central copy. If the owner chooses it, `NoAiAlert::recipient()` becomes public and is called as it stands. Nothing
+moves, so Part X's weakened copy NM13, which is anchored inside it (`tests/quote_followup/mutants_X.php:54-56`), still
+finds its anchor. Under either rule, Part X's tests run unmodified: NA00–NA20, XW00–XW10 and NM1–NM39.
 
-  **Under either rule, Part X's tests run unmodified:** NA00–NA20, XW00–XW10 and NM1–NM39.
-- **With Part K on and a live quotation** (Part K's lookup, made in `buildContext`): **the quotation's owner as well**
-  (E8), through `QuoteInPlay::recipient()`, unless they already get the alert. The alert names the quotation's
-  reference, with no amount. With Part K off, no quotation is known and the ordinary rule alone applies.
-- **Keys** `existing:conv:<id>`, `existing:conv:<id>:owner` and `existing:conv:<id>:quote`. Each has the cooldown
-  `existing_customer_alert_cooldown_hours`. Every alert goes through `AlertService`, so it is:
-  - a `CLASS_STAFF` message from the sales channel;
-  - with a Message Log row;
-  - and, with the ledger on, a row of kind `other`, which delays proactive sends by up to `wa_send_gap_min_s` (§Y.2).
-- **Text** (no message content quoted):
-  - after a fixed reply: *"👤 DishNet: <display name> (+<number>), an existing customer, wrote on <line>. They were
-    sent the fixed reply. Please answer them."*
-  - inside the window: *"…wrote again on <line>. No reply was sent. Please answer them."*
-  - when the reply may not have arrived: *"…the fixed reply may not have reached them. Please answer them."*
-  - When the conversation is `human_active`, every text adds *"The Inbox may show this chat as Active."* (§Y.11).
+**With Part K on and a live quotation** (Part K's lookup, made in `buildContext`), **the quotation's owner is alerted as
+well** (E8), through `QuoteInPlay::recipient()`, unless that is the same phone (compared as digits, as
+`QuotedAlert::handoverDigits` does). The alert names the quotation's reference, with no amount. With Part K off, no
+quotation is known, and the ordinary rule alone applies.
+
+**Keys and cooldown.** Each kind of alert has its own key, so one kind's cooldown never swallows another:
+
+| Alert | Key (also suffixed `:owner` and `:quote` for those recipients) |
+|---|---|
+| after a fixed reply, and inside the window | `existing:conv:<id>` |
+| may not have reached them | `existing:conv:<id>:doubt` |
+| could not be sent | `existing:conv:<id>:failed` |
+
+Each has the cooldown `existing_customer_alert_cooldown_hours`. Every alert goes through `AlertService`, so it is a
+`CLASS_STAFF` message from the sales channel, with a Message Log row. With the ledger on it also writes a row of kind
+`other`, which delays proactive sends by up to `wa_send_gap_min_s` (§Y.2).
+
+**Texts** (no message content is quoted):
+- after a fixed reply: *"👤 DishNet: <display name> (+<number>), an existing customer, wrote on <line>. They were sent
+  the fixed reply. Please answer them."*
+- inside the window: *"…wrote again on <line>. No automatic reply was sent to this message. Please answer them."*
+- doubtful: *"…the fixed reply may not have reached them. Please answer them."*
+- failed: *"…the fixed reply could not be sent. Please answer them."*
+- When the conversation is `human_active`, every text adds *"The Inbox may show this chat as Active."* (§Y.11).
 
 ### Y.8 Why E3 holds, sender by sender
 
 | Sender | What it reads | What Part E writes |
 |---|---|---|
 | Enquiry follow-ups — scan | the staff category (`cron/followup_scan.php:57`, and `:149` → `FollowUpPolicy.php:396-398`), `wa_no_ai` (`:85`), `human_active` (`:112`) | none of these |
-| Enquiry follow-ups — auto-send | the content level, which is already `account` for an identified conversation, then `needs_human`/`human_active` | The level is unchanged. The drafts were already waiting for a person |
-| Enquiry follow-ups — gate | the last 60 messages' words; `human_active` | The fixed text matches no escalation word (§Y.6) |
-| Offers | `wa_no_ai`, the staff category, `HumanTakeover` `escalated` (which needs a `wa.escalation` event), inbound words, `followup_recent` (quote and enquiry kinds) | None of these. No event, no `wa_no_ai` row, ledger kind `other` |
-| Quotation chase | `taken` (needs `escalated`), `answered` (any inbound) | No event. The inbound is the customer's, as today |
+| Enquiry follow-ups — auto-send | the content level, already `account` for an identified conversation; then `needs_human`/`human_active` | the level is unchanged; the drafts were already waiting for a person |
+| Enquiry follow-ups — gate | the last 60 messages' words; `human_active` | the fixed text matches no escalation word (§Y.6) |
+| Offers | `wa_no_ai`, the staff category, `HumanTakeover` `escalated` (needs a `wa.escalation` event), inbound words, `followup_recent` (quote and enquiry kinds) | none of these: no event, no `wa_no_ai` row, ledger kind `other` |
+| Quotation chase | `taken` (needs `escalated` or a team message), `answered` (any inbound) | no event, no agent row; the inbound is the customer's, as today |
 | Win-back | services, `wa_no_ai` | neither |
 | Invoices, receipts, payment reminders | no conversation state | nothing they read |
 | Voice acknowledgements | `human_active`, `person_active` (needs `escalated`), a holding-line row | none of these |
 
-- **The one state Part E writes, `needs_human`,** is read by:
-  - `mayAutoSend`, which already refuses for these conversations;
-  - the Inbox and the navigation badge, which only count;
-  - `HumanTakeover`, but only together with a `wa.escalation` event, which Part E never writes. Review 1 found no path
-    that could pair an old event with Part E's mark: `cron_wa_bot.php`, the only reset, is not scheduled.
-- **The one effect on E3's senders is a delay, not a stop:** each alert's ledger row spaces the next proactive claim on
-  the sales handset by up to `wa_send_gap_min_s` (§Y.2). Sized in N-E2.
-- **The four inherited hand-over paths (§Y.2) do write `wa.escalation`.** For a Part E customer they behave as they
-  do today for anyone. Part E adds none of them.
+**The one state Part E writes, `needs_human`,** is read by:
+- `mayAutoSend`, which already refuses for these conversations;
+- the Inbox and the navigation badge, which only count;
+- `HumanTakeover`, but only together with a `wa.escalation` event, which Part E never writes. Review 1 found no path
+  that could pair an old event with Part E's mark: `cron_wa_bot.php`, the only reset, is not scheduled.
+
+**Three effects on E3's senders remain, stated rather than hidden:**
+- **A delay, not a stop.** Each alert's ledger row spaces the next proactive claim on the sales handset by up to
+  `wa_send_gap_min_s` (§Y.2). It is sized in N-E2.
+- **A doubtful fixed reply that did arrive.** Its echo is stored as "Team" and sets `human_active` (§Y.2). That has
+  the same effects as Part H's uncertain "Hi" (§P): the assistant pauses, the chase can close as `taken`, offers wait
+  72 h, and the follow-up scan skips the chat. A colleague answering would have the same effects.
+- **The mark outliving its identity.** `needs_human` is never cleared. If the number later belongs to someone who is
+  not linked, such as a reassigned number or an E4 turn with an index miss, `beginTurn` clears the link and keeps the
+  state (`ConversationService.php:600-608`). That conversation's enquiry follow-ups then wait for a person instead of
+  sending themselves. Today's hand-over mark has the same effect.
+
+The five inherited hand-over paths (§Y.2) write `wa.escalation`. For a Part E customer they behave as they do today
+for anyone; Part E adds none of them.
 
 ### Y.9 Production values to read before the build
 
 - **N-E1 — the live service status codes.**
-  - A read-only count of uCRM services **by status only**, with no client data.
-  - The owner opens two known clients in uCRM, one active and one suspended, and reports only the status word the
-    screen shows beside the number the count gives.
-
-  `LIVE_STATUSES` is pinned from that. If "suspended (no pay)" turns out to be a code of its own (4 in
-  `api_crm_misc.php`'s map), it joins the set. The same reading settles F-C.
-- **N-E2 — sizing.** From the worker log, the lines *"identified customer, N live service(s)"* per day on the sales
-  lines with N > 0. They give:
-  - how many fixed replies and alerts a day to expect;
-  - how many extra uCRM requests;
-  - and the alerts' total spacing delay: alerts × `wa_send_gap_min_s`.
-
-  Also read `wa_send_ledger`, `wa_send_gap_min_s`, `wa_handover_copy_central`, `alert_hours_from`/`_to`,
-  `alert_patience_minutes`, and each sales line's `handover_to`.
+  - A read-only query prints, for every status code with a non-zero count, the count and **one service id** carrying
+    that code. A service id is a number; no client data is printed.
+  - The owner opens each of those services in uCRM and reports only the word it shows: active, suspended, ended,
+    prepared, and so on.
+  - `LIVE_STATUSES` is pinned to every code whose word is "active" or any kind of "suspended", so a no-pay suspension
+    with a code of its own is caught too.
+  - The same reading settles F-C.
+- **N-E2 — sizing.**
+  - Fixed replies and alerts a day: from the worker log, the lines *"identified customer, N live service(s)"* per day
+    on the sales lines with N > 0.
+  - Extra uCRM requests a day: identified turns whose list was empty, plus accounts-number turns under `all`.
+  - The alerts' total spacing delay: alerts × `wa_send_gap_min_s`.
+  - Read `wa_send_ledger`, `wa_send_gap_min_s`, `wa_handover_copy_central`, `wa_human_cooldown_minutes`,
+    `alert_hours_from`/`_to`, `alert_patience_minutes`, and each sales line's `handover_to`.
 - **N-E3 — the support and accounts numbers.** Inbound turns per day by identified customers on each, to inform E6.
-- **N-E4 — F-D's size.** A read-only count of clients holding a service at status 1 or 3, split by `clientType` and
-  `isLead`. It shows how many paying customers today's sales prompt calls prospects. This is not needed for Part E.
+- **N-E4 — F-D's size.** A read-only count of clients holding a service at a live status, split by `clientType` and
+  `isLead`: how many paying customers today's sales prompt calls prospects. Not needed for Part E.
 
 ### Y.10 Decisions for the owner
 
 | | Question | Recommendation |
 |---|---|---|
-| **E5** | The fixed reply's exact words, which also go from a salesperson's own number on their line | The text in §Y.6. It must match no word on the escalation list |
-| **E6** | Which numbers: the sales lines only, or also support and accounts? | **Sales lines only** (`sales`) to start. The support and accounts numbers exist to serve existing customers. With `all`, a customer asking their balance or reporting a fault gets the fixed reply instead of an instant answer. Widening later is one setting |
-| **E7** | The repeat window, what happens inside it, the alert's cooldown, and the watchdog | 12 hours. Inside the window nothing goes to the customer, only the alert. Cooldown 3 hours. The watchdog stays on for these chats |
+| **E5** | The fixed reply's exact words. On a salesperson's own line they go from that salesperson's number too | The text in §Y.6. It must match no word on the escalation list |
+| **E6** | Which numbers: the sales lines only, or also support and accounts? | **Sales lines only** (`sales`) to start. The support and accounts numbers exist to serve existing customers: with `all`, a customer asking their balance or reporting a fault gets the fixed reply instead of an instant answer. Widening later is one setting |
+| **E7** | The repeat window, what happens inside it, the alert's cooldown, and the watchdog | 12 hours; inside it nothing goes to the customer, only the alert; cooldown 3 hours; the watchdog stays on for these chats |
 | **E8** | Who is also alerted when the existing customer holds a live quotation (Part K on) | The quotation's owner, with its reference |
-| **E9** | Voice notes in the acknowledgement modes | Unchanged: the acknowledgement already hands over to a person |
-| **E10** | Who gets the alert: the line's hand-over setting, or Part X's rule? | **The line's hand-over setting**, as every hand-over today. The salesperson is alerted only on a line set to hand over to its owner, and the central desk gets a copy by default |
+| **E9** | Voice notes in the acknowledgement modes, and a voice acknowledgement after a fixed reply | Unchanged: the acknowledgement already hands over to a person. The customer may get the fixed reply and an acknowledgement close together. The alternative changes `VoiceAck` and `MediaWorker` to count a fixed reply inside the window as already said |
+| **E10** | Who gets the alert: the line's hand-over setting, or Part X's rule? | **The line's hand-over setting**, as every hand-over today: the salesperson only on a line set to hand over to its owner, and the central desk copied by default |
 
-F-C (win-back and status 3) and F-D (the prompt's "Prospect") are separate decisions, asked once N-E1 and N-E4 are read.
+F-C (win-back and status 3) and F-D (the prompt's "Prospect") are separate decisions. They are asked once N-E1 and
+N-E4 are read.
 
 ### Y.11 Known limits
 
-- **A number uCRM does not hold, or holds for several clients, gets the assistant.** Part E identifies nobody new.
-- **During a uCRM outage an existing customer gets the assistant (E4).** So does a customer on the accounts number, or
-  one whose list did not decide, when Part E's own read takes longer than 5 s.
-- **Identity keeps today's 30 s timeouts.** Only Part E's own services read is short.
-- **A chat a colleague has ever answered stays `human_active`** (nothing clears it, §Y.2). So it shows as "Active"
-  rather than "Needs Reply" in the Inbox. The alert says so. Overwriting `human_active` is not the fix: the follow-up
-  scan and gate read it as handled, and E3 would change.
-- **Four inherited paths can still hand a Part E customer's turn over**, with the `wa.escalation` event's effects:
-  - a voice transcript answered out of order;
-  - a voice reply mode switched off mid-turn;
-  - a run whose retries are all exhausted;
-  - a send-policy refusal at the reply route, which runs before the check.
-
-  The out-of-order check counts the fixed reply as an answer, like any assistant reply.
-
-  Each behaves as it does today for every customer.
-- **If `linkToCrm` failed for the turn** (it is non-fatal), the conversation's follow-ups are at the `enquiry` level.
-  The `needs_human` mark would then stop one from sending itself. That is logged when it happens.
-- **At night the watchdog is silent.** A message inside the window and inside the alert's cooldown therefore pages
+- **Nobody new is identified.** A number uCRM does not hold, or holds for several clients, gets the assistant.
+- **During a uCRM outage an existing customer gets the assistant (E4).** So does one whose empty or absent list needs
+  Part E's own read, when that read takes longer than 5 s. Identity keeps today's 30 s timeouts.
+- **A store that cannot take the claim sends the turn to the assistant (A2).** A release that fails leaves the window
+  armed: the next message inside it gets no fixed reply, but the alert still goes.
+- **A chat a colleague has ever answered stays `human_active`** (nothing clears it, §Y.2). It shows as "Active" rather
+  than "Needs Reply"; the alert says so. Overwriting `human_active` is not the fix: the follow-up scan and gate read it
+  as handled, so E3 would change.
+- **The typing guard reads the claim before identity is known.** A turn inside an armed claim that then turns out not
+  to be an existing customer is answered by the assistant without "typing…". That happens on an E4 turn, a service
+  that ended inside the window, or a reassigned number.
+- **The five inherited hand-over paths (§Y.2)** hand a Part E customer's turn over as they do anyone's, with the
+  `wa.escalation` event's effects. The out-of-order voice check counts the fixed reply as an answer, like any assistant
+  reply.
+- **A voice acknowledgement can follow a fixed reply** inside the window, since `VoiceAck` reads no Part E row (E9).
+  The reverse order is covered (§Y.5, form 3).
+- **The three effects in §Y.8 that remain:** the spacing delay, the doubtful reply that arrived, and the mark outliving
+  its identity.
+- **If `linkToCrm` failed for the turn** (it is non-fatal), the conversation's follow-ups are at the `enquiry` level and
+  the mark stops one from sending itself. It is logged when it happens.
+- **At night the watchdog is silent.** A message inside both the window and the alert's cooldown therefore pages
   nobody until the alert hours open or the cooldown ends.
 - **The alert carries the customer's display name and number**, as Part X's and the hand-over's do. The log lines
   carry neither.
 
 ### Y.12 Tests (`tests/quote_followup/EX_existing.php`, cases EX00–; weakened copies `mutants_EX.php`)
 
-The id `EX` is unused: the existing prefixes are A AK B C D E F FX G H HA I J K KP KR L M N OH Q QP QR QW TR U WB WD X
-XW. `E` is taken by `E_number.php` and `mutants_E.php`. Fictitious numbers only. uCRM, Evolution, the store and the
-clock are fakes, and every case counts the uCRM requests made. Conversations start in `bot_active`.
+**The id.** `EX` is unused: the existing prefixes are A AK B C D E F FX G H HA I J K KP KR L M N OH Q QP QR QW TR U WB WD
+X XW, and `E` is taken by `E_number.php` and `mutants_E.php`.
+
+**The set-up.** Fictitious numbers only. uCRM, Evolution and the clock are fakes. The store is the real `SqliteStore`
+on a temporary database. Every case counts the uCRM requests made, and conversations start in `bot_active`.
 
 - **Off and out of scope:**
-  - switch off → the model is asked and **no** extra uCRM request is made;
+  - switch off → the model is asked, with **no** extra uCRM request and no typing change;
   - South Sudan with the switch on → unchanged;
   - conversation 0 → the assistant;
   - scope `sales` → the support and accounts numbers unchanged;
   - scope `all` → the fixed reply there too;
   - a partner line → in scope, with the alert to the central number.
-- **Who counts:**
+- **Who counts (C4, C5):**
   - one service at 1 → the fixed reply;
   - at 3 → the fixed reply (as pinned);
-  - all ended → the assistant;
+  - all ended → the assistant, **with no extra request**;
   - no services → the assistant;
-  - **`clientType` 1 with `isLead` false and a live service → the fixed reply**;
+  - `clientType` 1 with `isLead` false and a live service → the fixed reply;
   - `isLead` true with a live service → the fixed reply;
   - ambiguous → the assistant;
   - unknown → the assistant.
-- **Requests:**
-  - on the sales line, a context list with a live status → **no** extra request;
+- **Requests (C5):**
+  - a sales line whose context list holds a live status → no extra request;
+  - the support number, likewise → no extra request;
   - an empty context list → one short read;
-  - the accounts number with scope `all` → one short read.
+  - the accounts number under `all` → one short read.
 - **E4:**
   - Part E's read fails (null, timeout, HTTP 500) → the assistant and one log line;
   - identity fails → the assistant.
-- **The action:**
-  - exactly one outbound row with `event_key = 'wa_existing_customer'` and role `assistant`;
+- **The action (A3):**
+  - exactly one outbound row with `event_key = 'wa_existing_customer'`, role `assistant`;
+  - the claim `sent`;
   - `needs_human` set from `bot_active`, and from `new` and `closed`;
-  - **`human_active` left as it is**, with the alert saying so;
+  - **`human_active` left as it is**, and the alert says so;
   - no `wa.escalation` event, no `wa_no_ai` row, no lead, no model call.
 - **The alert:**
-  - `handover_to` `owner` → the salesperson, plus the central copy;
-  - with the copy off → the salesperson alone;
+  - `handover_to` `owner` → the salesperson plus the central copy;
+  - the copy off → the salesperson alone;
   - `department` → central;
-  - Part K on with a live quotation → its owner too, naming the reference;
-  - Part K off → the ordinary rule.
-- **Repeat:**
-  - a second message inside the window → nothing sent, no typing indicator, the alert only after its cooldown;
+  - Part K on, with a live quotation → its owner too, naming the reference;
+  - its owner being the line's salesperson → one alert, not two;
+  - Part K off → the ordinary rule;
+  - each text, with its own key.
+- **Repeat (§Y.5):**
+  - a second message inside the window → nothing sent, no typing indicator, the Inbox mark, and the in-window alert
+    only after its cooldown;
   - after the window → the fixed reply again;
   - burst on, three texts → one reply;
   - burst off → one reply;
-  - a holding line or a voice acknowledgement inside the window → no fixed reply;
-  - two workers claiming at once → one reply.
-- **Sends:**
-  - may-have-been-sent, then a second message → nothing sent;
+  - a holding line inside the window → no fixed reply;
+  - a voice acknowledgement `sent`, or `uncertain`, inside the window → no fixed reply;
+  - a colleague's reply inside the window → no fixed reply;
+  - a claim for another client → the fixed reply;
+  - a changed text → still inside the window;
+  - a claim older than 8 days → pruned;
+  - a value of `_reply_hours` or `_alert_cooldown_hours` outside 1–168 → 12 and 3;
+  - an unreadable scope → `sales`.
+- **Time zones:** the arming read under both UTC and Africa/Kampala, with a holding line written between 00:00 and
+  03:00 Kampala time, as §L does for Part H.
+- **The typing guard:**
+  - a prospect with a holding line inside the window → "typing…" shown;
+  - an out-of-scope number with a holding line → "typing…" shown;
+  - an armed claim → none.
+- **Sends (A1, A2, A4, A5):**
+  - may-have-been-sent, then a second message → nothing sent, the doubtful alert, the mark;
   - `storeMessage` forced to throw → one reply in all;
-  - a re-run after a crash between the send and the store → one reply;
-  - suppressed, and refused by policy → no hand-over, the window released, the alert;
-  - another failure → a retry, one reply in all.
+  - a re-run of the same event with its claim `sent` → no send, the mark, and the after-reply alert at most once;
+  - a re-run with its claim still `claimed` → no send, the doubtful alert, the mark;
+  - suppressed, and refused by policy → no hand-over, the claim released, the alert, the mark;
+  - another failure → a retry, one reply in all;
+  - every attempt failing → no `wa.escalation`, no holding line, the "could not be sent" alert, the mark;
+  - the claim write throwing → the assistant.
 - **Precedence:**
   - Part X listed → no reply;
   - the human pause → parked;
   - a voice transcript in mode `reply` → the fixed reply;
-  - a voice transcript answered out of order → today's hand-over;
-  - in an acknowledgement mode → unchanged.
-- **E3:** for each sender in §Y.8, its verdict for the conversation after Part E equals its verdict for a control
-  conversation that got an assistant reply instead. Two exceptions are stated, not hidden:
+  - a transcript answered out of order → today's hand-over;
+  - an acknowledgement mode → unchanged;
+  - a refused reply route → today's hand-over;
+  - a note that cannot be transcribed → today's hand-over.
+- **E3:** for each sender in §Y.8, its verdict after Part E equals its verdict for a control conversation that got an
+  assistant reply instead, apart from the three stated effects, which each have their own case:
   - the spacing delay;
-  - the `needs_human` mark's own (already refused) auto-send verdict.
+  - a doubtful reply whose echo arrives unclaimed;
+  - a reassigned number after Part E's mark.
 - **The watchdog:** an unanswered message inside the window is listed by `findUnanswered` after the patience time.
 - **Settings:**
   - `set_config` refuses a text with each escalation word, a text over 300 characters, and a scope other than the two;
   - a stored text with an escalation word falls back to the built-in text;
   - the built-in text matches none.
-- **Logs:** no phone, no name and no client id in any line Part E writes.
+- **Logs:** no phone number, no name and no client id in any line Part E writes.
 - **Part X's suites run unmodified.**
-- **Weakened copies** (each must fail at least one case):
+- **Weakened copies** (each must fail at least one case above):
   - the switch ignored;
   - the Uganda gate removed;
   - conversation 0 let through;
@@ -991,62 +1092,99 @@ clock are fakes, and every case counts the uCRM requests made. Conversations sta
   - an ended status counted;
   - `is_lead` used to exclude;
   - a failed read treated as "existing";
-  - the context list ignored (an extra request);
+  - a non-empty context list re-read;
   - ambiguous not excluded;
   - the repeat rule removed;
-  - the window armed after the send;
-  - the window released on may-have-been-sent;
+  - the claim's client id ignored;
+  - the claim written after the send;
+  - the claim released on may-have-been-sent;
+  - an own `claimed` claim re-sent instead of treated as doubtful;
   - the holding-line arming removed;
+  - the voice-acknowledgement arming removed;
+  - the colleague arming removed;
+  - the arming read in local time;
+  - the typing guard reading the holding line;
   - the typing indicator shown inside the window;
   - `Handover::escalate` or `refusedByPolicy` called from Part E's branch;
+  - A5 removed, so the dead path hands over;
   - a `wa_no_ai` row written;
   - the check moved before Part X;
   - `human_active` overwritten;
+  - the mark missing on the doubtful path;
   - the escalation-word refusal removed;
   - the alert's routing changed;
   - the quotation owner dropped;
+  - the doubtful alert sharing the main key;
   - a phone number in a log line.
 
 ### Y.13 Build order and migration
 
-No migration. The claim lives in the plugin's store, as `AlertService`'s locks do. **M0 — E** comes before the other
-parts' steps (§M), in this order:
+No migration: the claim lives in the plugin's store, as `AlertService`'s locks do. **M0 — E** comes before the other
+parts' steps (§M):
+
 1. `DishNetTools::liveServices`;
-2. `ExistingCustomer`, with its claim;
-3. `AlertService::existingCustomer`;
-4. the check and the typing guard in the worker;
-5. the settings;
-6. the tests.
+2. `ExistingCustomer`, with the claim;
+3. `ExistingCustomerSendFailed`;
+4. `AlertService::existingCustomer`;
+5. the check, the typing guard and the `onDead` branch in the worker;
+6. the settings;
+7. the tests.
 
 Under the recommended routing (E10), `NoAiAlert` is not touched. M0 needs N-E1 read first, to pin `LIVE_STATUSES`.
 
 ### Y.14 Review 1 (2 Dec; two read-only reviewers against `771a3c1`)
 
-There were 21 findings, all confirmed against the code; none was refuted. Review 1 also verified 53 claims in this
-section, among them the step order in `handle()`, every sender in §Y.8, and the escalation-word scan run on the
-proposed text.
+**21 findings, all confirmed against the code, none refuted. 53 claims verified**, among them the step order in
+`handle()`, every sender in §Y.8, and the escalation-word scan run on the proposed text. The ids are review 1's: R1-C
+for the claims reviewer, R1-A for the adversary. They are not the owner's decisions E1–E10.
 
 | Finding | What it found | Applied |
 |---|---|---|
-| E-01 (major) | `is_lead` is set by `clientType` 1, so paying customers would have got the assistant | Step 4 reads neither flag; F-D recorded; N-E4; tests |
-| E-02 (major) | Only a stored row armed the window: a doubtful send, a failed store or a crash would send the fixed reply twice | The window is a claim taken before the send (§Y.5); the send outcomes table (§Y.3) |
-| E-F1, E-09 (major) | Moving `NoAiAlert::recipient()` breaks NM13's anchor; the NA range was NA00–NA20 | Recommended routing does not touch `NoAiAlert`; the alternative makes it public without moving it (§Y.7) |
-| E-03 | Conversation 0 is shared | Step 2 |
-| E-04 | The watchdog pages in-window messages; nobody is paged at night | Stated in §Y.5, §Y.11; E7 |
-| E-05 | "typing…" then nothing, inside the window | The typing guard (§Y.3) |
-| E-06 | `human_active` is never cleared, so the Inbox mark is skipped on chats staff ever answered | §Y.11; the alert says so |
-| E-07 | Four inherited paths still hand over; the policy refusal escalated | Part E's own non-escalating branch; the paths listed (§Y.2, §Y.4, §Y.11) |
-| E-08 | Test section `E` is taken | `EX` |
-| E-10 | Part X's rule ignores each line's hand-over setting; partner lines | E10; partner lines named (§Y.3, §Y.4) |
-| E-11 | Alert ledger rows delay proactive sends | §Y.2, §Y.8, N-E2 |
-| E-12 | Two automated promises after a holding line or voice acknowledgement | They arm the window (§Y.5) |
-| E-13, E-F2 | E8 works only with Part K on | Stated (§Y.4, §Y.7, E8); a test with Part K off |
-| E-14 | A slow uCRM: the context's read succeeded where Part E's short read would fail | The context's list decides when it shows a live service (§Y.3 step 5) |
-| E-F3 | `QuotedAlert` is sent after the send, not in `askBrain` | §Y.4 |
-| E-F4 | The gate reads the last 60 messages | §Y.2 |
-| E-F5 | The scan row's citations | §Y.8 |
-| E-F6 | The voice `person_active` skip lasts 30 minutes after the event | §Y.2 |
-| E-F7 | Conversations start in `bot_active`, not `new` | §Y.2, §Y.12 |
+| R1-A01 (major) | `is_lead` is set by `clientType` 1: paying customers would have got the assistant | C4 reads neither flag; F-D; N-E4; tests |
+| R1-A02 (major) | Only a stored row armed the window: a doubtful send, a failed store or a crash would send the fixed reply twice | The claim before the send (§Y.5); A2–A4 |
+| R1-C1, R1-A09 (major) | Moving `NoAiAlert::recipient()` breaks NM13's anchor; the NA range is NA00–NA20 | The recommended routing leaves `NoAiAlert` alone; the alternative makes it public without moving it (§Y.7) |
+| R1-A03 | Conversation 0 is shared | C2 |
+| R1-A04 | The watchdog pages about in-window messages; nobody is paged at night | §Y.5, §Y.11, E7 |
+| R1-A05 | "typing…" then nothing, inside the window | The typing guard (§Y.3) |
+| R1-A06 | `human_active` is never cleared, so the Inbox mark is skipped on chats staff have ever answered | §Y.11; the alert says so |
+| R1-A07 | Inherited paths still hand over; the policy refusal escalated | Part E's own branch (A4); the paths listed |
+| R1-A08 | Test section `E` is taken | `EX` |
+| R1-A10 | Part X's rule ignores each line's hand-over setting; partner lines | E10; partner lines named |
+| R1-A11 | Alert ledger rows delay proactive sends | §Y.2, §Y.8, N-E2 |
+| R1-A12 | Two automated promises after a holding line or a voice acknowledgement | §Y.5, form 3 |
+| R1-A13, R1-C2 | E8 works only with Part K on | Stated; a test with Part K off |
+| R1-A14 | A slow uCRM: the context's read succeeded where Part E's short read would fail | The context's list decides (C5) |
+| R1-C3 | `QuotedAlert` is sent after the send, not in `askBrain` | §Y.4 |
+| R1-C4 | The gate reads the last 60 messages | §Y.2 |
+| R1-C5 | The scan row's citations | §Y.8 |
+| R1-C6 | The voice `person_active` skip lasts 30 minutes after the event | §Y.2 |
+| R1-C7 | Conversations start in `bot_active`, not `new` | §Y.2, §Y.12 |
+
+### Y.15 Review 2 (2 Dec; two read-only reviewers on the revised section)
+
+**20 findings, all confirmed, 23 claims verified.** The reviewers disagreed on one point: whether two reply workers
+can run at once. **They cannot**: `AiReplyWorker` takes a per-class `flock` before claiming any event
+(`WorkerBase.php:96-99, 212-219`). The "two workers claiming at once" case of review 1's version was replaced by a
+re-run of the same event, and by a store that cannot be written. R2-M is the mechanisms reviewer, R2-C the consistency
+reviewer.
+
+| Finding | What it found | Applied |
+|---|---|---|
+| R2-C02 (major) | `onDead` receives the exception, so Part E's own failures need not end in a hand-over | A5; `ExistingCustomerSendFailed` |
+| R2-C03 (major) | N-E1 could not reveal a separate no-pay code | One service id per code, each opened by the owner |
+| R2-C01 (major), R2-M05 | The claim recorded no owner or state: a crash re-run could say "no reply was sent" when one was | `{client_id, event_id, state, at}`; the A1 exception; a key per alert kind |
+| R2-M01, R2-C04 | The typing guard read holding lines, so prospects and out-of-scope numbers lost "typing…" | The guard reads only Part E's claim, after C1–C3 |
+| R2-M02, R2-C12 | A non-empty list was read again, and N-E2 counted the wrong turns | A non-empty list decides either way; N-E2 re-based |
+| R2-M03, R2-C14 | "Atomic" was claimed on a check-then-set precedent; a claim that throws had no rule | One reply worker at a time (§Y.2); a claim that throws sends the turn to the assistant; AlertService is no longer cited as a model |
+| R2-M04, R2-C07 | The Inbox mark was missing on the doubtful, refused, suppressed, in-window and re-run paths | The mark wherever Part E alerts |
+| R2-C05 | A fixed reply does not stop a later voice acknowledgement; an uncertain acknowledgement was not counted | E9 states both orders; form 3 reads `wa_voice_acks` |
+| R2-C06 | Two inherited paths were missing: the route refusal and a note that cannot be transcribed | Five paths (§Y.2) |
+| R2-C08 | `needs_human` outlives a reassigned number | §Y.8, §Y.11, a test |
+| R2-C09 | A doubtful reply that arrived is stored as "Team" through its echo | §Y.2, §Y.8, a test |
+| R2-C10 | Two numbered lists in §Y.3, and review ids that read like decisions | C1–C5, A1–A5; R1- and R2- ids |
+| R2-C11 | §K had no step for Part E; the header and §M's introduction were stale | H0 in §K; the header; §M |
+| R2-C13 | The claim had no client id, and colleagues' replies did not arm the window | Form 1's client id; form 2 |
+| R2-C15 | Eight rules had no case | Each has one in §Y.12 |
 
 ---
 
@@ -1057,6 +1195,16 @@ mean both W.1 (docs/76) and H. 5.18.107's own steps are docs/76 §K steps 0–5.
 
 All switches stay off at the deploy. Turn them on one at a time, **in this order**, and check each with a test from a
 non-staff number.
+
+- **H0 — E (Part E, §Y).** `LIVE_STATUSES` is already pinned in the build from N-E1, so there is nothing to set for it.
+   - Set `existing_customer_scope` (E6). Set `existing_customer_reply_text` (E5) unless the built-in text was chosen.
+     Set `existing_customer_reply_hours` and `existing_customer_alert_cooldown_hours` only if E7 chose values other
+     than 12 and 3.
+   - Then turn on `existing_customer_enabled`.
+   - Check it from a number that uCRM holds for a client with an active service, that is not on the staff list, and
+     that writes to a sales line:
+     - one fixed reply, "Needs Reply" in the Inbox, and the alert to the expected person;
+     - a second message → no reply, only the in-window alert once its cooldown allows.
 
 - **H1 — H:** check that `wa_send_ledger` is `on` (the switch refuses otherwise), then `price_hi_enabled` on.
 - **H2 — N and L.**
@@ -1219,7 +1367,7 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
 
 ## M. Build order (these parts)
 
-The steps for H, N/L and S from docs/76 §M as it stood on 21 Nov, renumbered M1–M3 here; 5.18.107's own steps are
+The steps for H, N/L and S from docs/76 §M as it stood on 21 Nov, renumbered M1–M3 here (M0 is Part E's, §Y.13); 5.18.107's own steps are
 docs/76 §M steps 1–5.
 
 - **M0 — E:** §Y.13 — no migration; it needs N-E1 (§Y.9) read first.
