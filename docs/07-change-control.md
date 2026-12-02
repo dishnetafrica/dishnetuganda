@@ -17398,4 +17398,10 @@ deploy's paste begins partway through stage A; this records what it holds.
   ai_burst_merge_enabled = 1`, exit 0. Its test (two short messages, one reply) and Q's tests: results not yet
   reported. **Before any rollback of 5.18.107 from now on:** W.1 off, then the burst drain, as §K and the rollback
   paragraph say.
-- **Not run yet:** the final `--after-only`, with K, Q and W.1 on.
+- **The final `--after-only`, K, Q and W.1 on, begun 2 Dec 06:20:28 UTC: PASSED, 158 ok, 0 failed, 26 notes.** LK-AO
+  names exactly the three switches changed since the deploy, each in the file and the store row (set per place 23/23);
+  every step that was on still PASSES (QF-ON0–QF-ON4, VA-ON1, VN-ON1, VN-ON2: 23 calls, 23 ok); ME-CA1 PASS and
+  ME-CA2 now has every one of its seven jobs returned after the copy (`customer_reminders` included); R19 conclusive
+  (06:15:03 UTC); V4: no fatal or parse error since the deploy (108,284 lines); R13: the event queue 9,035, all done;
+  the burst drain read at 06:23:53 UTC with W.1 on: (a) 0, (b) 0. **5.18.107 is fully switched on.** Still open: the
+  live tests of K (no spare phone), Q (website chat and the two numbers) and W.1 (two quick messages, one reply).
