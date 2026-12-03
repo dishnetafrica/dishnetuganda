@@ -741,9 +741,11 @@ existing customer", and the assistant answers as today.
     uCRM answered nothing.
   - **A failed read sends the turn to the assistant (E4)**, with one log line: *"conv N: existing-customer check could
     not read services — the assistant answers"*.
-  - **The set.** `LIVE_STATUSES` is a constant, pinned at the build from the production read N-E1 (§Y.9). It is
-    provisionally `[1, 3]`. Every other status, "ended" among them, does not count (E2: a former customer gets the
-    assistant).
+  - **The set.** `LIVE_STATUSES` is a constant, **pinned at `[1, 3]`** from the production read N-E1 (§Y.9): 1 read as
+    "Active" and 2 as "Ended" in uCRM, so the standard numbering holds and 3 is "Suspended". Every other status,
+    "ended" among them, does not count (E2: a former customer gets the assistant).
+  - **The safeguard.** No suspended service existed on 3 Dec, so 3 is unobserved. Part E logs one warn line, with no
+    client data, whenever it sees a service status outside `{1, 2, 3}`, so a new or unexpected code shows in the log.
 
 With the switch off, no extra uCRM request is made and the turn is byte for byte today's. With it on, the only extra
 request is C5's own read, and only for an empty or absent list.
@@ -1019,8 +1021,8 @@ lacked. Fixed, with each book section isolated so one failure no longer stops th
   - asked directly for each code 0 and 3–9, uCRM holds none. **No service has code 3 or 4 today: there is no suspended
     service to observe.**
   - The owner is reading the word uCRM shows for each of the two examples (they are in the owner's log, not here).
-    **Code 1: "ACTIVE"** on the example service's own page (`/crm/client/service/<id>`; a screenshot, 3 Dec). Code 2:
-    awaited.
+    **Code 1: "ACTIVE"; code 2: "ENDED"**, each on the example service's own page (`/crm/client/service/<id>`; two
+    screenshots, 3 Dec). **N-E1 is complete.**
 - **N-E4:**
   - code 1: 7 clients with `clientType` 1, 25 with `clientType` 2, none with `isLead`. **So 7 of the 32 clients with a
     code-1 service are called "Prospect, not yet a customer" by today's sales prompt (F-D)**;
@@ -1037,14 +1039,17 @@ lacked. Fixed, with each book section isolated so one failure no longer stops th
   `owner`**. Under E10 the salesperson is alerted there, with the central copy.
 - **N-E2 states:** see §Y.2. **About 16 % of conversations are `human_active`** and would show "Active", not "Needs
   Reply" (§Y.11).
-- **What it changes, pending the owner's two words:**
-  - If code 2 reads "Ended", the standard uCRM numbering holds (1 active, 2 ended). 3 = suspended is then the only
-    reading of 3 that fits. It stays **unobserved**, because no service is suspended today.
-  - `LIVE_STATUSES = [1, 3]` would be pinned on that basis. The build adds a safeguard: a warn line, with no client
-    data, whenever a service status outside `{1, 2, 3}` is seen, so a first suspension or a new code shows in the log.
-  - **F-C changes shape.** `WinBack` asks uCRM for `statuses[]=3`, then 5, as its "ended" services (`lib/WinBack.php:
-    39-40`), and **neither code exists today**. If 2 is "ended", win-back finds no former customer at all, rather than
-    reaching suspended ones. A separate finding for the owner.
+- **What it settles** (both words read, 3 Dec):
+  - The standard uCRM numbering holds: 1 active, 2 ended. 3 = suspended is then the only reading of 3 that fits. It
+    stays **unobserved**, because no service is suspended today.
+  - `LIVE_STATUSES = [1, 3]` is pinned (§Y.3, C5), with the warn-line safeguard.
+  - **F-C, confirmed as two defects in `WinBack`.** It asks uCRM for `statuses[]=3`, then 5, as its "ended" services
+    (`lib/WinBack.php:39-40`).
+    - **Today it finds no former customer at all.** The 18 ended services are code 2, and codes 3 and 5 do not exist.
+    - **The first suspended service would be treated as ended.** A customer who has not paid would then be sent
+      win-back messages as a former customer.
+
+    A separate decision for the owner, outside Part E.
 
 **Second reading, 3 Dec 05:58 UTC: every section read.** The uCRM, settings, lines and states sections are identical to
 the first.
