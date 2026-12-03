@@ -1576,6 +1576,11 @@ Part E, and these edits are Part V's, not Part E's.
 
 With N-V2, N-V3 decides whether "off" at the deploy changes anything (V1).
 
+**All three, and N-U1 (§Z.2.4), are read by the same read-only command as Part E's (`scripts/part-e-readings.sh`,
+§Y.9).** It uses both the full list and the `statuses[]=2` list, each row by its own status, so a default list that
+leaves ended services out is still counted. Rehearsed against a fake uCRM that applies the filter and one that
+ignores it.
+
 ### Z.2 Part U — a customer's standing in the prompt
 
 #### Z.2.1 What the code does today

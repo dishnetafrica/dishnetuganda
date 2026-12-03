@@ -1,15 +1,17 @@
 <?php
 declare(strict_types=1);
 /**
- * part-e-readings.php — the production values 5.18.108's Part E needs before it is built (root
- * wip/design-5.18.107/77-…-5-18-108-draft.md §Y.9: N-E1 to N-E4). READ ONLY. Run by scripts/part-e-readings.sh inside
+ * part-e-readings.php — the production values 5.18.108 needs before it is built: Part E (root
+ * wip/design-5.18.107/77-…-5-18-108-draft.md §Y.9: N-E1 to N-E4) and Parts V and U (§Z.1.5, §Z.2.4: N-V1 to N-V3,
+ * N-U1). READ ONLY. Run by scripts/part-e-readings.sh inside
  * the plugin's container, as the book's owner, with the plugin's root and data directory as its two arguments.
  *
  * What it reads, and nothing else:
  *   - uCRM, through the plugin's own client (GET only): every service's status code, and every client's clientType and
  *     isLead;
  *   - the plugin's book (plugin.sqlite3), opened read-only: the channel registry's roles and hand-over settings, the
- *     conversation states, and inbound message counts;
+ *     conversation states, inbound message counts, and win-back's own traces (its claims, ledger rows and stored
+ *     messages), as counts by day;
  *   - the plugin's settings (PluginConfig::read, which writes nothing) for eleven named keys;
  *   - ai_platform.log, for the worker's "identified customer, N live service(s)" lines.
  *
@@ -143,6 +145,82 @@ if ($services === null) {
     }
 }
 
+// ── N-V1, N-V2 and N-U1 (§Z.1.5, §Z.2.4): win-back and the customer's standing ─────────────────────────────────────
+
+$is2 = fn($s) => is_array($s) && is_numeric($s['status'] ?? null) && (int)$s['status'] === 2;
+$asked = null; $askedNote = '';
+if ($services !== null) [$asked, $askedNote] = pages($crm, 'clients/services?statuses[]=2');
+
+head('N-V1 — ended services (code 2) by the date their service ended (activeTo), last 30 days');
+if ($services === null) {
+    line('  NOT READ (no service list)');
+} else {
+    // Both lists, each row by its own status, once per service id: the default list may leave ended services out.
+    $ended = [];
+    foreach (array_merge($services, $asked ?? []) as $s) { if ($is2($s)) $ended[(int)($s['id'] ?? 0)] = $s; }
+    $withTo = 0; $perDay = [];
+    $from = gmdate('Y-m-d', time() - 30 * 86400);
+    foreach ($ended as $s) {
+        $to = substr(trim((string)($s['activeTo'] ?? '')), 0, 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) continue;
+        $withTo++;
+        if ($to >= $from) $perDay[$to] = ($perDay[$to] ?? 0) + 1;
+    }
+    ksort($perDay);
+    line(sprintf('  %d ended services; %d with an end date (activeTo); %d of them in the last 30 days.', count($ended), $withTo, array_sum($perDay)));
+    foreach ($perDay as $d => $n) line(sprintf('  %s | %d', $d, $n));
+}
+
+head('N-V2 — does uCRM apply the status filter? (clients/services?statuses[]=2)');
+if ($services === null) {
+    line('  NOT READ (no service list)');
+} elseif ($asked === null) {
+    line('  uCRM could not be read: ' . $askedNote . ' — NOT READ');
+    $rc = 3;
+} else {
+    if ($askedNote !== '') { line('  NOTE: ' . $askedNote); $partial = true; }
+    $not2  = count(array_filter($asked, fn($s) => !$is2($s)));
+    $full2 = count(array_filter($services, $is2));
+    line(sprintf('  asked for 2: %d rows, %d of them NOT at status 2; the full list holds %d at status 2.', count($asked), $not2, $full2));
+    if ($not2 > 0)                    line('  The filter is NOT applied: every row must be checked by its own status.');
+    elseif (count($asked) === $full2) line('  The filter IS applied, and both lists agree.');
+    else                              line('  The filter IS applied, but the full list holds a different number at status 2 (it leaves some out by default).');
+}
+
+head("N-U1 — clients by uCRM's own isLead and the services they hold");
+if ($services === null || !isset($clients) || $clients === null) {
+    line('  NOT READ (no service or client list)');
+} else {
+    $held = []; $seenSvc = [];
+    foreach (array_merge($services, $asked ?? []) as $s) {
+        $sid = (int)($s['id'] ?? 0);
+        if ($sid > 0) { if (isset($seenSvc[$sid])) continue; $seenSvc[$sid] = true; }
+        $cid = (int)($s['clientId'] ?? 0);
+        if ($cid <= 0) continue;
+        $st = is_numeric($s['status'] ?? null) ? (int)$s['status'] : -1;
+        $held[$cid][] = $st;
+    }
+    $grid = [];
+    foreach ($clients as $c) {
+        $id = (int)($c['id'] ?? 0);
+        if ($id <= 0) continue;
+        $codes = $held[$id] ?? [];
+        if ($codes === []) $k = 'no services';
+        elseif (array_intersect($codes, [1, 3]) !== []) $k = 'a live service (1 or 3)';
+        elseif (array_diff($codes, [2]) === []) $k = 'only ended services (2)';
+        else $k = 'another status, none live';
+        $lead = array_key_exists('isLead', $c) ? (!empty($c['isLead']) ? 'isLead yes' : 'isLead no') : 'isLead ?';
+        $grid[$k][$lead] = ($grid[$k][$lead] ?? 0) + 1;
+    }
+    ksort($grid);
+    foreach ($grid as $k => $row) {
+        ksort($row);
+        $parts = [];
+        foreach ($row as $l => $n) $parts[] = $l . ': ' . $n;
+        line(sprintf('  %-26s %s', $k, implode(' · ', $parts)));
+    }
+}
+
 // ── N-E2 and N-E3: the plugin's own settings, book and log ──────────────────────────────────────────────────────────
 
 head('N-E2 — settings');
@@ -230,6 +308,33 @@ if ($has('wa_messages') && $has('wa_conversations')) {
 } else {
     line($pdo === null ? '  NOT READ' : '  no message tables');
 }
+});
+
+head('N-V3 — has win-back sent anything? Last 60 days (UTC dates)');
+section(function () use ($pdo, $has) {
+if ($pdo === null) { line('  NOT READ'); return; }
+$any = false;
+if ($has('notification_dedup')) {
+    $rows = $pdo->query("SELECT date(sent_at) d, COUNT(*) n FROM notification_dedup
+                          WHERE dedup_key GLOB 'WB[0-9]*' AND sent_at >= datetime('now', '-60 days') GROUP BY d ORDER BY d")->fetchAll(PDO::FETCH_ASSOC);
+    $total = (int)$pdo->query("SELECT COUNT(*) FROM notification_dedup WHERE dedup_key GLOB 'WB[0-9]*'")->fetchColumn();
+    line(sprintf('  claims (notification_dedup WB<service>): %d in all, %d in the last 60 days', $total, array_sum(array_column($rows, 'n'))));
+    foreach ($rows as $r) line(sprintf('    %s | %d', $r['d'], (int)$r['n']));
+    $any = true;
+} else line('  no notification_dedup table');
+if ($has('wa_auto_sends')) {
+    foreach ($pdo->query("SELECT local_day d, COALESCE(outcome, '(none)') o, COUNT(*) n FROM wa_auto_sends
+                           WHERE kind = 'winback' AND claimed_at >= datetime('now', '-60 days') GROUP BY d, o ORDER BY d, o") as $r) {
+        line(sprintf('  ledger (wa_auto_sends winback): %s | %s | %d', $r['d'], $r['o'], (int)$r['n'])); $any = true;
+    }
+}
+if ($has('wa_messages')) {
+    foreach ($pdo->query("SELECT date(created_at) d, COUNT(*) n FROM wa_messages
+                           WHERE event_key = 'ops_win_back' AND created_at >= datetime('now', '-60 days') GROUP BY d ORDER BY d") as $r) {
+        line(sprintf('  stored messages (ops_win_back): %s | %d', $r['d'], (int)$r['n']));
+    }
+}
+if ($any) line('  (no line under the ledger or the stored messages means none in 60 days)');
 });
 
 head("N-E2 — the worker's identified sales turns a day (ai_platform.log, the worker's own clock)");
