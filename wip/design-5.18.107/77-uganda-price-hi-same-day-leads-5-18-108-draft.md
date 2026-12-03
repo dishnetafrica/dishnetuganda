@@ -1,7 +1,7 @@
 # 77 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, and leads (5.18.108 draft, carried from docs/76 on 25 November 2026)
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over and **not reviewed as a design of their own**.
-Part E (§Y) was designed on 2 Dec and reviewed three times (§Y.14–§Y.16).
+Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17).
 
 - **Why this file exists.** On 25 Nov the owner split the next version in two. 5.18.107 keeps the quotation built in
   code (Part Q), quoted customers (Part K), the "assistant off" list (Part X), F-1, F-7, F-8 and the week's items
@@ -521,7 +521,7 @@ After the switch is on, the owner removes the NAME AND EMAIL paragraph from Extr
 - `lead_source_value`;
 - `ai_crm_lead_sync_since` (written by the tool, never typed).
 
-## Y. Part E — an existing customer writes: one fixed reply, then staff (owner, 28 Nov; designed 2 Dec, reviews 1–3 applied)
+## Y. Part E — an existing customer writes: one fixed reply, then staff (owner, 28 Nov; designed 2 Dec, reviews 1–4 applied)
 
 **Request** (owner, 28 Nov, paraphrased, no customer data): stop the assistant's automatic replies to people who are
 already DishNet customers, as uCRM shows them.
@@ -697,7 +697,13 @@ A re-run of an event that already claimed — after a crash, or after an update 
 - waits behind the human pause that the unclaimed echo of its own reply set. That echo is stored as "Team" with
   `human_active` (§Y.2), and a parked event is dropped after `wa_parked_max_minutes` (W:1580-1591).
 
-It runs after Part X (W:244) and the DishNet-number check (W:251-258), so both still win.
+It runs after Part X (W:244) and the DishNet-number check (W:251-258), so both still win. Before the reply route the
+worker has resolved neither the line's owner (W:211, set only at W:266-268) nor Part K's quotation (W:213, set only
+in `buildContext`). The look-up path therefore resolves both itself before A1 alerts, so the alert follows E10 and E8
+on a re-run too:
+- the owner through `LineOwner::of($evo->channelContext($channel), …)` with the registry on, as
+  `MediaWorker::handover` does without a reply route (`MediaWorker.php:353-365`);
+- the quotation through the local `quotedLookup($phone)`, with Part K on.
 
 **An addition before the typing indicator (W:310): the typing guard.** The typing indicator is not shown when all of
 these hold:
@@ -765,8 +771,11 @@ request is C5's own read, and only for an empty or absent list.
   only make the turn's last attempt look like a failure. The order is today's reply path's:
   - `claimOwnEcho` first, because the echo can arrive before the bookkeeping (W:372-381);
   - then the claim becomes `sent`;
-  - then `storeMessage` with role `assistant`, agent `DishNet AI`, **`event_key = 'wa_existing_customer'`** and
-    metadata `{channel, source: existing_customer}`. The metadata is an array, encoded once. Like the assistant's own
+  - then `storeMessage` with role `assistant`, agent `DishNet AI`, **`event_key = 'wa_existing_customer'`**,
+    metadata `{channel, source: existing_customer}`, and **`wa_message_id` = the send's key id**. The metadata is an
+    array, encoded once. The id is today's backstop against the echo (W:388-393; `ConversationService.php:743-747`).
+    `claimOwnEcho` can fail silently (`EvoWebhookGuard.php:175-182`; W:1639-1642), and without the id an echo
+    arriving after the store would be stored as "Team" and set `human_active`. Like the assistant's own
     replies, the row is never read as a colleague typing (`HumanTakeover.php:30, 195-199`), and no reader treats an
     unknown `event_key` specially: each filters with its own list;
   - then the Inbox mark, the alert (§Y.7), and one log line: *"conv N: existing customer, M live service(s) — fixed
@@ -816,7 +825,7 @@ check and are inherited unchanged (§Y.4, §Y.11). A re-run of a Part E event ne
 |---|---|---|
 | **Part X** (`wa_no_ai`) | No reply, Part X's alert | Part X runs first (W:244); A5 runs after `noAiDead` |
 | **Human pause** (a colleague replied within `wa_human_cooldown_minutes`) | Parked behind the pause, as today | The pause runs before the check |
-| **A colleague replied earlier, the pause has ended, the window is not armed by a claim** | No fixed reply: a colleague's reply inside the window arms it (§Y.5). The alert goes | Staff have already taken over |
+| **A colleague replied earlier, the pause has ended (or the reply was a handset photo, which sets no pause), the window is not armed by a claim** | No fixed reply: a colleague's reply inside the window arms it (§Y.5). The alert goes. "typing…" is shown first (§Y.11) | Staff have already taken over |
 | **W.1, burst on** | One fixed reply to the burst | The gather runs before the check |
 | **W.1, burst off**, or a message that asks for a person (it never steps aside, W:1834) | The first gets the fixed reply; the others fall inside the window | §Y.5 |
 | **Part K on, live quotation** | The fixed reply, not the quotation pointer; no `QuotedAlert`; the Part E alert names the quotation and also goes to its owner (E8) | The check comes before `askBrain`, where the substitution happens (W:2255-2268), and before the post-send `QuotedAlert` (W:465) |
@@ -841,8 +850,10 @@ check and are inherited unchanged (§Y.4, §Y.11). A re-run of a Part E event ne
 The fixed reply goes **at most once per conversation in `existing_customer_reply_hours`** (default 12).
 
 **The claim.** One row per conversation, `conv:<id>`, in `existing_customer_locks.json` in the plugin's store, holding
-`{client_id, event_id, state, at}`.
+`{client_id, event_id, state, at, alert, tries}`.
 - `state` is `claimed`, `sent` or `doubtful`. A released claim is removed.
+- `alert` records whether Part E's last alert for this claim certainly went (`AlertService` reported it sent), and
+  `tries` how many times it was attempted (§Y.7).
 - `at` is a Unix time, so no time zone enters.
 - The claim is read and written inside one `SqliteStore::withLock` callback, which returns whether it was armed.
 - Only one reply worker runs at a time (§Y.2), so two Part E claims never race. A webhook or cron write that holds the
@@ -854,7 +865,7 @@ The fixed reply goes **at most once per conversation in `existing_customer_reply
 1. **Part E's own claim**, for **the same client id**, with `at` inside the window. A claim for another client (a
    reassigned number) is not armed; the new claim replaces it.
 2. **A colleague replied inside the window.** This is read through `HumanTakeover::since($pdo, $phone, [$conv],
-   start)` returning `team_message`, `inbox_reply` or `handset_media` (`lib/HumanTakeover.php:38, 87-112`); `escalated`
+   start)` returning `team_message`, `inbox_reply` or `handset_media` (`lib/HumanTakeover.php:38, 121-168`, `judge()`'s clauses at :136-166); `escalated`
    does not count. `since()` already:
    - reads the Inbox's image and media rows, whose `sent_at` is Kampala time, against a Kampala bound
      (`LOCAL_EVENTS`, :29);
@@ -928,6 +939,13 @@ quotation is known, and the ordinary rule alone applies.
 | after a fixed reply, and inside the window | `existing:conv:<id>` |
 | may not have reached them | `existing:conv:<id>:doubt` |
 | could not be sent | `existing:conv:<id>:failed` |
+
+**An alert whose own send did not certainly go.** `AlertService` keeps a key after a send that may have gone
+(`AlertService.php:124-147`), so a plain retry would be held by the cooldown. During an Evolution outage every fixed
+reply is doubtful, and so is its alert. Part E therefore records the alert's result on the claim. On a later message,
+when A1 finds the claim's alert not sent, it sends that alert again under the same key with `:try<n>` appended, then
+records the new result. It does this at most three times per claim. Otherwise, after an outage, the customer's next
+message would get no reply (E7) and the team no alert, leaving only the watchdog in its hours.
 
 Each has the cooldown `existing_customer_alert_cooldown_hours`. Every alert goes through `AlertService`, so it is a
 `CLASS_STAFF` message from the sales channel, with a Message Log row. With the ledger on it also writes a row of kind
@@ -1038,11 +1056,20 @@ N-E4 are read.
   to be an existing customer is answered by the assistant without "typing…". That happens on an E4 turn, a service
   that ended inside the window, or a reassigned number.
 - **The six inherited hand-over paths (§Y.2)** hand a Part E customer's turn over as they do anyone's, with the
-  `wa.escalation` event's effects (the fourth has no holding line). The out-of-order voice check counts the fixed reply
+  `wa.escalation` event's effects. Paths 1, 2 and 4 send no holding line; paths 3, 5 and 6 may, when `ai_handover_message` is
+  set. The out-of-order voice check counts the fixed reply
   as an answer, like any assistant reply. A re-run of a Part E event never reaches them.
-- **The typing guard reads form 1 only.** An existing customer whose window is armed only by a holding line or a voice
-  acknowledgement (form 3) sees "typing…" and then gets nothing. This is the E9 flow: an acknowledgement and its
-  hand-over, then a typed message. A hand-over sets `needs_human`, not `human_active`, so no pause stops the turn first.
+- **The typing guard reads form 1 only.** An existing customer whose window is armed only by form 2 or form 3 sees
+  "typing…" and then gets nothing.
+  - Form 3 is the E9 flow: an acknowledgement and its hand-over, then a typed message. A hand-over sets `needs_human`,
+    not `human_active`, so no pause stops the turn first.
+  - Form 2 has two triggers:
+    - a colleague's reply from the handset with a photo, voice note or document leaves only a seen mark
+      (`evo_webhook.php:191-194`; `WaSeenMarks.php:69-75`). That mark sets no `human_active`, so no pause applies,
+      whatever `wa_human_cooldown_minutes` is;
+    - an Inbox reply older than a pause that is shorter than the window.
+
+  Widening the guard to forms 2 and 3 would bring back R2-M01: prospects losing "typing…".
 - **A release that fails after a certain send failure** leaves the claim at `claimed`. The event's re-run then reads it
   as doubtful: the reply is not sent again, and the alert says it may not have reached them. It needs two failures in a
   row.
@@ -1135,7 +1162,16 @@ on a temporary database. Every case counts the uCRM requests made, and conversat
   - `storeMessage` forced to throw → caught, no retry, one reply in all;
   - the echo arriving while the claim is updated → claimed as ours, not stored as "Team";
   - a crash after the send whose unclaimed echo arrives as "Team" before the re-run → the re-run goes to A1 before the
-    pause: no hand-over, the doubtful alert, the mark;
+    pause: no hand-over, the doubtful alert carrying "The Inbox may show this chat as Active.", and `human_active`
+    left as it is;
+  - a re-run on a line whose `handover_to` is `owner` → the salesperson and the central copy are alerted; with Part K
+    on and a live quotation → its owner too;
+  - `EvoWebhookGuard::claim` failing and the echo arriving after the store → de-duplicated by `wa_message_id`: no
+    "Team" row, the state unchanged;
+  - Evolution answering 502 to every POST for 40 minutes, then a message after it recovers → nothing to the customer,
+    the doubtful alert sent under `:try2`;
+  - a colleague's handset image inside the window, then a typed message → "typing…" shown, nothing sent, the in-window
+    alert;
   - a re-run whose uCRM read now fails, or whose service has ended → no model call, still A1;
   - an own claim `doubtful` on a re-run → the doubtful alert once, the mark;
   - another event's `claimed` claim (a burst gather took over a crashed event) → the claim made `doubtful`, the doubtful
@@ -1198,6 +1234,9 @@ on a temporary database. Every case counts the uCRM requests made, and conversat
   - the echo claimed after the claim update;
   - form 2 read through `humanRepliedSince`;
   - A5 recognising the exception class only;
+  - the look-up path alerting without resolving the owner or the quotation;
+  - `wa_message_id` left off the stored row;
+  - the alert retry removed, or not bounded at three;
   - the typing indicator shown inside the window;
   - `Handover::escalate` or `refusedByPolicy` called from Part E's branch;
   - A5 removed, so the dead path hands over;
@@ -1559,3 +1598,19 @@ Carried from docs/76 §P.
 - **The text-only classifier.** What the flyer image shows is never read. A reply that only refers back to an earlier
   flyer, with no amount, is not priced.
 - **A same-day reminder for a message after 17:00** goes out the next morning.
+
+### Y.17 Review 4 (3 Dec; two read-only reviewers on `3a9b7d2`, with the decisions recorded)
+
+**8 findings, all minor and all confirmed, 30 claims verified.** Two pairs found the same thing, so 6 points were
+applied. The rounds have converged: 21, 20, 15, then 8 minor findings, none breaking E1–E4 or a decision outside a
+narrow case.
+
+| Finding | What it found | Applied |
+|---|---|---|
+| R4-01, R4-1 | On a re-run the look-up path had resolved neither the line's owner nor the quotation, so its alert went to the central number only | The look-up resolves both (§Y.3); a case |
+| R4-3 | A3's stored row had no `wa_message_id`, the backstop when `claimOwnEcho` fails silently | Added (A3); a case |
+| R4-4 | During an Evolution outage the doubtful alert also fails, and its key then holds the retry | The claim records the alert's result; A1 retries under `:try<n>`, at most three times (§Y.5, §Y.7); a case |
+| R4-2 | Form 2 also shows "typing…" then nothing, and a handset photo needs no pause | §Y.11, §Y.4; a case |
+| R4-02 | A case expected the mark where the echo had already set `human_active` | The case corrected |
+| R4-03, R4-04 | Which inherited paths send a holding line; `since()`'s citation | Corrected (§Y.11, §Y.5) |
+
