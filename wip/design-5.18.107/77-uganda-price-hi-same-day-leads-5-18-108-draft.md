@@ -1,7 +1,8 @@
 # 77 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, and leads (5.18.108 draft, carried from docs/76 on 25 November 2026)
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over and **not reviewed as a design of their own**.
-Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17).
+Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
+standing in the prompt) were asked for and designed on 3 Dec, and are not reviewed yet.
 
 - **Why this file exists.** On 25 Nov the owner split the next version in two. 5.18.107 keeps the quotation built in
   code (Part Q), quoted customers (Part K), the "assistant off" list (Part X), F-1, F-7, F-8 and the week's items
@@ -1416,6 +1417,234 @@ adversary.
 
 ---
 
+## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, not reviewed)
+
+**Request** (owner, 3 Dec, answering §Y.9's findings F-C and F-D): "Fix both". Both come from the production reading
+of 3 Dec: uCRM status 1 is "Active" and 2 is "Ended". No service has a code from 3 to 9 today; 3 is "Suspended" by
+uCRM's standard numbering, unobserved. And 7 of the 32 clients holding a code-1 service have `clientType` 1 with
+`isLead` false.
+
+Scope as for every part: **Uganda only** (`StaffJobsGate::applies`), each part with its own switch, **off by
+default**, South Sudan byte for byte unchanged. Paths are relative to `dishnet-hybrid-sudan/`; `W:` is
+`workers/AiReplyWorker.php`; all of it is read from `release/5.18.107` (`771a3c1`) by two read-only mappers on 3 Dec.
+
+### Z.1 Part V — win-back finds ended services
+
+#### Z.1.1 What the code does today
+
+- **The Uganda win-back** is `lib/WinBack.php`. `cron/customer_reminders.php:62-68` runs it once a day between 09:00
+  and 17:00 (`cron/master.php:295`, gate `reminders`, which is Uganda through `StaffJobsGate`). It has **no switch of
+  its own**: `NotifyGate::WINBACK_OPTOUT` is defined (`lib/NotifyGate.php:33`) and read nowhere.
+- **It asks uCRM for status 3, then for status 5 if that list is empty, as the "ended" services**
+  (`WinBack.php:39-40`): `clients/services?statuses[]=3&limit=500`. **It never asks for 2**, which production reads
+  as "Ended".
+- **It never checks a returned service's own status.** It reads only `id`, `clientId`, the name and `activeTo`
+  (`:44-48`), and trusts uCRM's filter. Nothing in the repository proves that uCRM applies `statuses[]`. Every caller
+  assumes it, one comment hedges, and the test fake applies it (`tests/fixtures/fake_ucrm_notify.php:65-75`).
+- **One page, no offset:** `limit=500`, so rows past 500 are silently ignored. Today there are 55 services.
+- **Who qualifies:**
+  - `activeTo` falls 7–10 days before today, inclusive (`:41-49`);
+  - no other service of the client has status **1** (`:53-57`). A suspended service elsewhere does not count;
+  - the client has a contact phone (`:62`);
+  - the number is not on the assistant-off list (`:68-74`);
+  - and the claim `WB<service id>` in `notification_dedup` succeeds (`:76`).
+- **The send** is a fixed text, "We Miss You — DishNet Africa": the customer's name, "your <service> service ended on
+  <date>", "reconnection offers", the accounts phone and the support link. It goes from the accounts sender as
+  `CLASS_PROACTIVE` (STOP holds it), and is recorded in the ledger as kind `winback` (`lib/NotificationService.php:
+  1116-1134`; `WinBack.php:77`).
+- **Today, therefore:**
+  - **If uCRM applies the filter** (the expected reading), both lists are empty and win-back sends nothing. None of the
+    18 ended services can ever be reached.
+  - **If uCRM ignores it**, the first list is every service. An **active** customer whose `activeTo` happens to fall in
+    the window, and who has no other code-1 service, would be told their service ended.
+  - **The first suspended service** (code 3) would be treated as ended: a customer who has not paid would be sent
+    "your service ended… we'd love to have you back".
+- **South Sudan's copy** (`cron_maintenance.php:1203-1284`) has the same queries. It runs only where `reminders` does
+  not apply, i.e. off Uganda. **It is not changed** (scope).
+- **One fact from the owner's screenshot of an "Ended" service (3 Dec):** uCRM shows its active period with an end
+  date. So an ended service carries the date that `activeTo` is read from. That the API field equals it is
+  UNVERIFIED (N-V1).
+
+#### Z.1.2 The design
+
+- **The switch:** `winback_ended_enabled`, Uganda only. When it is absent or off, **win-back reads nothing and sends
+  nothing**. One log line, *"Win-back off"*.
+  - Today it sends nothing in practice, so off changes no customer's messages.
+  - It also removes the latent harm: with the switch off, a first suspension cannot trigger a "service ended" message.
+- **With the switch on:**
+  1. **Ended means status 2, checked on each row.** The list is read with `clients/services?statuses[]=2` and paged
+     with `limit=500&offset=…`. Paging stops at an empty page, a short page, a repeated first page, or 40 pages
+     (logged). **Only rows whose own `status` is 2 are kept**, so it is correct whether or not uCRM applies the
+     filter. Codes 3 and 5 are never asked for.
+  2. **"Still a customer elsewhere" means a live service**: any other service of the client whose status is in
+     `ExistingCustomer::LIVE_STATUSES` (`[1, 3]`, §Y.3 C5), so a client suspended on another service is not a former
+     customer. It is the same constant Part E uses, so the two parts cannot disagree.
+  3. **Everything else stays as today:** the 7–10-day window, the contact phone, the assistant-off hold, the claim
+     before the send, `CLASS_PROACTIVE`, the fixed text and the ledger kind.
+  4. **The log line** gains the counts that show it working, with no phone and no name: services read; kept at status
+     2; inside the window; skipped as still a customer; sent. A page limit reached, or rows whose status is not 2
+     although the filter asked for 2 (uCRM ignoring the filter), is one warn line.
+- **What it will do on the first days after it is switched on:** reach the code-2 services whose `activeTo` fell 7–10
+  days before each run. The 18 ended services of 3 Dec mostly ended earlier and fall outside the window, so **there
+  is no back-catalogue burst** (N-V1 counts it).
+
+#### Z.1.3 How it meets the rest
+
+- **Part E:** a client with only ended services is not an existing customer (§Y.3 C5), so when they answer a win-back
+  message the assistant replies, as E2 intends. The message comes from the accounts sender. The accounts number is in
+  Part E's scope, but a former customer gets the assistant there too.
+- **The `service.end` webhook message** (`webhook.php:2372-2397`), sent when a service ends, is unchanged.
+- **E3 (Part E keeps win-back going):** unchanged. Part V writes nothing Part E reads.
+
+#### Z.1.4 Tests (`tests/test_reminders_one_path.php`, and section X's NA17)
+
+- **The fixtures move to production's numbering.**
+  - `$winbackRun`'s ended services (`:156-180`) are at status 3 today; they move to 2.
+  - NA17's fake returns services with **no status field** (`tests/quote_followup/X_noai.php:449-451`). Under the
+    row check they would be dropped, so they gain `status 2`.
+  - **This edits Part X's case NA17 deliberately**, which is stated here because §Y.7 says Part X's suites run
+    unmodified for Part E. NA17's assertions are unchanged; only its fixture gains the field.
+- **New cases (VB…):**
+  - switch off → no uCRM request, nothing sent;
+  - a code-2 service in the window → one message;
+  - a code-3 service in the window → none;
+  - a fake that **ignores** the filter and returns codes 1, 2 and 3 → only the code-2 row is used, with the warn line;
+  - 501 ended services → two pages read;
+  - a repeated first page → stops, with the warn line;
+  - another service of the client at 3 → skipped as still a customer;
+  - South Sudan's copy → byte for byte unchanged (its own existing cases).
+- **Weakened copies:**
+  - the row check removed;
+  - 3 queried as ended;
+  - the live set reduced to 1;
+  - the switch ignored;
+  - paging removed.
+
+#### Z.1.5 Production value to read before the build
+
+- **N-V1:** among the code-2 services, how many have `activeTo` set, and how many fall in each of the last 30 days
+  (counts only). This is the size of the first days, and evidence that `activeTo` carries the end date.
+- **N-V2:** whether uCRM applies `statuses[]=2`: one request, compared row by row with the full list (counts only).
+  Not needed for correctness, since the row check makes either answer safe, but it tells whether the warn line will
+  fire every day.
+
+### Z.2 Part U — a customer's standing in the prompt
+
+#### Z.2.1 What the code does today
+
+- **The label's source.** `DishNetTools::normaliseCustomer` sets `is_lead` when uCRM's `isLead` is true **or
+  `clientType` is 1** (`lib/DishNetTools.php:594`). The brain prints *"Status: Prospect, not yet a customer"* or
+  *"Status: Existing customer"* from it (`lib/DishNetAiBrain.php:1635-1636`), on every number. Production has 7
+  paying clients with `clientType` 1 and `isLead` false; uCRM's own probe code calls `clientType` 1 "residential
+  person" (`lib/EfrisInvoiceMapper.php:103-106`). E-mail drafts already use `isLead` alone
+  (`lib/InboundMailWorker.php:273`), so the same client is labelled differently by e-mail and by WhatsApp.
+- **The sales posture** (`DishNetAiBrain.php:209-241`, sales only) follows `has_service`:
+  - false → *"IN OUR BILLING SYSTEM BUT HAS NO ACTIVE SERVICE YET — a sign-up in progress. A colleague has probably
+    just created their account and sent a quotation… Carry the sale through"*;
+  - true or absent → service mode.
+  - `has_service` is set on the sales lines only, from statuses `[1, 3]` (W:576-589).
+- **Contradictions measured** (mapper, 3 Dec), per kind of identified client:
+
+  | Client | Sales today | Support today |
+  |---|---|---|
+  | (a) `clientType` 2, a code-1 service | Existing customer, service mode | Existing customer, "status 1" |
+  | (b) `clientType` 1, `isLead` false, a code-1 service | **"Prospect"** beside "has a live service" and service mode | **"Prospect"** beside "status 1" |
+  | (c) `clientType` 1, only code-2 services (a former customer) | "Prospect" and the **sign-up posture** ("a colleague … sent a quotation") | "Prospect" beside "status 2" |
+  | (d) `clientType` 2, only code-2 services | **"Existing customer" beside "sign-up in progress"** | "Existing customer" beside "status 2" |
+  | (e) `isLead` true, no services | "Prospect" and the sign-up posture | "Prospect" |
+  | (f) identified, no services, not a lead | the label follows `clientType`; the sign-up posture | the label only |
+
+- **The support number shows raw status integers** ("status 1", "status 2") with no meaning attached
+  (`DishNetAiBrain.php:1835-1844`), while its role text speaks of "suspended or expired" (`:1127`).
+- **A uCRM read failure on the sales lines looks like "no service".** `getCustomerServices` returns `ok` with `[]`
+  (`DishNetTools.php:163`), so a customer with a live service gets the sign-up posture during an outage. The comment
+  at W:574-575 says the opposite ("a failed read leaves the key out").
+- **With Part E on (scope `all`)** a client in (a) or (b) never reaches the model on WhatsApp, so the worst case, (b),
+  disappears there. Cases (c), (d), (e) and (f) still reach it, and (a)/(b) do whenever Part E is off.
+
+#### Z.2.2 The design
+
+- **The switch:** `customer_standing_enabled`, Uganda only, off by default. When it is off, the prompt is byte for byte
+  today's.
+- **One standing per turn**, computed in the worker after Part E's check, from what the turn already holds. It is a new
+  leaf `customer.standing`, with one of five values:
+
+  | Standing | When | The DATA line |
+  |---|---|---|
+  | `existing` | a service in `LIVE_STATUSES` | *"Status: Existing customer — has a live service with us"* |
+  | `former` | services known, none live, at least one at status 2 | *"Status: Former customer — their service has ended"* |
+  | `lead` | services known and none, and uCRM's own `isLead` is true | *"Status: Prospect in our billing system — no service yet"* |
+  | `registered` | services known and none, and `isLead` is false | *"Status: In our billing system — no service yet"* |
+  | `unknown` | services could not be read | *"Status: In our billing system"* (no claim about service) |
+
+  - `clientType` is not read.
+  - **"Services known"** means one of these reads succeeded:
+    - the context's non-empty list (sales, support);
+    - Part E's own strict read (§Y.3 C5);
+    - or, on a sales line with neither, one strict read made by Part U: `DishNetTools::liveServices`, the same 3 s / 5 s
+      read.
+  - **The accounts number** reads no services today. With Part E on, Part E's read covers it. With Part E off, the
+    accounts number gets `lead` or `unknown` from `isLead` alone, and no extra request is made there.
+- **The sales posture follows the standing:**
+  - `existing` and `unknown` → service mode, as today. `unknown` now covers an outage too: the comment's intent,
+    restored.
+  - `lead` and `registered` → the sign-up posture, as today.
+  - `former` → **a new posture, worded by the owner (U1)**. Proposed: *"THIS PERSON WAS A DISHNET CUSTOMER; THEIR
+    SERVICE HAS ENDED. They may be coming back. Welcome them, answer as you would a new connection, and ESCALATE when
+    they want to reconnect. Do not assume a quotation was sent."*
+- **The support number's service lines gain their meaning:** "status 1" becomes *"active"*, 2 *"ended"* and 3
+  *"suspended"*; any other code keeps *"status N"*.
+- **What is not changed:**
+  - `normaliseCustomer` and its `is_lead`, which South Sudan, `ai_tools.php`, `ShopBotPayload`, the dashboards and
+    the customer app read;
+  - e-mail drafts;
+  - the external-brain payload (`ShopBotPayload`), which does not get the new leaf.
+- **The BrainContext contract grows deliberately by one leaf.** `tests/test_brain_context.php:139` and
+  `tests/test_shopbot_payload.php:155` pin the customer's leaves. The first is changed with this section's reference;
+  the second stays as it is, because the payload does not carry the leaf.
+
+#### Z.2.3 Tests
+
+- **The golden prompts are unchanged with the switch off.** `tests/test_sales_numbers.php` section G compares 24
+  prompts with the 5.18.88 brain by hash; it must pass untouched.
+- **New cases (US…), each kind (a)–(f) × sales, support, accounts:** the standing, the DATA line and the posture.
+- **The outage:** the services read fails → `unknown` and service mode, not the sign-up posture.
+- **Part E on:** (a)/(b) never reach the model; (c)–(f) carry their standing.
+- **Support:** the service lines read "active", "ended" and "suspended".
+- **Weakened copies:**
+  - `clientType` read again;
+  - a failed read treated as "none";
+  - `former` given the sign-up posture;
+  - the switch ignored;
+  - the leaf leaked into `ShopBotPayload`.
+
+#### Z.2.4 Production value to read before the build
+
+- **N-U1:** the split of identified clients into (a)–(f): counts of clients by `isLead` × the kinds of service they
+  hold (counts only).
+
+### Z.3 Decisions for the owner
+
+| | Question | Recommendation |
+|---|---|---|
+| **V1** | When does win-back start reaching ended customers? | Switch `winback_ended_enabled` on after the deploy and N-V1. It sends only to services that ended 7–10 days earlier, so there is no burst |
+| **V2** | The win-back message's text ("We Miss You — DishNet Africa…", fixed today) | Keep it; reviewing it is the owner's option |
+| **U1** | The words of the new "former customer" posture on the sales lines | The text in §Z.2.2 |
+| **U2** | Switch on together with Part E, or after? | Together: with Part E on, the assistant mostly meets former customers, leads and registered clients, exactly the cases Part U makes truthful |
+
+### Z.4 Known limits
+
+- **South Sudan's win-back copy keeps the same defect** (statuses 3 and 5, transactional, a file guard that repeats).
+  It is out of scope by the release rule and recorded for South Sudan.
+- **Code 3 = "Suspended" is unobserved.** Part E's warn-line safeguard (§Y.3 C5) is the first signal of a surprise.
+- **Other screens keep their own, contradictory status maps.** `includes/api/api_whatsapp.php:390` has 2 =
+  "Suspended" in the Inbox chat header, and 30 places give codes a meaning (mapper, 3 Dec). Those are staff screens,
+  not the assistant, and are recorded for a later cleanup.
+- **The prospect label on staff screens and in the customer app** still follows `clientType` 1
+  (`CustomerAccountService.php:77`); unchanged.
+
+---
+
 ## K. The owner's settings after the deploy (these parts)
 
 The steps for H, N/L and S from docs/76 §K as it stood on 21 Nov, renumbered H1–H3 here so that "§K step 3" cannot
@@ -1441,6 +1670,11 @@ non-staff number.
 
      A chat a colleague has answered shows "Active" instead, and its alert says so. A colleague's reply inside the
      human pause parks the message, as today.
+
+- **H0b — U (§Z.2), with Part E or after it (U2):** turn on `customer_standing_enabled`. Check it from a number
+  uCRM holds for a former customer (only ended services): the assistant answers, without the sign-up posture.
+- **H0c — V (§Z.1, decision V1):** after N-V1, turn on `winback_ended_enabled`. Check the next day's win-back log line:
+  its counts show services read, kept at status 2, in the window, and sent.
 
 - **H1 — H:** check that `wa_send_ledger` is `on` (the switch refuses otherwise), then `price_hi_enabled` on.
 - **H2 — N and L.**
@@ -1607,6 +1841,8 @@ The steps for H, N/L and S from docs/76 §M as it stood on 21 Nov, renumbered M1
 docs/76 §M steps 1–5.
 
 - **M0 — E:** §Y.13 — no migration; it needs N-E1 (§Y.9) read first.
+- **M0b — V and U:** §Z — no migration; after M0, because both use `ExistingCustomer::LIVE_STATUSES` and Part U uses
+  `DishNetTools::liveServices`.
 - **M1 — H:** migration 093, the record, the sleepers and the job, the gates, the send.
 - **M2 — N and L:** the column (093), the count, the predicates, the question, the number-only lead, the provenance, the
    uCRM paths, the sync cutoff.
