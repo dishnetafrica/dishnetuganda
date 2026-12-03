@@ -1,8 +1,9 @@
 # 77 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, and leads (5.18.108 draft, carried from docs/76 on 25 November 2026)
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over, re-mapped against 5.18.107 on 3 Dec and
-reviewed six times since; each finding is cited where it was applied (the third review's as R3-… and NL-Y…, the
-fourth's as R4-… and NL-Z…, the fifth's as R5-… and NL-5-…, the sixth's as R6-… and NL-6-…).
+reviewed seven times since; each finding is cited where it was applied (the third review's as R3-… and NL-Y…, the
+fourth's as R4-… and NL-Z…, the fifth's as R5-… and NL-5-…, the sixth's as R6-… and NL-6-…, the seventh's as RV7-…
+and NL-7-…).
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
 standing in the prompt) were asked for and designed on 3 Dec, and reviewed three times (§Z.6–§Z.8).
 
@@ -134,7 +135,7 @@ after the lead block with Part K's alert (W:465) and the hand-over (W:467-475).
 - **If the anchor row, or the turn's inbound row, cannot be found, no `wa_price_hi` row is written.** Neither id is
   ever null.
 
-**When it is written.** Only when the switch is on and `convId > 0`. An error writing it costs the "Hi", never the
+**When it is written.** Only on Uganda (`StaffJobsGate::applies($config, $dataDir)`, review 7, RV7-2), when the switch is on and `convId > 0`. An error writing it costs the "Hi", never the
 reply.
 
 **Any later reply settles a pending row.** Every AI reply on the conversation, priced or not, settles a still-pending
@@ -846,21 +847,41 @@ email at all.
       `lib/DishNetTools.php:585-590`), so no other context changes *(review 6, NL-6-2)*;
     - the same rule applies to the account name an account-level follow-up is given (`cron/followup_run.php:170`,
       `crm_client_name`);
-    - **and to every Uganda sender that greets a customer by the uCRM or lead name** *(review 6, NL-6-1)*. Each
-      already falls back to a neutral word when the name is empty, and uses that same fallback when the name's key
-      equals the recipient phone's, through one shared helper:
-      - `quote.add`'s WhatsApp "Dear …" and its e-mail (`webhook.php:2899-2900`, `:2908`, `:3024`; fallback
-        "Customer");
-      - the plugin's own quotation from a lead, which prints the lead's name as "To:" (`lib/QuotationService.php:158`,
-        `:514`; fallback "Valued Customer");
+    - **and to the plugin's quotation paths and the other named senders listed here** *(review 6, NL-6-1; review 7,
+      NL-7-1, NL-7-2)*. Each already falls back to a neutral word when the name is empty, and uses that same
+      fallback, through one shared helper, when the recipient phone's key is **non-empty** and equals the name's key.
+      An empty key matches nothing: `LeadMatcher::key` returns '' for fewer than 9 digits (`lib/LeadMatcher.php:27-31`),
+      so a real name and a client with no phone contact, whom `quote.add` still e-mails (`webhook.php:2906-2907`), would
+      otherwise compare equal *(review 7, NL-7-3)*:
+      - **the quotations:**
+        - `quote.add`'s WhatsApp "Dear …" (`webhook.php:2899-2900`, `:3024`; fallback "Customer") and its e-mail. The
+          e-mail greets by `first_name` before the name (`lib/CustomerEmails.php:80-88`), which `whQuotationEmail`
+          passes from the raw client (`webhook.php:302`); for a client the sync named by its phone, `firstName` is the
+          phone (`lib/UcrmLeadSync.php:378-381`). So the call site (`:2908`) passes `whQuotationEmail` the neutral name
+          and a copy of `$client` with `firstName` blanked. `lib/CustomerEmails.php`, held byte for byte by `QF_HELD`
+          'P' (`tests/quote_followup/declared.php:193`), is not touched. The change stands at the call site, not inside
+          `whQuotationEmail` (`:299-307`), whose lines lie within 30 lines above the line `webhook.php:316` that
+          `tests/test_quote_summary.php`'s M control plants on (`:511`) *(NL-7-1)*;
+        - the plugin's own quotation from a lead, which prints the lead's name as "To:" (`lib/QuotationService.php:158`,
+          `:514`; fallback "Valued Customer");
+        - `sendManualQuote`, which fills an untyped name from the uCRM client (`lib/QuotationService.php:393-400`,
+          printed at `:430`, `:514`) *(NL-7-2)*;
+        - `emailQuotePdf`, the plugin's own quotation e-mail when `quote_email_via_plugin` is on
+          (`lib/QuotationService.php:1366-1368`, `:1409`, `:1441`; fallback "Customer") *(NL-7-2)*;
       - the invoice reminders (`lib/InvoiceReminders.php:139`, sent as "Hi …" at `lib/NotificationService.php:946`;
-        fallback "Customer");
+        fallback "Customer"), and their e-mail twin, whose `first_name` (`lib/InvoiceReminders.php:191`) is blanked
+        the same way *(NL-7-1)*;
       - win-back (`lib/WinBack.php:64`, sent as "Dear …" at `lib/NotificationService.php:1120`; fallback "Customer");
       - the e-mail drafter's CUSTOMER name (`lib/InboundMailWorker.php:269-272`), whose drafts a person approves.
 
-      The quote chase and offers carry no name (`lib/QuoteChaseText.php:9`). uCRM's own quotation document prints the
-      client's name and is not the plugin's to change, so §K H2 asks staff to rename such a client in uCRM before
-      quoting it (§P);
+      The quote chase and offers carry no name (`lib/QuoteChaseText.php:9`).
+    - **Not covered: uCRM's own events after a sale** *(review 7, NL-7-2)*. `invoice.add`, `payment.add`,
+      `service.add` and `service.activate` greet by the uCRM name, each with an e-mail twin (`webhook.php:1090-1137`,
+      `:1196-1374`, `:1656-1697`, `:2052-2148`), and uCRM's own quotation document prints it, which is not the
+      plugin's to change. All follow something a person does in uCRM. So §K H2 asks staff to **rename a number-only
+      client in uCRM before any uCRM action on it**: a quotation, a service, an invoice or a payment (§P). The
+      `client.add` welcome (`:874-875`, `:945`) reaches such a client only when item 11's skip does not apply, which
+      for the plugin's own create needs the event to arrive more than 24 hours late;
     - **keyed on the stored name, whatever the switch says**, as item 2 is; South Sudan is unchanged.
 
 **Settings:**
@@ -2274,8 +2295,9 @@ All switches stay off at the deploy, except `winback_ended_enabled` when H0c say
    - `ai_crm_lead_sync` goes on only on the owner's word, after decision O6. The build carries §H item 11, so the
      plugin's own lead clients get no welcome; after switch-on, check that the first synced lead's number received
      no message from uCRM's `client.add` (NL-Y1).
-   - **Staff rename a number-only client in uCRM before quoting it**: uCRM's own quotation document prints the
-     client's name, and the plugin cannot change it (§H item 12, NL-6-1).
+   - **Staff rename a number-only client in uCRM before any uCRM action on it** (a quotation, a service, an invoice
+     or a payment): uCRM's own quotation document and uCRM's event messages after a sale print the client's name,
+     and the plugin changes only its own quotation paths and the senders item 12 lists (§H item 12, NL-6-1, NL-7-2).
 - **H3 — S:** raise `followup_daily_cap`, then turn on `followup_same_day_enabled`. Check it under the same conditions
   as H1 *(K-1a)*. An existing customer's same-day step is a draft that waits for approval (§F.2), not a send.
 
@@ -2299,7 +2321,11 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   - two inbound messages, the second answered without a price, send no "Hi";
   - a photo stored after the priced turn's inbound row, before the anchor or in the same second, sends no "Hi";
   - a reply on another number of the phone sends no "Hi";
-  - a reaction to the priced reply during the wait → the "Hi" is sent, so the behaviour is pinned (R6-5).
+  - a reaction to the priced reply during the wait → the "Hi" is sent, so the behaviour is pinned (R6-5);
+  - **gate 4 (b)** *(review 7, RV7-1)*, with the ledger on: a view-once or disappearing reply during the wait, which
+    leaves only an `in` seen mark and no row (`lib/ConversationService.php:1163-1199`, `evo_webhook.php:296-302`),
+    gives `replied`, on this channel and on another channel of the phone; a mark with `seen_at` before `anchor_at`
+    does not stop the "Hi". A weakened copy without clause (b) is caught by the first case.
 - **Our side moves first:**
   - a quotation sent on the support number during the wait sends no "Hi";
   - a live quotation at send time sends no "Hi".
@@ -2354,6 +2380,11 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   writes nothing and leaves a pending row pending.
 - **The ledger off:** with `wa_send_ledger` not `on`, the pass ends every due row `off` (gate 1) and sends nothing, and
   `price_hi_enabled` refuses to turn on. A weakened copy without the ledger check is caught.
+- **Gate 1's other conditions** *(review 7, RV7-2)*: the switch turned off with a row pending ends it `off` with no
+  send, and a weakened copy whose gate 1 ignores the switch is caught; `ai_enabled` off ends it `off`.
+- **South Sudan** *(review 7, RV7-2)*: with `price_hi_enabled` set in its settings, no `wa_price_hi` row is written,
+  `run_worker.php` spawns no `--wake`, and the reply is today's byte for byte. A weakened copy without the Uganda
+  gate on the write is caught.
 
 **S — the same-day reminder**
 - the one-a-day rule in record mode; and *(review 5, R5-S3)* the run deferring a second same-day evaluation for the
@@ -2458,8 +2489,13 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
     copy without the Uganda gate is caught;
     *(review 6)* the same converted client on a sales line → "Name: unknown", not a blank name, and a case where
     `build()` gets an empty name (NL-6-2); each sender in item 12 (`quote.add` WhatsApp and e-mail, the plugin's
-    quotation, an invoice reminder, win-back, an e-mail draft) for a client named by its phone → its neutral word,
-    with a weakened copy per sender that keeps the name (NL-6-1);
+    quotation, `sendManualQuote` with no typed name, `emailQuotePdf`, an invoice reminder and its e-mail, win-back, an
+    e-mail draft) for a client named by its phone → its neutral word, with a weakened copy per sender that keeps the
+    name (NL-6-1, NL-7-2). The e-mail cases assert the greeting line itself, not only the To name, so a copy that
+    keeps `first_name` is caught (NL-7-1). A client with a real name and no phone contact receives the quotation
+    e-mail with its name; a weakened copy that drops the non-empty check is caught (NL-7-3). If the `webhook.php`
+    change were placed inside `whQuotationEmail`, the `r108_outside` rule would have to cover
+    `tests/test_quote_summary.php`'s M control too (NL-7-1);
   - **a create whose answer was lost** *(review 5, NL-5-3)*: the POST times out but uCRM keeps the client → the next
     pass links it with provenance, and exit (b) and O14 hold; a weakened copy that ignores
     `crm_create_attempted_at` is caught. The POST is lost, then a LEAD name is merged before the next successful pass →
@@ -2772,8 +2808,10 @@ Carried from docs/76 §P.
     `:537`) and the WhatsApp lead recovery (`lib/LeadRecoveryService.php:462`→`:532`). Such a save can also undo the
     sync's create write-back, `crm_created_by_plugin` included. Each window is one request long; M2 does not move
     them *(review 4, NL-Z7; review 5, NL-5-6)*;
-  - uCRM's own quotation document prints a client's name as uCRM holds it, so a number-only client quoted before staff
-    rename it shows its phone there; the plugin's own messages use a neutral word instead (§H item 12, NL-6-1);
+  - uCRM's own quotation document, and the `invoice.add`, `payment.add`, `service.add` and `service.activate` messages
+    and their e-mails, print a client's name as uCRM holds it. A number-only client acted on in uCRM before staff
+    rename it is greeted by its phone there. The plugin's quotation paths, invoice reminders, win-back and e-mail
+    drafts use a neutral word instead (§H item 12, NL-6-1, NL-7-2);
   - with `identity_enabled` on, a plugin-created lead that later becomes a customer gets no DishNet mailbox
     automatically, unless the reservation on conversion is built (§H item 11, NL-Z4);
   - South Sudan's `client.add` handler still welcomes every client its sync creates, leads included, while its sync
