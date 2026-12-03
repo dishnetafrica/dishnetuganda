@@ -1425,6 +1425,21 @@ adversary.
 | R3-F5, R3-A09 | H0's check failed on a correct build for a chat staff had answered | H0's preconditions (§K) |
 | R3-F6 | The header, §K's introduction and §N did not mention Part E | Updated |
 
+### Y.17 Review 4 (3 Dec; two read-only reviewers on `3a9b7d2`, with the decisions recorded)
+
+**8 findings, all minor and all confirmed, 30 claims verified.** Two pairs found the same thing, so 6 points were
+applied. The rounds have converged: 21, 20, 15, then 8 minor findings, none breaking E1–E4 or a decision outside a
+narrow case.
+
+| Finding | What it found | Applied |
+|---|---|---|
+| R4-01, R4-1 | On a re-run the look-up path had resolved neither the line's owner nor the quotation, so its alert went to the central number only | The look-up resolves both (§Y.3); a case |
+| R4-3 | A3's stored row had no `wa_message_id`, the backstop when `claimOwnEcho` fails silently | Added (A3); a case |
+| R4-4 | During an Evolution outage the doubtful alert also fails, and its key then holds the retry | The claim records the alert's result; A1 retries under `:try<n>`, at most three times (§Y.5, §Y.7); a case |
+| R4-2 | Form 2 also shows "typing…" then nothing, and a handset photo needs no pause | §Y.11, §Y.4; a case |
+| R4-02 | A case expected the mark where the echo had already set `human_active` | The case corrected |
+| R4-03, R4-04 | Which inherited paths send a holding line; `since()`'s citation | Corrected (§Y.11, §Y.5) |
+
 ---
 
 ## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, reviews 1–3 applied)
@@ -2118,19 +2133,3 @@ Carried from docs/76 §P.
 - **The text-only classifier.** What the flyer image shows is never read. A reply that only refers back to an earlier
   flyer, with no amount, is not priced.
 - **A same-day reminder for a message after 17:00** goes out the next morning.
-
-### Y.17 Review 4 (3 Dec; two read-only reviewers on `3a9b7d2`, with the decisions recorded)
-
-**8 findings, all minor and all confirmed, 30 claims verified.** Two pairs found the same thing, so 6 points were
-applied. The rounds have converged: 21, 20, 15, then 8 minor findings, none breaking E1–E4 or a decision outside a
-narrow case.
-
-| Finding | What it found | Applied |
-|---|---|---|
-| R4-01, R4-1 | On a re-run the look-up path had resolved neither the line's owner nor the quotation, so its alert went to the central number only | The look-up resolves both (§Y.3); a case |
-| R4-3 | A3's stored row had no `wa_message_id`, the backstop when `claimOwnEcho` fails silently | Added (A3); a case |
-| R4-4 | During an Evolution outage the doubtful alert also fails, and its key then holds the retry | The claim records the alert's result; A1 retries under `:try<n>`, at most three times (§Y.5, §Y.7); a case |
-| R4-2 | Form 2 also shows "typing…" then nothing, and a handset photo needs no pause | §Y.11, §Y.4; a case |
-| R4-02 | A case expected the mark where the echo had already set `human_active` | The case corrected |
-| R4-03, R4-04 | Which inherited paths send a holding line; `since()`'s citation | Corrected (§Y.11, §Y.5) |
-
