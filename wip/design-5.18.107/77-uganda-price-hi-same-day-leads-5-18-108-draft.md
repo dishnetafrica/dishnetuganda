@@ -1696,9 +1696,11 @@ With N-V2, N-V3 decides whether "off" at the deploy changes anything (V1).
 - **N-U1:** the split of identified clients into (a)–(f) and `other`: counts of clients by `isLead` × the kinds of
   service they hold. Counts only.
 
-### Z.3 Decisions for the owner
+### Z.3 Decisions for the owner — answered 3 Dec
 
-| | Question | Recommendation |
+The owner chose every recommendation (3 Dec).
+
+| | Question | Decided |
 |---|---|---|
 | **V1** | When does win-back start reaching ended customers? | Switch `winback_ended_enabled` on after the deploy, once N-V1–N-V3 are read. It sends only to services that ended 7–10 days earlier, one message per client, so there is no burst. If N-V3 shows win-back messages going today, switch it on at the deploy so they do not stop |
 | **V2** | The win-back message's text ("We Miss You — DishNet Africa…", fixed today) | Keep it. Reviewing it is the owner's option |
@@ -1774,9 +1776,10 @@ non-staff number.
      A chat a colleague has answered shows "Active" instead, and its alert says so. A colleague's reply inside the
      human pause parks the message, as today.
 
-- **H0b — U (§Z.2), with Part E or after it (U2):** turn on `customer_standing_enabled`. Check it from a number
+- **H0b — U (§Z.2), together with Part E (U2, decided 3 Dec):** turn on `customer_standing_enabled` right after H0. Check it from a number
   uCRM holds for a former customer (only ended services): the assistant answers, without the sign-up posture.
-- **H0c — V (§Z.1, decision V1):** after N-V1, turn on `winback_ended_enabled`. Check the next day's win-back log line:
+- **H0c — V (§Z.1, V1, decided 3 Dec):** after the read-only check N-V1–N-V3, turn on `winback_ended_enabled`. If N-V3
+  shows win-back sending today, it is turned on at the deploy instead, so nothing stops. Check the next day's win-back log line:
   its counts show services read, kept at status 2, in the window, and sent.
 
 - **H1 — H:** check that `wa_send_ledger` is `on` (the switch refuses otherwise), then `price_hi_enabled` on.
