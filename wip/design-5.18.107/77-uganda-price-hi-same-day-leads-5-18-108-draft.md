@@ -976,6 +976,19 @@ for anyone; Part E adds none of them.
 
 ### Y.9 Production values to read before the build
 
+**How they are read:** one read-only command, `scripts/part-e-readings.sh` (with `scripts/part-e-readings.php`), run by
+the owner on the host:
+- **uCRM is only read (GET).** It prints, per service status code, the count and one example client id, service id and
+  plan name. It asks for each code 0–9 that the full list did not show, and prints N-E4's split.
+- **The book is opened read-only.**
+- **What else it prints:** the settings N-E2 names, the registry's roles and hand-over settings, the conversation
+  states, N-E3's inbound counts, and the worker's identified-turn lines.
+- **It prints no name, phone number, e-mail, address, service name or key.** Rehearsed against a fake uCRM and book:
+  - the book, the settings and the data folder are unchanged;
+  - nothing personal appears in the log;
+  - uCRM down, uCRM ignoring the offset, and a list that hides a status are each reported;
+  - an argument, a root-owned book and a missing plugin are each refused.
+
 - **N-E1 — the live service status codes.**
   - A read-only query prints, for every status code with a non-zero count, the count and **one service id** carrying
     that code. A service id is a number; no client data is printed.
