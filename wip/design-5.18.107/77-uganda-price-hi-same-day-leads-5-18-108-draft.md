@@ -26,9 +26,9 @@ standing in the prompt) were asked for and designed on 3 Dec, and reviewed three
     `quotation_offer`. Part N adds `lead_ask` to it.
 - **What review 6 asked for here and was never reviewed** (docs/76 §R.7): the changes in §B.6, §H (the switch list,
   §H.1, §H.10), O1b, O1c and these parts' tests.
-- **The owner's decisions for these parts are still open**: O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9 and O12 (below),
-  They are asked when 5.18.108 is designed. Part E's E5–E10 were answered on 3 Dec (§Y.10). O14 was added by the re-map
-  of 3 Dec, and O16 by its third review. O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
+- **The owner's decisions for these parts were answered on 3 Dec** (§O): O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9,
+  O12, O14 (added by the re-map) and O16 (added by its third review), every one as recommended. Part E's E5–E10 were
+  answered on 3 Dec too (§Y.10). O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
 - **Scope:** Uganda only (`StaffJobsGate::applies`), each part with its own switch, off by default; South Sudan byte for
   byte unchanged. 5.18.108 is cut from 5.18.107 and can be deployed only after it.
 
@@ -2565,9 +2565,27 @@ From docs/76 §N, the values only these parts need; read again when 5.18.108 is 
 
 ---
 
-## O. Decisions for the owner (these parts; open)
+## O. Decisions for the owner (these parts; answered 3 Dec)
 
 Carried from docs/76 §O.
+
+**Answered 3 Dec** (asked in the conversation, with every recommendation shown; the owner took them all):
+- **O1** — at most once per conversation, **ever**;
+- **O1b** — **no**: the "Hi" is sent even when another automated message went that day;
+- **O1c** — **(a)**: the "Hi" counts towards the ledger's daily limit per number (`wa_send_daily_cap`);
+- **O2** — **the reminders' hours**, Monday to Saturday 08:00–20:00; outside them it is skipped;
+- **O3** — **replace**, after **3 hours**; the new daily limit per number is set from the volume reading in §N, so
+  that number is still to be filled in from the reading;
+- **O4** — **(b)**;
+- **O5** — only when that client has **no email at all**; otherwise the lead is flagged for staff;
+- **O6** — **the quoting organization**, the 5.18.99 rule;
+- **O8** — **only leads created after the switch-on**;
+- **O9** — **4**;
+- **O12** — **(a)**;
+- **O14** — **yes**: link it as `ai_identified_lead`;
+- **O16** — **(b)**: the website keeps asking.
+
+The table keeps each question and its recommendation as they were asked.
 
 **Added on 26 Nov (docs/76 §O, O15): plans that are not internet plans.** The live catalogue (docs/76 §N.1) has two
 active service plans that are not internet plans: "ICT Consultancy Services" and "Monthly AI ShopBot Hosting & API Usage
