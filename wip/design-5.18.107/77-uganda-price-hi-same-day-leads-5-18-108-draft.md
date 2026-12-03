@@ -2,7 +2,7 @@
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over and **not reviewed as a design of their own**.
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
-standing in the prompt) were asked for and designed on 3 Dec, and reviewed once (§Z.6).
+standing in the prompt) were asked for and designed on 3 Dec, and reviewed twice (§Z.6, §Z.7).
 
 - **Why this file exists.** On 25 Nov the owner split the next version in two. 5.18.107 keeps the quotation built in
   code (Part Q), quoted customers (Part K), the "assistant off" list (Part X), F-1, F-7, F-8 and the week's items
@@ -738,11 +738,16 @@ existing customer", and the assistant answers as today.
     has already read the client's services, and the raw list is kept beside the context, as Part Q keeps its catalogue
     rows. A list whose every row has an integer `id` and `status` can only come from a real uCRM answer (§Y.2). So a
     live status means existing, and none means not existing. No further request is made.
-  - **An empty list, a malformed one, or no list, means Part E reads the services itself.** No list happens on the accounts number. The
-    read is one `GET clients/{id}/services` with **short timeouts** (connect 3 s, total 5 s), through
-    `DishNetTools::liveServices($clientId, $short = true)`, which is new. Unlike `getCustomerServices()`, it returns an
-    **error** when uCRM answered nothing, or answered anything but a list whose every row has an integer `id` and
-    `status`. Part U (§Z.2) calls it with `$short = false` for the context's own read.
+  - **A list from the strict read (Part U on, §Z.2) decides even when empty**: an empty answer from `liveServices` is a
+    real uCRM answer, so no second request is made.
+  - **Otherwise an empty list, a malformed one, or no list, means Part E reads the services itself.** No list happens
+    on the accounts number. The read is one `GET clients/{id}/services` with **short timeouts** (connect 3 s, total
+    5 s), through `DishNetTools::liveServices($clientId, $short = true)`, which is new.
+    - Unlike `getCustomerServices()`, it returns an **error** when uCRM answered nothing, or answered anything but a
+      list whose every row has an integer `id` and `status`.
+    - That rule lives in one static function, `DishNetTools::strictServiceRows(?array $answer)`, which Part V also
+      applies to its own injected uCRM client (§Z.1.2).
+    - Part U (§Z.2) calls `liveServices` with `$short = false` for the context's own read.
   - **A failed read sends the turn to the assistant (E4)**, with one log line: *"conv N: existing-customer check could
     not read services — the assistant answers"*.
   - **The set.** `LIVE_STATUSES` is a constant, **pinned at `[1, 3]`** from the production read N-E1 (§Y.9): 1 read as
@@ -1420,7 +1425,7 @@ adversary.
 
 ---
 
-## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, review 1 applied)
+## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, reviews 1–2 applied)
 
 **Request** (owner, 3 Dec, answering §Y.9's findings F-C and F-D): "Fix both". Both come from the production reading
 of 3 Dec:
@@ -1488,8 +1493,11 @@ on 3 Dec and reviewed by two more (§Z.6).
      - Paging stops at an empty page, a short page, a repeated first page, or 40 pages; the last two are logged.
      - **Only rows whose own integer `status` is 2 are kept**, so the result is right whether or not uCRM applies the
        filter. Codes 3 and 5 are never asked for.
-  2. **The client's other services are read strictly**: `DishNetTools::liveServices($clientId, false)` (§Y.3 C5),
-     which returns an error rather than an empty list.
+  2. **The client's other services are read strictly.** WinBack reads them with **its own injected uCRM client**, as
+     today (`$this->crm->get("clients/{$clientId}/services")`, `WinBack.php:54`), and passes the answer to
+     `DishNetTools::strictServiceRows()` (§Y.3 C5). That returns an error, rather than an empty list, for a failed or
+     malformed answer. `DishNetTools::liveServices` cannot be used here: it builds its own client from `ucrm.json` and
+     cannot take an injected one (`lib/DishNetTools.php:33, 666-676`), so the test fakes would never be reached.
      - **When that read fails, the service is skipped and not claimed.** A later run inside the 4-day window tries
        again. The skip is counted as *could not read*, with one warn line.
   3. **The client is still a customer, and is skipped, when any other service has a status other than 2.**
@@ -1497,9 +1505,15 @@ on 3 Dec and reviewed by two more (§Z.6).
        not a former customer.
      - So does any other code (prepared, quoted, deferred, and so on; none exists today): a returning client whose new
        service is being set up is not sent "we miss you".
-  4. **One message per client per run.** The client's ended services in the window are grouped, and only the latest
-     is named. The claim `WB<service id>` is taken for each of them, so none is sent later either.
-  5. **Everything else stays as today:**
+  4. **One message per client, not one per service.** The client's ended services in the window are grouped, and only
+     the latest is named.
+     - The claim `WB<service id>` is taken for **every status-2 service on the client's list that ended within the last
+       10 days**, not only those in today's window.
+     - So a second service that ended a day or two later, which enters the window on a later run, finds its claim
+       taken and sends nothing.
+  5. **The setting.** `winback_ended_enabled` is a bool. Absent means off, and it applies to Uganda only. It is added
+     to `$FLAGS` in `tools/set_config.php`, and `tools/sales_followup.php show` reports it beside Part E's switch.
+  6. **Everything else stays as today:**
      - the 7–10-day window;
      - the contact phone;
      - the assistant-off hold;
@@ -1507,7 +1521,7 @@ on 3 Dec and reviewed by two more (§Z.6).
      - `CLASS_PROACTIVE`;
      - the fixed text;
      - the ledger kind.
-  6. **One log line of counts**, with no phone and no name. It counts services read, those kept at status 2, those in
+  7. **One log line of counts**, with no phone and no name. It counts services read, those kept at status 2, those in
      the window, clients skipped as still customers, skipped as *could not read*, and messages sent.
      - Rows whose own status is not 2, although the request asked for 2, also get one warn line. That means uCRM
        ignores the filter.
@@ -1540,7 +1554,15 @@ Part E, and these edits are Part V's, not Part E's.
   - **its third run, which passes no config (`:487-489`), now sends nothing.** Its assertion and its label ("a caller
     that passes no tenant: nothing changes") are re-pointed on purpose, to "a caller that passes no config: win-back is
     off";
-  - the strict `$r === ['sent' => 1, 'skipped' => 2]` (`:468`) still holds, because `run()`'s shape is unchanged.
+  - the strict `$r === ['sent' => 1, 'skipped' => 2]` (`:468`) still holds. `run()`'s shape is unchanged, and the
+    strict read of the client's services uses the injected fake (step 2). The fake's `clients/{id}/services` answer,
+    `[]` (`:453`), is a well-formed empty list, so it is read as "no other service", as today.
+- **Anchors of existing weakened copies:**
+  - **the assistant-off hold line** (`WinBack.php:69`) is kept verbatim, so NM27 (`tests/quote_followup/mutants_X.php:
+    101-103`) still finds it;
+  - **the claim lines change** (step 4), so section 13's second weakened copy, "win-back on the old file guard again"
+    (`tests/test_reminders_one_path.php:413-416`, anchored on `WinBack.php:51` and `:76`), is re-pointed to the new
+    claim code. It still asserts that a run without the claim sends twice.
 - **The fake uCRM** (`tests/fixtures/fake_ucrm_notify.php:89`) gains `limit`/`offset` handling, so a paging case can be
   told apart from a repeated-page case.
 
@@ -1554,6 +1576,7 @@ Part E, and these edits are Part V's, not Part E's.
 - another service of the client at 3, or at 0 → skipped as still a customer;
 - the client's services read fails (HTTP 500) → skipped, not claimed, retried on the next run;
 - two ended services in the window for one client → one message, both claimed;
+- two ended services that ended one day apart → one message on the first day, nothing the next;
 - South Sudan's copy → unchanged (its existing cases).
 
 **Weakened copies:**
@@ -1564,6 +1587,7 @@ Part E, and these edits are Part V's, not Part E's.
 - a failed read treated as "none";
 - a claim per service only;
 - the switch ignored;
+- the claim limited to today's window;
 - paging removed.
 
 #### Z.1.5 Production values to read before the build (counts only)
@@ -1618,7 +1642,8 @@ ignores it.
 - **A uCRM read failure on the sales lines looks like "no service".** `getCustomerServices` returns `ok` with `[]`
   (`DishNetTools.php:163`), so during an outage a customer with a live service gets the sign-up posture. The comment
   at W:575-576 says the opposite: "a failed read leaves the key out".
-- **With Part E on (scope `all`)** a client in (a) or (b) never reaches the model on WhatsApp. Cases (c)–(f) still do,
+- **With Part E on (scope `all`)** a client in (a) or (b) normally never reaches the model on WhatsApp. The exceptions
+  are conversation 0, a failed services read (E4) and a claim that cannot be written (§Y.3). Cases (c)–(f) still do,
   and (a)/(b) do whenever Part E is off.
 
 #### Z.2.2 The design
@@ -1629,8 +1654,10 @@ ignores it.
   - On the sales lines and the support number, `buildContext` reads the services itself, with Part U on, through
     `DishNetTools::liveServices($clientId, false)` (§Y.3 C5): today's timeouts, but an **error** on failure or on a
     malformed answer instead of an empty list.
-  - That list also serves the sales `has_service` and the support prompt, and Part E's C5 reads it, so no extra request
-    is made.
+  - That list also serves the sales `has_service` and the support prompt. Part E's C5 reads it and takes it as decisive
+    even when empty (§Y.3), so no extra request is made.
+  - **The setting.** `customer_standing_enabled` is a bool. Absent means off, and it applies to Uganda only. It is added
+    to `$FLAGS` in `tools/set_config.php` and reported by `tools/sales_followup.php show`.
   - `buildContext` also keeps uCRM's own `isLead` (from `_raw`), which `is_lead` cannot give, because it folds in
     `clientType`.
 - **One standing per turn**, a new leaf `customer.standing`, with six values:
@@ -1653,8 +1680,8 @@ ignores it.
 
   | Standing | Posture |
   |---|---|
-  | `existing`, `unknown`, `other` | service mode, as today when `has_service` is absent. The outage case comes back to the comment's intent |
-  | `lead`, `registered` | the sign-up posture, as today |
+  | `existing`, `unknown` | service mode, as today when `has_service` is absent. The outage case comes back to the comment's intent |
+  | `lead`, `registered`, `other` | the sign-up posture, as today. `other` is a service being prepared, quoted or deferred, which is what the sign-up posture was written for, and Part V reads the same codes the same way (§Z.1.2 step 3) |
   | `former` | **a new posture, worded by the owner (U1)** |
 
   Proposed wording for `former`: *"THIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED. They may be coming back.
@@ -1682,6 +1709,10 @@ ignores it.
   - the one DATA line, with **no "sign-up in progress" text for `former`, `unknown` or `other`**;
   - the posture.
 - **The outage:** the services read fails, or answers non-JSON → `unknown` and service mode, with no sign-up text.
+- **`other`:** a client whose only service is at code 0 → the sign-up posture, and no "EXISTING DISHNET CUSTOMER"
+  text.
+- **The external brain** (`shopbot_ai_url` set): in both outage forms, its payload carries no `has_service`, as
+  §Z.4 states.
 - **Mixed and missing flags:**
   - a lead (`isLead` true) with a live service → `existing`;
   - an index-row fallback with no `isLead` → `registered` when no services.
@@ -1718,8 +1749,10 @@ The owner chose every recommendation (3 Dec).
   that repeats. It is out of scope by the release rule and recorded for South Sudan.
 - **Code 3 = "Suspended" is unobserved.** Part E's warn line (§Y.3 C5) and Part U's `other` are the first signals of
   a surprise.
-- **Part U changes nothing when `shopbot_ai_url` is set.** The turn then goes to the external brain (W:831-836), whose
-  payload keeps `is_lead` and `has_service` (`lib/ShopBotPayload.php:146-149`).
+- **Part U adds no standing for the external brain** (`shopbot_ai_url` set; W:831-836). Its payload keeps `is_lead` and
+  `has_service` (`lib/ShopBotPayload.php:146-149`). One thing does change there: with Part U on, a failed or malformed
+  services read leaves `has_service` out, where today it is false. So during an outage the external brain gets service
+  mode instead of the sign-up posture, which is the same correction as in-process.
 - **Other screens keep their own, contradictory status maps.**
   - In the Inbox chat header, `includes/api/api_whatsapp.php:390` reads 2 as "Suspended", and 30 places give codes a
     meaning (mapper, 3 Dec).
@@ -1753,6 +1786,23 @@ The owner chose every recommendation (3 Dec).
 | U-S1 | Part U has no effect with `shopbot_ai_url` set | §Z.4 |
 | U-L1 | A citation off by one line | W:575-576 |
 
+### Z.7 Review 2 (3 Dec; two read-only reviewers on `d788617`, with the decisions recorded)
+
+**14 findings (10 distinct), all confirmed, 41 claims verified.**
+
+| Finding | What it found | Applied |
+|---|---|---|
+| ZV-1, V-A1 (major) | The strict read through `liveServices` cannot reach WinBack's injected uCRM client, so NA17's first run would send nothing | `DishNetTools::strictServiceRows()`, applied by WinBack to its own client (§Z.1.2 step 2); NA17 unchanged, explained (§Z.1.4) |
+| V-A2 | Two services that ended a day apart still gave two messages on two days | Every status-2 service ended in the last 10 days is claimed (step 4); a case |
+| ZU-1, U-A1 | `other` was given service mode, unlike today and unlike Part V's reading of the same codes | The sign-up posture (§Z.2.2); a case |
+| ZV-2, V-A4 | The changed claim lines break the anchors of section 13's weakened copy | Re-pointed, stated; the hold line kept verbatim for NM27 (§Z.1.4) |
+| VU-A3 | Neither new switch was declared in the settings tool | Both in `$FLAGS`, reported by `sales_followup show` (§Z.1.2, §Z.2.2); §K names the tool |
+| ZU-2 | C5 would read again after a strict empty answer | C5 takes a strict empty answer as decisive (§Y.3) |
+| ZU-3, U-A2 | "Part U changes nothing for the external brain" was not quite true | §Z.4 corrected; a case |
+| ZU-4 | "(a)/(b) never reach the model with Part E on" overstated it | The three exceptions named (§Z.2.1) |
+| ZK-1 | §K said every switch stays off, but H0c may turn win-back on at the deploy | The exception named |
+| ZK-2 | H0b's check passes on support whatever Part U does | It names the sales lines |
+
 ---
 
 ## K. The owner's settings after the deploy (these parts)
@@ -1760,8 +1810,8 @@ The owner chose every recommendation (3 Dec).
 The steps for H, N/L and S from docs/76 §K as it stood on 21 Nov, renumbered H1–H3 here so that "§K step 3" cannot
 mean both W.1 (docs/76) and H. H0 is Part E's (§Y). 5.18.107's own steps are docs/76 §K steps 0–5.
 
-All switches stay off at the deploy. Turn them on one at a time, **in this order**, and check each with a test from a
-non-staff number.
+All switches stay off at the deploy, except `winback_ended_enabled` when H0c says otherwise. Turn them on one at a time,
+**in this order**, with `tools/set_config.php`, and check each with a test from a non-staff number.
 
 - **H0 — E (Part E, §Y).** `LIVE_STATUSES` is already pinned in the build from N-E1, so there is nothing to set for it.
    - The decisions of 3 Dec are the defaults: scope `all` (E6), the built-in text (E5), 12 hours and 3 hours (E7).
@@ -1782,7 +1832,9 @@ non-staff number.
      human pause parks the message, as today.
 
 - **H0b — U (§Z.2), together with Part E (U2, decided 3 Dec):** turn on `customer_standing_enabled` right after H0. Check it from a number
-  uCRM holds for a former customer (only ended services): the assistant answers, without the sign-up posture.
+  uCRM holds for a former customer (only ended services), **writing to the sales number or a salesperson's line**. The
+  posture exists only there; on support or accounts the check would pass whatever Part U does. The assistant's reply
+  should welcome them back, and must not speak of a quotation already sent.
 - **H0c — V (§Z.1, V1, decided 3 Dec):** after the read-only check N-V1–N-V3, turn on `winback_ended_enabled`. If N-V3
   shows win-back sending today, it is turned on at the deploy instead, so nothing stops. Check the next day's win-back log line:
   its counts show services read, kept at status 2, in the window, and sent.
