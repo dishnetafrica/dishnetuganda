@@ -58,8 +58,10 @@ Paths below are relative to `dishnet-hybrid-sudan/` unless they start with `docs
 The turn counts as priced when **any** of these holds:
 
 - **Text.** `guardReply` sets `$ai['priced']` at the end of every path that returns a reply to send:
-  - **When it is computed.** After `PlanFenceGuard`, `KitTaxNote`, any Part Q block and any Part K floor, so it describes
-    the text actually sent.
+  - **When it is computed.** On `guardReply`'s final return. In 5.18.107 that is after any Part Q block (W:960-963),
+    `PlanFenceGuard` (:971), `KitTaxNote` (:982), W.3's office line (:994-1000) and Part K's `quotedTurn()` (:1004).
+    So it describes the text actually sent. The guard-block and catch returns are never priced. *(Re-mapped 3 Dec,
+    H-05.)*
   - **The test.** An amount read by `ReplyPrivacyGuard::amountsIn($reply, plain)` is in **`permittedPrices()`**, or in
     this turn's **block figures**. `permittedPrices()` is a new helper split out of `permittedAmounts()`, which reuses
     it, so the guard's allowlist is unchanged. The block figures are §D.6's separate list.
@@ -71,23 +73,33 @@ The turn counts as priced when **any** of these holds:
     Never the customer's words, the prompt's digit runs, the customer, account, services, customer-phone or push-name
     walks, or any other scalar. So a payment number, the office number or a figure the customer typed never makes a
     reply priced.
-  - **A Part K refusal** is never priced.
-- **Quotation.** A Part Q block was placed in the reply.
+  - **An account figure is not a price** *(H-02)*. With `ai_sales_on_all_numbers` on, the accounts and support numbers
+    load the catalogue too (W:604, :619). A balance or an invoice for N months of a plan equals a plan price × N, so an
+    amount that also appears in this turn's `$ctx['account']` (balance, the invoice's amount due, the last payment) or
+    `$ctx['services']` never makes the reply priced.
+  - **A turn with a live quotation is never priced**: any turn on which `quotedLive() !== null`, whether Part K
+    refused, the floor replaced the reply, the pointer went, or the floor let a reply through (W:2256-2265).
+- **Quotation.** `ConnectionQuote::build()` returned ok and its block was placed. Never `COLLEAGUE_LINE`, which goes
+  through the same branch and escalates (W:2463, :2473).
 - **Flyer.** `maybeSendFlyer()` now returns the plans flyer row it **stored** this turn (its id and time), or null.
   - The turn counts when a row came back. `$ai['send_flyer']` is never read for this: it stays set when the flyer was
     skipped (no file, the cooldown, a failed send).
   - The flyer counts because it carries the plan list, and the FLYER rule tells the model to keep the text short
-    (`lib/DishNetAiBrain.php:577-584`).
+    (`lib/DishNetAiBrain.php:626-633`).
 
 **Not priced:**
 - a `SAFE_FALLBACK` reply;
 - a turn that escalated, since a person owes this customer an answer;
-- a Part K refusal;
+- a turn with a live quotation (Part K);
 - a voice acknowledgement;
-- a photo or document turn (the prompt ties neither to prices, `lib/MediaLibrary.php:274-312`);
+- a photo or document by itself: the prompt ties neither to prices (`lib/MediaLibrary.php:274-312`). A priced text reply
+  that also sent one is still priced; the anchor follows it (below);
 - a reply that may have been sent (it returns before the bookkeeping, §B.1).
 
-**The anchor** is the turn's **last** outbound row: the stored flyer row when one went, otherwise the text row.
+**The anchor** is the turn's **last stored outbound row of any kind**: the text, photo, document or flyer row, whichever
+has the highest id. *(H-01: in 5.18.107 the photo and document rows are stored after the text row and before the flyer,
+W:399-411, so anchoring on the text row would let gate 3 see them and end every such "Hi" as `superseded`.)*
+`maybeSendPhoto` and `maybeSendDocument` return the row they stored, as `maybeSendFlyer` does.
 
 ### C.2 The record — `wa_price_hi` (migration 093)
 
@@ -101,7 +113,8 @@ The turn counts as priced when **any** of these holds:
 - **when:** `created_at`, `settled_at`.
 
 **Where it is written.** In `AiReplyWorker::handle()`'s never-throw section, **after the photo, document and flyer steps
-(after `:342`) and before the lead block (`:347`)**, so the flyer's outcome is known.
+(after W:411) and before the lead block (W:412)**, so the flyer's outcome is known. In 5.18.107 the section continues
+after the lead block with Part K's alert (W:465) and the hand-over (W:467-475).
 
 **What it must have.**
 - `handle()` keeps the id `storeMessage()` returns for the text row. If that is null, the row is looked up by
@@ -115,7 +128,11 @@ reply.
 **Any later reply settles a pending row.** Every AI reply on the conversation, priced or not, settles a still-pending
 row as `skipped: superseded`, from the same section.
 
-**The migration** follows 089–091:
+**The phone is erasable** *(H-11)*: `wa_price_hi.phone` gets an erase-only trigger, as 089's ledger tables have
+(`was_phone_erase_only`, `wsm_phone_erase_only`), and `sf_erase` (`tools/sales_followup.php:770-833`) blanks it with
+its own count line.
+
+**The migration** follows 089–092:
 - it checks itself into `_schema_checks`;
 - its comments and statements obey the splitter's rules;
 - there is no `CREATE` or `INDEX` in the self-check.
@@ -126,7 +143,7 @@ row as `skipped: superseded`, from the same section.
    - `handle()` records each distinct **15-second bucket** among the `due_at` values it writes during the run.
    - After `AiReplyWorker::run()` returns, when WorkerBase has already released its lock, `run_worker.php` spawns one
      `php cron/price_hi.php --wake <due_at>` per recorded bucket. It uses the webhook's `@exec` pattern
-     (`evo_webhook.php:490-516`).
+     (`evo_webhook.php:517-555`, `@exec` at :550).
    - The spawned shell **closes every descriptor above 2 before it execs PHP**, so a sleeper never keeps a lock its parent
      held. That includes master's own lock, when `run_worker` runs inside master.
    - Uganda only. South Sudan's `run_worker.php` spawns nothing.
@@ -163,9 +180,10 @@ row as `skipped: superseded`, from the same section.
 | 4 | the customer wrote, in either way: (a) an inbound row with an id above `inbound_message_id` on any conversation of the phone; (b) a `wa_seen_marks` row with direction `in` for the phone, on any channel, with `seen_at >= anchor_at`. No time clause on (a): ids are what order them | `replied` |
 | 5 | a person acted: `HumanTakeover::since($pdo, $phone, $convIds, anchor) !== null`, which is time-bounded (§I.1) | `person` |
 | 6 | the AI's pause is running (`human_active` and within `wa_human_cooldown_minutes`) | `paused` |
+| 6b | the conversation is in state `needs_human`: a person owes this customer an answer, as `FollowUpPolicy::mayAutoSend` already rules (`:133-136`). Production held 452 such conversations on 3 Dec *(H-03)* | `needs_human` |
 | 7 | an `ai.reply` or `ai.voice_ack` for any conversation of the phone is `pending`, `processing`, or `failed` with attempts left | `busy` |
 | 8 | a live quotation for the phone, or `unknown`, when Part K's switch is on (`QuoteInPlay::forPhone`); this fails towards fewer messages | `quoted` |
-| 9 | a colleague's or staff number (`ColleagueNumbers`, `StaffDirectory`), or a number on the "assistant off" list (Part X) | `staff` / `no_ai` |
+| 9 | a colleague's or staff number (`ColleagueNumbers`, `StaffDirectory`), or a number on the "assistant off" list (Part X, `NoAiList::listedId`). **A list that cannot be read releases the claim**, as gate 15 does, so a later pass retries and gate 2 ends the row; it is never sent *(H-07)* | `staff` / `no_ai` |
 | 10 | `AutomationPolicy::refusal()` not empty | `policy` |
 | 11 | `OwnedNumberHold` holds the channel | `held` |
 | 12 | `ContactOptOut::blocks(phone, channel, CLASS_PROACTIVE)`, which is what STOP records | `opted_out` |
@@ -178,13 +196,17 @@ row as `skipped: superseded`, from the same section.
 1. **The send.** `EvolutionApiService::sendText($channel, $phone, $text, ContactOptOut::CLASS_PROACTIVE)`. A STOP then
    blocks it at the transport as well.
 2. **On success:**
-   - **Claim the echo first** (`EvoWebhookGuard::claim`, as `followup_send.php:329-336` does). An unclaimed short "Hi" is
+   - **Claim the echo first** (`EvoWebhookGuard::claim`, as `followup_send.php:358-365` does). An unclaimed short "Hi" is
      stored as "Team" and sets `human_active` for good.
    - **Then store it:** direction out, role **`assistant`**, agent **`DishNet AI`**, the `wa_message_id`, metadata
-     `{source: price_hi, price_hi_id}`.
+     `{source: price_hi, price_hi_id}` passed as an array, so `storeMessage` encodes it once (H-11).
    - **Record it in the ledger:** `WaSendBudget::record($handset, 'other', 'price_hi:<id>', 'sent')`.
    - **Settle the row** `sent`.
 3. **On failure:** the row is settled `failed`. It is never retried.
+   - **Refused by the send policy** (`EvolutionApiService::policyRefused`) → `skipped: policy`, **no ledger row** (a
+     recorded ref would make `record()`'s INSERT OR IGNORE drop a later real one, as `followup_send.php:338-349`
+     explains), never retried *(H-09)*.
+   - **Suppressed by an opt-out at the transport** → `skipped: opted_out`, no ledger row.
 4. **When it may have been sent:** the row is settled `uncertain`, and the ledger row is recorded as may-have-been-sent,
    as `followup_send` and `VoiceAck` do, so spacing counts it. It is never sent again. The remaining risk is in §P.
 5. **A colleague's typed "Hi" is never treated as automation**, however much it looks like `price_hi_text`.
@@ -215,7 +237,7 @@ under its `was_never_deleted` and `was_identity_fixed` triggers would put the re
 | Key | Default | Notes |
 |---|---|---|
 | `price_hi_enabled` | off | refuses to turn on while `wa_send_ledger` is not `on` (gate 1) |
-| `price_hi_text` | `Hi` | at most 160 characters; **refused if it contains a digit** |
+| `price_hi_text` | `Hi` | at most 160 characters; **refused if it contains a digit, or if `EmailReplyPolicy::scanForEscalation` matches it**: the stored "Hi" is in the 60-message thread the follow-up gate scans, so an escalation word would close every enquiry follow-up as `escalated` *(H-08, as Part E's §Y.6)*. A matching stored value falls back to `Hi` with a warn line |
 | `price_hi_minutes` | 4 | 2–30 |
 | `price_hi_max_late_minutes` | 10 | 1–60 |
 | `price_hi_daily_cap` | — | only under O1c (b): the "Hi"'s own daily limit per WhatsApp number |
@@ -226,8 +248,9 @@ under its `was_never_deleted` and `was_identity_fixed` triggers would put the re
   - the proactive rows of `wa_auto_sends` (`proactive = 1`);
   - plus the "Hi"'s own rows (kind `other`, `ref LIKE 'price_hi:%'`).
 
-  It skips the "Hi" once that count reaches `wa_send_daily_cap` (default 60), the ledger's per-handset daily cap for
-  claimed automatic messages: quote chase steps, offers, claim-mode follow-ups. In the recorded state no enquiry reminder
+  It skips the "Hi" once that count reaches `wa_send_daily_cap` (default 60), the ledger's per-handset daily cap. That
+  cap counts **every proactive row, claimed or recorded** (`WaSendBudget.php:301-311`): quote chase steps, offers,
+  follow-ups, payment reminders, **win-back** (Part V turns it on) and briefs *(H-10)*. In the recorded state no enquiry reminder
   claims: they run in record mode, limited only by `followup_daily_cap` (3 per number per UTC day, §B.5). Counting the
   "Hi" against that limit instead would allow about three a day per number.
 - **Option (b)** counts only the "Hi"'s own rows against `price_hi_daily_cap`.
@@ -250,9 +273,22 @@ under its `was_never_deleted` and `was_identity_fixed` triggers would put the re
 - **Part X:** a number on the "assistant off" list never gets a "Hi" (gate 9). A priced reply cannot happen there anyway:
   the assistant does not answer.
 - **Quotations.**
-  - A quoted customer gets no "Hi": a Part K refusal is never priced (§C.1), and gate 8 skips a live quotation at send
-    time.
+  - A quoted customer gets no "Hi": a turn with a live quotation is never priced (§C.1), and gate 8 skips a live
+    quotation at send time.
   - Gate 3 skips the row when a quotation is sent on the support or accounts number during the wait.
+- **Part E** *(H-04)*.
+  - While C1–C5 hold, an existing customer's turn returns before `askBrain`, so no reply to them is ever priced.
+  - Their fixed reply follows a new inbound row, so gate 4 ends any pending row, and it is stored as an assistant row,
+    so gate 3 does too.
+  - When C1–C5 fail, the assistant still answers and may price: an E4 outage, a failed services read, conversation 0, an
+    ambiguous identity, or the switch off. Gate 6b then holds the "Hi" whenever Part E's mark is present (§P).
+- **The five salesperson lines** *(HS-12)*. They are staff-owned channels, so `OwnedNumberHold` holds them (gate 11)
+  unless `wa_followups_on_owned_numbers` is on. Neither the "Hi" nor the same-day reminder goes there while it is off.
+- **A chat a colleague once answered** *(HS-13)*. It stays `human_active` (§Y.2, about 16 % on 3 Dec). It can still
+  get a "Hi", because gate 6 is timed (5 minutes in production). It never gets an enquiry follow-up, the same-day
+  reminder included, because the ladder's check is untimed (`cron/followup_scan.php:112`).
+- **Burst merge** (on in production) *(HS-14)*. A burst merged into one priced reply writes one row, whose
+  `inbound_message_id` is the newest event's row. An older event carried by a newer one writes and settles nothing.
 
 ---
 
@@ -1918,7 +1954,10 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
 - **What counts as priced:**
   - a flyer-only priced turn is anchored on the flyer row;
   - a failed flyer, or one held by the cooldown, is anchored on the text row;
-  - a payment number, an office number or a figure the customer typed is not priced.
+  - a payment number, an office number or a figure the customer typed is not priced;
+  - a balance reply on the accounts number whose amount equals a plan price is not priced (H-02);
+  - a priced text reply plus a photo and no flyer is anchored on the photo row and sends a "Hi" (H-01);
+  - a `COLLEAGUE_LINE` turn is not priced; a reply the Part K floor let through is not priced (H-05).
 - **The customer moves first:**
   - two inbound messages, the second answered without a price, send no "Hi";
   - a photo stored after the priced turn's inbound row, before the anchor or in the same second, sends no "Hi";
@@ -1939,9 +1978,11 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
 - **Every silence the owner named**, each gate alone, each with a weakened copy that removes only that gate:
   - gate 5: a colleague takes over in the Inbox during the wait, with no outbound row → `person`;
   - gate 6: the AI pause is running at send time → `paused`;
+  - gate 6b: the conversation is `needs_human` → `needs_human` (H-03);
   - gate 7: an `ai.reply` or `ai.voice_ack` for the phone is pending, processing, or failed with attempts left → `busy`;
   - gate 9: the number becomes a staff or colleague number after the priced turn → `staff`; the number is put on the
-    "assistant off" list → `no_ai`;
+    "assistant off" list → `no_ai`; the list cannot be read → the claim is released, never sent, with a weakened copy
+    that treats a throw as "not listed" (H-07);
   - gates 10 and 11: the policy refuses the channel → `policy`; an owned-number hold → `held`;
   - gate 12: STOP recorded for the phone before the send, on this channel or another → `skipped: opted_out`, not
     `failed`;
@@ -1957,6 +1998,14 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   - the count reads each row's Kampala `local_day`, never its UTC date: a row written between 00:00 and 03:00 Kampala
     time, which is still the previous UTC day, counts towards that Kampala day;
   - `WaSendBudget::claim()` and the other senders are unchanged.
+- **The send's other outcomes** (H-09): refused by the policy → `skipped: policy`, no ledger row; suppressed by an
+  opt-out → `skipped: opted_out`, no ledger row.
+- **The text** (H-08): `set_config` refuses a `price_hi_text` with an escalation word; a stored one falls back to `Hi`;
+  the default matches none.
+- **Part E** (H-04): a Part E fixed reply during the wait → no "Hi".
+- **Under production's settings** (HS-14): the H cases run with burst merge on and Part K on; a case that needs separate
+  turns keeps an off copy. A merged burst writes one row on the newest event's inbound row; a carried older event
+  writes nothing and leaves a pending row pending.
 - **The ledger off:** with `wa_send_ledger` not `on`, the pass ends every due row `off` (gate 1) and sends nothing, and
   `price_hi_enabled` refuses to turn on. A weakened copy without the ledger check is caught.
 
@@ -2082,10 +2131,15 @@ From docs/76 §N, the values only these parts need; read again when 5.18.108 is 
 - **Leads:** `ai_lead_capture`, `ai_qualification`, `ucrm_lead_organization_id`, `lead_alert_enabled`,
   `lead_auto_assign_enabled`, `lead_drip_size`, `lead_assignee_ids`, and the number of active sales agents.
 - **Follow-ups:** `followup_daily_cap`, `followup_run_limit`, `followup_auto_send`, `followup_enabled`; and for the
-  "Hi", `wa_send_ledger`, `wa_send_daily_cap`, `wa_send_hourly_cap`, `wa_send_gap_min_s`, `wa_human_cooldown_minutes`.
+  "Hi", `wa_send_daily_cap`, `wa_send_hourly_cap`. **Read on 3 Dec** (§Y.9): `wa_send_ledger` on,
+  `wa_human_cooldown_minutes` 5, `wa_send_gap_min_s` absent (60 s).
+- **Added by the re-map (3 Dec):** `quote_chase_enabled`, `offers_test_enabled`, `offers_live_enabled` (whether
+  enquiries claim, H-10); `wa_followups_on_owned_numbers` (HS-12); `connection_quote_enabled`, `ai_hardware_expert`,
+  `wa_flyer_cooldown_hours` (whether §C.1's Quotation and Flyer clauses fire, H-15).
 - **The server:** whether a per-minute crontab runs master.
 - **uCRM:** the organizations; the client attribute with key `leadSource` (its id, expected 8).
-- **Volumes:** conversations per day reaching 4 inbound messages; replies per day that §C.1 would call priced.
+- **Volumes:** conversations per day reaching 4 inbound messages; replies per day that §C.1 would call priced, by line
+  role (with `ai_sales_on_all_numbers`, H-02).
 - **Shared with docs/76 §N, read again with this list:** `bot_instructions_mode` and whether `bot_custom_instructions`
   is empty (Part N's gate 1, §G.2, and step H2), and `ai_sales_on_all_numbers` (gate 1's "the number sells").
 
@@ -2130,6 +2184,10 @@ Carried from docs/76 §P.
   - through F-3, it keeps the ladder off that conversation.
 
   The pass counts these in its log line (docs/73 §H.4.21).
+- **The first E4 turn** (H-04): an existing customer answered by the assistant during a uCRM outage, on a chat Part E
+  has not yet marked, can get a "Hi".
+- **The ledger race** (H-15): the "Hi" is recorded only after its send, and a record row cannot be in flight, so another
+  claimer on the same handset can claim while a slow "Hi" send is in progress.
 - **The text-only classifier.** What the flyer image shows is never read. A reply that only refers back to an earlier
   flyer, with no amount, is not priced.
 - **A same-day reminder for a message after 17:00** goes out the next morning.
