@@ -3,7 +3,8 @@
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over, re-mapped against 5.18.107 on 3 Dec and
 reviewed nine times since; each finding is cited where it was applied (the third review's as R3-… and NL-Y…, the
 fourth's as R4-… and NL-Z…, the fifth's as R5-… and NL-5-…, the sixth's as R6-… and NL-6-…, the seventh's as RV7-…
-and NL-7-…, the eighth's as RV8-… and NL-8-…, the ninth's as RV9-… and NL-9-…). The ninth found nothing major.
+and NL-7-…, the eighth's as RV8-… and NL-8-…, the ninth's as RV9-… and NL-9-…). The ninth found nothing major, and
+**the tenth (3 Dec, on `7c8f80d`) found nothing at all**: the review of these four parts is complete.
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
 standing in the prompt) were asked for and designed on 3 Dec, and reviewed three times (§Z.6–§Z.8).
 
