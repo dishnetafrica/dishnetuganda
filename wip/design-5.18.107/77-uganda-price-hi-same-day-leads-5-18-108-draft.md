@@ -133,7 +133,9 @@ row as `skipped: superseded`, from the same section.
 
 **The phone is erasable** *(H-11)*: `wa_price_hi.phone` gets an erase-only trigger, as 089's ledger tables have
 (`was_phone_erase_only`, `wsm_phone_erase_only`), and `sf_erase` (`tools/sales_followup.php:770-833`) blanks it with
-its own count line.
+its own count line. **`sf_erase` also settles every unsettled row of that phone `skipped: erased`**, and the pass
+refuses a row whose phone is blank. `sf_erase` records no opt-out and leaves `wa_conversations.phone` as it is, so
+gate 12 alone would not stop it *(review 2, RH-2)*.
 
 **The migration** follows 089–092:
 - it checks itself into `_schema_checks`;
@@ -184,6 +186,7 @@ its own count line.
 | 4 | the customer wrote, in either way: (a) an inbound row with an id above `inbound_message_id` on any conversation of the phone; (b) a `wa_seen_marks` row with direction `in` for the phone, on any channel, with `seen_at >= anchor_at`. No time clause on (a): ids are what order them | `replied` |
 | 5 | a person acted: `HumanTakeover::since($pdo, $phone, $convIds, anchor) !== null`, which is time-bounded (§I.1) | `person` |
 | 6 | the AI's pause is running (`human_active` and within `wa_human_cooldown_minutes`) | `paused` |
+| 6c | the conversation's `status` is not `active`: a colleague closed or archived it in the Inbox during the wait, which writes no message or event (`includes/api/api_whatsapp.php:437-443`). The enquiry ladder never contacts such a chat either (`cron/followup_scan.php:111`) *(review 2, RH-1)* | `closed` |
 | 6b | the conversation is in state `needs_human`: a person owes this customer an answer, as `FollowUpPolicy::mayAutoSend` already rules (`:133-136`). Production held 452 such conversations on 3 Dec *(H-03)* | `needs_human` |
 | 7 | an `ai.reply` or `ai.voice_ack` for any conversation of the phone is `pending`, `processing`, or `failed` with attempts left | `busy` |
 | 8 | a live quotation for the phone, or `unknown`, when Part K's switch is on (`QuoteInPlay::forPhone`); this fails towards fewer messages | `quoted` |
@@ -204,14 +207,18 @@ its own count line.
      stored as "Team" and sets `human_active` for good.
    - **Then store it:** direction out, role **`assistant`**, agent **`DishNet AI`**, the `wa_message_id`, metadata
      `{source: price_hi, price_hi_id}` passed as an array, so `storeMessage` encodes it once (H-11).
-   - **Record it in the ledger:** `WaSendBudget::record($handset, 'other', 'price_hi:<id>', 'sent')`.
+   - **Record it in the ledger:** `WaSendBudget::record($handset, 'other', 'price_hi:<id>', 'sent', ['wa_message_id' =>
+     <the send's key id>])`. Every existing caller passes the id, because `HumanTakeover`'s "not ours" exclusions key
+     on it (`lib/HumanTakeover.php:174-190`). Without it, a "Hi" echo stored as "Team" would read as a person acting
+     *(review 2, RH-3)*.
    - **Settle the row** `sent`.
 3. **On failure:** the row is settled `failed`. It is never retried.
    - **Refused by the send policy** (`EvolutionApiService::policyRefused`) → `skipped: policy`, **no ledger row** (a
      recorded ref would make `record()`'s INSERT OR IGNORE drop a later real one, as `followup_send.php:338-349`
      explains), never retried *(H-09)*.
    - **Suppressed by an opt-out at the transport** → `skipped: opted_out`, no ledger row.
-4. **When it may have been sent:** the row is settled `uncertain`, and the ledger row is recorded as may-have-been-sent,
+4. **When it may have been sent:** the row is settled `uncertain`, and the ledger row is recorded as may-have-been-sent
+   (with `wa_message_id` whenever the answer carried one),
    as `followup_send` and `VoiceAck` do, so spacing counts it. It is never sent again. The remaining risk is in §P.
 5. **A colleague's typed "Hi" is never treated as automation**, however much it looks like `price_hi_text`.
 
@@ -321,6 +328,7 @@ passed in where it is needed, and the constructor stays as it is:
 | `recordSend()` | from `cron/followup_send.php:419`, passed in, for its `nextDueAfterSend` call (`lib/FollowUpService.php:780`) |
 | `cron/followup_scan.php:119` and `isFollowable` (`lib/FollowUpPolicy.php:404`, called at `followup_scan.php:149`) | from the config |
 | `FollowUpPolicy::dueAt` | takes the schedule as a parameter. `open()` passes what it got from the scan; `nextDueAfterSend` passes what it got from `recordSend`, both for the customer anchor and in its gap lines (`:264-265`) |
+| `cron/followup_run.php` (the WAIT cap at `:189-192`, and the same-day flag passed to the evaluator) | from the config *(review 2, RS-2)* |
 | `tools/followup_doctor.php:88`, `:108` and `:113` | the same config as `:88`: the candidate query, the "qualifies N h after" message and the `isFollowable()` call |
 | the training page (`tabs/help/training.php:340`) and the owner's report (repository-root `scripts/enquiry-followup-report.php:290-325`, not under the plugin) | text and query updated |
 
@@ -417,7 +425,7 @@ The conditions fall in two groups.
   - **One order** *(review, NL-R8)*: Part E's check → Part U's recompute → `captureContact()` → strict item 3 (drop
     `lead_ask` and rebuild if it fails) → `askBrain`. The recompute therefore never sets the leaf again after the strict
     check dropped it, and `captureContact()` uses the exit (b) decided after the recompute.
-- **Items 8–9** depend on the model's reply. They are checked again **after the guard**, before `lead_ask_text` is
+- **Items 8–10** depend on the model's reply. They are checked again **after the guard**, before `lead_ask_text` is
   appended (§G.3.1).
 
 The offer flag is never used as a stand-in for item 8. With Q on, that would switch Part N off on almost every prospect
@@ -466,10 +474,14 @@ turn.
 7. **No quotation in play** (when Part K is on): `quotedAnswer === null`, neither live nor `unknown`, as Part Q reads
    it (W:2411) *(N-7)*.
 7b. **No colleague has replied in this conversation** *(N-5)*: `HumanTakeover::since($pdo, $phone, [$conv], start)` returns
-   none of `team_message`, `inbox_reply` or `handset_media`, as Part E's form 2 reads it (§Y.5). **`start` is one second
-   before the conversation's `created_at`**, because `since()` counts only rows strictly after it
-   (`lib/HumanTakeover.php:137, 155`). A colleague who opened the chat from the handset or the Inbox, or answered a first
-   message that was a bare `[IMAGE]`, came before any counted inbound row *(review, NL-R1)*. With a 5-minute pause in production and `human_active` never cleared, the
+   none of `team_message`, `inbox_reply` or `handset_media`, as Part E's form 2 reads it (§Y.5). **`start` is a fixed early time**
+   (`1970-01-01 00:00:01`), so the whole conversation counts. A colleague can act before any counted inbound row:
+   - opening the chat from the handset or the Inbox, or answering a first message that was a bare `[IMAGE]` *(review,
+     NL-R1)*;
+   - **sending a voice note, photo or document from the handset before the conversation exists.** That records only a
+     seen mark, keyed by phone and channel, and the conversation is created later by the customer's first message
+     (`evo_webhook.php:187-193`; `lib/ConversationService.php:246-249`). So even its `created_at` comes too late
+     *(review 2, NL-X1)*. With a 5-minute pause in production and `human_active` never cleared, the
    assistant resumes 5 minutes after a salesperson's reply; without this item it could then ask that salesperson's
    customer for their name and email. The same item gates Part L's number-only creation.
 8. **(After the guard.) The turn placed no Part Q block.** The question waits for the next eligible turn. `guardReply`
@@ -478,12 +490,17 @@ turn.
 9. **(After the guard.) The reply is not** a `SAFE_FALLBACK` (a guard block or a guard error), a Part K refusal or floor, a
    builder refusal at reply time, or an escalation (`$ai['escalate']` set).
 
+10. **(After the guard.) Item 6 again**, against the stored lead merged with this turn's cleaned `$ai['lead']`: a name
+   not equal to the phone and a valid email. A customer who typed both in the message that reached the count is not
+   asked for them, and `lead_ask_at` stays empty. This turn's LEAD is merged only after the send (W:412-460), so the
+   stored lead alone would still lack them *(review 2, NL-X2)*.
+
 When items 1–7b hold, the worker sets **`turn.lead_ask`** in `buildContext()`. The question is appended only when the leaf
-is set **and** items 8 and 9 hold after the guard.
+is set **and** items 8, 9 and 10 hold after the guard.
 
 ### G.3 How
 
-1. **The question.** After the guard, when `turn.lead_ask` is set and items 8–9 hold, code adds `lead_ask_text` as the
+1. **The question.** After the guard, when `turn.lead_ask` is set and items 8–10 hold, code adds `lead_ask_text` as the
    last line of the reply. Its default follows decision **O12**:
    - **(a), recommended:** "So we can send you a written quotation, may I have your full name and email address?"
    - **(b):** "So our team can follow up with you, may I have your full name and email address?"
@@ -525,8 +542,10 @@ is set **and** items 8 and 9 hold after the guard.
      Part N's question that asks for one keeps the hand-over above.
      - **The exclusion carries its own precedence sentence**, as N-2's line does, because v10's QUOTATIONS paragraph is
        appended after it and still says to write the marker when offered *(review, NL-R3)*.
-     - **It is added only while `lead_ask_enabled` is on**, so 5.18.107's Part Q prompt is unchanged at the deploy. The customer may also already hold the code-built
-     quotation in chat; O12's question says so.
+     - **It is added only while `lead_ask_enabled` is on, and only on WhatsApp**, so 5.18.107's Part Q prompt is
+       unchanged at the deploy. The website chat sets the same offer leaf (`web_chat.php:405`) and keeps its prompt
+       byte for byte: the exclusion is gated to transport `whatsapp` *(review 2, NL-X8)*.
+     - The customer may also already hold the code-built quotation in chat; O12's question says so.
 
 ### G.4 Settings
 
@@ -534,7 +553,7 @@ is set **and** items 8 and 9 hold after the guard.
 |---|---|
 | `lead_ask_enabled` | off; **needs** `ai_lead_capture`, `ai_qualification` and a prompt not overridden by custom text; the AI setup screen, the settings tool and the deploy script's A4 check report all three |
 | `lead_ask_after` | 4 |
-| `lead_ask_text` | the question in §G.3 |
+| `lead_ask_text` | the question in §G.3; **refused by `set_config` when `EmailReplyPolicy::scanForEscalation` matches it**, and a matching stored value falls back to the built-in text, as H-08 does. It is appended to a stored reply that the follow-up gate scans. A test pins that O12's two defaults match no word *(review 2, NL-X7)* |
 
 Right after the switch is on, in the same step (§K H2), the v11 script removes the NAME AND EMAIL paragraph from the
 settings text (§G.3.2, N-2). The 5.18.108 rollback restores v10 first. **Turning `lead_ask_enabled` off later also
@@ -595,7 +614,8 @@ email at all.
        5 minutes. `SqliteStore::save` rewrites the whole table (`lib/SqliteStore.php:423-440`), so a merge in between
        is undone: a cleared marker reverts, and a new number-only lead can vanish. **M2 moves both crons' writes into
        `withLock`**, re-reading under the lock and applying per-lead changes by id, as `AiLeadService` writes
-       (`:163`).
+       (`:163`). **Uganda only** (`StaffJobsGate::applies`): South Sudan keeps today's `save`, byte for byte, with a
+       case that says so *(review 2, NL-X5)*.
      - No `wa_*` alert flag is ever set while the marker is on.
      - Without this, a lead assigned at creation on a salesperson's number would be escalated to the supervisor about 5
        minutes after the agent's first alert, because its deadline would run from the creation-time assignment.
@@ -636,7 +656,10 @@ email at all.
      client only for a trusted method (`lib/QuoteTracker.php:785-795`), stores it once per quotation (`:169`), and the
      chase's `paid` and `registered` stops are keyed on it (`:394-435`), as is Part K's `lagFacts` (`:650-658`). So
      `clientOf` also accepts `ai_identified_lead`. It is used for attribution, not disclosure. Without that, a customer
-     who pays at the office could still be chased.
+     who pays at the office could still be chased. **The read-only sales report keeps its own copy of the rule**
+     (`tools/sales_followup_report.php:51, 262-268`, pinned equal by `tests/test_sales_followup_report.php:244-246`,
+     K08). It changes together with QuoteTracker's, with its own case, so its "reg" and "paid" columns agree with the
+     chase *(review 2, NL-X6)*.
 5. **Lead source.** After a create, `UcrmLeadSync` sets the attribute in its own `PATCH clients/{id}` call, never in the
    create payload.
    - It finds the attribute by key `leadSource` (`GET custom-attributes`, cached per pass).
@@ -834,8 +857,9 @@ Paths are relative to `dishnet-hybrid-sudan/`; `W:` is `workers/AiReplyWorker.ph
 
 ### Y.3 The design
 
-**Where.** One check in `handle()`, **after `buildContext` and the voice turn's R4 re-check (W:318-327), immediately
-before `askBrain` (W:328)**. Everything that runs before it today keeps running before it, in the same order (review 1
+**Where.** One check in `handle()`, **after `buildContext` and the voice turn's R4 re-check (W:318-327), and before
+Part U's recompute and Part N/L's `captureContact()` (§G.2)**, all of which come before `askBrain` (W:328). No model
+call and no lead write happens between the check and `askBrain` except those *(re-map review 2, NL-X3)*. Everything that runs before it today keeps running before it, in the same order (review 1
 verified each line):
 - the burst-carried check (W:231) and the colleague (J8) filing (W:235);
 - **Part X** (W:244) and the DishNet-number check (W:251-258);
@@ -2118,6 +2142,7 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   - gate 5: a colleague takes over in the Inbox during the wait, with no outbound row → `person`;
   - gate 6: the AI pause is running at send time → `paused`;
   - gate 6b: the conversation is `needs_human` → `needs_human` (H-03);
+  - gate 6c: the conversation is closed in the Inbox during the wait → `closed` (RH-1);
   - gate 7: an `ai.reply` or `ai.voice_ack` for the phone is pending, processing, or failed with attempts left → `busy`;
   - gate 9: the number becomes a staff or colleague number after the priced turn → `staff`; the number is put on the
     "assistant off" list → `no_ai`; the list cannot be read → the claim is released, never sent, with a weakened copy
@@ -2142,7 +2167,8 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
 - **The text** (H-08): `set_config` refuses a `price_hi_text` with an escalation word; a stored one falls back to `Hi`;
   the default matches none.
 - **Part E** (H-04): a Part E fixed reply during the wait → no "Hi".
-- **Erasure** (H-11a): the trigger refuses any change to `wa_price_hi.phone` except the erase;
+- **Erasure** (H-11a, RH-2): a row erased before its due is never sent; the trigger refuses any change to
+  `wa_price_hi.phone` except the erase;
   `sales_followup.php erase` blanks it and prints a count line with no number; another phone's row is unchanged.
 - **Under production's settings** (HS-14): the H cases run with burst merge on and Part K on; a case that needs separate
   turns keeps an off copy. A merged burst writes one row on the newest event's inbound row; a carried older event
@@ -2164,7 +2190,8 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
 - **the "replace" shape `[1 => N, 2 => 72]`:** step 2 comes no earlier than 24 h after the step-1 send.
 - **Part E** (S-02): a Part E fixed reply, then the same-day step → a draft that never sends itself, counted against
   the run limit.
-- **The WAIT cap** (S-01) is asserted where `followup_run.php` sets the WAIT's due.
+- **The WAIT cap** (S-01) is asserted where `followup_run.php` sets the WAIT's due; a weakened copy in which the run's
+  cap reads the constant schedule is caught (RS-2).
 
 **N and L — name, email and leads**
 - **The count:** what it includes and leaves out.
@@ -2191,17 +2218,21 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
     `lead_ask`; (ii′) **with Part U off**, the same → `customer` dropped by exit (b), as 5.18.107's failed read gives
     (NL-R9); and a case where the strict check fails with Part U's recompute active (NL-R8);
   - **item 3** (N-4): `captureContact()` made to throw → no question, `lead_ask_at` empty;
+  - **item 10** (NL-X2): the counted message carries both name and email → no question, `lead_ask_at` empty; a weakened
+    copy that ignores `$ai['lead']` is caught;
   - **the closed lead** (NL-R2): a closed AI lead linked to the conversation, then Parts N and L on → the answer lands
     on the open lead and its marker clears; South Sudan's `capture()` unchanged;
   - **item 7b** (N-5, NL-R1): a colleague's reply earlier in the conversation → no question, no number-only lead; also a
-    handset "Team" row and a seen mark **before** the first inbound row; weakened copies that drop the item, or that
-    start from the first inbound row, are caught;
+    handset "Team" row and a seen mark **before** the first inbound row; an "out" seen mark written **before the
+    conversation row exists**; weakened copies that drop the item, that start from the first inbound row, or that start
+    from `created_at`, are caught (NL-X1);
   - **item 7** (N-7): Part K's `unknown` → no question;
   - **item 8** (N-8): a weakened copy that ignores `quotation_placed` is caught;
   - **the external brain** (N-9): `shopbot_ai_url` set → no question;
   - **the answer turn with Part Q on** (N-6, NL-R3): `quotation_offer` set, v10's settings text appended in append
     mode, the customer asks for an emailed quotation → the hand-over, not the code-built quotation; with
-    `lead_ask_enabled` off → 5.18.107's Part Q prompt byte for byte;
+    `lead_ask_enabled` off → 5.18.107's Part Q prompt byte for byte; the website chat's prompt byte for byte with
+    `lead_ask_enabled` on and off (NL-X8);
   - **the count under burst merge** (N-10): N rows in one burst → one reply, which may carry the question.
 - **Re-map cases for L (3 Dec):**
   - **L-4**: a converted client (`isLead` false, `clientType` 1) is not dropped by exit (b); a weakened copy that reads
@@ -2267,7 +2298,14 @@ the re-map of 3 Dec):
 - `tests/test_wa_send_budget.php` HK07 (`:824-851`): the "Hi"'s send site in `cron/price_hi.php` joins the `$classes`
   map, classed as sent then recorded as `other`. Its variable keeps the name `$evo`, so the inventory sees it *(T-B)*;
 - `tests/test_brain_context.php:92` and `:94`: the `turn` contract's second leaf (N-1);
-- `test_ucrm_lead_sync.php` §3, and §5 (`known_phone`) for item 3b's services read, served by the fake (NL-R11);
+- `tests/test_staff_whatsapp.php:231`: the weakened copy "the scan following up a conversation filed staff" is
+  anchored on `cron/followup_scan.php:149`, which Part S changes to pass the schedule. It is re-anchored on the new
+  call with the same weakening, dropping `$colleagues !== null` *(review 2, RS-1)*. The schedule parameter of
+  `isFollowable` and `dueAt` is **optional, with today's schedule as its default**, so the existing callers in
+  `test_followup_policy.php`, `test_followup_lifecycle.php` and `test_followup_cadence.php` keep working unchanged;
+- `test_ucrm_lead_sync.php` §3. Its §5 (`known_phone`) is **unchanged**: the file runs as South Sudan and item 3b is
+  Uganda-only under `lead_contact_enabled`. Item 3b gets new Uganda cases with `lead_contact_enabled` on instead
+  *(review 2, NL-X4)*;
 - **the sync cutoff's re-points.** Each existing case that switches the sync on with no stamp **on a Uganda tenant**
   (`TenantProfile::current`) is given a stamp, with the reason written in the test:
   - `test_quote_company.php` §D, its Uganda cases (`qc_book('uganda')`), so that the `quote_org_missing` cases still
