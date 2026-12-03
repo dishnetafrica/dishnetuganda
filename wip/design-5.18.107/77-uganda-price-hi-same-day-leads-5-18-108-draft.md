@@ -572,7 +572,9 @@ Paths are relative to `dishnet-hybrid-sudan/`; `W:` is `workers/AiReplyWorker.ph
     list to its prompt (W:592-595). **The accounts number reads no services**, only `getAccount` (the balance, the
     latest unpaid invoice and the last payment; W:613-617).
   - `DishNetTools::getCustomerServices()` returns `ok` with an **empty list** when uCRM fails (`DishNetTools.php:163`).
-    **A non-empty list can only come from a real uCRM answer.**
+    **Corrected 3 Dec (review of §Z, U-4):** a non-empty list is not always a real answer. A non-JSON HTTP 200 becomes
+    `['raw' => …]` (`CrmApiClient.php:491`), which maps to one row with a null status (`DishNetTools.php:163-172`).
+    **A list whose every row has an integer `id` and an integer `status` can only come from a real uCRM answer.**
 - **F-B — the code disagrees with itself about the uCRM service status codes.** Only `1 = active` is unanimous.
   - The worker and `CustomerAccountService` (`:329-332`) read 3 as **suspended**.
   - `WinBack` (`lib/WinBack.php:39-40`) and the old `cron_maintenance.php:1215` read 3 as **ended** ("varies by UCRM
@@ -732,14 +734,15 @@ existing customer", and the assistant answers as today.
 - **C4** — the turn identified **exactly one** client: not ambiguous, not unknown. **Neither `is_lead` nor `clientType`
   is read** (F-D). C5 alone decides, as E2 says.
 - **C5** — the client has at least one service whose status is in `ExistingCustomer::LIVE_STATUSES`.
-  - **A non-empty list decides, either way.** On the sales lines and the support number, `buildContext` has already
-    read the client's services, and the raw list is kept beside the context, as Part Q keeps its catalogue rows. A
-    non-empty list can only come from a real uCRM answer (§Y.2). So a live status means existing, and none means not
-    existing. No further request is made.
-  - **An empty list, or no list, means Part E reads the services itself.** No list happens on the accounts number. The
+  - **A well-formed non-empty list decides, either way.** On the sales lines and the support number, `buildContext`
+    has already read the client's services, and the raw list is kept beside the context, as Part Q keeps its catalogue
+    rows. A list whose every row has an integer `id` and `status` can only come from a real uCRM answer (§Y.2). So a
+    live status means existing, and none means not existing. No further request is made.
+  - **An empty list, a malformed one, or no list, means Part E reads the services itself.** No list happens on the accounts number. The
     read is one `GET clients/{id}/services` with **short timeouts** (connect 3 s, total 5 s), through
-    `DishNetTools::liveServices($clientId)`, which is new. Unlike `getCustomerServices()`, it returns an **error** when
-    uCRM answered nothing.
+    `DishNetTools::liveServices($clientId, $short = true)`, which is new. Unlike `getCustomerServices()`, it returns an
+    **error** when uCRM answered nothing, or answered anything but a list whose every row has an integer `id` and
+    `status`. Part U (§Z.2) calls it with `$short = false` for the context's own read.
   - **A failed read sends the turn to the assistant (E4)**, with one log line: *"conv N: existing-customer check could
     not read services — the assistant answers"*.
   - **The set.** `LIVE_STATUSES` is a constant, **pinned at `[1, 3]`** from the production read N-E1 (§Y.9): 1 read as
