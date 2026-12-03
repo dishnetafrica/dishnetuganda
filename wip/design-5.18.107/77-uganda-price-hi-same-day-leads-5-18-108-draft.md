@@ -1019,6 +1019,8 @@ lacked. Fixed, with each book section isolated so one failure no longer stops th
   - asked directly for each code 0 and 3–9, uCRM holds none. **No service has code 3 or 4 today: there is no suspended
     service to observe.**
   - The owner is reading the word uCRM shows for each of the two examples (they are in the owner's log, not here).
+    **Code 1: "ACTIVE"** on the example service's own page (`/crm/client/service/<id>`; a screenshot, 3 Dec). Code 2:
+    awaited.
 - **N-E4:**
   - code 1: 7 clients with `clientType` 1, 25 with `clientType` 2, none with `isLead`. **So 7 of the 32 clients with a
     code-1 service are called "Prospect, not yet a customer" by today's sales prompt (F-D)**;
