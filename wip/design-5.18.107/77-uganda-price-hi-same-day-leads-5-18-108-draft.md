@@ -1044,6 +1044,34 @@ lacked. Fixed, with each book section isolated so one failure no longer stops th
     39-40`), and **neither code exists today**. If 2 is "ended", win-back finds no former customer at all, rather than
     reaching suspended ones. A separate finding for the owner.
 
+**Second reading, 3 Dec 05:58 UTC: every section read.** The uCRM, settings, lines and states sections are identical to
+the first.
+
+- **N-E3, inbound messages a day, 19 Nov – 2 Dec** ("linked" = in a chat linked to a uCRM client today; not every linked
+  client has a live service):
+
+  | Line role | Inbound a day | Of which linked |
+  |---|---|---|
+  | sales (the department line and the five salesperson lines) | 105–244 | 0–19, mostly 0–8 |
+  | support | 13–168 | 0–79, mostly 40–80 |
+  | accounts | **none at all in 14 days** | — |
+
+  No conversation's channel fell outside the registry ("other": none).
+- **N-E2, the worker's identified sales turns, 10–28 Nov** (the log has no such line after 28 Nov):
+  - **0 turns a day with a live service**;
+  - 1–6 a day identified with none.
+- **What it means for E6 (scope `sales`, chosen 3 Dec): Part E would almost never fire.**
+  - Existing customers write to the **support** number, about 40–80 messages a day in chats linked to a client. On the
+    sales lines the worker saw none with a live service in 18 days.
+  - The owner's request was to stop the assistant answering existing customers, so this goes back to the owner as a
+    question; it is not changed here.
+  - In practice `all` means sales and support, since the accounts number had no inbound messages at all.
+  - The cost of including support: a customer reporting a fault there gets the fixed reply and waits for staff, instead
+    of the assistant's troubleshooting.
+  - Sizing with support included: at most one fixed reply per chat in 12 hours, and alerts at most every 3 hours per
+    chat. That is on the order of tens of alerts a day, each delaying proactive sends by up to `wa_send_gap_min_s`
+    (absent, so its default).
+
 - **N-E1 — the live service status codes.**
   - A read-only query prints, for every status code with a non-zero count, the count and **one service id** carrying
     that code. A service id is a number; no client data is printed.
