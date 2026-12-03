@@ -1,9 +1,9 @@
 # 77 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, and leads (5.18.108 draft, carried from docs/76 on 25 November 2026)
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over, re-mapped against 5.18.107 on 3 Dec and
-reviewed eight times since; each finding is cited where it was applied (the third review's as R3-… and NL-Y…, the
+reviewed nine times since; each finding is cited where it was applied (the third review's as R3-… and NL-Y…, the
 fourth's as R4-… and NL-Z…, the fifth's as R5-… and NL-5-…, the sixth's as R6-… and NL-6-…, the seventh's as RV7-…
-and NL-7-…, the eighth's as RV8-… and NL-8-…).
+and NL-7-…, the eighth's as RV8-… and NL-8-…, the ninth's as RV9-… and NL-9-…). The ninth found nothing major.
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
 standing in the prompt) were asked for and designed on 3 Dec, and reviewed three times (§Z.6–§Z.8).
 
@@ -144,8 +144,15 @@ reply.
 row as `skipped: superseded`, from the same section, **under the same Uganda check** *(review 8, RV8-H2)*.
 
 **Its own try.** The write and the settle sit in a `try` of their own inside the post-send block (W:371-478). That
-block is one `try` whose `catch` (W:476) would otherwise skip the lead capture, its `crm.lead.sync` emit (W:415-460)
-and the hand-over (W:467-475). So a failure here costs only the "Hi"; the reply has already been sent (W:343).
+block is one `try` whose `catch` (W:476) would otherwise skip the lead capture, its `crm.lead.sync` emit (W:415-460),
+Part K's alert (W:465) and the hand-over (W:467-475). So a failure here costs only the "Hi"; the reply has already
+been sent (W:343). The settle needs this as much as the write: it runs on every reply, escalated and Part K turns
+included, which are never priced *(review 9, RV9-H1)*.
+
+**One seam** *(review 9, RV9-H2)*. The write and the settle go through one object that a protected factory on
+`AiReplyWorker` returns, with every statement passing through one method, as `burst()` (W:1787-1795) and
+`BurstMerge::run()` (`lib/BurstMerge.php:178`) do. A test subclass, as `tests/quote_followup/wb_worker.php` does
+for the burst, can then record and count the statements, and make the write or the settle throw.
 
 **The phone is erasable** *(H-11)*: `wa_price_hi.phone` gets an erase-only trigger, as 089's ledger tables have
 (`was_phone_erase_only`, `wsm_phone_erase_only`), and `sf_erase` (`tools/sales_followup.php:770-826`) blanks it with
@@ -204,8 +211,7 @@ gate 12 alone would not stop it *(review 2, RH-2)*.
 | 1 | switch off, not Uganda, `ai_enabled` off, or the sending ledger off (`wa_send_ledger` not `on`): gates 14 and 15 read `wa_auto_sends`, which is written only while the ledger is on | `off` |
 | 2 | more than `price_hi_max_late_minutes` past `due_at` | `too_late` |
 | 3 | any outbound row with an id above `anchor_message_id` on **any conversation of the phone that is not category `staff`**: assistant, plugin (a quotation sent on the support number included) or agent | `superseded` |
-| 4 | the customer wrote, in either way: (a) an inbound row with an id above `inbound_message_id` on any conversation of the phone; (b) a `wa_seen_marks` row with direction `in` for the phone, on any channel, with `seen_at` at or after the priced turn's inbound row's `created_at`, the same window as (a); both are written
-with `datetime('now')` (`migrations/089:147`, `lib/ConversationService.php:784-785`) *(review 8, RV8-H1)*. No time clause on (a): ids are what order them | `replied` |
+| 4 | the customer wrote, in either way: (a) an inbound row with an id above `inbound_message_id` on any conversation of the phone; (b) a `wa_seen_marks` row with direction `in` for the phone, on any channel, with `seen_at` at or after the priced turn's inbound row's `created_at`, the same window as (a); both are written with `datetime('now')` (`migrations/089:147`, `lib/ConversationService.php:784-785`) *(review 8, RV8-H1)*. No time clause on (a): ids are what order them | `replied` |
 | 5 | a person acted: `HumanTakeover::since($pdo, $phone, $convIds, anchor) !== null`, which is time-bounded (§I.1) | `person` |
 | 6 | the AI's pause is running (`human_active` and within `wa_human_cooldown_minutes`) | `paused` |
 | 6b | the conversation is in state `needs_human`: a person owes this customer an answer, as `FollowUpPolicy::mayAutoSend` already rules (`:133-136`). Production held 452 such conversations on 3 Dec *(H-03)* | `needs_human` |
@@ -632,10 +638,11 @@ email at all.
   drip and the alerts, nor hides for good a lead whose customer later gives a name or a requirement;
 - items 3, 3b, 5, 6 and 7, and item 8's check of an explicit organization: `lead_contact_enabled`, inside the sync that
   `ai_crm_lead_sync` runs. With `lead_contact_enabled` off, the sync writes no `crm_created_by_plugin`, makes no
-  `GET custom-attributes` and sets no new flag, so it is today's apart from item 10;
+  `GET custom-attributes` and sets no new flag, so it is today's apart from items 10 and 11, and item 12's "Customer"
+  for a nameless lead *(review 9, NL-9-7, NL-9-2)*;
 - item 9 (shown to staff): always; it only reads;
-- item 12: the uCRM name "Customer" inside the sync, under `lead_contact_enabled`; the prompt, the follow-up's
-  account name and the lead quotation, Uganda, whatever the switch says, keyed on the stored name;
+- item 12 (the uCRM name "Customer" inside the sync, the prompt, the follow-up's account name and the lead
+  quotation): Uganda, whatever the switch says, keyed on the stored name (NL-9-2);
 - item 10 (the cutoff) and item 11 (no welcome): `ai_crm_lead_sync` on, whatever `lead_contact_enabled` says;
 - **the closed-lead rule** (§G.2 item 3, NL-R2): `lead_ask_enabled` or `lead_contact_enabled` on; with both off,
   5.18.107's `linkedIndex` *(review 3, NL-Y10)*.
@@ -841,8 +848,11 @@ email at all.
     - **A lead a person creates in uCRM** carries no mark and keeps today's welcome. South Sudan's handler is
       unchanged (§P).
     - It is in the build before `ai_crm_lead_sync` can go on (§K H2) *(moved back under item 11, review 6, NL-6-4)*.
-12. **A number-only lead is called "Customer" in uCRM** *(owner, 3 Dec, O17)*. This replaces reviews 5–7's
-    sender-by-sender rule (NL-5-1, NL-6-1, NL-7-1…NL-7-3) and settles review 8's NL-8-2…NL-8-5.
+12. **A number-only lead is called "Customer" in uCRM** *(owner, 3 Dec, O17)*. This withdraws the senders reviews 6
+    and 7 added one by one (`quote.add`, `sendManualQuote`, `emailQuotePdf`, the invoice reminders, win-back, the
+    e-mail drafter) and staff renaming before a uCRM action (NL-6-1 in part, NL-7-1, NL-7-2), and settles review 8's
+    NL-8-2…NL-8-5. NL-5-1's prompt and follow-up rule, NL-6-1's lead quotation, NL-6-2 and NL-7-3 stand, below
+    *(review 9, NL-9-1)*.
     - **Why.** In 5.18.107 the sync names a client with no name by its phone (`splitName`,
       `lib/UcrmLeadSync.php:378-386`), and `capture()` stores the phone as the name of every lead it creates without one
       (L-5). Every message that greets by the uCRM name would then say "Dear 2567…": `quote.add`, `invoice.add`,
@@ -850,19 +860,21 @@ email at all.
       `first_name`, `lib/CustomerEmails.php:80-88`), the invoice reminders, win-back, `cron_quote_wa.php`'s Flow B and
       uCRM's own quotation document. Patching them one by one reached more than twenty senders, most of them in files
       older releases hold byte for byte.
-    - **The rule.** On Uganda, with `lead_contact_enabled` on, when a lead's name is empty or its `LeadMatcher::key`
+    - **The rule.** On Uganda, whatever `lead_contact_enabled` says (keyed on what is stored, as item 2 is; review 9,
+      NL-9-2), when a lead's name is empty or its `LeadMatcher::key`
       equals the phone's (non-empty) key, the sync's payload (`lib/UcrmLeadSync.php:318-345`) gives `firstName`
       **"Customer"**, an empty `lastName`, and the contact's name "Customer". The phone stays on the contact
       (`contacts[0].phone`), and the note still says "Created by the WhatsApp assistant." In the plugin the lead keeps
       the phone as its name and shows as "WhatsApp (online), number only" (item 1), so it is still filed under the
       number there. Every sender that greets by the uCRM name then says "Customer", the word most of them already use
-      when a name is missing, and **none of them changes**. With `lead_contact_enabled` off the sync names as 5.18.107
-      does (§P); South Sudan's naming is unchanged.
+      when a name is missing, and **none of them changes**. A number-only lead created while L was on and synced
+      after it went off is still called "Customer". J8 is unaffected: its lead has a real name and no marker. South
+      Sudan's naming is unchanged.
     - **The late name** (item 6) replaces "Customer" while the client carries the plugin's provenance and its name is
       still exactly "Customer" with an empty last name, or still equals the phone (a client an earlier sync named). A
       name a person typed in uCRM is never overwritten.
     - **What the assistant is told.** A client can still carry its phone as its name: one 5.18.107's sync created, if
-      it was ever on (§N), or one a person named so. On Uganda, the customer's name is left out of the context when its
+      it was ever on (§N, NL-9-6), or one a person named so. On Uganda, the customer's name is left out of the context when its
       `LeadMatcher::key` is non-empty and equals the phone's, where the identity enters it (W:520), keeping the rest of
       `customer`. The CUSTOMER block (`lib/DishNetAiBrain.php:1634`, which `:417` says to use) then reads "Name:
       unknown". On the sales lines, and in Part U's recompute, the context passes through `BrainContext::build`, which
@@ -2378,10 +2390,16 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   send, and a weakened copy whose gate 1 ignores the switch is caught; `ai_enabled` off ends it `off`.
 - **South Sudan** *(review 7, RV7-2)*: with `price_hi_enabled` set in its settings, no `wa_price_hi` row is written,
   `run_worker.php` spawns no `--wake`, and the reply is today's byte for byte. **No `wa_price_hi` statement is issued
-  at all**, as WB25 asserts for the burst (`tests/quote_followup/WB_burst.php:780-789`) *(review 8, RV8-H2)*.
-  Weakened copies without the Uganda gate on the write, and on the settle, are each caught.
-- **The post-send block survives a failure here** *(RV8-H2)*: the row's write made to throw → the lead is captured,
-  `crm.lead.sync` is emitted and the hand-over runs. A weakened copy without the inner `try` is caught.
+  at all**, counted through the seam (§C.2) as WB25 counts the burst's (`tests/quote_followup/WB_burst.php:780-789`)
+  *(review 8, RV8-H2; review 9, RV9-H2)*. Weakened copies without the Uganda gate on the write, and on the settle,
+  are each caught: a settle that skips the gate changes no row on South Sudan, so only the count shows it.
+- **The post-send block survives a failure here** *(RV8-H2, split by review 9, RV9-H1)*, each through the seam:
+  - a priced turn carrying a LEAD, the write made to throw → the lead is captured and `crm.lead.sync` emitted;
+  - an escalating turn, and a Part K turn, with a pending row present, the settle made to throw → the hand-over and
+    the Part K alert still run.
+
+  Weakened copies without the inner `try`, and with only the write inside it, are each caught (the second by the
+  settle case).
 
 **S — the same-day reminder**
 - the one-a-day rule in record mode; and *(review 5, R5-S3)* the run deferring a second same-day evaluation for the
@@ -2488,12 +2506,15 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
     `build()` gets an empty name (NL-6-2);
   - **"Customer" in uCRM** *(O17)*: on Uganda with `lead_contact_enabled` on, the sync creates a number-only lead's
     client, and a `capture()` lead's with no name, as `firstName` "Customer", an empty `lastName`, the contact named
-    "Customer" and the phone on it; a named lead as today. With `lead_contact_enabled` off, today's naming. South
-    Sudan names a nameless lead by its phone, byte for byte today's, and a weakened copy without the Uganda gate is
-    caught (NL-8-6). Then a `quote.add` for that client → "Dear Customer" on WhatsApp and in the e-mail's greeting
+    "Customer" and the phone on it; a named lead as today. With `lead_contact_enabled` off, a number-only lead created
+    while it was on and synced after → still "Customer"; a weakened copy that gates the naming on the switch is
+    caught (NL-9-2). With `lead_contact_enabled` set in South Sudan's settings, a nameless lead is still named by its
+    phone, byte for byte today's, and a weakened copy without the Uganda gate is caught there (NL-8-6, NL-9-4). Then a `quote.add` for that client → "Dear Customer" on WhatsApp and in the e-mail's greeting
     line, with `webhook.php`'s quote path unchanged. Item 6: a later real name replaces "Customer"; a client a person
     renamed in uCRM is not overwritten; a weakened copy that patches whatever the name is caught. The plugin's lead
-    quotation for a number-only lead → "To: Valued Customer"; a lead with a real name keeps it (NL-7-3);
+    quotation for a number-only lead → "To: Valued Customer"; a lead with a real name keeps it, and so does one with a
+    real name and a phone of fewer than 9 digits, which `sendLeadQuote` still sends to (`lib/QuotationService.php:157`,
+    `:221-231`); a weakened copy that drops the non-empty check is caught by that case (NL-7-3, NL-9-3);
   - **a create whose answer was lost** *(review 5, NL-5-3)*: the POST times out but uCRM keeps the client → the next
     pass links it with provenance, and exit (b) and O14 hold; a weakened copy that ignores
     `crm_create_attempted_at` is caught. The POST is lost, then a LEAD name is merged before the next successful pass →
@@ -2580,8 +2601,9 @@ the re-map of 3 Dec):
   `webhook.php`, reads it through `r105_revert_file` against `994d660` only (`:520`), and asserts exactly one unmarked
   hunk (`:523`). Item 11's skip adds a 5.18.108 hunk to `webhook.php`, so the count becomes two; the skip also sits
   within 31 lines of the 5.18.105 marker at `:954`, so `r105_planted_outside` (`:518`) refuses the copy. The control
-  is re-pointed to plant into the r108-less `webhook.php`, or to put the planted copy through 5.18.108's revert
-  against `771a3c1` before `r105_revert_file`, with an `R108_DECLARED` entry. Item 12 no longer touches
+  is re-pointed to plant into the r108-less `webhook.php`, or to put the planted copy written into `$ctlM` through
+  5.18.108's revert against `771a3c1` before `r105_planted_outside` (`:518`), so that both `:518` and `:520` read the
+  reverted copy *(review 9, NL-9-5)*, with an `R108_DECLARED` entry. Item 12 no longer touches
   `webhook.php`'s quote path (O17);
 - `tests/test_plan_fence.php` (`:116-162`) *(review 5, R5-H1)*: its sweep fails any `cron/`, `workers/` or `lib/` file
   that calls `sendText(` without an entry in its ledger. `cron/price_hi.php` gains `'price_hi.php' => 'fixed'`, with
@@ -2715,7 +2737,9 @@ From docs/76 §N, the values only these parts need; read again when 5.18.108 is 
   this. Counts only.
 - **Added for N and L by the re-map (3 Dec, counts and settings only):** the saved settings text's sha256 (it must be
   v10, `fb5bf654…bc2f`, before v11 runs); `shopbot_ai_url`; `lead_call_deadline_minutes` and `lead_supervisor_phone`
-  (the alert-clock cases assume 60); and how many open leads have a name equal to their phone (L-5).
+  (the alert-clock cases assume 60); and how many open leads have a name equal to their phone (L-5). **Added by review
+  9:** whether `ai_crm_lead_sync` is on, or was ever on (`ai_crm_actions.json`'s `crm_sync_created` rows), and how
+  many uCRM clients the plugin's sync created whose name equals their phone (§H item 12, NL-9-6).
 - **Added by review 3 (3 Dec, counts and settings only):** conversations whose `status` is not `active`, by line role
   (gate 6c, R3-H2); whether uCRM posts `client.add` to the plugin, and how many welcomes the handler sent, from the
   plugin's webhook log over 30 days; and `identity_enabled` (§H item 11, NL-Y1; NL-Z4 decides whether the reservation
@@ -2816,9 +2840,8 @@ Carried from docs/76 §P.
     `:537`) and the WhatsApp lead recovery (`lib/LeadRecoveryService.php:462`→`:532`). Such a save can also undo the
     sync's create write-back, `crm_created_by_plugin` included. Each window is one request long; M2 does not move
     them *(review 4, NL-Z7; review 5, NL-5-6)*;
-  - a number-only lead appears in uCRM as "Customer" until a real name arrives (O17). With `lead_contact_enabled` off,
-    the sync names a nameless `capture()` lead by its phone, as 5.18.107 does, and messages greeting by the uCRM name
-    then say that number; no number-only leads exist then, since item 1 needs the switch (§H item 12);
+  - a number-only lead appears in uCRM as "Customer" until a real name arrives, whatever `lead_contact_enabled` says;
+    staff find it by its phone contact or from the plugin's Leads page (§H item 12, O17, NL-9-2);
   - with `identity_enabled` on, a plugin-created lead that later becomes a customer gets no DishNet mailbox
     automatically, unless the reservation on conversion is built (§H item 11, NL-Z4);
   - South Sudan's `client.add` handler still welcomes every client its sync creates, leads included, while its sync
