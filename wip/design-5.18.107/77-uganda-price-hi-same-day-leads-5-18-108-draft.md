@@ -2,7 +2,7 @@
 
 **Status:** DRAFT; nothing is built. Parts H, S, N and L are carried over and **not reviewed as a design of their own**.
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
-standing in the prompt) were asked for and designed on 3 Dec, and reviewed twice (§Z.6, §Z.7).
+standing in the prompt) were asked for and designed on 3 Dec, and reviewed three times (§Z.6–§Z.8).
 
 - **Why this file exists.** On 25 Nov the owner split the next version in two. 5.18.107 keeps the quotation built in
   code (Part Q), quoted customers (Part K), the "assistant off" list (Part X), F-1, F-7, F-8 and the week's items
@@ -369,6 +369,8 @@ turn.
    - **What happens:** when the matched uCRM client is one this plugin created as a lead, the worker passes the brain a
      context **without `customer`**. That means the lead carries `crm_created_by_plugin`, the client is still `isLead`,
      and it has no service. `prospectRules` then works as for any prospect, and the sign-up posture is skipped (§H.4).
+   - **With Part U on (§Z.2.2)** this exit is decided on the standing: provenance, `isLead`, and standing `lead` or
+     `unknown`.
    - **Support and accounts keep today's posture** for such a client: `customer` stays present, with no prospect block.
      Their legacy context also loads `account` and `services` for an identified caller, so dropping `customer` alone
      would contradict itself. An accounts prompt would say "not identified" next to an ACCOUNT block.
@@ -1425,7 +1427,7 @@ adversary.
 
 ---
 
-## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, reviews 1–2 applied)
+## Z. Parts V and U — win-back that finds ended services, and a customer's standing in the prompt (owner, 3 Dec; designed 3 Dec, reviews 1–3 applied)
 
 **Request** (owner, 3 Dec, answering §Y.9's findings F-C and F-D): "Fix both". Both come from the production reading
 of 3 Dec:
@@ -1500,15 +1502,21 @@ on 3 Dec and reviewed by two more (§Z.6).
      cannot take an injected one (`lib/DishNetTools.php:33, 666-676`), so the test fakes would never be reached.
      - **When that read fails, the service is skipped and not claimed.** A later run inside the 4-day window tries
        again. The skip is counted as *could not read*, with one warn line.
-  3. **The client is still a customer, and is skipped, when any other service has a status other than 2.**
+  3. **The client is still a customer, and is skipped, when any other service has a status other than 2 or 5.**
      - A live service (`ExistingCustomer::LIVE_STATUSES`, `[1, 3]`) counts, so a client suspended on another service is
        not a former customer.
      - So does any other code (prepared, quoted, deferred, and so on; none exists today): a returning client whose new
        service is being set up is not sent "we miss you".
+     - **Code 5 is ignored.** It is "Obsolete" by uCRM's standard numbering and by the code's own comment
+       (`cron_maintenance.php:1215`): a service replaced by another one, not a service being set up. A former customer
+       who once changed plan would otherwise be skipped for ever. No code 5 exists today.
+     - The rule is simply "any other service whose status is not 2 or 5", so the one count, *skipped as still a
+       customer*, covers both a live service and another code.
   4. **One message per client, not one per service.** The client's ended services in the window are grouped, and only
      the latest is named.
-     - The claim `WB<service id>` is taken for **every status-2 service on the client's list that ended within the last
-       10 days**, not only those in today's window.
+     - The claim `WB<service id>` is taken for **every status-2 service of the client that ended within the last 10
+       days**, not only those in today's window. They are taken from both lists: the client's rows in the paged ended
+       list (which always holds the in-window service) and the status-2 rows of the client's own read (step 2).
      - So a second service that ended a day or two later, which enters the window on a later run, finds its claim
        taken and sends nothing.
   5. **The setting.** `winback_ended_enabled` is a bool. Absent means off, and it applies to Uganda only. It is added
@@ -1554,7 +1562,8 @@ Part E, and these edits are Part V's, not Part E's.
   - **its third run, which passes no config (`:487-489`), now sends nothing.** Its assertion and its label ("a caller
     that passes no tenant: nothing changes") are re-pointed on purpose, to "a caller that passes no config: win-back is
     off";
-  - the strict `$r === ['sent' => 1, 'skipped' => 2]` (`:468`) still holds. `run()`'s shape is unchanged, and the
+  - the strict assertion at `:469`, which pins the sends, the claims (`['WB72']`) and `$r === ['sent' => 1,
+    'skipped' => 2]`, still holds. Service 72 is claimed from the paged ended list (step 4). `run()`'s shape is unchanged, and the
     strict read of the client's services uses the injected fake (step 2). The fake's `clients/{id}/services` answer,
     `[]` (`:453`), is a well-formed empty list, so it is read as "no other service", as today.
 - **Anchors of existing weakened copies:**
@@ -1577,17 +1586,18 @@ Part E, and these edits are Part V's, not Part E's.
 - the client's services read fails (HTTP 500) → skipped, not claimed, retried on the next run;
 - two ended services in the window for one client → one message, both claimed;
 - two ended services that ended one day apart → one message on the first day, nothing the next;
+- a client with one service at 2 and one at 5 → the message, naming the code-2 service;
 - South Sudan's copy → unchanged (its existing cases).
 
 **Weakened copies:**
 - the row check removed;
 - 3 queried as ended;
-- the live set reduced to 1;
 - other non-ended codes ignored;
 - a failed read treated as "none";
 - a claim per service only;
 - the switch ignored;
 - the claim limited to today's window;
+- code 5 counted as "still a customer";
 - paging removed.
 
 #### Z.1.5 Production values to read before the build (counts only)
@@ -1665,17 +1675,29 @@ ignores it.
   | Standing | When | The DATA line |
   |---|---|---|
   | `existing` | a service in `LIVE_STATUSES` | *"Status: Existing customer — has a live service with us"* |
-  | `former` | services read; none live; every service at status 2 | *"Status: Former customer — their service has ended"* |
+  | `former` | services read; none live; every service at status 2 or 5 (5, "Obsolete", is a superseded service) | *"Status: Former customer — their service has ended"* |
   | `lead` | services read and none; uCRM's own `isLead` true | *"Status: Prospect in our billing system — no service yet"* |
   | `registered` | services read and none; `isLead` false | *"Status: In our billing system — no service yet"* |
-  | `other` | services read; none live; at least one at a code other than 2 | *"Status: In our billing system"* (no claim about service) |
+  | `other` | services read; none live; at least one at a code other than 2 or 5 | *"Status: In our billing system"* (no claim about service) |
   | `unknown` | the services were not read: a failure, or the accounts number | *"Status: In our billing system"* (no claim about service) |
 
   - `clientType` is never read.
   - `other` also writes Part E's warn line (§Y.3 C5), since no such code exists today.
   - **With a standing present, this one line replaces both the Status line and the Service line** (`DishNetAiBrain.php:
     1635-1639`), so no "sign-up in progress" can sit beside "former" or "unknown".
-  - **The accounts number** reads no services, so it is always `unknown` there.
+  - **The accounts number** reads no services in `buildContext`.
+  - **When Part E's own read (§Y.3 C5) then succeeds**, after Part U's read failed or on the accounts number, the
+    worker recomputes the standing and `has_service` from Part E's rows before `askBrain`. On the sales lines it builds
+    the context again through `BrainContext::build`, so the contract still governs. A turn Part E sends on to the
+    assistant then carries the true standing: `former`, `lead`, `registered` or `other`, instead of `unknown`.
+  - With Part E off, or when its read fails too, the accounts number stays `unknown`.
+- **Part N/L's exit (b)** (§G.2 item 2, §H item 4) drops `customer` on the sales number for a lead the plugin created.
+  With Part U on it is decided on the standing:
+  - plugin provenance, uCRM `isLead` true, and standing `lead` or `unknown` → drop `customer`, so the prospect rules
+    apply. In an outage, a plugin-created lead is far more likely a prospect than a customer;
+  - any other standing → keep `customer`.
+
+  Today a failed read gives `has_service` false, so the lead is dropped. This keeps that outcome.
 - **The sales posture follows the standing:**
 
   | Standing | Posture |
@@ -1684,7 +1706,11 @@ ignores it.
   | `lead`, `registered`, `other` | the sign-up posture, as today. `other` is a service being prepared, quoted or deferred, which is what the sign-up posture was written for, and Part V reads the same codes the same way (§Z.1.2 step 3) |
   | `former` | **a new posture, worded by the owner (U1)** |
 
-  Proposed wording for `former`: *"THIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED. They may be coming back.
+  **Where:** the posture block in `DishNetAiBrain::buildSystemPrompt` (`lib/DishNetAiBrain.php:213-242`) reads
+  `customer.standing` first when it is present, and holds the `former` text (U1). With no standing it falls back to
+  today's `has_service` logic, which keeps South Sudan and the golden prompts of section G unchanged.
+
+  The wording for `former` (U1, chosen 3 Dec): *"THIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED. They may be coming back.
   Welcome them, answer as you would a new connection, and ESCALATE when they want to reconnect. Do not assume a
   quotation was sent."*
 
@@ -1706,11 +1732,15 @@ ignores it.
   the switch off it must pass untouched.
 - **New cases (US…):** each kind (a)–(f), plus `other`, on sales, support and accounts:
   - the standing;
-  - the one DATA line, with **no "sign-up in progress" text for `former`, `unknown` or `other`**;
+  - the one DATA line, with **no "sign-up in progress" text in it for `former`, `unknown` or `other`**;
   - the posture.
 - **The outage:** the services read fails, or answers non-JSON → `unknown` and service mode, with no sign-up text.
 - **`other`:** a client whose only service is at code 0 → the sign-up posture, and no "EXISTING DISHNET CUSTOMER"
-  text.
+  text. A client with services at 2 and 5 only → `former`.
+- **The recompute:** Part U's read fails, then Part E's read shows code 2 only → `former` and its posture, not
+  `unknown`. On the accounts number, Part E's read showing nothing → `registered` or `lead`.
+- **Exit (b):** Parts L and U on, a plugin-created lead, the services read failing → `customer` dropped and the
+  prospect rules.
 - **The external brain** (`shopbot_ai_url` set): in both outage forms, its payload carries no `has_service`, as
   §Z.4 states.
 - **Mixed and missing flags:**
@@ -1765,7 +1795,8 @@ The owner chose every recommendation (3 Dec).
 **M0b** (§M) comes after M0 (Part E):
 1. `liveServices`' `$short` parameter;
 2. Part V in `WinBack`, then its fixture and test edits;
-3. Part U in `buildContext`, `BrainContext` and the brain's DATA line, then its tests.
+3. Part U in `buildContext` (with the recompute after Part E's read), `BrainContext`, the brain's DATA line and its
+   posture block, and Part N/L's exit (b), then its tests.
 
 ### Z.6 Review 1 (3 Dec; two read-only reviewers on `adc5178`)
 
@@ -1802,6 +1833,20 @@ The owner chose every recommendation (3 Dec).
 | ZU-4 | "(a)/(b) never reach the model with Part E on" overstated it | The three exceptions named (§Z.2.1) |
 | ZK-1 | §K said every switch stays off, but H0c may turn win-back on at the deploy | The exception named |
 | ZK-2 | H0b's check passes on support whatever Part U does | It names the sales lines |
+
+### Z.8 Review 3 (3 Dec; two read-only reviewers on `2937fc9`)
+
+**7 findings (6 distinct), all minor and all confirmed; 33 claims verified.** The rounds went 18, 14, then 7, none of
+them major.
+
+| Finding | What it found | Applied |
+|---|---|---|
+| Z-1, ZR-V1 | Which list the claims come from was ambiguous; read one way, NA17's claim `WB72` would be lost | Both lists named (step 4); NA17's claim explained, citation corrected to `:469` |
+| ZR-VU3 | Code 5 ("Obsolete", a superseded service) was read as "being set up" | 5 ignored in Part V; counted with 2 for `former` in Part U; cases |
+| ZR-U1 | With Parts E and U on, the standing stayed `unknown` after Part E's own read succeeded | The worker recomputes it from Part E's rows and rebuilds the context (§Z.2.2); a case |
+| ZR-U2 | How the standing meets Part N/L's exit (b) in an outage | Decided on the standing (§Z.2.2, §G.2); a case |
+| Z-3 | Where the `former` posture lives, missing from the build order | The posture block named (§Z.2.2, §Z.5) |
+| Z-2 | The weakened copy "live set reduced to 1" could not be caught | Removed; "code 5 counted as still a customer" added |
 
 ---
 
