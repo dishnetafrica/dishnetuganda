@@ -17,7 +17,8 @@ declare(strict_types=1);
  * service-plan name, so that the owner can open that client in uCRM and read the word shown beside that service. Never a
  * name, a phone number, an e-mail, an address, a service's own name (staff may type a customer's name there) or a key.
  *
- * Exit: 0 done; 3 uCRM could not be read, or only in part (the local parts are still printed); 2 bad arguments.
+ * Exit: 0 done; 3 uCRM could not be read, or only in part, or a section of the book could not be (the rest is still
+ *       printed); 2 bad arguments.
  */
 
 if (PHP_SAPI !== 'cli') exit(2);
@@ -30,6 +31,7 @@ if ($root === '' || $data === '' || !is_file($root . '/lib/CrmApiClient.php') ||
 
 $rc = 0;
 $partial = false;
+$bookMissed = 0;
 function line(string $s = ''): void { echo $s, "\n"; }
 function head(string $s): void { line(); line('== ' . $s . ' =='); }
 
@@ -179,7 +181,15 @@ $has = function (string $t) use ($pdo): bool {
     return $st->fetchColumn() !== false;
 };
 
+/** One section of the book: an error is printed and the run goes on to the next section. */
+function section(callable $f): void
+{
+    try { $f(); }
+    catch (Throwable $e) { $GLOBALS['bookMissed']++; line('  NOT READ — ' . get_class($e) . ': ' . mb_substr(preg_replace('/[\x00-\x1F\x7F]/', ' ', $e->getMessage()), 0, 160)); }
+}
+
 head('N-E2 — the WhatsApp lines (the channel registry)');
+section(function () use ($pdo, $has) {
 if ($has('wa_channels')) {
     line('  role | owner type | hand-over to | status | assistant | lines');
     foreach ($pdo->query("SELECT role, owner_type, handover_to, status, ai_enabled, COUNT(*) n FROM wa_channels
@@ -191,8 +201,10 @@ if ($has('wa_channels')) {
 } else {
     line($pdo === null ? '  NOT READ' : '  no registry table');
 }
+});
 
 head('N-E2 — conversation states');
+section(function () use ($pdo, $has) {
 if ($has('wa_conversations')) {
     foreach ($pdo->query("SELECT COALESCE(state, '(none)') s, COUNT(*) n FROM wa_conversations GROUP BY s ORDER BY s") as $r) {
         line(sprintf('  %-14s %d', $r['s'], (int)$r['n']));
@@ -200,22 +212,25 @@ if ($has('wa_conversations')) {
 } else {
     line($pdo === null ? '  NOT READ' : '  no conversation table');
 }
+});
 
 head('N-E3 — inbound messages a day, last 14 days, by the role of the line (UTC dates)');
+section(function () use ($pdo, $has) {
 if ($has('wa_messages') && $has('wa_conversations')) {
     $roleOf = "CASE WHEN c.channel IN ('sales','support','account') THEN c.channel ELSE 'other' END";
     if ($has('wa_channels')) $roleOf = "COALESCE(ch.role, " . $roleOf . ")";
     $join = $has('wa_channels') ? 'LEFT JOIN wa_channels ch ON ch.channel_id = c.channel' : '';
-    $sql = "SELECT date(m.created_at) d, {$roleOf} role,
+    $sql = "SELECT date(m.created_at) msg_day, {$roleOf} line_role,
                    COUNT(*) total, SUM(CASE WHEN COALESCE(c.crm_client_id, 0) > 0 THEN 1 ELSE 0 END) linked
               FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id {$join}
              WHERE m.direction = 'in' AND m.created_at >= datetime('now', '-14 days')
-             GROUP BY d, role ORDER BY d, role";
+             GROUP BY msg_day, line_role ORDER BY msg_day, line_role";
     line('  date | role | inbound | of which in a chat linked to a uCRM client');
-    foreach ($pdo->query($sql) as $r) line(sprintf('  %s | %s | %d | %d', $r['d'], $r['role'], (int)$r['total'], (int)$r['linked']));
+    foreach ($pdo->query($sql) as $r) line(sprintf('  %s | %s | %d | %d', $r['msg_day'], $r['line_role'], (int)$r['total'], (int)$r['linked']));
 } else {
     line($pdo === null ? '  NOT READ' : '  no message tables');
 }
+});
 
 head("N-E2 — the worker's identified sales turns a day (ai_platform.log, the worker's own clock)");
 $log = $data . '/ai_platform.log';
@@ -244,7 +259,9 @@ if (!is_file($log)) {
 }
 
 line();
-if ($rc === 0 && $partial) $rc = 3;
-line($rc !== 0 ? ($partial && $services !== null ? '== done: the uCRM counts are PARTIAL (see NOTE) — send the log anyway ==' : '== done: uCRM was NOT READ — send the log anyway ==')
-              : '== done: every section read ==');
+if ($rc === 0 && ($partial || $bookMissed > 0)) $rc = 3;
+if ($services === null)   line('== done: uCRM was NOT READ — send the log anyway ==');
+elseif ($partial)         line('== done: the uCRM counts are PARTIAL (see NOTE) — send the log anyway ==');
+if ($bookMissed > 0)      line('== done: ' . $bookMissed . ' section(s) of the book were NOT READ — send the log anyway ==');
+if ($rc === 0)            line('== done: every section read ==');
 exit($rc);

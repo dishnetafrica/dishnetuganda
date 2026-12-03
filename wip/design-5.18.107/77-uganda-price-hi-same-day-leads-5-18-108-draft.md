@@ -592,8 +592,11 @@ Paths are relative to `dishnet-hybrid-sudan/`; `W:` is `workers/AiReplyWorker.ph
 - **One reply worker at a time.** `AiReplyWorker` takes a per-class `flock` (`LOCK_EX | LOCK_NB`) before it claims any
   event (`workers/WorkerBase.php:62-64, 96-99, 212-219`; `run_worker.php` relies on it). Two of its events therefore
   never run at once. Other processes (the webhook, cron) do write the same SQLite database.
-- **A conversation starts in state `bot_active`** (`lib/ConversationService.php:86, 155`). The only writer of `new` is
-  `cron_wa_bot.php:66`, whose job is commented out (`cron/master.php:229`). **Nothing ever clears `human_active`**: a
+- **In production a conversation starts in state `new`** — measured on 3 Dec (§Y.9): 4,963 `new`, 1,007
+  `human_active`, 452 `needs_human`, and **no `bot_active` row at all**. The column's default is migration 046's `new`
+  (`migrations/046_wa_autoreply_state.sql:14`). `ConversationService`'s own `CREATE TABLE` default, `bot_active`
+  (`lib/ConversationService.php:86, 155`), applies only to a book created from scratch, as in the tests. Review 1's R1-C7
+  read the code alone and was wrong for production. **Nothing ever clears `human_active`**: a
   chat a colleague has answered once stays `human_active` after the pause expires (W:277-287).
 - **Conversation 0 is shared.** A message whose inbound store failed is queued with conversation id 0
   (`evo_webhook.php:494-497`; W:1797-1798). The assistant stores its reply only when the id is above 0 (W:383).
@@ -1007,6 +1010,40 @@ the owner on the host:
   - uCRM down, uCRM ignoring the offset, and a list that hides a status are each reported;
   - an argument, a root-owned book and a missing plugin are each refused.
 
+**First reading, 3 Dec 05:56 UTC** (installed `771a3c1`). The uCRM sections and three book sections read. The N-E3 and
+log sections did not: the reader's own alias `role` clashed with `wa_messages.role`, which the rehearsal's fake table
+lacked. Fixed, with each book section isolated so one failure no longer stops the rest; a re-run was asked for.
+
+- **N-E1:**
+  - 55 services in all: **code 1 — 37 services (32 clients); code 2 — 18 services (17 clients)**;
+  - asked directly for each code 0 and 3–9, uCRM holds none. **No service has code 3 or 4 today: there is no suspended
+    service to observe.**
+  - The owner is reading the word uCRM shows for each of the two examples (they are in the owner's log, not here).
+- **N-E4:**
+  - code 1: 7 clients with `clientType` 1, 25 with `clientType` 2, none with `isLead`. **So 7 of the 32 clients with a
+    code-1 service are called "Prospect, not yet a customer" by today's sales prompt (F-D)**;
+  - code 2: 2 with `clientType` 1, 10 with `clientType` 2, and 5 absent from the client list (archived clients, by the
+    look of it — consistent with code 2 being "ended").
+- **N-E2 settings:**
+  - `wa_send_ledger` on; `wa_human_cooldown_minutes` **5**;
+  - `ai_burst_merge_enabled` on; `quoted_no_prices_enabled` on; `wa_voice_ack_enabled` on;
+  - voice mode on the sales number `dry_run`: notes get the acknowledgement and a hand-over, and mode `reply` is not
+    in use;
+  - absent, so their defaults apply: `wa_send_gap_min_s`, `wa_handover_copy_central` (copy on), `wa_parked_max_minutes`,
+    `alert_hours_from`/`_to`, `alert_patience_minutes`.
+- **N-E2 lines:** one sales, one support and one accounts department line; **five salesperson lines with `handover_to`
+  `owner`**. Under E10 the salesperson is alerted there, with the central copy.
+- **N-E2 states:** see §Y.2. **About 16 % of conversations are `human_active`** and would show "Active", not "Needs
+  Reply" (§Y.11).
+- **What it changes, pending the owner's two words:**
+  - If code 2 reads "Ended", the standard uCRM numbering holds (1 active, 2 ended). 3 = suspended is then the only
+    reading of 3 that fits. It stays **unobserved**, because no service is suspended today.
+  - `LIVE_STATUSES = [1, 3]` would be pinned on that basis. The build adds a safeguard: a warn line, with no client
+    data, whenever a service status outside `{1, 2, 3}` is seen, so a first suspension or a new code shows in the log.
+  - **F-C changes shape.** `WinBack` asks uCRM for `statuses[]=3`, then 5, as its "ended" services (`lib/WinBack.php:
+    39-40`), and **neither code exists today**. If 2 is "ended", win-back finds no former customer at all, rather than
+    reaching suspended ones. A separate finding for the owner.
+
 - **N-E1 — the live service status codes.**
   - A read-only query prints, for every status code with a non-zero count, the count and **one service id** carrying
     that code. A service id is a number; no client data is printed.
@@ -1090,7 +1127,8 @@ N-E4 are read.
 X XW, and `E` is taken by `E_number.php` and `mutants_E.php`.
 
 **The set-up.** Fictitious numbers only. uCRM, Evolution and the clock are fakes. The store is the real `SqliteStore`
-on a temporary database. Every case counts the uCRM requests made, and conversations start in `bot_active`.
+on a temporary database. Every case counts the uCRM requests made. Conversations start in `new`, as in production
+(§Y.2); the mark's cases also start one in `bot_active`, as a book created from scratch has.
 
 - **Off and out of scope:**
   - switch off → the model is asked, with **no** extra uCRM request and no typing change;
@@ -1133,7 +1171,7 @@ on a temporary database. Every case counts the uCRM requests made, and conversat
 - **Repeat (§Y.5):**
   - a second message inside the window → nothing sent, no typing indicator, and the in-window alert only after its
     cooldown;
-  - an armed claim seeded with the conversation in `bot_active` → the in-window mark;
+  - an armed claim seeded with the conversation in `new` → the in-window mark;
   - after the window → the fixed reply again;
   - burst on, three texts → one reply;
   - burst off → one reply;
