@@ -308,12 +308,12 @@ passed in where it is needed, and the constructor stays as it is:
 
 | Reader | How it gets the schedule |
 |---|---|
-| `open()` | from `cron/followup_scan.php:163`, passed in |
-| `recordSend()` | from `cron/followup_send.php:386`, passed in, for its `nextDueAfterSend` call (`lib/FollowUpService.php:780`) |
-| `cron/followup_scan.php:100` and `isFollowable` (`lib/FollowUpPolicy.php:404`) | from the config |
+| `open()` | from `cron/followup_scan.php:195`, passed in |
+| `recordSend()` | from `cron/followup_send.php:419`, passed in, for its `nextDueAfterSend` call (`lib/FollowUpService.php:780`) |
+| `cron/followup_scan.php:119` and `isFollowable` (`lib/FollowUpPolicy.php:404`, called at `followup_scan.php:149`) | from the config |
 | `FollowUpPolicy::dueAt` | takes the schedule as a parameter. `open()` passes what it got from the scan; `nextDueAfterSend` passes what it got from `recordSend`, both for the customer anchor and in its gap lines (`:264-265`) |
 | `tools/followup_doctor.php:88`, `:108` and `:113` | the same config as `:88`: the candidate query, the "qualifies N h after" message and the `isFollowable()` call |
-| the training page (`tabs/help/training.php:340`) and the owner's report (`scripts/enquiry-followup-report.php:290-325`) | text and query updated |
+| the training page (`tabs/help/training.php:340`) and the owner's report (repository-root `scripts/enquiry-followup-report.php:290-325`, not under the plugin) | text and query updated |
 
 **`nextDueAfterSend` uses the schedule passed in for both the customer anchor and the floor.**
 - **The "replace" shape `[1 => N, 2 => 72]` only:** step 2 comes no earlier than 24 h after the step-1 send.
@@ -328,6 +328,17 @@ passed in where it is needed, and the constructor stays as it is:
 
 - A customer who writes at 10:00 gets the reminder at about 13:00 (N = 3), once the run has judged it.
 - A customer who writes after 17:00 gets it at the next opening, 08:00 the next working day. The window is unchanged.
+- **Who it reaches** *(re-mapped 3 Dec, HS-12, HS-13)*. Only chats no colleague has ever answered: the ladder's check
+  on `human_active` is untimed (`cron/followup_scan.php:112`), and about 16 % of conversations were `human_active` on
+  3 Dec. And not the five salesperson lines while `wa_followups_on_owned_numbers` is off (`OwnedNumberHold`).
+- **Part E** *(S-02)*.
+  - After Part E's fixed reply, the existing customer counts as quiet for `isFollowable`, since either side speaking last
+    counts (`lib/FollowUpPolicy.php:379-390`). So the scan opens a follow-up for them.
+  - Under Part S the run asks the model about 3 hours later instead of 24.
+  - The draft never sends itself: the content level is `account` for an `ai_identified` link, and the chat is
+    `needs_human`. But it lands in the approval queue the same day and uses one of the run's limited model calls
+    (`followup_run_limit`).
+  - E3 keeps follow-ups running, so this is stated, not removed.
 
 ### F.3 At most one enquiry follow-up a day per person
 
@@ -345,7 +356,9 @@ and each spell earns its own same-day reminder.
 
 - The evaluator's prompt is told when this is the same day as the customer's message, so the model never writes
   "yesterday".
-- A `WAIT` verdict on a same-day step is capped at the next step's due time (`lib/FollowUpEvaluator.php:238-240`).
+- A `WAIT` verdict on a same-day step is capped at the next step's due time where the WAIT's due is set,
+  `cron/followup_run.php:189-192`. The evaluator's own clamp of `next_due_hours` (`lib/FollowUpEvaluator.php:238-240`)
+  stays as it is. *(Re-mapped 3 Dec, S-01.)*
 
 ### F.6 Settings
 
@@ -2021,6 +2034,9 @@ Carried from docs/76 §L. New test files: `test_price_hi.php`, `test_followup_sa
   - a weakened copy in which `dueAt` reads the constant must fail;
   - a weakened copy that applies the 24-hour step-2 floor under "add" must fail;
 - **the "replace" shape `[1 => N, 2 => 72]`:** step 2 comes no earlier than 24 h after the step-1 send.
+- **Part E** (S-02): a Part E fixed reply, then the same-day step → a draft that never sends itself, counted against
+  the run limit.
+- **The WAIT cap** (S-01) is asserted where `followup_run.php` sets the WAIT's due.
 
 **N and L — name, email and leads**
 - **The count:** what it includes and leaves out.
@@ -2191,3 +2207,7 @@ Carried from docs/76 §P.
 - **The text-only classifier.** What the flyer image shows is never read. A reply that only refers back to an earlier
   flyer, with no amount, is not priced.
 - **A same-day reminder for a message after 17:00** goes out the next morning.
+- **The same-day reminder reaches only chats no colleague has ever answered**, and none on the salesperson lines while
+  `wa_followups_on_owned_numbers` is off (§F.2).
+- **An existing customer's quiet spell after Part E's fixed reply** gets an approval-only draft about 3 hours later,
+  counted against `followup_run_limit` (§F.2).
