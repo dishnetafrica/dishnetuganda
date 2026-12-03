@@ -24,7 +24,7 @@ Part E (§Y) was designed on 2 Dec and reviewed three times (§Y.14–§Y.16).
 - **What review 6 asked for here and was never reviewed** (docs/76 §R.7): the changes in §B.6, §H (the switch list,
   §H.1, §H.10), O1b, O1c and these parts' tests.
 - **The owner's decisions for these parts are still open**: O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9 and O12 (below),
-  and Part E's E5–E10 (§Y.10). They are asked when 5.18.108 is designed. O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
+  They are asked when 5.18.108 is designed. Part E's E5–E10 were answered on 3 Dec (§Y.10). O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
 - **Scope:** Uganda only (`StaffJobsGate::applies`), each part with its own switch, off by default; South Sudan byte for
   byte unchanged. 5.18.108 is cut from 5.18.107 and can be deployed only after it.
 
@@ -896,7 +896,7 @@ rule reads the claim, not the body.
 The two refusals are new per-key blocks in `set_config.php`, of the same kind as its existing enum and placeholder
 refusals. Every key is added to `$FLAGS`.
 
-**The built-in text** is the owner's to word (E5). Proposed: *"Thank you for contacting DishNet. Our customer care team
+**The built-in text** (E5, chosen 3 Dec): *"Thank you for contacting DishNet. Our customer care team
 will get back to you shortly."*
 - It matches no escalation word: review 1 ran the scan, and a test pins it.
 - On a salesperson's own line it goes from that salesperson's number, so the wording must suit both.
@@ -905,17 +905,16 @@ will get back to you shortly."*
 
 ### Y.7 The alert
 
-**Who (E10; recommended: the line's hand-over setting, as for every hand-over today).** A new
+**Who (E10, decided 3 Dec: the line's hand-over setting, as for every hand-over today).** A new
 `AlertService::existingCustomer()` routes exactly as `AlertService::handover()` does, with the same `LineOwner` that
 the worker's `handoverOwner()` resolves:
 - **the line's salesperson** when the line's `handover_to` is `owner`, with a central copy unless
   `wa_handover_copy_central` is off;
 - **the central number** on every other line, the department numbers and partner lines included.
 
-**The alternative is Part X's rule:** the line owner always, else the lead's salesperson, else the central number, with
-no central copy. If the owner chooses it, `NoAiAlert::recipient()` becomes public and is called as it stands. Nothing
-moves, so Part X's weakened copy NM13, which is anchored inside it (`tests/quote_followup/mutants_X.php:54-56`), still
-finds its anchor. Under either rule, Part X's tests run unmodified: NA00–NA20, XW00–XW10 and NM1–NM39.
+**Part X's rule was not chosen** (the line owner always, else the lead's salesperson, else the central number, with no
+central copy). `NoAiAlert` is therefore not touched, and Part X's tests run unmodified: NA00–NA20, XW00–XW10 and
+NM1–NM39.
 
 **With Part K on and a live quotation** (Part K's lookup, made in `buildContext`), **the quotation's owner is alerted as
 well** (E8), through `QuoteInPlay::recipient()`, unless that is the same phone (compared as digits, as
@@ -996,9 +995,11 @@ for anyone; Part E adds none of them.
 - **N-E4 — F-D's size.** A read-only count of clients holding a service at a live status, split by `clientType` and
   `isLead`: how many paying customers today's sales prompt calls prospects. Not needed for Part E.
 
-### Y.10 Decisions for the owner
+### Y.10 Decisions for the owner — answered 3 Dec
 
-| | Question | Recommendation |
+The owner chose every recommendation ("go with your recommandation", 3 Dec).
+
+| | Question | Decided |
 |---|---|---|
 | **E5** | The fixed reply's exact words. On a salesperson's own line they go from that salesperson's number too | The text in §Y.6. It must match no word on the escalation list |
 | **E6** | Which numbers: the sales lines only, or also support and accounts? | **Sales lines only** (`sales`) to start. The support and accounts numbers exist to serve existing customers: with `all`, a customer asking their balance or reporting a fault gets the fixed reply instead of an instant answer. Widening later is one setting |
@@ -1210,7 +1211,7 @@ parts' steps (§M):
 6. the settings;
 7. the tests.
 
-Under the recommended routing (E10), `NoAiAlert` is not touched. M0 needs N-E1 read first, to pin `LIVE_STATUSES`.
+Under the routing decided in E10, `NoAiAlert` is not touched. M0 needs N-E1 read first, to pin `LIVE_STATUSES`.
 
 ### Y.14 Review 1 (2 Dec; two read-only reviewers against `771a3c1`)
 
@@ -1297,10 +1298,9 @@ All switches stay off at the deploy. Turn them on one at a time, **in this order
 non-staff number.
 
 - **H0 — E (Part E, §Y).** `LIVE_STATUSES` is already pinned in the build from N-E1, so there is nothing to set for it.
-   - Set `existing_customer_scope` (E6). Set `existing_customer_reply_text` (E5) unless the built-in text was chosen.
-     Set `existing_customer_reply_hours` and `existing_customer_alert_cooldown_hours` only if E7 chose values other
-     than 12 and 3.
-   - Then turn on `existing_customer_enabled`.
+   - The decisions of 3 Dec are the defaults: scope `sales` (E6), the built-in text (E5), 12 hours and 3 hours (E7).
+     Nothing is set but the switch.
+   - Turn on `existing_customer_enabled`.
    - Check it from a number that:
      - uCRM holds for exactly one client, with an active service;
      - is not on the staff list or on the assistant-off list;
