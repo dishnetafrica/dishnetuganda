@@ -902,7 +902,7 @@ rule reads the claim, not the body.
 | Key | Type | Default | Validation |
 |---|---|---|---|
 | `existing_customer_enabled` | bool | absent = **off** | — |
-| `existing_customer_scope` | text | `sales` | `sales` or `all`. Anything else is refused, as `tenant_profile`'s value is; an unreadable stored value reads as `sales` |
+| `existing_customer_scope` | text | `all` (E6) | `sales` or `all`. Anything else is refused, as `tenant_profile`'s value is; an unreadable stored value reads as `all` |
 | `existing_customer_reply_text` | text | blank = the built-in text | Refused when `EmailReplyPolicy::scanForEscalation` matches it (§Y.2), or when it is longer than 300 characters. A matching value stored around the tool is not used: the built-in text goes and a warn line is logged. No placeholders |
 | `existing_customer_reply_hours` | number | 12 | a whole number 1–168, else 12 |
 | `existing_customer_alert_cooldown_hours` | number | 3 | a whole number 1–168, else 3 |
@@ -1060,7 +1060,8 @@ the first.
 - **N-E2, the worker's identified sales turns, 10–28 Nov** (the log has no such line after 28 Nov):
   - **0 turns a day with a live service**;
   - 1–6 a day identified with none.
-- **What it means for E6 (scope `sales`, chosen 3 Dec): Part E would almost never fire.**
+- **What it meant for E6 (then scope `sales`): Part E would almost never fire.** Put back to the owner the same day, who
+  chose **sales and support**: scope `all` (§Y.10).
   - Existing customers write to the **support** number, about 40–80 messages a day in chats linked to a client. On the
     sales lines the worker saw none with a live service in 18 days.
   - The owner's request was to stop the assistant answering existing customers, so this goes back to the owner as a
@@ -1093,12 +1094,13 @@ the first.
 
 ### Y.10 Decisions for the owner — answered 3 Dec
 
-The owner chose every recommendation ("go with your recommandation", 3 Dec).
+The owner chose every recommendation ("go with your recommandation", 3 Dec). E6 was then revised the same day, after
+the second production reading (§Y.9) showed that existing customers write to support, not to the sales lines.
 
 | | Question | Decided |
 |---|---|---|
 | **E5** | The fixed reply's exact words. On a salesperson's own line they go from that salesperson's number too | The text in §Y.6. It must match no word on the escalation list |
-| **E6** | Which numbers: the sales lines only, or also support and accounts? | **Sales lines only** (`sales`) to start. The support and accounts numbers exist to serve existing customers: with `all`, a customer asking their balance or reporting a fault gets the fixed reply instead of an instant answer. Widening later is one setting |
+| **E6** | Which numbers: the sales lines only, or also support and accounts? | **Sales and support** (scope `all`; the accounts number is included too and had no inbound messages in 14 days). Revised 3 Dec from "sales lines only": with it, Part E would almost never have fired (§Y.9). Accepted cost: a customer reporting a fault on support gets the fixed reply and waits for staff, instead of the assistant's troubleshooting |
 | **E7** | The repeat window, what happens inside it, the alert's cooldown, and the watchdog | 12 hours; inside it nothing goes to the customer, only the alert; cooldown 3 hours; the watchdog stays on for these chats |
 | **E8** | Who is also alerted when the existing customer holds a live quotation (Part K on) | The quotation's owner, with its reference |
 | **E9** | Voice notes in the acknowledgement modes, and a voice acknowledgement after a fixed reply | Unchanged: the acknowledgement already hands over to a person. The customer may get the fixed reply and an acknowledgement close together. The alternative changes `VoiceAck` and `MediaWorker` to count a fixed reply inside the window as already said |
@@ -1213,7 +1215,7 @@ on a temporary database. Every case counts the uCRM requests made. Conversations
   - a changed text → still inside the window;
   - a claim older than 8 days → pruned;
   - a value of `_reply_hours` or `_alert_cooldown_hours` outside 1–168 → 12 and 3;
-  - an unreadable scope → `sales`.
+  - an unreadable scope → `all`.
 - **Time zones:** the arming read under both UTC and Africa/Kampala, with a holding line written between 00:00 and
   03:00 Kampala time, as §L does for Part H.
 - **The typing guard:**
@@ -1416,13 +1418,14 @@ All switches stay off at the deploy. Turn them on one at a time, **in this order
 non-staff number.
 
 - **H0 — E (Part E, §Y).** `LIVE_STATUSES` is already pinned in the build from N-E1, so there is nothing to set for it.
-   - The decisions of 3 Dec are the defaults: scope `sales` (E6), the built-in text (E5), 12 hours and 3 hours (E7).
+   - The decisions of 3 Dec are the defaults: scope `all` (E6), the built-in text (E5), 12 hours and 3 hours (E7).
      Nothing is set but the switch.
    - Turn on `existing_customer_enabled`.
    - Check it from a number that:
      - uCRM holds for exactly one client, with an active service;
      - is not on the staff list or on the assistant-off list;
-     - writes to a sales line whose chat **no colleague has ever answered**, or to a line it has never written to;
+     - writes to a sales line or the support number, in a chat **no colleague has ever answered**, or to a line it has
+       never written to;
      - has had no holding line, voice acknowledgement or colleague's reply in the last `existing_customer_reply_hours`.
 
      Expected:
