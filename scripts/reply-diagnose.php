@@ -9,7 +9,9 @@ declare(strict_types=1);
  * reply queue, new chats, hand-overs, WhatsApp (Evolution) itself and the webhook guard's log, the worker's own log and its lock.
  *
  * What it reads, and nothing else: the plugin's settings (PluginConfig::read, which writes nothing); the book
- * (plugin.sqlite3) opened read-only with PRAGMA query_only; ai_platform.log; wa_guard.log; the webhook secret file (read, never
+ * (plugin.sqlite3) opened read-only with PRAGMA query_only — reading it can make SQLite create its two working files,
+ * plugin.sqlite3-wal (empty) and plugin.sqlite3-shm, owned like the book, which the plugin removes at its next clean
+ * close; nothing in the book changes; ai_platform.log; wa_guard.log; the webhook secret file (read, never
  * created); the worker's lock file and /proc; and
  * Evolution's own answers to two GET requests (the instance list and each instance's webhook), never a send.
  *
@@ -37,8 +39,13 @@ function section(callable $f): void
 }
 /** The last three digits of one of DishNet's own numbers, or '-'. */
 function ends(string $n): string { $d = preg_replace('/\D+/', '', $n) ?? ''; return strlen($d) >= 3 ? '…' . substr($d, -3) : '-'; }
-/** An Evolution instance name as a 4-character tag (sha256, lower-cased) — the same tag part 12 prints from the container log. */
-function tag(string $i): string { return $i === '' ? '-' : substr(hash('sha256', strtolower($i)), 0, 4); }
+/**
+ * An Evolution instance name as a 4-character tag: sha256 of a salt and the lower-cased name. The wrapper draws the salt
+ * afresh for each run and gives the same one to every part (this reader, parts 12 and 14 on the host, part 13 inside
+ * Evolution's database), so the tags agree within one log. The salt is never printed: a tag confirms no guessed name,
+ * and the same line has a different tag in the next run.
+ */
+function tag(string $i): string { return $i === '' ? '-' : substr(hash('sha256', (string)getenv('DN_TAG_SALT') . strtolower($i)), 0, 4); }
 function mins(?string $utc): string
 {
     if ($utc === null || $utc === '') return 'never';
@@ -58,13 +65,16 @@ $prov = strtolower(trim((string)($config['ai_provider'] ?? 'claude'))) === 'open
 $model = trim((string)($config['ai_model'] ?? ''));
 line('  ai_enabled (answer customers at all)          ' . $on('ai_enabled'));
 line('  ai_provider                                   ' . $prov);
-line('  ai_model                                      ' . ($model === '' ? '(default)' : (preg_match('/^[A-Za-z0-9._:-]{1,60}$/', $model) ? $model : 'other')));
+line('  ai_model                                      ' . ($model === '' ? '(default)' : (preg_match('/^(gpt|o[0-9]|chatgpt|claude)[A-Za-z0-9._:-]{0,50}$/i', $model) ? $model : 'other (not shaped like a model name)')));
 line('  the key for that provider                     ' . $set($prov === 'openai' ? 'openai_api_key' : 'claude_api_key'));
 line('  shopbot_ai_url (an external brain instead)    ' . (trim((string)($config['shopbot_ai_url'] ?? '')) !== '' ? 'set — every reply goes to it' : 'not set'));
 line('  ai_handover_message (the holding line)        ' . $set('ai_handover_message'));
 line('  multi_number_channels_enabled                 ' . $on('multi_number_channels_enabled'));
 line('  wa_human_cooldown_minutes                     ' . (preg_match('/^\d{1,5}$/', trim((string)($config['wa_human_cooldown_minutes'] ?? ''))) ? trim((string)$config['wa_human_cooldown_minutes']) : '(default)'));
 line('  Evolution API address and key                 ' . $set('evo_api_url') . ' / ' . $set('evo_api_key'));
+$tp = strtolower(trim((string)($config['ai_transcription_provider'] ?? '')));
+line('  ai_transcription_provider (voice notes)       ' . ($tp === '' ? '(default)' : (preg_match('/^[a-z0-9_-]{1,20}$/', $tp) ? $tp : 'other')));
+line('  wa_send_ledger (records messages not stored)   ' . (trim((string)($config['wa_send_ledger'] ?? '')) === 'on' ? 'on' : 'off'));
 
 $pdo = null;
 try {
@@ -129,7 +139,7 @@ function errClass(?string $e): string
     if (strpos($e, 'AI brain did not return a reply') === 0) return 'the AI gave no reply';
     if (strpos($e, 'Evolution send failed:') === 0) {
         if (preg_match('/\[HTTP (\d{3})/', $e, $m)) return 'WhatsApp send failed, HTTP ' . $m[1];
-        if (strpos($e, 'Connection failed') !== false) return 'WhatsApp send failed, no connection';
+        if (strpos($e, 'Connection failed') !== false || strpos($e, 'no connection to Evolution') !== false) return 'WhatsApp send failed, no connection';
         if (strpos($e, 'not configured') !== false) return 'WhatsApp send failed, Evolution not configured';
         if (strpos($e, 'No Evolution instance') !== false) return 'WhatsApp send failed, no instance for the line';
         return 'WhatsApp send failed, other';
@@ -143,6 +153,50 @@ function errClass(?string $e): string
     return 'other';
 }
 
+head('3b — what the webhook let through, per WhatsApp instance (evo_webhook_seen, last 36 h, Kampala hour): instance tag | hour | messages in time | of them never stored');
+section(function () use ($pdo, $has) {
+    // A message is recorded here only when it passed the 15-minute replay window and the duplicate check — customers' and our
+    // own. A message that arrived too late is not here (part 12 counts those). The table keeps 72 hours.
+    if (!$has('evo_webhook_seen')) { line('  no evo_webhook_seen table'); return; }
+    // 'Never stored': let through, but no message row carries its id — a customer with no number (@lid), a wrapped message
+    // (disappearing, view-once, document with caption), a store failure. Our own replies are stored under the same id.
+    $ns = $has('wa_messages') ? "SUM(NOT EXISTS(SELECT 1 FROM wa_messages m WHERE m.wa_message_id = s.message_id))" : "NULL";
+    $rows = [];
+    foreach ($pdo->query("SELECT COALESCE(s.instance, '') i, strftime('%m-%d %H', s.received_at, '+3 hours') h, COUNT(*) n, {$ns} ns FROM evo_webhook_seen s
+                           WHERE s.received_at >= datetime('now', '-36 hours') AND COALESCE(s.event, 'messages.upsert') = 'messages.upsert' GROUP BY i, h") as $r) {
+        $k = tag((string)$r['i']) . ' | ' . $r['h'];
+        $rows[$k]['n'] = ($rows[$k]['n'] ?? 0) + (int)$r['n'];
+        $rows[$k]['s'] = $r['ns'] === null ? null : ($rows[$k]['s'] ?? 0) + (int)$r['ns'];
+    }
+    ksort($rows);
+    foreach ($rows as $k => $v) line(sprintf('  %s | %d | %s', $k, $v['n'], $v['s'] === null ? '?' : (string)$v['s']));
+    if ($rows === []) line('  none in 36 h');
+    line('  newest per instance tag:');
+    $nw = [];
+    foreach ($pdo->query("SELECT COALESCE(instance, '') i, MAX(received_at) l FROM evo_webhook_seen GROUP BY i") as $r) {
+        $t = tag((string)$r['i']);
+        if (!isset($nw[$t]) || (string)$r['l'] > $nw[$t]) $nw[$t] = (string)$r['l'];
+    }
+    ksort($nw);
+    foreach ($nw as $t => $l) line(sprintf('    %s | %s', $t, mins($l)));
+    if ($nw === []) line('    none');
+    // The webhook's own record of customers' messages it could not store (wa_send_ledger on): kind only, never the phone.
+    if ($has('wa_seen_marks')) {
+        require_once $GLOBALS['root'] . '/lib/WaSeenMarks.php';
+        $wr = class_exists('WaSeenMarks') && defined('WaSeenMarks::WRAPPERS') ? WaSeenMarks::WRAPPERS : [];
+        line('  customers\' messages the webhook could not store (wa_seen_marks, 36 h): instance tag | kind | messages');
+        $m = [];
+        foreach ($pdo->query("SELECT COALESCE(instance, '') i, kind, COUNT(*) n FROM wa_seen_marks WHERE direction = 'in' AND seen_at >= datetime('now', '-36 hours') GROUP BY i, kind") as $r) {
+            $kd = (string)$r['kind'] === 'lid_no_number' ? 'no phone number (@lid)' : (in_array((string)$r['kind'], $wr, true) ? (string)$r['kind'] : 'other');
+            $k = tag((string)$r['i']) . ' | ' . $kd;
+            $m[$k] = ($m[$k] ?? 0) + (int)$r['n'];
+        }
+        ksort($m);
+        foreach ($m as $k => $n) line(sprintf('    %s | %d', $k, $n));
+        if ($m === []) line('    none (with wa_send_ledger off nothing is recorded here, see 1)');
+    }
+});
+
 head('4 — the reply queue (ai.reply events)');
 section(function () use ($pdo, $has) {
     if (!$has('events')) { line('  no events table'); return; }
@@ -151,14 +205,26 @@ section(function () use ($pdo, $has) {
                            WHERE event_type = 'ai.reply' AND created_at >= datetime('now', '-72 hours') GROUP BY status ORDER BY status") as $r) {
         line(sprintf('    %s | %d | %d | %s | %s', $r['status'], (int)$r['n'], (int)$r['a'], mins($r['f']), mins($r['l'])));
     }
-    $claimable = "SELECT COUNT(*) FROM events WHERE event_type = 'ai.reply' AND status IN ('pending','failed') AND attempts < max_attempts
-                   AND (next_retry_at IS NULL OR next_retry_at <= datetime('now')) AND (locked_by IS NULL OR locked_by = '')";
-    $a = (int)$pdo->query($claimable)->fetchColumn();
-    line('  waiting to be answered right now: ' . $a . ' (a healthy worker takes them within a minute)');
-    if ($a > 0) {
-        sleep(60);
-        $b = (int)$pdo->query($claimable)->fetchColumn();
-        line('  … and 60 seconds later: ' . $b . ($b > 0 ? ' — NOBODY IS TAKING THEM: the worker is not running or is stuck (see 8 and 9)' : ' — the worker is taking them'));
+    // Exactly EventBus::claim's rule in 5.18.107 (lib/EventBus.php:181-185). A reply can be due for a few minutes in a healthy
+    // install (a retry, a parked question whose pause ended, a text behind a voice note), so the verdict is on how long the
+    // oldest has been due, not on a short wait.
+    $r = $pdo->query("SELECT COUNT(*) n, MIN(next_retry_at) o FROM events WHERE event_type = 'ai.reply' AND status IN ('pending','failed')
+                      AND attempts < max_attempts AND next_retry_at <= datetime('now') AND (locked_by IS NULL OR locked_by = '')")->fetch(PDO::FETCH_ASSOC);
+    $a = (int)$r['n'];
+    $due = $a > 0 && $r['o'] ? max(0, intdiv(time() - (int)strtotime($r['o'] . ' UTC'), 60)) : 0;
+    line('  due to be answered right now: ' . $a . ($a > 0 ? ', the oldest due for ' . $due . ' min' : ''));
+    if ($a > 0 && $due > 7) line('  — NOBODY HAS TAKEN THEM FOR ' . $due . ' MIN: the worker is not running or is stuck (see 8 and 9)');
+    $pr = (int)$pdo->query("SELECT COUNT(*) FROM events WHERE event_type = 'ai.reply' AND status = 'processing'")->fetchColumn();
+    line('  being answered right now (processing): ' . $pr);
+    if ($has('master_schedule')) {
+        $j = json_decode((string)$pdo->query('SELECT data FROM master_schedule ORDER BY id LIMIT 1')->fetchColumn(), true);
+        $ar = is_array($j) && is_array($j['ai_reply'] ?? null) ? $j['ai_reply'] : null;
+        if ($ar === null) line('  the scheduler has no record of the reply job (ai_reply)');
+        else {
+            $lr = (int)($ar['last_run'] ?? 0); $ms = (int)($ar['duration_ms'] ?? -2);
+            line('  the scheduler last started the reply job ' . ($lr > 0 ? max(0, intdiv(time() - $lr, 60)) . ' min ago' : '(never)')
+                . ($ms === -1 ? '; it has not finished (still running, or it died)' : ($ms >= 0 ? '; it took ' . $ms . ' ms' : '')));
+        }
     }
     $old = $pdo->query("SELECT MIN(created_at) FROM events WHERE event_type = 'ai.reply' AND status = 'pending'")->fetchColumn();
     line('  the oldest still pending: ' . ($old ? mins((string)$old) : 'none'));
@@ -282,7 +348,39 @@ head("8 — the worker's own log (ai_platform.log), per hour as written: model c
     line('  (times are as the log wrote them: UTC from a spawned worker, Kampala from master)');
 })();
 
+head("8b — the plugin's own log (data/plugin.log beside the code, last 48 h, Kampala hour): hour | messages not saved | echo claim failed | seen-mark lines | master: reply job error | send budget exceeded");
+(function () use ($root) {
+    $p = $root . '/data/plugin.log';
+    if (!is_file($p)) { line('  no plugin.log'); return; }
+    $fh = is_readable($p) ? @fopen($p, 'rb') : false;
+    if ($fh === false) { line('  plugin.log not readable: NOT READ'); $GLOBALS['missed']++; return; }
+    $size = (int)@filesize($p);
+    if ($size > 4 * 1048576) { fseek($fh, $size - 4 * 1048576); fgets($fh); }
+    $since = gmdate('Y-m-d H', time() + 3 * 3600 - 48 * 3600);
+    $c = [];
+    while (($l = fgets($fh)) !== false) {   // counts only: PluginLog masks its text already, and none of it is printed
+        if (!preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}):\d{2}:\d{2}( UTC)?\] /', $l, $m) || $m[1] < $since) continue;
+        $h = $m[1] . ($m[2] ?? '');
+        foreach (['ns' => 'not saved:', 'ec' => 'not saved: the echo claim', 'sm' => '[wa_seen_marks]', 'mr' => 'ERROR ai_reply', 'bx' => 'BUDGET EXCEEDED'] as $k => $needle) {
+            if (strpos($l, $needle) !== false) $c[$h][$k] = ($c[$h][$k] ?? 0) + 1;
+        }
+    }
+    fclose($fh);
+    ksort($c);
+    foreach ($c as $h => $v) line(sprintf('  %s | %d | %d | %d | %d | %d', $h, $v['ns'] ?? 0, $v['ec'] ?? 0, $v['sm'] ?? 0, $v['mr'] ?? 0, $v['bx'] ?? 0));
+    if ($c === []) line('  none of these in 48 h');
+})();
+
 head('9 — the worker lock and the running workers');
+/** Seconds since a process started: /proc/<pid>/stat field 22 (clock ticks, 100 a second on Linux) against /proc/uptime; -1 if unreadable. */
+function procAge(int $pid): int
+{
+    $s = (string)@file_get_contents("/proc/$pid/stat"); $u = (string)@file_get_contents('/proc/uptime');
+    $p = strrpos($s, ')');
+    if ($s === '' || $u === '' || $p === false) return -1;
+    $f = preg_split('/\s+/', trim(substr($s, $p + 1)));
+    return isset($f[19]) && ctype_digit($f[19]) ? max(0, (int)((float)$u - (int)$f[19] / 100)) : -1;
+}
 (function () use ($data) {
     $lk = $data . '/AiReplyWorker.lock';
     if (!is_file($lk)) { line('  AiReplyWorker.lock: absent'); }
@@ -296,7 +394,7 @@ head('9 — the worker lock and the running workers');
         }
         if ($holders === []) line('  nobody holds it now (a worker would hold it while running)');
         foreach ($holders as $pid) {
-            $age = is_dir("/proc/$pid") ? max(0, time() - (int)@filemtime("/proc/$pid")) : -1;
+            $age = procAge($pid);
             line(sprintf('  held by a process running for about %d s%s', $age, $age > 300 ? ' — STUCK: a worker should finish within a minute' : ''));
         }
     }
@@ -306,7 +404,7 @@ head('9 — the worker lock and the running workers');
         if ($cmd === '' || (strpos($cmd, 'run_worker.php') === false && strpos($cmd, 'cron/master.php') === false && strpos($cmd, 'main.php') === false)) continue;
         $n++;
         $what = strpos($cmd, 'run_worker.php') !== false ? 'run_worker.php' : (strpos($cmd, 'cron/master.php') !== false ? 'cron/master.php' : 'main.php');
-        line(sprintf('  running: %s, for about %d s', $what, max(0, time() - (int)@filemtime($d))));
+        line(sprintf('  running: %s, for about %d s', $what, procAge((int)basename($d))));
     }
     if ($n === 0) line('  no worker or scheduler process running at this moment');
     $ml = $data . '/cron_master.lock';
@@ -318,13 +416,17 @@ head('10 — WhatsApp (Evolution): is each line connected, and is its webhook po
     if (trim((string)($config['evo_api_url'] ?? '')) === '' || trim((string)($config['evo_api_key'] ?? '')) === '') { line('  Evolution is not configured: NOT READ'); $GLOBALS['missed']++; return; }
     try {
         require_once $root . '/lib/EvolutionApiService.php';
-        $e = new EvolutionApiService($config, 10);
+        $e = new EvolutionApiService($config, 20);   // the guard's timeout
         $map = EvolutionApiService::configInstanceMap($config);
         foreach ($instances as $ch => $i) $map[$ch] = $i;
         $live = [];
         foreach ($e->listInstances() as $i) $live[strtolower((string)$i['name'])] = $i;
         line(sprintf('  instances Evolution reports: %d', count($live)));
-        if ($live === []) { line('  Evolution answered nothing (down, or the key is refused)'); $GLOBALS['missed']++; }
+        if ($live === []) {
+            $h = (int)($e->getLastError()['http'] ?? 0);
+            line('  Evolution answered nothing: ' . ($h === 401 || $h === 403 ? 'the key is refused (HTTP ' . $h . ')' : ($h === 0 ? 'no answer (down, unreachable or too slow)' : 'HTTP ' . $h)));
+            $GLOBALS['missed']++;
+        }
         $sec = trim((string)($config['evo_webhook_secret'] ?? ''));
         if ($sec === '' && is_readable($data . '/webhook_secret')) {   // EvoWebhookGuard::autoSecret's file — read here, never created
             $sec = trim((string)@file_get_contents($data . '/webhook_secret'));
@@ -335,7 +437,7 @@ head('10 — WhatsApp (Evolution): is each line connected, and is its webhook po
             require_once $root . '/lib/wa_webhook_url.php';
             if (function_exists('wa_ai_webhook_url')) $want = (string)wa_ai_webhook_url($config, $sec);
         }
-        line('  line | instance tag | number ends | connected | webhook found | enabled | points at this plugin | message events');
+        line('  line | instance tag | number ends | connected | webhook found | enabled | points at this plugin | message events | by events (must be no)');
         foreach ($map as $ch => $inst) {
             $label = preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,31}$/', (string)$ch) ? $ch : 'other';
             if ($inst === '') { line("  $label | - | - | no instance configured"); continue; }
@@ -345,13 +447,48 @@ head('10 — WhatsApp (Evolution): is each line connected, and is its webhook po
             $hk = isset($d['webhook']) && is_array($d['webhook']) ? $d['webhook'] : $d;
             $url = (string)($hk['url'] ?? '');
             $evs = is_array($hk['events'] ?? null) ? array_map('strval', $hk['events']) : [];
-            line(sprintf('  %s | %s | %s | %s | %s | %s | %s | %s', $label, tag((string)$inst), $st ? ends((string)($st['jid_phone'] ?: $st['phone'])) : '-',
+            $none = !empty($w['ok']) && (isset($d['raw']) || !array_key_exists('url', $hk) || $url === '');   // 200 with no webhook in it
+            $be = $hk['byEvents'] ?? ($hk['webhookByEvents'] ?? ($hk['webhook_by_events'] ?? null));
+            line(sprintf('  %s | %s | %s | %s | %s | %s | %s | %s | %s', $label, tag((string)$inst), $st ? ends((string)($st['jid_phone'] ?: $st['phone'])) : '-',
                 $st ? ($st['connected'] ? 'yes' : 'NO (' . preg_replace('/[^a-z]/', '', strtolower((string)$st['state'])) . ')') : 'NOT ON EVOLUTION',
-                !empty($w['ok']) ? 'yes' : 'NO (HTTP ' . (int)($w['http'] ?? 0) . ')',
+                $none ? 'NO WEBHOOK REGISTERED' : (!empty($w['ok']) ? 'yes' : 'NO (HTTP ' . (int)($w['http'] ?? 0) . ')'),
                 array_key_exists('enabled', $hk) ? ($hk['enabled'] ? 'yes' : 'NO') : '?',
                 $want === '' ? 'not checked' : ($url === $want ? 'yes' : 'NO'),
-                $evs === [] ? 'all' : (in_array('MESSAGES_UPSERT', $evs, true) ? 'yes' : 'NO MESSAGES_UPSERT')));
+                $evs === [] ? 'all' : (in_array('MESSAGES_UPSERT', $evs, true) ? 'yes' : 'NO MESSAGES_UPSERT'),
+                $be === null ? '?' : ($be ? 'YES — WRONG' : 'no')));
         }
+    } catch (Throwable $ex) { line('  NOT READ — ' . get_class($ex)); $GLOBALS['missed']++; }
+})();
+
+head("10a — Evolution's own record of each instance (from the same instance list): instance tag | state | last disconnection: code, how long ago | stored messages, chats, contacts | ignores groups | reads status | full history sync");
+(function () use ($root, $config) {
+    if (trim((string)($config['evo_api_url'] ?? '')) === '' || trim((string)($config['evo_api_key'] ?? '')) === '') { line('  Evolution is not configured: NOT READ'); $GLOBALS['missed']++; return; }
+    try {
+        require_once $root . '/lib/EvolutionApiService.php';
+        $r = (new EvolutionApiService($config, 20))->fetchInstances();
+        if (empty($r['ok']) || !is_array($r['data'] ?? null)) { line('  Evolution answered nothing: NOT READ'); $GLOBALS['missed']++; return; }
+        // Only integers, booleans, a state word and ages leave this function: never a name, a number, a token or a text.
+        $int = function ($v): string { return is_int($v) || (is_string($v) && preg_match('/^\d{1,12}$/', $v)) ? (string)(int)$v : '-'; };
+        $yn = function ($v): string { return $v === true ? 'yes' : ($v === false ? 'no' : '-'); };
+        $out = [];
+        foreach ($r['data'] as $row) {
+            if (!is_array($row)) continue;
+            $i = isset($row['instance']) && is_array($row['instance']) ? $row['instance'] : $row;
+            $name = (string)($i['name'] ?? ($i['instanceName'] ?? ''));
+            if ($name === '') continue;
+            $st = strtolower(preg_replace('/[^A-Za-z]/', '', (string)($i['connectionStatus'] ?? ($i['state'] ?? ($i['status'] ?? '')))) ?? '');
+            $at = (string)($i['disconnectionAt'] ?? '');
+            $ago = '-';
+            if ($at !== '' && ($t = strtotime($at)) !== false) $ago = (string)max(0, intdiv(time() - $t, 60)) . ' min ago';
+            $c = is_array($i['_count'] ?? null) ? $i['_count'] : [];
+            $s = is_array($i['Setting'] ?? null) ? $i['Setting'] : (is_array($i['setting'] ?? null) ? $i['setting'] : []);
+            $out[tag($name)] = sprintf('  %s | %s | %s, %s | %s, %s, %s | %s | %s | %s', tag($name), $st !== '' ? substr($st, 0, 12) : '-',
+                $int($i['disconnectionReasonCode'] ?? null), $ago, $int($c['Message'] ?? null), $int($c['Chat'] ?? null), $int($c['Contact'] ?? null),
+                $yn($s['groupsIgnore'] ?? null), $yn($s['readStatus'] ?? null), $yn($s['syncFullHistory'] ?? null));
+        }
+        ksort($out);
+        foreach ($out as $l) line($l);
+        if ($out === []) line('  none');
     } catch (Throwable $ex) { line('  NOT READ — ' . get_class($ex)); $GLOBALS['missed']++; }
 })();
 
@@ -376,7 +513,7 @@ head("10b — the webhook guard's own log (wa_guard.log, last 48 h): line | what
         if (!preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] (.*)$/', rtrim($l), $m)) continue;
         if ($m[1] > $last) $last = $m[1];
         if ($m[1] < $since) continue;
-        $ch = preg_match('/^([A-Za-z][A-Za-z0-9_-]{0,31}): /', $m[2], $q) ? $q[1] : '-';
+        $ch = preg_match('/^([A-Za-z][A-Za-z0-9_-]{0,31})(?: \([^)]*\))?: /', $m[2], $q) ? $q[1] : '-';   // a salesperson line is 'id (name): ' — the name is never printed
         $k = 'other';
         foreach ($cls as $needle => $label) if (strpos($m[2], $needle) !== false) { $k = $label; break; }
         $c[$ch . ' | ' . $k]['n'] = ($c[$ch . ' | ' . $k]['n'] ?? 0) + 1;
@@ -389,7 +526,7 @@ head("10b — the webhook guard's own log (wa_guard.log, last 48 h): line | what
     line('  the newest line of any age: ' . ($last !== '' ? $last : 'none'));
 })();
 
-head('11 — the AI provider seen another way: voice-note transcription failures (last 48 h), by class');
+head('11 — voice-note transcription failures (last 48 h), by class — the transcription key, not necessarily the one that writes replies');
 section(function () use ($pdo, $has) {
     if (!$has('wa_media')) { line('  no media table'); return; }
     $n = 0;
@@ -398,7 +535,7 @@ section(function () use ($pdo, $has) {
         $n++; line(sprintf('  %s | %s | %d', $r['status'], $cls, (int)$r['n']));
     }
     if ($n === 0) line('  none');
-    line('  (provider_auth or provider_quota here would mean the AI key itself is being refused)');
+    line('  (provider_auth or provider_quota here mean the transcription key is refused; that is the reply key too only when both providers are openai, see 1)');
 });
 
 line();
