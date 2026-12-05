@@ -397,6 +397,7 @@ function gapsLine(array $g): string
 function lineLabel(string $id): string { return preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,31}$/', $id) ? $id : 'unregistered line'; }
 
 $storeCfg = null;   // the book's kyc_config row (id 0): what the settings screens and the lead crons read
+$extraMissed = 0;   // a reading for Parts H to L that could not be made (rc 3, named in the done line)
 head('N-HL1 — settings for Parts H, S, N and L (file = what PluginConfig::read gives; store = the book row the screens and the lead crons read)');
 section(function () use ($pdo, $has, &$storeCfg) {
     if ($pdo === null) { line('  the book is NOT READ: every store value reads NOT READ'); return; }
@@ -480,8 +481,10 @@ line('  -- uCRM welcome, mailbox and the old auto-close cron --');
 $sv = $st('identity_enabled');
 $row('identity_enabled', sprintf('worker %s, client.add webhook %s', !empty($config['identity_enabled']) ? 'on' : 'off',
      ($storeCfg !== null && array_key_exists('identity_enabled', $storeCfg)) ? (!empty($sv) ? 'on' : 'off') : (!empty($config['identity_enabled']) ? 'on' : 'off')));
-$row('kyc_messages_like_crm', $fv($config['kyc_messages_like_crm'] ?? null) ? 'on' : 'off');
-$row('dry_run_mode', $fv($config['dry_run_mode'] ?? null) ? 'on' : 'off');
+// The client.add handler reads the store row first, then fills from the files (webhook.php:120).
+$welcomeCfg = function (string $k) use ($config, &$storeCfg) { return ($storeCfg !== null && array_key_exists($k, $storeCfg)) ? $storeCfg[$k] : ($config[$k] ?? null); };
+$row('kyc_messages_like_crm', $fv($welcomeCfg('kyc_messages_like_crm')) ? 'on (as the welcome reads it)' : 'off (as the welcome reads it)');
+$row('dry_run_mode', ((bool)$welcomeCfg('dry_run_mode')) ? 'on (as the welcome reads it)' : 'off (as the welcome reads it)');
 foreach (['crm_webhook_key', 'webhook_secret'] as $k) line(sprintf('  %-30s file %s, store %s', $k, $sa($config[$k] ?? null), $storeCfg === null ? 'NOT READ' : $sa($st($k))));
 $row('wa_bot_enabled', $storeOr() ?? (!empty($st('wa_bot_enabled')) ? 'on' : 'off'));
 $row('wa_auto_reply_enabled', $storeOr() ?? (!empty($st('wa_auto_reply_enabled')) ? 'on' : 'off'));
@@ -502,8 +505,9 @@ $desc = function ($v) use ($V9, $V10): string {
 line('  what the assistant reads (PluginConfig::read): ' . $desc($config['bot_custom_instructions'] ?? null));
 foreach (['uCRM form (plugin data/config.json)' => $root . '/data/config.json', 'data config.json' => $data . '/config.json', 'kyc_config.json file' => $data . '/kyc_config.json'] as $lbl => $p) {
     if (!is_file($p)) { line('    ' . $lbl . ': no file'); continue; }
-    if (!is_readable($p)) { line('    ' . $lbl . ': not readable'); continue; }
+    if (!is_readable($p)) { line('    ' . $lbl . ': not readable'); $extraMissed++; continue; }
     $j = json_decode((string)@file_get_contents($p), true);
+    if (!is_array($j)) $extraMissed++;
     line('    ' . $lbl . ': ' . (is_array($j) ? $desc($j['bot_custom_instructions'] ?? null) : 'not JSON'));
 }
 line('    store row (settings screens): ' . ($storeCfg === null ? 'NOT READ' : $desc($st('bot_custom_instructions'))));
@@ -620,9 +624,9 @@ section(function () use ($pdo, $has, $data) {
         line(sprintf('  %s | %s | %d | %d | %d', $r['line_role'], $r['s'], (int)$r['n'], (int)$r['sc'], (int)$r['w']));
     }
     $t = $pdo->query("SELECT COUNT(*) n, MAX(updated_at) m FROM wa_conversations WHERE state = 'closed' AND status = 'closed'")->fetch(PDO::FETCH_ASSOC);
-    line(sprintf('  closed in both state and status (only the old cron writes both): %d, latest change %s (a floor: later writes overwrite)', (int)$t['n'], substr((string)$t['m'], 0, 10) ?: '-'));
+    line(sprintf('  closed in both state and status (the old auto-close cron and the old auto-reply\'s closing reply write both; the Inbox writes status only): %d, the latest change to such a row %s (an upper bound on the last close: every stored message moves it)', (int)$t['n'], substr((string)$t['m'], 0, 10) ?: '-'));
     $lock = $data . '/wa_bot_cron.lock';
-    line('  its lock file: ' . (is_file($lock) ? 'present, ' . max(0, time() - (int)filemtime($lock)) . ' s old' : 'absent'));
+    line('  its lock file (it exists only while a run is in progress): ' . (is_file($lock) ? 'present, ' . max(0, time() - (int)filemtime($lock)) . ' s old' : 'absent'));
 });
 
 $roleSql = function () use ($has): array {
@@ -754,22 +758,22 @@ section(function () use ($pdo, $has, $config) {
         line(sprintf('    %s | %s | %s | %d | %d', $r['d'], lineLabel((string)$r['ch']), $r['k'] === 'quote' ? 'quote' : 'enquiry', (int)$r['n'], (int)$r['a']));
     }
     $capN = (int)($config['followup_daily_cap'] ?? 30);
-    $q = $pdo->prepare("SELECT ch, COUNT(*) days, MAX(n) mx, SUM(CASE WHEN ? > 0 AND n >= ? THEN 1 ELSE 0 END) atcap FROM (
+    // The cap goes into the SQL as an integer: a bound value arrives as TEXT, and SQLite then never finds n >= it.
+    $q = $pdo->prepare("SELECT ch, COUNT(*) days, MAX(n) mx, SUM(CASE WHEN {$capN} > 0 AND n >= {$capN} THEN 1 ELSE 0 END) atcap FROM (
                           SELECT s.channel ch, date(s.sent_at) d, COUNT(*) n FROM followup_sends s JOIN followups f ON f.id = s.followup_id
                            WHERE {$k} = 'enquiry' AND s.sent_at >= datetime('now','-30 days') GROUP BY ch, d) GROUP BY ch ORDER BY ch");
-    $q->execute([$capN, $capN]);
+    $q->execute();
     line(sprintf('  the limit\'s view (enquiry sends per line per UTC day; followup_daily_cap %d):', $capN));
     foreach ($q as $r) line(sprintf('    %s | days with sends %d | the most in a day %d | days at the limit %d', lineLabel((string)$r['ch']), (int)$r['days'], (int)$r['mx'], (int)$r['atcap']));
     if ($has('followup_events')) {
-        $n = (int)$pdo->query("SELECT COUNT(*) FROM followup_events WHERE event = 'evaluated' AND detail LIKE 'defer at daily_cap%' AND created_at >= datetime('now','-30 days')")->fetchColumn();
-        line(sprintf('  deferrals at the daily limit in 30 days: %d (one per run that hit it, not one per follow-up)', $n));
+        $r = $pdo->query("SELECT COUNT(*) n, COUNT(DISTINCT followup_id) f FROM followup_events WHERE event = 'evaluated' AND detail LIKE 'defer at daily_cap%' AND created_at >= datetime('now','-30 days')")->fetch(PDO::FETCH_ASSOC);
+        line(sprintf('  held back by the daily limit in 30 days: %d follow-ups (%d evaluations: one per follow-up per run that found the limit reached)', (int)$r['f'], (int)$r['n']));
     }
     foreach ($pdo->query("SELECT f.channel ch, {$k} k, COUNT(*) n FROM followups f WHERE f.closed_at IS NULL GROUP BY ch, k ORDER BY ch, k") as $r) {
         line(sprintf('  open now: %s | %s | %d', lineLabel((string)$r['ch']), $r['k'] === 'quote' ? 'quote' : 'enquiry', (int)$r['n']));
     }
 });
 
-$extraMissed = 0;
 head('N-HL10 — uCRM: organizations, custom attributes, and the webhook endpoints (ids, keys and yes/no only)');
 if (!$crmOk) {
     line('  uCRM is not configured: NOT READ'); $extraMissed++;
@@ -787,12 +791,14 @@ if (!$crmOk) {
         foreach ((array)$clients as $cl) if (is_array($cl)) { $o = (int)($cl['organizationId'] ?? 0); $byOrg[$o][!empty($cl['isLead']) ? 'lead' : 'client'] = ($byOrg[$o][!empty($cl['isLead']) ? 'lead' : 'client'] ?? 0) + 1; }
         $lo = (int)($config['ucrm_lead_organization_id'] ?? 0);
         line(sprintf('  %d organization(s); ucrm_lead_organization_id %s', count($orgs), $lo > 0 ? $lo . ' (listed ' . (in_array($lo, array_map(fn($o) => is_array($o) ? (int)($o['id'] ?? 0) : 0, $orgs), true) ? 'yes' : 'NO') . ')' : 'unset'));
-        line('  id | selected | quoting pick | clients filed there (leads · others)');
+        $cRead = is_array($clients);
+        if (!$cRead) $extraMissed++;
+        line('  id | selected | quoting pick | clients filed there (leads · others)' . ($cRead ? '' : ' — NOT READ: the client list was not read'));
         foreach ($orgs as $o) {
             if (!is_array($o)) continue;
             $id = (int)($o['id'] ?? 0);
-            line(sprintf('  %d | %s | %s | %d · %d', $id, array_key_exists('selected', $o) ? (!empty($o['selected']) ? 'yes' : 'no') : 'absent',
-                         ($qo['on'] && $qo['error'] === '' && (int)$qo['id'] === $id) ? 'yes' : 'no', $byOrg[$id]['lead'] ?? 0, $byOrg[$id]['client'] ?? 0));
+            line(sprintf('  %d | %s | %s | %s · %s', $id, array_key_exists('selected', $o) ? (!empty($o['selected']) ? 'yes' : 'no') : 'absent',
+                         ($qo['on'] && $qo['error'] === '' && (int)$qo['id'] === $id) ? 'yes' : 'no', $cRead ? (string)($byOrg[$id]['lead'] ?? 0) : '?', $cRead ? (string)($byOrg[$id]['client'] ?? 0) : '?'));
         }
         if (isset($byOrg[0])) line(sprintf('  clients with no organization: %d · %d', $byOrg[0]['lead'] ?? 0, $byOrg[0]['client'] ?? 0));
     }
@@ -853,9 +859,9 @@ $logOld = null;
 (function () use ($data, $config, $root, &$recvIds, &$logOld) {
     $p = $data . '/webhook_log.json';
     if (!is_file($p)) { line('  the webhook log: no file'); return; }
-    if (!is_readable($p)) { line('  the webhook log: not readable'); return; }
+    if (!is_readable($p)) { line('  the webhook log: not readable'); $GLOBALS['extraMissed']++; return; }
     $L = json_decode((string)@file_get_contents($p), true);
-    if (!is_array($L)) { line('  the webhook log: not JSON'); return; }
+    if (!is_array($L)) { line('  the webhook log: not JSON'); $GLOBALS['extraMissed']++; return; }
     require_once $root . '/lib/timezone.php';
     $zone = dn_tz($config);
     $since = (new DateTime('now', new DateTimeZone($zone)))->modify('-30 days')->format('Y-m-d H:i:s');
@@ -880,7 +886,7 @@ $logOld = null;
     }
     $logOld = $old;
     line(sprintf('  the webhook log holds %d entries (it keeps the newest 300), from %s to %s (%s)', count($L), substr((string)$old, 0, 16) ?: '-', substr((string)$new, 0, 16) ?: '-', $zone));
-    if ($old !== null && $old > $since) line('  it reaches back only to ' . substr($old, 0, 10) . ': days before it are UNKNOWN, not zero');
+    if ($old !== null && $old > $since) line('  it reaches back only to ' . substr($old, 0, 16) . ': that day is PARTIAL and the days before it are UNKNOWN, not zero');
     ksort($by);
     line('  day | client.add received | distinct events | welcome logged as sent | delivered again, not sent | KYC, not sent | refused at authentication (any event)');
     foreach ($by as $d => $c) line(sprintf('  %s | %d | %d | %d | %d | %d | %d', $d, $c['recv'] ?? 0, count($uuids[$d] ?? []), $c['sent'] ?? 0, $c['again'] ?? 0, $c['kyc'] ?? 0, $c['auth'] ?? 0));
@@ -925,8 +931,11 @@ if (isset($clients) && is_array($clients)) {
     line(sprintf('  uCRM clients registered in 30 days (registrationDate): %d leads · %d others', $tl, $tc));
     if ($logOld === null) line('  the webhook log holds nothing to compare them with');
     else {
-        line('  on the days the webhook log covers: registered (leads · others) | of which a client.add reached the plugin\'s log');
-        foreach ($reg as $d => $c) if ($d >= substr($logOld, 0, 10)) line(sprintf('    %s | %d · %d | %d', $d, $c['lead'] ?? 0, $c['client'] ?? 0, $c['seen'] ?? 0));
+        // The log's oldest day is partial (it keeps 300 entries), so only the days after it are compared.
+        line('  on the days the webhook log fully covers (after ' . substr($logOld, 0, 10) . '): registered (leads · others) | of which a client.add reached the plugin\'s log');
+        $any = false;
+        foreach ($reg as $d => $c) if ($d > substr($logOld, 0, 10)) { $any = true; line(sprintf('    %s | %d · %d | %d', $d, $c['lead'] ?? 0, $c['client'] ?? 0, $c['seen'] ?? 0)); }
+        if (!$any) line('    none: the log does not fully cover any day with a registration');
     }
 }
 
@@ -947,20 +956,21 @@ section(function () use ($pdo, $has) {
     $ep = (int)($s['event_processor']['last_run'] ?? 0); $ws = (int)($s['wa_sync']['last_run'] ?? 0);
     line(sprintf('  last cycle started %s s ago (event_processor); last wa_sync %s s ago; jobs marked running %d',
                  $ep > 0 ? (string)max(0, $now - $ep) : '-', $ws > 0 ? (string)max(0, $now - $ws) : '-', $running));
-    line(sprintf('  distinct cycle starts in the last hour %d; gaps: %s', count($ts), gapsLine($g)));
+    line(sprintf('  distinct latest-run times across jobs in the last hour %d (one per job at most: a lower bound, not a cycle count); gaps between them: %s', count($ts), gapsLine($g)));
 });
 (function () use ($root, $data, $config) {
     $p = $root . '/data/plugin.log';
     if (!is_file($p)) { line('  uCRM\'s plugin log: no file'); return; }
-    if (!is_readable($p)) { line('  uCRM\'s plugin log: not readable by the book\'s owner'); return; }
-    $fh = @fopen($p, 'rb'); if ($fh === false) { line('  uCRM\'s plugin log: could not be opened'); return; }
+    if (!is_readable($p)) { line('  uCRM\'s plugin log: not readable by the book\'s owner'); $GLOBALS['extraMissed']++; return; }
+    $fh = @fopen($p, 'rb'); if ($fh === false) { line('  uCRM\'s plugin log: could not be opened'); $GLOBALS['extraMissed']++; return; }
     $size = (int)@filesize($p); if ($size > 32 * 1048576) { fseek($fh, $size - 32 * 1048576); fgets($fh); }
     require_once $root . '/lib/timezone.php';
     $z = new DateTimeZone(dn_tz());
-    $now = time(); $ts = []; $wa = 0; $crmN = 0; $longest = 0; $budget = 0;
+    $now = time(); $ts = []; $wa = 0; $crmN = 0; $longest = 0; $budget = 0; $first = null;
     while (($l = fgets($fh)) !== false) {
         if (preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] \[master\] Cycle complete in (\d+)s\. Jobs run: (.*)$/', rtrim($l), $m)) {
             $dt = DateTime::createFromFormat('!Y-m-d H:i:s', $m[1], $z);
+            if ($dt !== false && $first === null) $first = $dt->getTimestamp();
             if ($dt === false || $dt->getTimestamp() < $now - 86400) continue;
             $ts[] = $dt->getTimestamp(); $jobs = explode(', ', trim($m[3]));
             if (in_array('wa_sync', $jobs, true)) $wa++;
@@ -971,7 +981,10 @@ section(function () use ($pdo, $has) {
     fclose($fh);
     sort($ts); $g = [];
     for ($i = 1; $i < count($ts); $i++) $g[] = $ts[$i] - $ts[$i - 1];
-    line(sprintf('  uCRM\'s plugin log, last 24 h: %d cycles logged (uCRM\'s 5-minute tick alone gives about 288); gaps %s', count($ts), gapsLine($g)));
+    line(sprintf('  uCRM\'s plugin log, last 24 h: %d cycles logged; gaps %s', count($ts), gapsLine($g)));
+    line('  (it holds only cycles uCRM itself started; a crontab\'s cycles do not reach it, so look at the gaps above and N-HL13 for those)');
+    if ($first === null) line('  no master line in the part read');
+    elseif ($first > $now - 86400) line('  the oldest master line read is from ' . kdate($first) . ': the 24 hours before it are UNKNOWN, not zero');
     line(sprintf('  cycles that ran wa_sync %d of %d, crm_sync %d of %d; the longest %d s; budget exceeded %d; the newest %s',
                  $wa, count($ts), $crmN, count($ts), $longest, $budget, $ts === [] ? '-' : kdate(end($ts))));
 })();
@@ -983,7 +996,7 @@ section(function () use ($pdo, $has) {
         }
         sort($t); $g = []; for ($i = 1; $i < count($t); $i++) $g[] = $t[$i] - $t[$i - 1];
         line(sprintf('  uCRM\'s tick (heartbeat.log): %d runs held; gaps %s', count($t), gapsLine($g)));
-    } else line('  uCRM\'s tick (heartbeat.log): ' . (is_file($hb) ? 'not readable' : 'no file'));
+    } else { line('  uCRM\'s tick (heartbeat.log): ' . (is_file($hb) ? 'not readable' : 'no file')); if (is_file($hb)) $GLOBALS['extraMissed']++; }
     $lk = $data . '/cron_master.lock';
     line('  master\'s lock last touched: ' . (is_file($lk) ? max(0, time() - (int)filemtime($lk)) . ' s ago (any driver)' : 'no lock file'));
     $pb = $data . '/piggyback_last_run.txt';
@@ -996,6 +1009,6 @@ if ($rc === 0 && ($partial || $bookMissed > 0 || $extraMissed > 0)) $rc = 3;
 if ($services === null)   line('== done: uCRM was NOT READ — send the log anyway ==');
 elseif ($partial)         line('== done: the uCRM counts are PARTIAL (see NOTE) — send the log anyway ==');
 if ($bookMissed > 0)      line('== done: ' . $bookMissed . ' section(s) of the book were NOT READ — send the log anyway ==');
-if ($extraMissed > 0)     line('== done: ' . $extraMissed . ' uCRM reading(s) for Parts H to L were NOT READ — send the log anyway ==');
+if ($extraMissed > 0)     line('== done: ' . $extraMissed . ' reading(s) for Parts H to L were NOT READ — send the log anyway ==');
 if ($rc === 0)            line('== done: every section read ==');
 exit($rc);

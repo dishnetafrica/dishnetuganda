@@ -2760,6 +2760,11 @@ docs/76 §M steps 1–5.
 
 **Part E's values are in §Y.9 (N-E1–N-E4). N-E1 blocks M0: `LIVE_STATUSES` is pinned from it.**
 
+**How they are read (5 Dec):** the same read-only command as Part E's, `scripts/part-e-readings.sh`, sections N-HL1–N-HL13.
+Counts, codes, dates and setting values only; a phone, URL or secret key as set or absent; the custom text as its length
+and sha256; every uCRM request a GET on five named paths; crontab lines as schedule fields only. Where a reading can only
+approximate what this list asks (the "priced" replies, the quiet spells), the output says which way it errs.
+
 From docs/76 §N, the values only these parts need; read again when 5.18.108 is designed:
 
 - **Leads:** `ai_lead_capture`, `ai_qualification`, `ucrm_lead_organization_id`, `lead_alert_enabled`,
