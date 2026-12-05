@@ -30,7 +30,7 @@ standing in the prompt) were asked for and designed on 3 Dec, and reviewed three
   §H.1, §H.10), O1b, O1c and these parts' tests.
 - **The owner's decisions for these parts were answered on 3 Dec** (§O): O1, O1b, O1c, O2, O3, O4, O5, O6, O8, O9,
   O12, O14 (added by the re-map), O16 (added by its third review) and O17 (its eighth), every one as recommended. Part E's E5–E10 were
-  answered on 3 Dec too (§Y.10). O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
+  answered on 3 Dec too (§Y.10), and V3 (win-back skips an archived client) on 5 Dec (§Z.3). O7, O10, O11 and O13 were answered on 25 Nov (docs/76 §O).
 - **Scope:** Uganda only (`StaffJobsGate::applies`), each part with its own switch, off by default; South Sudan byte for
   byte unchanged. 5.18.108 is cut from 5.18.107 and can be deployed only after it.
 
@@ -1466,6 +1466,20 @@ the first.
     chat. That is on the order of tens of alerts a day, each delaying proactive sends by up to `wa_send_gap_min_s`
     (absent, so its default).
 
+**Third reading, 5 Dec 07:49 UTC: every section read** (installed `771a3c1`; the reader now also prints N-V1–N-V3 and
+N-U1, §Z.1.5 and §Z.2.4). Counts only; the owner's log holds the example ids, not this file.
+- **N-E1:** 58 services: **code 1 — 40 services (35 clients); code 2 — 18 services (17 clients)**. Asked directly for
+  each other code 0–9: none exists. Still no suspended service; `LIVE_STATUSES` stays `[1, 3]`.
+- **N-E4:** code 1: 7 clients with `clientType` 1 and 28 with `clientType` 2, none `isLead`; code 2: 2, 10, and 5
+  absent from the client list, as on 3 Dec.
+- **N-E2:** the settings, the lines and their hand-over targets are unchanged. States: `new` 5055, `human_active` 1008
+  (about 15 %), `needs_human` 461 (about 7 %).
+- **N-E3, 21 Nov – 5 Dec:** sales 45–244 inbound a day, 0–8 of them in linked chats; support 13–168, 0–79 linked;
+  accounts still none.
+- **N-E2, the worker's identified sales turns, 12 Nov – 3 Dec:** none with a live service; 1–5 a day with none.
+- **Nothing here changes Part E's decisions** (§Y.10): scope `all` still means sales and support in practice, and the
+  support number is where the fixed reply will mostly fire.
+
 - **N-E1 — the live service status codes.**
   - A read-only query prints, for every status code with a non-zero count, the count and **one service id** carrying
     that code. A service id is a number; no client data is printed.
@@ -1863,13 +1877,14 @@ on 3 Dec and reviewed by two more (§Z.6).
     services can ever be reached.
   - **If it does not**, the first list is every service. Code-2 customers whose `activeTo` falls in the window are
     reached by accident. An **active** customer whose `activeTo` falls there, and who has no other code-1 service,
-    is told their service ended. Which holds is **unknown**, so it is read before the build (N-V2, N-V3).
+    is told their service ended. Which holds was **unknown**, so it was read before the build. **Read 5 Dec: uCRM applies the filter (N-V2), and
+    win-back has never sent (N-V3).** So today win-back sends nothing, and keeping it off at the deploy changes nothing.
   - **The first suspended service** (code 3), with the filter applied, would be treated as ended: a customer who has
     not paid would be sent "your service ended… we'd love to have you back".
 - **South Sudan's copy** (`cron_maintenance.php:1203-1284`) has the same queries and runs only off Uganda. **It is not
   changed**, under the scope rule.
 - **The `activeTo` field.** The owner's screenshot of an "Ended" service (3 Dec) shows its active period with an end
-  date. That the API's `activeTo` carries it is UNVERIFIED (N-V1).
+  date. That the API's `activeTo` carries it is **verified**: all 18 ended services carry it (N-V1, 5 Dec).
 
 #### Z.1.2 The design
 
@@ -1902,6 +1917,12 @@ on 3 Dec and reviewed by two more (§Z.6).
        who once changed plan would otherwise be skipped for ever. No code 5 exists today.
      - The rule is simply "any other service whose status is not 2 or 5", so the one count, *skipped as still a
        customer*, covers both a live service and another code.
+  3b. **An archived client is skipped** *(owner, 5 Dec, V3)*. When the client's own record (`clients/{id}`, read at
+     `WinBack.php:59`) has `isArchived` true, the service is skipped and **not claimed**, and counted as *archived*. A
+     person filed that client away; unarchiving it in uCRM lets a later run inside the window send. An absent flag
+     counts as not archived, so the existing fakes, whose clients carry no such field, keep their results. The check
+     comes before the assistant-off hold and the claim. 5 of the 18 ended services of 5 Dec belong to clients absent
+     from uCRM's client list, archived by the look of it (§Z.1.5).
   4. **One message per client, not one per service.** The client's ended services in the window are grouped, and only
      the latest is named.
      - The claim `WB<service id>` is taken for **every status-2 service of the client that ended within the last 10
@@ -1920,7 +1941,7 @@ on 3 Dec and reviewed by two more (§Z.6).
      - the fixed text;
      - the ledger kind.
   7. **One log line of counts**, with no phone and no name. It counts services read, those kept at status 2, those in
-     the window, clients skipped as still customers, skipped as *could not read*, and messages sent.
+     the window, clients skipped as still customers, skipped as *could not read*, skipped as *archived* (V3), and messages sent.
      - Rows whose own status is not 2, although the request asked for 2, also get one warn line. That means uCRM
        ignores the filter.
 - **What the first days after switching on will do:** reach the code-2 services whose `activeTo` fell 7–10 days before
@@ -1977,10 +1998,13 @@ Part E, and these edits are Part V's, not Part E's.
 - two ended services in the window for one client → one message, both claimed;
 - two ended services that ended one day apart → one message on the first day, nothing the next;
 - a client with one service at 2 and one at 5 → the message, naming the code-2 service;
+- an archived client with a code-2 service in the window → skipped, not claimed, counted as *archived*; the same client
+  unarchived before a later run inside the window → the message (V3);
 - South Sudan's copy → unchanged (its existing cases).
 
 **Weakened copies:**
 - the row check removed;
+- the archived check removed (V3);
 - 3 queried as ended;
 - other non-ended codes ignored;
 - a failed read treated as "none";
@@ -1999,6 +2023,16 @@ Part E, and these edits are Part V's, not Part E's.
   `winback` rows in `wa_auto_sends`, by day.
 
 With N-V2, N-V3 decides whether "off" at the deploy changes anything (V1).
+
+**Read 5 Dec 07:49 UTC** (§Y.9, third reading):
+- **N-V1:** all 18 code-2 services carry `activeTo`. 12 ended in the last 30 days, on eight days between 8 and 27 Nov;
+  two fall in the window of a run on 5 Dec (ended 25–28 Nov). **So the first run reaches at most two services, and
+  after that about one every two or three days: no burst.**
+- **N-V2:** uCRM applies `statuses[]=2`: 18 rows, none at another status, the same 18 as the full list.
+- **N-V3:** no `WB` claim in `notification_dedup` at all: win-back has never sent. **So V1's first branch holds: the
+  switch goes on after the deploy (§K H0c), not at it.**
+- **5 of the 18 belong to clients absent from uCRM's client list**, archived by the look of it. Asked on its own,
+  the owner chose **V3**: win-back skips an archived client (step 3b).
 
 **All three, and N-U1 (§Z.2.4), are read by the same read-only command as Part E's (`scripts/part-e-readings.sh`,
 §Y.9).** It uses both the full list and the `statuses[]=2` list, each row by its own status, so a default list that
@@ -2159,6 +2193,11 @@ ignores it.
 - **N-U1:** the split of identified clients into (a)–(f) and `other`: counts of clients by `isLead` × the kinds of
   service they hold. Counts only.
 
+**Read 5 Dec** (384 clients in uCRM's list): a live service — 35, none `isLead`; no service — 9 not `isLead` and 334
+`isLead`; only ended services — 6, none `isLead`. So today's standings would be `existing` 35, `lead` 334,
+`registered` 9, `former` 6, and `other` none, since no code but 1 and 2 exists. The 7 `clientType` 1 clients with a
+live service (N-E4) are among the 35 `existing` that today's prompt calls prospects (F-D).
+
 ### Z.3 Decisions for the owner — answered 3 Dec
 
 The owner chose every recommendation (3 Dec).
@@ -2168,10 +2207,12 @@ The owner chose every recommendation (3 Dec).
 | **V1** | When does win-back start reaching ended customers? | Switch `winback_ended_enabled` on after the deploy, once N-V1–N-V3 are read. It sends only to services that ended 7–10 days earlier, one message per client, so there is no burst. If N-V3 shows win-back messages going today, switch it on at the deploy so they do not stop |
 | **V2** | The win-back message's text ("We Miss You — DishNet Africa…", fixed today) | Keep it. Reviewing it is the owner's option |
 | **U1** | The words of the new "former customer" posture on the sales lines | The text in §Z.2.2 |
+| **V3** | *(asked 5 Dec, after the readings)* Should win-back message a client archived in uCRM? | **No**: skipped, not claimed and counted; unarchiving the client in uCRM lets a later run inside the window send (§Z.1.2 step 3b) |
 | **U2** | Switch on together with Part E, or after? | Together. With Part E on, the assistant mostly meets former customers, leads and registered clients: exactly the cases Part U makes truthful |
 
 ### Z.4 Known limits
 
+- **An archived client is never won back** (V3). A person who wants one won back unarchives the client in uCRM first.
 - **South Sudan's win-back copy keeps the same defect**: statuses 3 and 5, sent as transactional, with a file guard
   that repeats. It is out of scope by the release rule and recorded for South Sudan.
 - **Code 3 = "Suspended" is unobserved.** Part E's warn line (§Y.3 C5) and Part U's `other` are the first signals of
@@ -2279,7 +2320,8 @@ All switches stay off at the deploy, except `winback_ended_enabled` when H0c say
   posture exists only there; on support or accounts the check would pass whatever Part U does. The assistant's reply
   should welcome them back, and must not speak of a quotation already sent.
 - **H0c — V (§Z.1, V1, decided 3 Dec):** after the read-only check N-V1–N-V3, turn on `winback_ended_enabled`. If N-V3
-  shows win-back sending today, it is turned on at the deploy instead, so nothing stops. Check the next day's win-back log line:
+  shows win-back sending today, it is turned on at the deploy instead, so nothing stops. **Read 5 Dec: N-V3 shows
+  none, so it goes on after the deploy.** Check the next day's win-back log line:
   its counts show services read, kept at status 2, in the window, and sent.
 
 - **H1 — H:** check that `wa_send_ledger` is `on` (the switch refuses otherwise), then `price_hi_enabled` on. Check it
