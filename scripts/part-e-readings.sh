@@ -5,6 +5,10 @@
 #
 #   cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/part-e-readings.sh
 #
+# It also covers Parts H, S, N and L (§N). After the reader it looks on the host, and inside the container, for cron lines
+# that run master or the old cron_wa_bot.php, printing only how many there are and their schedule fields (a crontab line
+# can carry a token, so no line is ever printed).
+#
 # It runs scripts/part-e-readings.php inside the plugin's container as the user that owns the book (never as root), with
 # the INSTALLED plugin's own uCRM client and settings. It changes nothing anywhere: uCRM is only read (GET), the book is
 # opened read-only (and PRAGMA query_only), the settings are read with PluginConfig::read, which writes nothing.
@@ -61,7 +65,40 @@ LOG="$LOG_DIR/part-e-readings-$(date -u +%Y%m%dT%H%M%SZ).log"
     "$(sha256sum "$READER" | cut -c1-12)"
   docker exec -i -u "$OWNER" -e "DN_DATA_DIR=$PDD" "$CONTAINER" php -d display_errors=stderr -- "$IN_CONTAINER" "$PDD" < "$READER" 2>&1
   rc=$?
-  printf '== exit %d ==\n' "$rc"
+
+  # ── Parts H, S, N and L: cron lines that run master or cron_wa_bot.php (counts and schedule fields only) ──
+  cron_scan() {  # $1 a label; crontab text on stdin
+    LC_ALL=C awk -v L="$1" '
+      function f(x) { gsub(/[^0-9A-Za-z*\/,@-]/, "?", x); return substr(x, 1, 16) }
+      function sched() { return ($1 ~ /^@/) ? f($1) : f($1) " " f($2) " " f($3) " " f($4) " " f($5) }
+      /^[[:space:]]*$/ { next }
+      /^[[:space:]]*#/ { if (/master\.php/) cm++; if (/cron_wa_bot\.php/) cw++; if (/cron_trigger/) ct++; if (/dishnet[^ ]*\/main\.php/) cn++; next }
+      /^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=/ { next }
+      /master\.php/             { m++; print "    " L " — master.php at: " sched() }
+      /dishnet[^ ]*\/main\.php/ { n++; print "    " L " — the plugin main.php at: " sched() }
+      /cron_wa_bot\.php/        { w++; print "    " L " — cron_wa_bot.php at: " sched() }
+      /cron_trigger/            { t++; print "    " L " — web cron_trigger at: " sched() }
+      END { printf "  %-34s master.php %d (+%d commented) · main.php %d (+%d) · cron_wa_bot.php %d (+%d) · cron_trigger %d (+%d)\n", L, m, cm, n, cn, w, cw, t, ct }'
+  }
+  printf '\n== N-HL13 — the server: cron lines that run master or cron_wa_bot.php (counts and schedule fields only) ==\n'
+  if command -v crontab >/dev/null 2>&1; then
+    if out="$(crontab -l -u root 2>/dev/null)"; then printf '%s\n' "$out" | cron_scan 'host: root crontab'
+    else printf '  %-34s none\n' 'host: root crontab'; fi
+  else printf '  %-34s no crontab command\n' 'host:'; fi
+  n=0; for f in /var/spool/cron/crontabs/* /var/spool/cron/*; do [ -f "$f" ] || continue; [ "$(basename "$f")" = root ] && continue; n=$((n+1)); cron_scan "host: user crontab #$n" < "$f"; done
+  [ "$n" -gt 0 ] || printf '  %-34s none\n' 'host: other users'"'"' crontabs'
+  if [ -f /etc/crontab ]; then cron_scan 'host: /etc/crontab' < /etc/crontab; else printf '  %-34s no file\n' 'host: /etc/crontab'; fi
+  n=0; for f in /etc/cron.d/*; do [ -f "$f" ] || continue; n=$((n+1)); cron_scan "host: /etc/cron.d file #$n" < "$f"; done
+  [ "$n" -gt 0 ] || printf '  %-34s none\n' 'host: /etc/cron.d'
+  printf '  %-34s %d\n' 'host: systemd units naming them' "$(grep -lsE 'master\.php|cron_wa_bot\.php' /etc/systemd/system/*.service /etc/systemd/system/*/*.service /lib/systemd/system/*.service /usr/lib/systemd/system/*.service 2>/dev/null | sort -u | wc -l)"
+  printf '  %-34s %d\n' 'host: cron daemons running' "$(ps -eo comm= 2>/dev/null | grep -cxE 'cron|crond')"
+  out="$(docker exec "$CONTAINER" crontab -l 2>/dev/null </dev/null)"
+  if [ -n "$out" ]; then printf '%s\n' "$out" | cron_scan 'container: crontab -l'; else printf '  %-34s none or not readable\n' 'container: crontab -l'; fi
+  out="$(docker exec "$CONTAINER" sh -c 'cat /etc/crontabs/* /etc/crontab /etc/cron.d/* /var/spool/cron/crontabs/* 2>/dev/null; true' </dev/null)"
+  if [ -n "$out" ]; then printf '%s\n' "$out" | cron_scan 'container: cron files'; else printf '  %-34s none or not readable\n' 'container: cron files'; fi
+  printf '  %-34s %d\n' 'container: cron daemons running' "$(docker exec "$CONTAINER" sh -c 'cat /proc/[0-9]*/comm 2>/dev/null; true' </dev/null | grep -cxE 'cron|crond')"
+  printf '  (a busybox container reads the same file through crontab -l and /etc/crontabs, so a line can show twice there)\n'
+  printf '\n== exit %d ==\n' "$rc"
   exit "$rc"
 } | mask | tee -a "$LOG"
 rc="${PIPESTATUS[0]}"
