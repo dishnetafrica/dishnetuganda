@@ -16,7 +16,12 @@ declare(strict_types=1);
  *     a phone, URL or secret key is printed only as set/empty/absent, and the custom text only as its length and sha256;
  *   - ai_platform.log, for the worker's "identified customer, N live service(s)" lines;
  *   - for Parts H, S, N and L: uCRM's organizations, custom attributes and webhook endpoints (ids, keys, yes/no); the
- *     webhook log, heartbeat.log, uCRM's plugin log and master's lock, as counts, gaps and ages in seconds.
+ *     webhook log, heartbeat.log, uCRM's plugin log and master's lock, as counts, gaps and ages in seconds;
+ *   - for Part QF (root wip/design-5.18.107/78-…-5-18-108-draft.md §QF.10.3, N-QF1 to N-QF12): uCRM's products, service
+ *     plans, quotations of the last 60 days and invoices of the last 62 days (names, ids, prices, counts per amount — never
+ *     a client, a contact or a service's own name); the uCRM catalogue's records in the book; the settings as set/absent
+ *     or length and sha256 prefix; ai_platform.log's connection-quotation lines; and the customer messages after a placed
+ *     quotation, run through the YES and payment grammars of §QF.6.4 and §QF.6.11 in memory, printed only as counts.
  * Every uCRM request goes through GetOnlyCrm, which allows GET on five paths and refuses anything else.
  *
  * What it prints: counts, status codes, setting values, dates, and per status code ONE example client id, service id and
@@ -48,7 +53,7 @@ $config = PluginConfig::read($root, $data);
 /** The plugin's uCRM client, held to GET on the paths this reader names; anything else is refused and counted. */
 final class GetOnlyCrm
 {
-    private const PATHS = '#^(clients/services|clients|organizations|custom-attributes|webhooks/endpoints)(\?|$)#';
+    private const PATHS = '#^(clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes)(\?|$)#';
     public int $gets = 0;
     public int $refused = 0;
     private $c;
@@ -1002,13 +1007,450 @@ section(function () use ($pdo, $has) {
     $pb = $data . '/piggyback_last_run.txt';
     line('  the admin-page piggyback last ran: ' . (is_file($pb) ? max(0, time() - (int)trim((string)@file_get_contents($pb))) . ' s ago' : 'never (no file)'));
 })();
+// ── N-QF1 to N-QF12 (root wip/design-5.18.107/78-…-5-18-108-draft.md §QF.10.3): Part QF, the quotation's fields ───────
+// Read only, like everything above. Prints counts, codes, product and plan names, prices, ids, and setting texts as their
+// length and a sha256 prefix: never a name, a phone number, an e-mail, the merchant id, a message or a settings text.
+$qfMissed = 0;
+$qfNot = function (string $why) use (&$qfMissed): void { line('  NOT READ — ' . $why); $qfMissed++; };
+$qfOk = true;
+foreach (['ShopCatalogue', 'PublicPriceFeed', 'UcrmCatalogue'] as $lib) {
+    if (!is_file($root . '/lib/' . $lib . '.php')) { $qfOk = false; continue; }
+    require_once $root . '/lib/' . $lib . '.php';
+}
+/** A product or plan name as uCRM spells it: control characters out, at most 80 characters, quoted. */
+$qfName = function ($s): string { return '"' . mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string)$s), 0, 80) . '"'; };
+$qfMoney = function ($v): string {
+    if ($v === null || $v === '' || !is_numeric($v)) return 'no price';
+    $f = (float)$v;
+    return 'UGX ' . (floor($f) == $f ? number_format($f, 0, '.', ',') : number_format($f, 2, '.', ','));
+};
+$qfWhole = function ($v): bool { return is_numeric($v) && (float)$v > 0 && floor((float)$v) == (float)$v; };
+$qfYn = function ($v): string { return $v === null ? 'absent' : (is_bool($v) ? ($v ? 'yes' : 'no') : (is_scalar($v) ? (string)$v : 'not a single value')); };
+$qfMonth = function (array $plan): ?float {   // the 1-month period's price, as ConnectionQuote and DishNetTools read it
+    foreach ((array)($plan['periods'] ?? []) as $per) {
+        if (is_array($per) && (!isset($per['enabled']) || $per['enabled']) && (int)($per['period'] ?? 0) === 1 && isset($per['price']) && is_numeric($per['price'])) return (float)$per['price'];
+    }
+    return null;
+};
+$qfFees = ['regulatory fee' => 'Regulatory Fee', 'support charges' => 'Support Charges'];
+$qfFeeRows = ['regulatory fee' => [], 'support charges' => []];
+$qfProducts = null; $qfPlans = null; $qfResPlans = [];
+
+head('N-QF1 — the two fee products in uCRM (Regulatory Fee, Support Charges), and products that look like them');
+if (!$qfOk) $qfNot('the installed plugin lacks ShopCatalogue, PublicPriceFeed or UcrmCatalogue');
+elseif (!$crmOk) $qfNot('uCRM is not configured');
+else {
+    [$qfProducts, $note] = pages($crm, 'products', 200);
+    if ($qfProducts === null) $qfNot('uCRM products: ' . $note);
+    else {
+        if ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
+        $like = [];
+        foreach ($qfProducts as $p) {
+            $k = ShopCatalogue::nameKey((string)($p['name'] ?? ''));
+            if (isset($qfFeeRows[$k])) $qfFeeRows[$k][] = $p;
+            elseif (preg_match('/regulatory|support|\bucc\b/', $k)) $like[] = $p;
+        }
+        $setup = function (string $k, array $rows) use ($qfWhole): string {
+            if (count($rows) !== 1) return count($rows) === 0 ? 'MISSING' : 'NOT ONE ROW (' . count($rows) . ' rows)';
+            $p = $rows[0]; $why = [];
+            if (!$qfWhole($p['price'] ?? null)) $why[] = 'the price is not a whole positive number';
+            if (!empty($p['taxable']) || !empty($p['taxId'])) $why[] = 'taxable';
+            $lab = trim((string)($p['invoiceLabel'] ?? ''));
+            if ($lab !== '' && ShopCatalogue::nameKey($lab) !== $k) $why[] = 'the invoice label differs from the name';
+            return $why === [] ? 'one row, passes' : 'one row, FAILS: ' . implode(', ', $why);
+        };
+        $r1 = $setup('regulatory fee', $qfFeeRows['regulatory fee']); $r2 = $setup('support charges', $qfFeeRows['support charges']);
+        line('  both fee products exist and pass the set-up conditions (§QF.9 step 5): ' . (($r1 === 'one row, passes' && $r2 === 'one row, passes') ? 'YES' : 'NO')
+            . ' — Regulatory Fee: ' . $r1 . '; Support Charges: ' . $r2);
+        line('  ' . count($qfProducts) . ' products read. id | exact name | price | whole | unit | taxable | taxId set | invoice label');
+        foreach (array_merge($qfFeeRows['regulatory fee'], $qfFeeRows['support charges'], $like) as $p) {
+            $lab = trim((string)($p['invoiceLabel'] ?? ''));
+            line(sprintf('  %s | %s | %s | %s | %s | %s | %s | %s', (int)($p['id'] ?? 0), $qfName($p['name'] ?? ''), $qfMoney($p['price'] ?? null),
+                $qfWhole($p['price'] ?? null) ? 'yes' : 'NO', array_key_exists('unit', $p) ? $qfName($p['unit']) : 'absent',
+                $qfYn($p['taxable'] ?? null), empty($p['taxId']) ? 'no' : 'yes',
+                $lab === '' ? 'empty' : (ShopCatalogue::nameKey($lab) === ShopCatalogue::nameKey((string)($p['name'] ?? '')) ? 'equal to the name' : 'DIFFERENT')));
+        }
+        if ($qfFeeRows['regulatory fee'] === [] && $qfFeeRows['support charges'] === [] && $like === []) line('  no product is named like either fee');
+    }
+}
+
+head('N-QF2 — every Residential service plan, active and inactive: id | name | active | 1-month price | taxable | every key naming "tax"');
+if (!$qfOk || !$crmOk) $qfNot('see N-QF1');
+else {
+    [$qfPlans, $note] = pages($crm, 'service-plans', 200);
+    if ($qfPlans === null) $qfNot('uCRM service plans: ' . $note);
+    else {
+        if ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
+        $want = [PublicPriceFeed::planKey('Residential (up to 350 Mbps)') => 'Residential', PublicPriceFeed::planKey('Starlink Residential Lite ( up to 100 Mbps)') => 'Residential Lite'];
+        $per = [];
+        foreach ($qfPlans as $p) {
+            $k = PublicPriceFeed::planKey((string)($p['name'] ?? ''));
+            if (!isset($want[$k])) continue;
+            $qfResPlans[(int)($p['id'] ?? 0)] = ['name' => (string)($p['name'] ?? ''), 'month' => $qfMonth($p), 'which' => $want[$k]];
+            $per[$want[$k]] = ($per[$want[$k]] ?? 0) + 1;
+            $tax = [];
+            foreach ($p as $key => $v) if (is_string($key) && stripos($key, 'tax') !== false) $tax[] = $key . '=' . (is_scalar($v) || $v === null ? $qfYn($v) : 'a list');
+            foreach (['taxable', 'taxId'] as $key) if (!array_key_exists($key, $p)) $tax[] = $key . '=absent';
+            line(sprintf('  %d | %s | %s | %s | %s', (int)($p['id'] ?? 0), $qfName($p['name'] ?? ''),
+                array_key_exists('isActive', $p) ? ($p['isActive'] ? 'yes' : 'NO') : 'yes (no flag)', $qfMoney($qfMonth($p)), implode(', ', $tax)));
+        }
+        line('  ' . count($qfPlans) . ' service plans read; Residential: ' . ($per['Residential'] ?? 0) . ', Residential Lite: ' . ($per['Residential Lite'] ?? 0)
+            . ' (two or more under one name is a twin: "then …" on the staff summary reads the last one, active or not)');
+        line('  owner\'s prices (D3, 23 Nov): Residential UGX 285,185; Residential Lite UGX 203,704');
+    }
+}
+
+head('N-QF3 — the kits, the mounts and the installation in uCRM: slug | id | exact name | price | taxable | taxId set');
+if ($qfProducts === null) $qfNot('no product list (N-QF1)');
+else {
+    $cat = ShopCatalogue::load($root);
+    foreach (['standard-kit', 'mini-kit', 'pivot-mount-standard', 'pivot-mount-mini'] as $slug) {
+        $it = ShopCatalogue::bySlug($cat, $slug);
+        if ($it === null) { line('  ' . $slug . ': not in catalogue.json'); continue; }
+        $keys = array_map([ShopCatalogue::class, 'nameKey'], (array)$it['match']); $hits = 0;
+        foreach ($qfProducts as $p) if (in_array(ShopCatalogue::nameKey((string)($p['name'] ?? '')), $keys, true)) {
+            $hits++;
+            line(sprintf('  %s | %d | %s | %s | %s | %s', $slug, (int)($p['id'] ?? 0), $qfName($p['name'] ?? ''), $qfMoney($p['price'] ?? null), $qfYn($p['taxable'] ?? null), empty($p['taxId']) ? 'no' : 'yes'));
+        }
+        if ($hits !== 1) line('  ' . $slug . ': ' . $hits . ' matching rows (exactly one is required)');
+    }
+    line('  for comparison: the 10 Dec staff quotation had the Standard kit at UGX 1,744,000, the installation at UGX 200,000 and the Standard mount at UGX 377,000;');
+    line('  the 26 Nov reading (docs/76) had the Standard kit at UGX 3,200,000, the Mini kit at UGX 2,549,000, both mounts at UGX 377,000 and the installation at UGX 150,000');
+}
+
+$qfCat = null;
+head('N-QF4 — the uCRM catalogue\'s installation record in force (the book), and its product in uCRM');
+section(function () use ($pdo, $has, &$qfCat, $qfProducts, $qfName, $qfMoney, $qfOk) {
+    if (!$qfOk) { line('  NOT READ — see N-QF1'); $GLOBALS['qfMissed']++; return; }
+    if (!$has('ucrm_catalogue')) { line($pdo === null ? '  NOT READ' : '  no ucrm_catalogue table: the uCRM catalogue has never been set'); return; }
+    $recs = [];
+    foreach ($pdo->query('SELECT data FROM [ucrm_catalogue] ORDER BY id ASC')->fetchAll(PDO::FETCH_COLUMN) as $d) { $x = json_decode((string)$d, true); if (is_array($x)) $recs[] = $x; }
+    $qfCat = UcrmCatalogue::fromRecords($recs, true);
+    line('  records: ' . count($recs) . '; direct mode: ' . ($qfCat->direct() ? 'on' : 'off'));
+    $pid = $qfCat->installProductId();
+    if ($pid === null) { line('  no installation record in force (or two, which reads as none)'); return; }
+    $rows = $qfProducts === null ? null : array_values(array_filter($qfProducts, function ($p) use ($pid) { return (int)($p['id'] ?? 0) === $pid; }));
+    line('  the installation record names product ' . $pid . '; in uCRM: ' . ($rows === null ? 'not read' : (count($rows) === 1
+        ? 'one row, ' . $qfName($rows[0]['name'] ?? '') . ', ' . $qfMoney($rows[0]['price'] ?? null) : count($rows) . ' rows (exactly one is required)')));
+});
+
+head('N-QF5 — the standard quotations in force (the book): record | plan (service plan, product) | items (product × quantity) | installation | carries the fees');
+section(function () use (&$qfCat, $qfFeeRows, $qfProducts) {
+    if ($qfCat === null) { line('  not read: no catalogue (N-QF4)'); return; }
+    $feeIds = [];
+    foreach ($qfFeeRows as $k => $rows) if (count($rows) === 1) $feeIds[$k] = (int)($rows[0]['id'] ?? 0);
+    $n = 0;
+    foreach ($qfCat->standards() as $s) {
+        $n++;
+        $hw = [];
+        $has = ['regulatory fee' => 0, 'support charges' => 0];
+        foreach ((array)($s['hw'] ?? []) as $h) {
+            $p = (int)($h['p'] ?? 0); $q = (int)($h['q'] ?? 0); $hw[] = $p . '×' . $q;
+            foreach ($feeIds as $k => $id) if ($id > 0 && $p === $id) $has[$k] = $q;
+        }
+        line(sprintf('  %d | %d, %d | %s | %s | Regulatory Fee %s; Support Charges %s', (int)($s['id'] ?? 0), (int)($s['plan']['sp'] ?? 0), (int)($s['plan']['p'] ?? 0),
+            $hw === [] ? 'none' : implode(', ', $hw), !empty($s['install']) ? 'yes' : 'no',
+            $feeIds === [] ? ($qfProducts === null ? 'not checked (uCRM products not read)' : 'not checked (no single fee product)') : ($has['regulatory fee'] ? '×' . $has['regulatory fee'] : 'NO'),
+            $feeIds === [] ? 'not checked' : ($has['support charges'] ? '×' . $has['support charges'] . ($has['support charges'] === 1 ? ' (the plan line\'s quantity)' : ' (NOT the plan line\'s quantity, 1)') : 'NO')));
+    }
+    if ($n === 0) line('  none in force');
+});
+
+head('N-QF6 — settings (a text as its length and sha256 prefix; a number or link only as set or absent)');
+(function () use ($config) {
+    $txt = function (string $k) use ($config): string {
+        if (!array_key_exists($k, $config)) return 'absent';
+        $v = (string)(is_scalar($config[$k]) ? $config[$k] : '');
+        return $v === '' ? 'empty' : strlen($v) . ' bytes, sha256 ' . substr(hash('sha256', $v), 0, 12) . (trim($v) === 'omit' ? ' ("omit")' : '');
+    };
+    $flag = function (string $k) use ($config): string { if (!array_key_exists($k, $config)) return 'absent'; $v = $config[$k]; return is_bool($v) ? ($v ? 'true' : 'false') : (is_scalar($v) && preg_match('/^[A-Za-z0-9_.:-]{0,20}$/', (string)$v) ? (string)$v : 'set'); };
+    $set = function (string $k) use ($config): string { return !array_key_exists($k, $config) ? 'absent' : (trim((string)(is_scalar($config[$k]) ? $config[$k] : 'x')) === '' ? 'empty' : 'set'); };
+    foreach (['connection_quote_enabled', 'ai_hardware_expert', 'ai_sales_on_all_numbers', 'quoted_no_prices_enabled', 'quote_tracking_enabled',
+              'ai_burst_merge_enabled', 'followup_enabled'] as $k) line(sprintf('  %-28s %s', $k, $flag($k)));
+    foreach (['connection_quote_transport', 'connection_quote_tax_line', 'connection_quote_closing', 'ai_fact_prices', 'ai_fact_kit_taxes', 'ai_fact_payment'] as $k)
+        line(sprintf('  %-28s %s', $k, $txt($k)));
+    foreach (['pay_airtel_merchant', 'shopbot_ai_url'] as $k) line(sprintf('  %-28s %s', $k, $set($k)));
+    $ex = $config['public_price_exclude'] ?? null;
+    $names = is_array($ex) ? $ex : (is_string($ex) && trim($ex) !== '' ? preg_split('/[\n,;]+/', $ex) : []);
+    $names = array_values(array_filter(array_map(function ($s) { return mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', trim((string)$s)), 0, 60); }, (array)$names), 'strlen'));
+    line(sprintf('  %-28s %s', 'public_price_exclude', $ex === null ? 'absent' : ($names === [] ? 'empty' : count($names) . ' name(s): "' . implode('", "', $names) . '"')));
+})();
+
+head('N-QF7 — uCRM quotations of the last 60 days that carry a fee line: fee | unit text | quantity | lines');
+if (!$qfOk || !$crmOk) $qfNot('see N-QF1');
+else {
+    [$quotes, $note] = pages($crm, 'quotes?createdDateFrom=' . gmdate('Y-m-d', time() - 60 * 86400), 100, 50);
+    if ($quotes === null) $qfNot('uCRM quotations: ' . $note);
+    else {
+        if ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
+        $feeIds = [];
+        foreach ($qfFeeRows as $k => $rows) foreach ($rows as $r) $feeIds[(int)($r['id'] ?? 0)] = $k;
+        $resKeys = array_map(function ($p) { return PublicPriceFeed::planKey($p['name']); }, $qfResPlans);
+        $c = []; $withFee = 0; $planQty = 0; $old = 0;
+        foreach ($quotes as $qt) {
+            $cd = strtotime((string)($qt['createdDate'] ?? '')); if ($cd !== false && $cd < time() - 60 * 86400) { $old++; continue; }
+            $any = false; $big = false;
+            foreach ((array)($qt['items'] ?? []) as $it) {
+                if (!is_array($it)) continue;
+                $k = ShopCatalogue::nameKey((string)($it['label'] ?? ''));
+                $fee = isset($qfFeeRows[$k]) ? $k : ($feeIds[(int)($it['productId'] ?? 0)] ?? null);
+                if ($fee !== null) {
+                    $any = true;
+                    $u = array_key_exists('unit', $it) ? mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string)$it['unit']), 0, 20) : 'absent';
+                    $q = is_numeric($it['quantity'] ?? null) ? (string)(0 + $it['quantity']) : '?';
+                    $c[$qfFees[$fee] . ' | ' . $u . ' | ' . $q] = ($c[$qfFees[$fee] . ' | ' . $u . ' | ' . $q] ?? 0) + 1;
+                }
+                if (in_array(PublicPriceFeed::planKey((string)($it['label'] ?? '')), $resKeys, true) && (float)($it['quantity'] ?? 1) > 1) $big = true;
+            }
+            if ($any) $withFee++;
+            if ($big) $planQty++;
+        }
+        ksort($c);
+        foreach ($c as $k => $n) line('  ' . $k . ' | ' . $n);
+        line('  ' . (count($quotes) - $old) . ' quotation(s) of the last 60 days read (' . $old . ' older one(s) the filter let through, skipped); with a fee line: ' . $withFee
+            . '; with a Residential plan line of quantity above 1: ' . $planQty);
+    }
+}
+
+head('N-QF8 — the connection quotation in the assistant\'s log (ai_platform.log, last 14 days, times as written): what | reason | times');
+(function () use ($data) {
+    $p = $data . '/ai_platform.log';
+    if (!is_file($p)) { line('  no ai_platform.log'); return; }
+    $fh = is_readable($p) ? @fopen($p, 'rb') : false;
+    if ($fh === false) { line('  ai_platform.log not readable: NOT READ'); $GLOBALS['qfMissed']++; return; }
+    $size = (int)@filesize($p);
+    if ($size > 32 * 1048576) { fseek($fh, $size - 32 * 1048576); fgets($fh); }
+    $since = gmdate('Y-m-d H:i:s', time() - 14 * 86400 + 3 * 3600);   // the later of the two zones the log mixes
+    $c = [];
+    $reason = function (string $r): string {   // ConnectionQuote's reasons name catalogue items, never a person; digits are dropped all the same
+        $r = trim(preg_replace('/\d+/', '#', preg_replace('/[\x00-\x1F\x7F]/', '', $r)));
+        return $r === '' ? '-' : mb_substr($r, 0, 100);
+    };
+    while (($l = fgets($fh)) !== false) {
+        if (!preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/', $l, $m) || $m[1] < $since) continue;
+        if (strpos($l, 'connection quotation placed') !== false) $k = 'placed | ' . (strpos($l, 'placed as the reply') !== false ? 'as the reply' : 'after the reply');
+        elseif (preg_match('/connection quotation not offered — (.*)$/u', rtrim($l), $q)) $k = 'not offered | ' . $reason($q[1]);
+        elseif (preg_match('/connection quotation refused at reply time — (.*)$/u', rtrim($l), $q)) $k = 'REFUSED at reply time | ' . $reason($q[1]);
+        else continue;
+        $c[$k] = ($c[$k] ?? 0) + 1;
+    }
+    fclose($fh);
+    ksort($c);
+    foreach ($c as $k => $n) line('  ' . $k . ' | ' . $n);
+    if ($c === []) line('  no connection-quotation line in 14 days');
+})();
+
+/** §QF.6.4: the YES grammar, as designed. Returns null (not a YES), or the option: '1', '2', 'standard', 'mini' or 'not stated'. */
+function qfYes(string $raw): ?string
+{
+    if (strpos($raw, '?') !== false) return null;
+    $t = str_replace(["1\u{FE0F}\u{20E3}", "2\u{FE0F}\u{20E3}", "1\u{20E3}", "2\u{20E3}"], ['1', '2', '1', '2'], $raw);
+    $t = mb_strtolower($t);
+    $t = preg_replace('/[\p{P}\p{S}]+/u', ' ', $t);               // punctuation (and symbols, emoji) to a space, never removed
+    $lines = []; $seen = [];
+    foreach (preg_split('/\R/u', $t) as $ln) {
+        $ln = trim(preg_replace('/[^\p{L}\p{N} ]+/u', '', preg_replace('/\s+/u', ' ', $ln)));
+        if ($ln === '' || isset($seen[$ln])) continue;
+        $seen[$ln] = true; $lines[] = $ln;
+    }
+    $t = implode(' ', $lines);
+    if (mb_strlen($t) > 80) return null;
+    $yesW = '(?:yes please|yes ok|yes okay|ok yes|okay yes|go ahead|proceed|yeah|yep|yea|sure|yes)';
+    $t = preg_replace('/(?:' . $yesW . ' )+(?=' . $yesW . '\b)/u', '', $t);   // a run of yes words becomes one
+    $t = preg_replace('/^(?:hi|hello|dear|good morning|good afternoon|good evening) /u', '', $t);
+    $t = preg_replace('/(?: (?:please|thanks|thank you|sir|madam))+$/u', '', $t);
+    $t = trim($t);
+    if (mb_strlen($t) > 40) return null;
+    $optW = '(?:option 1|option 2|opt 1|opt 2|no 1|no 2|standard kit|standard|mini kit|mini|one|two|1|2)';
+    if (preg_match('/^' . $yesW . '$/u', $t)) return 'not stated';
+    if (preg_match('/^' . $yesW . ' ?(1|2)$/u', $t, $m)) return $m[1];
+    if (preg_match('/^(?:' . $yesW . ' (' . $optW . ')|(' . $optW . ') ' . $yesW . ')$/u', $t, $m)) {
+        $o = $m[1] !== '' ? $m[1] : $m[2];
+        if (preg_match('/1|one/', $o)) return '1';
+        if (preg_match('/2|two/', $o)) return '2';
+        return strpos($o, 'mini') !== false ? 'mini' : 'standard';
+    }
+    return null;
+}
+
+/** §QF.6.11: the payment claim, as designed. Returns 'phrase', 'txn_id', 'amount' (an amount-shaped token, refused) or null. */
+function qfPaid(string $raw): ?string
+{
+    if (strpos($raw, '?') !== false) return null;
+    $t = mb_strtolower(str_replace(["\u{2019}", "\u{2018}"], "'", $raw));
+    $t = preg_replace('/[^\p{L}\p{N}\s.\'-]+/u', ' ', $t);                       // other punctuation and emoji
+    $t = preg_replace('/(?<![\p{L}\p{N}])[.-]|[.-](?![\p{L}\p{N}])/u', ' ', $t);  // "." and "-" kept only between letters or digits
+    $t = preg_replace("/(?<!\\p{L})'|'(?!\\p{L})/u", ' ', $t);                    // "'" kept only between letters
+    $t = trim(preg_replace('/\s+/u', ' ', $t));
+    if (mb_strlen($t) > 80) return null;
+    $tok = '[a-z0-9.-]{8,30}';
+    if (preg_match('/^' . $tok . '$/', $t)) {
+        $core = preg_replace('/^(?:ugx|ush|shs|sh|ug)|(?:ugx|ush|shs|sh|ug)$/', '', $t);
+        $core = preg_replace('/(?<=\d)x(?=\d)/', '', $core);
+        $digits = preg_match_all('/\d/', $t); $letters = preg_match_all('/[a-z]/', $core);
+        if ($digits >= 4 && $letters >= 2) return 'txn_id';
+        if ($digits >= 4 && $core !== $t && $letters < 2) return 'amount';   // a currency word or an "x" multiplier was all the letters
+        return null;                                                          // digits only, or a single letter: the model's
+    }
+    $stop = '(?:what|when|where|how|why|which|who|whose|can|could|should|shall|will|would|may|might|do|does|did|is|are|am|if|once|before|after|until|tomorrow|later|soon|going|not|no|never|yet|haven\'t|havent|hasn\'t|hasnt|didn\'t|didnt|can\'t|cant|won\'t|wont)';
+    if (preg_match('/(?:^| )' . $stop . '(?: |$)/u', $t)) return null;
+    $t = preg_replace('/^(?:hi|hello|dear|good morning|good afternoon|good evening) /u', '', $t);
+    $t = preg_replace('/(?: (?:thanks|thank you|sir|madam))+$/u', '', $t);
+    $verb = '(?:paid|sent the money|sent the payment|transferred the money|deposited the money|made the payment)';
+    $form = '(?:paid|paid already|already paid|(?:i|we|i have|we have|i\'ve|we\'ve)(?: already)? ' . $verb . '|payment done|payment made|payment sent|payment completed|money sent)';
+    $chan = '(?: (?:via airtel money|via airtel|on airtel|by airtel|through airtel|via mobile money|by bank|to your account))?';
+    $ref  = '(?: (?:transaction id|id|ref|reference|txn) ' . $tok . ')?';
+    return preg_match('/^' . $form . $chan . $ref . '$/u', $t) ? 'phrase' : null;
+}
+
+head('N-QF9 and N-QF12 — customer messages within 72 h after a placed connection quotation (the book, last 30 days): counts only');
+section(function () use ($pdo, $has) {
+    if (!$has('wa_messages')) { line($pdo === null ? '  NOT READ' : '  no message table'); return; }
+    // A placed block is an assistant reply that carries the block's own last line (ConnectionQuote::render, 5.18.107).
+    $placed = $pdo->query("SELECT conversation_id c, created_at t FROM wa_messages WHERE direction = 'out' AND role = 'assistant'
+                             AND body LIKE '%*TOTAL WITH THE FIRST MONTH: %' AND created_at >= datetime('now', '-30 days') ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    $st = $pdo->prepare("SELECT body FROM wa_messages WHERE conversation_id = ? AND direction = 'in' AND created_at > ? AND created_at <= datetime(?, '+72 hours')
+                           AND (? IS NULL OR created_at <= ?) ORDER BY id");
+    $yes = []; $paid = ['phrase' => 0, 'txn_id' => 0, 'amount' => 0]; $email = ['with "?" or a question word' => 0, 'without' => 0]; $tokens = 0; $all = 0;
+    $byConv = [];
+    foreach ($placed as $i => $p) $byConv[(int)$p['c']][] = (string)$p['t'];
+    $emailPhrases = null;   // the e-mail classifier's own payment phrases, from the installed plugin (§QF.6.11)
+    if (is_file($GLOBALS['root'] . '/lib/EmailIntentClassifier.php')) {
+        require_once $GLOBALS['root'] . '/lib/EmailIntentClassifier.php';
+        if (defined('EmailIntentClassifier::HARD_SIGNALS')) $emailPhrases = (array)(EmailIntentClassifier::HARD_SIGNALS['payment_claim'] ?? []);
+    }
+    foreach ($byConv as $cid => $times) {
+        foreach ($times as $j => $t) {
+            $next = $times[$j + 1] ?? null;   // a message after the next quotation belongs to that one
+            $st->execute([$cid, $t, $t, $next, $next]);
+            foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $body) {
+                $all++; $body = (string)$body;
+                $y = qfYes($body); if ($y !== null) $yes[$y] = ($yes[$y] ?? 0) + 1;
+                $pc = qfPaid($body); if ($pc !== null) $paid[$pc]++;
+                $low = mb_strtolower($body);
+                $hit = false; foreach ((array)$emailPhrases as $ph) if (strpos($low, (string)$ph) !== false) { $hit = true; break; }
+                if ($hit && $pc === null) $email[(strpos($body, '?') !== false || preg_match('/\b(what|when|where|how|why|which|who|can|could|should|will|would|do|does|did|is|are)\b/', $low)) ? 'with "?" or a question word' : 'without']++;
+                if ($pc === null && preg_match('/^\s*[A-Za-z0-9.-]{4,40}\s*$/', $body) && preg_match('/\d/', $body) && preg_match('/[A-Za-z]/', $body)) $tokens++;
+            }
+        }
+    }
+    line('  placed quotations: ' . count($placed) . ' in ' . count($byConv) . ' conversation(s); customer messages within 72 h after one: ' . $all);
+    ksort($yes);
+    line('  N-QF9 — taken as YES by the §QF.6.4 grammar: ' . ($yes === [] ? '0' : implode('; ', array_map(function ($k, $n) { return 'option ' . $k . ': ' . $n; }, array_keys($yes), $yes))));
+    line('  N-QF12 — payment claims: as a phrase ' . $paid['phrase'] . '; as an ID-shaped token ' . $paid['txn_id'] . '; amount-shaped tokens refused ' . $paid['amount']
+        . '; e-mail payment phrases the new test refuses: ' . ($emailPhrases === null ? 'not read (no classifier in the installed plugin)' : $email['with "?" or a question word'] . ' with "?" or a question word, ' . $email['without'] . ' without')
+        . '; other single tokens of letters and digits: ' . $tokens);
+});
+
+head('N-QF10 — the services on each Residential plan (uCRM; counts and amounts only)');
+if (!$crmOk || $services === null || $qfPlans === null) $qfNot('needs the service list (N-E1) and the plans (N-QF2)');
+elseif ($qfResPlans === []) line('  no Residential plan found in N-QF2');
+else {
+    $d3 = strtotime('2026-11-23T00:00:00+03:00');
+    $mine = []; $startField = null; $statusCount = [];
+    foreach ($services as $s) {
+        $pid = (int)($s['servicePlanId'] ?? 0);
+        if (!isset($qfResPlans[$pid])) continue;
+        $code = is_numeric($s['status'] ?? null) ? (int)$s['status'] : -1;
+        $statusCount[$pid][$code] = ($statusCount[$pid][$code] ?? 0) + 1;
+        if ($code === 2) continue;   // ended
+        foreach (['activeFrom', 'invoicingStart'] as $f) if ($startField === null && !empty($s[$f])) $startField = $f;
+        $mine[(int)($s['id'] ?? 0)] = $s;
+    }
+    line('  start field used for the 23 Nov split: ' . ($startField ?? 'NOT READABLE (no activeFrom or invoicingStart on these services)'));
+    $grp = function (array $s) use ($startField, $d3): string {
+        $code = (int)($s['status'] ?? -1);
+        $g = in_array($code, [1, 3], true) ? 'billing' : 'not yet billing (status ' . $code . ')';
+        if ($startField === null) return $g;
+        $t = strtotime((string)($s[$startField] ?? ''));
+        return $g . ', ' . ($t === false ? 'start unknown' : ($t < $d3 ? 'started before 23 Nov' : 'started on or after 23 Nov'));
+    };
+    // The invoices of the last 62 days, once; each service's latest invoice line for it.
+    [$inv, $note] = pages($crm, 'invoices?createdDateFrom=' . gmdate('Y-m-d', time() - 62 * 86400), 100, 100);
+    if ($inv === null) { $qfNot('uCRM invoices: ' . $note); $inv = []; }
+    elseif ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
+    $last = [];
+    $feeIds = [];
+    foreach ($qfFeeRows as $k => $rows) foreach ($rows as $r) $feeIds[(int)($r['id'] ?? 0)] = $k;
+    $itemSid = false;
+    foreach ($inv as $iv) {
+        $cd = (string)($iv['createdDate'] ?? '');
+        $sc = null; $disc = (is_numeric($iv['discount'] ?? null) && (float)$iv['discount'] > 0); $tax = !empty($iv['taxes']) || (is_numeric($iv['totalTaxAmount'] ?? null) && (float)$iv['totalTaxAmount'] > 0);
+        $sids = [];
+        foreach ((array)($iv['items'] ?? []) as $it) {
+            if (!is_array($it)) continue;
+            if (array_key_exists('serviceId', $it)) $itemSid = true;
+            $tot = is_numeric($it['total'] ?? null) ? (float)$it['total'] : (is_numeric($it['price'] ?? null) ? (float)$it['price'] * (float)($it['quantity'] ?? 1) : null);
+            if ($tot !== null && $tot < 0) $disc = true;
+            if (stripos((string)($it['type'] ?? ''), 'discount') !== false) $disc = true;
+            $k = ShopCatalogue::nameKey((string)($it['label'] ?? ''));
+            if ($k === 'support charges' || ($feeIds[(int)($it['productId'] ?? 0)] ?? '') === 'support charges') $sc = ($sc ?? 0) + ($tot ?? 0);
+            $sid = (int)($it['serviceId'] ?? 0);
+            if ($sid > 0 && isset($mine[$sid]) && empty($it['serviceSurchargeId'])) $sids[$sid] = ($sids[$sid] ?? 0) + ($tot ?? 0);
+        }
+        foreach ($sids as $sid => $amt) if (!isset($last[$sid]) || strcmp($cd, $last[$sid]['cd']) > 0) $last[$sid] = ['cd' => $cd, 'amt' => $amt, 'sc' => $sc, 'disc' => $disc, 'tax' => $tax];
+    }
+    if (!$itemSid) line('  the invoice lines carry no serviceId: the amount per service is NOT READABLE');
+    // The own-price field, only with a control (§QF.10.3): one service with it true at exactly the plan's price, one with it false.
+    $own = null;
+    $t1 = null; $f1 = null;
+    foreach ($mine as $s) {
+        if (!array_key_exists('hasIndividualPrice', $s)) continue;
+        $pm = $qfResPlans[(int)$s['servicePlanId']]['month'];
+        if ($s['hasIndividualPrice'] === true && $t1 === null && $pm !== null && is_numeric($s['individualPrice'] ?? null) && (float)$s['individualPrice'] == $pm) $t1 = $s;
+        if ($s['hasIndividualPrice'] === false && $f1 === null) $f1 = $s;
+    }
+    if ($t1 !== null && $f1 !== null) {
+        $own = 'hasIndividualPrice';
+        line(sprintf('  own price field: hasIndividualPrice — control: service %d reads true (its own price equals the plan\'s), service %d reads false', (int)$t1['id'], (int)$f1['id']));
+    } else line('  own price field: NOT READABLE (no pair of services that reads hasIndividualPrice true at the plan\'s price and false) — nothing is counted');
+    foreach ($qfResPlans as $pid => $pl) {
+        $sc = $statusCount[$pid] ?? []; ksort($sc);
+        line(sprintf('  plan %d %s (1-month price %s) — services by status code: %s', $pid, $qfName($pl['name']), $qfMoney($pl['month']),
+            $sc === [] ? 'none' : implode(', ', array_map(function ($c, $n) { return $c . ': ' . $n; }, array_keys($sc), $sc))));
+        $groups = [];
+        foreach ($mine as $sid => $s) if ((int)$s['servicePlanId'] === $pid) $groups[$grp($s)][] = $sid;
+        ksort($groups);
+        foreach ($groups as $g => $sids) {
+            $amt = []; $mon = []; $none = 0; $disc = 0; $tax = 0; $scAmt = []; $ownN = ['true' => 0, 'false' => 0];
+            foreach ($sids as $sid) {
+                if ($own !== null) $ownN[($mine[$sid]['hasIndividualPrice'] ?? null) === true ? 'true' : 'false']++;
+                $l = $last[$sid] ?? null;
+                if ($l === null) { $none++; continue; }
+                $k = $qfMoney($l['amt']); $amt[$k] = ($amt[$k] ?? 0) + 1;
+                $m = substr($l['cd'], 0, 7); $mon[$m] = ($mon[$m] ?? 0) + 1;
+                if ($l['disc']) $disc++;
+                if ($l['tax']) $tax++;
+                $sk = $l['sc'] === null ? 'none' : $qfMoney($l['sc']); $scAmt[$sk] = ($scAmt[$sk] ?? 0) + 1;
+            }
+            ksort($amt); ksort($mon); ksort($scAmt);
+            line(sprintf('    %s: %d service(s)%s', $g, count($sids), $own !== null ? sprintf(' — own price: %d yes, %d no', $ownN['true'], $ownN['false']) : ''));
+            line('      last recurring invoice, this plan\'s line: ' . ($amt === [] ? 'none' : implode('; ', array_map(function ($k, $n) { return $k . ' × ' . $n; }, array_keys($amt), $amt)))
+                . ($none ? '; no invoice in 62 days: ' . $none : '') . ($mon === [] ? '' : ' — by month: ' . implode(', ', array_map(function ($k, $n) { return $k . ' ' . $n; }, array_keys($mon), $mon))));
+            line('      on those invoices: with a discount ' . $disc . '; with a tax row ' . $tax . '; Support Charges line: '
+                . ($scAmt === [] ? '-' : implode('; ', array_map(function ($k, $n) { return $k . ' × ' . $n; }, array_keys($scAmt), $scAmt))));
+        }
+    }
+    line('  the next (upcoming) invoice: NOT READ — this reading knows no read-only uCRM path that shows it before it is issued');
+}
+
+head('N-QF11 — enquiry follow-ups closed "escalated" in the last 30 days (the book)');
+section(function () use ($pdo, $has) {
+    if (!$has('followups')) { line($pdo === null ? '  NOT READ' : '  no followups table'); return; }
+    $n = (int)$pdo->query("SELECT COUNT(*) FROM followups WHERE close_reason = 'escalated' AND closed_at >= datetime('now', '-30 days')")->fetchColumn();
+    $u = $has('followup_events') ? (int)$pdo->query("SELECT COUNT(DISTINCT f.id) FROM followups f JOIN followup_events e ON e.followup_id = f.id
+            WHERE f.close_reason = 'escalated' AND f.closed_at >= datetime('now', '-30 days') AND lower(COALESCE(e.detail, '')) LIKE '%ucc%'")->fetchColumn() : null;
+    line('  closed "escalated": ' . $n . '; of them with "ucc" in the recorded reason: ' . ($u === null ? 'not read (no followup_events table)' : $u));
+});
+
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
 
 line();
-if ($rc === 0 && ($partial || $bookMissed > 0 || $extraMissed > 0)) $rc = 3;
+if ($rc === 0 && ($partial || $bookMissed > 0 || $extraMissed > 0 || $qfMissed > 0)) $rc = 3;
 if ($services === null)   line('== done: uCRM was NOT READ — send the log anyway ==');
 elseif ($partial)         line('== done: the uCRM counts are PARTIAL (see NOTE) — send the log anyway ==');
 if ($bookMissed > 0)      line('== done: ' . $bookMissed . ' section(s) of the book were NOT READ — send the log anyway ==');
 if ($extraMissed > 0)     line('== done: ' . $extraMissed . ' reading(s) for Parts H to L were NOT READ — send the log anyway ==');
+if ($qfMissed > 0)        line('== done: ' . $qfMissed . ' reading(s) for Part QF were NOT READ — send the log anyway ==');
 if ($rc === 0)            line('== done: every section read ==');
 exit($rc);

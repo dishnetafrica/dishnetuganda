@@ -5,7 +5,9 @@
 #
 #   cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/part-e-readings.sh
 #
-# It also covers Parts H, S, N and L (§N). After the reader it looks on the host, and inside the container, for cron lines
+# It also covers Parts H, S, N and L (§N), and Part QF (root wip/design-5.18.107/78-…-5-18-108-draft.md §QF.10.3, N-QF1
+# to N-QF12: the fee products, every Residential plan, the kits' and mounts' prices, the uCRM catalogue's records,
+# quotations and invoices as counts per amount, and the replies after a placed quotation as counts). After the reader it looks on the host, and inside the container, for cron lines
 # that run master or the old cron_wa_bot.php, printing only how many there are and their schedule fields (a crontab line
 # can carry a token, so no line is ever printed).
 #
