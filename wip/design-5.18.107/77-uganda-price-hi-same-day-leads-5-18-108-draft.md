@@ -7,6 +7,8 @@ and NL-7-…, the eighth's as RV8-… and NL-8-…, the ninth's as RV9-… and N
 **the tenth (3 Dec, on `7c8f80d`) found nothing at all**: the review of these four parts is complete.
 Part E (§Y) was designed on 2 Dec and reviewed four times (§Y.14–§Y.17). Parts V and U (§Z, win-back and a customer's
 standing in the prompt) were asked for and designed on 3 Dec, and reviewed three times (§Z.6–§Z.8).
+Part QF (the AI quotation carries the staff summary's fields: fees, monthly support, payment, Reply YES) was asked
+for and designed on 10 Dec, reviewed four times, and lives in its own file: `78-uganda-quotation-fields-5-18-108-draft.md`.
 
 - **Why this file exists.** On 25 Nov the owner split the next version in two. 5.18.107 keeps the quotation built in
   code (Part Q), quoted customers (Part K), the "assistant off" list (Part X), F-1, F-7, F-8 and the week's items
