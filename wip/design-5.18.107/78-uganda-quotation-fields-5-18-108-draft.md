@@ -1,5 +1,7 @@
 # 78 — Uganda: the AI quotation carries the staff summary's fields — fees, monthly support, payment, Reply YES (5.18.108 draft, Part QF, 10 December 2026)
 
+**Re-scoped 11 Dec (owner: "QF alone first (Recommended)"): 5.18.108 is Part QF and nothing else.** Doc 77's Parts H, S, N, L, E and V/U move to 5.18.109 unchanged. Where this file says doc 77's §K–§P, read 5.18.108's own build record, which carries Part QF's settings, tests, readings and switch-on alone.
+
 This is a part of the 5.18.108 draft (doc 77), kept in its own file because of its size. Its settings, tests, build order, production readings, known limits and decisions are inside it (§QF.8–§QF.10); they join doc 77's §K–§P when 5.18.108 is built. Nothing here is built, and nothing in uCRM or on the server has been changed for it.
 
 ## QF. Part QF — the quotation carries the staff summary's fields: fees, monthly support, payment, Reply YES (owner, 10 Dec)
