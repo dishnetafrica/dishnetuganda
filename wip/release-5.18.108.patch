@@ -150,7 +150,7 @@ index d1fde54..bf32fdf 100644
          }
  
 diff --git a/dishnet-hybrid-sudan/lib/ConnectionQuote.php b/dishnet-hybrid-sudan/lib/ConnectionQuote.php
-index bd6662d..cc7536c 100644
+index bd6662d..99b0136 100644
 --- a/dishnet-hybrid-sudan/lib/ConnectionQuote.php
 +++ b/dishnet-hybrid-sudan/lib/ConnectionQuote.php
 @@ -4,6 +4,10 @@ declare(strict_types=1);
@@ -213,7 +213,28 @@ index bd6662d..cc7536c 100644
              $entries = [];
              foreach (ShopCatalogue::load($pluginRoot)['items'] as $it) {
                  $opt = (string)($it['option'] ?? '');
-@@ -161,11 +193,25 @@ final class ConnectionQuote
+@@ -138,7 +170,19 @@ final class ConnectionQuote
+             if ($inst['id'] === null) return $no($inst['reason']);
+             $install = self::exactlyOne(array_values(array_filter($hardware,
+                 static function (array $r) use ($inst): bool { return $r['id'] === $inst['id']; })), 'the installation');
+-            if (is_string($install)) return $no($install);
++            if (is_string($install)) {
++                // 5.18.108 (root docs/77 §QF.3.6, §QF.13.4 R-1): under the full layout the split has taken every fee row out of
++                // hardware, so an installation record naming a fee's row, or one of a fee the split found twice, reads as
++                // missing here. That is a fee refusal (same_row, duplicate), never the plain one that falls back to the
++                // model's own price list.
++                if ($full) foreach ((array)($rows['fees'] ?? []) as $fe) {   // 5.18.108 (root docs/77 §QF.13.4 R-1)
++                    if (!is_array($fe)) continue;
++                    $fn = (string)($fe['name'] ?? '');
++                    if (isset($fe['id']) && (int)$fe['id'] === (int)$inst['id']) return $feeNo('same_row', "the fee {$fn} and the installation are one row");
++                    if (($fe['status'] ?? '') === 'duplicate') return $feeNo('duplicate', "the fee {$fn} matches " . (int)($fe['count'] ?? 0) . ' rows');
++                }
++                return $no($install);
++            }
+ 
+             $options = [];
+             foreach (self::OPTIONS as $opt) {
+@@ -161,11 +205,25 @@ final class ConnectionQuote
                  // price is not for one month (uCRM's shortest enabled period is longer, or none is named) is a refusal, as
                  // UcrmQuoteLines::monthPrice refuses it for the staff forms. The reason names the plan, never a price.
                  if (($plan['period'] ?? null) !== 1) return $no('no monthly price for ' . $plan['name']);
@@ -240,7 +261,7 @@ index bd6662d..cc7536c 100644
                      'figures' => self::figures($options)];
          } catch (\Throwable $e) {
              return $no('the quotation could not be built (' . get_class($e) . ')');
-@@ -173,8 +219,10 @@ final class ConnectionQuote
+@@ -173,8 +231,10 @@ final class ConnectionQuote
      }
  
      /** The block (§D.3): Uganda wording; currency and digits as webhook.php's quotation message prints them. */
@@ -252,7 +273,7 @@ index bd6662d..cc7536c 100644
          $cur = dn_code($config);
          $m = static function (float $v) use ($cur): string { return $cur . ' ' . number_format($v, 0); };
          $parts = [];
-@@ -205,7 +253,10 @@ final class ConnectionQuote
+@@ -205,7 +265,10 @@ final class ConnectionQuote
      {
          $out = [];
          foreach ($options as $o) {
@@ -264,7 +285,7 @@ index bd6662d..cc7536c 100644
                  $s = number_format((float)$o[$k], 0, '.', '');
                  if (!in_array($s, $out, true)) $out[] = $s;
              }
-@@ -213,6 +264,85 @@ final class ConnectionQuote
+@@ -213,6 +276,85 @@ final class ConnectionQuote
          return $out;
      }
  
@@ -1117,10 +1138,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..48c4683
+index 0000000..33c893f
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,313 @@
+@@ -0,0 +1,315 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1194,6 +1215,8 @@ index 0000000..48c4683
 +    'tests/quote_followup/QV_web.php'       => ['new', '§QF.10.1 QF60–QF62: the website chat'],
 +    'tests/quote_followup/QT_followup.php'  => ['new', '§QF.10.1 QF59: the follow-up scan'],
 +    'tests/quote_followup/mutants_QF.php'   => ['new', '§QF.10.1 the weakened copies of Part QF (MQF1–MQF46), each caught by its section'],
++    'tests/quote_followup/_lib.php'         => ['changed', '§QF.13.4 a copy planted for the 5.18.108 layer is asserted outside its markers\' windows (r108_outside)'],
++    'tests/quote_followup/mutants_FX.php'   => ['changed', '§QF.13.4 XBM7 moved to lib/QuotedAlert.php, out of the YES turn\'s window, with r108_outside'],
 +    'tests/quote_followup/M_logging.php'    => ['changed', '§QF.12 M02\'s inbound and quotation dated three days before the real clock (quote_chase\'s first run reads back 30 days)'],
 +    'tests/quote_followup/Q_connection.php' => ['changed', '§QF.4.6 Q08 re-pointed: accessories counted by kind, the fees pinned'],
 +    'tests/quote_followup/FX_defects.php'   => ['changed', '§QF.12 XB01–XB05 judge r108_less() of the root'],
@@ -1552,10 +1575,10 @@ index 1df5931..ca3e5f1 100644
          $toOwner = array_values(array_filter(qf_texts($evo), function ($c) use ($phones) { return (string)($c['number'] ?? '') === $phones[3]; }));
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
 new file mode 100644
-index 0000000..cb40df4
+index 0000000..063d705
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
-@@ -0,0 +1,384 @@
+@@ -0,0 +1,408 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1756,6 +1779,30 @@ index 0000000..cb40df4
 +        $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason']], [false, 'unknown', 'the standard entry names an unknown fee'], 'QF06 a kit names a fee the entries lack: refused');
 +        $ok = qb_build($ctx, $b, qb_data($sup(function ($r) { $r['_raw']['invoiceLabel'] = ' support  CHARGES '; return $r; })));
 +        $ctx->eq($ok['ok'], true, 'QF06 control: an invoice label keyed like the name builds');
++    });
++
++    // 5.18.108 (root docs/77 §QF.13.4 R-1): the split takes every fee row out of hardware, so an installation record that
++    // names a fee's row reads as missing there — a fee refusal, never the plain one that falls back to the model's list
++    $ctx->run('QF06b an installation record naming a fee\'s row is a fee refusal; one in no row at all stays the plain refusal', function () use ($ctx) {
++        $b = qb_book($ctx, 'qf06b');
++        qc_install($b, 'direct', QB_REG);
++        $r = qb_build($ctx, $b);
++        $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason'], $r['text'], $r['figures']], [false, 'same_row', 'the fee Regulatory Fee and the installation are one row', '', []],
++                 'QF06b the Regulatory Fee\'s row named as the installation: same_row');
++        qc_install($b, 'direct', 403);
++        $r = qb_build($ctx, $b, qb_data(['hardware' => function ($h) { $h[] = qb_fee(403, 'Support  charges', 40000.0); return $h; }]));
++        $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason']], [false, 'duplicate', 'the fee Support Charges matches 2 rows'],
++                 'QF06b one row of a fee the split found twice named as the installation: duplicate');
++        qc_install($b, 'direct', 999);
++        $r = qb_build($ctx, $b);
++        $ctx->eq([$r['ok'], array_key_exists('fee', $r), $r['reason']], [false, false, 'the installation is not in the catalogue'],
++                 'QF06b control: an installation in no row at all stays the plain refusal, no fee code');
++        qc_install($b, 'direct');
++        $ctx->eq(qb_build($ctx, $b)['ok'], true, 'QF06b control: the installation record put back builds');
++        $off = qc_book($ctx, 'qf06b-off');
++        qc_install($off, 'direct', QB_REG);
++        $r = ConnectionQuote::build(FeeProducts::split(qb_data(), $off['cfg'], $off['data'], $ctx->tree()), $off['cfg'], $off['store'], $off['data'], $ctx->tree());
++        $ctx->eq([$r['ok'], array_key_exists('fee', $r)], [true, false], 'QF06b control: both switches off, the fee row is still hardware and 5.18.107 builds on it as it did');
 +    });
 +
 +    $ctx->run('QF07 a fee whose uCRM unit disagrees with its period changes nothing', function () use ($ctx) {
@@ -2237,10 +2284,10 @@ index 0000000..e9ea9f3
 +}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php b/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php
 new file mode 100644
-index 0000000..b35becc
+index 0000000..db22e3f
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php
-@@ -0,0 +1,379 @@
+@@ -0,0 +1,404 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -2447,6 +2494,31 @@ index 0000000..b35becc
 +            [, $seen2, $sent2] = qy_say($ctx, $b2, $evo, $c2, $ph(15), 'YES 1');
 +            $ctx->eq(count($seen2), $when === 'after' ? 1 : 0, 'QF76 a uCRM quotation sent ' . $when . ' the AI\'s (expired, any status) → ' . ($when === 'after' ? 'the model' : 'handled'));
 +        }
++    });
++
++    // 5.18.108 (root docs/77 §QF.6.3, §QF.13.4 R-2): sentAfter() keeps its own read errors and answers null — the YES check
++    // says no, with its one line, naming neither the customer's text nor the number
++    $ctx->run('QF76b a quotation-evidence read error → the model, with one line naming neither the text nor the number', function () use ($ctx, $evo, $ph) {
++        $needle = 'the YES check could not read the quotation evidence';
++        $run = function (string $tag, int $n, bool $break) use ($ctx, $evo, $ph, $needle): array {
++            qf_fake_evo();
++            $b = qy_book($ctx, $evo, $tag);
++            [$c, $row] = qy_quote($ctx, $b, $ph($n));
++            qy_back($b, $row, 600);
++            if ($break) {   // a quote_tracker the read cannot use: the table is there, its columns are not
++                $b['pdo']->exec('DROP TABLE IF EXISTS quote_tracker');
++                $b['pdo']->exec('CREATE TABLE quote_tracker (id INTEGER PRIMARY KEY)');
++            }
++            [$out, $seen] = qy_say($ctx, $b, $evo, $c, $ph($n), 'YES 1');
++            $lines = array_values(array_filter(explode("\n", $out), function ($l) use ($needle) { return strpos($l, $needle) !== false; }));
++            return [count($seen), $lines];
++        };
++        [$seen, $lines] = $run('qf76b', 41, true);
++        $ctx->eq([$seen, count($lines)], [1, 1], 'QF76b the evidence unreadable → the model, and one line');
++        $leak = array_filter($lines, function ($l) use ($ph) { return strpos($l, 'YES 1') !== false || strpos($l, substr($ph(41), -9)) !== false || preg_match('/\d{9,}/', $l); });
++        $ctx->eq(array_values($leak), [], 'QF76b the line names neither the text nor the number');
++        [$seen, $lines] = $run('qf76b-ctl', 42, false);
++        $ctx->eq([$seen, count($lines)], [0, 0], 'QF76b control: the evidence readable → handled, no such line');
 +    });
 +
 +    $ctx->run('QF64 the plugin\'s own rows do not close the window; QF66 a model question does, until the model answers without one; QF67 a quotation that asked → the model', function () use ($ctx, $evo, $ph, $yes1) {
@@ -2779,12 +2851,46 @@ index 0000000..f31ba0e
 +                 'YB05 control on the control: a planted str_contains( and a new key are found, and the new key is not among 771a3c1\'s');
 +    });
 +}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/_lib.php b/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
+index 96c1ee9..65b8547 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
+@@ -274,6 +274,13 @@ function qf_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
+             $p107 = r107_planted_outside($copy, (string)$m['r107_outside']);
+             if ($p107 !== '') $bad = 'not planted outside every 5.18.107 marker\'s window: ' . $p107;
+         }
++        // 5.18.108 (root docs/77 §QF.13.4): the same for the 5.18.108 layer ('r108_outside' names its file) — XBM7, moved out of
++        // the YES turn's window in the worker, where the 5.18.108 layer took the planted line back before XB could read it
++        if ($bad === '' && isset($m['r108_outside'])) {
++            require_once dirname(__DIR__) . '/fixtures/r108_revert.php';
++            $p108 = r108_planted_outside($copy, (string)$m['r108_outside']);
++            if ($p108 !== '') $bad = 'not planted outside every 5.18.108 marker\'s window: ' . $p108;
++        }
+         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
+         $out = [];
+         $want = array_values(array_filter(explode(',', $m['sections'])));
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_FX.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_FX.php
+index e728ade..3a841a3 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/mutants_FX.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_FX.php
+@@ -88,7 +88,10 @@ $M = array_merge($M, [
+     ['label' => 'XBM6 a PHP 8 function on an added line (str_contains in F-11)',
+      'edits' => [['lib/DishNetTools.php', "            if (\$this->invoiceNumberUg) \$number = \$i['number'] ?? null;", "            if (\$this->invoiceNumberUg && !str_contains((string)(\$i['number'] ?? ''), 'x')) \$number = \$i['number'] ?? null;"]],
+      'sections' => 'XB', 'pattern' => '/XB05 php -l/'],
++    // 5.18.108 (root docs/77 §QF.13.4): XBM7 moved to a 5.18.107 file 5.18.108 never touches — its line in the worker now
++    // stands in the YES turn's window, so the 5.18.108 layer put it back before XB read it — and asserted outside that layer
+     ['label' => 'XBM7 a new setting read on an added line, not in R107_SETTINGS',
+-     'edits' => [['workers/AiReplyWorker.php', "        if (!empty(\$send['suppressed']) && \$this->voiceUg()) {\n", "        if (!empty(\$send['suppressed']) && \$this->voiceUg() && empty(\$this->config['ai_suppressed_brand_new_key'])) {\n"]],
++     'edits' => [['lib/QuotedAlert.php', "        \$raw = \$config['wa_handover_copy_central'] ?? null;\n", "        \$raw = \$config['wa_handover_copy_central'] ?? (\$config['ai_suppressed_brand_new_key'] ?? null);\n"]],
++     'r108_outside' => 'lib/QuotedAlert.php',   // 5.18.108 (root docs/77 §QF.13.4)
+      'sections' => 'XB', 'pattern' => '/XB05 php -l/'],
+ ]);
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php
 new file mode 100644
-index 0000000..eebe996
+index 0000000..d9d87e9
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,157 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -2934,6 +3040,13 @@ index 0000000..eebe996
 +    ['label' => "MQF55 set_config lets the full switch on with fees off",
 +     'edits' => [["tools/set_config.php", "    if (\$key === 'connection_quote_full_enabled' && !\$clear && \$qfOn(\$new) && !\$qfOn(\$qfCur['quote_fees_enabled'] ?? null)) {", "    if (false) {"]],
 +     'sections' => "QG", 'cases' => "QF75", 'pattern' => "/QF75 full on with fees off/"],
++    // 5.18.108 (root docs/77 §QF.13.4): the build review's two fixes, each removed
++    ['label' => "MQF56 an installation record naming a fee's row left to the plain refusal (R-1)",
++     'edits' => [["lib/ConnectionQuote.php", "                if (\$full) foreach ((array)(\$rows['fees'] ?? []) as \$fe) {   // 5.18.108 (root docs/77 §QF.13.4 R-1)", "                if (false) foreach ((array)(\$rows['fees'] ?? []) as \$fe) {"]],
++     'sections' => "QB", 'cases' => "QF06b", 'pattern' => "/QF06b /"],
++    ['label' => "MQF57 the evidence read error a silent no (R-2)",
++     'edits' => [["workers/AiReplyWorker.php", "                \$this->log('warn', \"conv {\$convId}: the YES check could not read the quotation evidence, so the model answers\");\n", ""]],
++     'sections' => "QY", 'cases' => "QF76b", 'pattern' => "/QF76b /"],
 +]);
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
 index 8af71f1..e9e736b 100644
@@ -3449,7 +3562,7 @@ index 92a131a..f6753dd 100644
                  // what the plan costs after that — uCRM's plan price, not the quote line's, which may be a discount.
                  $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
 diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-index 83973ed..b5302e3 100644
+index 83973ed..068b238 100644
 --- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 +++ b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 @@ -172,6 +172,8 @@ class AiReplyWorker extends WorkerBase
@@ -3665,7 +3778,7 @@ index 83973ed..b5302e3 100644
              $this->log('info', "conv {$convId}: connection quotation placed" . ($ownEmpty ? ' as the reply' : ' after the reply'));
              return [$ai, (string)$b['text'], $ownEmpty];
          }
-@@ -2474,4 +2579,236 @@ class AiReplyWorker extends WorkerBase
+@@ -2474,4 +2579,243 @@ class AiReplyWorker extends WorkerBase
      }
  
      // 5.18.104 (root docs/73 §H.3.2 (a)): alreadySaid() moved with the hand-over, to Handover::alreadySaid().
@@ -3738,7 +3851,14 @@ index 83973ed..b5302e3 100644
 +            $hours = (preg_match('/^\d+$/', $hrs) && (int)$hrs >= 1 && (int)$hrs <= 168) ? (int)$hrs : self::QF_YES_HOURS;
 +            $cq = $this->yesNewestCq($convId, $hours);                                                                          // 4
 +            if ($cq === null) return null;
-+            if (\QuoteInPlay::sentAfter($this->pdo, $phone, $cq['sent_at'], time()) !== false) return null;                   // 3b
++            // 3b. sentAfter() keeps its own read errors and answers null; that is a no with its one line (root docs/77
++            // §QF.6.3, §QF.13.4 R-2), never a silent one
++            $sent = \QuoteInPlay::sentAfter($this->pdo, $phone, $cq['sent_at'], time());
++            if ($sent === null) {
++                $this->log('warn', "conv {$convId}: the YES check could not read the quotation evidence, so the model answers");
++                return null;
++            }
++            if ($sent !== false) return null;                                                                                  // 3b
 +            if (\HumanTakeover::since($this->pdo, $phone, [$convId], $cq['sent_at']) !== null) return null;                    // 5
 +            if ($this->yesEscalatedSince($convId, $cq['sent_at'])) return null;                                                // 6
 +            $base = ['escalate' => false, 'escalate_reason' => '', 'own_len' => 0];
