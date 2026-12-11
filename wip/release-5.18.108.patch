@@ -1,3 +1,85 @@
+diff --git a/dishnet-hybrid-sudan/SAFETY.md b/dishnet-hybrid-sudan/SAFETY.md
+index f071534..65ac644 100644
+--- a/dishnet-hybrid-sudan/SAFETY.md
++++ b/dishnet-hybrid-sudan/SAFETY.md
+@@ -542,6 +542,77 @@ the same field names.
+ 
+ # 🔖 VERSION LOG (append after every session)
+ 
++## 5.18.108 (root docs/77 §QF.13, §QF.14; built 2026-12-11, not deployed) — Uganda: the AI quotation carries the staff summary's fields — the Regulatory Fee and Support Charges, One-time, First month and the monthly amount, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fees split out of One-time; archived plans leave the assistant's list; every new switch off; no migration
++
++### Why
++The owner's request of 10 Dec: the assistant's WhatsApp quotation must carry every field of the staff order summary uCRM
++sends on `quote.add` — kit, plan, installation, Regulatory Fee, pivot mount, Support Charges; One-time, First month and
++the monthly amount after it, Total; the tax sentence, the payment lines and "Reply YES" — for the Standard and the Mini
++kit. The owner's decisions D1–D4 and QF-O1–QF-O16 (root docs/77 §QF.1, §QF.11). Two pre-existing defects end with it:
++the assistant lists both fee products under HARDWARE as one-time, and the staff summary counts Support Charges in
++One-time. The release is Part QF alone (owner, 11 Dec); Parts H, S, N, L, E and V/U move to 5.18.109.
++
++The design is root docs/77 (Part QF). Where it and an earlier spec differ, docs/77 is right; its §QF.12–§QF.16 win over
++its §QF.1–§QF.11.
++
++### What (Uganda only: every change is behind `StaffJobsGate::applies` or a Uganda switch, and South Sudan runs exactly as before)
++- **The fee products** (`quote_fees_enabled`, off): `assets/shop/catalogue.json` names both fees on both kits, one
++  `period: once` (Regulatory Fee), one `period: month` (Support Charges). `lib/FeeProducts.php` splits the rows uCRM
++  names like them out of hardware after the 60-second cache, each with a status: ok, missing, duplicate, unpriced or
++  unfit (taxable, a tax id, or an invoice label unlike the name: the staff forms' every-line rule). The prompt lists
++  them under FEES (`lib/DishNetAiBrain.php`, `lib/BrainContext.php`), never under HARDWARE.
++- **The full layout** (`connection_quote_full_enabled`, off; needs `quote_fees_enabled` first, and set_config refuses the
++  other order): `lib/ConnectionQuote.php` writes each option's lines, then One-time (kit, installation, the one-time fees,
++  mount), First month and "then … per month" (plan + the monthly fees), and Total; the tax line `QuoteTaxLine::TEXT`; the
++  payment lines (`PaymentOptions`); and "Reply YES 1 / YES 2" (the website: its own closing). Any fee in doubt is a fee
++  refusal with its code — the flag kept, the colleague line, a hand-over and one daily staff alert — never the model's
++  own price list.
++- **YES and payment** (both switches on; `connection_quote_yes_hours`, 72; `connection_quote_yes_reply`,
++  `connection_quote_yes_reply_unsure`): the placed quotation is recorded in the reply's metadata (`cq`). Within the
++  window, on the conversation's newest quotation, with no uCRM quotation sent since, no colleague takeover and no
++  hand-over since, and (for YES) no question from the model since, `lib/QuoteYes.php` or `lib/PaymentClaim.php` reads
++  the message before the model is asked: a fixed reply, then a hand-over on its own key (`escalate:conv:<id>:yes|paid:
++  <row>`) naming the option and both fees. Any doubt or read error: the model answers, one log line, no text, no phone.
++- **The staff summary** (`webhook.php`, under `quote_fees_enabled`): the monthly fees leave One-time and join "then".
++- **The follow-up scan** (under `connection_quote_full_enabled`): reads only the model's own words, with the operator
++  texts stripped (`lib/FollowUpPolicy.php::threadText`).
++- **The kit note**: `KitTaxNote::FEE_NOTE` when `ai_fact_kit_taxes` is unset and `quote_fees_enabled` is on.
++- **Archived plans (no switch, from the copy)**: a service plan uCRM marks `archived` exactly `true` leaves the assistant's
++  plan list and the public price feed, as the staff forms already leave it out. The feed's inactive-plan skip stays under
++  `quote_fees_enabled`.
++- **`manifest.json`**: the version line, 5.18.107 → 5.18.108. Nothing else in it changes.
++- **Every new switch is off.** The owner's steps after the deploy are root docs/77 §QF.16: the Support Charges surcharge
++  and the new plans in uCRM first, then `quote_fees_enabled`, then `connection_quote_full_enabled`.
++
++### Rules for whoever edits next
++1. **The block's figures come only from uCRM's rows**, fees included, through the split's entries. A doubtful fee is a
++   fee refusal; never a figure from the catalogue or the prompt.
++2. **A fee refusal never falls back to the model's own price list** (§QF.3.6, R5).
++3. **The YES check answers no on any doubt.** It runs before the model, writes one line on a read error, and hands over on
++   its own key, so the generic `escalate:conv:<id>` cooldown never swallows it.
++4. **Both switches off is 5.18.107, byte for byte**, except the archived-plan skip.
++5. **The 5.18.108 boundary is `tests/fixtures/r108_revert.php`** (`R108_DECLARED`, `R108_HELD`, `R108_SETTINGS`,
++   `R108_MARK`), judged by section YB of `tests/test_quote_followup.php`. Every hunk in an existing file carries a
++   `5.18.108 (root docs/77 §…)` marker in its own lines or in the 30 above it. A weakened copy within such a window
++   declares `r108_outside`.
++
++### Tests
++Sections of `tests/test_quote_followup.php`: QB (the catalogue, the split and the builder), QG (the prompt, the guard, the
++kit note and the settings), QY (the record, the YES and payment turns, the window, the keys), QV (the website), QT (the
++follow-up scan) and YB (the boundary); and section QF of `tests/test_quote_summary.php` (the staff summary). 55 weakened
++copies, each caught: QB 14, QG 5, QY 26, QV 1, QT 2, and the summary's 7. The older boundaries are re-pointed on purpose,
++never weakened: `r107_less_build()` takes 5.18.108 out first, and XB judges `r108_less()` of the tree. The version pins
++move to 5.18.108.
++
++### Known limits
++- **The surcharge and the product are two amounts.** The quotation reads the Support Charges product; uCRM bills the
++  surcharge staff add to each new service. No code compares them (root docs/77 §QF.16 step 4).
++- **A paraphrase still closes a follow-up**: the scan strips the operator texts only when the model repeats them word for
++  word (§QF.10.4).
++- **The website chat** has no YES check: its closing asks the visitor to message DishNet on WhatsApp.
++- **The external brain** (`shopbot_ai_url`) gets no FEES list.
++- The rest of §QF.10.4.
++
+ ## 5.18.107 (root docs/76 §A, §M; built 2026-11-26, not deployed) — Uganda: the connection quotation built in code; a customer holding a live quotation gets no price from the assistant; the numbers the assistant never answers; one reply to a burst; the topic rule built in; the office line; the AI Knowledge Base screen reachable; a two-prices warning; four defect fixes; migration 092; every new switch off
+ 
+ ### Why
 diff --git a/dishnet-hybrid-sudan/assets/shop/catalogue.json b/dishnet-hybrid-sudan/assets/shop/catalogue.json
 index 2a2df0f..cb58284 100644
 --- a/dishnet-hybrid-sudan/assets/shop/catalogue.json
@@ -1086,6 +1168,19 @@ index 587595e..1a079a9 100644
              $hit = null;
              foreach ($it['match'] as $m) {
                  $k = self::nameKey($m);
+diff --git a/dishnet-hybrid-sudan/manifest.json b/dishnet-hybrid-sudan/manifest.json
+index e931427..55ca02f 100644
+--- a/dishnet-hybrid-sudan/manifest.json
++++ b/dishnet-hybrid-sudan/manifest.json
+@@ -5,7 +5,7 @@
+     "displayName": "DishNet Hybrid — Sudan Edition",
+     "description": "The full DishNet Hybrid platform for a fresh Sudan deployment, with the AI WhatsApp brain built in. Carries the complete mature feature set — CRM, customer portal and PWA, sales and KYC, support and field operations, accounting and cashbook, HRM and payroll, retailers, stock, LTE, Starlink, reporting and the existing APIs, webhooks and automation — and adds Sales, Support and Accounts on WhatsApp through Evolution API, answered by one AI brain grounded in live UISP/uCRM data. Ships with no data: no customers, no employees, no accounting records, and no default passwords. The first administrator is created through a setup step on first run.",
+     "url": "https://dishnetafrica.com",
+-    "version": "5.18.107",
++    "version": "5.18.108",
+     "ucrmVersionCompliability": {
+       "min": "2.14.0",
+       "max": null
 diff --git a/dishnet-hybrid-sudan/prices.php b/dishnet-hybrid-sudan/prices.php
 index 6c2ac0f..614565c 100644
 --- a/dishnet-hybrid-sudan/prices.php
@@ -1138,10 +1233,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..33c893f
+index 0000000..eb2e059
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,322 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1214,7 +1309,14 @@ index 0000000..33c893f
 +    'tests/quote_followup/QY_yes.php'       => ['new', '§QF.10.1 QF40–QF77: the record, the YES and payment turns, the window, the keys, a fee refusal at offer time'],
 +    'tests/quote_followup/QV_web.php'       => ['new', '§QF.10.1 QF60–QF62: the website chat'],
 +    'tests/quote_followup/QT_followup.php'  => ['new', '§QF.10.1 QF59: the follow-up scan'],
-+    'tests/quote_followup/mutants_QF.php'   => ['new', '§QF.10.1 the weakened copies of Part QF (MQF1–MQF46), each caught by its section'],
++    'tests/quote_followup/mutants_QF.php'   => ['new', '§QF.10.1 the weakened copies of Part QF (MQF1–MQF57, those carried), each caught by its section'],
++    'manifest.json'                         => ['changed', '§QF.14 the version line, 5.18.107 → 5.18.108'],
++    'SAFETY.md'                             => ['changed', '§QF.14 the 5.18.108 section of the VERSION LOG'],
++    'tests/test_distributor_apply.php'      => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_distributor_link_ucrm.php'  => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_distributor_notify.php'     => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_distributor_registry.php'   => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_distributor_territory.php'  => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
 +    'tests/quote_followup/_lib.php'         => ['changed', '§QF.13.4 a copy planted for the 5.18.108 layer is asserted outside its markers\' windows (r108_outside)'],
 +    'tests/quote_followup/mutants_FX.php'   => ['changed', '§QF.13.4 XBM7 moved to lib/QuotedAlert.php, out of the YES turn\'s window, with r108_outside'],
 +    'tests/quote_followup/M_logging.php'    => ['changed', '§QF.12 M02\'s inbound and quotation dated three days before the real clock (quote_chase\'s first run reads back 30 days)'],
@@ -3048,6 +3150,71 @@ index 0000000..d9d87e9
 +     'edits' => [["workers/AiReplyWorker.php", "                \$this->log('warn', \"conv {\$convId}: the YES check could not read the quotation evidence, so the model answers\");\n", ""]],
 +     'sections' => "QY", 'cases' => "QF76b", 'pattern' => "/QF76b /"],
 +]);
+diff --git a/dishnet-hybrid-sudan/tests/test_distributor_apply.php b/dishnet-hybrid-sudan/tests/test_distributor_apply.php
+index 4433378..c2d5b9a 100644
+--- a/dishnet-hybrid-sudan/tests/test_distributor_apply.php
++++ b/dishnet-hybrid-sudan/tests/test_distributor_apply.php
+@@ -127,7 +127,7 @@ is_(strpos($pub, "\$_staffJobsUganda ? [['id'=>'partner_applications'") !== fals
+ 
+ echo "\nG. manifest version\n";
+ $mani = json_decode((string)file_get_contents($root . '/manifest.json'), true);
+-is_(($mani['information']['version'] ?? '') === '5.18.107', 'manifest version is 5.18.71');   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
++is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
+ 
+ exec('rm -rf ' . escapeshellarg($tmp));
+ echo "\n$pass passed, $fail failed\n";
+diff --git a/dishnet-hybrid-sudan/tests/test_distributor_link_ucrm.php b/dishnet-hybrid-sudan/tests/test_distributor_link_ucrm.php
+index 8f8aa58..4a8928e 100644
+--- a/dishnet-hybrid-sudan/tests/test_distributor_link_ucrm.php
++++ b/dishnet-hybrid-sudan/tests/test_distributor_link_ucrm.php
+@@ -143,7 +143,7 @@ is_(strpos($tab, "name=\"action\" value=\"dist_link_ucrm\"") !== false, 'the tab
+ 
+ echo "\nK. manifest version\n";
+ $mani = json_decode((string)file_get_contents($root . '/manifest.json'), true);
+-is_(($mani['information']['version'] ?? '') === '5.18.107', 'manifest version is 5.18.71');   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
++is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
+ 
+ exec('rm -rf ' . escapeshellarg($tmp));
+ echo "\n$pass passed, $fail failed\n";
+diff --git a/dishnet-hybrid-sudan/tests/test_distributor_notify.php b/dishnet-hybrid-sudan/tests/test_distributor_notify.php
+index 572ae80..85204ec 100644
+--- a/dishnet-hybrid-sudan/tests/test_distributor_notify.php
++++ b/dishnet-hybrid-sudan/tests/test_distributor_notify.php
+@@ -215,7 +215,7 @@ is_(($nullSend['sent'] ?? null) === false, 'the Null channel sends nothing');
+ 
+ echo "\nK. manifest version\n";
+ $mani = json_decode((string)file_get_contents($root . '/manifest.json'), true);
+-is_(($mani['information']['version'] ?? '') === '5.18.107', 'manifest version is 5.18.71');   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
++is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
+ 
+ exec('rm -rf ' . escapeshellarg($tmp));
+ echo "\n$pass passed, $fail failed\n";
+diff --git a/dishnet-hybrid-sudan/tests/test_distributor_registry.php b/dishnet-hybrid-sudan/tests/test_distributor_registry.php
+index d77ed63..a32752f 100644
+--- a/dishnet-hybrid-sudan/tests/test_distributor_registry.php
++++ b/dishnet-hybrid-sudan/tests/test_distributor_registry.php
+@@ -150,7 +150,7 @@ is_(strpos($tab, 'CrmApiClient') === false, 'the tab calls no uCRM');
+ 
+ echo "\nG. manifest version\n";
+ $mani = json_decode((string)file_get_contents($root . '/manifest.json'), true);
+-is_(($mani['information']['version'] ?? '') === '5.18.107', 'manifest version is 5.18.71');   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
++is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
+ 
+ exec('rm -rf ' . escapeshellarg($tmp));
+ echo "\n$pass passed, $fail failed\n";
+diff --git a/dishnet-hybrid-sudan/tests/test_distributor_territory.php b/dishnet-hybrid-sudan/tests/test_distributor_territory.php
+index 29c0b1b..a5a95de 100644
+--- a/dishnet-hybrid-sudan/tests/test_distributor_territory.php
++++ b/dishnet-hybrid-sudan/tests/test_distributor_territory.php
+@@ -121,7 +121,7 @@ foreach (['dist_region_add', 'dist_area_add', 'dist_attribute'] as $a) {
+ 
+ echo "\nG. manifest version\n";
+ $mani = json_decode((string)file_get_contents($root . '/manifest.json'), true);
+-is_(($mani['information']['version'] ?? '') === '5.18.107', 'manifest version is 5.18.71');   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
++is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)
+ 
+ exec('rm -rf ' . escapeshellarg($tmp));
+ echo "\n$pass passed, $fail failed\n";
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
 index 8af71f1..e9e736b 100644
 --- a/dishnet-hybrid-sudan/tests/test_quote_summary.php
