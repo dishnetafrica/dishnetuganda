@@ -415,6 +415,166 @@ $weakened('the old sign-off kept for Uganda',
     });
 is_(glob($root . '/webhook.qsmut-*.php') === [], 'no weakened copy is left beside webhook.php');
 
+// ── QF. 5.18.108 (root docs/77 §QF.5): the monthly fees, "then" only when every part is known, the active plan ──────────
+// Driven through the real webhook.php, as every section here. Prices: the 10 Dec staff quotation's line prices (prices only);
+// every other figure, name and id is fictitious.
+echo "\nQF. 5.18.108 (root docs/77 §QF.5) — under quote_fees_enabled, Support Charges joins the first period\n";
+$qfPlan = fn(int $id, string $name, int $price, array $x = []): array =>
+    $x + ['id' => $id, 'name' => $name, 'periods' => [['period' => 1, 'price' => $price, 'enabled' => true]]];
+$qfProd = fn(int $id, string $name, int $price, array $x = []): array =>
+    $x + ['id' => $id, 'name' => $name, 'price' => $price, 'unit' => 'Pc', 'taxable' => false, 'taxId' => null, 'invoiceLabel' => null];
+$QF_PLANS = [$qfPlan(3, 'Residential (up to 350 Mbps)', 285185, ['isActive' => true]), $qfPlan(2, 'Starlink Residential Lite ( up to 100 Mbps)', 203704)];
+$QF_PRODS = [$qfProd(43, 'Support Charges', 50000, ['unit' => 'Monthly']), $qfProd(59, 'Regulatory Fee', 437036, ['unit' => 'Time'])];
+$QF_SET = ['service_plans' => $QF_PLANS, 'products' => $QF_PRODS];
+$QF_UG = $UG + ['quote_fees_enabled' => '1'];
+$Q_DEC10 = [
+    ['label' => 'Starlink Standard Kit', 'quantity' => 1, 'price' => 1744000],
+    ['label' => 'Residential (up to 350 Mbps)', 'quantity' => 1, 'price' => 285185],
+    ['label' => 'Professional Installation', 'quantity' => 1, 'price' => 200000],
+    ['label' => 'Regulatory Fee', 'quantity' => 1, 'price' => 437036],
+    ['label' => 'Pivot Mount | Standard 4 and 4 X, Enterprise', 'quantity' => 1, 'price' => 377000],
+    ['label' => 'Support Charges', 'quantity' => 1, 'price' => 50000],
+];
+$qfSplit = function (string $t): string {   // the split lines and the total only
+    return implode("\n", array_values(array_filter(explode("\n", $t), fn($l) => preg_match('/^(💰|🏷️)/u', $l) === 1)));
+};
+$qfLog = function (int $n, string $needle) use ($tmp): int {
+    $rows = json_decode((string)@file_get_contents($tmp . '/data' . $n . '/webhook_log.json'), true);
+    return count(array_filter(is_array($rows) ? $rows : [], fn($r) => strpos((string)($r['message'] ?? ''), $needle) !== false));
+};
+$QF_WANT20 = "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 3,093,221*";
+[$t, $count, ] = summary($QF_UG, $Q_DEC10, 200, $QF_SET);
+is_($count === 1 && $qfSplit($t) === $QF_WANT20, 'QF20 the 10 Dec six lines: One-time 2,758,036, First month 335,185 (then 335,185), Total 3,093,221', $qfSplit($t));
+is_(strpos($t, "📦 Support Charges — UGX 50,000\n") !== false && strpos($t, '✅ Reply *YES* to proceed.') !== false, 'QF20 the item lines and the rest of the summary as before');
+[$t, , ] = summary($UG, $Q_DEC10, 201, $QF_SET);
+is_($qfSplit($t) === "💰 One-time: UGX 2,808,036\n💰 First month: UGX 285,185 (then UGX 285,185 per month)\n🏷️ *Total: UGX 3,093,221*",
+    'QF21 the switch off: today\'s figures, Support Charges in One-time', $qfSplit($t));
+[$t, , ] = summary($QF_UG, $Q_DEC10, 202, ['products' => [$qfProd(43, 'Support Charges', 50000, ['unit' => 'Monhtly'])] + $QF_PRODS] + $QF_SET);
+is_($qfSplit($t) === $QF_WANT20, 'QF20 the unit "Monhtly": the catalogue decides, the same figures', $qfSplit($t));
+$twin = [$QF_PLANS[0], $qfPlan(9, 'Residential (up to 350 Mbps)', 329000, ['isActive' => false]), $QF_PLANS[1]];
+[$t, , ] = summary($QF_UG, $Q_DEC10, 203, ['service_plans' => $twin] + $QF_SET);
+is_($qfSplit($t) === $QF_WANT20, 'QF22 an inactive twin at 329,000 after the active plan: "then" reads the active plan', $qfSplit($t));
+[$t, , ] = summary($UG, $Q_DEC10, 204, ['service_plans' => $twin] + $QF_SET);
+is_(strpos($t, '(then UGX 329,000 per month)') !== false, 'QF22 control: the switch off, the last match wins as today (329,000)', $qfSplit($t));
+$twins = [$QF_PLANS[0], $qfPlan(9, 'Residential (up to 350 Mbps)', 329000, ['isActive' => true]), $QF_PLANS[1]];
+[$t, , ] = summary($QF_UG, $Q_DEC10, 205, ['service_plans' => $twins] + $QF_SET);
+is_($qfSplit($t) === "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185\n🏷️ *Total: UGX 3,093,221*"
+    && $qfLog(205, 'quotation summary:') === 1 && $qfLog(205, 'no single active price for the plan "residentialupto350mbps"') === 1 && $qfLog(205, '285') === 0,
+    'QF23 two active twins: One-time and First month right, no "then" at all, one log line naming the key and no price', $qfSplit($t));
+// 5.18.108 (root docs/77 §QF.13.6 C1): a twinned plan this quotation does not carry writes nothing and changes nothing
+$otherTwins = array_merge($QF_PLANS, [$qfPlan(11, 'Business 50 GB', 400000, ['isActive' => true]), $qfPlan(12, 'Business 50 GB', 450000, ['isActive' => true])]);
+[$t, , ] = summary($QF_UG, $Q_DEC10, 230, ['service_plans' => $otherTwins] + $QF_SET);
+is_($qfSplit($t) === $QF_WANT20 && $qfLog(230, 'quotation summary:') === 0, 'QF23h two active twins of a plan this quotation does not carry: "then" as normal, no log line', $qfSplit($t));
+$unknownPlan = $Q_DEC10; $unknownPlan[1]['label'] = 'Residential (up to 999 Mbps)';
+[$t, , ] = summary($QF_UG, $unknownPlan, 206, $QF_SET);
+[$t0, , ] = summary($UG, $unknownPlan, 207, $QF_SET);
+is_($qfSplit($t) === '🏷️ *Total: UGX 3,093,221*' && $qfSplit($t) === $qfSplit($t0), 'QF23b no plan line recognised: no split, the Total byte-equal to today', $qfSplit($t));
+[$t, , ] = summary($QF_UG, $Q_DEC10, 208, ['service_plans' => [$qfPlan(3, 'Residential (up to 350 Mbps)', 0, ['periods' => []]), $QF_PLANS[1]]] + $QF_SET);
+is_(strpos($t, "💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false, 'QF23c a recognised plan with no usable price: no "then"', $qfSplit($t));
+$qfN = 209;   // each case its own number, so its own data directory and its own phone
+foreach (['missing' => ['products' => [$QF_PRODS[1]]], 'duplicated' => ['products' => array_merge($QF_PRODS, [$qfProd(44, 'Support Charges', 60000)])],
+          'unreadable' => ['products_down' => true]] as $what => $set) {
+    [$t, , ] = summary($QF_UG, $Q_DEC10, $qfN++, $set + $QF_SET);
+    is_(strpos($t, "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false,
+        'QF23d the Support Charges product ' . $what . ': the split prints, no "then"', $qfSplit($t));
+}
+$disc = $Q_DEC10; $disc[5]['price'] = 40000;
+[$t, , ] = summary($QF_UG, $disc, 220, $QF_SET);
+is_($qfSplit($t) === "💰 One-time: UGX 2,758,036\n💰 First month: UGX 325,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 3,083,221*",
+    'QF23e the Support Charges line discounted: First month uses the line, "then" the product\'s 50,000', $qfSplit($t));
+foreach (['taxable' => ['taxable' => true], 'labelled otherwise' => ['invoiceLabel' => 'Monthly support']] as $what => $x) {
+    [$t, , ] = summary($QF_UG, $Q_DEC10, $qfN++, ['products' => [$qfProd(43, 'Support Charges', 50000, $x), $QF_PRODS[1]]] + $QF_SET);
+    is_(strpos($t, "💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false, 'QF23f the Support Charges product ' . $what . ': no "then"', $qfSplit($t));
+}
+$own = [['label' => 'Residential (up to 350 Mbps)', 'quantity' => 1, 'price' => 285185], ['label' => 'Support Charges', 'quantity' => 1, 'price' => 50000]];
+[$t, , ] = summary($QF_UG, $own, 240, $QF_SET);
+is_($qfSplit($t) === "💰 First month: UGX 335,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 335,185*", 'QF23g a plan and Support Charges only: First month with "then", no One-time line', $qfSplit($t));
+[$t, , ] = summary($UG, $own, 241, $QF_SET);
+is_($qfSplit($t) === "💰 One-time: UGX 50,000\n💰 First month: UGX 285,185 (then UGX 285,185 per month)\n🏷️ *Total: UGX 335,185*", 'QF23g control: the switch off, today\'s bytes', $qfSplit($t));
+$q3 = $Q_DEC10; $q3[1]['quantity'] = 3; $q3[1]['price'] = 285185; $q3[5]['quantity'] = 3;
+$q3[1]['total'] = 855555; $q3[5]['total'] = 150000;
+[$t, , ] = summary($QF_UG, $q3, 242, $QF_SET);
+is_(strpos($t, "💰 First 3 months: UGX 1,005,555 (then UGX 335,185 per month)\n") !== false, 'QF24 three months of plan and of Support Charges: First 3 months, then one month of each', $qfSplit($t));
+foreach ([[3, 1], [1, 3]] as [$pq, $sq]) {
+    $q = $Q_DEC10; $q[1]['quantity'] = $pq; $q[5]['quantity'] = $sq;
+    [$t, , ] = summary($QF_UG, $q, 243 + $pq, $QF_SET);
+    is_(strpos($t, '💰') === false, "QF24b plan for {$pq}, Support Charges for {$sq}: no split, only the Total", $qfSplit($t));
+}
+[$t, , ] = summary($QF_UG, $Q_DEC10, 250, ['plans_down' => true] + $QF_SET);
+is_(strpos($t, '💰') === false, 'QF25 uCRM cannot list its plans: no split, as today', $qfSplit($t));
+[$t, , ] = summary($SS_USD + ['quote_fees_enabled' => '1'], $Q_ORDER, 251);
+is_($t === (string)$gold['summaries']['usd-order'], 'QF26 South Sudan with the switch set: byte for byte its summary');
+$srcQF = (string)file_get_contents($root . '/webhook.php');
+$anchQF = ['                if ($ugPlans !== false) {', '$perMonth     += (float)($ugPlans[$pk] ?? 0);',
+           '$ugPlans  = whQuoteIsUganda($config, (string)$dataDir) ? whQuotePlans($crm, $changeType) : false;',
+           '. ($ugPlans !== false ? \'✅ \' . QuoteTaxLine::TEXT . "\n" : \'\')'];
+is_(array_map(fn($a) => substr_count($srcQF, $a), $anchQF) === [1, 1, 1, 1], 'QF27 every anchor of section J occurs exactly once');
+
+// QF28: the website feed under the switch, on Uganda, leaves an inactive plan out; an archived one on Uganda from the copy
+require_once $root . '/lib/PublicPriceFeed.php';
+$qfDir = $tmp . '/qf28'; @mkdir($qfDir, 0700, true);
+$fp = [$qfPlan(3, 'Residential (up to 350 Mbps)', 285185), $qfPlan(9, 'Old Plan', 329000, ['isActive' => false]), $qfPlan(10, 'Archived Plan', 1, ['archived' => true])];
+$names = fn(array $f): array => array_column($f['plans'], 'name');
+is_($names(PublicPriceFeed::build($fp, [], $QF_UG, $qfDir)) === ['Residential (up to 350 Mbps)'], 'QF28 Uganda, the switch on: neither the inactive nor the archived plan is published');
+is_($names(PublicPriceFeed::build($fp, [], $UG, $qfDir)) === ['Residential (up to 350 Mbps)', 'Old Plan'],
+    'QF28 Uganda, the switch off: the inactive plan stays (today), the archived one is out from the copy');
+is_($names(PublicPriceFeed::build($fp, [], $SS_USD + ['quote_fees_enabled' => '1'], $qfDir)) === ['Archived Plan', 'Residential (up to 350 Mbps)', 'Old Plan'],
+    'QF28 South Sudan: every plan, as today');
+is_($names(PublicPriceFeed::build($fp, [], $QF_UG)) === ['Archived Plan', 'Residential (up to 350 Mbps)', 'Old Plan'], 'QF28 no data directory: today\'s list');
+foreach (['prices.php', 'shop.php'] as $cf) {
+    is_(substr_count((string)file_get_contents($root . '/' . $cf), 'PublicPriceFeed::build($plans, $products, $config, $dataDir)') === 1, "QF28 {$cf} passes the data directory");
+}
+
+// The weakened copies of Part QF's summary (root docs/77 §QF.10.1 MQF8–MQF10, MQF20–MQF22, MQF52; §QF.13.6 MQF21b, MQF43b): each must be caught
+$weakened('MQF8 monthly recognised by the uCRM unit, never the catalogue (the fee kept one-time)',
+    "                    if (\$qfFees !== null && (\$qfFees[ShopCatalogue::nameKey((string)\$lbl)] ?? '') === 'month') {",
+    "                    if (\$qfFees !== null && false) {",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $qfSplit, $QF_WANT20): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, $QF_SET); return $qfSplit($t) !== $QF_WANT20; });
+// MQF9 as designed (the fee's quantity added to the plan quantities) is unobservable here: a split prints only when the fee's
+// quantity equals the plan lines', so the first-period label cannot change. The rule that makes it so is weakened instead.
+$weakened('MQF9 the monthly fee\'s quantity not compared with the plan lines\' (a one-month fee folded into First 3 months)',
+    "                } elseif (\$feeQtys === [] || (count(\$qfQ) === 1 && \$qfFeeQ === \$qfQ)) {",
+    "                } elseif (true) {",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET): bool { $q = $Q_DEC10; $q[1]['quantity'] = 3; [$t, , ] = summary($QF_UG, $q, $n++, $QF_SET); return strpos($t, '💰') !== false; });
+$weakened('MQF10 the inactive twin still wins',
+    "        } elseif (!isset(\$actives[\$k])) {",
+    "        } elseif (true) {",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $twin, $qfSplit, $QF_WANT20): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['service_plans' => $twin] + $QF_SET); return $qfSplit($t) !== $QF_WANT20; });
+$weakened('MQF20 the fees folded into Monthly with no recognised plan line',
+    "                if (\$planQtys === []) {\n                    \$hwTotal += \$feeMonthly;",
+    "                if (\$planQtys === []) {\n                    \$monthlyTotal += \$feeMonthly; \$msg .= \"💰 First month: x\\n\";",
+    function () use (&$n, $QF_UG, $unknownPlan, $QF_SET, $qfSplit): bool { [$t, , ] = summary($QF_UG, $unknownPlan, $n++, $QF_SET); return $qfSplit($t) !== '🏷️ *Total: UGX 3,093,221*'; });
+$weakened('MQF21 a "then" made of the known parts',
+    "                        if (\$fp === null) { if (is_array(\$qfThen)) whLog(\$changeType, 'quotation summary: the fee \"' . \$k . '\" has no usable uCRM product — sent without \"then\"'); \$thenUnknown = true; }",
+    "                        if (\$fp === null) { }",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $QF_PRODS): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['products' => [$QF_PRODS[1]]] + $QF_SET); return strpos($t, '(then') !== false; });
+// 5.18.108 (root docs/77 §QF.13.6): MQF21's other half — the plan side, a "then" of the fee alone — caught by QF23 and QF23c both
+$weakened('MQF21b a "then" made of the fee alone (the plan side never marks it unknown)',
+    "                        if (\$pp === null || \$pp <= 0) { if (is_array(\$qfThen)) whLog(\$changeType, 'quotation summary: no single active price for the plan \"' . \$k . '\" — sent without \"then\"'); \$thenUnknown = true; }",
+    "                        if (\$pp === null || \$pp <= 0) { }",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $twins, $qfPlan, $QF_PLANS): bool {
+        [$t1, , ] = summary($QF_UG, $Q_DEC10, $n++, ['service_plans' => $twins] + $QF_SET);
+        [$t2, , ] = summary($QF_UG, $Q_DEC10, $n++, ['service_plans' => [$qfPlan(3, 'Residential (up to 350 Mbps)', 0, ['periods' => []]), $QF_PLANS[1]]] + $QF_SET);
+        return strpos($t1, '(then') !== false && strpos($t2, '(then') !== false;
+    });
+// 5.18.108 (root docs/77 §QF.13.6): MQF43's summary half — whQuoteFees takes a taxable or mislabelled fee's price — caught by QF23f
+$weakened('MQF43b whQuoteFees uses an unfit Support Charges product\'s price',
+    "        \$fees[ShopCatalogue::nameKey(\$f['name'])] = \$e['status'] === 'ok' ? (float)\$e['price'] : null;",
+    "        \$fees[ShopCatalogue::nameKey(\$f['name'])] = count(\$hits) === 1 ? (float)\$hits[0]['price'] : null;",
+    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $qfProd, $QF_PRODS): bool {
+        [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['products' => [$qfProd(43, 'Support Charges', 50000, ['taxable' => true]), $QF_PRODS[1]]] + $QF_SET);
+        return strpos($t, '(then') !== false;
+    });
+$weakened('MQF22 the fee\'s "then" taken from the quote line',
+    "                        else \$then += (float)\$fp;",
+    "                        else \$then += 40000.0;",
+    function () use (&$n, $QF_UG, $disc, $QF_SET): bool { [$t, , ] = summary($QF_UG, $disc, $n++, $QF_SET); return strpos($t, '(then UGX 335,185 per month)') === false; });
+$weakened('MQF52 the switch\'s split keeps the One-time gate: no First month without a one-time item',
+    "                    if (\$monthlyTotal > 0) {\n                        \$msg .= \"💰 \" . whQuoteFirstLabel(\$planQtys)",
+    "                    if (\$monthlyTotal > 0 && \$hwTotal > 0) {\n                        \$msg .= \"💰 \" . whQuoteFirstLabel(\$planQtys)",
+    function () use (&$n, $QF_UG, $own, $QF_SET): bool { [$t, , ] = summary($QF_UG, $own, $n++, $QF_SET); return strpos($t, '💰 First month: UGX 335,185') === false; });
+is_(glob($root . '/webhook.qsmut-*.php') === [], 'QF no weakened copy is left beside webhook.php');
+
 // ── I. the source ─────────────────────────────────────────────────────────
 echo "\nI. The rule in the source\n";
 $src = (string)file_get_contents($root . '/webhook.php');
@@ -516,6 +676,18 @@ if ($gdM === null || $wbM === null || $mbM === null || $wrM === null || $mrM ===
         @mkdir($ctlM, 0700, true);
         file_put_contents($ctlM . '/webhook.php', $weakM);
         $outM = r105_planted_outside($ctlM, 'webhook.php');
+        // 5.18.108 (root docs/77 §QF.12), re-pointed on purpose, never weakened: 5.18.108 changes webhook.php in marked hunks
+        // (§QF.5.2, §QF.5.3), so the planted copy is first read through the 5.18.108 layer — r108_revert_file against 771a3c1,
+        // what r108_less applies to each declared file — which must leave the planted character in place (exactly one
+        // unmarked hunk), then through 5.18.105's as before
+        [$base108M, $why108M] = r108_base();
+        if ($outM === '' && $base108M === null) $outM = $why108M;
+        if ($outM === '') $outM = r108_planted_outside($ctlM, 'webhook.php');
+        if ($outM === '') {
+            [$t108M, $left108M] = r108_revert_file($base108M . '/webhook.php', $ctlM . '/webhook.php');
+            file_put_contents($ctlM . '/webhook.php', $t108M);
+            if ($left108M !== 1) $outM = 'the 5.18.108 layer left ' . $left108M . ' unmarked hunk(s), not exactly the planted one';
+        }
         [$baseM, $whyBaseM] = r105_base();
         if ($outM === '' && $baseM !== null) [$layM, $leftM] = r105_revert_file($baseM . '/webhook.php', $ctlM . '/webhook.php');
         elseif ($outM === '') $outM = $whyBaseM;

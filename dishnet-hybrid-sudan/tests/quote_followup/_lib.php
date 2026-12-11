@@ -274,6 +274,13 @@ function qf_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
             $p107 = r107_planted_outside($copy, (string)$m['r107_outside']);
             if ($p107 !== '') $bad = 'not planted outside every 5.18.107 marker\'s window: ' . $p107;
         }
+        // 5.18.108 (root docs/77 §QF.13.4): the same for the 5.18.108 layer ('r108_outside' names its file) — XBM7, moved out of
+        // the YES turn's window in the worker, where the 5.18.108 layer took the planted line back before XB could read it
+        if ($bad === '' && isset($m['r108_outside'])) {
+            require_once dirname(__DIR__) . '/fixtures/r108_revert.php';
+            $p108 = r108_planted_outside($copy, (string)$m['r108_outside']);
+            if ($p108 !== '') $bad = 'not planted outside every 5.18.108 marker\'s window: ' . $p108;
+        }
         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
         $out = [];
         $want = array_values(array_filter(explode(',', $m['sections'])));

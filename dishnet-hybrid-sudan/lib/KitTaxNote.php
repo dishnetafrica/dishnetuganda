@@ -30,11 +30,23 @@ final class KitTaxNote
     public const DEFAULT_NOTE =
         'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.';
 
+    /**
+     * 5.18.108 (root docs/77 §QF.8.2, QF-O1): the note an unset ai_fact_kit_taxes reads under quote_fees_enabled. The
+     * Regulatory Fee is the UCC registration fee and is charged on top of the kit price, so DEFAULT_NOTE's claim that it is
+     * in the kit price cannot come back after the switch-on. No "UCC", no escalation word, no digit.
+     */
+    public const FEE_NOTE = 'The kit price includes URA taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s '
+        . 'registration fee, charged on top of the kit price; its amount is in our price list.';
+
     /** The note for this install, or '' where it is off: the hardware module is off, or ai_fact_kit_taxes is omit. */
     public static function note(array $config): string
     {
         if (!filter_var($config['ai_hardware_expert'] ?? false, FILTER_VALIDATE_BOOLEAN)) return '';
         $v = trim((string)($config['ai_fact_kit_taxes'] ?? ''));
+        // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled (a Uganda switch) is FEE_NOTE, never DEFAULT_NOTE
+        if ($v === '' && filter_var(is_scalar($config['quote_fees_enabled'] ?? null) ? (string)$config['quote_fees_enabled'] : '', FILTER_VALIDATE_BOOLEAN)) {
+            return self::FEE_NOTE;
+        }
         if ($v === '') return self::DEFAULT_NOTE;
         return strtolower($v) === 'omit' ? '' : $v;
     }

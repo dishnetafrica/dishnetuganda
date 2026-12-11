@@ -19,13 +19,25 @@ class PublicPriceFeed
      * @param array $products     uCRM products rows (name, price, description?)
      * @param array $config       plugin config (currency_symbol, public_price_exclude)
      */
-    public static function build(array $servicePlans, array $products, array $config): array
+    public static function build(array $servicePlans, array $products, array $config, ?string $dataDir = null): array   // 5.18.108 (root docs/77 §QF.5.6)
     {
         $exclude = array_map('strtolower', array_map('trim', (array)($config['public_price_exclude'] ?? [])));
         $keep = fn(string $name): bool => !in_array(strtolower(trim($name)), $exclude, true);
+        // 5.18.108 (root docs/77 §QF.5.6, §QF.12): on Uganda (the caller passes the data directory) a plan uCRM marks archived
+        // is not published, from the copy, as the staff forms and the assistant leave it out; under quote_fees_enabled an
+        // inactive plan is not published either. The mirror rule below still reads every plan, so an archived plan's
+        // product mirror stays off the kit list.
+        $ugFeed = false; $feesFeed = false;
+        if ($dataDir !== null && $dataDir !== '') {
+            require_once __DIR__ . '/FeeProducts.php';
+            $ugFeed = FeeProducts::uganda($config, $dataDir);
+            $feesFeed = $ugFeed && FeeProducts::on($config, $dataDir);
+        }
 
         $plans = [];
         foreach ($servicePlans as $p) {
+            if ($ugFeed && is_array($p) && array_key_exists('archived', $p) && $p['archived'] === true) continue;   // 5.18.108 (root docs/77 §QF.12)
+            if ($feesFeed && is_array($p) && array_key_exists('isActive', $p) && $p['isActive'] === false) continue;   // 5.18.108 (root docs/77 §QF.5.6)
             $name  = trim((string)($p['name'] ?? ''));
             $price = self::planPrice($p);
             if ($name === '' || $price === null || !$keep($name)) continue;

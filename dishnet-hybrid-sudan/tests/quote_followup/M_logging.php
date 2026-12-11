@@ -173,17 +173,25 @@ $QF_SECTIONS['M'] = ['title' => 'Logging: counts and fixed codes only (§H.2.14 
         qf_staff($p2, 41, $names[2], true, ['phone' => $phones[3]]);
         $conv = qf_conv($p2, $phones[2], 'support');
         $p2->prepare('UPDATE wa_conversations SET display_name = ? WHERE id = ?')->execute([$names[0], $conv]);
-        qf_in($p2, $conv, 'Hello, I need a kit (fixture)', '2026-10-30 08:00:00');
+        // 5.18.108 (root docs/77 §QF.12): the inbound and the quotation dated three Kampala days before the real clock, and the
+        // daily list run on the next Monday-to-Saturday morning after them. quote_chase's first tracking run reads back 30 days
+        // from the real clock, so 30 Oct 2026 fell out of it on 29 Nov and both controls below failed every run after, on
+        // 5.18.107's tree too.
+        $mDay  = (new \DateTime('@' . (time() - 3 * 86400)))->setTimezone(new \DateTimeZone(QF_TZ))->format('Y-m-d');   // 5.18.108
+        $mAt   = function (string $hm) use ($mDay): string { return gmdate('Y-m-d H:i:s', qf_t($mDay . ' ' . $hm)); };   // 5.18.108
+        $mList = qf_t($mDay . ' 08:30:00') + 86400;   // 5.18.108: the next morning, or the one after when that is a Sunday
+        if ((new \DateTime('@' . $mList))->setTimezone(new \DateTimeZone(QF_TZ))->format('N') === '7') $mList += 86400;   // 5.18.108
+        qf_in($p2, $conv, 'Hello, I need a kit (fixture)', $mAt('08:00:00'));   // 5.18.108
         // 5.18.107 (root docs/76 §T.15): the quotation valid 30 days past the run, not to 20 Nov 2026's default — quote_chase tracks it at the
         // real clock, so the fixed date tracked it expired and the daily list below built nothing, every run after it
-        qf_qmsg($p2, $conv, 'quote_manual', qf_ref_text('Q-9903', gmdate('j M Y', time() + 30 * 86400)) . "\n💰 *Total:* UGX 1,250,000\n", '2026-10-30 09:00:00');
+        qf_qmsg($p2, $conv, 'quote_manual', qf_ref_text('Q-9903', gmdate('j M Y', time() + 30 * 86400)) . "\n💰 *Total:* UGX 1,250,000\n", $mAt('09:00:00'));   // 5.18.108
         [, $o2] = qf_cron($ctx, $b2, 'cron/quote_chase.php', ['_qf_test_now' => qf_gnow()]);
         $out .= $o2;
         $ctx->t(strpos($o2, 'quote_chase: tracking') !== false && strpos($o2, 'inserted=1') !== false, 'M02 control: quote_chase ran, tracked the quotation and wrote its tracking line', $o2);
         // quote_daily_list on the same book, the list on, the quotation staff #41's: its line, the list built and sent to #41
         $p2->exec("UPDATE quote_tracker SET owner_staff_id = 41, owner_source = 'quotes_log'");
         qf_http('GET', $evo . '/__test/reset');
-        [, $o3] = qf_cron($ctx, $b2, 'cron/quote_daily_list.php', ['_qf_test_now' => qf_t('2026-11-02 08:30:00')],
+        [, $o3] = qf_cron($ctx, $b2, 'cron/quote_daily_list.php', ['_qf_test_now' => $mList],   // 5.18.108
                           $b2['cfg'] + ['quote_daily_list_enabled' => '1', 'quote_daily_list_since' => '2026-11-01 00:00:00']);
         $out .= $o3;
         $toOwner = array_values(array_filter(qf_texts($evo), function ($c) use ($phones) { return (string)($c['number'] ?? '') === $phones[3]; }));

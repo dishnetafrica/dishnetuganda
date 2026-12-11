@@ -20,8 +20,9 @@ final class Handover
     public static function escalate(\PDO $pdo, EventBus $bus, $store, array $config, EvolutionApiService $evo,
                                     ConversationService $convSvc, int $convId, string $channel, string $phone,
                                     string $reason, bool $alreadyAnswered, callable $log,
-                                    string $source = 'ai_reply_worker', ?LineOwner $owner = null): void
+                                    string $source = 'ai_reply_worker', ?LineOwner $owner = null, string $alertKey = ''): void   // 5.18.108 (root docs/77 §QF.6.7)
     {
+        // 5.18.108 (root docs/77 §QF.6.7): $alertKey, when given, is the alert's own key (AlertService::handover's $key)
         $log('info', "conv {$convId}: HANDOFF to human — {$reason}");
         try {
             if ($convId > 0) {
@@ -43,7 +44,7 @@ final class Handover
             $alerts = new \AlertService($store, $config, $evo);
             // 5.18.89 (docs/65 §AA, D4): on a salesperson's own number the salesperson is alerted too; with no owner
             // this is the alert it always was — the same key, the same text, the central number.
-            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner);
+            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner, $alertKey);   // 5.18.108 (root docs/77 §QF.6.7): the key
             if ($owner !== null && !isset($sent['owner'])) {
                 $log('warn', "conv {$convId}: the line's owner has no phone on record — the central alert number only");
             }

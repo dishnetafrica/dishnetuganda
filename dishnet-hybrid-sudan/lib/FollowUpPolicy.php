@@ -32,6 +32,50 @@ require_once __DIR__ . '/EmailReplyPolicy.php';
  */
 final class FollowUpPolicy
 {
+    /**
+     * 5.18.108 (root docs/77 §QF.7.3, R2): the thread text gate 6 scans, from getMessages() rows (oldest first). With
+     * $ownOnly false (South Sudan, or Uganda with connection_quote_full_enabled off) every body joined by newlines, exactly
+     * as the callers built it before. With $ownOnly: an inbound row, and an outbound row a person wrote, whole; an assistant
+     * row whose metadata carries own_len, only that prefix — the model's own words — with every verbatim operator text
+     * removed (DishNetAiBrain::operatorText($config), read now, and the fixed QuoteTaxLine::TEXT, KitTaxNote::DEFAULT_NOTE and
+     * ConnectionQuote::DEFAULT_TAX_LINE, case and spacing ignored as the scan ignores them); any other row whole, as before.
+     * So our own quotation's tax line, or a fact repeated word for word, never closes a follow-up; a customer's word still
+     * does, and so does a paraphrase in the model's own words.
+     */
+    public static function threadText(array $msgs, bool $ownOnly, array $config = []): string
+    {
+        if (!$ownOnly) return implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs));
+        $strip = [];
+        try {
+            foreach (['DishNetAiBrain', 'QuoteTaxLine', 'KitTaxNote', 'ConnectionQuote'] as $c) {
+                if (!class_exists($c)) require_once __DIR__ . '/' . $c . '.php';
+            }
+            $strip = array_merge(\DishNetAiBrain::operatorText($config), [\QuoteTaxLine::TEXT, \KitTaxNote::DEFAULT_NOTE, \ConnectionQuote::DEFAULT_TAX_LINE]);
+        } catch (\Throwable $e) {
+            $strip = [];
+        }
+        $norm = static function (string $s): string { return mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $s))); };
+        $strip = array_values(array_unique(array_filter(array_map($norm, array_map('strval', $strip)), 'strlen')));
+        usort($strip, static function (string $a, string $b): int { return mb_strlen($b) <=> mb_strlen($a); });   // the longest first
+        $out = [];
+        foreach ($msgs as $m) {
+            $body = (string)($m['body'] ?? '');
+            $own = null;
+            if (($m['direction'] ?? '') === 'out' && ($m['role'] ?? '') === 'assistant') {
+                $meta = is_string($m['metadata'] ?? null) ? json_decode((string)$m['metadata'], true) : null;
+                if (is_string($meta)) $meta = json_decode($meta, true);
+                if (is_array($meta) && isset($meta['own_len']) && is_int($meta['own_len']) && $meta['own_len'] >= 0) {
+                    $own = substr($body, 0, $meta['own_len']);
+                }
+            }
+            if ($own === null) { $out[] = $body; continue; }
+            $t = $norm($own);
+            foreach ($strip as $s) $t = str_replace($s, ' ', $t);
+            $out[] = $t;
+        }
+        return implode("\n", $out);
+    }
+
     /** What a proactive message may contain. */
     public const CONTENT_ACCOUNT = 'account';   // invoices, service, kit, balance
     public const CONTENT_ENQUIRY = 'enquiry';   // only what they asked us about
@@ -331,6 +375,7 @@ final class FollowUpPolicy
         }
 
         // 6. Words that mean this is not a sales conversation any more.
+        // 5.18.108 (root docs/77 §QF.7.3): the text is threadText()'s — the callers build it — and this gate is unchanged
         $thread = (string)($ctx['thread_text'] ?? '');
         if ($thread !== '') {
             $esc = EmailReplyPolicy::scanForEscalation($thread);

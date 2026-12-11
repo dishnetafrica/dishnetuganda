@@ -88,7 +88,10 @@ $M = array_merge($M, [
     ['label' => 'XBM6 a PHP 8 function on an added line (str_contains in F-11)',
      'edits' => [['lib/DishNetTools.php', "            if (\$this->invoiceNumberUg) \$number = \$i['number'] ?? null;", "            if (\$this->invoiceNumberUg && !str_contains((string)(\$i['number'] ?? ''), 'x')) \$number = \$i['number'] ?? null;"]],
      'sections' => 'XB', 'pattern' => '/XB05 php -l/'],
+    // 5.18.108 (root docs/77 §QF.13.4): XBM7 moved to a 5.18.107 file 5.18.108 never touches — its line in the worker now
+    // stands in the YES turn's window, so the 5.18.108 layer put it back before XB read it — and asserted outside that layer
     ['label' => 'XBM7 a new setting read on an added line, not in R107_SETTINGS',
-     'edits' => [['workers/AiReplyWorker.php', "        if (!empty(\$send['suppressed']) && \$this->voiceUg()) {\n", "        if (!empty(\$send['suppressed']) && \$this->voiceUg() && empty(\$this->config['ai_suppressed_brand_new_key'])) {\n"]],
+     'edits' => [['lib/QuotedAlert.php', "        \$raw = \$config['wa_handover_copy_central'] ?? null;\n", "        \$raw = \$config['wa_handover_copy_central'] ?? (\$config['ai_suppressed_brand_new_key'] ?? null);\n"]],
+     'r108_outside' => 'lib/QuotedAlert.php',   // 5.18.108 (root docs/77 §QF.13.4)
      'sections' => 'XB', 'pattern' => '/XB05 php -l/'],
 ]);

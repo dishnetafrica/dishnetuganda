@@ -45,7 +45,8 @@ if (!is_array($feed)) {
         $plans    = $crm->get('service-plans') ?? [];
         $products = $crm->get('products') ?? [];
         if ($plans || $products) {
-            $feed = PublicPriceFeed::build($plans, $products, $config);
+            // 5.18.108 (root docs/77 §QF.5.6, §QF.12): the data directory, for the Uganda gate of the inactive and archived plans
+            $feed = PublicPriceFeed::build($plans, $products, $config, $dataDir);
             @file_put_contents($cacheFile, json_encode($feed, JSON_UNESCAPED_UNICODE));
         }
     }

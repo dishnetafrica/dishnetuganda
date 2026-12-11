@@ -44,6 +44,11 @@ if (!$brain->isConfigured()) exit("AI provider key not configured — set claude
 $tools    = new DishNetTools($store, $config, $root);
 $catalog  = $tools->getProducts();
 $products = $catalog['ok'] ? $catalog['data'] : null;
+// 5.18.108 (root docs/77 §QF.4.5): the split every caller applies, so the eval asks the prompt customers get
+if ($products !== null) {
+    require_once $root . '/lib/FeeProducts.php';
+    $products = FeeProducts::split($products, $config, $dataDir, $root);
+}
 
 $questions = json_decode((string)file_get_contents(__DIR__ . '/ai_eval_questions.json'), true)['questions'] ?? [];
 if ($limit > 0) $questions = array_slice($questions, 0, $limit);

@@ -67,6 +67,12 @@ class DishNetAiBrain
     protected string $lastSystemPrompt = '';
     /** 5.18.107 (root docs/76 §W.2): rule 8, off until a caller turns it on (TopicRule::applies decides; no setting does). */
     private bool $topicRule = false;
+    /** 5.18.108 (root docs/77 §QF.4.5): this turn's data carries the catalogue's fees (FeeProducts::split, BrainContext). */
+    private bool $feesInData = false;
+    /** 5.18.108 (root docs/77 §QF.4.5): the money rule's added sentence, only while the data carries the fees. */
+    public const FEES_MONEY_RULE = 'A FEES item marked every month is a recurring charge like a plan; a FEES item marked '
+        . 'one-time belongs in the total to get connected when the customer buys a kit; for a customer with their own kit, '
+        . 'a colleague confirms the monthly charges.';
 
     public function __construct(array $config)
     {
@@ -177,6 +183,7 @@ class DishNetAiBrain
         // on dishnetsudan.com, where we know nothing about who is typing.
         $transport = (string)($ctx['transport'] ?? 'whatsapp');
         $p = '';
+        $this->feesInData = self::feesIn($ctx);   // 5.18.108 (root docs/77 §QF.4.5): the money rule's added sentence
 
         // ── Identity ────────────────────────────────────────────────────
         $p .= $this->identityHeader($ctx, $transport);
@@ -637,11 +644,16 @@ class DishNetAiBrain
         // turn.quotation_offer is set (the worker and the website chat set it; never with a live quotation).
         if (self::quotationOffer($ctx)) {
             $p .= "  <<QUOTATION>>  the system adds the connection quotation after your text\n";
+            // 5.18.108 (root docs/77 §QF.7.2): under connection_quote_full_enabled the sentence after "as the last thing in your
+            // reply." is the full layout's — WhatsApp's (with the YES, payment and how-to-pay sentences) or the website's; with
+            // the switch off it is 5.18.107's, byte for byte. The two lines CQM10 anchors below are unchanged.
+            $qfSentence = !$this->fullLayout()
+                ? "In that reply never type a kit, installation, mount, plan or total figure yourself and ask no question of "
+                  . "your own: the system adds the options, the totals and the closing question. "
+                : ($transport !== 'web' ? self::QF_QUOTATION_WA . ' ' : self::QF_QUOTATION_WEB . ' ');
             $p .= "QUOTATION: When the customer asks what it costs to get connected, for the price of a kit with "
                 . "installation, or for a quotation for a new connection: write one short sentence, then <<QUOTATION>> "
-                . "as the last thing in your reply. In that reply never type a kit, installation, mount, plan or total "
-                . "figure yourself and ask no question of your own: the system adds the options, the totals and the "
-                . "closing question. When the customer later asks about those totals again, write <<QUOTATION>> again "
+                . "as the last thing in your reply. " . $qfSentence . "When the customer later asks about those totals again, write <<QUOTATION>> again "
                 . "rather than repeating a figure. In that reply this holds whatever else these instructions say, "
                 . "including anything DishNet adds: no price figure of any kind, and no question of your own, including "
                 . "a request for a name or an email.\n";
@@ -653,6 +665,32 @@ class DishNetAiBrain
      * 5.18.107 (root docs/76 §D.4): does this turn offer <<QUOTATION>>? Only a true turn.quotation_offer (BrainContext's one
      * boolean, or the legacy context's same leaf), never in an email draft, and never beside a live quotation (Part K).
      */
+    /** 5.18.108 (root docs/77 §QF.7.2): the QUOTATION sentence on WhatsApp under connection_quote_full_enabled. */
+    public const QF_QUOTATION_WA = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
+        . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount, '
+        . 'the totals, how to pay and how to say yes. If the customer then accepts an option of a quotation the system sent, '
+        . 'in words of their own, say in one sentence that a colleague will prepare their quotation, type no figure, and write '
+        . '<<ESCALATE>>. If the customer says they have already paid, say in one sentence that a colleague will check the '
+        . 'payment, type no figure, and write <<ESCALATE>>. If the customer asks how to pay, say that a new customer pays once '
+        . 'their quotation is confirmed and uses its number as the payment reference, and type no figure.';
+    /** 5.18.108 (root docs/77 §QF.7.2): the same sentence on the website, which prints no payment lines and handles no YES. */
+    public const QF_QUOTATION_WEB = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
+        . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount '
+        . 'and the totals. If the customer then wants to go ahead, or says they have already paid, say in one sentence that they '
+        . 'should message us on WhatsApp, where a colleague will help them, and type no figure.';
+
+    /** 5.18.108 (root docs/77 §QF.7.2): connection_quote_full_enabled (1, true, on, yes) — read only where the offer is set. */
+    private function fullLayout(): bool
+    {
+        return filter_var(is_scalar($this->config['connection_quote_full_enabled'] ?? null) ? (string)$this->config['connection_quote_full_enabled'] : '', FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** 5.18.108 (root docs/77 §QF.4.5): does this turn's data carry the catalogue's fees (a non-empty list)? */
+    private static function feesIn(array $ctx): bool
+    {
+        return is_array($ctx['products']['fees'] ?? null) && $ctx['products']['fees'] !== [];
+    }
+
     private static function quotationOffer(array $ctx): bool
     {
         if (($ctx['medium'] ?? '') === 'email') return false;
@@ -1032,12 +1070,15 @@ class DishNetAiBrain
                      . "- Every recommendation must be a real plan from PLANS, quoted at its real price.\n"
                      . "- MONEY IS TWO SEPARATE THINGS. Everything in PLANS is a RECURRING monthly "
                      . "charge; everything in HARDWARE is a ONE-TIME charge. Never blend the two "
-                     . "into a single figure.\n"
+                     // 5.18.108 (root docs/77 §QF.4.5): one sentence more, only while the data carries the fees
+                     . "into a single figure." . ($this->feesInData ? ' ' . self::FEES_MONEY_RULE : '') . "\n"
                      // 5.18.107 (root docs/76 §D.5): while <<QUOTATION>> is offered, the system builds this list
                      . ($quotationOffer
                          ? "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get installed, "
                            . "connected or started, follow QUOTATION under ACTIONS: the system adds both options, "
-                           . "each with its kit, installation, mount, totals and monthly plan. Never type those "
+                           // 5.18.108 (root docs/77 §QF.7.2): the full layout's lines, under connection_quote_full_enabled
+                           . ($this->fullLayout() ? "each with its kit, plan, installation, regulatory fee, mount and support charges, its "
+                               . "totals and the monthly amount. Never type those " : "each with its kit, installation, mount, totals and monthly plan. Never type those ")
                            . "figures yourself.\n"
                          : "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get "
                      . "installed, connected or started, never answer with the kit price alone — "
@@ -1566,7 +1607,8 @@ class DishNetAiBrain
              . "in your data, say you will confirm and hand over rather than describing "
              . "anything from memory.\n"
              . "- MONEY IS TWO SEPARATE THINGS. PLANS are RECURRING monthly charges; HARDWARE "
-             . "is a ONE-TIME charge. Never blend the two into a single figure.\n"
+             // 5.18.108 (root docs/77 §QF.4.5): one sentence more, only while the data carries the fees
+             . "is a ONE-TIME charge. Never blend the two into a single figure." . ($this->feesInData ? ' ' . self::FEES_MONEY_RULE : '') . "\n"
              . "- Never add delivery, customs, taxes or any charge that is not in your data.\n"
              . "- Coverage and installation dates are NOT in your data. Take the customer's "
              . "area and hand over — never confirm either.\n";
@@ -1786,6 +1828,23 @@ class DishNetAiBrain
         } else {
             $d .= "\nHARDWARE: no kit or installation prices are in your data. If asked what "
                 . "equipment costs, say you will confirm and take their details.\n";
+        }
+        // 5.18.108 (root docs/77 §QF.4.5): the catalogue's fees, only where the data carries them (Uganda, quote_fees_enabled).
+        // A fee with no confirmed price is named, never dropped, and carries no figure.
+        if (self::feesIn($ctx)) {
+            $d .= "\nFEES (live from our system — quote these exactly; charged with every kit):\n";
+            foreach ($ctx['products']['fees'] as $f) {
+                if (!is_array($f)) continue;
+                $when = ($f['period'] ?? '') === 'month'
+                    ? 'every month, with the plan, when the customer buys a kit'
+                    : 'one-time, with each kit';
+                $d .= '- ' . (string)($f['name'] ?? 'Unnamed');
+                $d .= isset($f['price']) && is_numeric($f['price'])
+                    ? ' — price ' . rtrim(rtrim(number_format((float)$f['price'], 2, '.', ''), '0'), '.') . ' ' . $when
+                      . (($f['period'] ?? '') === 'month' ? '; with their own kit: to be confirmed by a colleague' : '')
+                    : ' — price to be confirmed by a colleague, ' . $when;
+                $d .= "\n";
+            }
         }
         // The Starlink routers among the accessories (5.18.45, docs/40 §14): what covers more floors
         // inside one building, where the outdoor access point is for outside. Same gate, same reason.

@@ -47,6 +47,15 @@ final class ShopCatalogue
                 'specs'    => trim((string)($it['specs'] ?? '')),
                 'image'    => basename(trim((string)($it['image'] ?? ''))),
             ];
+            // 5.18.108 (root docs/77 §QF.4.2): a fee (the Regulatory Fee, Support Charges) keeps its own kind and its period,
+            // "once" or "month". Any other period drops the item, so a kit that names it is refused (ConnectionQuote). A fee
+            // is never an accessory: accessoryNameKeys() reads kind accessory only, and resolve() skips it.
+            if ((string)($it['kind'] ?? '') === 'fee') {
+                $period = is_string($it['period'] ?? null) ? trim($it['period']) : '';
+                if (!in_array($period, ['once', 'month'], true)) continue;
+                $item['kind']   = 'fee';
+                $item['period'] = $period;
+            }
             // 5.18.107 (root docs/76 §D.2): a kit's pairing for the connection quotation (ConnectionQuote) — its option
             // (standard | mini), the exact name of its mount and of its plan. Kept only on a kit marked with an option, so
             // every other item is the array it was.
@@ -55,6 +64,10 @@ final class ShopCatalogue
                 $item['option'] = $opt;
                 $item['mount']  = is_string($it['mount'] ?? null) ? trim($it['mount']) : '';
                 $item['plan']   = is_string($it['plan'] ?? null) ? trim($it['plan']) : '';
+                // 5.18.108 (root docs/77 §QF.4.2): the slugs of the fees this kit carries, in order (a list of strings)
+                $item['fees']   = array_values(array_filter(array_map(function ($f): string {
+                    return is_string($f) ? trim($f) : '';
+                }, is_array($it['fees'] ?? null) ? $it['fees'] : []), 'strlen'));
             }
             $items[] = $item;
         }
@@ -79,6 +92,35 @@ final class ShopCatalogue
         foreach (self::load($pluginRoot)['items'] as $it) {
             if ($it['kind'] !== 'accessory') continue;
             foreach ($it['match'] as $m) $out[self::nameKey($m)] = true;
+        }
+        return $out;
+    }
+
+    /**
+     * 5.18.108 (root docs/77 §QF.4.2): the fee items, slug => [slug, name, match, period]. Read-only.
+     *
+     * @return array<string,array{slug:string,name:string,match:string[],period:string}>
+     */
+    public static function feeItems(string $pluginRoot): array
+    {
+        $out = [];
+        foreach (self::load($pluginRoot)['items'] as $it) {
+            if ($it['kind'] !== 'fee') continue;
+            $out[$it['slug']] = ['slug' => $it['slug'], 'name' => $it['name'], 'match' => $it['match'], 'period' => $it['period']];
+        }
+        return $out;
+    }
+
+    /**
+     * 5.18.108 (root docs/77 §QF.4.2): every fee spelling as a key, nameKey => period ("once" | "month"). Read-only.
+     *
+     * @return array<string,string>
+     */
+    public static function feeNameKeys(string $pluginRoot): array
+    {
+        $out = [];
+        foreach (self::feeItems($pluginRoot) as $f) {
+            foreach ($f['match'] as $m) $out[self::nameKey($m)] = $f['period'];
         }
         return $out;
     }
@@ -131,6 +173,8 @@ final class ShopCatalogue
         }
         $items = []; $missing = [];
         foreach ((array)($catalogue['items'] ?? []) as $it) {
+            // 5.18.108 (root docs/77 §QF.4.6): a fee is not a shop item — neither shown nor counted as missing
+            if (($it['kind'] ?? '') === 'fee') continue;
             $hit = null;
             foreach ($it['match'] as $m) {
                 $k = self::nameKey($m);

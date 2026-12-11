@@ -377,6 +377,62 @@ function whQuotePlans($crm, string $event): ?array
     return $plans;
 }
 
+/**
+ * 5.18.108 (root docs/77 §QF.5.2, §QF.5.3): under quote_fees_enabled on Uganda, what the summary's "then … per month" is made
+ * of, read from uCRM once per quotation (one GET of the service plans, one of the products):
+ *   plans  planKey => the 1-month price of the ACTIVE plan of that key (isActive not false, archived not true); a key with
+ *          no active plan keeps today's rule (the last inactive one); a key with two active plans keeps null, so no
+ *          "then" is printed anywhere in the summary;
+ *   fees   the nameKey of each catalogue fee => its product's price, or null unless exactly one product carries that exact
+ *          name with a whole positive price and the staff forms' every-line rule holds (FeeProducts).
+ * null when either read fails: the summary then prints no "then", and still recognises the fee lines by their label.
+ * Logs a key or a fee name, never a price.
+ */
+function whQuoteFees($crm, string $event): ?array
+{
+    try {
+        require_once __DIR__ . '/lib/PublicPriceFeed.php';
+        require_once __DIR__ . '/lib/FeeProducts.php';
+        $plans = $crm->get('service-plans?limit=200');
+        $prods = $crm->get('products?limit=200');
+    } catch (\Throwable $e) {
+        $plans = $prods = null;
+    }
+    $isList = function ($r): bool { return is_array($r) && ($r === [] || array_keys($r) === range(0, count($r) - 1)); };
+    if (!$isList($plans) || !$isList($prods)) {
+        whLog($event, 'quotation summary: uCRM did not list its service plans or products — sent without "then"');
+        return null;
+    }
+    $map = []; $actives = [];
+    foreach ($plans as $p) {
+        if (!is_array($p)) continue;
+        $k = PublicPriceFeed::planKey((string)($p['name'] ?? ''));
+        if ($k === '') continue;
+        $active = !(array_key_exists('isActive', $p) && $p['isActive'] === false) && !(array_key_exists('archived', $p) && $p['archived'] === true);
+        if ($active) {
+            $actives[$k] = ($actives[$k] ?? 0) + 1;
+            $map[$k] = $actives[$k] > 1 ? null : PublicPriceFeed::planPrice($p);
+        } elseif (!isset($actives[$k])) {
+            $map[$k] = PublicPriceFeed::planPrice($p);
+        }
+    }
+    // a key spelled by two active plans maps to null; the summary loop writes the one line for it, and only when this
+    // quotation carries that plan (root docs/77 §QF.5.3, §QF.13.6 C1)
+    $fees = [];
+    foreach (ShopCatalogue::feeItems(__DIR__) as $slug => $f) {
+        $keys = [];
+        foreach ($f['match'] as $m) $keys[ShopCatalogue::nameKey($m)] = true;
+        $hits = [];
+        foreach ($prods as $r) {
+            if (!is_array($r) || !isset($keys[ShopCatalogue::nameKey((string)($r['name'] ?? ''))])) continue;
+            $hits[] = ['id' => $r['id'] ?? null, 'name' => $r['name'] ?? '', 'price' => $r['price'] ?? null, '_raw' => $r];
+        }
+        $e = FeeProducts::entry($slug, $f, $hits);
+        $fees[ShopCatalogue::nameKey($f['name'])] = $e['status'] === 'ok' ? (float)$e['price'] : null;
+    }
+    return ['plans' => $map, 'fees' => $fees];
+}
+
 /** How the first period of the plan lines is named: "First month", "First 3 months", or "First months" when they differ. */
 function whQuoteFirstLabel(array $qtys): string
 {
@@ -2968,6 +3024,17 @@ switch ($changeType) {
             $ugPlans  = whQuoteIsUganda($config, (string)$dataDir) ? whQuotePlans($crm, $changeType) : false;
             $planQtys = [];
             $perMonth = 0.0;
+            // 5.18.108 (root docs/77 §QF.5.1, §QF.5.2): under quote_fees_enabled on Uganda, a line labelled like a catalogue
+            // fee with period "month" is a monthly fee, recognised by the catalogue, never by the uCRM unit. $qfFees: nameKey
+            // => period, or null with the switch off (then nothing below changes); $qfThen: whQuoteFees(), read only then.
+            $qfFees = null; $qfThen = null; $feeMonthly = 0.0; $feeQtys = []; $feeKeys = []; $qfPlanKeys = [];
+            if (is_array($ugPlans)) {
+                require_once __DIR__ . '/lib/FeeProducts.php';
+                if (FeeProducts::on((array)$config, (string)$dataDir)) {
+                    $qfFees = ShopCatalogue::feeNameKeys(__DIR__);
+                    $qfThen = whQuoteFees($crm, $changeType);
+                }
+            }
 
             foreach ($items as $_qi) {
                 $lbl = $_qi['label'] ?? '';
@@ -2980,6 +3047,15 @@ switch ($changeType) {
                 if ($ugPlans !== false) {
                     if ($ugPlans === null) continue;
                     $pk = PublicPriceFeed::planKey((string)$lbl);
+                    // 5.18.108 (root docs/77 §QF.5.2): a monthly fee line into its own accumulators — never $planQtys, so the
+                    // first-period label still follows the plan lines; a one-time fee line stays one-time, as today
+                    if ($qfFees !== null && ($qfFees[ShopCatalogue::nameKey((string)$lbl)] ?? '') === 'month') {
+                        $feeMonthly += $iTotal;
+                        $feeQtys[]   = (float)($_qi['quantity'] ?? 1);
+                        $feeKeys[]   = ShopCatalogue::nameKey((string)$lbl);
+                        continue;
+                    }
+                    if ($qfFees !== null && $pk !== '' && array_key_exists($pk, $ugPlans)) $qfPlanKeys[] = $pk;
                     if ($pk !== '' && array_key_exists($pk, $ugPlans)) {
                         $monthlyTotal += $iTotal;
                         $planQtys[]    = (float)($_qi['quantity'] ?? 1);
@@ -3047,7 +3123,40 @@ switch ($changeType) {
                 }
             }
 
-            if ($hwTotal > 0 && $monthlyTotal > 0 && $ugPlans !== false) {
+            // 5.18.108 (root docs/77 §QF.5.2): under quote_fees_enabled the split is printed here and the 5.18.46 lines below
+            // do not run. No plan line recognised: the fee stays one-time, exactly as today, and no split prints. A monthly
+            // fee's quantity unlike the plan lines': no split, only the Total. Otherwise the fees join the first period, and
+            // "then" is each plan's active price plus each monthly fee's product price — printed only when EVERY part is known
+            // (R4), never a partial figure. One-time prints only when something is paid once.
+            if ($qfFees !== null) {
+                $qfQ = array_values(array_unique(array_map('floatval', $planQtys)));
+                $qfFeeQ = array_values(array_unique(array_map('floatval', $feeQtys)));
+                if ($planQtys === []) {
+                    $hwTotal += $feeMonthly;
+                } elseif ($feeQtys === [] || (count($qfQ) === 1 && $qfFeeQ === $qfQ)) {
+                    $monthlyTotal += $feeMonthly;
+                    $thenUnknown = !is_array($qfThen);
+                    $then = 0.0;
+                    foreach ($qfPlanKeys as $k) {
+                        $pp = is_array($qfThen) ? ($qfThen['plans'][$k] ?? null) : null;
+                        if ($pp === null || $pp <= 0) { if (is_array($qfThen)) whLog($changeType, 'quotation summary: no single active price for the plan "' . $k . '" — sent without "then"'); $thenUnknown = true; }
+                        else $then += (float)$pp;
+                    }
+                    foreach ($feeKeys as $k) {
+                        $fp = is_array($qfThen) ? ($qfThen['fees'][$k] ?? null) : null;
+                        if ($fp === null) { if (is_array($qfThen)) whLog($changeType, 'quotation summary: the fee "' . $k . '" has no usable uCRM product — sent without "then"'); $thenUnknown = true; }
+                        else $then += (float)$fp;
+                    }
+                    if ($hwTotal > 0) $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
+                    if ($monthlyTotal > 0) {
+                        $msg .= "💰 " . whQuoteFirstLabel($planQtys) . ": " . dn_code($config) . " " . number_format($monthlyTotal, 0)
+                              . (!$thenUnknown && $then > 0 ? " (then " . dn_code($config) . " " . number_format($then, 0) . " per month)" : '') . "\n";
+                    }
+                } else {
+                    $hwTotal += $feeMonthly;
+                    whLog($changeType, 'quotation summary: a monthly fee\'s quantity differs from the plan lines\' — sent without a split');
+                }
+            } elseif ($hwTotal > 0 && $monthlyTotal > 0 && $ugPlans !== false) {
                 // What a customer reads (5.18.46): what is paid once, that the first month is inside the total, and
                 // what the plan costs after that — uCRM's plan price, not the quote line's, which may be a discount.
                 $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";

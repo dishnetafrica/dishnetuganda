@@ -542,6 +542,77 @@ the same field names.
 
 # 🔖 VERSION LOG (append after every session)
 
+## 5.18.108 (root docs/77 §QF.13, §QF.14; built 2026-12-11, not deployed) — Uganda: the AI quotation carries the staff summary's fields — the Regulatory Fee and Support Charges, One-time, First month and the monthly amount, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fees split out of One-time; archived plans leave the assistant's list; every new switch off; no migration
+
+### Why
+The owner's request of 10 Dec: the assistant's WhatsApp quotation must carry every field of the staff order summary uCRM
+sends on `quote.add` — kit, plan, installation, Regulatory Fee, pivot mount, Support Charges; One-time, First month and
+the monthly amount after it, Total; the tax sentence, the payment lines and "Reply YES" — for the Standard and the Mini
+kit. The owner's decisions D1–D4 and QF-O1–QF-O16 (root docs/77 §QF.1, §QF.11). Two pre-existing defects end with it:
+the assistant lists both fee products under HARDWARE as one-time, and the staff summary counts Support Charges in
+One-time. The release is Part QF alone (owner, 11 Dec); Parts H, S, N, L, E and V/U move to 5.18.109.
+
+The design is root docs/77 (Part QF). Where it and an earlier spec differ, docs/77 is right; its §QF.12–§QF.16 win over
+its §QF.1–§QF.11.
+
+### What (Uganda only: every change is behind `StaffJobsGate::applies` or a Uganda switch, and South Sudan runs exactly as before)
+- **The fee products** (`quote_fees_enabled`, off): `assets/shop/catalogue.json` names both fees on both kits, one
+  `period: once` (Regulatory Fee), one `period: month` (Support Charges). `lib/FeeProducts.php` splits the rows uCRM
+  names like them out of hardware after the 60-second cache, each with a status: ok, missing, duplicate, unpriced or
+  unfit (taxable, a tax id, or an invoice label unlike the name: the staff forms' every-line rule). The prompt lists
+  them under FEES (`lib/DishNetAiBrain.php`, `lib/BrainContext.php`), never under HARDWARE.
+- **The full layout** (`connection_quote_full_enabled`, off; needs `quote_fees_enabled` first, and set_config refuses the
+  other order): `lib/ConnectionQuote.php` writes each option's lines, then One-time (kit, installation, the one-time fees,
+  mount), First month and "then … per month" (plan + the monthly fees), and Total; the tax line `QuoteTaxLine::TEXT`; the
+  payment lines (`PaymentOptions`); and "Reply YES 1 / YES 2" (the website: its own closing). Any fee in doubt is a fee
+  refusal with its code — the flag kept, the colleague line, a hand-over and one daily staff alert — never the model's
+  own price list.
+- **YES and payment** (both switches on; `connection_quote_yes_hours`, 72; `connection_quote_yes_reply`,
+  `connection_quote_yes_reply_unsure`): the placed quotation is recorded in the reply's metadata (`cq`). Within the
+  window, on the conversation's newest quotation, with no uCRM quotation sent since, no colleague takeover and no
+  hand-over since, and (for YES) no question from the model since, `lib/QuoteYes.php` or `lib/PaymentClaim.php` reads
+  the message before the model is asked: a fixed reply, then a hand-over on its own key (`escalate:conv:<id>:yes|paid:
+  <row>`) naming the option and both fees. Any doubt or read error: the model answers, one log line, no text, no phone.
+- **The staff summary** (`webhook.php`, under `quote_fees_enabled`): the monthly fees leave One-time and join "then".
+- **The follow-up scan** (under `connection_quote_full_enabled`): reads only the model's own words, with the operator
+  texts stripped (`lib/FollowUpPolicy.php::threadText`).
+- **The kit note**: `KitTaxNote::FEE_NOTE` when `ai_fact_kit_taxes` is unset and `quote_fees_enabled` is on.
+- **Archived plans (no switch, from the copy)**: a service plan uCRM marks `archived` exactly `true` leaves the assistant's
+  plan list and the public price feed, as the staff forms already leave it out. The feed's inactive-plan skip stays under
+  `quote_fees_enabled`.
+- **`manifest.json`**: the version line, 5.18.107 → 5.18.108. Nothing else in it changes.
+- **Every new switch is off.** The owner's steps after the deploy are root docs/77 §QF.16: the Support Charges surcharge
+  and the new plans in uCRM first, then `quote_fees_enabled`, then `connection_quote_full_enabled`.
+
+### Rules for whoever edits next
+1. **The block's figures come only from uCRM's rows**, fees included, through the split's entries. A doubtful fee is a
+   fee refusal; never a figure from the catalogue or the prompt.
+2. **A fee refusal never falls back to the model's own price list** (§QF.3.6, R5).
+3. **The YES check answers no on any doubt.** It runs before the model, writes one line on a read error, and hands over on
+   its own key, so the generic `escalate:conv:<id>` cooldown never swallows it.
+4. **Both switches off is 5.18.107, byte for byte**, except the archived-plan skip.
+5. **The 5.18.108 boundary is `tests/fixtures/r108_revert.php`** (`R108_DECLARED`, `R108_HELD`, `R108_SETTINGS`,
+   `R108_MARK`), judged by section YB of `tests/test_quote_followup.php`. Every hunk in an existing file carries a
+   `5.18.108 (root docs/77 §…)` marker in its own lines or in the 30 above it. A weakened copy within such a window
+   declares `r108_outside`.
+
+### Tests
+Sections of `tests/test_quote_followup.php`: QB (the catalogue, the split and the builder), QG (the prompt, the guard, the
+kit note and the settings), QY (the record, the YES and payment turns, the window, the keys), QV (the website), QT (the
+follow-up scan) and YB (the boundary); and section QF of `tests/test_quote_summary.php` (the staff summary). 73 weakened
+copies, each caught: QB 14, QG 8, QY 39, QV 1, QT 2, and the summary's 9. The older boundaries are re-pointed on purpose,
+never weakened: `r107_less_build()` takes 5.18.108 out first, and XB judges `r108_less()` of the tree. The version pins
+move to 5.18.108.
+
+### Known limits
+- **The surcharge and the product are two amounts.** The quotation reads the Support Charges product; uCRM bills the
+  surcharge staff add to each new service. No code compares them (root docs/77 §QF.16 step 3).
+- **A paraphrase still closes a follow-up**: the scan strips the operator texts only when the model repeats them word for
+  word (§QF.10.4).
+- **The website chat** has no YES check: its closing asks the visitor to message DishNet on WhatsApp.
+- **The external brain** (`shopbot_ai_url`) gets no FEES list.
+- The rest of §QF.10.4.
+
 ## 5.18.107 (root docs/76 §A, §M; built 2026-11-26, not deployed) — Uganda: the connection quotation built in code; a customer holding a live quotation gets no price from the assistant; the numbers the assistant never answers; one reply to a burst; the topic rule built in; the office line; the AI Knowledge Base screen reachable; a two-prices warning; four defect fixes; migration 092; every new switch off
 
 ### Why

@@ -376,6 +376,18 @@ try {
 require_once __DIR__ . '/lib/BrainContext.php';
 // The stock statement, and the accessories only where the hardware advice module is on — the
 // sales number's rule (BrainContext::catalogue, 5.18.44).
+// 5.18.108 (root docs/77 §QF.4.5, §QF.12): Uganda's archived plans out and, under quote_fees_enabled, the fees split out of
+// hardware — after getProducts()' cache, before the context and Part Q's builder read the rows. A throwable leaves the data
+// as it came: with the switch on, the builder then refuses for want of the fee entries.
+if ($products['ok']) {
+    try {
+        require_once __DIR__ . '/lib/FeeProducts.php';
+        $products['data'] = FeeProducts::split((array)$products['data'], $config, $dataDir, __DIR__);
+    } catch (\Throwable $e) {
+        @file_put_contents($dataDir . '/ai_platform.log', sprintf("[%s] web_chat: the fee split failed — %s\n",
+            gmdate('c'), get_class($e)), FILE_APPEND);
+    }
+}
 $_catalogue = BrainContext::catalogue($products['ok'] ? $products['data'] : [], $config);
 // 5.18.107 (root docs/76 §D.4): Part Q's offer flag, by the worker's conditions except Part K's — the visitor is anonymous,
 // and a phone typed into the lead form is never used to look up a quotation. The flag and the builder read $_catalogue.
@@ -383,8 +395,11 @@ $_quoteOffer = false;
 try {
     require_once __DIR__ . '/lib/ConnectionQuote.php';
     if ($products['ok'] && ConnectionQuote::offerable($config, $dataDir, 'sales')) {
-        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
+        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__, 'web');   // 5.18.108 (root docs/77 §QF.3.7): the website's variant
         $_quoteOffer = !empty($_qb['ok']);
+        // 5.18.108 (root docs/77 §QF.3.6): a fee refusal keeps the flag (no figures), so a price question gets WEB_LINE and an
+        // escalation at reply time — never the model's own price list
+        if (!$_quoteOffer && isset($_qb['fee']) && (FeeProducts::on($config, $dataDir) || FeeProducts::fullOn($config, $dataDir))) $_quoteOffer = true;
         if (!$_quoteOffer) {
             @file_put_contents($dataDir . '/ai_platform.log', sprintf("[%s] web_chat: connection quotation not offered — %s\n",
                 gmdate('c'), (string)$_qb['reason']), FILE_APPEND);
@@ -425,7 +440,7 @@ $reply = trim((string)($result['reply'] ?? ''));
 if ($_quoteOffer && !empty($result['quotation'])) {
     $_own = !empty($result['filled']) ? '' : $reply;
     try {
-        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
+        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__, 'web');   // 5.18.108 (root docs/77 §QF.3.7): the website's variant
     } catch (\Throwable $e) {
         $_qb = ['ok' => false, 'reason' => get_class($e)];
     }

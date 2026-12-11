@@ -39,6 +39,9 @@ $M = array_merge($M, [
      'new' => "            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            null);",
      'sections' => 'F', 'cases' => 'F07', 'pattern' => '/F07 an owner/'],
     ['label' => 'V34w-b the wrapper ignores alreadyAnswered', 'file' => $AW,
-     'old' => "            \$convId, \$channel, \$phone, \$reason, \$alreadyAnswered,\n            function", 'new' => "            \$convId, \$channel, \$phone, \$reason, false,\n            function",
+     // 5.18.108 (root docs/77 §QF.6.7), re-pointed on purpose: escalateYes() calls Handover::escalate with the same arguments
+     // and its own key, so the anchor runs to escalate()'s own last line, handoverOwner($channel)); — the wrapper it weakens
+     'old' => "            \$convId, \$channel, \$phone, \$reason, \$alreadyAnswered,\n            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            \$this->handoverOwner(\$channel));",
+     'new' => "            \$convId, \$channel, \$phone, \$reason, false,\n            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            \$this->handoverOwner(\$channel));",
      'sections' => 'F', 'cases' => 'F07', 'pattern' => '/F07 /'],
 ]);

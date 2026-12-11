@@ -150,8 +150,11 @@ $k = KitTaxNote::apply($reply, $UGAI, [2649000.0]);
 is_(!$k['appended'] && $k['reason'] === 'the reply already says it in its own words',
     'a kit quote that already carries it gets no second tax line from 5.18.48', json_encode($k));
 $set = (string)@file_get_contents("{$root}/tools/set_config.php");
-is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, "Uganda uses the quotations") !== false,
-    'set_config.php manages the fact, and its help shows the quotations\' sentence');
+// 5.18.108 (root docs/77 §QF.10.2 M-QF4), re-pointed on purpose: the help no longer recommends the quotations' sentence, which
+// names "UCC", an escalation word (M4); it shows the switch-on sentence of §QF.8.2, with the fee switches on.
+is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, 'Uganda, with the fee switches on: "All our prices include all taxes.') !== false
+    && strpos($set, 'UCC charges are already in them') === false,
+    'set_config.php manages the fact, and its help shows the switch-on sentence, no longer the UCC wording (5.18.108, M-QF4)');
 if (is_file("{$repo}/scripts/lib/ai_check.php")) {
     $chk = (string)file_get_contents("{$repo}/scripts/lib/ai_check.php");
     is_(strpos($chk, "out('price fact',") !== false && strpos($chk, "\"the quotations' sentence: \"") !== false

@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+// 5.18.108 (root docs/77 §QF.12): the 5.18.108 layer, which r107_less_build() applies first
+require_once __DIR__ . '/r108_revert.php';
 /**
  * TEST ONLY — 5.18.107 (root docs/76 §I rule 6): the 5.18.107 layer, tests/fixtures/r106_revert.php's mechanism one release on.
  *
@@ -350,7 +352,9 @@ function r107_less_key(string $real): string
 function r107_less_build(string $root, string $tmp): array
 {
     static $cache = [];
-    $real = realpath($root);
+    // 5.18.108 (root docs/77 §QF.12): 5.18.108 taken out first, against 771a3c1, so this layer meets 5.18.107's tree exactly
+    // as before (r108_less throws, as this does, when Git cannot supply its base or the root holds no plugin)
+    $real = realpath(r108_less($root, $tmp));
     if ($real === false || !is_file($real . '/manifest.json')) throw new \RuntimeException('r107_less: ' . $root . ' holds no plugin');
     $key = r107_less_key($real);
     if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];

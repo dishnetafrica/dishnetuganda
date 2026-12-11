@@ -62,6 +62,7 @@ $plans    = $crm->get('service-plans') ?? [];
 $products = $crm->get('products') ?? [];
 if (!$plans && !$products && $cached !== false) exit($cached);
 
-$payload = json_encode(PublicPriceFeed::build($plans, $products, $config), JSON_UNESCAPED_UNICODE);
+// 5.18.108 (root docs/77 §QF.5.6, §QF.12): the data directory, for the Uganda gate of the inactive and archived plans
+$payload = json_encode(PublicPriceFeed::build($plans, $products, $config, $dataDir), JSON_UNESCAPED_UNICODE);
 @file_put_contents($cacheFile, $payload);
 echo $payload;

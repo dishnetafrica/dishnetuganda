@@ -30,6 +30,9 @@ $showAll = in_array('--gates', $argv, true);
 $dataDir = getDataDir($root);
 $store   = SqliteStore::create($dataDir);
 $config  = PluginConfig::load($root, $dataDir);
+// 5.18.108 (root docs/77 §QF.7.3): as cron/followup_run.php reads it
+require_once $root . '/lib/FeeProducts.php';
+$qfOwnOnly = FeeProducts::fullOn($config, $dataDir);
 $pdo     = $store->getPdo();
 $svc     = new FollowUpService($pdo);
 $convSvc = new ConversationService($dataDir, $pdo);
@@ -153,7 +156,8 @@ foreach ($due as $fu) {
                                  ContactOptOut::CLASS_PROACTIVE),
         'sent_today' => $svc->sentTodayOn((string)$fu['channel'], $now),
         'daily_cap'  => (int)($config['followup_daily_cap'] ?? 30),
-        'thread_text' => implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs)),
+        // 5.18.108 (root docs/77 §QF.7.3): the run's own text, so the doctor gives the run's verdict
+        'thread_text' => FollowUpPolicy::threadText($msgs, $qfOwnOnly, $config),
     ]);
     printf("  fu%-5d %-16s attempt %d/%d  %-8s %s\n",
         (int)$fu['id'], (string)$fu['phone'], (int)$fu['attempts'] + 1, (int)$fu['max_attempts'],

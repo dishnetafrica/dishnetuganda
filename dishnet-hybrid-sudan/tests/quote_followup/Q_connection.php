@@ -195,9 +195,19 @@ $QF_SECTIONS['Q'] = ['title' => 'Part Q: the connection quotation builder — ro
                  [['mini-kit', 'mini', 'Pivot Mount | Mini', 'Starlink Residential Lite ( up to 100 Mbps)'],
                   ['standard-kit', 'standard', 'Pivot Mount | Standard 4 and 4 X, Enterprise', 'Residential (up to 350 Mbps)']], 'Q08 the two pairings');
         $keys = ['slug', 'kind', 'name', 'match', 'category', 'fits', 'specs', 'image'];
-        $other = array_values(array_filter($cat['items'], function ($i) { return !isset($i['option']); }));
+        // 5.18.108 (root docs/77 §QF.4.6): re-pointed — the accessories are counted by their kind, because the catalogue now
+        // also holds two fees (kind fee), which carry no option either; the fees' own keys are pinned below
+        $other = array_values(array_filter($cat['items'], function ($i) { return !isset($i['option']) && $i['kind'] === 'accessory'; }));
         $ctx->eq([count($other), array_values(array_unique(array_map(function ($i) use ($keys) { return array_keys($i) === $keys ? 'same' : 'changed'; }, $other)))],
                  [20, ['same']], 'Q08 the twenty accessories keep exactly their eight keys');
+        $raw = json_decode((string)file_get_contents($ctx->tree() . '/assets/shop/catalogue.json'), true);
+        $fees = array_values(array_filter((array)$raw['items'], function ($i) { return ($i['kind'] ?? '') === 'fee'; }));
+        $ctx->eq(array_map(function ($f) { return [array_values(array_diff(array_keys($f), ['_note'])), $f['slug'], $f['match'], $f['period']]; }, $fees),
+                 [[['slug', 'kind', 'name', 'match', 'period'], 'regulatory-fee', ['Regulatory Fee'], 'once'],
+                  [['slug', 'kind', 'name', 'match', 'period'], 'support-charges', ['Support Charges'], 'month']],
+                 'Q08 the two fees carry exactly their own keys (slug, kind, name, match, period), one exact name each');
+        $ctx->eq(array_map(function ($k) { return $k['fees']; }, $kits), [['regulatory-fee', 'support-charges'], ['regulatory-fee', 'support-charges']],
+                 'Q08 both kits name both fees, in the quotation\'s order (D1, QF-O2)');
         $acc = ShopCatalogue::accessoryNameKeys($ctx->tree());
         $ctx->t(isset($acc[ShopCatalogue::nameKey('Pivot Mount | Mini')]) && isset($acc[ShopCatalogue::nameKey('Pivot Mount | Standard 4 and 4 X, Enterprise')]),
                 'Q08 both mounts are accessories, so getProducts() puts them in the accessory rows the builder reads');

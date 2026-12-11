@@ -172,6 +172,8 @@ class AiReplyWorker extends WorkerBase
      * @var array|string|null
      */
     private $quotedAnswer = null;
+    /** @var array|null 5.18.108 (root docs/77 §QF.6.1): the full layout's options placed this turn — n, option, kit, plan names */
+    private $qfOpts = null;
     /** 5.18.107 (root docs/76 §E.2.3-§E.2.5): what this turn's Part K step decided, for the alert after the send; null: no step ran. */
     private ?array $quotedTurnState = null;
     /** 5.18.107 (root docs/76 §E.4): the alert's recipient, resolved once a turn; {salesperson} reads the same answer. */
@@ -213,6 +215,7 @@ class AiReplyWorker extends WorkerBase
         $this->quotedAnswer = null; $this->quotedTurnState = null; $this->quotedRecipientMemo = null; $this->quotedPhone = '';
         // 5.18.107 (root docs/76 §D.4): and so does Part Q's
         $this->quoteRows = null; $this->quoteOffer = false; $this->quoteFigures = [];
+        $this->qfOpts = null;   // 5.18.108 (root docs/77 §QF.6.1): and Part QF's options of the block placed this turn
         $p       = $event['_payload'] ?? [];
         $channel = (string)($p['channel'] ?? '');
         $phone   = (string)($p['customer_phone'] ?? '');
@@ -325,7 +328,11 @@ class AiReplyWorker extends WorkerBase
                 'a voice note arrived while the assistant answered voice notes; that is off now — read its transcript in the Inbox', false);
             return;
         }
-        $ai = $this->askBrain($context);
+        // 5.18.108 (root docs/77 §QF.6.2, §QF.12): Part QF's payment and YES check — after buildContext (Part K's answer is
+        // read there) and the voice turn's re-check, before the model is asked. A hit is fixed text whose hand-over follows
+        // the send on its own key; the model is never called. Any doubt or read error: no hit, and the turn is today's.
+        $ai = $this->quotationYesTurn($convId, $channel, $phone, $message, $voiceTurn);
+        if ($ai === null) $ai = $this->askBrain($context);
         if ($ai === null) {
             // Throw: EventBus retries with backoff. The customer has not been
             // messaged yet, so a retry is safe.
@@ -343,7 +350,15 @@ class AiReplyWorker extends WorkerBase
         $send = $this->evo->sendText($channel, $phone, $reply, ContactOptOut::CLASS_REPLY);
         if (\EvolutionApiService::policyRefused($send)) {
             // 5.18.90 (docs/65 §AD): refused at the send itself — nothing left, from any number. Never a retry.
-            $this->refusedByPolicy(\EvolutionApiService::policyReason($send), $convId, $channel, $phone);
+            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's record, so its hand-over keeps its own key
+            $this->refusedByPolicy(\EvolutionApiService::policyReason($send), $convId, $channel, $phone, is_array($ai['cq_yes'] ?? null) ? $ai['cq_yes'] : null);
+            return;
+        }
+        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn whose fixed reply an opt-out suppressed goes to a person on the
+        // turn's own key, with the combined reason; its own log line, no text and no number
+        if (!empty($send['suppressed']) && $this->voiceUg() && is_array($ai['cq_yes'] ?? null)) {
+            $this->log('info', "conv {$convId}: YES or payment reply not sent — opted out; handed to a person");
+            $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'optout'), $this->yesKey($convId, $ai['cq_yes']), true);
             return;
         }
         // 5.18.107 (root docs/76 §J F-7): on Uganda a reply an opt-out suppressed is final — no retry, so the model is not
@@ -359,6 +374,11 @@ class AiReplyWorker extends WorkerBase
             // takes over instead, and no holding line is sent on top of it.
             if (\EvolutionApiService::mayHaveBeenSent($send) && $this->noResendAfterDoubt()) {
                 $this->log('warn', "conv {$convId}: the reply may have been sent (no answer from WhatsApp); not sent again");
+                // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn on its own key, with the combined reason
+                if (is_array($ai['cq_yes'] ?? null)) {
+                    $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'uncertain'), $this->yesKey($convId, $ai['cq_yes']), true);
+                    return;
+                }
                 $this->escalate($convId, $channel, $phone,
                     'the reply may not have reached the customer; check the chat before answering', true);
                 return;
@@ -391,7 +411,9 @@ class AiReplyWorker extends WorkerBase
                     // wa_message_id, so recording the id Evolution just gave us
                     // is what stops the echo landing as a second copy.
                     'wa_message_id' => (string)($send['data']['key']['id'] ?? '') ?: null,
-                    'metadata'   => json_encode(['channel' => $channel]),
+                    // 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): today's string, byte for byte — or, under the full layout on
+                    // Uganda, an array (encoded once) with own_len and, where they apply, cq and cq_yes
+                    'metadata'   => $this->replyMeta($channel, $ai, $reply),
                 ]);
             }
             // A named photo the model asked for. Before the flyer, because a
@@ -463,6 +485,15 @@ class AiReplyWorker extends WorkerBase
             // against; never through Handover::escalate (needs_human, the quotation taken, its follow-ups stopped for good).
             // Nothing when this turn had no Part K step.
             $this->quotedAlertAfterSend($convId, $channel, $phone, $reply, !empty($ai['escalate']));
+
+            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn hands over here, on its own key (its escalate is false)
+            if (is_array($ai['cq_yes'] ?? null)) {
+                $this->log('info', ($ai['cq_yes']['kind'] ?? '') === 'paid'
+                    ? "conv {$convId}: a payment claim after the connection quotation — fixed reply sent, handed to a person"
+                    : "conv {$convId}: YES to the connection quotation (" . (($ai['cq_yes']['n'] ?? null) !== null ? 'option ' . (int)$ai['cq_yes']['n'] : 'not stated')
+                      . ') — fixed reply sent, handed to a person');
+                $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'sent'), $this->yesKey($convId, $ai['cq_yes']), true);
+            }
 
             if (!empty($ai['escalate'])) {
                 // The customer already has a reply. Passing true stops the holding
@@ -867,6 +898,16 @@ class AiReplyWorker extends WorkerBase
     {
         $products = $this->tools->getProducts();
         if ($products['ok']) {
+            // 5.18.108 (root docs/77 §QF.4.5, §QF.12): Uganda's archived plans out and, under quote_fees_enabled, the fees split
+            // out of hardware — after getProducts()' 60-second cache, before the context and Part Q's rows both read the data.
+            // A throwable leaves the data as it came: with the switch on, the builder then refuses for want of the fee entries.
+            try {
+                if (!class_exists('FeeProducts')) require_once dirname(__DIR__) . '/lib/FeeProducts.php';
+                $products['data'] = \FeeProducts::split((array)$products['data'], (array)($this->config ?? []),
+                    $this->dataDir !== '' ? $this->dataDir : null, dirname(__DIR__));
+            } catch (\Throwable $e) {
+                $this->log('warn', 'conv ' . $convId . ': the fee split failed — ' . get_class($e));
+            }
             $ctx['products'] = $products['data'];
             // 5.18.107 (root docs/76 §D.2): Part Q's rows, kept beside the context and never written back into it
             $this->quoteRows = self::salesCatalogue((array)$products['data'], (array)($this->config ?? []));
@@ -955,6 +996,15 @@ class AiReplyWorker extends WorkerBase
             $res = ['safe' => false, 'reply' => \ReplyPrivacyGuard::SAFE_FALLBACK, 'categories' => ['guard_error']];
         }
         if (!empty($res['safe'])) {
+            // 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): under the full layout, the model's own words before any operator text is
+            // appended (the block, the fence, the kit note, the office line) — the follow-up's scan reads only these — and the
+            // quotation's record where this safe path places the full layout's block (never the colleague line)
+            if ($this->qfFullOn()) {
+                $ai['own_text'] = $ownEmpty ? '' : rtrim((string)($ai['reply'] ?? ''));
+                if ($quoteBlock !== null && $quoteBlock !== \ConnectionQuote::COLLEAGUE_LINE && is_array($this->qfOpts)) {
+                    $ai['cq'] = ['v' => 1, 'yes' => true, 'opts' => $this->qfOpts];
+                }
+            }
             // 5.18.107 (root docs/76 §D.4 steps 4-5): Part Q's block — or the colleague line, when the builder refused at
             // reply time — after the model's checked text (or as the whole reply), before the fence and the kit note.
             if ($quoteBlock !== null) {
@@ -1216,6 +1266,36 @@ class AiReplyWorker extends WorkerBase
         foreach ((array)($ctx['products']['products'] ?? []) as $p) {
             if (!isset($p['price']) || !is_numeric($p['price'])) continue;
             for ($m = 1; $m <= 12; $m++) $values[] = self::money((float)$p['price'] * $m);
+        }
+        // 5.18.108 (root docs/77 §QF.7.1): the catalogue's fees, only while the context carries them and only from fees with a
+        // confirmed price (an unconfirmed one carries none; the bare prices are already in the walk above). One-time: every
+        // hardware subset sum, alone and with each accessory sum, plus F — the FULL sum of the one-time fees, since every kit
+        // carries every one (never part of F); none at all when any one-time fee is unconfirmed. Monthly: (plan + Mf) × 1 to
+        // 12, Mf the sum of the monthly fees, which both kits carry; none when any monthly fee is unconfirmed.
+        $qfFees = $ctx['products']['fees'] ?? null;
+        if (is_array($qfFees) && $qfFees !== []) {
+            $qfF = 0.0; $qfMf = 0.0; $qfHasF = false; $qfHasM = false; $qfFOk = true; $qfMOk = true;
+            foreach ($qfFees as $fe) {
+                if (!is_array($fe)) continue;
+                $fp = $fe['price'] ?? null;
+                $fok = is_int($fp) || is_float($fp) || (is_string($fp) && is_numeric($fp));
+                if (($fe['period'] ?? '') === 'once') { $qfHasF = true; if ($fok) $qfF += (float)$fp; else $qfFOk = false; }
+                elseif (($fe['period'] ?? '') === 'month') { $qfHasM = true; if ($fok) $qfMf += (float)$fp; else $qfMOk = false; }
+            }
+            if ($qfHasF && $qfFOk) {
+                for ($mask = 0; $mask < (1 << $n); $mask++) {
+                    $sum = 0.0;
+                    for ($i = 0; $i < $n; $i++) if ($mask & (1 << $i)) $sum += $hw[$i];
+                    if ($mask > 0) $values[] = self::money($sum + $qfF);
+                    foreach ($accSums as $extra) $values[] = self::money($sum + $extra + $qfF);
+                }
+            }
+            if ($qfHasM && $qfMOk) {
+                foreach ((array)($ctx['products']['products'] ?? []) as $p) {
+                    if (!isset($p['price']) || !is_numeric($p['price'])) continue;
+                    for ($m = 1; $m <= 12; $m++) $values[] = self::money(((float)$p['price'] + $qfMf) * $m);
+                }
+            }
         }
 
         $said = [(string)($ctx['message'] ?? '')];
@@ -1712,15 +1792,23 @@ class AiReplyWorker extends WorkerBase
      * → true, and a person is told, exactly as a refused reply route is; the customer gets no holding line from a number
      * that may not be the one they wrote to. Never sent from another number.
      */
-    private function refusedByPolicy(string $why, int $convId, string $channel, string $phone): bool
+    private function refusedByPolicy(string $why, int $convId, string $channel, string $phone, ?array $yes = null): bool   // 5.18.108 (root docs/77 §QF.6.7): $yes
     {
         if ($why === '') return false;
         if (\AutomationPolicy::silent($why)) {
             $this->log('info', "conv {$convId}: nothing automated on channel {$channel} ({$why}) — kept for the team, not answered");
+            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn is not lost: one alert on its own key, no hand-over
+            if ($yes !== null) $this->yesNotify($convId, $channel, $phone, $this->yesReason($yes, 'policy', $why), $this->yesKey($convId, $yes));
             return true;
         }
         if ($why === 'registry_unreadable') {
             throw new \RuntimeException('the channel registry could not be read; nothing was sent');
+        }
+        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's hand-over on its own key, with the combined reason
+        if ($yes !== null) {
+            $this->log('warn', "conv {$convId}: YES or payment reply NOT sent on channel {$channel} — refused by the automated-send policy ({$why}); handed to a person");
+            $this->escalateYes($convId, $channel, $phone, $this->yesReason($yes, 'policy', $why), $this->yesKey($convId, $yes), true);
+            return true;
         }
         $this->log('warn', "conv {$convId}: reply NOT sent on channel {$channel} — refused by the automated-send policy ({$why}); handed to a person");
         $this->escalate($convId, $channel, $phone,
@@ -2414,6 +2502,16 @@ class AiReplyWorker extends WorkerBase
                 return false;
             }
             $b = \ConnectionQuote::build($this->quoteRows, $cfg, $this->store, $dir, dirname(__DIR__));
+            // 5.18.108 (root docs/77 §QF.3.6, R5): a FEE refusal keeps the flag, with no figures. The prompt then carries the
+            // <<QUOTATION>> wording and none of the non-offer rules; the marker's rebuild refuses the same way and ends as a
+            // refused item ends at reply time — the colleague line, a hand-over and the staff alert — never the model's own
+            // list. Staff are also told once a day, on the refusal's own key, even when no customer asks. Any other refusal is
+            // today's, below.
+            if (!$b['ok'] && isset($b['fee']) && (\FeeProducts::on($cfg, $dir) || \FeeProducts::fullOn($cfg, $dir))) {
+                $this->log('warn', "conv {$convId}: connection quotation refused for its fees (" . (string)$b['fee'] . ') — a price question is handed to a person');
+                $this->feeRefusalAlert((string)$b['fee']);
+                return true;
+            }
             if (!$b['ok']) {
                 $this->log('info', "conv {$convId}: connection quotation not offered — " . $b['reason']);
                 return false;
@@ -2461,6 +2559,13 @@ class AiReplyWorker extends WorkerBase
         }
         if (!empty($b['ok'])) {
             $this->quoteFigures = $b['figures'];
+            // 5.18.108 (root docs/77 §QF.6.1): the full layout's options — product names only, never an amount
+            if ((string)($b['options'][0]['layout'] ?? '') === 'full') {
+                $this->qfOpts = [];
+                foreach ($b['options'] as $i => $o) {
+                    $this->qfOpts[] = ['n' => $i + 1, 'option' => (string)$o['option'], 'kit' => (string)$o['kit']['name'], 'plan' => (string)$o['plan']['name']];
+                }
+            }
             $this->log('info', "conv {$convId}: connection quotation placed" . ($ownEmpty ? ' as the reply' : ' after the reply'));
             return [$ai, (string)$b['text'], $ownEmpty];
         }
@@ -2474,4 +2579,256 @@ class AiReplyWorker extends WorkerBase
     }
 
     // 5.18.104 (root docs/73 §H.3.2 (a)): alreadySaid() moved with the hand-over, to Handover::alreadySaid().
+
+    /**
+     * 5.18.108 (root docs/77 §QF.3.6): one alert a day per fee-refusal code — no price, no phone, no customer text. Never
+     * throws: a failed alert leaves the turn as it is.
+     */
+    private function feeRefusalAlert(string $code): void
+    {
+        try {
+            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
+            $code = preg_match('/^[a-z_]{1,20}$/', $code) === 1 ? $code : 'other';
+            (new \AlertService($this->store, (array)$this->config, $this->evo))->notify('connection_quote:fee_refused:' . $code,
+                "🔴 DishNet: the connection quotation cannot be built ({$code}); customers asking the price are handed to a person "
+                . '— check the fee products in uCRM.', 1440);
+        } catch (\Throwable $e) {
+            $this->log('warn', 'the fee-refusal alert failed — ' . get_class($e));
+        }
+    }
+
+    // ── 5.18.108 (root docs/77 §QF.6): a YES or a payment claim after the assistant's connection quotation, Uganda only ──
+
+    /** 5.18.108 (root docs/77 §QF.6.6): the answer to a YES that names an option — connection_quote_yes_reply's default. */
+    public const QF_YES_REPLY = 'Thank you! A colleague will prepare your quotation for Option {n} ({kit} with {plan}) and send it to you on WhatsApp shortly.';
+    /** 5.18.108 (root docs/77 §QF.6.6): the answer to a YES that names none — connection_quote_yes_reply_unsure's default. */
+    public const QF_YES_UNSURE = 'Thank you! A colleague will contact you shortly to confirm which option you prefer and send your quotation.';
+    /** 5.18.108 (root docs/77 §QF.6.11): the answer to a payment claim — a code constant (QF-O8). */
+    public const QF_PAID_REPLY = 'Thank you. A colleague will check your payment and contact you on WhatsApp shortly.';
+    /** 5.18.108 (root docs/77 §QF.6.3 condition 4): connection_quote_yes_hours' default. */
+    public const QF_YES_HOURS = 72;
+
+    /** 5.18.108 (root docs/77 §QF.8.1): the full layout on this worker's configuration — Uganda and the switch. */
+    private function qfFullOn(): bool
+    {
+        if (!$this->voiceUg()) return false;
+        try {
+            if (!class_exists('FeeProducts')) require_once dirname(__DIR__) . '/lib/FeeProducts.php';
+            return \FeeProducts::fullOn((array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * 5.18.108 (root docs/77 §QF.6.3, §QF.6.11): the turn's fixed answer to a payment claim or a YES after the assistant's
+     * quotation, or null — the model answers. Conditions, all of them, re-read now: 1 Uganda with connection_quote_enabled and
+     * connection_quote_full_enabled on (a fresh read); 2 a typed turn on a conversation above 0; 3 no live uCRM quotation and
+     * not unknown (Part K's answer); 4 the newest reply row of this conversation carrying cq, in any epoch, younger than
+     * connection_quote_yes_hours; 3b no uCRM quotation sent on WhatsApp to this phone since it, in any status; 5 no person
+     * from our side since it; 6 no hand-over since it (an event in its own second counts); the payment claim (PaymentClaim)
+     * needs only these; a YES also needs 7 — the newest model reply since it asks no other question — and the grammar
+     * (QuoteYes). Any read error or doubt: null, one log line with no text and no phone.
+     */
+    private function quotationYesTurn(int $convId, string $channel, string $phone, string $message, bool $voiceTurn): ?array
+    {
+        if ($convId <= 0 || $voiceTurn || $this->pdo === null || !$this->voiceUg()) return null;
+        try {
+            foreach (['ConnectionQuote', 'FeeProducts', 'QuoteYes', 'PaymentClaim', 'QuoteInPlay', 'HumanTakeover', 'VoiceAck', 'UtcClock', 'EmailReplyPolicy'] as $c) {
+                if (!class_exists($c)) require_once dirname(__DIR__) . '/lib/' . $c . '.php';
+            }
+            $paid = \PaymentClaim::claim($message);
+            $words = $paid === null ? \QuoteYes::words($message) : null;
+            if ($paid === null && $words === null) return null;
+            $fresh = $this->freshConfig();
+            $dir = $this->dataDir !== '' ? $this->dataDir : null;
+            if ($fresh === null) {   // a read error is a no with its one line (root docs/77 §QF.6.3, §QF.13.6 C3)
+                $this->log('warn', "conv {$convId}: the YES check could not read the settings, so the model answers");
+                return null;
+            }
+            if (!\ConnectionQuote::on($fresh, $dir) || !\FeeProducts::fullOn($fresh, $dir)) return null;                      // 1
+            if ($this->quotedAnswer !== null) return null;                                                                     // 3
+            $hrs = is_scalar($fresh['connection_quote_yes_hours'] ?? null) ? trim((string)$fresh['connection_quote_yes_hours']) : '';
+            $hours = (preg_match('/^\d+$/', $hrs) && (int)$hrs >= 1 && (int)$hrs <= 168) ? (int)$hrs : self::QF_YES_HOURS;
+            $cq = $this->yesNewestCq($convId, $hours);                                                                          // 4
+            if ($cq === null) return null;
+            // 3b. sentAfter() keeps its own read errors and answers null; that is a no with its one line (root docs/77
+            // §QF.6.3, §QF.13.4 R-2), never a silent one
+            $sent = \QuoteInPlay::sentAfter($this->pdo, $phone, $cq['sent_at'], time());
+            if ($sent === null) {
+                $this->log('warn', "conv {$convId}: the YES check could not read the quotation evidence, so the model answers");
+                return null;
+            }
+            if ($sent !== false) return null;                                                                                  // 3b
+            if (\HumanTakeover::since($this->pdo, $phone, [$convId], $cq['sent_at']) !== null) return null;                    // 5
+            if ($this->yesEscalatedSince($convId, $cq['sent_at'])) return null;                                                // 6
+            $base = ['escalate' => false, 'escalate_reason' => '', 'own_len' => 0];
+            if ($paid !== null) {
+                return ['reply' => self::QF_PAID_REPLY, 'cq_yes' => ['of' => $cq['id'], 'kind' => 'paid', 'option' => null, 'n' => null, 'kit' => '', 'plan' => '']] + $base;
+            }
+            if ($this->yesModelAsked($convId, $cq['id'])) return null;                                                          // 7
+            $pick = \QuoteYes::pick((array)$words, $cq['opts']);
+            $y = ['of' => $cq['id'], 'kind' => 'yes', 'option' => $pick !== null ? (string)$pick['option'] : null,
+                  'n' => $pick !== null ? (int)$pick['n'] : null, 'kit' => $pick !== null ? (string)$pick['kit'] : '', 'plan' => $pick !== null ? (string)$pick['plan'] : ''];
+            return ['reply' => $this->yesReplyText($fresh, $y), 'cq_yes' => $y] + $base;
+        } catch (\Throwable $e) {
+            $this->log('warn', "conv {$convId}: the YES check could not be read, so the model answers — " . get_class($e));
+            return null;
+        }
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.1, §QF.6.3 condition 4): the newest cq row of the conversation, any epoch, in the window. */
+    private function yesNewestCq(int $convId, int $hours): ?array
+    {
+        $st = $this->pdo->prepare("SELECT id, sent_at, metadata FROM wa_messages WHERE conversation_id = ? AND direction = 'out'
+                                     AND role = 'assistant' AND " . \VoiceAck::metaHas('metadata', '"cq":') . ' ORDER BY id DESC LIMIT 1');
+        $st->execute([$convId]);
+        $r = $st->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($r)) return null;
+        $m = self::yesMeta($r['metadata'] ?? null);
+        $cq = $m['cq'] ?? null;
+        $t = \UtcClock::parse((string)$r['sent_at']);
+        // only ever written as v1 with yes and its options: any other shape, or a time that does not parse, is a read error —
+        // a no with its one line (root docs/77 §QF.6.3, §QF.13.6 C3)
+        if (!is_array($cq) || (int)($cq['v'] ?? 0) !== 1 || ($cq['yes'] ?? null) !== true || !is_array($cq['opts'] ?? null) || $cq['opts'] === [] || $t === 0) {
+            $this->log('warn', "conv {$convId}: the YES check could not read the quotation's record, so the model answers");
+            return null;
+        }
+        if ($t < time() - $hours * 3600) return null;
+        return ['id' => (int)$r['id'], 'sent_at' => \UtcClock::stamp($t), 'opts' => $cq['opts']];
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.3 condition 6): a wa.escalation event of the conversation at or after $sinceUtc. */
+    private function yesEscalatedSince(int $convId, string $sinceUtc): bool
+    {
+        $st = $this->pdo->prepare("SELECT 1 FROM events WHERE event_type = 'wa.escalation' AND entity_type = 'conversation'
+                                     AND entity_id = ? AND created_at >= ? LIMIT 1");
+        $st->execute([$convId, $sinceUtc]);
+        return $st->fetchColumn() !== false;
+    }
+
+    /**
+     * 5.18.108 (root docs/77 §QF.6.3 condition 7): does the newest MODEL reply since the quotation (the quotation row
+     * included) ask a question — a "?" in its own words (the own_len prefix), or lead_ask? A model reply is an assistant row
+     * whose metadata carries own_len; nothing else is one (a "Hi", a holding line, a follow-up, an offer, a photo or flyer
+     * row, a guard fallback).
+     */
+    private function yesModelAsked(int $convId, int $cqId): bool
+    {
+        $st = $this->pdo->prepare("SELECT body, metadata FROM wa_messages WHERE conversation_id = ? AND id >= ? AND direction = 'out'
+                                     AND role = 'assistant' AND " . \VoiceAck::metaHas('metadata', '"own_len":') . ' ORDER BY id DESC');
+        $st->execute([$convId, $cqId]);
+        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
+            $m = self::yesMeta($r['metadata'] ?? null);
+            // the newest model reply cannot be read: a doubt, so asked — the model answers (root docs/77 §QF.6.1, §QF.13.6 C4)
+            if (!is_array($m) || !isset($m['own_len']) || !is_int($m['own_len'])) {
+                $this->log('warn', "conv {$convId}: the YES check could not read the newest model reply, so the model answers");
+                return true;
+            }
+            if (!empty($m['lead_ask'])) return true;
+            return strpos(substr((string)$r['body'], 0, max(0, $m['own_len'])), '?') !== false;
+        }
+        return false;
+    }
+
+    /** A stored metadata column, decoded once and, when that gives a string, once more (both stored forms). */
+    private static function yesMeta($raw): ?array
+    {
+        $m = is_string($raw) ? json_decode($raw, true) : null;
+        if (is_string($m)) $m = json_decode($m, true);
+        return is_array($m) ? $m : null;
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.6): the YES reply — the setting, unless it holds a digit or an escalation word. */
+    private function yesReplyText(array $fresh, array $y): string
+    {
+        $stated = $y['n'] !== null;
+        $key = $stated ? 'connection_quote_yes_reply' : 'connection_quote_yes_reply_unsure';
+        $t = is_scalar($fresh[$key] ?? null) ? trim((string)$fresh[$key]) : '';
+        if ($t !== '' && (preg_match('/\d/', $t) || !empty(\EmailReplyPolicy::scanForEscalation($t)['escalate']))) {
+            $this->log('warn', "the setting {$key} holds a digit or an escalation word — the built-in text was sent");
+            $t = '';
+        }
+        if ($t === '') $t = $stated ? self::QF_YES_REPLY : self::QF_YES_UNSURE;
+        return strtr($t, ['{n}' => (string)(int)$y['n'], '{kit}' => (string)$y['kit'], '{plan}' => (string)$y['plan']]);
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.7): the turn's own alert key — escalate:conv:<id>:yes|paid:<quotation row id>. */
+    private function yesKey(int $convId, array $y): string
+    {
+        return 'escalate:conv:' . $convId . ':' . (($y['kind'] ?? '') === 'paid' ? 'paid' : 'yes') . ':' . (int)($y['of'] ?? 0);
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.7, §QF.6.11): the hand-over's reason — fixed text, no amount, no escalation word. */
+    private function yesReason(array $y, string $path, string $why = ''): string
+    {
+        $paid = ($y['kind'] ?? '') === 'paid';
+        $fees = 'the uCRM quotation with the Regulatory Fee and Support Charges';
+        $what = $paid ? 'the customer says they have paid'
+              : (($y['n'] ?? null) !== null ? 'the customer replied YES to Option ' . (int)$y['n'] . ', ' . $y['kit'] . ' with ' . $y['plan']
+                                             : 'the customer replied YES, option not stated');
+        if ($path === 'sent') {
+            if ($paid) return 'the customer says they have paid after the assistant\'s connection quotation; no uCRM quotation sent on WhatsApp to this number is known since — check the payment, then make ' . $fees;
+            if (($y['n'] ?? null) !== null) {
+                return 'the customer replied YES to the assistant\'s connection quotation — Option ' . (int)$y['n'] . ', ' . $y['kit'] . ' with ' . $y['plan']
+                     . '; no uCRM quotation sent on WhatsApp to this number is known since: make ' . $fees;
+            }
+            return 'the customer replied YES to the assistant\'s connection quotation — option not stated: ask which, then make ' . $fees;
+        }
+        $then = $paid ? ': check the payment, then make ' . $fees : ': make ' . $fees;
+        if ($path === 'optout') return 'no reply sent: this number has opted out of automatic messages — ' . $what . $then;
+        if ($path === 'uncertain') return 'the reply may not have reached the customer — ' . $what . ': check the chat, then make ' . $fees;
+        return 'no reply sent: this chat\'s number may not send the assistant\'s reply now (' . $why . ') — ' . $what . $then;
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.7): the hand-over on the turn's own key; the private escalate() is left as it is. */
+    private function escalateYes(int $convId, string $channel, string $phone, string $reason, string $key, bool $alreadyAnswered): void
+    {
+        if (!class_exists('Handover')) require_once dirname(__DIR__) . '/lib/Handover.php';
+        \Handover::escalate($this->pdo, $this->bus, $this->store, (array)$this->config, $this->evo, $this->convSvc,
+            $convId, $channel, $phone, $reason, $alreadyAnswered,
+            function (string $level, string $message): void { $this->log($level, $message); }, 'ai_reply_worker',
+            $this->handoverOwner($channel), $key);
+    }
+
+    /** 5.18.108 (root docs/77 §QF.6.7): a silent policy refusal's one alert on the turn's own key — no hand-over. */
+    private function yesNotify(int $convId, string $channel, string $phone, string $reason, string $key): void
+    {
+        try {
+            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
+            (new \AlertService($this->store, (array)$this->config, $this->evo))->notify($key,
+                "🔴 DishNet: {$phone} ({$channel}) — {$reason}. Open Engage → WhatsApp → Inbox.", 30);
+        } catch (\Throwable $e) {
+            $this->log('warn', "conv {$convId}: the YES alert failed — " . get_class($e));
+        }
+    }
+
+    /**
+     * 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): the reply row's metadata. With the full layout off (or off Uganda) today's
+     * encoded string, byte for byte. On: an array, encoded once by storeMessage, carrying own_len — the byte length of the
+     * model's own words, only when the stored body starts with them (0 for a fixed YES or payment reply) — and cq, the
+     * quotation's record, only where this turn placed the full layout's block, the body still carries its closing, and the
+     * turn does not hand over; cq_yes on a YES or payment turn's row.
+     *
+     * @return string|array
+     */
+    private function replyMeta(string $channel, array $ai, string $reply)
+    {
+        if (!$this->qfFullOn()) return json_encode(['channel' => $channel]);
+        $m = ['channel' => $channel];
+        if (is_array($ai['cq_yes'] ?? null)) {
+            $m['own_len'] = 0;
+            $m['cq_yes'] = ['of' => (int)($ai['cq_yes']['of'] ?? 0), 'kind' => (string)($ai['cq_yes']['kind'] ?? ''), 'option' => $ai['cq_yes']['option'] ?? null];
+            return $m;
+        }
+        if (array_key_exists('own_text', $ai)) {
+            $own = trim((string)$ai['own_text']);
+            if ($own === '' || strpos($reply, $own) === 0) $m['own_len'] = strlen($own);
+        }
+        if (is_array($ai['cq'] ?? null) && empty($ai['escalate']) && isset($m['own_len'])
+            && strpos($reply, \ConnectionQuote::YES_CLOSING) !== false) {
+            $m['cq'] = $ai['cq'];
+        }
+        return $m;
+    }
 }

@@ -44,7 +44,8 @@ is_(count($acc) === 20 && count($kits) === 2, '20 accessories and 2 kits', count
 $names = array_map(fn($i) => $i['name'], $cat['items']);
 is_(count($names) === count(array_unique($names)), 'every name is unique');
 $missingImg = [];
-foreach ($cat['items'] as $i) if (!is_file($root . '/assets/shop/' . $i['image'])) $missingImg[] = $i['slug'];
+// 5.18.108 (root docs/77 §QF.4.6): a fee (kind fee) is never shown in the shop, so it has no photo; every other item still must
+foreach ($cat['items'] as $i) if ($i['kind'] !== 'fee' && !is_file($root . '/assets/shop/' . $i['image'])) $missingImg[] = $i['slug'];
 is_($missingImg === [], 'every item has its photo on disk', implode(',', $missingImg));
 $rawCat = json_decode((string)file_get_contents($root . '/assets/shop/catalogue.json'), true);
 $hasPriceKey = false;

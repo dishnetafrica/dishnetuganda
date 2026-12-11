@@ -416,7 +416,10 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
     $ctx->t($B !== null, 'XB00 control: Git supplies ' . R107_BASE . ' (5.18.106) — without it nothing below is measured: a failure, never a skip', (string)$why);
     if ($B === null) return;
     $base = r107_walk($B);
-    $tree = r107_walk($ctx->root);
+    // 5.18.108 (root docs/77 §QF.12): the judged root with 5.18.108 taken out against 771a3c1 (r108_less), so XB01–XB05 judge
+    // 5.18.107 against bf29cbd exactly as before
+    $T = r108_less($ctx->root, $ctx->dir('r108'));
+    $tree = r107_walk($T);
     $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
             'XB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
     $changed = []; $added = []; $removed = [];
@@ -445,12 +448,12 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
                  'XB01 against ' . R107_BASE . ' the tree changes or adds exactly the ' . count(R107_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
     });
 
-    $ctx->run('XB02 every hunk of every declared changed file carries the 5.18.107 marker, none 5.18.106\'s; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed) {
+    $ctx->run('XB02 every hunk of every declared changed file carries the 5.18.107 marker, none 5.18.106\'s; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
         $bad = []; $n = 0;
         foreach ($changed as $rel) {
             $e = r107_declared_entry($rel);
             if ($rel === 'manifest.json' || $e === null || R107_DECLARED[$e][0] !== 'changed') continue;
-            foreach (r107_hunks($B . '/' . $rel, $ctx->root . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
+            foreach (r107_hunks($B . '/' . $rel, $T . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
                 $n++;
                 if (!$marked) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (no 5.18.107 marker in it or the 30 lines above)';
                 if (preg_match(R106_MARK, implode("\n", $plus)) === 1) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.106\'s marker)';
@@ -459,7 +462,7 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
         $ctx->eq($bad, [], 'XB02 every hunk is 5.18.107\'s by its marker');
         $ctx->t($n >= 20, 'XB02 control: the hunks were read (' . $n . ')');
         if (isset(R107_DECLARED['manifest.json'])) {
-            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r107_hunks($B . '/manifest.json', $ctx->root . '/manifest.json'));
+            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r107_hunks($B . '/manifest.json', $T . '/manifest.json'));
             $ctx->eq($mh, [[['    "version": "5.18.107",'], ['    "version": "5.18.106",']]], 'XB02 manifest.json: one hunk, its version line, 5.18.106 → 5.18.107');
         }
     });
@@ -480,28 +483,28 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
         $ctx->t($n > 50, 'XB03 control: ' . $n . ' files compared (the migrations among them)');
     });
 
-    $ctx->run('XB04 the layer takes exactly 5.18.107 out: r107_less() of this tree is ' . R107_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base) {
+    $ctx->run('XB04 the layer takes exactly 5.18.107 out: r107_less() of this tree is ' . R107_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
         try { [$L, $left] = r107_less_build($ctx->root, $ctx->dir('r107')); } catch (\RuntimeException $e) { $ctx->t(false, 'XB04 the layer was built', $e->getMessage()); return; }
         $lw = r107_walk($L);
         $diff = [];
         foreach ($base as $r => $p) if (!isset($lw[$r]) || hash_file('sha256', $lw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
         foreach ($lw as $r => $p) if (!isset($base[$r])) $diff[] = $r . ' (not in ' . R107_BASE . ')';
         $ctx->eq([$diff, $left], [[], 0], 'XB04 the judged tree with 5.18.107 taken out is ' . R107_BASE . '\'s, and no unmarked 5.18.107 hunk was left');
-        $ctx->t(count($lw) === count($base) && hash_file('sha256', $ctx->root . '/workers/AiReplyWorker.php') !== hash_file('sha256', $L . '/workers/AiReplyWorker.php'),
+        $ctx->t(count($lw) === count($base) && hash_file('sha256', $T . '/workers/AiReplyWorker.php') !== hash_file('sha256', $L . '/workers/AiReplyWorker.php'),
                 'XB04 control: the layer changed something (the worker differs from the judged tree\'s) and kept every file (' . count($lw) . ')');
     });
 
-    $ctx->run('XB05 5.18.107\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting bf29cbd does not already read beyond R107_SETTINGS', function () use ($ctx, $B, $changed, $added, $base) {
+    $ctx->run('XB05 5.18.107\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting bf29cbd does not already read beyond R107_SETTINGS', function () use ($ctx, $B, $changed, $added, $base, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
         require_once dirname(__DIR__) . '/quote_from_ucrm/I_boundary.php';   // QFU_I_RULES
         $keyRe = '/\$(?:config|cfg|fc|lc|qc|fresh|this->config|this->cfgForContacts)\[\s*\'([a-z0-9_]+)\'\s*\]/';
         $runtime = array_values(array_filter(array_merge($changed, $added), function ($r) { return substr($r, -4) === '.php' && strpos($r, 'tests/') !== 0; }));
         $lint = []; $bad = []; $lines = 0; $keys = [];
         foreach ($runtime as $rel) {
-            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($ctx->root . '/' . $rel) . ' 2>&1', $lo, $lrc);
+            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($T . '/' . $rel) . ' 2>&1', $lo, $lrc);
             if ($lrc !== 0) $lint[] = $rel;
             $cb = $ctx->tmp . '/xb05_base.php'; $cn = $ctx->tmp . '/xb05_new.php';
             file_put_contents($cb, isset($base[$rel]) ? qf_n_code((string)file_get_contents($B . '/' . $rel)) : '');
-            file_put_contents($cn, qf_n_code((string)file_get_contents($ctx->root . '/' . $rel)));
+            file_put_contents($cn, qf_n_code((string)file_get_contents($T . '/' . $rel)));
             $d = []; exec('diff ' . escapeshellarg($cb) . ' ' . escapeshellarg($cn), $d);
             foreach ($d as $l) {
                 if (strpos($l, '> ') !== 0) continue;
@@ -512,7 +515,7 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
             }
             $rb = $ctx->tmp . '/xb05_rbase.php';
             file_put_contents($rb, isset($base[$rel]) ? (string)file_get_contents($B . '/' . $rel) : '');
-            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($ctx->root . '/' . $rel), $rd);
+            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($T . '/' . $rel), $rd);
             foreach ($rd as $l) if (strpos($l, '> ') === 0 && preg_match_all($keyRe, $l, $km)) foreach ($km[1] as $k) $keys[$k] = $rel;
         }
         $known = [];

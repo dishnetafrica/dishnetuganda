@@ -249,6 +249,11 @@
       "option": "mini",
       "mount": "Pivot Mount | Mini",
       "plan": "Starlink Residential Lite ( up to 100 Mbps)",
+      "_note_fees": "5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)",
+      "fees": [
+        "regulatory-fee",
+        "support-charges"
+      ],
       "name": "Starlink Mini Kit",
       "match": [
         "Starlink Mini Kit",
@@ -267,6 +272,11 @@
       "option": "standard",
       "mount": "Pivot Mount | Standard 4 and 4 X, Enterprise",
       "plan": "Residential (up to 350 Mbps)",
+      "_note_fees": "5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)",
+      "fees": [
+        "regulatory-fee",
+        "support-charges"
+      ],
       "name": "Starlink Standard Kit",
       "match": [
         "Starlink Standard Kit",
@@ -281,6 +291,26 @@
       "fits": "Residential, Business and Priority plans",
       "specs": "The Standard dish with its router (Router Mini in the Standard 4 kit, Router 3 in the Standard 4 X kit), power supply, 15 m Starlink cable and kickstand. The dish every mount on this page marked Standard 4 or 4 X is made for.",
       "image": "standard-kit.png"
+    },
+    {
+      "slug": "regulatory-fee",
+      "kind": "fee",
+      "_note": "5.18.108 (root docs/77 §QF.4.1): a fee, never shown in the shop; one-time, charged with every kit (D1). Matched by this exact uCRM product name only; no price lives here",
+      "name": "Regulatory Fee",
+      "match": [
+        "Regulatory Fee"
+      ],
+      "period": "once"
+    },
+    {
+      "slug": "support-charges",
+      "kind": "fee",
+      "_note": "5.18.108 (root docs/77 §QF.4.1): a fee, never shown in the shop; every month, with the plan, on both kits (D2, QF-O2). Matched by this exact uCRM product name only; no price lives here",
+      "name": "Support Charges",
+      "match": [
+        "Support Charges"
+      ],
+      "period": "month"
     }
   ]
 }

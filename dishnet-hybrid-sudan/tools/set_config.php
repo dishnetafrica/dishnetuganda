@@ -155,6 +155,22 @@ $FLAGS = [
         'Uganda: the tax line of the connection quotation; blank = the built-in sentence (keep "UCC" and "tax" in it, or the kit note is added too)'],
     'connection_quote_closing' => ['text',
         'Uganda: the question that ends the connection quotation; blank = "Which option suits you better?"'],
+    // 5.18.108 (root docs/77 §QF.8.1): Part QF, Uganda only — the quotation carries the staff summary's fields. The two
+    // switches move together, in order: quote_fees_enabled on, then connection_quote_full_enabled on; off in reverse. The
+    // tool refuses the other order. The two YES replies may hold no digit (the default is used) and no escalation word.
+    'quote_fees_enabled' => ['bool',
+        'Uganda: the catalogue\'s fees (Regulatory Fee, Support Charges) are recognised — their own FEES list for the assistant, '
+      . 'Support Charges in the staff summary\'s monthly figures. Switch on before connection_quote_full_enabled. Absent means OFF'],
+    'connection_quote_full_enabled' => ['bool',
+        'Uganda: the connection quotation carries every line of the staff summary — fees, monthly amount, payment, Reply YES — '
+      . 'and a customer\'s YES is handed to a salesperson (needs quote_fees_enabled on). Absent means OFF'],
+    'connection_quote_yes_hours' => ['number',
+        'Uganda: how many hours after the assistant\'s quotation a YES counts (whole hours, 1 to 168; default 72)'],
+    'connection_quote_yes_reply' => ['text',
+        'Uganda: the answer to a YES that names an option; {n}, {kit} and {plan} are filled in; blank = the built-in text '
+      . '(no digit, no escalation word)'],
+    'connection_quote_yes_reply_unsure' => ['text',
+        'Uganda: the answer to a YES that names no option; blank = the built-in text (no digit, no escalation word)'],
 
     // On every quotation the team sends. QuotationService compiles South Sudan
     // defaults for all three, so an unset key is not a blank — it is Juba's
@@ -168,9 +184,12 @@ $FLAGS = [
     // 5.18.49 (docs/42 §9): on Uganda the operator chose the quotations' sentence (QuoteTaxLine::TEXT), so the
     // assistant answers a tax question in the words every quotation uses.
     // 5.18.107 (root docs/76 §O, O7, 25 Nov): the quoted sentence without "Nothing is added on top." — transport is charged extra
+    // 5.18.108 (root docs/77 §QF.8.2, QF-O1): the Uganda wording names the Regulatory Fee, the kit's registration fee, and no
+    // escalation word — a fact the model repeats must never close an enquiry follow-up
     'ai_fact_prices' => ['text',
-        'What to say about tax on listed prices — Uganda uses the quotations\' sentence: "All prices include all taxes — '
-      . 'URA taxes and UCC charges are already in them." (unset = the AI hedges)'],
+        'What to say about tax on listed prices — Uganda, with the fee switches on: "All our prices include all taxes. Every '
+      . 'kit we sell carries a one-time Regulatory Fee, the kit\'s registration fee, and its plan carries monthly Support '
+      . 'Charges; their amounts are in the price list." (unset = the AI hedges)'],
     // Appended by PlanFenceGuard to any reply that names a Business plan
     // without naming Residential. It is here, and not in the prompt, because
     // the prompt version was measured: 18 of 21 replies ignored it. "omit"
@@ -180,9 +199,12 @@ $FLAGS = [
       . 'cap and the 1 Mbps drop ("omit" = never append; unset = the built-in wording)'],
     // 5.18.48 (docs/42): appended by KitTaxNote under a Starlink kit price, where the hardware module is on. Unset
     // uses KitTaxNote::DEFAULT_NOTE, the wording the operator approved on 27 Sep 2026; "omit" switches it off.
+    // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled reads KitTaxNote::FEE_NOTE — the fee on top of the kit
     'ai_fact_kit_taxes' => ['text',
         'Appended when the AI quotes a Starlink kit price (hardware module on) — what the kit price includes '
-      . '("omit" = never append; unset = URA taxes and the UCC registration fee, the approved wording)'],
+      . '("omit" = never append; unset = the approved wording, or with quote_fees_enabled on: "The kit price includes URA '
+      . 'taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s registration fee, charged on top of the kit '
+      . 'price; its amount is in our price list.")'],
     // 5.18.44 (docs/40): the data allowance, stated beside the plans where the install qualifies.
     // Unset uses DishNetAiBrain::UNLIMITED_FACT, the wording the operator approved on 27 Sep 2026
     // ("keep as it is"); "omit" switches it off.
@@ -547,8 +569,44 @@ if (!$clear && in_array($key, ['cashbook_seeds', 'cashbook_sites'], true) && tri
     exit(1);
 }
 
+// 5.18.108 (root docs/77 §QF.8.1): Part QF's switches move together and in order, and its YES replies hold no escalation
+// word. Read on the read-only path: a refusal changes nothing on disk.
+if (in_array($key, ['quote_fees_enabled', 'connection_quote_full_enabled'], true)) {
+    $qfCur = PluginConfig::read($root, $dataDir);
+    $qfOn  = function ($v): bool { return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN); };
+    if ($key === 'connection_quote_full_enabled' && !$clear && $qfOn($new) && !$qfOn($qfCur['quote_fees_enabled'] ?? null)) {
+        echo "\n  Not yet: quote_fees_enabled is off. Switch quote_fees_enabled on first, then this. Nothing was saved.\n\n";
+        exit(1);
+    }
+    if ($key === 'quote_fees_enabled' && ($clear || !$qfOn($new)) && $qfOn($qfCur['connection_quote_full_enabled'] ?? null)) {
+        echo "\n  Not yet: connection_quote_full_enabled is on. Switch it off first, then this. Nothing was saved.\n\n";
+        exit(1);
+    }
+}
+if (!$clear && $key === 'connection_quote_yes_hours') {
+    if (!preg_match('/^\d+$/', trim($new)) || (int)$new < 1 || (int)$new > 168) {
+        echo "\n  \"" . $new . "\" is not a whole number of hours between 1 and 168, so nothing was saved.\n\n";
+        exit(1);
+    }
+    $new = (string)(int)$new;
+}
+if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_yes_reply_unsure'], true) && trim($new) !== '') {
+    require_once $root . '/lib/EmailReplyPolicy.php';
+    $qfEsc = EmailReplyPolicy::scanForEscalation($new);
+    if (!empty($qfEsc['escalate'])) {
+        echo "\n  That reply holds \"" . (string)$qfEsc['matched'] . "\", a word that closes a customer's follow-up as escalated, so\n";
+        echo "  nothing was saved. Reword it without that word.\n\n";
+        exit(1);
+    }
+}
+
 $warn = [];
 if (!$clear) {
+    // 5.18.108 (root docs/77 §QF.6.6): a digit in a YES reply makes the assistant use the built-in text instead
+    if (in_array($key, ['connection_quote_yes_reply', 'connection_quote_yes_reply_unsure'], true) && preg_match('/\d/', $new)) {
+        $warn[] = 'This reply holds a digit, so the assistant will send the built-in text instead: no figure may be typed '
+                . 'into it. Remove the digit to use your own wording.';
+    }
     if ($key === 'ai_currency' && $new !== '' && $new !== mb_strtoupper($new)) {
         $warn[] = 'This is printed next to every price exactly as typed, so prices will '
                 . 'read "' . $new . ' 329,000". Your flyer says "' . mb_strtoupper($new) . '".';

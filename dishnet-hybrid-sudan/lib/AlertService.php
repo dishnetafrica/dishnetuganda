@@ -93,9 +93,28 @@ class AlertService
      *
      * @return array<string,array{sent:bool,reason:string}> keyed 'owner' and/or 'central'
      */
-    public function handover(int $convId, string $phone, string $channel, string $reason, ?LineOwner $owner = null): array
+    public function handover(int $convId, string $phone, string $channel, string $reason, ?LineOwner $owner = null, string $key = ''): array   // 5.18.108 (root docs/77 §QF.6.7): $key
     {
         $why = $reason !== '' ? " — {$reason}" : '';
+        // 5.18.108 (root docs/77 §QF.6.7): a caller's own key — the YES and payment hand-overs — so no earlier hand-over's
+        // cooldown silences them. The routing below, repeated: the central copy on <key>, the owner's on <key>:owner, so
+        // neither copy silences the other. Every existing call passes no key and takes the lines below, byte for byte.
+        if ($key !== '') {
+            $keyed = [];
+            $ownerPhoneK = $owner !== null ? $owner->phone() : null;
+            if ($ownerPhoneK !== null) {
+                $keyed['owner'] = $this->notifyTo($ownerPhoneK, $key . ':owner',
+                    "🔴 DishNet: a customer on your WhatsApp line needs you — {$phone}{$why}. Reply to them from your phone.", 30);
+            }
+            $rawK  = $this->config['wa_handover_copy_central'] ?? null;
+            $copyK = ($rawK === null || $rawK === '') ? true : filter_var($rawK, FILTER_VALIDATE_BOOLEAN);
+            if ($owner === null || $copyK || $ownerPhoneK === null) {
+                $keyed['central'] = $this->notify($key, $owner === null
+                    ? "🔴 DishNet: the AI needs a human for {$phone} ({$channel}){$why}. Open Engage → WhatsApp → Inbox."
+                    : "🔴 DishNet: the AI needs a human for {$phone} ({$channel}, {$owner->firstName()}'s line){$why}. Open Engage → WhatsApp → Inbox.", 30);
+            }
+            return $keyed;
+        }
         if ($owner === null) {
             return ['central' => $this->notify('escalate:conv:' . $convId,
                 "🔴 DishNet: the AI needs a human for {$phone} ({$channel}){$why}. Open Engage → WhatsApp → Inbox.", 30)];

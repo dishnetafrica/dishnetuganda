@@ -69,7 +69,11 @@ final class BrainContext
         'products'       => ['products.name', 'products.price', 'products.period_months',
                              'products.download_speed', 'products.upload_speed',
                              'products.data_limit', 'hardware.name', 'hardware.price',
-                             'accessories.name', 'accessories.price', 'stock'],
+                             'accessories.name', 'accessories.price', 'stock',
+                             // 5.18.108 (root docs/77 §QF.4.5): the catalogue's fees (FeeProducts::split, Uganda and
+                             // quote_fees_enabled): name, price (null while unconfirmed) and period (once | month). The
+                             // split's status, count, id and why never travel.
+                             'fees.name', 'fees.price', 'fees.period'],
         'message'        => ['*'],
         'history'        => ['role', 'text'],
         'thread'         => ['*'],
@@ -225,9 +229,19 @@ final class BrainContext
                           'price' => self::num($row['price'] ?? null)];
             }
             $stock = self::str($p['stock'] ?? '');
-            if ($plans || $hw || $acc || $stock !== '') {
+            // 5.18.108 (root docs/77 §QF.4.5): the fees, where the caller's data carries them (FeeProducts::split) — name,
+            // price (null when unconfirmed: only an ok entry carries one) and period, nothing else
+            $fees = [];
+            foreach (self::rows($p['fees'] ?? null) as $row) {
+                $per = self::str($row['period'] ?? '');
+                $fees[] = ['name' => self::str($row['name'] ?? ''),
+                           'price' => self::num($row['price'] ?? null),
+                           'period' => in_array($per, ['once', 'month'], true) ? $per : ''];
+            }
+            if ($plans || $hw || $acc || $stock !== '' || $fees) {
                 $out['products'] = ['products' => $plans, 'hardware' => $hw, 'stock' => $stock];
                 if ($acc) $out['products']['accessories'] = $acc;
+                if ($fees) $out['products']['fees'] = $fees;
             }
         }
 

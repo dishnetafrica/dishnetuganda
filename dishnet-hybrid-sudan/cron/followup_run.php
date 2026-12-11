@@ -37,6 +37,9 @@ require_once $pluginRoot . '/lib/ClaudeWaClient.php';
 $dataDir = getDataDir($pluginRoot);
 $store   = SqliteStore::create($dataDir);
 $config  = PluginConfig::load($pluginRoot, $dataDir);
+// 5.18.108 (root docs/77 §QF.7.3): the follow-up's scan reads the model's own words only under the full layout, on Uganda
+require_once $pluginRoot . '/lib/FeeProducts.php';
+$qfOwnOnly = FeeProducts::fullOn($config, $dataDir);
 
 if (empty($config['followup_enabled'])) return;
 
@@ -124,7 +127,8 @@ foreach ($svc->due($now, $perRun, $ugRun ? FollowUpService::staleBefore($config,
     }
 
     $thread = $convSvc->getMessages((int)$fu['conversation_id'], 60);
-    $text   = implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $thread));
+    // 5.18.108 (root docs/77 §QF.7.3): on Uganda with the full layout, only the model's own words of the assistant's rows
+    $text   = FollowUpPolicy::threadText($thread, $qfOwnOnly, $config);
 
     $verdictGate = FollowUpPolicy::gate([
         'enabled'     => true,

@@ -104,6 +104,32 @@ final class QuoteInPlay
     }
 
     /**
+     * 5.18.108 (root docs/77 §QF.6.3 condition 3b): was a uCRM quotation sent on WhatsApp to $phone after $sinceUtc, in any
+     * status — a quote_tracker row sent after it and at or before $now, or a 48-hour lag row (stored, not yet derived)? true,
+     * false, or null on a read error. Independent of quoted_no_prices_enabled. The assistant's own quotation row carries no
+     * QuoteSendEvidence event and no number, so it is never read as one.
+     */
+    public static function sentAfter(\PDO $pdo, string $phone, string $sinceUtc, int $now): ?bool
+    {
+        try {
+            $p = trim($phone);
+            $since = UtcClock::parse($sinceUtc);
+            if ($since === 0) return null;
+            if ($p === '' || $p === 'erased' || strpos($p, 'web:') === 0) return false;
+            $tracked = self::hasTable($pdo, 'quote_tracker');
+            if ($tracked) {
+                $st = $pdo->prepare('SELECT sent_at FROM quote_tracker WHERE phone = ? AND sent_at <= ?');
+                $st->execute([$p, UtcClock::stamp($now)]);
+                foreach ($st->fetchAll(\PDO::FETCH_COLUMN) as $s) if (UtcClock::parse((string)$s) > $since) return true;
+            }
+            foreach (self::lagRows($pdo, $p, $now, $tracked) as $r) if (UtcClock::parse((string)$r['sent_at']) > $since) return true;
+            return false;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * The phone's newest quotations (more than one only when they share the newest sent_at): its quote_tracker rows, any
      * status, sent at or before $now, and the lag's rows. Every older one is superseded by these (QuoteTracker::superseded).
      */
