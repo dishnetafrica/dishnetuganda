@@ -17405,3 +17405,28 @@ deploy's paste begins partway through stage A; this records what it holds.
   (06:15:03 UTC); V4: no fatal or parse error since the deploy (108,284 lines); R13: the event queue 9,035, all done;
   the burst drain read at 06:23:53 UTC with W.1 on: (a) 0, (b) 0. **5.18.107 is fully switched on.** Still open: the
   live tests of K (no spare phone), Q (website chat and the two numbers) and W.1 (two quick messages, one reply).
+
+## 5–11 Dec — on the live Uganda install, no release: the main number's replies, Part QF's readings, and the tax sentences without "UCC"
+
+- **5 Dec: the main number stopped auto-replying to new customers** (owner). A read-only diagnostic was built,
+  `scripts/reply-diagnose.sh` (`f3d164c`, then `a22975b` with Evolution's side and a review's fixes). Its first run
+  showed the support line's inbound messages reaching the plugin more than 15 minutes late, so the webhook dropped
+  them as stale (`EvoWebhookGuard::REPLAY_WINDOW_SECONDS`, 900 s), from about 23:00 Kampala on 4 Dec. The second run
+  was not sent. The 11 Dec readings (N-E3) count the support line's inbound again from 6 Dec (52, 118, 113 and 101 a
+  day); the owner was told it had cleared. Nothing on the server was changed for it.
+- **10 Dec: Part QF asked for** — the AI's WhatsApp quotation to carry every field of the staff order summary
+  (fees, monthly support, the payment lines, "Reply YES"), for the Standard and the Mini kit. Designed in
+  `wip/design-5.18.107/78-…-draft.md`, reviewed four times; the owner's decisions D1–D4 and QF-O1–QF-O3, QF-O9 that day.
+- **11 Dec: the readings** (`scripts/part-e-readings.sh` at `c8dd638`, read only; root `docs/77` §QF.11). Both fee
+  products exist and pass; the Residential plans bill 329,000 and 249,000, not D3's prices; no last plan invoice
+  carries Support Charges; 314 of 321 enquiry follow-ups closed "escalated" in 30 days did so on the word "ucc".
+- **11 Dec 05:25:10 UTC: the tax sentences reworded without "UCC"** (`scripts/tax-wording-now.sh` at `3044795`, as
+  root on the server; QF-O12, the owner's interim exception to R6). Installed `771a3c1`. Before: `ai_fact_kit_taxes`
+  92 bytes and `ai_fact_prices` 79 bytes, each saying "UCC", the same in the file and the store row;
+  `connection_quote_tax_line` absent. The old values kept in `/root/dnb-sales/tax-wording-kept.json` (mode 600). After,
+  read back fresh: all three the one new sentence, 142 bytes, sha256 `bd5a8cbf75be`, in the file and the store row
+  alike, no digit, clean under the follow-up scan. `scripts/tax-wording-restore.sh` is the only way back.
+- **11 Dec: the owner's answers QF-O12–QF-O16** (root `docs/77` §QF.11): new Residential customers at 285,185 and
+  existing ones kept at 329,000 through new plans (QF-O13, QF-O15); Support Charges billed every month as a uCRM
+  surcharge (QF-O14, QF-O15); the plan operation in 5.18.108's switch-on session, never before (QF-O16). And "QF alone
+  first": 5.18.108 is Part QF only; Parts H, S, N, L, E and V/U move to 5.18.109.
