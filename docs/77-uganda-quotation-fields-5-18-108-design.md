@@ -1922,8 +1922,8 @@ The owner chose to ship Part QF alone as 5.18.108 ("QF alone first (Recommended)
 
 #### QF.13.1 What was built
 
-`release/5.18.108` is one commit on `release/5.18.107` (`771a3c1`). Against `771a3c1` it changes or adds 46 files:
-35 changed and 11 added. Every one is declared, with its reason, in `tests/fixtures/r108_revert.php` (`R108_DECLARED`),
+`release/5.18.108` is one commit on `release/5.18.107` (`771a3c1`). Against `771a3c1` it changes or adds 49 files:
+38 changed and 11 added. Every one is declared, with its reason, in `tests/fixtures/r108_revert.php` (`R108_DECLARED`),
 and every changed hunk carries the marker `5.18.108 (root docs/77 §…)` within the 30 lines above it. Section YB proves
 both (§QF.13.2). Paths are relative to `dishnet-hybrid-sudan/`.
 
@@ -1957,10 +1957,12 @@ grammar), `lib/PaymentClaim.php` (§QF.6.11's grammar).
 
 **Release files (2):** `manifest.json` (the version line, 5.18.107 → 5.18.108) and `SAFETY.md` (the VERSION LOG).
 
-**Tests, changed (13):** `tests/fixtures/r107_revert.php`,
+**Tests, changed (16):** `tests/fixtures/r107_revert.php`,
 `tests/quote_followup/{_lib,FX_defects,M_logging,mutants_FX,Q_connection}.php`,
-`tests/test_quote_summary.php`, `tests/test_shop_part1.php`, and the five distributor tests' version pins
-(`tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php`).
+`tests/test_quote_summary.php`, `tests/test_shop_part1.php`, the five distributor tests' version pins
+(`tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php`), and three more version pins, found by
+the release suite's first pass (§QF.14.1): `tests/test_bank_boundaries.php` (the pin and its weakened copy),
+`tests/test_cashbook_physical_list.php` and `tests/test_quote_company.php` (I5).
 
 **Tests, added (8):** `tests/fixtures/r108_revert.php` and, in `tests/quote_followup/`, `QB_build.php`,
 `QG_prompt.php`, `QY_yes.php`, `QV_web.php`, `QT_followup.php`, `YB_boundary.php` and `mutants_QF.php`.
@@ -2112,8 +2114,9 @@ weakened copy named beside it.
 - **The release files:**
   - `manifest.json`: the version line, 5.18.107 → 5.18.108. Nothing else in it changes (YB02 checks the hunk);
   - `SAFETY.md`: the 5.18.108 section of the VERSION LOG;
-  - the five distributor tests' version pins (`tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php`),
-    5.18.107 → 5.18.108.
+  - the eight version pins, 5.18.107 → 5.18.108: the five distributor tests
+    (`tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php`), `tests/test_bank_boundaries.php`,
+    `tests/test_cashbook_physical_list.php` and `tests/test_quote_company.php`.
 - **Its work record** is saved on the development branch as `wip/release-5.18.108.patch` (`git diff 771a3c1..HEAD`), so
   that the build survives a lost container before the owner's word.
 - **The release suite** (`tests/run.sh`, every `test_*.php` with its weakened copies) runs twice on the release commit.
@@ -2138,7 +2141,7 @@ weakened copy named beside it.
   commit on `771a3c12fd92cf195ed51b480becd8e21b9939ed`, not saying 5.18.108 in its manifest (its parent 5.18.107), or
   touching a path outside `dishnet-hybrid-sudan/`. Derived twice, byte for byte the same; `bash -n` on the result.
 - **Every count, list and sha256 is read off Git at the release commit, never typed.** The figures below were read on
-  the work branch (46 files: 35 changed, 11 added; the kept list 498; 20 runtime changed, 3 added) and are expectations
+  the work branch (49 files: 38 changed, 11 added; the kept list 495; 20 runtime changed, 3 added) and are expectations
   the driver re-reads at the cut; a difference is refused, never adjusted.
 - **5.18.107's edits are not re-run.** They transformed 5.18.106's text. Its Git assertions are reused, re-pointed.
 - **The map.** Six read-only readers went through every part of the 5.18.107 derivation against the 5.18.108 build and

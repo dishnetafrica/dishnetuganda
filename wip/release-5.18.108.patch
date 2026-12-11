@@ -1,5 +1,5 @@
 diff --git a/dishnet-hybrid-sudan/SAFETY.md b/dishnet-hybrid-sudan/SAFETY.md
-index f071534..65ac644 100644
+index f071534..ee64a1b 100644
 --- a/dishnet-hybrid-sudan/SAFETY.md
 +++ b/dishnet-hybrid-sudan/SAFETY.md
 @@ -542,6 +542,77 @@ the same field names.
@@ -63,14 +63,14 @@ index f071534..65ac644 100644
 +### Tests
 +Sections of `tests/test_quote_followup.php`: QB (the catalogue, the split and the builder), QG (the prompt, the guard, the
 +kit note and the settings), QY (the record, the YES and payment turns, the window, the keys), QV (the website), QT (the
-+follow-up scan) and YB (the boundary); and section QF of `tests/test_quote_summary.php` (the staff summary). 55 weakened
-+copies, each caught: QB 14, QG 5, QY 26, QV 1, QT 2, and the summary's 7. The older boundaries are re-pointed on purpose,
++follow-up scan) and YB (the boundary); and section QF of `tests/test_quote_summary.php` (the staff summary). 73 weakened
++copies, each caught: QB 14, QG 8, QY 39, QV 1, QT 2, and the summary's 9. The older boundaries are re-pointed on purpose,
 +never weakened: `r107_less_build()` takes 5.18.108 out first, and XB judges `r108_less()` of the tree. The version pins
 +move to 5.18.108.
 +
 +### Known limits
 +- **The surcharge and the product are two amounts.** The quotation reads the Support Charges product; uCRM bills the
-+  surcharge staff add to each new service. No code compares them (root docs/77 §QF.16 step 4).
++  surcharge staff add to each new service. No code compares them (root docs/77 §QF.16 step 3).
 +- **A paraphrase still closes a follow-up**: the scan strips the operator texts only when the model repeats them word for
 +  word (§QF.10.4).
 +- **The website chat** has no YES check: its closing asks the visitor to message DishNet on WhatsApp.
@@ -1245,10 +1245,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..eb2e059
+index 0000000..076bac7
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,325 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1321,7 +1321,7 @@ index 0000000..eb2e059
 +    'tests/quote_followup/QY_yes.php'       => ['new', '§QF.10.1 QF40–QF77: the record, the YES and payment turns, the window, the keys, a fee refusal at offer time'],
 +    'tests/quote_followup/QV_web.php'       => ['new', '§QF.10.1 QF60–QF62: the website chat'],
 +    'tests/quote_followup/QT_followup.php'  => ['new', '§QF.10.1 QF59: the follow-up scan'],
-+    'tests/quote_followup/mutants_QF.php'   => ['new', '§QF.10.1 the weakened copies of Part QF (MQF1–MQF57, those carried), each caught by its section'],
++    'tests/quote_followup/mutants_QF.php'   => ['new', '§QF.10.1 the weakened copies of Part QF (MQF1–MQF73, those carried), each caught by its section'],
 +    'manifest.json'                         => ['changed', '§QF.14 the version line, 5.18.107 → 5.18.108'],
 +    'SAFETY.md'                             => ['changed', '§QF.14 the 5.18.108 section of the VERSION LOG'],
 +    'tests/test_distributor_apply.php'      => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
@@ -1329,6 +1329,9 @@ index 0000000..eb2e059
 +    'tests/test_distributor_notify.php'     => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
 +    'tests/test_distributor_registry.php'   => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
 +    'tests/test_distributor_territory.php'  => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_bank_boundaries.php'        => ['changed', '§QF.14 the version pin and its weakened copy, 5.18.107 → 5.18.108'],
++    'tests/test_cashbook_physical_list.php' => ['changed', '§QF.14 the version pin, 5.18.107 → 5.18.108'],
++    'tests/test_quote_company.php'          => ['changed', '§QF.14 I5\'s version pin, 5.18.107 → 5.18.108'],
 +    'tests/quote_followup/_lib.php'         => ['changed', '§QF.13.4 a copy planted for the 5.18.108 layer is asserted outside its markers\' windows (r108_outside)'],
 +    'tests/quote_followup/mutants_FX.php'   => ['changed', '§QF.13.4 XBM7 moved to lib/QuotedAlert.php, out of the YES turn\'s window, with r108_outside'],
 +    'tests/quote_followup/M_logging.php'    => ['changed', '§QF.12 M02\'s inbound and quotation dated three days before the real clock (quote_chase\'s first run reads back 30 days)'],
@@ -3497,6 +3500,48 @@ index 0000000..1aa8d30
 +     'edits' => [["workers/AiReplyWorker.php", "            \$words = \$paid === null ? \\QuoteYes::words(\$message) : null;", "            \$words = \$paid === null ? \\QuoteYes::words((string)substr((string)strrchr(\"\\n\" . \$message, \"\\n\"), 1)) : null;"]],
 +     'sections' => "QY", 'cases' => "QF50", 'pattern' => "/QF50, QF51, QF41d/"],
 +]);
+diff --git a/dishnet-hybrid-sudan/tests/test_bank_boundaries.php b/dishnet-hybrid-sudan/tests/test_bank_boundaries.php
+index 95b4a5a..ea11c7b 100644
+--- a/dishnet-hybrid-sudan/tests/test_bank_boundaries.php
++++ b/dishnet-hybrid-sudan/tests/test_bank_boundaries.php
+@@ -268,10 +268,10 @@ if (!$gitOk) {
+     // manifest.json: the release's version and nothing else — ec0accd4's bytes with the one version line moved to the
+     // release's (5.18.102: the version pin moves with the release; was 5.18.101, 5.18.100, 5.18.99 and 5.18.98 before it).
+     $mb = (string)base_of('manifest.json');
+-    $mw = str_replace('    "version": "5.18.97",', '    "version": "5.18.107",', $mb, $mn);   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+-    t('manifest.json is ' . BK_BASE . '\'s with one line changed, its version, 5.18.97 → 5.18.107',
++    $mw = str_replace('    "version": "5.18.97",', '    "version": "5.18.108",', $mb, $mn);   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)
++    t('manifest.json is ' . BK_BASE . '\'s with one line changed, its version, 5.18.97 → 5.18.108',
+         [$mn, hash('sha256', $mw) === hash('sha256', src('manifest.json')), (string)(json_decode(src('manifest.json'), true)['information']['version'] ?? '')],
+-        [1, true, '5.18.107']);
++        [1, true, '5.18.108']);
+     // includes/routes.php: the base with 5.18.98's changed lines put in their place; then every line of it is still there, in
+     // order, and the extra lines are 5.18.98's, in blocks that each name it, and only these.
+     $rb = (string)base_of('includes/routes.php'); $chg = [];
+@@ -569,7 +569,7 @@ if ($withMutants) {
+         ['the neutraliser without @', [$RT, "strpos(\"=+-@\\t\\r\", \$s[0])", "strpos(\"=+-\\t\\r\", \$s[0])"]],
+         ['a changed line in public.php beside the hunks', ['public.php', "    'distributors' => '*admin',", "    'distributors' => null,"]],
+         ['the forbidden hunk missing', ['public.php', "            'bank_account_profiles', 'bank_checks', 'bank_statements', 'bank_statement_lines', 'bank_line_events',\n", '']],
+-        ['manifest.json left at 5.18.97', ['manifest.json', '    "version": "5.18.107",', '    "version": "5.18.97",']],   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
++        ['manifest.json left at 5.18.97', ['manifest.json', '    "version": "5.18.108",', '    "version": "5.18.97",']],   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)
+         ['manifest.json changed beside its version', ['manifest.json', '    "url": "https://dishnetafrica.com",', '    "url": "https://example.test",']],
+         // 5.18.105 (root docs/74 §H.1.24, §H.3.4 "through the layer"): an edit 5.18.105 did not make, at :541, 70 lines above
+         // LN-35's marker and outside every marker's window (asserted from the planted file, the fourth field), is left in
+diff --git a/dishnet-hybrid-sudan/tests/test_cashbook_physical_list.php b/dishnet-hybrid-sudan/tests/test_cashbook_physical_list.php
+index 5eb03b4..a0fc42c 100644
+--- a/dishnet-hybrid-sudan/tests/test_cashbook_physical_list.php
++++ b/dishnet-hybrid-sudan/tests/test_cashbook_physical_list.php
+@@ -1961,8 +1961,8 @@ if (count($BASEB) < 300 || $gitShow('manifest.json') === null || count($RELB) <
+     }
+     t('every file 5.18.98 added or changed, besides documents, is ' . PL_REL . "'s, byte for byte, in this tree (" . count($held) . ' files)',
+         [$since, count($held)], [[], 6]);
+-    $mt = str_replace('    "version": "5.18.98",', '    "version": "5.18.107",', $mr, $mtn);   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+-    t('manifest.json in this tree is ' . PL_REL . "'s with one line changed, its version, 5.18.98 → 5.18.107",
++    $mt = str_replace('    "version": "5.18.98",', '    "version": "5.18.108",', $mr, $mtn);   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)
++    t('manifest.json in this tree is ' . PL_REL . "'s with one line changed, its version, 5.18.98 → 5.18.108",
+         [$mtn, hash('sha256', $mt) === hash('sha256', (string)@file_get_contents($root . '/manifest.json'))], [1, true]);
+     foreach (['lib/BankGate.php', 'lib/BankStatementStore.php', 'lib/EcobankDetailsCsv.php', 'tabs/accounts/bank.php', 'includes/post/post_bank.php',
+               'includes/navigation.php', 'tabs/admin/ceo_dashboard.php', 'tabs/sales/more_menu.php', 'includes/styles.php', 'includes/post/post_cashbook.php'] as $rel) {
 diff --git a/dishnet-hybrid-sudan/tests/test_distributor_apply.php b/dishnet-hybrid-sudan/tests/test_distributor_apply.php
 index 4433378..c2d5b9a 100644
 --- a/dishnet-hybrid-sudan/tests/test_distributor_apply.php
@@ -3562,6 +3607,21 @@ index 29c0b1b..a5a95de 100644
  
  exec('rm -rf ' . escapeshellarg($tmp));
  echo "\n$pass passed, $fail failed\n";
+diff --git a/dishnet-hybrid-sudan/tests/test_quote_company.php b/dishnet-hybrid-sudan/tests/test_quote_company.php
+index a000d86..fcfd3dd 100644
+--- a/dishnet-hybrid-sudan/tests/test_quote_company.php
++++ b/dishnet-hybrid-sudan/tests/test_quote_company.php
+@@ -2009,8 +2009,8 @@ is_($RBASE !== null && array_intersect_key($mig104, (array)$mig($RBASE)) === $mi
+ $mb = $BASE !== null ? str_replace('    "version": "5.18.98",', '    "version": "5.18.99",', (string)file_get_contents($BASE . '/manifest.json'), $mn) : '';
+ t('I5 ' . QC_DELTA_REL . '\'s manifest.json is ' . QC_BASE_COMMIT . '\'s with its version line moved to 5.18.99',
+     [$mn ?? 0, $RBASE !== null && hash('sha256', $mb) === hash_file('sha256', $RBASE . '/manifest.json')], [1, true]);
+-$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.107",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.107 (root docs/76 §M; was 5.18.106, 5.18.105, 5.18.104)
+-t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.107 (a later release moves this pin on; was 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
++$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.108",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)
++t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.108 (a later release moves this pin on; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
+     [$mrn ?? 0, hash('sha256', $mr) === hash_file('sha256', $T . '/manifest.json')], [1, true]);
+ 
+ // I6 — PHP 7.4 syntax on every added line, and php -l on every new or changed PHP file. php -l runs under this machine's
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
 index 8af71f1..6e9b50b 100644
 --- a/dishnet-hybrid-sudan/tests/test_quote_summary.php
