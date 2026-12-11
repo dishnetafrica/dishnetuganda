@@ -294,10 +294,10 @@ index bd6662d..f15eba3 100644
       * promises "back to the default" — and "omit" leaves the line out, the convention of the ai_fact_* texts.
 diff --git a/dishnet-hybrid-sudan/lib/FeeProducts.php b/dishnet-hybrid-sudan/lib/FeeProducts.php
 new file mode 100644
-index 0000000..740be0a
+index 0000000..001fac2
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/lib/FeeProducts.php
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,159 @@
 +<?php
 +declare(strict_types=1);
 +
@@ -442,7 +442,8 @@ index 0000000..740be0a
 +        return $v;
 +    }
 +
-+    private static function uganda(array $config, ?string $dataDir): bool
++    /** Uganda, by StaffJobsGate with the data directory; anything unclear is false (South Sudan's behaviour). */
++    public static function uganda(array $config, ?string $dataDir): bool
 +    {
 +        try {
 +            return StaffJobsGate::applies($config, ($dataDir !== null && $dataDir !== '') ? $dataDir : null);
@@ -456,6 +457,37 @@ index 0000000..740be0a
 +        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
 +    }
 +}
+diff --git a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php b/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
+index 599240a..46f788d 100644
+--- a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
++++ b/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
+@@ -19,13 +19,25 @@ class PublicPriceFeed
+      * @param array $products     uCRM products rows (name, price, description?)
+      * @param array $config       plugin config (currency_symbol, public_price_exclude)
+      */
+-    public static function build(array $servicePlans, array $products, array $config): array
++    public static function build(array $servicePlans, array $products, array $config, ?string $dataDir = null): array
+     {
+         $exclude = array_map('strtolower', array_map('trim', (array)($config['public_price_exclude'] ?? [])));
+         $keep = fn(string $name): bool => !in_array(strtolower(trim($name)), $exclude, true);
++        // 5.18.108 (root docs/77 §QF.5.6, §QF.12): on Uganda (the caller passes the data directory) a plan uCRM marks archived
++        // is not published, from the copy, as the staff forms and the assistant leave it out; under quote_fees_enabled an
++        // inactive plan is not published either. The mirror rule below still reads every plan, so an archived plan's
++        // product mirror stays off the kit list.
++        $ugFeed = false; $feesFeed = false;
++        if ($dataDir !== null && $dataDir !== '') {
++            require_once __DIR__ . '/FeeProducts.php';
++            $ugFeed = FeeProducts::uganda($config, $dataDir);
++            $feesFeed = $ugFeed && FeeProducts::on($config, $dataDir);
++        }
+ 
+         $plans = [];
+         foreach ($servicePlans as $p) {
++            if ($ugFeed && is_array($p) && array_key_exists('archived', $p) && $p['archived'] === true) continue;   // 5.18.108 (root docs/77 §QF.12)
++            if ($feesFeed && is_array($p) && array_key_exists('isActive', $p) && $p['isActive'] === false) continue;   // 5.18.108 (root docs/77 §QF.5.6)
+             $name  = trim((string)($p['name'] ?? ''));
+             $price = self::planPrice($p);
+             if ($name === '' || $price === null || !$keep($name)) continue;
 diff --git a/dishnet-hybrid-sudan/lib/ShopCatalogue.php b/dishnet-hybrid-sudan/lib/ShopCatalogue.php
 index 587595e..1a079a9 100644
 --- a/dishnet-hybrid-sudan/lib/ShopCatalogue.php
@@ -532,6 +564,435 @@ index 587595e..1a079a9 100644
              $hit = null;
              foreach ($it['match'] as $m) {
                  $k = self::nameKey($m);
+diff --git a/dishnet-hybrid-sudan/prices.php b/dishnet-hybrid-sudan/prices.php
+index 6c2ac0f..614565c 100644
+--- a/dishnet-hybrid-sudan/prices.php
++++ b/dishnet-hybrid-sudan/prices.php
+@@ -62,6 +62,7 @@ $plans    = $crm->get('service-plans') ?? [];
+ $products = $crm->get('products') ?? [];
+ if (!$plans && !$products && $cached !== false) exit($cached);
+ 
+-$payload = json_encode(PublicPriceFeed::build($plans, $products, $config), JSON_UNESCAPED_UNICODE);
++// 5.18.108 (root docs/77 §QF.5.6, §QF.12): the data directory, for the Uganda gate of the inactive and archived plans
++$payload = json_encode(PublicPriceFeed::build($plans, $products, $config, $dataDir), JSON_UNESCAPED_UNICODE);
+ @file_put_contents($cacheFile, $payload);
+ echo $payload;
+diff --git a/dishnet-hybrid-sudan/shop.php b/dishnet-hybrid-sudan/shop.php
+index e637ba4..ea1e1a6 100644
+--- a/dishnet-hybrid-sudan/shop.php
++++ b/dishnet-hybrid-sudan/shop.php
+@@ -45,7 +45,8 @@ if (!is_array($feed)) {
+         $plans    = $crm->get('service-plans') ?? [];
+         $products = $crm->get('products') ?? [];
+         if ($plans || $products) {
+-            $feed = PublicPriceFeed::build($plans, $products, $config);
++            // 5.18.108 (root docs/77 §QF.5.6, §QF.12): the data directory, for the Uganda gate of the inactive and archived plans
++            $feed = PublicPriceFeed::build($plans, $products, $config, $dataDir);
+             @file_put_contents($cacheFile, json_encode($feed, JSON_UNESCAPED_UNICODE));
+         }
+     }
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/r107_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r107_revert.php
+index 81c2be0..390448e 100644
+--- a/dishnet-hybrid-sudan/tests/fixtures/r107_revert.php
++++ b/dishnet-hybrid-sudan/tests/fixtures/r107_revert.php
+@@ -1,5 +1,7 @@
+ <?php
+ declare(strict_types=1);
++// 5.18.108 (root docs/77 §QF.12): the 5.18.108 layer, which r107_less_build() applies first
++require_once __DIR__ . '/r108_revert.php';
+ /**
+  * TEST ONLY — 5.18.107 (root docs/76 §I rule 6): the 5.18.107 layer, tests/fixtures/r106_revert.php's mechanism one release on.
+  *
+@@ -350,7 +352,9 @@ function r107_less_key(string $real): string
+ function r107_less_build(string $root, string $tmp): array
+ {
+     static $cache = [];
+-    $real = realpath($root);
++    // 5.18.108 (root docs/77 §QF.12): 5.18.108 taken out first, against 771a3c1, so this layer meets 5.18.107's tree exactly
++    // as before (r108_less throws, as this does, when Git cannot supply its base or the root holds no plugin)
++    $real = realpath(r108_less($root, $tmp));
+     if ($real === false || !is_file($real . '/manifest.json')) throw new \RuntimeException('r107_less: ' . $root . ' holds no plugin');
+     $key = r107_less_key($real);
+     if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
+new file mode 100644
+index 0000000..9bacf3f
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
+@@ -0,0 +1,290 @@
++<?php
++declare(strict_types=1);
++/**
++ * TEST ONLY — 5.18.108 (root docs/77 §QF.12): the 5.18.108 layer, tests/fixtures/r107_revert.php's mechanism one release on.
++ *
++ * Every older boundary judges the tree against an older commit; to them a 5.18.108 hunk is an unmarked change and a
++ * 5.18.108 file is undeclared. So 5.18.108 is taken out first, against 771a3c1 (5.18.107's release commit, from this
++ * checkout's Git, never from a working tree), and the 5.18.107 layer then takes 5.18.107 out of what is left:
++ * r107_less_build() reads r108_less() of the judged root (tests/fixtures/r107_revert.php), so every older boundary meets
++ * 771a3c1's tree exactly as it did. 5.18.108's own hunks are judged once, by its own boundary (section YB).
++ *
++ *   R108_DECLARED        every file 5.18.108 changes or adds, each with its kind and its reason. R108_HELD: what 5.18.108
++ *                        leaves byte for byte.
++ *   R108_MARK            the marker, "5.18.108 … root docs/77 §" within one line.
++ *   r108_hunks()         a hunk is 5.18.108's when the marker stands in its own added lines or in the 30 lines above it,
++ *                        or when it only closes a block. r108_revert_file(): the same way.
++ *   r108_revert_tree()   the judged tree with 5.18.108's new files removed, its marked hunks put back to 771a3c1's lines and
++ *                        manifest.json's version put back from 5.18.108 to 5.18.107 (only where that line occurs exactly
++ *                        once); the count of unmarked hunks it left.
++ *   r108_less()          that tree for a judged root, cached per process by the sha256 of every R108_DECLARED file in it
++ *                        (and of the older layers' declared files), re-checked at every call. A checkout whose Git cannot
++ *                        supply 771a3c1 (at 5.18.107) is a failure of the test that asks — r108_less() throws — never a skip.
++ *
++ * Every person, number and message in these tests is fictitious.
++ */
++
++const R108_BASE      = '771a3c1';
++const R108_BASE_FULL = '771a3c12fd92cf195ed51b480becd8e21b9939ed';
++/** The marker, as a pattern over one line. */
++const R108_MARK = '#5\.18\.108[^\n]{0,40}root docs/77 §#u';
++/** What a release does not ship and a weakened copy does not carry (QF_N_SKIP, tests/quote_followup/declared.php). */
++const R108_SKIP = ['docs', 'prototype', 'dishnet-mikrotik-control-plane', 'data', '.git', 'scripts'];
++
++/** Every file 5.18.108 changes or adds: path => [kind, reason]. Filled as the build proceeds (root docs/77 §QF.10.2). */
++const R108_DECLARED = [
++    // ── M-QF1: the fees in the catalogue, the split, the contract (§QF.4) ────────────────────────────────────────────
++    'assets/shop/catalogue.json'            => ['changed', '§QF.4.1 two fee items (kind fee, a period) and each kit\'s fees'],
++    'lib/ShopCatalogue.php'                 => ['changed', '§QF.4.2 load() keeps a fee\'s kind and period and a kit\'s fees; feeItems(), feeNameKeys(); §QF.4.6 resolve() skips a fee'],
++    'lib/FeeProducts.php'                   => ['new', '§QF.4.5 split(): the fees out of hardware with their statuses; §QF.12 Uganda\'s archived plans out of the plan list'],
++    'lib/BrainContext.php'                  => ['changed', '§QF.4.5 the contract\'s three fee leaves, and build() carries them'],
++    'workers/AiReplyWorker.php'             => ['changed', '§QF.4.5 the split in loadCatalogue()'],
++    'web_chat.php'                          => ['changed', '§QF.4.5 the split before BrainContext::catalogue()'],
++    'tools/ai_eval.php'                     => ['changed', '§QF.4.5 the split before the questions are asked'],
++    // ── M-QF2: the staff summary and the website feed (§QF.5) ─────────────────────────────────────────────────────────
++    'webhook.php'                           => ['changed', '§QF.5.2 the monthly fees in the first period, "then" only when every part is known; §QF.5.3 whQuoteFees(): the active plan wins'],
++    'lib/PublicPriceFeed.php'               => ['changed', '§QF.5.6 build() takes the data directory: an inactive plan under quote_fees_enabled, and §QF.12 an archived plan on Uganda, are not published'],
++    'prices.php'                            => ['changed', '§QF.5.6 the data directory to the feed'],
++    'shop.php'                              => ['changed', '§QF.5.6 the data directory to the feed'],
++    // ── M-QF3: the builder (§QF.3) ────────────────────────────────────────────────────────────────────────────────────
++    'lib/ConnectionQuote.php'               => ['changed', '§QF.3 the full layout, PAY_LEAD, YES_CLOSING, WEB_CLOSING, the surface, figures() by layout, the fee refusals'],
++    // ── the tests ─────────────────────────────────────────────────────────────────────────────────────────────────────
++    'tests/fixtures/r108_revert.php'        => ['new', '§QF.12 this layer'],
++    'tests/fixtures/r107_revert.php'        => ['changed', '§QF.12 r107_less_build() reads r108_less() first'],
++    'tests/quote_followup/QB_build.php'     => ['new', '§QF.10.1 QF01–QF17, QF78: the catalogue, the split and the builder'],
++    'tests/quote_followup/Q_connection.php' => ['changed', '§QF.4.6 Q08 re-pointed: accessories counted by kind, the fees pinned'],
++    'tests/quote_followup/FX_defects.php'   => ['changed', '§QF.12 XB01–XB05 judge r108_less() of the root'],
++    'tests/test_shop_part1.php'             => ['changed', '§QF.4.6 a fee has no photo'],
++    'tests/test_quote_summary.php'          => ['changed', '§QF.10.1 QF20–QF28 and the summary\'s weakened copies; §QF.12 the planted-character control read through the 5.18.108 layer'],
++];
++
++/** Every setting an added 5.18.108 line reads that 771a3c1 never read (judged by section YB). */
++const R108_SETTINGS = [
++    'quote_fees_enabled', 'connection_quote_full_enabled',
++];
++
++/** What 5.18.108 leaves byte for byte. */
++const R108_HELD = [
++    'lib/DishNetTools.php', 'lib/WaSendBudget.php', 'lib/StaffJobsGate.php', 'lib/TenantProfile.php', 'lib/QuoteTaxLine.php',
++    'lib/PaymentOptions.php', 'cron/master.php', 'migrations/',
++];
++
++/** Is $rel declared — by its own entry, or under a declared new directory? The entry's path, or null. */
++function r108_declared_entry(string $rel): ?string
++{
++    if (isset(R108_DECLARED[$rel])) return $rel;
++    foreach (R108_DECLARED as $path => $row) {
++        if (substr($path, -1) === '/' && strpos($rel, $path) === 0) return $path;
++    }
++    return null;
++}
++
++/** A plugin tree's files, rel => absolute, the skipped top-level directories left out. */
++function r108_walk(string $tree): array
++{
++    $out = [];
++    if (!is_dir($tree)) return $out;
++    $it = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
++        new \RecursiveDirectoryIterator($tree, \FilesystemIterator::SKIP_DOTS),
++        function ($f) use ($tree) { return !in_array(explode('/', substr($f->getPathname(), strlen($tree) + 1))[0], R108_SKIP, true); }));
++    foreach ($it as $f) if ($f->isFile()) $out[substr($f->getPathname(), strlen($tree) + 1)] = $f->getPathname();
++    ksort($out);
++    return $out;
++}
++
++/**
++ * 771a3c1's plugin tree, from this checkout's Git, into $dir (made once per process; '' picks a folder under the
++ * process's temporary folder): [dir|null, reason]. Its manifest must read 5.18.107. Never from a working tree. A checkout
++ * that cannot supply it is a failure of the test that asks, never a skip.
++ */
++function r108_base(string $dir = ''): array
++{
++    static $got = null;
++    if ($got !== null && is_dir((string)$got[0])) return $got;
++    if ($dir === '') {   // a folder of its own, removed when the process ends (a caller's folder is the caller's to remove)
++        $dir = rtrim(sys_get_temp_dir(), '/') . '/r108-base-' . getmypid() . '-' . bin2hex(random_bytes(3));
++        register_shutdown_function(function () use ($dir) { exec('rm -rf ' . escapeshellarg($dir) . ' ' . escapeshellarg($dir . '.tar')); });
++    }
++    @mkdir($dir, 0700, true);
++    $checkout = dirname(__DIR__, 2);
++    $top = trim((string)shell_exec('git -C ' . escapeshellarg($checkout) . ' rev-parse --show-toplevel 2>/dev/null'));
++    $o = [];
++    exec('git -C ' . escapeshellarg($top !== '' ? $top : $checkout) . ' archive -o ' . escapeshellarg($dir . '.tar') . ' '
++        . escapeshellarg(R108_BASE_FULL . ':dishnet-hybrid-sudan') . ' 2>&1 && tar -xf ' . escapeshellarg($dir . '.tar') . ' -C ' . escapeshellarg($dir) . ' 2>&1', $o, $rc);
++    @unlink($dir . '.tar');
++    $ver = (string)(json_decode((string)@file_get_contents($dir . '/manifest.json'), true)['information']['version'] ?? '');
++    $got = ($rc === 0 && $ver === '5.18.107') ? [$dir, ''] : [null, 'git could not supply ' . R108_BASE . ' (5.18.107): rc ' . $rc . ' ' . trim(implode(' ', $o)) . ' version ' . $ver];
++    return $got;
++}
++
++/**
++ * The hunks of $new against $old (diff -U0), each [oldStart, oldLen, newStart, newLen, added lines, removed lines,
++ * marked]. marked: R108_MARK in its own added lines, in the 30 lines above it, or a hunk that only closes a block —
++ * qf_n_hunks' rule (tests/quote_followup/declared.php), with 5.18.108's marker.
++ */
++function r108_hunks(string $oldFile, string $newFile): array
++{
++    $nl = explode("\n", (string)@file_get_contents($newFile));
++    $d = [];
++    exec('diff -U0 ' . escapeshellarg(is_file($oldFile) ? $oldFile : '/dev/null') . ' ' . escapeshellarg($newFile), $d);
++    $out = []; $i = -1;
++    foreach ($d as $l) {
++        if (preg_match('/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/', $l, $h)) {
++            $out[++$i] = [(int)$h[1], ($h[2] ?? '') === '' ? 1 : (int)$h[2], (int)$h[3], ($h[4] ?? '') === '' ? 1 : (int)$h[4], [], [], false];
++            continue;
++        }
++        if ($i < 0 || strpos($l, '+++ ') === 0 || strpos($l, '--- ') === 0) continue;
++        if ($l !== '' && $l[0] === '+') $out[$i][4][] = substr($l, 1);
++        if ($l !== '' && $l[0] === '-') $out[$i][5][] = substr($l, 1);
++    }
++    foreach ($out as $k => [$os, $ol, $ns, $len, $plus]) {
++        $at = $len === 0 ? $ns : $ns - 1;
++        $span = implode("\n", array_slice($nl, max(0, $at - 30), $at - max(0, $at - 30)));
++        $closer = $plus !== [] && array_filter($plus, function ($x) { return !preg_match('/^\s*(?:<\?php\s+(?:endif|else|endforeach);\s*\?>|[})\];,]+)\s*$/', $x); }) === [];
++        $out[$k][6] = preg_match(R108_MARK, implode("\n", $plus)) === 1 || preg_match(R108_MARK, $span) === 1 || $closer;
++    }
++    return $out;
++}
++
++/** $newFile's text with its marked hunks put back to $oldFile's lines; [text, unmarked hunk count]. */
++function r108_revert_file(string $oldFile, string $newFile): array
++{
++    $old = explode("\n", (string)@file_get_contents($oldFile));
++    $new = explode("\n", (string)@file_get_contents($newFile));
++    $unmarked = 0;
++    foreach (array_reverse(r108_hunks($oldFile, $newFile)) as [$os, $ol, $ns, $nl, , , $marked]) {
++        if (!$marked) { $unmarked++; continue; }
++        array_splice($new, $nl === 0 ? $ns : $ns - 1, $nl, array_slice($old, $ol === 0 ? $os : $os - 1, $ol));
++    }
++    return [implode("\n", $new), $unmarked];
++}
++
++/**
++ * The judged tree with exactly 5.18.108's declared files and hunks taken out, built in $dest (the skipped directories left
++ * out): every declared new file removed; every declared changed file's marked hunks put back to $base's lines (an unmarked
++ * hunk stays, so the tree then differs from 771a3c1 there); manifest.json's version line put back. For the real tree the
++ * result is 771a3c1's, file for file. Returns the count of unmarked hunks left in declared files.
++ */
++function r108_revert_tree(string $tree, string $base, string $dest): int
++{
++    @mkdir($dest, 0700, true);
++    foreach (scandir($tree) ?: [] as $e) {
++        if ($e === '.' || $e === '..' || in_array($e, R108_SKIP, true)) continue;
++        exec('cp -R ' . escapeshellarg($tree . '/' . $e) . ' ' . escapeshellarg($dest . '/') . ' 2>/dev/null');
++    }
++    foreach (R108_DECLARED as $path => [$kind]) {
++        if ($kind === 'new' && substr($path, -1) === '/' && !is_dir($base . '/' . $path)) exec('rm -rf ' . escapeshellarg($dest . '/' . rtrim($path, '/')));
++    }
++    $left = 0;
++    foreach (r108_walk($dest) as $rel => $abs) {
++        $entry = r108_declared_entry($rel);
++        if ($entry === null) continue;
++        if (R108_DECLARED[$entry][0] === 'new') { if (!is_file($base . '/' . $rel)) @unlink($abs); continue; }
++        if (!is_file($base . '/' . $rel)) continue;
++        if ($rel === 'manifest.json') {
++            $s = (string)file_get_contents($abs);
++            if (substr_count($s, '    "version": "5.18.108",') === 1) file_put_contents($abs, str_replace('    "version": "5.18.108",', '    "version": "5.18.107",', $s));
++            continue;
++        }
++        [$text, $n] = r108_revert_file($base . '/' . $rel, $abs);
++        $left += $n;
++        file_put_contents($abs, $text);
++    }
++    return $left;
++}
++
++/** The cache key of r108_less(): the root's real path plus the sha256 of every R108_DECLARED file in it. */
++function r108_less_key(string $real): string
++{
++    $h = hash_init('sha256');
++    hash_update($h, $real . "\0");
++    // also every file the older layers read after this one (R106_DECLARED, R105_DECLARED, when loaded), so a change to one
++    // of them rebuilds this copy and, through its new folder, every older tree built from it — r106_less_key()'s rule
++    $lists = R108_DECLARED + (defined('R107_DECLARED') ? constant('R107_DECLARED') : []) + (defined('R106_DECLARED') ? constant('R106_DECLARED') : [])
++        + (defined('R105_DECLARED') ? constant('R105_DECLARED') : []);
++    foreach ($lists as $path => $row) {
++        $files = [];
++        if (substr($path, -1) === '/') {
++            $dir = $real . '/' . rtrim($path, '/');
++            if (is_dir($dir)) {
++                foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $f) {
++                    if ($f->isFile()) $files[substr($f->getPathname(), strlen($real) + 1)] = $f->getPathname();
++                }
++                ksort($files);
++            }
++        } elseif (is_file($real . '/' . $path)) {
++            $files[$path] = $real . '/' . $path;
++        }
++        foreach ($files as $rel => $abs) hash_update($h, $rel . "\0" . hash_file('sha256', $abs) . "\0");
++    }
++    return hash_final($h);
++}
++
++/**
++ * The judged tree with 5.18.108 taken out, and the count of unmarked 5.18.108 hunks left: [dir, left]. Built under $tmp,
++ * only from $root, and cached per process by r108_less_key() — re-checked at every call, rebuilt on any difference.
++ * Throws when 771a3c1 cannot be had from Git, or when $root holds no plugin: a failure, never a skip.
++ */
++function r108_less_build(string $root, string $tmp): array
++{
++    static $cache = [];
++    $real = realpath($root);
++    if ($real === false || !is_file($real . '/manifest.json')) throw new \RuntimeException('r108_less: ' . $root . ' holds no plugin');
++    $key = r108_less_key($real);
++    if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
++    [$base, $why] = r108_base(rtrim($tmp, '/') . '/r108-base');
++    if ($base === null) throw new \RuntimeException('r108_less: ' . $why);
++    $dest = rtrim($tmp, '/') . '/r108-less-' . substr($key, 0, 12) . '-' . bin2hex(random_bytes(3));
++    $left = r108_revert_tree($real, $base, $dest);
++    if (r108_less_key($real) !== $key) throw new \RuntimeException('r108_less: ' . $root . ' changed while 5.18.108 was taken out of it');
++    $cache[$key] = [$dest, $left];
++    return $cache[$key];
++}
++
++/** The judged tree $root with 5.18.108 taken out against 771a3c1: its folder (root docs/77 §QF.12; root docs/76 §I rule 6). */
++function r108_less(string $root, string $tmp): string
++{
++    return r108_less_build($root, $tmp)[0];
++}
++
++/** The count of unmarked 5.18.108 hunks r108_less() left in $root's declared files (0 for the real tree). */
++function r108_less_left(string $root, string $tmp): int
++{
++    return r108_less_build($root, $tmp)[1];
++}
++
++/**
++ * A weakened copy's own check, r105_planted_outside()'s rule one release on (root docs/77 §QF.12; root docs/76 §I rule 6): the edit it plants stands in a hunk
++ * the 5.18.108 layer leaves in place — unmarked, and at least $min lines below every 5.18.108 marker above it (the layer's
++ * own rule: a marker in the hunk's added lines or in the 30 lines above it; one below cannot mark it). '' when it does,
++ * else why not. QN8 needed it: step 2's I3 re-point put a marker 24 lines above its old anchor in
++ * tests/test_quote_company.php, and the layer then put the planted edit back without a word (review, 26 Nov).
++ */
++function r108_planted_outside(string $tree, string $rel, int $min = 31): string
++{
++    [$base, $why] = r108_base();
++    if ($base === null) return $why;
++    $new = $tree . '/' . $rel;
++    $old = $base . '/' . $rel;
++    if (!is_file($new) || !is_file($old)) return $rel . ' is not in both the copy and ' . R108_BASE;
++    $marks = [];
++    foreach (explode("\n", (string)file_get_contents($new)) as $i => $l) if (preg_match(R108_MARK, $l) === 1) $marks[] = $i + 1;
++    $unmarked = [];
++    foreach (r108_hunks($old, $new) as [$os, $ol, $ns, $nl, , , $marked]) {
++        if (!$marked) $unmarked[] = [$ns, $nl === 0 ? $ns : $ns + $nl - 1];
++    }
++    if ($unmarked === []) return 'no unmarked hunk in ' . $rel . ': the 5.18.108 layer would put the planted edit back without a word';
++    foreach ($unmarked as [$a, $b]) foreach ($marks as $m) {
++        if ($m > $b) continue;
++        $d = $m < $a ? $a - $m : 0;
++        if ($d < $min) return $rel . ' +' . $a . '…' . $b . ' stands ' . $d . ' line(s) below the 5.18.108 marker at line ' . $m . ' (at least ' . $min . ' asked)';
++    }
++    return '';
++}
++
++/** $rel in r108_less()'s tree for $root: its path, or null where 5.18.108 taken out leaves no such file. */
++function r108_file(string $root, string $tmp, string $rel): ?string
++{
++    $p = r108_less($root, $tmp) . '/' . $rel;
++    return is_file($p) ? $p : null;
++}
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/FX_defects.php b/dishnet-hybrid-sudan/tests/quote_followup/FX_defects.php
+index 873c788..848da17 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/FX_defects.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/FX_defects.php
+@@ -416,7 +416,10 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
+     $ctx->t($B !== null, 'XB00 control: Git supplies ' . R107_BASE . ' (5.18.106) — without it nothing below is measured: a failure, never a skip', (string)$why);
+     if ($B === null) return;
+     $base = r107_walk($B);
+-    $tree = r107_walk($ctx->root);
++    // 5.18.108 (root docs/77 §QF.12): the judged root with 5.18.108 taken out against 771a3c1 (r108_less), so XB01–XB05 judge
++    // 5.18.107 against bf29cbd exactly as before
++    $T = r108_less($ctx->root, $ctx->dir('r108'));
++    $tree = r107_walk($T);
+     $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
+             'XB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
+     $changed = []; $added = []; $removed = [];
+@@ -445,12 +448,12 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
+                  'XB01 against ' . R107_BASE . ' the tree changes or adds exactly the ' . count(R107_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
+     });
+ 
+-    $ctx->run('XB02 every hunk of every declared changed file carries the 5.18.107 marker, none 5.18.106\'s; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed) {
++    $ctx->run('XB02 every hunk of every declared changed file carries the 5.18.107 marker, none 5.18.106\'s; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
+         $bad = []; $n = 0;
+         foreach ($changed as $rel) {
+             $e = r107_declared_entry($rel);
+             if ($rel === 'manifest.json' || $e === null || R107_DECLARED[$e][0] !== 'changed') continue;
+-            foreach (r107_hunks($B . '/' . $rel, $ctx->root . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
++            foreach (r107_hunks($B . '/' . $rel, $T . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
+                 $n++;
+                 if (!$marked) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (no 5.18.107 marker in it or the 30 lines above)';
+                 if (preg_match(R106_MARK, implode("\n", $plus)) === 1) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.106\'s marker)';
+@@ -459,7 +462,7 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
+         $ctx->eq($bad, [], 'XB02 every hunk is 5.18.107\'s by its marker');
+         $ctx->t($n >= 20, 'XB02 control: the hunks were read (' . $n . ')');
+         if (isset(R107_DECLARED['manifest.json'])) {
+-            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r107_hunks($B . '/manifest.json', $ctx->root . '/manifest.json'));
++            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r107_hunks($B . '/manifest.json', $T . '/manifest.json'));
+             $ctx->eq($mh, [[['    "version": "5.18.107",'], ['    "version": "5.18.106",']]], 'XB02 manifest.json: one hunk, its version line, 5.18.106 → 5.18.107');
+         }
+     });
+@@ -480,28 +483,28 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
+         $ctx->t($n > 50, 'XB03 control: ' . $n . ' files compared (the migrations among them)');
+     });
+ 
+-    $ctx->run('XB04 the layer takes exactly 5.18.107 out: r107_less() of this tree is ' . R107_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base) {
++    $ctx->run('XB04 the layer takes exactly 5.18.107 out: r107_less() of this tree is ' . R107_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
+         try { [$L, $left] = r107_less_build($ctx->root, $ctx->dir('r107')); } catch (\RuntimeException $e) { $ctx->t(false, 'XB04 the layer was built', $e->getMessage()); return; }
+         $lw = r107_walk($L);
+         $diff = [];
+         foreach ($base as $r => $p) if (!isset($lw[$r]) || hash_file('sha256', $lw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
+         foreach ($lw as $r => $p) if (!isset($base[$r])) $diff[] = $r . ' (not in ' . R107_BASE . ')';
+         $ctx->eq([$diff, $left], [[], 0], 'XB04 the judged tree with 5.18.107 taken out is ' . R107_BASE . '\'s, and no unmarked 5.18.107 hunk was left');
+-        $ctx->t(count($lw) === count($base) && hash_file('sha256', $ctx->root . '/workers/AiReplyWorker.php') !== hash_file('sha256', $L . '/workers/AiReplyWorker.php'),
++        $ctx->t(count($lw) === count($base) && hash_file('sha256', $T . '/workers/AiReplyWorker.php') !== hash_file('sha256', $L . '/workers/AiReplyWorker.php'),
+                 'XB04 control: the layer changed something (the worker differs from the judged tree\'s) and kept every file (' . count($lw) . ')');
+     });
+ 
+-    $ctx->run('XB05 5.18.107\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting bf29cbd does not already read beyond R107_SETTINGS', function () use ($ctx, $B, $changed, $added, $base) {
++    $ctx->run('XB05 5.18.107\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting bf29cbd does not already read beyond R107_SETTINGS', function () use ($ctx, $B, $changed, $added, $base, $T) {   // 5.18.108 (root docs/77 §QF.12): $T
+         require_once dirname(__DIR__) . '/quote_from_ucrm/I_boundary.php';   // QFU_I_RULES
+         $keyRe = '/\$(?:config|cfg|fc|lc|qc|fresh|this->config|this->cfgForContacts)\[\s*\'([a-z0-9_]+)\'\s*\]/';
+         $runtime = array_values(array_filter(array_merge($changed, $added), function ($r) { return substr($r, -4) === '.php' && strpos($r, 'tests/') !== 0; }));
+         $lint = []; $bad = []; $lines = 0; $keys = [];
+         foreach ($runtime as $rel) {
+-            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($ctx->root . '/' . $rel) . ' 2>&1', $lo, $lrc);
++            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($T . '/' . $rel) . ' 2>&1', $lo, $lrc);
+             if ($lrc !== 0) $lint[] = $rel;
+             $cb = $ctx->tmp . '/xb05_base.php'; $cn = $ctx->tmp . '/xb05_new.php';
+             file_put_contents($cb, isset($base[$rel]) ? qf_n_code((string)file_get_contents($B . '/' . $rel)) : '');
+-            file_put_contents($cn, qf_n_code((string)file_get_contents($ctx->root . '/' . $rel)));
++            file_put_contents($cn, qf_n_code((string)file_get_contents($T . '/' . $rel)));
+             $d = []; exec('diff ' . escapeshellarg($cb) . ' ' . escapeshellarg($cn), $d);
+             foreach ($d as $l) {
+                 if (strpos($l, '> ') !== 0) continue;
+@@ -512,7 +515,7 @@ $QF_SECTIONS['XB'] = ['title' => 'The 5.18.107 boundary, against bf29cbd from Gi
+             }
+             $rb = $ctx->tmp . '/xb05_rbase.php';
+             file_put_contents($rb, isset($base[$rel]) ? (string)file_get_contents($B . '/' . $rel) : '');
+-            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($ctx->root . '/' . $rel), $rd);
++            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($T . '/' . $rel), $rd);
+             foreach ($rd as $l) if (strpos($l, '> ') === 0 && preg_match_all($keyRe, $l, $km)) foreach ($km[1] as $k) $keys[$k] = $rel;
+         }
+         $known = [];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
 new file mode 100644
 index 0000000..cf2e5eb
@@ -937,6 +1398,175 @@ index 0cdb69a..a966aa0 100644
          $acc = ShopCatalogue::accessoryNameKeys($ctx->tree());
          $ctx->t(isset($acc[ShopCatalogue::nameKey('Pivot Mount | Mini')]) && isset($acc[ShopCatalogue::nameKey('Pivot Mount | Standard 4 and 4 X, Enterprise')]),
                  'Q08 both mounts are accessories, so getProducts() puts them in the accessory rows the builder reads');
+diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
+index 8af71f1..e9e736b 100644
+--- a/dishnet-hybrid-sudan/tests/test_quote_summary.php
++++ b/dishnet-hybrid-sudan/tests/test_quote_summary.php
+@@ -415,6 +415,145 @@ $weakened('the old sign-off kept for Uganda',
+     });
+ is_(glob($root . '/webhook.qsmut-*.php') === [], 'no weakened copy is left beside webhook.php');
+ 
++// ── QF. 5.18.108 (root docs/77 §QF.5): the monthly fees, "then" only when every part is known, the active plan ──────────
++// Driven through the real webhook.php, as every section here. Prices: the 10 Dec staff quotation's line prices (prices only);
++// every other figure, name and id is fictitious.
++echo "\nQF. 5.18.108 (root docs/77 §QF.5) — under quote_fees_enabled, Support Charges joins the first period\n";
++$qfPlan = fn(int $id, string $name, int $price, array $x = []): array =>
++    $x + ['id' => $id, 'name' => $name, 'periods' => [['period' => 1, 'price' => $price, 'enabled' => true]]];
++$qfProd = fn(int $id, string $name, int $price, array $x = []): array =>
++    $x + ['id' => $id, 'name' => $name, 'price' => $price, 'unit' => 'Pc', 'taxable' => false, 'taxId' => null, 'invoiceLabel' => null];
++$QF_PLANS = [$qfPlan(3, 'Residential (up to 350 Mbps)', 285185, ['isActive' => true]), $qfPlan(2, 'Starlink Residential Lite ( up to 100 Mbps)', 203704)];
++$QF_PRODS = [$qfProd(43, 'Support Charges', 50000, ['unit' => 'Monthly']), $qfProd(59, 'Regulatory Fee', 437036, ['unit' => 'Time'])];
++$QF_SET = ['service_plans' => $QF_PLANS, 'products' => $QF_PRODS];
++$QF_UG = $UG + ['quote_fees_enabled' => '1'];
++$Q_DEC10 = [
++    ['label' => 'Starlink Standard Kit', 'quantity' => 1, 'price' => 1744000],
++    ['label' => 'Residential (up to 350 Mbps)', 'quantity' => 1, 'price' => 285185],
++    ['label' => 'Professional Installation', 'quantity' => 1, 'price' => 200000],
++    ['label' => 'Regulatory Fee', 'quantity' => 1, 'price' => 437036],
++    ['label' => 'Pivot Mount | Standard 4 and 4 X, Enterprise', 'quantity' => 1, 'price' => 377000],
++    ['label' => 'Support Charges', 'quantity' => 1, 'price' => 50000],
++];
++$qfSplit = function (string $t): string {   // the split lines and the total only
++    return implode("\n", array_values(array_filter(explode("\n", $t), fn($l) => preg_match('/^(💰|🏷️)/u', $l) === 1)));
++};
++$qfLog = function (int $n, string $needle) use ($tmp): int {
++    $rows = json_decode((string)@file_get_contents($tmp . '/data' . $n . '/webhook_log.json'), true);
++    return count(array_filter(is_array($rows) ? $rows : [], fn($r) => strpos((string)($r['message'] ?? ''), $needle) !== false));
++};
++$QF_WANT20 = "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 3,093,221*";
++[$t, $count, ] = summary($QF_UG, $Q_DEC10, 200, $QF_SET);
++is_($count === 1 && $qfSplit($t) === $QF_WANT20, 'QF20 the 10 Dec six lines: One-time 2,758,036, First month 335,185 (then 335,185), Total 3,093,221', $qfSplit($t));
++is_(strpos($t, "📦 Support Charges — UGX 50,000\n") !== false && strpos($t, '✅ Reply *YES* to proceed.') !== false, 'QF20 the item lines and the rest of the summary as before');
++[$t, , ] = summary($UG, $Q_DEC10, 201, $QF_SET);
++is_($qfSplit($t) === "💰 One-time: UGX 2,808,036\n💰 First month: UGX 285,185 (then UGX 285,185 per month)\n🏷️ *Total: UGX 3,093,221*",
++    'QF21 the switch off: today\'s figures, Support Charges in One-time', $qfSplit($t));
++[$t, , ] = summary($QF_UG, $Q_DEC10, 202, ['products' => [$qfProd(43, 'Support Charges', 50000, ['unit' => 'Monhtly'])] + $QF_PRODS] + $QF_SET);
++is_($qfSplit($t) === $QF_WANT20, 'QF20 the unit "Monhtly": the catalogue decides, the same figures', $qfSplit($t));
++$twin = [$QF_PLANS[0], $qfPlan(9, 'Residential (up to 350 Mbps)', 329000, ['isActive' => false]), $QF_PLANS[1]];
++[$t, , ] = summary($QF_UG, $Q_DEC10, 203, ['service_plans' => $twin] + $QF_SET);
++is_($qfSplit($t) === $QF_WANT20, 'QF22 an inactive twin at 329,000 after the active plan: "then" reads the active plan', $qfSplit($t));
++[$t, , ] = summary($UG, $Q_DEC10, 204, ['service_plans' => $twin] + $QF_SET);
++is_(strpos($t, '(then UGX 329,000 per month)') !== false, 'QF22 control: the switch off, the last match wins as today (329,000)', $qfSplit($t));
++$twins = [$QF_PLANS[0], $qfPlan(9, 'Residential (up to 350 Mbps)', 329000, ['isActive' => true]), $QF_PLANS[1]];
++[$t, , ] = summary($QF_UG, $Q_DEC10, 205, ['service_plans' => $twins] + $QF_SET);
++is_($qfSplit($t) === "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185\n🏷️ *Total: UGX 3,093,221*"
++    && $qfLog(205, 'two active service plans are spelled') === 1 && $qfLog(205, '285') === 0,
++    'QF23 two active twins: One-time and First month right, no "then" at all, one log line naming the key and no price', $qfSplit($t));
++$unknownPlan = $Q_DEC10; $unknownPlan[1]['label'] = 'Residential (up to 999 Mbps)';
++[$t, , ] = summary($QF_UG, $unknownPlan, 206, $QF_SET);
++[$t0, , ] = summary($UG, $unknownPlan, 207, $QF_SET);
++is_($qfSplit($t) === '🏷️ *Total: UGX 3,093,221*' && $qfSplit($t) === $qfSplit($t0), 'QF23b no plan line recognised: no split, the Total byte-equal to today', $qfSplit($t));
++[$t, , ] = summary($QF_UG, $Q_DEC10, 208, ['service_plans' => [$qfPlan(3, 'Residential (up to 350 Mbps)', 0, ['periods' => []]), $QF_PLANS[1]]] + $QF_SET);
++is_(strpos($t, "💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false, 'QF23c a recognised plan with no usable price: no "then"', $qfSplit($t));
++$qfN = 209;   // each case its own number, so its own data directory and its own phone
++foreach (['missing' => ['products' => [$QF_PRODS[1]]], 'duplicated' => ['products' => array_merge($QF_PRODS, [$qfProd(44, 'Support Charges', 60000)])],
++          'unreadable' => ['products_down' => true]] as $what => $set) {
++    [$t, , ] = summary($QF_UG, $Q_DEC10, $qfN++, $set + $QF_SET);
++    is_(strpos($t, "💰 One-time: UGX 2,758,036\n💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false,
++        'QF23d the Support Charges product ' . $what . ': the split prints, no "then"', $qfSplit($t));
++}
++$disc = $Q_DEC10; $disc[5]['price'] = 40000;
++[$t, , ] = summary($QF_UG, $disc, 220, $QF_SET);
++is_($qfSplit($t) === "💰 One-time: UGX 2,758,036\n💰 First month: UGX 325,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 3,083,221*",
++    'QF23e the Support Charges line discounted: First month uses the line, "then" the product\'s 50,000', $qfSplit($t));
++foreach (['taxable' => ['taxable' => true], 'labelled otherwise' => ['invoiceLabel' => 'Monthly support']] as $what => $x) {
++    [$t, , ] = summary($QF_UG, $Q_DEC10, $qfN++, ['products' => [$qfProd(43, 'Support Charges', 50000, $x), $QF_PRODS[1]]] + $QF_SET);
++    is_(strpos($t, "💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false, 'QF23f the Support Charges product ' . $what . ': no "then"', $qfSplit($t));
++}
++$own = [['label' => 'Residential (up to 350 Mbps)', 'quantity' => 1, 'price' => 285185], ['label' => 'Support Charges', 'quantity' => 1, 'price' => 50000]];
++[$t, , ] = summary($QF_UG, $own, 240, $QF_SET);
++is_($qfSplit($t) === "💰 First month: UGX 335,185 (then UGX 335,185 per month)\n🏷️ *Total: UGX 335,185*", 'QF23g a plan and Support Charges only: First month with "then", no One-time line', $qfSplit($t));
++[$t, , ] = summary($UG, $own, 241, $QF_SET);
++is_($qfSplit($t) === "💰 One-time: UGX 50,000\n💰 First month: UGX 285,185 (then UGX 285,185 per month)\n🏷️ *Total: UGX 335,185*", 'QF23g control: the switch off, today\'s bytes', $qfSplit($t));
++$q3 = $Q_DEC10; $q3[1]['quantity'] = 3; $q3[1]['price'] = 285185; $q3[5]['quantity'] = 3;
++$q3[1]['total'] = 855555; $q3[5]['total'] = 150000;
++[$t, , ] = summary($QF_UG, $q3, 242, $QF_SET);
++is_(strpos($t, "💰 First 3 months: UGX 1,005,555 (then UGX 335,185 per month)\n") !== false, 'QF24 three months of plan and of Support Charges: First 3 months, then one month of each', $qfSplit($t));
++foreach ([[3, 1], [1, 3]] as [$pq, $sq]) {
++    $q = $Q_DEC10; $q[1]['quantity'] = $pq; $q[5]['quantity'] = $sq;
++    [$t, , ] = summary($QF_UG, $q, 243 + $pq, $QF_SET);
++    is_(strpos($t, '💰') === false, "QF24b plan for {$pq}, Support Charges for {$sq}: no split, only the Total", $qfSplit($t));
++}
++[$t, , ] = summary($QF_UG, $Q_DEC10, 250, ['plans_down' => true] + $QF_SET);
++is_(strpos($t, '💰') === false, 'QF25 uCRM cannot list its plans: no split, as today', $qfSplit($t));
++[$t, , ] = summary($SS_USD + ['quote_fees_enabled' => '1'], $Q_ORDER, 251);
++is_($t === (string)$gold['summaries']['usd-order'], 'QF26 South Sudan with the switch set: byte for byte its summary');
++$srcQF = (string)file_get_contents($root . '/webhook.php');
++$anchQF = ['                if ($ugPlans !== false) {', '$perMonth     += (float)($ugPlans[$pk] ?? 0);',
++           '$ugPlans  = whQuoteIsUganda($config, (string)$dataDir) ? whQuotePlans($crm, $changeType) : false;',
++           '. ($ugPlans !== false ? \'✅ \' . QuoteTaxLine::TEXT . "\n" : \'\')'];
++is_(array_map(fn($a) => substr_count($srcQF, $a), $anchQF) === [1, 1, 1, 1], 'QF27 every anchor of section J occurs exactly once');
++
++// QF28: the website feed under the switch, on Uganda, leaves an inactive plan out; an archived one on Uganda from the copy
++require_once $root . '/lib/PublicPriceFeed.php';
++$qfDir = $tmp . '/qf28'; @mkdir($qfDir, 0700, true);
++$fp = [$qfPlan(3, 'Residential (up to 350 Mbps)', 285185), $qfPlan(9, 'Old Plan', 329000, ['isActive' => false]), $qfPlan(10, 'Archived Plan', 1, ['archived' => true])];
++$names = fn(array $f): array => array_column($f['plans'], 'name');
++is_($names(PublicPriceFeed::build($fp, [], $QF_UG, $qfDir)) === ['Residential (up to 350 Mbps)'], 'QF28 Uganda, the switch on: neither the inactive nor the archived plan is published');
++is_($names(PublicPriceFeed::build($fp, [], $UG, $qfDir)) === ['Residential (up to 350 Mbps)', 'Old Plan'],
++    'QF28 Uganda, the switch off: the inactive plan stays (today), the archived one is out from the copy');
++is_($names(PublicPriceFeed::build($fp, [], $SS_USD + ['quote_fees_enabled' => '1'], $qfDir)) === ['Archived Plan', 'Residential (up to 350 Mbps)', 'Old Plan'],
++    'QF28 South Sudan: every plan, as today');
++is_($names(PublicPriceFeed::build($fp, [], $QF_UG)) === ['Archived Plan', 'Residential (up to 350 Mbps)', 'Old Plan'], 'QF28 no data directory: today\'s list');
++foreach (['prices.php', 'shop.php'] as $cf) {
++    is_(substr_count((string)file_get_contents($root . '/' . $cf), 'PublicPriceFeed::build($plans, $products, $config, $dataDir)') === 1, "QF28 {$cf} passes the data directory");
++}
++
++// The weakened copies of Part QF's summary (root docs/77 §QF.10.1 MQF8–MQF10, MQF20–MQF22, MQF52): each must be caught
++$weakened('MQF8 monthly recognised by the uCRM unit, never the catalogue (the fee kept one-time)',
++    "                    if (\$qfFees !== null && (\$qfFees[ShopCatalogue::nameKey((string)\$lbl)] ?? '') === 'month') {",
++    "                    if (\$qfFees !== null && false) {",
++    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $qfSplit, $QF_WANT20): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, $QF_SET); return $qfSplit($t) !== $QF_WANT20; });
++// MQF9 as designed (the fee's quantity added to the plan quantities) is unobservable here: a split prints only when the fee's
++// quantity equals the plan lines', so the first-period label cannot change. The rule that makes it so is weakened instead.
++$weakened('MQF9 the monthly fee\'s quantity not compared with the plan lines\' (a one-month fee folded into First 3 months)',
++    "                } elseif (\$feeQtys === [] || (count(\$qfQ) === 1 && \$qfFeeQ === \$qfQ)) {",
++    "                } elseif (true) {",
++    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET): bool { $q = $Q_DEC10; $q[1]['quantity'] = 3; [$t, , ] = summary($QF_UG, $q, $n++, $QF_SET); return strpos($t, '💰') !== false; });
++$weakened('MQF10 the inactive twin still wins',
++    "        } elseif (!isset(\$actives[\$k])) {",
++    "        } elseif (true) {",
++    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $twin, $qfSplit, $QF_WANT20): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['service_plans' => $twin] + $QF_SET); return $qfSplit($t) !== $QF_WANT20; });
++$weakened('MQF20 the fees folded into Monthly with no recognised plan line',
++    "                if (\$planQtys === []) {\n                    \$hwTotal += \$feeMonthly;",
++    "                if (\$planQtys === []) {\n                    \$monthlyTotal += \$feeMonthly; \$msg .= \"💰 First month: x\\n\";",
++    function () use (&$n, $QF_UG, $unknownPlan, $QF_SET, $qfSplit): bool { [$t, , ] = summary($QF_UG, $unknownPlan, $n++, $QF_SET); return $qfSplit($t) !== '🏷️ *Total: UGX 3,093,221*'; });
++$weakened('MQF21 a "then" made of the known parts',
++    "                        if (\$fp === null) { if (is_array(\$qfThen)) whLog(\$changeType, 'quotation summary: the fee \"' . \$k . '\" has no usable uCRM product — sent without \"then\"'); \$thenUnknown = true; }",
++    "                        if (\$fp === null) { }",
++    function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $QF_PRODS): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['products' => [$QF_PRODS[1]]] + $QF_SET); return strpos($t, '(then') !== false; });
++$weakened('MQF22 the fee\'s "then" taken from the quote line',
++    "                        else \$then += (float)\$fp;",
++    "                        else \$then += 40000.0;",
++    function () use (&$n, $QF_UG, $disc, $QF_SET): bool { [$t, , ] = summary($QF_UG, $disc, $n++, $QF_SET); return strpos($t, '(then UGX 335,185 per month)') === false; });
++$weakened('MQF52 the switch\'s split keeps the One-time gate: no First month without a one-time item',
++    "                    if (\$monthlyTotal > 0) {\n                        \$msg .= \"💰 \" . whQuoteFirstLabel(\$planQtys)",
++    "                    if (\$monthlyTotal > 0 && \$hwTotal > 0) {\n                        \$msg .= \"💰 \" . whQuoteFirstLabel(\$planQtys)",
++    function () use (&$n, $QF_UG, $own, $QF_SET): bool { [$t, , ] = summary($QF_UG, $own, $n++, $QF_SET); return strpos($t, '💰 First month: UGX 335,185') === false; });
++is_(glob($root . '/webhook.qsmut-*.php') === [], 'QF no weakened copy is left beside webhook.php');
++
+ // ── I. the source ─────────────────────────────────────────────────────────
+ echo "\nI. The rule in the source\n";
+ $src = (string)file_get_contents($root . '/webhook.php');
+@@ -516,6 +655,18 @@ if ($gdM === null || $wbM === null || $mbM === null || $wrM === null || $mrM ===
+         @mkdir($ctlM, 0700, true);
+         file_put_contents($ctlM . '/webhook.php', $weakM);
+         $outM = r105_planted_outside($ctlM, 'webhook.php');
++        // 5.18.108 (root docs/77 §QF.12), re-pointed on purpose, never weakened: 5.18.108 changes webhook.php in marked hunks
++        // (§QF.5.2, §QF.5.3), so the planted copy is first read through the 5.18.108 layer — r108_revert_file against 771a3c1,
++        // what r108_less applies to each declared file — which must leave the planted character in place (exactly one
++        // unmarked hunk), then through 5.18.105's as before
++        [$base108M, $why108M] = r108_base();
++        if ($outM === '' && $base108M === null) $outM = $why108M;
++        if ($outM === '') $outM = r108_planted_outside($ctlM, 'webhook.php');
++        if ($outM === '') {
++            [$t108M, $left108M] = r108_revert_file($base108M . '/webhook.php', $ctlM . '/webhook.php');
++            file_put_contents($ctlM . '/webhook.php', $t108M);
++            if ($left108M !== 1) $outM = 'the 5.18.108 layer left ' . $left108M . ' unmarked hunk(s), not exactly the planted one';
++        }
+         [$baseM, $whyBaseM] = r105_base();
+         if ($outM === '' && $baseM !== null) [$layM, $leftM] = r105_revert_file($baseM . '/webhook.php', $ctlM . '/webhook.php');
+         elseif ($outM === '') $outM = $whyBaseM;
 diff --git a/dishnet-hybrid-sudan/tests/test_shop_part1.php b/dishnet-hybrid-sudan/tests/test_shop_part1.php
 index 1484d13..1e001e8 100644
 --- a/dishnet-hybrid-sudan/tests/test_shop_part1.php
@@ -990,6 +1620,150 @@ index ccffaaf..cbf41fc 100644
  $_catalogue = BrainContext::catalogue($products['ok'] ? $products['data'] : [], $config);
  // 5.18.107 (root docs/76 §D.4): Part Q's offer flag, by the worker's conditions except Part K's — the visitor is anonymous,
  // and a phone typed into the lead form is never used to look up a quotation. The flag and the builder read $_catalogue.
+diff --git a/dishnet-hybrid-sudan/webhook.php b/dishnet-hybrid-sudan/webhook.php
+index 92a131a..f6753dd 100644
+--- a/dishnet-hybrid-sudan/webhook.php
++++ b/dishnet-hybrid-sudan/webhook.php
+@@ -377,6 +377,63 @@ function whQuotePlans($crm, string $event): ?array
+     return $plans;
+ }
+ 
++/**
++ * 5.18.108 (root docs/77 §QF.5.2, §QF.5.3): under quote_fees_enabled on Uganda, what the summary's "then … per month" is made
++ * of, read from uCRM once per quotation (one GET of the service plans, one of the products):
++ *   plans  planKey => the 1-month price of the ACTIVE plan of that key (isActive not false, archived not true); a key with
++ *          no active plan keeps today's rule (the last inactive one); a key with two active plans keeps null, so no
++ *          "then" is printed anywhere in the summary;
++ *   fees   the nameKey of each catalogue fee => its product's price, or null unless exactly one product carries that exact
++ *          name with a whole positive price and the staff forms' every-line rule holds (FeeProducts).
++ * null when either read fails: the summary then prints no "then", and still recognises the fee lines by their label.
++ * Logs a key or a fee name, never a price.
++ */
++function whQuoteFees($crm, string $event): ?array
++{
++    try {
++        require_once __DIR__ . '/lib/PublicPriceFeed.php';
++        require_once __DIR__ . '/lib/FeeProducts.php';
++        $plans = $crm->get('service-plans?limit=200');
++        $prods = $crm->get('products?limit=200');
++    } catch (\Throwable $e) {
++        $plans = $prods = null;
++    }
++    $isList = function ($r): bool { return is_array($r) && ($r === [] || array_keys($r) === range(0, count($r) - 1)); };
++    if (!$isList($plans) || !$isList($prods)) {
++        whLog($event, 'quotation summary: uCRM did not list its service plans or products — sent without "then"');
++        return null;
++    }
++    $map = []; $actives = [];
++    foreach ($plans as $p) {
++        if (!is_array($p)) continue;
++        $k = PublicPriceFeed::planKey((string)($p['name'] ?? ''));
++        if ($k === '') continue;
++        $active = !(array_key_exists('isActive', $p) && $p['isActive'] === false) && !(array_key_exists('archived', $p) && $p['archived'] === true);
++        if ($active) {
++            $actives[$k] = ($actives[$k] ?? 0) + 1;
++            $map[$k] = $actives[$k] > 1 ? null : PublicPriceFeed::planPrice($p);
++        } elseif (!isset($actives[$k])) {
++            $map[$k] = PublicPriceFeed::planPrice($p);
++        }
++    }
++    foreach ($actives as $k => $n) {
++        if ($n > 1) whLog($event, 'quotation summary: two active service plans are spelled "' . $k . '" — sent without "then"');
++    }
++    $fees = [];
++    foreach (ShopCatalogue::feeItems(__DIR__) as $slug => $f) {
++        $keys = [];
++        foreach ($f['match'] as $m) $keys[ShopCatalogue::nameKey($m)] = true;
++        $hits = [];
++        foreach ($prods as $r) {
++            if (!is_array($r) || !isset($keys[ShopCatalogue::nameKey((string)($r['name'] ?? ''))])) continue;
++            $hits[] = ['id' => $r['id'] ?? null, 'name' => $r['name'] ?? '', 'price' => $r['price'] ?? null, '_raw' => $r];
++        }
++        $e = FeeProducts::entry($slug, $f, $hits);
++        $fees[ShopCatalogue::nameKey($f['name'])] = $e['status'] === 'ok' ? (float)$e['price'] : null;
++    }
++    return ['plans' => $map, 'fees' => $fees];
++}
++
+ /** How the first period of the plan lines is named: "First month", "First 3 months", or "First months" when they differ. */
+ function whQuoteFirstLabel(array $qtys): string
+ {
+@@ -2968,6 +3025,17 @@ switch ($changeType) {
+             $ugPlans  = whQuoteIsUganda($config, (string)$dataDir) ? whQuotePlans($crm, $changeType) : false;
+             $planQtys = [];
+             $perMonth = 0.0;
++            // 5.18.108 (root docs/77 §QF.5.1, §QF.5.2): under quote_fees_enabled on Uganda, a line labelled like a catalogue
++            // fee with period "month" is a monthly fee, recognised by the catalogue, never by the uCRM unit. $qfFees: nameKey
++            // => period, or null with the switch off (then nothing below changes); $qfThen: whQuoteFees(), read only then.
++            $qfFees = null; $qfThen = null; $feeMonthly = 0.0; $feeQtys = []; $feeKeys = []; $qfPlanKeys = [];
++            if (is_array($ugPlans)) {
++                require_once __DIR__ . '/lib/FeeProducts.php';
++                if (FeeProducts::on((array)$config, (string)$dataDir)) {
++                    $qfFees = ShopCatalogue::feeNameKeys(__DIR__);
++                    $qfThen = whQuoteFees($crm, $changeType);
++                }
++            }
+ 
+             foreach ($items as $_qi) {
+                 $lbl = $_qi['label'] ?? '';
+@@ -2980,6 +3048,15 @@ switch ($changeType) {
+                 if ($ugPlans !== false) {
+                     if ($ugPlans === null) continue;
+                     $pk = PublicPriceFeed::planKey((string)$lbl);
++                    // 5.18.108 (root docs/77 §QF.5.2): a monthly fee line into its own accumulators — never $planQtys, so the
++                    // first-period label still follows the plan lines; a one-time fee line stays one-time, as today
++                    if ($qfFees !== null && ($qfFees[ShopCatalogue::nameKey((string)$lbl)] ?? '') === 'month') {
++                        $feeMonthly += $iTotal;
++                        $feeQtys[]   = (float)($_qi['quantity'] ?? 1);
++                        $feeKeys[]   = ShopCatalogue::nameKey((string)$lbl);
++                        continue;
++                    }
++                    if ($qfFees !== null && $pk !== '' && array_key_exists($pk, $ugPlans)) $qfPlanKeys[] = $pk;
+                     if ($pk !== '' && array_key_exists($pk, $ugPlans)) {
+                         $monthlyTotal += $iTotal;
+                         $planQtys[]    = (float)($_qi['quantity'] ?? 1);
+@@ -3047,7 +3124,40 @@ switch ($changeType) {
+                 }
+             }
+ 
+-            if ($hwTotal > 0 && $monthlyTotal > 0 && $ugPlans !== false) {
++            // 5.18.108 (root docs/77 §QF.5.2): under quote_fees_enabled the split is printed here and the 5.18.46 lines below
++            // do not run. No plan line recognised: the fee stays one-time, exactly as today, and no split prints. A monthly
++            // fee's quantity unlike the plan lines': no split, only the Total. Otherwise the fees join the first period, and
++            // "then" is each plan's active price plus each monthly fee's product price — printed only when EVERY part is known
++            // (R4), never a partial figure. One-time prints only when something is paid once.
++            if ($qfFees !== null) {
++                $qfQ = array_values(array_unique(array_map('floatval', $planQtys)));
++                $qfFeeQ = array_values(array_unique(array_map('floatval', $feeQtys)));
++                if ($planQtys === []) {
++                    $hwTotal += $feeMonthly;
++                } elseif ($feeQtys === [] || (count($qfQ) === 1 && $qfFeeQ === $qfQ)) {
++                    $monthlyTotal += $feeMonthly;
++                    $thenUnknown = !is_array($qfThen);
++                    $then = 0.0;
++                    foreach ($qfPlanKeys as $k) {
++                        $pp = is_array($qfThen) ? ($qfThen['plans'][$k] ?? null) : null;
++                        if ($pp === null || $pp <= 0) { if (is_array($qfThen)) whLog($changeType, 'quotation summary: no single active price for the plan "' . $k . '" — sent without "then"'); $thenUnknown = true; }
++                        else $then += (float)$pp;
++                    }
++                    foreach ($feeKeys as $k) {
++                        $fp = is_array($qfThen) ? ($qfThen['fees'][$k] ?? null) : null;
++                        if ($fp === null) { if (is_array($qfThen)) whLog($changeType, 'quotation summary: the fee "' . $k . '" has no usable uCRM product — sent without "then"'); $thenUnknown = true; }
++                        else $then += (float)$fp;
++                    }
++                    if ($hwTotal > 0) $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
++                    if ($monthlyTotal > 0) {
++                        $msg .= "💰 " . whQuoteFirstLabel($planQtys) . ": " . dn_code($config) . " " . number_format($monthlyTotal, 0)
++                              . (!$thenUnknown && $then > 0 ? " (then " . dn_code($config) . " " . number_format($then, 0) . " per month)" : '') . "\n";
++                    }
++                } else {
++                    $hwTotal += $feeMonthly;
++                    whLog($changeType, 'quotation summary: a monthly fee\'s quantity differs from the plan lines\' — sent without a split');
++                }
++            } elseif ($hwTotal > 0 && $monthlyTotal > 0 && $ugPlans !== false) {
+                 // What a customer reads (5.18.46): what is paid once, that the first month is inside the total, and
+                 // what the plan costs after that — uCRM's plan price, not the quote line's, which may be a discount.
+                 $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
 diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 index 83973ed..5920e0d 100644
 --- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
