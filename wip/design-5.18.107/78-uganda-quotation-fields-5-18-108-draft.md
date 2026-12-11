@@ -1864,6 +1864,26 @@ They never print a phone, a name, an e-mail or the merchant id.
 | **QF-O11** | Does a customer who brings their own kit and takes a DishNet plan pay Support Charges? D2 ties the charge to the plan; D1 ties the Regulatory Fee to the kit. | Until it is answered, the FEES line and the money rule leave it to a colleague (§QF.4.5). The answer changes that wording in a release. It does not gate the switch-on |
 | **QF-O12** | The website's monthly figures (plan cards, "then internet from", the order text's "then …/month") show the plan alone. Show plan + Support Charges, or add "plus monthly support"? | Decide before or with the switch-on, beside QF-O7; a website change, not this release (§QF.10.4) |
 
+### QF.11 The readings of 11 Dec and the owner's answers (11 Dec)
+
+**The readings** (`scripts/part-e-readings.sh`, run on the server on 11 Dec, commit `c8dd638`; counts and amounts only):
+- **N-QF1:** both fee products exist once and pass §QF.9 step 5: Regulatory Fee (UGX 437,036, unit "Time") and Support Charges (UGX 50,000, unit "Monthly"); neither taxable, labels equal to the names. So the pre-existing defect of §QF.10.4 is live: the assistant lists both under HARDWARE as one-time.
+- **N-QF2:** exactly one plan of each name, no inactive twin. Residential (plan 3) costs **UGX 329,000**, Residential Lite (plan 2) **UGX 249,000**; neither carries D3's price. "Then 329,000" on the staff summary is simply plan 3's price. Neither plan is taxable.
+- **N-QF3/N-QF4:** Standard kit 1,744,000; Mini kit 1,307,000; both mounts 377,000; installation (product 3, the record in force) 200,000.
+- **N-QF5:** the two standard quotations carry neither fee, and the Mini one has no mount.
+- **N-QF7:** 10 of 339 quotations in 60 days carried a fee line.
+- **N-QF8/N-QF9/N-QF12:** 11 blocks placed in 14 days, 20 in 30 days; 68 replies within 72 h, one of them a YES by §QF.6.4; no payment claim. The YES and payment paths will be low in volume.
+- **N-QF10:** all 34 billing Residential services and 5 Lite services are billed the plan's price (329,000 / 249,000, the 14 Residential services started after 23 Nov included, apart from prorated first invoices). **No last plan invoice carries Support Charges.** The own-price field is NOT READABLE (no control pair), so a per-service pin cannot be verified by reading.
+- **N-QF11:** 321 follow-ups closed "escalated" in 30 days, **314 of them for "ucc"** (`EmailReplyPolicy::scanForEscalation`, a whole-word match, reason "the thread mentions \"ucc\""). Enquiry follow-up sends stopped from 7 Dec. This is §QF.7.3's defect, measured on the live install.
+
+**The owner's answers, 11 Dec (binding):**
+
+| | Answer | What it changes |
+|---|---|---|
+| **QF-O12** | Reword the tax sentences **now**, before the release. | An interim exception to R6, because N-QF11 measured the cost. `scripts/tax-wording-now.sh` sets `ai_fact_kit_taxes`, `ai_fact_prices` and `connection_quote_tax_line` to one sentence: "Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee, the kit's registration fee, charged on top of the kit price." One text for all three, so `KitTaxNote::apply` finds it already present under a block and never adds it twice (`R/lib/KitTaxNote.php:82`). No digit, clean under the scan, true in the 5.18.107 layout (its totals leave the fee out, and the line says it comes on top). Support Charges is left out until uCRM bills it monthly. The old values are kept on the server; `scripts/tax-wording-restore.sh` is the only way back. §QF.8.2's switch-on wordings replace this one at the switch-on |
+| **QF-O13** | New Residential customers pay **UGX 285,185** a month; existing customers stay at 329,000. | D3 stands for new customers only. Since the own-price field cannot be read (N-QF10), the plan operation (§QF.9 step 2) is designed next from these facts, with an undo, and approved before anything in uCRM changes |
+| **QF-O14** | Support Charges is billed **every month from now on** for new customers. | Today no customer is billed it monthly (N-QF10). How uCRM bills it each month for a new service is designed with QF-O13's operation. The AI says "per month" only after the switch-on, which waits for that billing to be in place (R7) |
+
 ### QF.R Review record
 
 **Review 1: 13 confirmed findings and 19 minor findings, 10 Dec.** The integrator's rulings R1–R9 are applied as written. There is one line per finding: what changed, and where.
