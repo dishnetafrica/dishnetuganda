@@ -1971,7 +1971,7 @@ No migration. No setting is written by the release. Both switches, `quote_fees_e
 
 **Outside the plugin (the repository root):** `scripts/lib/ai_check.php` gains QF-CK1–QF-CK3 (§QF.10.1): the fee
 products listed under FEES, each fee's unit checked, the standard records counted, and whether the full layout builds.
-`scripts/part-e-readings.php` gains N-QF13 (§QF.16 step 1).
+`scripts/part-e-readings.php` gains N-QF13 (§QF.16, before the deploy, step 1).
 
 #### QF.13.2 Tests
 
@@ -2040,11 +2040,11 @@ The second review (design conformance, test coverage against §QF.10.1, and the 
 
 - **The surcharge and the product are two amounts.** The quotation, the FEES list, the guard and the staff summary read
   the Support Charges product; uCRM bills the surcharge staff add to each new service. No code compares them; N-QF13
-  prints both, and §QF.16 step 4 checks them before the switch-on.
+  prints both, and §QF.16 step 3 checks them before the switch-on.
 - **A new service without the surcharge** bills less than the AI quoted. No code checks it; N-QF13 counts, per plan, the
   billing services with and without it.
 - **The archived-plan skip reads only `archived === true`,** as the staff forms do. A uCRM that answers `1` keeps the
-  plan in the assistant's list; N-QF13 prints the flag exactly as uCRM gives it (§QF.16 step 1).
+  plan in the assistant's list; N-QF13 prints the flag exactly as uCRM gives it (§QF.16, before the deploy, step 1).
 
 #### QF.13.6 The second review (11 Dec): design conformance, test coverage, and the fixes
 
@@ -2167,30 +2167,38 @@ is needed. The owner's steps after a PASSED `--after-only` are §QF.16's.
 | **QD5** | **Retired, every first-apply path:** QF-G2's absent pair, neg092 (K6's list follows), MG-CA1's wait (`mgledger`, MG_WAIT), MG-CA2, `db_mig107`, `lk_mg_g1`, the one-row `_schema_checks` acceptance (K4b becomes "exact equality only", with a weakened copy that re-adds the one-row branch). R7 and RB judge "same" again. | 5.18.108's first boot and a rollback to 5.18.107 both apply no migration. Keeping them would only widen what is accepted. |
 | **QD6** | **MG-CA1** is one fresh-copy reading, no wait. **NA-CA1 stays.** One informational note after the copy names a 092 checksum WARNING as the copy's own rewrite of the same bytes (TD12), only when MG-CA1 and NA-CA1 hold and R1 reads 092 at its sha256. | Every copy rewrites the applied 092 with the same bytes; a boot mid-write may log a transient WARNING. |
 | **QD7** | **The FAILED summary's lead** keeps one migration case: NA-CA1's probe-1 throw, "NO UGANDA CUSTOMER GETS AN AI REPLY". The other MG_SAY cases go. | That consequence can still follow a 5.18.108 copy; the others describe 092's first apply. |
-| **QD8** | **QF_COPY_UNIX stays in the state file,** and VN-CA4's `--after-only` reads its baseline from it. | Fixes the 30 Nov wording defect ("VN-CA4 prints its baseline as not taken"). |
+| **QD8** | **VN-CA4 in `--after-only` takes OF-CA3's form:** one note that the deploy run judged it, and no baseline read. QF_COPY_UNIX stays in the state file for the late/same/before split only. | The 30 Nov defect ("prints its baseline as not taken"): its counts come from VN_BASE and QF_BASE, which `--after-only` never reads back, so reading QF_COPY_UNIX alone would not fix it (design review). |
 | **QD9** | **The `MIG107_*` names stay** for the carried constants. | MIG104's precedent. |
-| **QD10** | **NS-G1 and NS-B1 judge the two new switches only,** in four places (the plugin file, the data file, the KYC file and the store row), each with its positive control. Either reading on refuses, at stage A and on `--redeploy`. K, Q and W.1 are reported as found, never judged. | The owner may turn K, Q or W.1 off; that is legitimate. The new switches must be off at the copy. |
+| **QD10** | **NS-G1 and NS-B1 judge the two new switches only,** in four places (the plugin file, the data file, the KYC file and the store row), each with its positive control. Either reading on refuses, at stage A and on `--redeploy`, and the refusal names the places that read on. K, Q and W.1 are reported as found, never judged. | The owner may turn K, Q or W.1 off; that is legitimate. The new switches must be off at the copy. set_config writes both the KYC file and the store row, and the staff summary reads the store row first. |
 | **QD11** | **The writers are re-measured on `771a3c1`:** the derivation asserts that no 5.18.107 file writes `quote_fees_enabled` or `connection_quote_full_enabled` except through the generic store and file writers, so the NO-GO's claim "no 5.18.107 tool sets it" holds. | §T.4 measured this for 5.18.106; the admin screens write the store row directly. |
 | **QD12** | **The ladder keep list gains** the two switches, the three new settings, `ai_fact_kit_taxes` and `ai_fact_prices`. LK-AO then names §QF.16's switch-on and wording as changes since the deploy. | The owner sees what changed since the deploy, and nothing is written by the script. |
 | **QD13** | **Copies read as live:** the copy keep list gains `quote_fees_enabled`, `connection_quote_full_enabled`, `quoted_no_prices_enabled` and `connection_quote_enabled`. | With K and Q live, a copy reading through the prompt builder or the builder must see them as the live install does. |
-| **QD14** | **Before a rollback,** the owner switches off `connection_quote_full_enabled`, then `quote_fees_enabled` — only those, each its own command with text between, logging in `/root/dnb-5.18.108`. After the copy back, 5.18.107's set_config does not manage them, so rb108 says in capitals if either still reads on. The rollback writes nothing. | 5.18.107 ignores both keys, but a later redeploy would put them in force at the copy. |
+| **QD14** | **Before a rollback,** in this order, each its own command with text between, logging in `/root/dnb-5.18.108`: `connection_quote_full_enabled` 0, `quote_fees_enabled` 0, then the wording restore of QD25 when rb_pre108 reads the texts are not QF-O12's interim sentence (one word per key, never a value). **If a switch is left on through a rollback,** rb108 says in capitals which places read on, and the repair is 5.18.108's own set_config run from the release checkout against the data folder (it writes the KYC file and the store row together), printed as its own command. Never a hand edit of one file: the store row would stay on. The rollback writes nothing. | 5.18.107's set_config does not manage the two keys; a later redeploy would refuse, or put them in force at the copy. A rollback after §QF.16 step 6 would otherwise leave the switch-on wording live under 5.18.107's layout, which §QF.8.2 forbids. |
 | **QD15** | **No drain before a rollback.** Retired: `rb_drain`, the drain's counts, `BD_A`, BD_OFF_CMD, BD_DRAIN_CMD, W1_ON_CMD. The derivation asserts `lib/BurstMerge.php` and the worker's burst code byte for byte at `771a3c1` and the pin. | The rollback target runs the same burst code. |
 | **QD16** | **Renamed:** `rb_pre107`/`rb107` → `rb_pre108`/`rb108`, RB107 → RB108. | One name per release, as before. |
 | **QD17** | **The settings-text reading stays, re-pointed to v10** (`fb5bf654fb7f`, 5,945 bytes), a plain note; rb_pre108 reads "v10 is 5.18.107's own — nothing to restore". | v10 is live since 30 Nov; the full layout relies on its deferral. |
-| **QD18** | **The archived plans at stage A,** from the uCRM catalogue reading's own rows (no extra request): how many plans read `archived` exactly `true`, their ids, and any other form of the flag as a capitals note. **After the copy,** the installed `FeeProducts::split` on the same rows drops exactly those ids. The texts name the website feed's 10-minute cache. | The one change in force at the copy must be read before and after; a second GET would change the request counts. |
+| **QD18** | **The archived plans at stage A,** from the uCRM catalogue reading's own rows (no extra request): how many plans read `archived` exactly `true`, their ids, any other form of the flag as a capitals note, and — in capitals, by id, never the name — any archived plan whose name is one Part Q's catalogue gives a kit, which is a NO-GO until the owner decides. **After the copy,** on the same rows, the installed `FeeProducts::split` and the installed `PublicPriceFeed::build` (with the data folder) each drop exactly those ids, with a positive control (a planted archived row dropped) and a negative one (a planted `1` kept). The texts name the feed's 10-minute cache. | The one change in force at the copy, both halves, read before and after; a second GET would change the request counts. An archived catalogue plan would make Part Q refuse on every turn from the copy. |
 | **QD19** | **QF-N5** reports `slow_jobs` only with a positive control (a `[master]` line read); otherwise NOT ESTABLISHED. Its `durations=` half stays. | The 30 Nov record: `slow_jobs=0` counted lines master never writes. |
 | **QD20** | **ME-CA2** watches `ai_reply` and `inbound_mail`, each its own line. The ME_PHP `plugin.log` half retires (its control has never held on this host). | Both jobs load the changed brain; the log half has judged nothing since 5.18.106. |
-| **QD21** | **LM** re-points its same-file rule (`webhook.php` changes; `evo_webhook.php` and `cron/wa_watchdog.php` rejoin the kept list). LM-CA2 reads `received_at` and counts zone-less stamps as undated. The new log lines carry no number (the build review); the header says so. | The 30 Nov record's defects; LM cannot see a new line. |
+| **QD21** | **LM** re-points its same-file rule (`webhook.php` changes; `evo_webhook.php` and `cron/wa_watchdog.php` rejoin the kept list). LM-CA2 reads `received_at`, and reads zone-less stamps in the plugin's zone (`dn_tz()` of the installed tree, as ME_PHP does), with a positive control: a record planted after the copy reads late. The new log lines carry no number (the build review); the header says so. | The 30 Nov record's defects. Both sinks stamp zone-less local time, so counting them undated would judge nothing (design review). |
 | **QD22** | **AC_L1_SUMS** is re-derived from the pin (`webhook.php` changes), and AC-CA2 compares 5.18.108's `webhook.php` with `771a3c1`'s, switches off: "same" holds because every 5.18.108 hunk is behind `FeeProducts::on`, or is `whQuoteFees`' definition. | First time since 5.18.104 that AC-CA2 compares two different files. |
 | **QD23** | **PERSONA's signatures are MEASURED on the release commit** with K and Q on, in the rehearsal, on PHP 8.1 where the rehearsal can run it, else 8.3 with the reason recorded. | Production runs PHP 8.1.34; the brain changes. |
-| **QD24** | **The owner's steps,** printed only after a PASSED `--after-only`, are §QF.16's, in its order, by step number: the read-only commands (`scripts/part-e-readings.sh`, `scripts/dnb-ai-check.sh`) and the on pair (`quote_fees_enabled` 1, then `connection_quote_full_enabled` 1) as display variables, each alone, text between; the uCRM acts as text only. **No product name, plan name or amount is printed;** the steps point to §QF.16. | The header's rule: never a product's name or a price in the log. |
-| **QD25** | **The wording of §QF.16 steps 1 and 7** is two scripts of their own, built and rehearsed before the switch-on (as v10 and the v9-restore were): one keeps a copy and saves §QF.8.2's switch-on texts, one restores the kept copy. The switch-on waits on them. `scripts/tax-wording-restore.sh` is not the restore: it brings back the pre-11 Dec texts. | No command exists today for either, and the wrong restore would bring "UCC" back. |
-| **QD26** | **Q's live tests are not a gate** for the switch-on; §QF.16 step 8's first chat exercises the block. Recorded in the owner's steps. | Q's tests are still unreported (no spare phone); the full layout replaces the block they would test. |
+| **QD24** | **The owner's steps,** printed only after a PASSED `--after-only`, keyed on LK-AO's reading of the two switches: both off → §QF.16's steps in its order, by step number; both on → "the switch-on is done (LK-AO)" and the switch-off reference only; one on, or not read → that state named and no uCRM step printed. The on pair (`quote_fees_enabled` 1, then `connection_quote_full_enabled` 1) are display variables, each alone, text between; the full one only where LK-AO reads `connection_quote_enabled` on, otherwise a note that Q must be on first. The read-only commands (`scripts/part-e-readings.sh`, `scripts/dnb-ai-check.sh`) are named in plain text, not display variables. The uCRM acts are text only. **No product name, plan name or amount is printed;** the steps point to §QF.16. | The header's rule: never a product's name or a price in the log. Steps 2 and 3 are creations in uCRM and must not be printed again once done. K5 accepts display variables only in its two known forms. |
+| **QD25** | **The wording is two scripts of their own,** built and rehearsed before the switch-on (as v10 and the v9-restore were). **The save** (§QF.16 step 6) keeps a copy of the three texts (and names the two Knowledge Base rows the owner updates on their screen) immediately before it writes, refuses unless both switches read on, and refuses to overwrite a kept copy that exists. **The restore** puts the kept copy back after a typed `RESTORE`, and is shown to run on the 5.18.108 tree and on `771a3c1` alike. `scripts/tax-wording-restore.sh` is not the restore: it brings back the pre-11 Dec texts. | No command exists today for either, and the wrong restore would bring "UCC" back. Saving the switch-on texts while the 5.18.107 layout is in force is the state §QF.8.2 forbids (design review). |
+| **QD26** | **Q's live tests are not a gate** for the switch-on; §QF.16 step 7's first chat exercises the block. Recorded in the owner's steps. | Q's tests are still unreported (no spare phone); the full layout replaces the block they would test. |
 | **QD27** | **The rollback paragraph** says a rollback further back is that release's own script and its own steps, without naming it. | Z14 bans the older script names in the text. |
-| **QD28** | **K1's act clause** covers the two new keys, and keeps `ai_burst_merge_enabled`: none is ever written by the deploy or its rollback outside display text. Weakened copies for each. | W.1 is on and must not be touched either. |
+| **QD28** | **K1's act clause** covers the two new keys and K's, Q's and W.1's (`quoted_no_prices_enabled`, `connection_quote_enabled`, `ai_burst_merge_enabled`): none is ever written by the deploy or its rollback outside display text. Weakened copies for each. | All five are the owner's; K, Q and W.1 are on. |
 | **QD29** | **rb_pre108 notes the open YES windows:** assistant rows carrying `cq` within `connection_quote_yes_hours` (72 by default), a count only. | A rollback ends the YES check; the owner sees how many customers it may affect. |
-| **QD30** | **A rollback after §QF.16 step 3** lists the renamed, archived old plans again beside the new ones (5.18.107 reads `isActive` only). The rollback paragraph and rb_pre108 say so; the remedy is §QF.16 step 3's undo, only if no new service uses the new plans. | The one thing a rollback brings back that the owner did in uCRM. |
+| **QD30** | **A rollback after §QF.16 step 2** lists the renamed, archived old plans again beside the new ones (5.18.107 reads `isActive` only). The rollback paragraph and rb_pre108 say so. The remedy is §QF.16 step 2's undo, which first takes the exact names off the new plans (deleted where no service uses them, otherwise renamed), and only then renames the old ones back; archiving alone is never offered, because 5.18.107 and the staff summary ignore it. | Two plans under one exact name make Part Q refuse on every turn and the staff summary print whichever uCRM lists last (design review). |
 | **QD31** | **The rehearsal models production as it is now:** `771a3c1` live with 092 applied (88 ledger rows); K, Q and W.1 on in the files and the store row; the settings text v10; the interim tax sentences; and archived plans in the fake uCRM, `true` and `1`. It is chained on 5.18.107's rehearsal. | Its measured values must be production's, not 30 Nov's. |
+
+**Added by the design review (11 Dec), QD32–QD34:**
+
+| | Decision | Reason |
+|---|---|---|
+| **QD32** | **A Part QF fault after the switch-on** (the block, the fees or the YES check) is remedied by switching off `connection_quote_full_enabled` alone. The assistant's quotation then refuses (`full_off`) and goes to a colleague with a hand-over on each offer; the FEES list and the staff summary's monthly split stay right. Both switches off only before a rollback. | With `quote_fees_enabled` off the fees return to HARDWARE as one-time and the 5.18.107 block leaves them out of its totals — the pre-existing defect this release ends (§QF.9 step 5). |
+| **QD33** | **The rehearsal's test chats use a staff number only,** and §QF.16's test client (steps 3 and 7) holds only a staff number and e-mail; its test service is ended and deleted before uCRM's next recurring-invoice run, with a check that no test service remains on the new plans. | Creating an active service sends a WhatsApp, a welcome e-mail and an app push; a quotation is WhatsApped to its client. |
+| **QD34** | **The feed's cache is named wherever the feed is checked:** the website reads the change up to 10 minutes later (`public_prices_cache.json`, and `max-age=300` in browsers). | §QF.16 step 2's and step 7's feed checks must wait for it. |
 
 #### QF.15.4 What the script never does
 
@@ -2204,7 +2212,24 @@ handed over in one block.
 in the derivation, never in the script. 4. The rehearsal, chained on 5.18.107's. 5. The two wording scripts of QD25.
 6. The owner's readings (N-QF13), then the `--check`, then the deploy, each one command at a time.
 
-### QF.16 The owner's steps, before and after the deploy (12 Dec)
+#### QF.15.6 The design review (11 Dec)
+
+Two lenses, correctness against the code and the precedent, and safety along the owner's path; every finding went to a
+verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed, none refuted. All are taken.
+- **Nine important, several found by both lenses, in QD14, QD25, QD30, QD32, QD33 and §QF.16:** the plan undo takes the exact names off the new
+  plans before the old ones are renamed back, never archiving alone; the rollback restores the wording too; one
+  wording script at §QF.16 step 6, keeping its copy just before it saves, refusing unless both switches read on; the
+  store row in the repair for a switch left on through a rollback; a Part QF fault is remedied by the full switch
+  alone, because switching the fees off brings back the pre-existing defect; the test client holds only staff contacts
+  and its test service is ended before the next invoicing run; and an archived plan carrying a catalogue name stops the
+  deploy until the owner decides.
+- **The minor ones,** in QD8, QD18, QD21, QD24, QD28, QD34 and §QF.16: VN-CA4 takes OF-CA3's form; the feed's half of
+  the archived skip is read after the copy too; LM-CA2 reads zone-less stamps in the plugin's zone with a positive
+  control; the owner's steps are keyed on the switches' state and the full command printed only where Q reads on; the
+  read-only commands are named, not display variables; K1 covers all five switches; the feed's cache is named; the
+  ai_check reading is worded for the other plans; and products 6 and 7 appearing between steps 2a and 2b is named.
+
+### QF.16 The owner's steps, before and after the deploy (12 Dec; revised after the design review)
 
 This replaces §QF.9's "After the deploy: one switch-on step" with the plan operation of QF-O15 and QF-O16 (§QF.11)
 and §QF.12's amendments. §QF.9's steps 0–10 before the release are done or settled by the 11 Dec readings (§QF.11):
@@ -2219,64 +2244,86 @@ terminal, after each command.
    `organizationId` and `public` flags as uCRM returns them, the surcharges defined, and the surcharges on the billing
    Residential and Lite services, as counts per surcharge and amount.
    - **The line to read first:** "archived exactly true … N". 5.18.108 leaves those plans out of the assistant's plan
-     list and the website's price feed from the copy, on Uganda (§QF.12). If N is not 0, the owner is told which plan
-     ids before the deploy.
+     list and the website's price feed from the copy, on Uganda (§QF.12).
+   - **If one of them is a plan Part Q's catalogue names** (`Residential (up to 350 Mbps)` or `Starlink Residential Lite
+     ( up to 100 Mbps)`), the deploy waits for the owner's decision: from the copy, Part Q would refuse on every turn.
+     The deploy's stage A refuses it too (QD18).
    - Whether uCRM returns an `archived` flag at all, and in what form (`true`, or `1`): only `true` counts, as in the
-     staff forms (`lib/UcrmQuoteLines.php:300`). A form other than `true` is reported, and the switch-on's step 3c
-     waits for a decision, because an archived plan would then stay in the assistant's list.
+     staff forms (`lib/UcrmQuoteLines.php:300`). A form other than `true` is reported, and step 3c below waits for a
+     decision, because an archived plan would then stay in the assistant's list.
 2. **The deploy** (§QF.15), with both switches off. Nothing a customer reads changes at the deploy, except that an
-   archived plan, if step 1 found one, leaves the assistant's list and the feed.
+   archived plan, if step 1 found one, leaves the assistant's list and, up to 10 minutes later, the feed.
 
 **After the deploy: the switch-on, in one session, in this order.** It runs only after the deploy's `--after-only`
-reads PASSED.
+reads PASSED, and only once the two wording scripts of QD25 are built and rehearsed. The deploy prints these steps
+after a PASSED `--after-only` while both switches read off, by step number, with no name and no amount (QD24).
 
-1. **Keep a copy** of `ai_fact_kit_taxes`, `ai_fact_prices`, `connection_quote_tax_line` and the two Knowledge Base
-   rows on the server (§QF.8.2). The first three hold QF-O12's interim sentence since 11 Dec; the copy of the values
-   before that is the one `scripts/tax-wording-now.sh` kept.
-2. **The surcharge.** Create one uCRM surcharge, "Support Charges", UGX 50,000, not taxable, no tax, its invoice label
+1. **The surcharge.** Create one uCRM surcharge, "Support Charges", UGX 50,000, not taxable, no tax, its invoice label
    empty or equal to the name.
-3. **The plans (QF-O15).**
+2. **The plans (QF-O15).**
    - a. Rename plan 3, "Residential (up to 350 Mbps)", to "Residential (up to 350 Mbps) – existing customers", and
      plan 2, "Starlink Residential Lite ( up to 100 Mbps)", to "Starlink Residential Lite ( up to 100 Mbps) – existing
      customers". Their 39 services stay on them and keep their price (QF-O9, QF-O13).
-   - b. Create the two new plans with the **exact** names "Residential (up to 350 Mbps)", 1-month price 285,185, and
-     "Starlink Residential Lite ( up to 100 Mbps)", 1-month price 203,704; in the same organization as the old ones;
-     not taxable, as the old ones are (N-QF2).
-   - c. Archive the two renamed plans. **If uCRM refuses to archive a plan that services use,** stop here: rename both
-     back (undo below) and report; the switch-on waits for a decision.
-   - **Keep a, b and c to minutes.** Between a and b no plan carries the exact names, so Part Q's block refuses and
-     the assistant lists the renamed plans at their old prices; between b and c the old and the new plans are both
+   - b. **At once,** create the two new plans with the **exact** names "Residential (up to 350 Mbps)", 1-month price
+     285,185, and "Starlink Residential Lite ( up to 100 Mbps)", 1-month price 203,704; in the same organization as
+     the old ones; not taxable, as the old ones are (N-QF2).
+   - c. Archive the two renamed plans. **If uCRM refuses to archive a plan that services use,** stop: undo (below) and
+     report; the switch-on waits for a decision.
+   - **Keep a, b and c to minutes.** Between a and b no plan carries the exact names: Part Q's block refuses, the
+     assistant lists the renamed plans at their old prices, and products 6 and 7 (spelled like the plans) stop being
+     plan mirrors, so they show under HARDWARE and in the feed. Between b and c the old and the new plans are both
      listed.
-   - **Check:** N-QF13 again. The old plans read `archived` true; the new ones are present and active; the surcharge
-     is listed at UGX 50,000 "(equal to the product)". Then `scripts/dnb-ai-check.sh`: PLANS shows only the two new
-     plans, at 285,185 and 203,704. Products 6 and 7 already carry those prices (§QF.11), so the staff forms' price
-     check passes.
-   - **Undo, at any point before step 6:** archive the new plans (or delete them, if no service uses them), rename the
-     old ones back and un-archive them, and delete the surcharge if no service carries it. No customer's bill moves
-     either way.
-4. **The monthly billing check (QF-O3, as amended in §QF.12).**
+   - **Check, after the caches:** N-QF13 again — the old plans read `archived` true (or are no longer listed at all,
+     which uCRM 4.5.33 may do: UNVERIFIED until then), the new ones present and active, the surcharge listed at UGX
+     50,000 "(equal to the product)". Then `scripts/dnb-ai-check.sh`: among the Residential and Residential Lite plans,
+     only the two new ones, at 285,185 and 203,704, and neither "– existing customers" plan (the other plans stay
+     listed as before); no product 6 or 7 under HARDWARE (after the 60-second catalogue cache). The public feed after its
+     10-minute cache: the same. Products 6 and 7 already carry the new prices (§QF.11), so the staff forms' price check
+     passes.
+   - **Undo, at any point before step 5:** first take the exact names off the new plans — delete them where no service
+     uses them, otherwise rename them (for example "… – withdrawn") and archive them — and only then rename the old
+     plans back and un-archive them. Delete the surcharge if no service carries it. **Never undo by archiving alone:**
+     the staff summary and 5.18.107 ignore `archived`, so two plans under one exact name would make Part Q refuse and the
+     staff summary print whichever uCRM lists last. No customer's bill moves either way.
+3. **The monthly billing check (QF-O3, as amended in §QF.12).**
    - The surcharge's price must equal the Support Charges product's price. N-QF13 prints both, side by side, and says
      "equal to the product" or "DIFFERENT from the product". The quotation reads the product; uCRM bills the surcharge.
-   - One test client's new service on the new Residential plan, with the surcharge added: its upcoming recurring
-     invoice shows the plan at 285,185 and Support Charges at 50,000. If not, stop; the switch-on waits.
+   - **One test client whose only contact is a staff number and a staff e-mail:** a new service on the new Residential
+     plan, with the surcharge added. Its upcoming recurring invoice shows the plan at 285,185 and Support Charges at
+     50,000. If not, stop; the switch-on waits. Creating an active service sends the client a WhatsApp, a welcome
+     e-mail and an app push, which is why the client holds only staff contacts.
+   - **Then end and delete the test service before uCRM's next recurring-invoice run,** and check N-QF13: no test service
+     remains on the new plans, and its invoice was never sent.
    - **From now on, staff add the surcharge to every new Residential and Lite service when it is activated.** No code
      checks this (§QF.13.5). N-QF13's third part counts, per plan, the billing services with and without it.
-5. **The standard quotation records (QF-CK3).** Every standard record in force that carries a Starlink kit must name
+4. **The standard quotation records (QF-CK3).** Every standard record in force that carries a Starlink kit must name
    both fee products, with Support Charges at the quantity of the record's plan line. The owner adds any missing one on
    the uCRM catalogue screen, then runs the report again until it is clean.
-6. **Switch on:** `quote_fees_enabled` 1, then `connection_quote_full_enabled` 1. `set_config` refuses the other order
-   (§QF.8.1).
-7. **The wording:** §QF.8.2's switch-on texts for `ai_fact_kit_taxes`, `ai_fact_prices` and the two Knowledge Base
-   rows. They replace QF-O12's interim sentence.
-8. **Checks:** §QF.9's switch-on checks (its sub-step 5), unchanged: FEES in the report and no fee under HARDWARE; ask
-   mode says the full layout builds (QF-CK1); QF-CK3 clean; a test uCRM quotation from staff shows Support Charges in
-   "First month" and in "then"; the public price feed lists no inactive or archived plan; the first chat, and the
-   optional second, third and fourth chats.
+5. **Switch on:** `quote_fees_enabled` 1, then `connection_quote_full_enabled` 1. `set_config` refuses the other order
+   (§QF.8.1). Part Q (`connection_quote_enabled`) must read on; the deploy prints the second command only where it does.
+6. **The wording** (QD25's save script): it keeps a copy of `ai_fact_kit_taxes`, `ai_fact_prices` and
+   `connection_quote_tax_line` (QF-O12's interim sentence since 11 Dec) immediately before it saves §QF.8.2's
+   switch-on texts, and refuses unless both switches read on. The two Knowledge Base rows are updated by the owner on
+   their screen, as §QF.8.2 gives them, after the script.
+7. **Checks:** run `--after-only` again (it now names the switch-on as changes since the deploy). Then §QF.9's
+   switch-on checks (its sub-step 5): FEES in the report and no fee under HARDWARE; ask mode says the full layout builds
+   (QF-CK1); QF-CK3 clean; the public price feed, at least 10 minutes after step 2c, lists no inactive or archived plan;
+   the first chat, and the optional second, third and fourth chats, from a staff number. **A test uCRM quotation** is
+   made only for the step-3 test client (staff contacts only), because the plugin WhatsApps every new quotation to its
+   client: it must show Support Charges in "First month" and in "then". Part Q's own live tests (still unreported)
+   are not a gate: this step exercises the same block in its full layout (QD26).
 
-**Switching off,** in reverse: `connection_quote_full_enabled` 0, then `quote_fees_enabled` 0, then the three texts
-and the two Knowledge Base rows from step 1's copy. The plans and the surcharge stay as they are: new customers keep
-the new plans and the surcharge, and the assistant reads the new plans' prices, without the fees, as 5.18.107 did. The
-plan operation is undone only on its own, by step 3's undo, and only if no new service uses the new plans.
+**A fault after the switch-on** (the block, the fees or the YES check): switch off `connection_quote_full_enabled`
+alone (QD32). The assistant's quotation then goes to a colleague with a hand-over on each offer, and the FEES list and
+the staff summary's monthly split stay right. Switching `quote_fees_enabled` off too brings back the pre-existing defect
+(the fees listed under HARDWARE as one-time, and left out of the 5.18.107 block's totals; §QF.9 step 5).
+
+**Switching off entirely** (before a rollback, QD14): `connection_quote_full_enabled` 0, then `quote_fees_enabled` 0,
+each its own command, then QD25's restore of the kept texts after its typed `RESTORE`, and the two Knowledge Base rows
+put back on their screen. **What that leaves:** the fees under HARDWARE as one-time again, and the 5.18.107 block
+without them — the pre-existing defect. The plans and the surcharge stay: new customers keep the new plans and the
+surcharge, and the assistant quotes the new plans' prices. The plan operation is undone only on its own, by step 2's
+undo, and only if no new service uses the new plans.
 
 ### QF.R Review record
 
