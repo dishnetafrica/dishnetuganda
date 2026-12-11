@@ -1517,10 +1517,10 @@ index 873c788..848da17 100644
          $known = [];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
 new file mode 100644
-index 0000000..cf2e5eb
+index 0000000..cb40df4
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
-@@ -0,0 +1,374 @@
+@@ -0,0 +1,384 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1887,6 +1887,16 @@ index 0000000..cf2e5eb
 +                 [['2758036', '335185', '3093221', '2027036', '253704', '2280740'], ['5', '9']], 'QF15 figures() by layout, with no config');
 +    });
 +
++    $ctx->run('QF28b the website feed, unit: under quote_fees_enabled on Uganda neither an inactive nor an archived plan is published', function () use ($ctx) {
++        require_once $ctx->tree() . '/lib/PublicPriceFeed.php';
++        $plan = function (int $id, string $n, int $p, array $x = []) { return $x + ['id' => $id, 'name' => $n, 'periods' => [['period' => 1, 'price' => $p, 'enabled' => true]]]; };
++        $fp = [$plan(3, 'Residential (up to 350 Mbps)', 285185), $plan(9, 'Old Plan', 329000, ['isActive' => false]), $plan(10, 'Archived Plan', 1, ['archived' => true])];
++        $b = qb_book($ctx, 'qf28b');
++        $names = function (array $f) { return array_column($f['plans'], 'name'); };
++        $ctx->eq([$names(PublicPriceFeed::build($fp, [], $b['cfg'], $b['data'])), $names(PublicPriceFeed::build($fp, [], ['quote_fees_enabled' => '0'] + $b['cfg'], $b['data']))],
++                 [['Residential (up to 350 Mbps)'], ['Residential (up to 350 Mbps)', 'Old Plan']], 'QF28b the switch on: both out; off: the inactive one stays, the archived one is out');
++    });
++
 +    $ctx->run('QF78 (QF-O2) the shipped catalogue names both fees on both kits; the Mini block carries Support Charges, Monthly = Lite + 50000', function () use ($ctx) {
 +        $kits = array_values(array_filter(ShopCatalogue::load($ctx->tree())['items'], function ($i) { return isset($i['option']); }));
 +        $ctx->eq(array_map(function ($k) { return [$k['option'], $k['fees']]; }, $kits),
@@ -2047,10 +2057,10 @@ index 0000000..e33f6f1
 +}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QT_followup.php b/dishnet-hybrid-sudan/tests/quote_followup/QT_followup.php
 new file mode 100644
-index 0000000..b9ae3ae
+index 0000000..ad584f1
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/QT_followup.php
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,77 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -2082,6 +2092,12 @@ index 0000000..b9ae3ae
 +        $ctx->eq($esc(FollowUpPolicy::threadText($rows, true, [])), '', 'QF59 the full layout: nothing closes it');
 +        $old = implode("\n", array_column($rows, 'body'));
 +        $ctx->eq([FollowUpPolicy::threadText($rows, false, []), $esc(FollowUpPolicy::threadText($rows, false, []))], [$old, 'ucc'], 'QF59 off: today\'s bytes, and today\'s verdict');
++        // code-built text that is no operator fact: an operator's transport line placed in the block, holding an escalation word —
++        // read only if the scan read past the model's own words (the strip list cannot know every placed text)
++        $placed = $own . "\n\n" . str_replace('Transport is charged extra.', 'Transport is charged extra; a complaint about delivery goes to the office (test).', qb_block());
++        $rows2 = [qt_row('out', 'assistant', $placed, ['channel' => 'sales', 'own_len' => strlen($own)])];
++        $ctx->eq([$esc(FollowUpPolicy::threadText($rows2, true, [])), $esc(FollowUpPolicy::threadText($rows2, false, [])) !== ''], ['', true],
++                 'QF59 a placed text beyond the model\'s own words is never read under the full layout (read with it off)');
 +        $rows[] = qt_row('in', 'customer', 'I will report you to UCC (test)');
 +        $ctx->eq($esc(FollowUpPolicy::threadText($rows, true, [])), 'ucc', 'QF59 control: the customer\'s own word still closes it');
 +    });
@@ -2186,10 +2202,10 @@ index 0000000..e9ea9f3
 +}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php b/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php
 new file mode 100644
-index 0000000..a27db4d
+index 0000000..b35becc
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php
-@@ -0,0 +1,356 @@
+@@ -0,0 +1,379 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -2499,6 +2515,29 @@ index 0000000..a27db4d
 +        $ctx->eq(count($seen2), 1, 'QF72 a question about paying → the model');
 +    });
 +
++    $ctx->run('QF41b a salesperson\'s own line: the owner alert on <key>:owner and the central copy on <key>, both sent', function () use ($ctx, $evo) {
++        qf_fake_evo();
++        $b = qy_book($ctx, $evo, 'qf41b');
++        $a = new AlertService($b['store'], qx_wcfg($b), new EvolutionApiService(qx_wcfg($b)));
++        $r = $a->handover(91, '256700015099', 'sales', 'a reason (test)', kr_line_owner(81, 'Grace', KR_OWNER), 'escalate:conv:91:yes:7');
++        $ctx->eq([$r['owner']['sent'] ?? null, $r['central']['sent'] ?? null], [true, true], 'QF41b both copies sent');
++        $r2 = $a->handover(91, '256700015099', 'sales', 'a reason (test)', kr_line_owner(81, 'Grace', KR_OWNER), 'escalate:conv:91:yes:7');
++        $ctx->eq([$r2['owner']['reason'] ?? null, $r2['central']['reason'] ?? null], ['cooldown', 'cooldown'], 'QF41b control: the same key again is held by its cooldown');
++        $r3 = $a->handover(91, '256700015099', 'sales', 'a reason (test)', null);
++        $ctx->eq($r3['central']['sent'] ?? null, true, 'QF41b the default key is its own: an earlier keyed alert does not hold it');
++    });
++
++    $ctx->run('QF72c a wa.escalation event in the quotation row\'s own second ends the window (>=)', function () use ($ctx, $evo, $ph) {
++        qf_fake_evo();
++        $b = qy_book($ctx, $evo, 'qf72c');
++        [$c, $row] = qy_quote($ctx, $b, $ph(39));
++        $t = qy_back($b, $row, 600);
++        $id = (new EventBus($b['pdo']))->emit('wa.escalation', 'conversation', $c, ['reason' => 'test'], 2, 'test');
++        $b['pdo']->prepare('UPDATE events SET created_at = ? WHERE id = ?')->execute([$t, $id]);
++        [, $seen] = qy_say($ctx, $b, $evo, $c, $ph(39), 'YES 1');
++        $ctx->eq(count($seen), 1, 'QF72c → the model');
++    });
++
 +    $ctx->run('QF72b a quotation turn that hands over records no cq: "YES 1" next → the model', function () use ($ctx, $evo, $ph) {
 +        qf_fake_evo();
 +        $b = qy_book($ctx, $evo, 'qf72b');
@@ -2705,6 +2744,162 @@ index 0000000..f31ba0e
 +                 'YB05 control on the control: a planted str_contains( and a new key are found, and the new key is not among 771a3c1\'s');
 +    });
 +}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php
+new file mode 100644
+index 0000000..eebe996
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_QF.php
+@@ -0,0 +1,150 @@
++<?php
++declare(strict_types=1);
++/**
++ * Weakened copies for sections QB, QG, QY, QV and QT of tests/test_quote_followup.php (5.18.108, root docs/77 §QF.10.1): each
++ * removes one thing a case guards. The staff summary's own copies (MQF8–MQF10, MQF20–MQF22, MQF52) are in
++ * tests/test_quote_summary.php section QF. Not carried: MQF24 (the same edit as MQF39), MQF26 (unobservable: the record also
++ * needs the closing in the stored body), MQF27 and MQF50 (no Part L or N in 5.18.108; test_handover_message.php guards the
++ * 600-character window itself), MQF32 (no epoch bound exists to remove; QF69 reads the source). Each anchor is found exactly
++ * once. Appended to $M by the runner. TEST ONLY.
++ */
++$M = array_merge($M, [
++    ['label' => "MQF1 Support Charges counted in One-time in the block",
++     'edits' => [["lib/ConnectionQuote.php", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'];", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'] + \$f['month_sum'];"]],
++     'sections' => "QB", 'cases' => "QF0[12]", 'pattern' => "/QF01 |QF02 /"],
++    ['label' => "MQF2 the Regulatory Fee left out of One-time",
++     'edits' => [["lib/ConnectionQuote.php", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'];", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$mount['price'];"]],
++     'sections' => "QB", 'cases' => "QF01", 'pattern' => "/QF01 /"],
++    ['label' => "MQF3 First month = the plan only",
++     'edits' => [["lib/ConnectionQuote.php", "\$monthly = \$plan['price'] + \$f['month_sum'];", "\$monthly = \$plan['price'];"]],
++     'sections' => "QB", 'cases' => "QF01", 'pattern' => "/QF01 /"],
++    ['label' => "MQF4 a missing fee printed as if it were none (no refusal)",
++     'edits' => [["lib/ConnectionQuote.php", "if (\$st === 'missing') return ['fee' => 'missing', 'reason' => \"the fee {\$name} is not in the catalogue\"];", "if (\$st === 'missing') continue;"]],
++     'sections' => "QB", 'cases' => "QF06", 'pattern' => "/QF06 missing/"],
++    ['label' => "MQF5 two matching fee rows taken as one, the first row's price and id",
++     'edits' => [["lib/FeeProducts.php", "if (count(\$hits) > 1) { \$e['status'] = 'duplicate'; return \$e; }", ""]],
++     'sections' => "QB", 'cases' => "QF06|QF13b", 'pattern' => "/QF06 duplicate|QF13b two rows/"],
++    ['label' => "MQF6 ShopCatalogue::load maps a fee to an accessory",
++     'edits' => [["lib/ShopCatalogue.php", "                \$item['kind']   = 'fee';\n", ""]],
++     'sections' => "QB", 'cases' => "QF1[01]", 'pattern' => "/QF10 |QF11 /"],
++    ['label' => "MQF7 the split inside getProducts, before the cache",
++     'edits' => [["lib/DishNetTools.php", "'accessory_count'  => count(\$accessories),", "'accessory_count'  => count(\$accessories), 'fees' => [],"]],
++     'sections' => "QB", 'cases' => "QF14", 'pattern' => "/QF14 /"],
++    ['label' => "MQF11 the window kept open after a person's message",
++     'edits' => [["workers/AiReplyWorker.php", "            if (\\HumanTakeover::since(\$this->pdo, \$phone, [\$convId], \$cq['sent_at']) !== null) return null;                    // 5\n", ""]],
++     'sections' => "QY", 'cases' => "QF46", 'pattern' => "/QF46 /"],
++    ['label' => "MQF12 the YES grammar matched by substring",
++     'edits' => [["lib/QuoteYes.php", "        if (preg_match('/^' . \$y . '\$/u', \$t)) return [];", "        if (preg_match('/\\b' . \$y . '\\b/u', \$t)) return [];"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF41d none/"],
++    ['label' => "MQF13 the option guessed when two disagree",
++     'edits' => [["lib/QuoteYes.php", "            if (\$hit !== null && (int)\$hit['n'] !== (int)\$found['n']) return null;", "            if (false) return null;"]],
++     'sections' => "QY", 'cases' => "QF77|QF42", 'pattern' => "/QF43 /"],
++    ['label' => "MQF14 the YES alert on the default key",
++     'edits' => [["workers/AiReplyWorker.php", "        return 'escalate:conv:' . \$convId . ':' . ((\$y['kind'] ?? '') === 'paid' ? 'paid' : 'yes') . ':' . (int)(\$y['of'] ?? 0);", "        return 'escalate:conv:' . \$convId;"]],
++     'sections' => "QY", 'cases' => "QF44", 'pattern' => "/QF44 /"],
++    ['label' => "MQF15 the YES turn calls the model",
++     'edits' => [["workers/AiReplyWorker.php", "        \$ai = \$this->quotationYesTurn(\$convId, \$channel, \$phone, \$message, \$voiceTurn);\n", "        \$ai = null;\n"]],
++     'sections' => "QY", 'cases' => "QF41\$|QF41 ", 'pattern' => "/QF41 no model call/"],
++    ['label' => "MQF16 the message text and number in the YES log line",
++     'edits' => [["workers/AiReplyWorker.php", "                    : \"conv {\$convId}: YES to the connection quotation (\"", "                    : \"conv {\$convId}: YES {\$phone} {\$message} to the connection quotation (\""]],
++     'sections' => "QY", 'cases' => "QF41 ", 'pattern' => "/QF55 |QF41 the log line/"],
++    ['label' => "MQF17 guard sums with part of F",
++     'edits' => [["workers/AiReplyWorker.php", "                    if (\$mask > 0) \$values[] = self::money(\$sum + \$qfF);", "                    if (\$mask > 0) \$values[] = self::money(\$sum + \$qfF);\n                    foreach (\$qfFees as \$fe1) if (is_numeric(\$fe1['price'] ?? null)) \$values[] = self::money(\$sum + (float)\$fe1['price']);"]],
++     'sections' => "QG", 'cases' => "QF32", 'pattern' => "/QF32 never/"],
++    ['label' => "MQF18 the website block with the YES closing",
++     'edits' => [["lib/ConnectionQuote.php", "        if (\$surface === 'web') return \$text . \"\\n\\n\" . self::WEB_CLOSING;\n", ""]],
++     'sections' => "QB", 'cases' => "QF15", 'pattern' => "/QF15 the website block/"],
++    ['label' => "MQF19 the switch-off render not byte for byte (5.18.107's options given the full layout)",
++     'edits' => [["lib/ConnectionQuote.php", "        if (\$options !== [] && (string)(\$options[0]['layout'] ?? '') === 'full') return self::renderFull(\$options, \$config, \$surface);", "        if (\$options !== []) return self::renderFull(\$options, \$config, \$surface);"]],
++     'sections' => "QB", 'cases' => "QF08", 'pattern' => "/QF08 /"],
++    ['label' => "MQF23 the worker keeps today's encoded string under the full layout",
++     'edits' => [["workers/AiReplyWorker.php", "        if (!\$this->qfFullOn()) return json_encode(['channel' => \$channel]);", "        return json_encode(['channel' => \$channel]);"]],
++     'sections' => "QY", 'cases' => "QF40", 'pattern' => "/QF40 /"],
++    ['label' => "MQF25 a YES taken straight after a model question",
++     'edits' => [["workers/AiReplyWorker.php", "            if (\$this->yesModelAsked(\$convId, \$cq['id'])) return null;                                                          // 7\n", ""]],
++     'sections' => "QY", 'cases' => "QF64|QF66", 'pattern' => "/QF66 |QF67 |QF64 control/"],
++    ['label' => "MQF28 the payment check dropped",
++     'edits' => [["workers/AiReplyWorker.php", "            \$paid = \\PaymentClaim::claim(\$message);", "            \$paid = null;"]],
++     'sections' => "QY", 'cases' => "QF72\$|QF72 ", 'pattern' => "/QF72 /"],
++    ['label' => "MQF29 the follow-up scan reads the whole assistant body",
++     'edits' => [["lib/FollowUpPolicy.php", "                    \$own = substr(\$body, 0, \$meta['own_len']);", "                    \$own = \$body;"]],
++     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59 a placed text/"],
++    ['label' => "MQF30 an offer-time fee refusal drops the flag",
++     'edits' => [["workers/AiReplyWorker.php", "                \$this->feeRefusalAlert((string)\$b['fee']);\n                return true;", "                \$this->feeRefusalAlert((string)\$b['fee']);\n                return false;"]],
++     'sections' => "QY", 'cases' => "QF73", 'pattern' => "/QF73 the colleague line/"],
++    ['label' => "MQF30b the website's offer-time fee refusal drops the flag",
++     'edits' => [["web_chat.php", "        if (!\$_quoteOffer && isset(\$_qb['fee']) && (FeeProducts::on(\$config, \$dataDir) || FeeProducts::fullOn(\$config, \$dataDir))) \$_quoteOffer = true;\n", ""]],
++     'sections' => "QV", 'cases' => "QF62", 'pattern' => "/QF62 offered/"],
++    ['label' => "MQF31 one key for the owner and the central copy",
++     'edits' => [["lib/AlertService.php", "\$keyed['owner'] = \$this->notifyTo(\$ownerPhoneK, \$key . ':owner',", "\$keyed['owner'] = \$this->notifyTo(\$ownerPhoneK, \$key,"]],
++     'sections' => "QY", 'cases' => "QF41b", 'pattern' => "/QF41b both/"],
++    ['label' => "MQF33 the feed keeps an inactive plan",
++     'edits' => [["lib/PublicPriceFeed.php", "            if (\$feesFeed && is_array(\$p) && array_key_exists('isActive', \$p) && \$p['isActive'] === false) continue;", "            if (false) continue;"]],
++     'sections' => "QB", 'cases' => "QF28b", 'pattern' => "/QF28b /"],
++    ['label' => "MQF34 the policy-refused path uses the generic hand-over",
++     'edits' => [["workers/AiReplyWorker.php", "        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's hand-over on its own key, with the combined reason\n        if (\$yes !== null) {", "        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's hand-over on its own key, with the combined reason\n        if (false) {"]],
++     'sections' => "QY", 'cases' => "QF70", 'pattern' => "/QF70 a refusal that is not silent/"],
++    ['label' => "MQF34b the opt-out path takes today's line",
++     'edits' => [["workers/AiReplyWorker.php", "        if (!empty(\$send['suppressed']) && \$this->voiceUg() && is_array(\$ai['cq_yes'] ?? null)) {", "        if (false) {"]],
++     'sections' => "QY", 'cases' => "QF70", 'pattern' => "/QF70 /"],
++    ['label' => "MQF35 the payment check ignores the hand-over",
++     'edits' => [["workers/AiReplyWorker.php", "            if (\\HumanTakeover::since(\$this->pdo, \$phone, [\$convId], \$cq['sent_at']) !== null) return null;                    // 5\n            if (\$this->yesEscalatedSince(\$convId, \$cq['sent_at'])) return null;", "            if (\$paid === null && \\HumanTakeover::since(\$this->pdo, \$phone, [\$convId], \$cq['sent_at']) !== null) return null;\n            if (\$paid === null && \$this->yesEscalatedSince(\$convId, \$cq['sent_at'])) return null;"]],
++     'sections' => "QY", 'cases' => "QF72\$|QF72 ", 'pattern' => "/QF72 after a YES hand-over|QF72 a second claim/"],
++    ['label' => "MQF36 condition 3b dropped: a uCRM quotation only pauses the window",
++     'edits' => [["workers/AiReplyWorker.php", "            if (\\QuoteInPlay::sentAfter(\$this->pdo, \$phone, \$cq['sent_at'], time()) !== false) return null;                   // 3b\n", ""]],
++     'sections' => "QY", 'cases' => "QF49", 'pattern' => "/QF76 a uCRM quotation sent after/"],
++    ['label' => "MQF37 the payment test by substring",
++     'edits' => [["workers/AiReplyWorker.php", "            \$paid = \\PaymentClaim::claim(\$message);", "            \$paid = stripos(\$message, 'pay') !== false ? 'phrase' : null;"]],
++     'sections' => "QY", 'cases' => "QF72\$|QF72 ", 'pattern' => "/QF72 a question about paying/"],
++    ['label' => "MQF38 the scan keeps verbatim operator text",
++     'edits' => [["lib/FollowUpPolicy.php", "            foreach (\$strip as \$s) \$t = str_replace(\$s, ' ', \$t);\n", ""]],
++     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59 the configured PRICES/"],
++    ['label' => "MQF39 condition 7 keyed on the assistant role alone",
++     'edits' => [["workers/AiReplyWorker.php", "                                     AND role = 'assistant' AND \" . \\VoiceAck::metaHas('metadata', '\"own_len\":') . ' ORDER BY id DESC');", "                                     AND role = 'assistant' ORDER BY id DESC\");"], ["workers/AiReplyWorker.php", "            if (!is_array(\$m) || !isset(\$m['own_len']) || !is_int(\$m['own_len'])) continue;", "            if (!is_array(\$m) || !isset(\$m['own_len']) || !is_int(\$m['own_len'])) return strpos((string)\$r['body'], '?') !== false;"]],
++     'sections' => "QY", 'cases' => "QF64", 'pattern' => "/QF64 a \"Hi\"|QF64 a holding|QF64 a flyer|QF64 an enquiry/"],
++    ['label' => "MQF40 YES normalising removes punctuation instead of replacing it",
++     'edits' => [["lib/QuoteYes.php", "        \$t = (string)preg_replace('/\\p{P}/u', ' ', \$t);", "        \$t = (string)preg_replace('/\\p{P}/u', '', \$t);"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF41c\\/QF41d the grammar/"],
++    ['label' => "MQF41 YES normalising without the repeat collapse",
++     'edits' => [["lib/QuoteYes.php", "            if (\$ln === '' || isset(\$seen[\$ln])) continue;", "            if (\$ln === '') continue;"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF41c\\/QF41d the grammar/"],
++    ['label' => "MQF42 condition 7 ignores lead_ask",
++     'edits' => [["workers/AiReplyWorker.php", "            if (!empty(\$m['lead_ask'])) return true;\n", ""]],
++     'sections' => "QY", 'cases' => "QF66b", 'pattern' => "/QF66b lead_ask set/"],
++    ['label' => "MQF43 the split takes a taxable, taxed or mislabelled fee as ok",
++     'edits' => [["lib/FeeProducts.php", "        if (\$why !== '') { \$e['status'] = 'unfit'; \$e['why'] = \$why; return \$e; }\n", ""]],
++     'sections' => "QB", 'cases' => "QF06|QF13b", 'pattern' => "/QF06 taxable|QF13b unfit/"],
++    ['label' => "MQF44 cq recorded on a turn that hands over",
++     'edits' => [["workers/AiReplyWorker.php", "        if (is_array(\$ai['cq'] ?? null) && empty(\$ai['escalate']) && isset(\$m['own_len'])", "        if (is_array(\$ai['cq'] ?? null) && isset(\$m['own_len'])"]],
++     'sections' => "QY", 'cases' => "QF72b", 'pattern' => "/QF72b /"],
++    ['label' => "MQF44b condition 6 compared strictly",
++     'edits' => [["workers/AiReplyWorker.php", "                                     AND entity_id = ? AND created_at >= ? LIMIT 1\");", "                                     AND entity_id = ? AND created_at > ? LIMIT 1\");"]],
++     'sections' => "QY", 'cases' => "QF72c", 'pattern' => "/QF72c /"],
++    ['label' => "MQF45 the transaction-ID shape without the currency refusal",
++     'edits' => [["lib/PaymentClaim.php", "            \$core = (string)preg_replace('/^(?:ugx|ush|shs|sh|ug)|(?:ugx|ush|shs|sh|ug)\$/', '', \$t);", "            \$core = \$t;"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the 22/"],
++    ['label' => "MQF46 the Mini kit without support-charges",
++     'edits' => [["assets/shop/catalogue.json", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)\",\n      \"fees\": [\n        \"regulatory-fee\",\n        \"support-charges\"\n      ],", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)\",\n      \"fees\": [\n        \"regulatory-fee\"\n      ],"]],
++     'sections' => "QB", 'cases' => "QF78|QF02", 'pattern' => "/QF78 |QF02 /"],
++    ['label' => "MQF47 the website QUOTATION paragraph carries the WhatsApp sentences",
++     'edits' => [["lib/DishNetAiBrain.php", ": (\$transport !== 'web' ? self::QF_QUOTATION_WA . ' ' : self::QF_QUOTATION_WEB . ' ');", ": (self::QF_QUOTATION_WA . ' ');"]],
++     'sections' => "QG", 'cases' => "QF31b", 'pattern' => "/QF31b the website/"],
++    ['label' => "MQF48 payment normalising splits a reference at \".\" or \"-\"",
++     'edits' => [["lib/PaymentClaim.php", "        \$t = (string)preg_replace('/(?<![\\p{L}\\p{N}])[.-]|[.-](?![\\p{L}\\p{N}])/u', ' ', \$t);", "        \$t = (string)preg_replace('/[.-]/u', ' ', \$t);"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the 13/"],
++    ['label' => "MQF49 an unset kit-tax key reads DEFAULT_NOTE under quote_fees_enabled",
++     'edits' => [["lib/KitTaxNote.php", "            return self::FEE_NOTE;\n", "            return self::DEFAULT_NOTE;\n"]],
++     'sections' => "QG", 'cases' => "QF30b", 'pattern' => "/QF30b /"],
++    ['label' => "MQF51 payment normalising replaces a straight apostrophe between letters",
++     'edits' => [["lib/PaymentClaim.php", "        \$t = (string)preg_replace(\"/(?<!\\\\p{L})'|'(?!\\\\p{L})/u\", ' ', \$t);", "        \$t = (string)str_replace(\"'\", ' ', \$t);"]],
++     'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the 13/"],
++    ['label' => "MQF53 the FEES list printed with no fee in the data (the gate)",
++     'edits' => [["lib/DishNetAiBrain.php", "        return is_array(\$ctx['products']['fees'] ?? null) && \$ctx['products']['fees'] !== [];", "        return true;"]],
++     'sections' => "QG", 'cases' => "QF30\$|QF30 ", 'pattern' => "/QF30 /"],
++    ['label' => "MQF54 the archived plan kept on Uganda",
++     'edits' => [["lib/FeeProducts.php", "                    && \$p['_raw']['archived'] === true) {", "                    && false) {"]],
++     'sections' => "QB", 'cases' => "QF13d", 'pattern' => "/QF13d /"],
++    ['label' => "MQF55 set_config lets the full switch on with fees off",
++     'edits' => [["tools/set_config.php", "    if (\$key === 'connection_quote_full_enabled' && !\$clear && \$qfOn(\$new) && !\$qfOn(\$qfCur['quote_fees_enabled'] ?? null)) {", "    if (false) {"]],
++     'sections' => "QG", 'cases' => "QF75", 'pattern' => "/QF75 full on with fees off/"],
++]);
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
 index 8af71f1..e9e736b 100644
 --- a/dishnet-hybrid-sudan/tests/test_quote_summary.php

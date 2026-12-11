@@ -93,7 +93,8 @@ foreach (['bootstrap_data', 'PluginConfig', 'KnowledgeBase', 'CrmApiClient', 'Sh
           'PlanCatalogue', 'PlanFenceGuard', 'KitTaxNote', 'QuoteTaxLine', 'ReplyPrivacyGuard', 'ReplyTotals', 'BrainContext',
           'DishNetAiBrain',
           'EvolutionApiService', 'FlyerAsset', 'MediaLibrary', 'NetworkEquipment', 'EventBus',
-          'ConnectionQuote', 'TopicRule'] as $lib) {   // 5.18.107 (root docs/76 §D.6, §W.2): Part Q's builder and the topic rule, where the installed plugin has them
+          'ConnectionQuote', 'TopicRule',
+          'FeeProducts', 'QuoteOrganization', 'UcrmCatalogue'] as $lib) {   // 5.18.107 (root docs/76 §D.6, §W.2): Part Q's builder and the topic rule; 5.18.108 (root docs/77 §QF.10.1): Part QF's split and the uCRM catalogue's records — each where the installed plugin has it
     if (is_file("{$root}/lib/{$lib}.php")) require_once "{$root}/lib/{$lib}.php";
 }
 // The worker's class, for its own catalogue preparation and price check (never constructed).
@@ -142,6 +143,10 @@ $toolsCfg = $config; $toolsCfg['catalogue_cache_seconds'] = 0;
 $tools = new DishNetTools(null, $toolsCfg, $root);
 $cat   = $tools->getProducts();
 $data  = !empty($cat['ok']) && is_array($cat['data']) ? $cat['data'] : null;
+// 5.18.108 (root docs/77 §QF.4.5, §QF.12): the split the live worker applies after getProducts(), where the installed plugin has
+// it — Uganda's archived plans out and, under quote_fees_enabled, the fees out of hardware. $rawData keeps the unsplit rows.
+$rawData = $data;
+if ($data !== null && class_exists('FeeProducts')) $data = FeeProducts::split($data, $config, $dataDir, $root);
 
 /** The context the live worker gives the brain: the sales number goes through BrainContext. */
 $contextFor = function (string $channel, string $message, array $history) use ($data, $config): array {
@@ -299,6 +304,72 @@ if ($mode === 'report') {
             }
             if (!$routers) note('no accessory is a Starlink router in the shop catalogue — the assistant has none to suggest for more floors');
         }
+        // 5.18.108 (root docs/77 §QF.4.5, §QF.10.1 QF-CK2, QF-CK3): the fees, the unit text against the catalogue's period, and
+        // the standard quotation records — where the installed plugin has Part QF. Names, prices, states and record ids only.
+        if (class_exists('FeeProducts') && method_exists('ShopCatalogue', 'feeItems')) {
+            if (isset($data['fees'])) {
+                out('FEES (their own list)', count((array)$data['fees']) . ' — never under HARDWARE (quote_fees_enabled on)');
+                foreach ((array)$data['fees'] as $f) {
+                    printf("    %-40s %12s  %s  %s\n", clip((string)($f['name'] ?? '?'), 40), isset($f['price']) ? money($f['price']) : 'no price',
+                        ($f['period'] ?? '') === 'month' ? 'every month' : 'one-time', 'status ' . (string)($f['status'] ?? '?') . (isset($f['why']) ? ' (' . $f['why'] . ')' : ''));
+                }
+            } else {
+                out('FEES', 'quote_fees_enabled is off: the fees, where uCRM has them, are still under HARDWARE as one-time');
+            }
+            $feeItems = ShopCatalogue::feeItems($root);
+            $feeIds = [];
+            foreach ($feeItems as $slug => $fi) {
+                $hits = array_values(array_filter((array)($rawData['hardware'] ?? []), function ($h) use ($fi) {
+                    return ShopCatalogue::nameKey((string)($h['name'] ?? '')) === ShopCatalogue::nameKey((string)$fi['name']);
+                }));
+                $unit = count($hits) === 1 ? trim((string)($hits[0]['unit'] ?? '')) : '';
+                if (count($hits) === 1) $feeIds[$slug] = (int)($hits[0]['id'] ?? 0);
+                $monthish = preg_match('/month/i', $unit) === 1;
+                $agree = $unit === '' ? 'no unit text' : ((($fi['period'] === 'month') === $monthish) ? 'agrees' : 'DISAGREES — the catalogue decides (QF-CK2)');
+                out('fee ' . $fi['name'], count($hits) . ' product row(s); unit ' . ($unit === '' ? '—' : '"' . clip($unit, 20) . '"') . ' vs period ' . $fi['period'] . ': ' . $agree);
+            }
+            if (class_exists('UcrmCatalogue') && class_exists('QuoteOrganization')) {
+                try {
+                    $cq = UcrmCatalogue::fromStore(new AiCheckCopyStore($pdo), QuoteOrganization::setting($config, $dataDir));
+                    $kits = [];
+                    foreach (ShopCatalogue::load($root)['items'] as $it) {
+                        if (($it['kind'] ?? '') !== 'kit' || !isset($it['option'])) continue;
+                        foreach ((array)($rawData['hardware'] ?? []) as $h) {
+                            foreach ($it['match'] as $mm) if (ShopCatalogue::nameKey((string)($h['name'] ?? '')) === ShopCatalogue::nameKey($mm)) $kits[(int)($h['id'] ?? 0)] = $it;
+                        }
+                    }
+                    $acc2 = [];
+                    foreach ((array)($rawData['accessories'] ?? []) as $a) $acc2[ShopCatalogue::nameKey((string)($a['name'] ?? ''))] = (int)($a['id'] ?? 0);
+                    $std = $cq->standards(); $withKit = 0; $clean = 0; $bad = [];
+                    foreach ($std as $s) {
+                        $hwIds = []; foreach ((array)($s['hw'] ?? []) as $l) $hwIds[(int)($l['p'] ?? 0)] = (int)($l['q'] ?? 1);
+                        $kitIt = null; foreach ($hwIds as $pid => $q) if (isset($kits[$pid])) $kitIt = $kits[$pid];
+                        if ($kitIt === null) continue;
+                        $withKit++;
+                        $why = [];
+                        $mountId = $acc2[ShopCatalogue::nameKey((string)($kitIt['mount'] ?? ''))] ?? 0;
+                        if ($mountId === 0 || !isset($hwIds[$mountId])) $why[] = 'not the pairing\'s mount';
+                        foreach ((array)($kitIt['fees'] ?? []) as $slug) {
+                            if (!isset($feeIds[$slug]) || !isset($hwIds[$feeIds[$slug]])) { $why[] = 'no ' . ($feeItems[$slug]['name'] ?? $slug); continue; }
+                            if (($feeItems[$slug]['period'] ?? '') === 'month' && $hwIds[$feeIds[$slug]] !== 1) $why[] = ($feeItems[$slug]['name'] ?? $slug) . ' not at the plan line\'s quantity (1)';
+                        }
+                        if ($why === []) $clean++; else $bad[] = 'record #' . (int)($s['id'] ?? 0) . ': ' . implode('; ', $why);
+                    }
+                    out('standard quotations (QF-CK3)', count($std) . ' in force, ' . $withKit . ' with a Starlink kit, ' . $clean . ' complete');
+                    foreach ($bad as $l) note($l . ' — add it on the uCRM catalogue screen before the switch-on');
+                } catch (\Throwable $e) {
+                    note('the standard quotation records could not be read (' . get_class($e) . ')');
+                }
+            }
+            // QF-CK1 here too, where it spends nothing: whether the full layout builds from today's rows, as if both switches were on
+            if (class_exists('ConnectionQuote') && defined('ConnectionQuote::YES_CLOSING') && method_exists('AiReplyWorker', 'salesCatalogue')) {
+                $fullCfg = ['quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1'] + $config;
+                $fq = ConnectionQuote::build(AiReplyWorker::salesCatalogue(FeeProducts::split((array)$rawData, $fullCfg, $dataDir, $root), $fullCfg), $fullCfg,
+                    new AiCheckCopyStore($pdo), $dataDir, $root);
+                out('full layout (QF-CK1)', !empty($fq['ok']) ? 'builds from today\'s rows (' . count($fq['figures']) . ' figures)'
+                    : 'refused — ' . (string)$fq['reason'] . (isset($fq['fee']) ? ' (fee: ' . $fq['fee'] . ')' : ''));
+            }
+        }
         out('plan copies dropped', (string)(int)($data['hardware_plan_mirrors'] ?? 0) . ' product(s) named like a plan');
         if (!empty($data['hardware_error'])) note('the one-time products could not be read: ' . clip(mask((string)$data['hardware_error']), 120));
         $net = array_filter(array_merge($hw, $acc), fn($x) => preg_match('/access ?point|outdoor|mikro ?tik/i', (string)($x['name'] ?? '')));
@@ -420,6 +491,17 @@ if ($mode === 'ask') {
             if (!empty($qb['ok'])) $quoteFigures = $qb['figures'];
             note('connection quotation (Part Q): ' . (!empty($qb['ok']) ? count($quoteFigures) . ' block figure(s) permitted, as on the live guard'
                                                                      : 'not offered — ' . (string)$qb['reason']));
+        }
+        // 5.18.108 (root docs/77 §QF.10.1 QF-CK1): whether the full layout builds from today's uCRM rows, as if both of Part QF's
+        // switches were on — on WhatsApp and on the website — and why not. Read only; nothing is switched.
+        if (class_exists('ConnectionQuote') && class_exists('FeeProducts') && defined('ConnectionQuote::YES_CLOSING')) {
+            $fullCfg = ['quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1'] + $config;
+            foreach (['whatsapp', 'web'] as $surf) {
+                $fq = ConnectionQuote::build(AiReplyWorker::salesCatalogue(FeeProducts::split((array)$rawData, $fullCfg, $dataDir, $root), $fullCfg), $fullCfg,
+                    new AiCheckCopyStore($pdo), $dataDir, $root, $surf);
+                note('full layout (Part QF, ' . $surf . '): ' . (!empty($fq['ok']) ? 'builds — ' . count($fq['figures']) . ' figure(s)'
+                    : 'refused — ' . (string)$fq['reason'] . (isset($fq['fee']) ? ' (fee: ' . $fq['fee'] . ')' : '')));
+            }
         }
         $permitted = fn(array $ctx, string $prompt): array => AiReplyWorker::permittedAmounts($ctx, $prompt, $config, $quoteFigures);
     } elseif (class_exists('AiReplyWorker')) {
