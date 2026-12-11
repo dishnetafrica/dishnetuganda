@@ -292,6 +292,136 @@ index bd6662d..f15eba3 100644
      /**
       * connection_quote_transport (§D.7): unset or blank is the default — tools/set_config.php's --clear stores '' and
       * promises "back to the default" — and "omit" leaves the line out, the convention of the ai_fact_* texts.
+diff --git a/dishnet-hybrid-sudan/lib/DishNetAiBrain.php b/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+index d1953c0..346fcda 100644
+--- a/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
++++ b/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+@@ -67,6 +67,12 @@ class DishNetAiBrain
+     protected string $lastSystemPrompt = '';
+     /** 5.18.107 (root docs/76 §W.2): rule 8, off until a caller turns it on (TopicRule::applies decides; no setting does). */
+     private bool $topicRule = false;
++    /** 5.18.108 (root docs/77 §QF.4.5): this turn's data carries the catalogue's fees (FeeProducts::split, BrainContext). */
++    private bool $feesInData = false;
++    /** 5.18.108 (root docs/77 §QF.4.5): the money rule's added sentence, only while the data carries the fees. */
++    public const FEES_MONEY_RULE = 'A FEES item marked every month is a recurring charge like a plan; a FEES item marked '
++        . 'one-time belongs in the total to get connected when the customer buys a kit; for a customer with their own kit, '
++        . 'a colleague confirms the monthly charges.';
+ 
+     public function __construct(array $config)
+     {
+@@ -177,6 +183,7 @@ class DishNetAiBrain
+         // on dishnetsudan.com, where we know nothing about who is typing.
+         $transport = (string)($ctx['transport'] ?? 'whatsapp');
+         $p = '';
++        $this->feesInData = self::feesIn($ctx);   // 5.18.108 (root docs/77 §QF.4.5): the money rule's added sentence
+ 
+         // ── Identity ────────────────────────────────────────────────────
+         $p .= $this->identityHeader($ctx, $transport);
+@@ -637,11 +644,16 @@ class DishNetAiBrain
+         // turn.quotation_offer is set (the worker and the website chat set it; never with a live quotation).
+         if (self::quotationOffer($ctx)) {
+             $p .= "  <<QUOTATION>>  the system adds the connection quotation after your text\n";
++            // 5.18.108 (root docs/77 §QF.7.2): under connection_quote_full_enabled the sentence after "as the last thing in your
++            // reply." is the full layout's — WhatsApp's (with the YES, payment and how-to-pay sentences) or the website's; with
++            // the switch off it is 5.18.107's, byte for byte. The two lines CQM10 anchors below are unchanged.
++            $qfSentence = !$this->fullLayout()
++                ? "In that reply never type a kit, installation, mount, plan or total figure yourself and ask no question of "
++                  . "your own: the system adds the options, the totals and the closing question. "
++                : ($transport !== 'web' ? self::QF_QUOTATION_WA . ' ' : self::QF_QUOTATION_WEB . ' ');
+             $p .= "QUOTATION: When the customer asks what it costs to get connected, for the price of a kit with "
+                 . "installation, or for a quotation for a new connection: write one short sentence, then <<QUOTATION>> "
+-                . "as the last thing in your reply. In that reply never type a kit, installation, mount, plan or total "
+-                . "figure yourself and ask no question of your own: the system adds the options, the totals and the "
+-                . "closing question. When the customer later asks about those totals again, write <<QUOTATION>> again "
++                . "as the last thing in your reply. " . $qfSentence . "When the customer later asks about those totals again, write <<QUOTATION>> again "
+                 . "rather than repeating a figure. In that reply this holds whatever else these instructions say, "
+                 . "including anything DishNet adds: no price figure of any kind, and no question of your own, including "
+                 . "a request for a name or an email.\n";
+@@ -653,6 +665,32 @@ class DishNetAiBrain
+      * 5.18.107 (root docs/76 §D.4): does this turn offer <<QUOTATION>>? Only a true turn.quotation_offer (BrainContext's one
+      * boolean, or the legacy context's same leaf), never in an email draft, and never beside a live quotation (Part K).
+      */
++    /** 5.18.108 (root docs/77 §QF.7.2): the QUOTATION sentence on WhatsApp under connection_quote_full_enabled. */
++    public const QF_QUOTATION_WA = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
++        . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount, '
++        . 'the totals, how to pay and how to say yes. If the customer then accepts an option of a quotation the system sent, '
++        . 'in words of their own, say in one sentence that a colleague will prepare their quotation, type no figure, and write '
++        . '<<ESCALATE>>. If the customer says they have already paid, say in one sentence that a colleague will check the '
++        . 'payment, type no figure, and write <<ESCALATE>>. If the customer asks how to pay, say that a new customer pays once '
++        . 'their quotation is confirmed and uses its number as the payment reference, and type no figure.';
++    /** 5.18.108 (root docs/77 §QF.7.2): the same sentence on the website, which prints no payment lines and handles no YES. */
++    public const QF_QUOTATION_WEB = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
++        . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount '
++        . 'and the totals. If the customer then wants to go ahead, or says they have already paid, say in one sentence that they '
++        . 'should message us on WhatsApp, where a colleague will help them, and type no figure.';
++
++    /** 5.18.108 (root docs/77 §QF.7.2): connection_quote_full_enabled (1, true, on, yes) — read only where the offer is set. */
++    private function fullLayout(): bool
++    {
++        return filter_var(is_scalar($this->config['connection_quote_full_enabled'] ?? null) ? (string)$this->config['connection_quote_full_enabled'] : '', FILTER_VALIDATE_BOOLEAN);
++    }
++
++    /** 5.18.108 (root docs/77 §QF.4.5): does this turn's data carry the catalogue's fees (a non-empty list)? */
++    private static function feesIn(array $ctx): bool
++    {
++        return is_array($ctx['products']['fees'] ?? null) && $ctx['products']['fees'] !== [];
++    }
++
+     private static function quotationOffer(array $ctx): bool
+     {
+         if (($ctx['medium'] ?? '') === 'email') return false;
+@@ -1032,12 +1070,15 @@ class DishNetAiBrain
+                      . "- Every recommendation must be a real plan from PLANS, quoted at its real price.\n"
+                      . "- MONEY IS TWO SEPARATE THINGS. Everything in PLANS is a RECURRING monthly "
+                      . "charge; everything in HARDWARE is a ONE-TIME charge. Never blend the two "
+-                     . "into a single figure.\n"
++                     // 5.18.108 (root docs/77 §QF.4.5): one sentence more, only while the data carries the fees
++                     . "into a single figure." . ($this->feesInData ? ' ' . self::FEES_MONEY_RULE : '') . "\n"
+                      // 5.18.107 (root docs/76 §D.5): while <<QUOTATION>> is offered, the system builds this list
+                      . ($quotationOffer
+                          ? "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get installed, "
+                            . "connected or started, follow QUOTATION under ACTIONS: the system adds both options, "
+-                           . "each with its kit, installation, mount, totals and monthly plan. Never type those "
++                           // 5.18.108 (root docs/77 §QF.7.2): the full layout's lines, under connection_quote_full_enabled
++                           . ($this->fullLayout() ? "each with its kit, plan, installation, regulatory fee, mount and support charges, its "
++                               . "totals and the monthly amount. Never type those " : "each with its kit, installation, mount, totals and monthly plan. Never type those ")
+                            . "figures yourself.\n"
+                          : "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get "
+                      . "installed, connected or started, never answer with the kit price alone — "
+@@ -1566,7 +1607,8 @@ class DishNetAiBrain
+              . "in your data, say you will confirm and hand over rather than describing "
+              . "anything from memory.\n"
+              . "- MONEY IS TWO SEPARATE THINGS. PLANS are RECURRING monthly charges; HARDWARE "
+-             . "is a ONE-TIME charge. Never blend the two into a single figure.\n"
++             // 5.18.108 (root docs/77 §QF.4.5): one sentence more, only while the data carries the fees
++             . "is a ONE-TIME charge. Never blend the two into a single figure." . ($this->feesInData ? ' ' . self::FEES_MONEY_RULE : '') . "\n"
+              . "- Never add delivery, customs, taxes or any charge that is not in your data.\n"
+              . "- Coverage and installation dates are NOT in your data. Take the customer's "
+              . "area and hand over — never confirm either.\n";
+@@ -1787,6 +1829,23 @@ class DishNetAiBrain
+             $d .= "\nHARDWARE: no kit or installation prices are in your data. If asked what "
+                 . "equipment costs, say you will confirm and take their details.\n";
+         }
++        // 5.18.108 (root docs/77 §QF.4.5): the catalogue's fees, only where the data carries them (Uganda, quote_fees_enabled).
++        // A fee with no confirmed price is named, never dropped, and carries no figure.
++        if (self::feesIn($ctx)) {
++            $d .= "\nFEES (live from our system — quote these exactly; charged with every kit):\n";
++            foreach ($ctx['products']['fees'] as $f) {
++                if (!is_array($f)) continue;
++                $when = ($f['period'] ?? '') === 'month'
++                    ? 'every month, with the plan, when the customer buys a kit'
++                    : 'one-time, with each kit';
++                $d .= '- ' . (string)($f['name'] ?? 'Unnamed');
++                $d .= isset($f['price']) && is_numeric($f['price'])
++                    ? ' — price ' . rtrim(rtrim(number_format((float)$f['price'], 2, '.', ''), '0'), '.') . ' ' . $when
++                      . (($f['period'] ?? '') === 'month' ? '; with their own kit: to be confirmed by a colleague' : '')
++                    : ' — price to be confirmed by a colleague, ' . $when;
++                $d .= "\n";
++            }
++        }
+         // The Starlink routers among the accessories (5.18.45, docs/40 §14): what covers more floors
+         // inside one building, where the outdoor access point is for outside. Same gate, same reason.
+         $routers = [];
 diff --git a/dishnet-hybrid-sudan/lib/FeeProducts.php b/dishnet-hybrid-sudan/lib/FeeProducts.php
 new file mode 100644
 index 0000000..001fac2
@@ -457,6 +587,34 @@ index 0000000..001fac2
 +        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
 +    }
 +}
+diff --git a/dishnet-hybrid-sudan/lib/KitTaxNote.php b/dishnet-hybrid-sudan/lib/KitTaxNote.php
+index cff6994..8edefd9 100644
+--- a/dishnet-hybrid-sudan/lib/KitTaxNote.php
++++ b/dishnet-hybrid-sudan/lib/KitTaxNote.php
+@@ -30,11 +30,23 @@ final class KitTaxNote
+     public const DEFAULT_NOTE =
+         'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.';
+ 
++    /**
++     * 5.18.108 (root docs/77 §QF.8.2, QF-O1): the note an unset ai_fact_kit_taxes reads under quote_fees_enabled. The
++     * Regulatory Fee is the UCC registration fee and is charged on top of the kit price, so DEFAULT_NOTE's claim that it is
++     * in the kit price cannot come back after the switch-on. No "UCC", no escalation word, no digit.
++     */
++    public const FEE_NOTE = 'The kit price includes URA taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s '
++        . 'registration fee, charged on top of the kit price; its amount is in our price list.';
++
+     /** The note for this install, or '' where it is off: the hardware module is off, or ai_fact_kit_taxes is omit. */
+     public static function note(array $config): string
+     {
+         if (!filter_var($config['ai_hardware_expert'] ?? false, FILTER_VALIDATE_BOOLEAN)) return '';
+         $v = trim((string)($config['ai_fact_kit_taxes'] ?? ''));
++        // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled (a Uganda switch) is FEE_NOTE, never DEFAULT_NOTE
++        if ($v === '' && filter_var(is_scalar($config['quote_fees_enabled'] ?? null) ? (string)$config['quote_fees_enabled'] : '', FILTER_VALIDATE_BOOLEAN)) {
++            return self::FEE_NOTE;
++        }
+         if ($v === '') return self::DEFAULT_NOTE;
+         return strtolower($v) === 'omit' ? '' : $v;
+     }
 diff --git a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php b/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
 index 599240a..46f788d 100644
 --- a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
@@ -616,10 +774,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..9bacf3f
+index 0000000..5fc0521
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,290 @@
+@@ -0,0 +1,296 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -660,8 +818,8 @@ index 0000000..9bacf3f
 +    'lib/ShopCatalogue.php'                 => ['changed', '§QF.4.2 load() keeps a fee\'s kind and period and a kit\'s fees; feeItems(), feeNameKeys(); §QF.4.6 resolve() skips a fee'],
 +    'lib/FeeProducts.php'                   => ['new', '§QF.4.5 split(): the fees out of hardware with their statuses; §QF.12 Uganda\'s archived plans out of the plan list'],
 +    'lib/BrainContext.php'                  => ['changed', '§QF.4.5 the contract\'s three fee leaves, and build() carries them'],
-+    'workers/AiReplyWorker.php'             => ['changed', '§QF.4.5 the split in loadCatalogue()'],
-+    'web_chat.php'                          => ['changed', '§QF.4.5 the split before BrainContext::catalogue()'],
++    'workers/AiReplyWorker.php'             => ['changed', '§QF.4.5 the split in loadCatalogue(); §QF.7.1 the guard\'s fee sums; §QF.3.6 a fee refusal keeps the offer, with its daily alert'],
++    'web_chat.php'                          => ['changed', '§QF.4.5 the split before BrainContext::catalogue(); §QF.3.7 the website variant; §QF.3.6 a fee refusal keeps the flag'],
 +    'tools/ai_eval.php'                     => ['changed', '§QF.4.5 the split before the questions are asked'],
 +    // ── M-QF2: the staff summary and the website feed (§QF.5) ─────────────────────────────────────────────────────────
 +    'webhook.php'                           => ['changed', '§QF.5.2 the monthly fees in the first period, "then" only when every part is known; §QF.5.3 whQuoteFees(): the active plan wins'],
@@ -670,10 +828,15 @@ index 0000000..9bacf3f
 +    'shop.php'                              => ['changed', '§QF.5.6 the data directory to the feed'],
 +    // ── M-QF3: the builder (§QF.3) ────────────────────────────────────────────────────────────────────────────────────
 +    'lib/ConnectionQuote.php'               => ['changed', '§QF.3 the full layout, PAY_LEAD, YES_CLOSING, WEB_CLOSING, the surface, figures() by layout, the fee refusals'],
++    // ── M-QF4: the prompt, the guard, the kit note, the settings (§QF.7.1, §QF.7.2, §QF.8) ───────────────────────────
++    'lib/DishNetAiBrain.php'                => ['changed', '§QF.4.5 the FEES list and the money rule\'s sentence; §QF.7.2 the full layout\'s QUOTATION wordings (WhatsApp, website)'],
++    'lib/KitTaxNote.php'                    => ['changed', '§QF.8.2 FEE_NOTE: an unset key under quote_fees_enabled'],
++    'tools/set_config.php'                  => ['changed', '§QF.8.1 the five keys, the switches\' order, the YES replies\' refusal; §QF.8.2 the reworded help'],
 +    // ── the tests ─────────────────────────────────────────────────────────────────────────────────────────────────────
 +    'tests/fixtures/r108_revert.php'        => ['new', '§QF.12 this layer'],
 +    'tests/fixtures/r107_revert.php'        => ['changed', '§QF.12 r107_less_build() reads r108_less() first'],
 +    'tests/quote_followup/QB_build.php'     => ['new', '§QF.10.1 QF01–QF17, QF78: the catalogue, the split and the builder'],
++    'tests/quote_followup/QG_prompt.php'    => ['new', '§QF.10.1 QF30–QF32, QF75: the prompt, the guard, the kit note and the settings'],
 +    'tests/quote_followup/Q_connection.php' => ['changed', '§QF.4.6 Q08 re-pointed: accessories counted by kind, the fees pinned'],
 +    'tests/quote_followup/FX_defects.php'   => ['changed', '§QF.12 XB01–XB05 judge r108_less() of the root'],
 +    'tests/test_shop_part1.php'             => ['changed', '§QF.4.6 a fee has no photo'],
@@ -682,7 +845,8 @@ index 0000000..9bacf3f
 +
 +/** Every setting an added 5.18.108 line reads that 771a3c1 never read (judged by section YB). */
 +const R108_SETTINGS = [
-+    'quote_fees_enabled', 'connection_quote_full_enabled',
++    'quote_fees_enabled', 'connection_quote_full_enabled', 'connection_quote_yes_hours', 'connection_quote_yes_reply',
++    'connection_quote_yes_reply_unsure',
 +];
 +
 +/** What 5.18.108 leaves byte for byte. */
@@ -1373,6 +1537,156 @@ index 0000000..cf2e5eb
 +        $ctx->eq([$o['option'] ?? null, array_column($o['fees_month'] ?? [], 'name'), $o['monthly'] ?? null], ['mini', ['Support Charges'], 253704.0], 'QF78 the Mini option');
 +    });
 +}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php b/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php
+new file mode 100644
+index 0000000..e33f6f1
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php
+@@ -0,0 +1,144 @@
++<?php
++declare(strict_types=1);
++/**
++ * Section QG of tests/test_quote_followup.php — 5.18.108's Part QF in the prompt, the guard, the kit note and the settings
++ * (root docs/77 §QF.4.5, §QF.7.1, §QF.7.2, §QF.8; the cases QF30–QF32, QF73 and QF75 of §QF.10.1): the FEES list and the
++ * money rule's sentence only where the data carries the fees; the full layout's QUOTATION wordings on WhatsApp and the
++ * website; the guard's F and (plan + Mf) sums; KitTaxNote::FEE_NOTE; a fee refusal at offer time; set_config's refusals.
++ * TEST ONLY. Every name, number and price is fictitious.
++ */
++
++/** The fee entries as BrainContext carries them: name, price (null when unconfirmed), period. */
++function qg_fees(?float $reg = 437036.0, ?float $sup = 50000.0): array
++{
++    return [['name' => 'Regulatory Fee', 'price' => $reg, 'period' => 'once'], ['name' => 'Support Charges', 'price' => $sup, 'period' => 'month']];
++}
++
++/** qp_contexts() with the fees in the data of the two contract contexts and the two legacy ones. */
++function qg_contexts(bool $offer, ?array $fees): array
++{
++    $out = [];
++    foreach (qp_contexts($offer) as $k => $c) {
++        if ($fees !== null) $c['products']['fees'] = $fees;
++        $out[$k] = $c;
++    }
++    return $out;
++}
++
++/** The set_config tool on a data folder of its own: [exit code, output]. */
++function qg_setcfg(QfCtx $ctx, string $dir, array $args): array
++{
++    $o = [];
++    exec('DN_DATA_DIR=' . escapeshellarg($dir) . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($ctx->tree() . '/tools/set_config.php') . ' '
++        . implode(' ', array_map('escapeshellarg', $args)) . ' 2>&1', $o, $rc);
++    return [$rc, implode("\n", $o)];
++}
++
++$QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note and the settings (5.18.108, root docs/77 §QF.4.5, §QF.7, §QF.8)', 'run' => function (QfCtx $ctx) {
++    $tree = $ctx->tree();
++    foreach (['bootstrap_data', 'StoreInterface', 'SqliteStore', 'ConversationService', 'BrainContext', 'DishNetAiBrain', 'KitTaxNote', 'EmailReplyPolicy',
++              'ConnectionQuote', 'FeeProducts'] as $l) require_once $tree . '/lib/' . $l . '.php';
++    $esc = function (string $t): bool { return !empty(EmailReplyPolicy::scanForEscalation($t)['escalate']); };
++
++    $ctx->run('QF30 the FEES list, its heading and the money rule\'s sentence only where the data carries the fees; an unconfirmed fee is named with no figure', function () use ($ctx, $esc) {
++        $with = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees())['sales']);
++        $ctx->t(strpos($with, "\nFEES (live from our system — quote these exactly; charged with every kit):\n"
++            . "- Regulatory Fee — price 437036 one-time, with each kit\n"
++            . "- Support Charges — price 50000 every month, with the plan, when the customer buys a kit; with their own kit: to be confirmed by a colleague\n") !== false,
++            'QF30 the list, exactly, after HARDWARE');
++        $ctx->eq([substr_count($with, DishNetAiBrain::FEES_MONEY_RULE)], [1], 'QF30 the money rule\'s sentence once on sales');
++        $sup = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees())['support']);
++        $ctx->eq([substr_count($sup, DishNetAiBrain::FEES_MONEY_RULE), strpos($sup, "\nFEES (") !== false], [1, true], 'QF30 and on support with sales on every number (the legacy context)');
++        $un = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees(437036.0, null))['sales']);
++        $ctx->t(strpos($un, "- Support Charges — price to be confirmed by a colleague, every month, with the plan, when the customer buys a kit\n") !== false
++            && strpos($un, 'Support Charges — price 5') === false, 'QF30 an unconfirmed fee: named, "to be confirmed by a colleague", no figure');
++        foreach (qg_contexts(false, null) as $k => $c) {
++            $p0 = (new DishNetAiBrain(qp_cfg()))->promptPreview($c);
++            $ctx->t(strpos($p0, 'FEES (') === false && strpos($p0, DishNetAiBrain::FEES_MONEY_RULE) === false, 'QF30 no fees in the data: no list and no sentence (' . $k . ')');
++        }
++        $ctx->eq([$esc(DishNetAiBrain::FEES_MONEY_RULE), preg_match('/\d/', DishNetAiBrain::FEES_MONEY_RULE)], [false, 0], 'QF30 the sentence holds no escalation word and no digit');
++    });
++
++    $ctx->run('QF30b KitTaxNote: an unset key reads FEE_NOTE under quote_fees_enabled — the fee on top, no "UCC"; DEFAULT_NOTE with the switch off; the note still suppressed in a block turn', function () use ($ctx, $esc) {
++        $on = ['ai_hardware_expert' => '1', 'quote_fees_enabled' => '1'];
++        $ctx->eq([KitTaxNote::note($on), KitTaxNote::note(['ai_hardware_expert' => '1']), KitTaxNote::note($on + ['ai_fact_kit_taxes' => 'Own words (test).'])],
++                 [KitTaxNote::FEE_NOTE, KitTaxNote::DEFAULT_NOTE, 'Own words (test).'], 'QF30b the note by the switch and the key');
++        $a = KitTaxNote::apply('The Standard Kit is UGX 2,000,000.', $on, [2000000.0]);
++        $ctx->eq([$a['appended'], strpos($a['reply'], 'charged on top of the kit price') !== false, stripos($a['reply'], 'UCC') === false, stripos($a['reply'], 'already in it') === false],
++                 [true, true, true, true], 'QF30b under a bare kit price: the fee on top, no UCC, never "already in it"');
++        $ctx->eq([$esc(KitTaxNote::FEE_NOTE), preg_match('/\d/', KitTaxNote::FEE_NOTE)], [false, 0], 'QF30b FEE_NOTE: no escalation word, no digit');
++        $blk = KitTaxNote::apply("Here you are.\n\n📦 Starlink Standard Kit — UGX 2,000,000\n✅ " . QuoteTaxLine::TEXT, $on, [2000000.0]);
++        $ctx->eq($blk['appended'], false, 'QF30b a block turn: still suppressed (the block\'s tax line holds UCC and tax)');
++    });
++
++    $ctx->run('QF31 WhatsApp under the full switch: the QUOTATION sentence with YES, payment and how-to-pay; off, today\'s; CQM10\'s two lines once', function () use ($ctx) {
++        $full = (new DishNetAiBrain(qp_cfg(['connection_quote_full_enabled' => '1'])))->promptPreview(qg_contexts(true, qg_fees())['sales']);
++        $off = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(true, qg_fees())['sales']);
++        $ctx->eq([strpos($full, DishNetAiBrain::QF_QUOTATION_WA) !== false, strpos($off, DishNetAiBrain::QF_QUOTATION_WA) !== false,
++                  strpos($off, 'In that reply never type a kit, installation, mount, plan or total figure yourself and ask no question of your own: the system adds the options, the totals and the closing question. When the customer later') !== false],
++                 [true, false, true], 'QF31 the full sentence only with the switch; today\'s sentence without it');
++        $ctx->eq([substr_count($full, QP_PREC), substr_count($off, QP_PREC)], [1, 1], 'QF31 the precedence sentence (CQM10\'s lines) once in each');
++        $ctx->t(strpos($full, 'each with its kit, plan, installation, regulatory fee, mount and support charges, its totals and the monthly amount') !== false,
++                'QF31 the role\'s line names every item of the full layout');
++        $how = 'say that a new customer pays once their quotation is confirmed and uses its number as the payment reference, and type no figure';
++        $ctx->eq([strpos(DishNetAiBrain::QF_QUOTATION_WA, $how) !== false, preg_match('/\d/', DishNetAiBrain::QF_QUOTATION_WA)], [true, 0], 'QF31 the how-to-pay sentence ties paying to the confirmed quotation; no digit');
++        $ss = (new DishNetAiBrain(qp_cfg(['connection_quote_full_enabled' => '1'])))->promptPreview(qg_contexts(false, null)['sales']);
++        $ctx->t(strpos($ss, 'QUOTATION:') === false, 'QF31 control: no offer, no QUOTATION paragraph at all');
++    });
++
++    $ctx->run('QF31b the website under the full switch: its own sentence, with no YES, payment-check or how-to-pay sentence; off, today\'s bytes', function () use ($ctx) {
++        $web = (new DishNetAiBrain(qp_cfg(['connection_quote_full_enabled' => '1'])))->promptPreview(qg_contexts(true, qg_fees())['web']);
++        $ctx->eq([strpos($web, DishNetAiBrain::QF_QUOTATION_WEB) !== false, strpos($web, DishNetAiBrain::QF_QUOTATION_WA) !== false,
++                  strpos($web, 'colleague will check the payment') !== false, strpos($web, 'a new customer pays once') !== false, strpos($web, 'how to say yes') !== false],
++                 [true, false, false, false, false], 'QF31b the website\'s sentence only');
++        $off = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(true, null)['web']);
++        $old = (new DishNetAiBrain(qp_cfg(['connection_quote_full_enabled' => '0'])))->promptPreview(qg_contexts(true, null)['web']);
++        $ctx->eq($off, $old, 'QF31b the switch off and "0": the same bytes');
++    });
++
++    $ctx->run('QF32 the guard with two one-time fees: every block figure, the fee prices, each hardware sum + F, (plan + Mf) × m — never a hardware sum + one fee; an unconfirmed fee adds no sum', function () use ($ctx) {
++        qx_boot($ctx);
++        $c = ['products' => ['products' => [['name' => 'Plan A', 'price' => 200000.0]], 'hardware' => [['name' => 'Kit A', 'price' => 1000000.0], ['name' => 'Install A', 'price' => 100000.0]],
++              'accessories' => [['name' => 'Mount A', 'price' => 50000.0]],
++              'fees' => [['name' => 'Fee One', 'price' => 30000.0, 'period' => 'once'], ['name' => 'Fee Two', 'price' => 7000.0, 'period' => 'once'],
++                         ['name' => 'Monthly Fee', 'price' => 11000.0, 'period' => 'month']]]];
++        $v = AiReplyWorker::permittedAmounts($c, '', [], ['1187000', '211000', '1398000']);
++        $has = function (string $x) use ($v) { return in_array($x, $v, true); };
++        $ctx->eq([$has('30000'), $has('7000'), $has('11000'), $has('1037000'), $has('1137000'), $has('1187000'), $has('211000'), $has('2532000'), $has('1398000')],
++                 array_fill(0, 9, true), 'QF32 fee prices, kit + F, kit + install + F, kit + install + mount + F, plan + Mf, 12 × (plan + Mf), the block\'s figures');
++        $ctx->eq([$has('1030000'), $has('1007000'), $has('1130000'), $has('1107000')], [false, false, false, false], 'QF32 never a hardware sum with only one of the two one-time fees');
++        $c2 = $c; $c2['products']['fees'][1]['price'] = null; $c2['products']['fees'][2]['price'] = null;
++        $v2 = AiReplyWorker::permittedAmounts($c2, '', [], []);
++        $ctx->eq([in_array('1037000', $v2, true), in_array('1030000', $v2, true), in_array('211000', $v2, true)], [false, false, false], 'QF32 an unconfirmed fee: no F sum, no Mf sum');
++        $c0 = $c; unset($c0['products']['fees']);
++        $ctx->eq(in_array('1037000', AiReplyWorker::permittedAmounts($c0, '', [], []), true), false, 'QF32 control: no fees in the context, no fee sum');
++    });
++
++    $ctx->run('QF75 set_config: the full switch refused while fees are off; fees refused off while the full switch is on; an escalation word in a YES reply refused; the hours bounded', function () use ($ctx) {
++        $d = $ctx->dir('qf75');
++        file_put_contents($d . '/kyc_config.json', json_encode(['tenant_profile' => 'uganda', 'currency_code' => 'UGX']));
++        [$rc1, $o1] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_full_enabled', '--value', '1']);
++        $ctx->eq([$rc1, strpos($o1, 'quote_fees_enabled is off') !== false], [1, true], 'QF75 full on with fees off: refused');
++        [$rc2] = qg_setcfg($ctx, $d, ['--key', 'quote_fees_enabled', '--value', '1']);
++        [$rc3] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_full_enabled', '--value', '1']);
++        $ctx->eq([$rc2, $rc3], [0, 0], 'QF75 fees on, then full on: both saved');
++        [$rc4, $o4] = qg_setcfg($ctx, $d, ['--key', 'quote_fees_enabled', '--clear']);
++        [$rc4b] = qg_setcfg($ctx, $d, ['--key', 'quote_fees_enabled', '--value', '0']);
++        $ctx->eq([$rc4, $rc4b, strpos($o4, 'connection_quote_full_enabled is on') !== false], [1, 1, true], 'QF75 fees off (clear or 0) with full on: refused');
++        [$rc5, $o5] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_yes_reply', '--value', 'Thanks, I will report it to the regulator (test).']);
++        $ctx->eq([$rc5, strpos($o5, 'nothing was saved') !== false], [1, true], 'QF75 an escalation word in a YES reply: refused');
++        [$rc6] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_yes_reply', '--value', 'Thank you, a colleague will prepare it (test).']);
++        [$rc7, $o7] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_yes_hours', '--value', '500']);
++        [$rc8] = qg_setcfg($ctx, $d, ['--key', 'connection_quote_yes_hours', '--value', '48']);
++        $ctx->eq([$rc6, $rc7, $rc8], [0, 1, 0], 'QF75 a clean reply saved; 500 hours refused; 48 saved');
++        $cfg = json_decode((string)file_get_contents($d . '/kyc_config.json'), true);
++        $ctx->eq([$cfg['quote_fees_enabled'] ?? null, $cfg['connection_quote_full_enabled'] ?? null, $cfg['connection_quote_yes_hours'] ?? null],
++                 ['1', '1', '48'], 'QF75 the saved values');
++        foreach (['ai_fact_prices', 'ai_fact_kit_taxes'] as $k) {
++            [, $help] = qg_setcfg($ctx, $d, []);
++            $line = '';
++            foreach (explode("\n", $help) as $l) if (strpos($l, $k) !== false) $line .= $l;
++            $ctx->t($line !== '' && stripos($line, 'UCC') === false, 'QF75 the help for ' . $k . ' names no UCC charge');
++        }
++    });
++}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/Q_connection.php b/dishnet-hybrid-sudan/tests/quote_followup/Q_connection.php
 index 0cdb69a..a966aa0 100644
 --- a/dishnet-hybrid-sudan/tests/quote_followup/Q_connection.php
@@ -1597,8 +1911,109 @@ index 6a6f7ef..db12b1b 100644
  
  $questions = json_decode((string)file_get_contents(__DIR__ . '/ai_eval_questions.json'), true)['questions'] ?? [];
  if ($limit > 0) $questions = array_slice($questions, 0, $limit);
+diff --git a/dishnet-hybrid-sudan/tools/set_config.php b/dishnet-hybrid-sudan/tools/set_config.php
+index cdcfd1b..6b58181 100644
+--- a/dishnet-hybrid-sudan/tools/set_config.php
++++ b/dishnet-hybrid-sudan/tools/set_config.php
+@@ -155,6 +155,22 @@ $FLAGS = [
+         'Uganda: the tax line of the connection quotation; blank = the built-in sentence (keep "UCC" and "tax" in it, or the kit note is added too)'],
+     'connection_quote_closing' => ['text',
+         'Uganda: the question that ends the connection quotation; blank = "Which option suits you better?"'],
++    // 5.18.108 (root docs/77 §QF.8.1): Part QF, Uganda only — the quotation carries the staff summary's fields. The two
++    // switches move together, in order: quote_fees_enabled on, then connection_quote_full_enabled on; off in reverse. The
++    // tool refuses the other order. The two YES replies may hold no digit (the default is used) and no escalation word.
++    'quote_fees_enabled' => ['bool',
++        'Uganda: the catalogue\'s fees (Regulatory Fee, Support Charges) are recognised — their own FEES list for the assistant, '
++      . 'Support Charges in the staff summary\'s monthly figures. Switch on before connection_quote_full_enabled. Absent means OFF'],
++    'connection_quote_full_enabled' => ['bool',
++        'Uganda: the connection quotation carries every line of the staff summary — fees, monthly amount, payment, Reply YES — '
++      . 'and a customer\'s YES is handed to a salesperson (needs quote_fees_enabled on). Absent means OFF'],
++    'connection_quote_yes_hours' => ['number',
++        'Uganda: how many hours after the assistant\'s quotation a YES counts (whole hours, 1 to 168; default 72)'],
++    'connection_quote_yes_reply' => ['text',
++        'Uganda: the answer to a YES that names an option; {n}, {kit} and {plan} are filled in; blank = the built-in text '
++      . '(no digit, no escalation word)'],
++    'connection_quote_yes_reply_unsure' => ['text',
++        'Uganda: the answer to a YES that names no option; blank = the built-in text (no digit, no escalation word)'],
+ 
+     // On every quotation the team sends. QuotationService compiles South Sudan
+     // defaults for all three, so an unset key is not a blank — it is Juba's
+@@ -168,9 +184,12 @@ $FLAGS = [
+     // 5.18.49 (docs/42 §9): on Uganda the operator chose the quotations' sentence (QuoteTaxLine::TEXT), so the
+     // assistant answers a tax question in the words every quotation uses.
+     // 5.18.107 (root docs/76 §O, O7, 25 Nov): the quoted sentence without "Nothing is added on top." — transport is charged extra
++    // 5.18.108 (root docs/77 §QF.8.2, QF-O1): the Uganda wording names the Regulatory Fee, the kit's registration fee, and no
++    // escalation word — a fact the model repeats must never close an enquiry follow-up
+     'ai_fact_prices' => ['text',
+-        'What to say about tax on listed prices — Uganda uses the quotations\' sentence: "All prices include all taxes — '
+-      . 'URA taxes and UCC charges are already in them." (unset = the AI hedges)'],
++        'What to say about tax on listed prices — Uganda, with the fee switches on: "All our prices include all taxes. Every '
++      . 'kit we sell carries a one-time Regulatory Fee, the kit\'s registration fee, and its plan carries monthly Support '
++      . 'Charges; their amounts are in the price list." (unset = the AI hedges)'],
+     // Appended by PlanFenceGuard to any reply that names a Business plan
+     // without naming Residential. It is here, and not in the prompt, because
+     // the prompt version was measured: 18 of 21 replies ignored it. "omit"
+@@ -180,9 +199,12 @@ $FLAGS = [
+       . 'cap and the 1 Mbps drop ("omit" = never append; unset = the built-in wording)'],
+     // 5.18.48 (docs/42): appended by KitTaxNote under a Starlink kit price, where the hardware module is on. Unset
+     // uses KitTaxNote::DEFAULT_NOTE, the wording the operator approved on 27 Sep 2026; "omit" switches it off.
++    // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled reads KitTaxNote::FEE_NOTE — the fee on top of the kit
+     'ai_fact_kit_taxes' => ['text',
+         'Appended when the AI quotes a Starlink kit price (hardware module on) — what the kit price includes '
+-      . '("omit" = never append; unset = URA taxes and the UCC registration fee, the approved wording)'],
++      . '("omit" = never append; unset = the approved wording, or with quote_fees_enabled on: "The kit price includes URA '
++      . 'taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s registration fee, charged on top of the kit '
++      . 'price; its amount is in our price list.")'],
+     // 5.18.44 (docs/40): the data allowance, stated beside the plans where the install qualifies.
+     // Unset uses DishNetAiBrain::UNLIMITED_FACT, the wording the operator approved on 27 Sep 2026
+     // ("keep as it is"); "omit" switches it off.
+@@ -547,8 +569,44 @@ if (!$clear && in_array($key, ['cashbook_seeds', 'cashbook_sites'], true) && tri
+     exit(1);
+ }
+ 
++// 5.18.108 (root docs/77 §QF.8.1): Part QF's switches move together and in order, and its YES replies hold no escalation
++// word. Read on the read-only path: a refusal changes nothing on disk.
++if (in_array($key, ['quote_fees_enabled', 'connection_quote_full_enabled'], true)) {
++    $qfCur = PluginConfig::read($root, $dataDir);
++    $qfOn  = function ($v): bool { return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN); };
++    if ($key === 'connection_quote_full_enabled' && !$clear && $qfOn($new) && !$qfOn($qfCur['quote_fees_enabled'] ?? null)) {
++        echo "\n  Not yet: quote_fees_enabled is off. Switch quote_fees_enabled on first, then this. Nothing was saved.\n\n";
++        exit(1);
++    }
++    if ($key === 'quote_fees_enabled' && ($clear || !$qfOn($new)) && $qfOn($qfCur['connection_quote_full_enabled'] ?? null)) {
++        echo "\n  Not yet: connection_quote_full_enabled is on. Switch it off first, then this. Nothing was saved.\n\n";
++        exit(1);
++    }
++}
++if (!$clear && $key === 'connection_quote_yes_hours') {
++    if (!preg_match('/^\d+$/', trim($new)) || (int)$new < 1 || (int)$new > 168) {
++        echo "\n  \"" . $new . "\" is not a whole number of hours between 1 and 168, so nothing was saved.\n\n";
++        exit(1);
++    }
++    $new = (string)(int)$new;
++}
++if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_yes_reply_unsure'], true) && trim($new) !== '') {
++    require_once $root . '/lib/EmailReplyPolicy.php';
++    $qfEsc = EmailReplyPolicy::scanForEscalation($new);
++    if (!empty($qfEsc['escalate'])) {
++        echo "\n  That reply holds \"" . (string)$qfEsc['matched'] . "\", a word that closes a customer's follow-up as escalated, so\n";
++        echo "  nothing was saved. Reword it without that word.\n\n";
++        exit(1);
++    }
++}
++
+ $warn = [];
+ if (!$clear) {
++    // 5.18.108 (root docs/77 §QF.6.6): a digit in a YES reply makes the assistant use the built-in text instead
++    if (in_array($key, ['connection_quote_yes_reply', 'connection_quote_yes_reply_unsure'], true) && preg_match('/\d/', $new)) {
++        $warn[] = 'This reply holds a digit, so the assistant will send the built-in text instead: no figure may be typed '
++                . 'into it. Remove the digit to use your own wording.';
++    }
+     if ($key === 'ai_currency' && $new !== '' && $new !== mb_strtoupper($new)) {
+         $warn[] = 'This is printed next to every price exactly as typed, so prices will '
+                 . 'read "' . $new . ' 329,000". Your flyer says "' . mb_strtoupper($new) . '".';
 diff --git a/dishnet-hybrid-sudan/web_chat.php b/dishnet-hybrid-sudan/web_chat.php
-index ccffaaf..cbf41fc 100644
+index ccffaaf..f5e3a74 100644
 --- a/dishnet-hybrid-sudan/web_chat.php
 +++ b/dishnet-hybrid-sudan/web_chat.php
 @@ -376,6 +376,18 @@ try {
@@ -1620,6 +2035,28 @@ index ccffaaf..cbf41fc 100644
  $_catalogue = BrainContext::catalogue($products['ok'] ? $products['data'] : [], $config);
  // 5.18.107 (root docs/76 §D.4): Part Q's offer flag, by the worker's conditions except Part K's — the visitor is anonymous,
  // and a phone typed into the lead form is never used to look up a quotation. The flag and the builder read $_catalogue.
+@@ -383,8 +395,11 @@ $_quoteOffer = false;
+ try {
+     require_once __DIR__ . '/lib/ConnectionQuote.php';
+     if ($products['ok'] && ConnectionQuote::offerable($config, $dataDir, 'sales')) {
+-        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
++        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__, 'web');   // 5.18.108 (root docs/77 §QF.3.7): the website's variant
+         $_quoteOffer = !empty($_qb['ok']);
++        // 5.18.108 (root docs/77 §QF.3.6): a fee refusal keeps the flag (no figures), so a price question gets WEB_LINE and an
++        // escalation at reply time — never the model's own price list
++        if (!$_quoteOffer && isset($_qb['fee']) && (FeeProducts::on($config, $dataDir) || FeeProducts::fullOn($config, $dataDir))) $_quoteOffer = true;
+         if (!$_quoteOffer) {
+             @file_put_contents($dataDir . '/ai_platform.log', sprintf("[%s] web_chat: connection quotation not offered — %s\n",
+                 gmdate('c'), (string)$_qb['reason']), FILE_APPEND);
+@@ -425,7 +440,7 @@ $reply = trim((string)($result['reply'] ?? ''));
+ if ($_quoteOffer && !empty($result['quotation'])) {
+     $_own = !empty($result['filled']) ? '' : $reply;
+     try {
+-        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__);
++        $_qb = ConnectionQuote::build($_catalogue, $config, $store, $dataDir, __DIR__, 'web');   // 5.18.108 (root docs/77 §QF.3.7): the website's variant
+     } catch (\Throwable $e) {
+         $_qb = ['ok' => false, 'reason' => get_class($e)];
+     }
 diff --git a/dishnet-hybrid-sudan/webhook.php b/dishnet-hybrid-sudan/webhook.php
 index 92a131a..f6753dd 100644
 --- a/dishnet-hybrid-sudan/webhook.php
@@ -1765,7 +2202,7 @@ index 92a131a..f6753dd 100644
                  // what the plan costs after that — uCRM's plan price, not the quote line's, which may be a discount.
                  $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
 diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-index 83973ed..5920e0d 100644
+index 83973ed..4816e49 100644
 --- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 +++ b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 @@ -867,6 +867,16 @@ class AiReplyWorker extends WorkerBase
@@ -1785,3 +2222,79 @@ index 83973ed..5920e0d 100644
              $ctx['products'] = $products['data'];
              // 5.18.107 (root docs/76 §D.2): Part Q's rows, kept beside the context and never written back into it
              $this->quoteRows = self::salesCatalogue((array)$products['data'], (array)($this->config ?? []));
+@@ -1217,6 +1227,36 @@ class AiReplyWorker extends WorkerBase
+             if (!isset($p['price']) || !is_numeric($p['price'])) continue;
+             for ($m = 1; $m <= 12; $m++) $values[] = self::money((float)$p['price'] * $m);
+         }
++        // 5.18.108 (root docs/77 §QF.7.1): the catalogue's fees, only while the context carries them and only from fees with a
++        // confirmed price (an unconfirmed one carries none; the bare prices are already in the walk above). One-time: every
++        // hardware subset sum, alone and with each accessory sum, plus F — the FULL sum of the one-time fees, since every kit
++        // carries every one (never part of F); none at all when any one-time fee is unconfirmed. Monthly: (plan + Mf) × 1 to
++        // 12, Mf the sum of the monthly fees, which both kits carry; none when any monthly fee is unconfirmed.
++        $qfFees = $ctx['products']['fees'] ?? null;
++        if (is_array($qfFees) && $qfFees !== []) {
++            $qfF = 0.0; $qfMf = 0.0; $qfHasF = false; $qfHasM = false; $qfFOk = true; $qfMOk = true;
++            foreach ($qfFees as $fe) {
++                if (!is_array($fe)) continue;
++                $fp = $fe['price'] ?? null;
++                $fok = is_int($fp) || is_float($fp) || (is_string($fp) && is_numeric($fp));
++                if (($fe['period'] ?? '') === 'once') { $qfHasF = true; if ($fok) $qfF += (float)$fp; else $qfFOk = false; }
++                elseif (($fe['period'] ?? '') === 'month') { $qfHasM = true; if ($fok) $qfMf += (float)$fp; else $qfMOk = false; }
++            }
++            if ($qfHasF && $qfFOk) {
++                for ($mask = 0; $mask < (1 << $n); $mask++) {
++                    $sum = 0.0;
++                    for ($i = 0; $i < $n; $i++) if ($mask & (1 << $i)) $sum += $hw[$i];
++                    if ($mask > 0) $values[] = self::money($sum + $qfF);
++                    foreach ($accSums as $extra) $values[] = self::money($sum + $extra + $qfF);
++                }
++            }
++            if ($qfHasM && $qfMOk) {
++                foreach ((array)($ctx['products']['products'] ?? []) as $p) {
++                    if (!isset($p['price']) || !is_numeric($p['price'])) continue;
++                    for ($m = 1; $m <= 12; $m++) $values[] = self::money(((float)$p['price'] + $qfMf) * $m);
++                }
++            }
++        }
+ 
+         $said = [(string)($ctx['message'] ?? '')];
+         foreach ((array)($ctx['history'] ?? []) as $h) {
+@@ -2414,6 +2454,16 @@ class AiReplyWorker extends WorkerBase
+                 return false;
+             }
+             $b = \ConnectionQuote::build($this->quoteRows, $cfg, $this->store, $dir, dirname(__DIR__));
++            // 5.18.108 (root docs/77 §QF.3.6, R5): a FEE refusal keeps the flag, with no figures. The prompt then carries the
++            // <<QUOTATION>> wording and none of the non-offer rules; the marker's rebuild refuses the same way and ends as a
++            // refused item ends at reply time — the colleague line, a hand-over and the staff alert — never the model's own
++            // list. Staff are also told once a day, on the refusal's own key, even when no customer asks. Any other refusal is
++            // today's, below.
++            if (!$b['ok'] && isset($b['fee']) && (\FeeProducts::on($cfg, $dir) || \FeeProducts::fullOn($cfg, $dir))) {
++                $this->log('warn', "conv {$convId}: connection quotation refused for its fees (" . (string)$b['fee'] . ') — a price question is handed to a person');
++                $this->feeRefusalAlert((string)$b['fee']);
++                return true;
++            }
+             if (!$b['ok']) {
+                 $this->log('info', "conv {$convId}: connection quotation not offered — " . $b['reason']);
+                 return false;
+@@ -2474,4 +2524,21 @@ class AiReplyWorker extends WorkerBase
+     }
+ 
+     // 5.18.104 (root docs/73 §H.3.2 (a)): alreadySaid() moved with the hand-over, to Handover::alreadySaid().
++
++    /**
++     * 5.18.108 (root docs/77 §QF.3.6): one alert a day per fee-refusal code — no price, no phone, no customer text. Never
++     * throws: a failed alert leaves the turn as it is.
++     */
++    private function feeRefusalAlert(string $code): void
++    {
++        try {
++            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
++            $code = preg_match('/^[a-z_]{1,20}$/', $code) === 1 ? $code : 'other';
++            (new \AlertService($this->store, (array)$this->config, $this->evo))->notify('connection_quote:fee_refused:' . $code,
++                "🔴 DishNet: the connection quotation cannot be built ({$code}); customers asking the price are handed to a person "
++                . '— check the fee products in uCRM.', 1440);
++        } catch (\Throwable $e) {
++            $this->log('warn', 'the fee-refusal alert failed — ' . get_class($e));
++        }
++    }
+ }
