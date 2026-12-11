@@ -53,6 +53,64 @@ index 2a2df0f..cb58284 100644
      }
    ]
  }
+diff --git a/dishnet-hybrid-sudan/cron/followup_run.php b/dishnet-hybrid-sudan/cron/followup_run.php
+index 803dd6a..0889e82 100644
+--- a/dishnet-hybrid-sudan/cron/followup_run.php
++++ b/dishnet-hybrid-sudan/cron/followup_run.php
+@@ -37,6 +37,9 @@ require_once $pluginRoot . '/lib/ClaudeWaClient.php';
+ $dataDir = getDataDir($pluginRoot);
+ $store   = SqliteStore::create($dataDir);
+ $config  = PluginConfig::load($pluginRoot, $dataDir);
++// 5.18.108 (root docs/77 §QF.7.3): the follow-up's scan reads the model's own words only under the full layout, on Uganda
++require_once $pluginRoot . '/lib/FeeProducts.php';
++$qfOwnOnly = FeeProducts::fullOn($config, $dataDir);
+ 
+ if (empty($config['followup_enabled'])) return;
+ 
+@@ -124,7 +127,8 @@ foreach ($svc->due($now, $perRun, $ugRun ? FollowUpService::staleBefore($config,
+     }
+ 
+     $thread = $convSvc->getMessages((int)$fu['conversation_id'], 60);
+-    $text   = implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $thread));
++    // 5.18.108 (root docs/77 §QF.7.3): on Uganda with the full layout, only the model's own words of the assistant's rows
++    $text   = FollowUpPolicy::threadText($thread, $qfOwnOnly, $config);
+ 
+     $verdictGate = FollowUpPolicy::gate([
+         'enabled'     => true,
+diff --git a/dishnet-hybrid-sudan/lib/AlertService.php b/dishnet-hybrid-sudan/lib/AlertService.php
+index 697f31b..8854d78 100644
+--- a/dishnet-hybrid-sudan/lib/AlertService.php
++++ b/dishnet-hybrid-sudan/lib/AlertService.php
+@@ -93,9 +93,28 @@ class AlertService
+      *
+      * @return array<string,array{sent:bool,reason:string}> keyed 'owner' and/or 'central'
+      */
+-    public function handover(int $convId, string $phone, string $channel, string $reason, ?LineOwner $owner = null): array
++    public function handover(int $convId, string $phone, string $channel, string $reason, ?LineOwner $owner = null, string $key = ''): array   // 5.18.108 (root docs/77 §QF.6.7): $key
+     {
+         $why = $reason !== '' ? " — {$reason}" : '';
++        // 5.18.108 (root docs/77 §QF.6.7): a caller's own key — the YES and payment hand-overs — so no earlier hand-over's
++        // cooldown silences them. The routing below, repeated: the central copy on <key>, the owner's on <key>:owner, so
++        // neither copy silences the other. Every existing call passes no key and takes the lines below, byte for byte.
++        if ($key !== '') {
++            $keyed = [];
++            $ownerPhoneK = $owner !== null ? $owner->phone() : null;
++            if ($ownerPhoneK !== null) {
++                $keyed['owner'] = $this->notifyTo($ownerPhoneK, $key . ':owner',
++                    "🔴 DishNet: a customer on your WhatsApp line needs you — {$phone}{$why}. Reply to them from your phone.", 30);
++            }
++            $rawK  = $this->config['wa_handover_copy_central'] ?? null;
++            $copyK = ($rawK === null || $rawK === '') ? true : filter_var($rawK, FILTER_VALIDATE_BOOLEAN);
++            if ($owner === null || $copyK || $ownerPhoneK === null) {
++                $keyed['central'] = $this->notify($key, $owner === null
++                    ? "🔴 DishNet: the AI needs a human for {$phone} ({$channel}){$why}. Open Engage → WhatsApp → Inbox."
++                    : "🔴 DishNet: the AI needs a human for {$phone} ({$channel}, {$owner->firstName()}'s line){$why}. Open Engage → WhatsApp → Inbox.", 30);
++            }
++            return $keyed;
++        }
+         if ($owner === null) {
+             return ['central' => $this->notify('escalate:conv:' . $convId,
+                 "🔴 DishNet: the AI needs a human for {$phone} ({$channel}){$why}. Open Engage → WhatsApp → Inbox.", 30)];
 diff --git a/dishnet-hybrid-sudan/lib/BrainContext.php b/dishnet-hybrid-sudan/lib/BrainContext.php
 index d1fde54..bf32fdf 100644
 --- a/dishnet-hybrid-sudan/lib/BrainContext.php
@@ -92,7 +150,7 @@ index d1fde54..bf32fdf 100644
          }
  
 diff --git a/dishnet-hybrid-sudan/lib/ConnectionQuote.php b/dishnet-hybrid-sudan/lib/ConnectionQuote.php
-index bd6662d..f15eba3 100644
+index bd6662d..cc7536c 100644
 --- a/dishnet-hybrid-sudan/lib/ConnectionQuote.php
 +++ b/dishnet-hybrid-sudan/lib/ConnectionQuote.php
 @@ -4,6 +4,10 @@ declare(strict_types=1);
@@ -129,7 +187,7 @@ index bd6662d..f15eba3 100644
       *         figures: every one-time sum and every total with the first month the block prints (the guard's list, §D.6)
       */
 -    public static function build(array $rows, array $config, $store, ?string $dataDir, string $pluginRoot): array
-+    public static function build(array $rows, array $config, $store, ?string $dataDir, string $pluginRoot, string $surface = 'whatsapp'): array
++    public static function build(array $rows, array $config, $store, ?string $dataDir, string $pluginRoot, string $surface = 'whatsapp'): array   // 5.18.108 (root docs/77 §QF.3.1)
      {
          $no = static function (string $why): array {
              return ['ok' => false, 'reason' => $why, 'options' => [], 'text' => '', 'figures' => []];
@@ -587,6 +645,93 @@ index 0000000..001fac2
 +        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
 +    }
 +}
+diff --git a/dishnet-hybrid-sudan/lib/FollowUpPolicy.php b/dishnet-hybrid-sudan/lib/FollowUpPolicy.php
+index af60b8f..86deafa 100644
+--- a/dishnet-hybrid-sudan/lib/FollowUpPolicy.php
++++ b/dishnet-hybrid-sudan/lib/FollowUpPolicy.php
+@@ -32,6 +32,50 @@ require_once __DIR__ . '/EmailReplyPolicy.php';
+  */
+ final class FollowUpPolicy
+ {
++    /**
++     * 5.18.108 (root docs/77 §QF.7.3, R2): the thread text gate 6 scans, from getMessages() rows (oldest first). With
++     * $ownOnly false (South Sudan, or Uganda with connection_quote_full_enabled off) every body joined by newlines, exactly
++     * as the callers built it before. With $ownOnly: an inbound row, and an outbound row a person wrote, whole; an assistant
++     * row whose metadata carries own_len, only that prefix — the model's own words — with every verbatim operator text
++     * removed (DishNetAiBrain::operatorText($config), read now, and the fixed QuoteTaxLine::TEXT, KitTaxNote::DEFAULT_NOTE and
++     * ConnectionQuote::DEFAULT_TAX_LINE, case and spacing ignored as the scan ignores them); any other row whole, as before.
++     * So our own quotation's tax line, or a fact repeated word for word, never closes a follow-up; a customer's word still
++     * does, and so does a paraphrase in the model's own words.
++     */
++    public static function threadText(array $msgs, bool $ownOnly, array $config = []): string
++    {
++        if (!$ownOnly) return implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs));
++        $strip = [];
++        try {
++            foreach (['DishNetAiBrain', 'QuoteTaxLine', 'KitTaxNote', 'ConnectionQuote'] as $c) {
++                if (!class_exists($c)) require_once __DIR__ . '/' . $c . '.php';
++            }
++            $strip = array_merge(\DishNetAiBrain::operatorText($config), [\QuoteTaxLine::TEXT, \KitTaxNote::DEFAULT_NOTE, \ConnectionQuote::DEFAULT_TAX_LINE]);
++        } catch (\Throwable $e) {
++            $strip = [];
++        }
++        $norm = static function (string $s): string { return mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $s))); };
++        $strip = array_values(array_unique(array_filter(array_map($norm, array_map('strval', $strip)), 'strlen')));
++        usort($strip, static function (string $a, string $b): int { return mb_strlen($b) <=> mb_strlen($a); });   // the longest first
++        $out = [];
++        foreach ($msgs as $m) {
++            $body = (string)($m['body'] ?? '');
++            $own = null;
++            if (($m['direction'] ?? '') === 'out' && ($m['role'] ?? '') === 'assistant') {
++                $meta = is_string($m['metadata'] ?? null) ? json_decode((string)$m['metadata'], true) : null;
++                if (is_string($meta)) $meta = json_decode($meta, true);
++                if (is_array($meta) && isset($meta['own_len']) && is_int($meta['own_len']) && $meta['own_len'] >= 0) {
++                    $own = substr($body, 0, $meta['own_len']);
++                }
++            }
++            if ($own === null) { $out[] = $body; continue; }
++            $t = $norm($own);
++            foreach ($strip as $s) $t = str_replace($s, ' ', $t);
++            $out[] = $t;
++        }
++        return implode("\n", $out);
++    }
++
+     /** What a proactive message may contain. */
+     public const CONTENT_ACCOUNT = 'account';   // invoices, service, kit, balance
+     public const CONTENT_ENQUIRY = 'enquiry';   // only what they asked us about
+@@ -331,6 +375,7 @@ final class FollowUpPolicy
+         }
+ 
+         // 6. Words that mean this is not a sales conversation any more.
++        // 5.18.108 (root docs/77 §QF.7.3): the text is threadText()'s — the callers build it — and this gate is unchanged
+         $thread = (string)($ctx['thread_text'] ?? '');
+         if ($thread !== '') {
+             $esc = EmailReplyPolicy::scanForEscalation($thread);
+diff --git a/dishnet-hybrid-sudan/lib/Handover.php b/dishnet-hybrid-sudan/lib/Handover.php
+index f163903..0f3d195 100644
+--- a/dishnet-hybrid-sudan/lib/Handover.php
++++ b/dishnet-hybrid-sudan/lib/Handover.php
+@@ -20,8 +20,9 @@ final class Handover
+     public static function escalate(\PDO $pdo, EventBus $bus, $store, array $config, EvolutionApiService $evo,
+                                     ConversationService $convSvc, int $convId, string $channel, string $phone,
+                                     string $reason, bool $alreadyAnswered, callable $log,
+-                                    string $source = 'ai_reply_worker', ?LineOwner $owner = null): void
++                                    string $source = 'ai_reply_worker', ?LineOwner $owner = null, string $alertKey = ''): void   // 5.18.108 (root docs/77 §QF.6.7)
+     {
++        // 5.18.108 (root docs/77 §QF.6.7): $alertKey, when given, is the alert's own key (AlertService::handover's $key)
+         $log('info', "conv {$convId}: HANDOFF to human — {$reason}");
+         try {
+             if ($convId > 0) {
+@@ -43,7 +44,7 @@ final class Handover
+             $alerts = new \AlertService($store, $config, $evo);
+             // 5.18.89 (docs/65 §AA, D4): on a salesperson's own number the salesperson is alerted too; with no owner
+             // this is the alert it always was — the same key, the same text, the central number.
+-            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner);
++            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner, $alertKey);   // 5.18.108 (root docs/77 §QF.6.7): the key
+             if ($owner !== null && !isset($sent['owner'])) {
+                 $log('warn', "conv {$convId}: the line's owner has no phone on record — the central alert number only");
+             }
 diff --git a/dishnet-hybrid-sudan/lib/KitTaxNote.php b/dishnet-hybrid-sudan/lib/KitTaxNote.php
 index cff6994..8edefd9 100644
 --- a/dishnet-hybrid-sudan/lib/KitTaxNote.php
@@ -615,8 +760,73 @@ index cff6994..8edefd9 100644
          if ($v === '') return self::DEFAULT_NOTE;
          return strtolower($v) === 'omit' ? '' : $v;
      }
+diff --git a/dishnet-hybrid-sudan/lib/PaymentClaim.php b/dishnet-hybrid-sudan/lib/PaymentClaim.php
+new file mode 100644
+index 0000000..700e246
+--- /dev/null
++++ b/dishnet-hybrid-sudan/lib/PaymentClaim.php
+@@ -0,0 +1,59 @@
++<?php
++declare(strict_types=1);
++
++/**
++ * PaymentClaim — 5.18.108 (root docs/77 §QF.6.11, S2; claim() is the design's match(), renamed for the PHP 7.4 rule), Uganda: a customer's clear statement that money was sent, after the
++ * assistant's connection quotation. Acts only on a clear statement; anything doubtful is null and the turn goes to the
++ * model. Never the e-mail classifier's phrase list (EmailIntentClassifier::HARD_SIGNALS['payment_claim']): its substring
++ * test takes questions about paying. Text only; nothing here records, matches or confirms a payment — a person does, from
++ * the transaction ID. PHP 7.4.
++ */
++final class PaymentClaim
++{
++    /** The question, conditional, timing and negation words that refuse a message wherever they stand (item 3). */
++    public const STOP_WORDS = ['what', 'when', 'where', 'how', 'why', 'which', 'who', 'whose', 'can', 'could', 'should', 'shall',
++        'will', 'would', 'may', 'might', 'do', 'does', 'did', 'is', 'are', 'am', 'if', 'once', 'before', 'after', 'until',
++        'tomorrow', 'later', 'soon', 'going', 'not', 'no', 'never', 'yet', "haven't", 'havent', "hasn't", 'hasnt', "didn't",
++        'didnt', "can't", 'cant', "won't", 'wont'];
++
++    private function __construct() {}
++
++    /** 'phrase', 'txn_id' or null. */
++    public static function claim(string $raw): ?string
++    {
++        $k = self::classify($raw);
++        return ($k === 'phrase' || $k === 'txn_id') ? $k : null;
++    }
++
++    /** claim(), with one more answer for the readings: 'amount', an amount-shaped single token, refused. */
++    public static function classify(string $raw): ?string
++    {
++        if (strpos($raw, '?') !== false) return null;
++        $t = mb_strtolower(str_replace(["\u{2019}", "\u{2018}"], "'", $raw));
++        $t = (string)preg_replace('/[^\p{L}\p{N}\s.\'-]+/u', ' ', $t);                        // other punctuation and emoji
++        $t = (string)preg_replace('/(?<![\p{L}\p{N}])[.-]|[.-](?![\p{L}\p{N}])/u', ' ', $t);   // "." "-" only between letters or digits
++        $t = (string)preg_replace("/(?<!\\p{L})'|'(?!\\p{L})/u", ' ', $t);                     // "'" only between letters
++        $t = trim((string)preg_replace('/\s+/u', ' ', $t));
++        if ($t === '' || mb_strlen($t) > 80) return null;
++        $tok = '[a-z0-9.-]{8,30}';
++        if (preg_match('/^' . $tok . '$/', $t)) {
++            $core = (string)preg_replace('/^(?:ugx|ush|shs|sh|ug)|(?:ugx|ush|shs|sh|ug)$/', '', $t);
++            $core = (string)preg_replace('/(?<=\d)x(?=\d)/', '', $core);
++            $digits = preg_match_all('/\d/', $t);
++            $letters = preg_match_all('/[a-z]/', $core);
++            if ($digits >= 4 && $letters >= 2) return 'txn_id';
++            if ($digits >= 4 && $core !== $t && $letters < 2) return 'amount';
++            return null;
++        }
++        $stop = '(?:' . implode('|', array_map(function ($w) { return preg_quote($w, '/'); }, self::STOP_WORDS)) . ')';
++        if (preg_match('/(?:^| )' . $stop . '(?: |$)/u', $t)) return null;
++        $t = (string)preg_replace('/^(?:hi|hello|dear|good morning|good afternoon|good evening) /u', '', $t);
++        $t = (string)preg_replace('/(?: (?:thanks|thank you|sir|madam))+$/u', '', $t);
++        $verb = '(?:paid|sent the money|sent the payment|transferred the money|deposited the money|made the payment)';
++        $form = '(?:paid|paid already|already paid|(?:i|we|i have|we have|i\'ve|we\'ve)(?: already)? ' . $verb
++              . '|payment done|payment made|payment sent|payment completed|money sent)';
++        $chan = '(?: (?:via airtel money|via airtel|on airtel|by airtel|through airtel|via mobile money|by bank|to your account))?';
++        $ref  = '(?: (?:transaction id|id|ref|reference|txn) ' . $tok . ')?';
++        return preg_match('/^' . $form . $chan . $ref . '$/u', $t) ? 'phrase' : null;
++    }
++}
 diff --git a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php b/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
-index 599240a..46f788d 100644
+index 599240a..eda0bd5 100644
 --- a/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
 +++ b/dishnet-hybrid-sudan/lib/PublicPriceFeed.php
 @@ -19,13 +19,25 @@ class PublicPriceFeed
@@ -624,7 +834,7 @@ index 599240a..46f788d 100644
       * @param array $config       plugin config (currency_symbol, public_price_exclude)
       */
 -    public static function build(array $servicePlans, array $products, array $config): array
-+    public static function build(array $servicePlans, array $products, array $config, ?string $dataDir = null): array
++    public static function build(array $servicePlans, array $products, array $config, ?string $dataDir = null): array   // 5.18.108 (root docs/77 §QF.5.6)
      {
          $exclude = array_map('strtolower', array_map('trim', (array)($config['public_price_exclude'] ?? [])));
          $keep = fn(string $name): bool => !in_array(strtolower(trim($name)), $exclude, true);
@@ -646,6 +856,139 @@ index 599240a..46f788d 100644
              $name  = trim((string)($p['name'] ?? ''));
              $price = self::planPrice($p);
              if ($name === '' || $price === null || !$keep($name)) continue;
+diff --git a/dishnet-hybrid-sudan/lib/QuoteInPlay.php b/dishnet-hybrid-sudan/lib/QuoteInPlay.php
+index 530ffef..128a1f2 100644
+--- a/dishnet-hybrid-sudan/lib/QuoteInPlay.php
++++ b/dishnet-hybrid-sudan/lib/QuoteInPlay.php
+@@ -103,6 +103,32 @@ final class QuoteInPlay
+         return $live;
+     }
+ 
++    /**
++     * 5.18.108 (root docs/77 §QF.6.3 condition 3b): was a uCRM quotation sent on WhatsApp to $phone after $sinceUtc, in any
++     * status — a quote_tracker row sent after it and at or before $now, or a 48-hour lag row (stored, not yet derived)? true,
++     * false, or null on a read error. Independent of quoted_no_prices_enabled. The assistant's own quotation row carries no
++     * QuoteSendEvidence event and no number, so it is never read as one.
++     */
++    public static function sentAfter(\PDO $pdo, string $phone, string $sinceUtc, int $now): ?bool
++    {
++        try {
++            $p = trim($phone);
++            $since = UtcClock::parse($sinceUtc);
++            if ($since === 0) return null;
++            if ($p === '' || $p === 'erased' || strpos($p, 'web:') === 0) return false;
++            $tracked = self::hasTable($pdo, 'quote_tracker');
++            if ($tracked) {
++                $st = $pdo->prepare('SELECT sent_at FROM quote_tracker WHERE phone = ? AND sent_at <= ?');
++                $st->execute([$p, UtcClock::stamp($now)]);
++                foreach ($st->fetchAll(\PDO::FETCH_COLUMN) as $s) if (UtcClock::parse((string)$s) > $since) return true;
++            }
++            foreach (self::lagRows($pdo, $p, $now, $tracked) as $r) if (UtcClock::parse((string)$r['sent_at']) > $since) return true;
++            return false;
++        } catch (\Throwable $e) {
++            return null;
++        }
++    }
++
+     /**
+      * The phone's newest quotations (more than one only when they share the newest sent_at): its quote_tracker rows, any
+      * status, sent at or before $now, and the lag's rows. Every older one is superseded by these (QuoteTracker::superseded).
+diff --git a/dishnet-hybrid-sudan/lib/QuoteYes.php b/dishnet-hybrid-sudan/lib/QuoteYes.php
+new file mode 100644
+index 0000000..a28ebce
+--- /dev/null
++++ b/dishnet-hybrid-sudan/lib/QuoteYes.php
+@@ -0,0 +1,90 @@
++<?php
++declare(strict_types=1);
++
++/**
++ * QuoteYes — 5.18.108 (root docs/77 §QF.6.4), Uganda: what counts as a YES to the assistant's connection quotation, and
++ * which option it names. Text only: nothing here reads the book, writes, sends or logs. PHP 7.4.
++ *
++ * Normalising, in order: a keycap digit becomes its digit; lowercase; every punctuation mark (the asterisks of "*YES 1*"
++ * included) is REPLACED by a space, never removed; remaining emoji are removed and spaces collapsed within each line; a
++ * burst's repeated line counts once; a run of yes words becomes one; a greeting at the start and courtesy words at the end
++ * are removed. The raw text is kept for one test: any "?" makes it not a YES. At most 80 characters after the repeat
++ * collapse, 40 after the courtesy words go. The whole text must then be a yes word, optionally with an option before it,
++ * after it, or both (a yes word directly followed by 1 or 2 counts too). Two options that disagree are "not stated" — the
++ * code never guesses. English only (QF-O6).
++ */
++final class QuoteYes
++{
++    public const YES_WORDS = '(?:yes please|yes ok|yes okay|ok yes|okay yes|go ahead|proceed|yeah|yep|yea|sure|yes)';
++    public const OPTION_WORDS = '(?:option 1|option 2|opt 1|opt 2|no 1|no 2|standard kit|standard|mini kit|mini|one|two|1|2)';
++
++    private function __construct() {}
++
++    /** The normalised text, or null when the raw text is refused (a "?", or longer than the limits). */
++    public static function normalise(string $raw): ?string
++    {
++        if (strpos($raw, '?') !== false) return null;
++        $t = str_replace(["1\u{FE0F}\u{20E3}", "2\u{FE0F}\u{20E3}", "1\u{20E3}", "2\u{20E3}"], ['1', '2', '1', '2'], $raw);
++        $t = mb_strtolower($t);
++        $t = (string)preg_replace('/\p{P}/u', ' ', $t);                     // punctuation to a space, never removed
++        $lines = []; $seen = [];
++        foreach (preg_split('/\R/u', $t) ?: [] as $ln) {
++            $ln = (string)preg_replace('/[^\p{L}\p{N} ]+/u', '', (string)$ln);   // remaining emoji and symbols removed
++            $ln = trim((string)preg_replace('/\s+/u', ' ', $ln));
++            if ($ln === '' || isset($seen[$ln])) continue;                   // a burst's repeated line counts once
++            $seen[$ln] = true;
++            $lines[] = $ln;
++        }
++        $t = implode(' ', $lines);
++        if (mb_strlen($t) > 80) return null;
++        $t = (string)preg_replace('/(?:' . self::YES_WORDS . ' )+(?=' . self::YES_WORDS . '\b)/u', '', $t);   // a run of yes words: one
++        $t = (string)preg_replace('/^(?:hi|hello|dear|good morning|good afternoon|good evening) /u', '', $t);
++        $t = trim((string)preg_replace('/(?: (?:please|thanks|thank you|sir|madam))+$/u', '', $t));
++        if (mb_strlen($t) > 40) return null;
++        return $t;
++    }
++
++    /**
++     * Is this message a YES? null when not; else the option words it named, in order (none, one or two).
++     *
++     * @return string[]|null
++     */
++    public static function words(string $raw): ?array
++    {
++        $t = self::normalise($raw);   // words() is the design's match(), renamed for the PHP 7.4 rule
++        if ($t === null || $t === '') return null;
++        $y = self::YES_WORDS;
++        $o = self::OPTION_WORDS;
++        if (preg_match('/^' . $y . '$/u', $t)) return [];
++        if (preg_match('/^' . $y . '(1|2)$/u', $t, $m)) return [$m[1]];   // "yes1": the closing's "YES 1" typed without its space
++        if (preg_match('/^(?:(' . $o . ') )?' . $y . '(?: (' . $o . '))?(?: (' . $o . '))?$/u', $t, $m)) {
++            return array_values(array_filter([$m[1] ?? '', $m[2] ?? '', $m[3] ?? ''], 'strlen'));
++        }
++        return null;
++    }
++
++    /**
++     * The option the words name among the recorded options ($opts: n, option, kit, plan — Standard first), or null: none
++     * named, a word naming no recorded option, or two that disagree.
++     */
++    public static function pick(array $words, array $opts): ?array
++    {
++        $hit = null;
++        foreach ($words as $w) {
++            $w = (string)$w;
++            $found = null;
++            foreach ($opts as $o) {
++                if (!is_array($o)) continue;
++                $n = (int)($o['n'] ?? 0);
++                $byN = ($n === 1 && preg_match('/^(?:option 1|opt 1|no 1|one|1)$/', $w)) || ($n === 2 && preg_match('/^(?:option 2|opt 2|no 2|two|2)$/', $w));
++                $byKind = in_array($w, ['standard', 'standard kit'], true) ? (($o['option'] ?? '') === 'standard')
++                        : (in_array($w, ['mini', 'mini kit'], true) ? (($o['option'] ?? '') === 'mini') : false);
++                if ($byN || $byKind) { $found = $o; break; }
++            }
++            if ($found === null) return null;
++            if ($hit !== null && (int)$hit['n'] !== (int)$found['n']) return null;
++            $hit = $found;
++        }
++        return $hit;
++    }
++}
 diff --git a/dishnet-hybrid-sudan/lib/ShopCatalogue.php b/dishnet-hybrid-sudan/lib/ShopCatalogue.php
 index 587595e..1a079a9 100644
 --- a/dishnet-hybrid-sudan/lib/ShopCatalogue.php
@@ -774,10 +1117,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..5fc0521
+index 0000000..f058a30
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,308 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -818,7 +1161,7 @@ index 0000000..5fc0521
 +    'lib/ShopCatalogue.php'                 => ['changed', '§QF.4.2 load() keeps a fee\'s kind and period and a kit\'s fees; feeItems(), feeNameKeys(); §QF.4.6 resolve() skips a fee'],
 +    'lib/FeeProducts.php'                   => ['new', '§QF.4.5 split(): the fees out of hardware with their statuses; §QF.12 Uganda\'s archived plans out of the plan list'],
 +    'lib/BrainContext.php'                  => ['changed', '§QF.4.5 the contract\'s three fee leaves, and build() carries them'],
-+    'workers/AiReplyWorker.php'             => ['changed', '§QF.4.5 the split in loadCatalogue(); §QF.7.1 the guard\'s fee sums; §QF.3.6 a fee refusal keeps the offer, with its daily alert'],
++    'workers/AiReplyWorker.php'             => ['changed', '§QF.4.5 the split in loadCatalogue(); §QF.7.1 the guard\'s fee sums; §QF.3.6 a fee refusal keeps the offer, with its daily alert; §QF.6 the YES and payment turn, its four hand-over paths on its own key, the cq and own_len records'],
 +    'web_chat.php'                          => ['changed', '§QF.4.5 the split before BrainContext::catalogue(); §QF.3.7 the website variant; §QF.3.6 a fee refusal keeps the flag'],
 +    'tools/ai_eval.php'                     => ['changed', '§QF.4.5 the split before the questions are asked'],
 +    // ── M-QF2: the staff summary and the website feed (§QF.5) ─────────────────────────────────────────────────────────
@@ -826,6 +1169,15 @@ index 0000000..5fc0521
 +    'lib/PublicPriceFeed.php'               => ['changed', '§QF.5.6 build() takes the data directory: an inactive plan under quote_fees_enabled, and §QF.12 an archived plan on Uganda, are not published'],
 +    'prices.php'                            => ['changed', '§QF.5.6 the data directory to the feed'],
 +    'shop.php'                              => ['changed', '§QF.5.6 the data directory to the feed'],
++    // ── M-QF5/M-QF6: the YES and payment turn, the hand-over keys, the follow-up scan (§QF.6, §QF.7.3) ────────────────
++    'lib/QuoteYes.php'                      => ['new', '§QF.6.4 what counts as a YES, and which option'],
++    'lib/PaymentClaim.php'                  => ['new', '§QF.6.11 a clear statement that money was sent'],
++    'lib/QuoteInPlay.php'                   => ['changed', '§QF.6.3 condition 3b: sentAfter()'],
++    'lib/AlertService.php'                  => ['changed', '§QF.6.7 handover() takes the caller\'s own key'],
++    'lib/Handover.php'                      => ['changed', '§QF.6.7 escalate() passes the alert key'],
++    'lib/FollowUpPolicy.php'                => ['changed', '§QF.7.3 threadText(): the model\'s own words only, operator texts removed'],
++    'cron/followup_run.php'                 => ['changed', '§QF.7.3 the thread text through threadText()'],
++    'tools/followup_doctor.php'             => ['changed', '§QF.7.3 the run\'s own thread text'],
 +    // ── M-QF3: the builder (§QF.3) ────────────────────────────────────────────────────────────────────────────────────
 +    'lib/ConnectionQuote.php'               => ['changed', '§QF.3 the full layout, PAY_LEAD, YES_CLOSING, WEB_CLOSING, the surface, figures() by layout, the fee refusals'],
 +    // ── M-QF4: the prompt, the guard, the kit note, the settings (§QF.7.1, §QF.7.2, §QF.8) ───────────────────────────
@@ -837,6 +1189,7 @@ index 0000000..5fc0521
 +    'tests/fixtures/r107_revert.php'        => ['changed', '§QF.12 r107_less_build() reads r108_less() first'],
 +    'tests/quote_followup/QB_build.php'     => ['new', '§QF.10.1 QF01–QF17, QF78: the catalogue, the split and the builder'],
 +    'tests/quote_followup/QG_prompt.php'    => ['new', '§QF.10.1 QF30–QF32, QF75: the prompt, the guard, the kit note and the settings'],
++    'tests/quote_followup/YB_boundary.php'  => ['new', '§QF.12 section YB, 5.18.108\'s own boundary against 771a3c1'],
 +    'tests/quote_followup/Q_connection.php' => ['changed', '§QF.4.6 Q08 re-pointed: accessories counted by kind, the fees pinned'],
 +    'tests/quote_followup/FX_defects.php'   => ['changed', '§QF.12 XB01–XB05 judge r108_less() of the root'],
 +    'tests/test_shop_part1.php'             => ['changed', '§QF.4.6 a fee has no photo'],
@@ -847,6 +1200,8 @@ index 0000000..5fc0521
 +const R108_SETTINGS = [
 +    'quote_fees_enabled', 'connection_quote_full_enabled', 'connection_quote_yes_hours', 'connection_quote_yes_reply',
 +    'connection_quote_yes_reply_unsure',
++    // an existing setting, read now by AlertService::handover's keyed branch exactly as its own branch reads it (§QF.6.7)
++    'wa_handover_copy_central',
 +];
 +
 +/** What 5.18.108 leaves byte for byte. */
@@ -1712,6 +2067,140 @@ index 0cdb69a..a966aa0 100644
          $acc = ShopCatalogue::accessoryNameKeys($ctx->tree());
          $ctx->t(isset($acc[ShopCatalogue::nameKey('Pivot Mount | Mini')]) && isset($acc[ShopCatalogue::nameKey('Pivot Mount | Standard 4 and 4 X, Enterprise')]),
                  'Q08 both mounts are accessories, so getProducts() puts them in the accessory rows the builder reads');
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
+new file mode 100644
+index 0000000..f31ba0e
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
+@@ -0,0 +1,128 @@
++<?php
++declare(strict_types=1);
++/*
++ * Section YB — 5.18.108's own boundary, against 771a3c1 from Git (root docs/77 §QF.12): tests/fixtures/r108_revert.php's
++ * R108_DECLARED, R108_HELD and R108_SETTINGS judged as 5.18.107's XB01–XB05 judge R107's. TEST ONLY.
++ */
++$QF_SECTIONS['YB'] = ['title' => 'The 5.18.108 boundary, against 771a3c1 from Git (root docs/77 §QF.12)', 'run' => function (QfCtx $ctx) {
++    require_once dirname(__DIR__) . '/fixtures/r106_revert.php';   // R108_MARK, and the 5.18.108 layer they load
++    [$B, $why] = r108_base($ctx->dir('r108-base'));
++    $ctx->t($B !== null, 'YB00 control: Git supplies ' . R108_BASE . ' (5.18.107) — without it nothing below is measured: a failure, never a skip', (string)$why);
++    if ($B === null) return;
++    $base = r108_walk($B);
++    $T = $ctx->root;
++    $tree = r108_walk($T);
++    $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
++            'YB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
++    $changed = []; $added = []; $removed = [];
++    foreach ($tree as $rel => $p) {
++        if (!isset($base[$rel])) { $added[] = $rel; continue; }
++        if (hash_file('sha256', $p) !== hash_file('sha256', $base[$rel])) $changed[] = $rel;
++    }
++    foreach ($base as $rel => $p) if (!isset($tree[$rel])) $removed[] = $rel;
++
++    $ctx->run('YB01 exactly the declared files change or are added, none is removed; each new one is new, each changed one existed and changed', function () use ($ctx, $changed, $added, $removed, $base) {
++        $moved = array_merge($changed, $added);
++        $undeclared = array_values(array_filter($moved, function ($r) { return r108_declared_entry($r) === null; }));
++        $kind = [];
++        foreach ($moved as $r) {
++            $e = r108_declared_entry($r);
++            if ($e === null) continue;
++            if (R108_DECLARED[$e][0] === 'new' && isset($base[$r])) $kind[] = $r . ' (declared new, but ' . R108_BASE . ' has it)';
++            if (R108_DECLARED[$e][0] === 'changed' && !isset($base[$r])) $kind[] = $r . ' (declared changed, but ' . R108_BASE . ' has none)';
++        }
++        $still = [];
++        foreach (R108_DECLARED as $p => $row) {
++            if (!in_array($row[0], ['new', 'changed'], true) || trim((string)($row[1] ?? '')) === '') $kind[] = $p . ' (no kind or no reason)';
++            if (substr($p, -1) !== '/' && !in_array($p, $moved, true)) $still[] = $p;
++        }
++        $ctx->eq([$undeclared, $removed, $kind, $still], [[], [], [], []],
++                 'YB01 against ' . R108_BASE . ' the tree changes or adds exactly the ' . count(R108_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
++    });
++
++    $ctx->run('YB02 every hunk of every declared changed file carries the 5.18.108 marker, none 5.18.107\'s; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed, $T) {
++        $bad = []; $n = 0;
++        foreach ($changed as $rel) {
++            $e = r108_declared_entry($rel);
++            if ($rel === 'manifest.json' || $e === null || R108_DECLARED[$e][0] !== 'changed') continue;
++            foreach (r108_hunks($B . '/' . $rel, $T . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
++                $n++;
++                if (!$marked) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (no 5.18.108 marker in it or the 30 lines above)';
++                if (preg_match(R107_MARK, implode("\n", $plus)) === 1) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.107\'s marker)';
++            }
++        }
++        $ctx->eq($bad, [], 'YB02 every hunk is 5.18.108\'s by its marker');
++        $ctx->t($n >= 20, 'YB02 control: the hunks were read (' . $n . ')');
++        if (isset(R108_DECLARED['manifest.json'])) {
++            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r108_hunks($B . '/manifest.json', $T . '/manifest.json'));
++            $ctx->eq($mh, [[['    "version": "5.18.108",'], ['    "version": "5.18.107",']]], 'YB02 manifest.json: one hunk, its version line, 5.18.107 → 5.18.108');
++        }
++    });
++
++    $ctx->run('YB03 what 5.18.108 holds is ' . R108_BASE . '\'s byte for byte', function () use ($ctx, $base, $tree) {
++        $bad = []; $n = 0;
++        foreach (R108_HELD as $h) {
++            $rels = substr($h, -1) === '/'
++                // a held directory holds every file under it that 5.18.108 does not declare
++                ? array_values(array_unique(array_filter(array_merge(array_keys($base), array_keys($tree)), function ($r) use ($h) { return strpos($r, $h) === 0 && r108_declared_entry($r) === null; })))
++                : [$h];
++            foreach ($rels as $r) {
++                $n++;
++                if (!isset($base[$r], $tree[$r]) || hash_file('sha256', $base[$r]) !== hash_file('sha256', $tree[$r])) $bad[] = $r;
++            }
++        }
++        $ctx->eq($bad, [], 'YB03 every held file is ' . R108_BASE . '\'s');
++        $ctx->t($n > 50, 'YB03 control: ' . $n . ' files compared (the migrations among them)');
++    });
++
++    $ctx->run('YB04 the layer takes exactly 5.18.108 out: r108_less() of this tree is ' . R108_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base, $T) {
++        try { [$L, $left] = r108_less_build($ctx->root, $ctx->dir('r108')); } catch (\RuntimeException $e) { $ctx->t(false, 'YB04 the layer was built', $e->getMessage()); return; }
++        $lw = r108_walk($L);
++        $diff = [];
++        foreach ($base as $r => $p) if (!isset($lw[$r]) || hash_file('sha256', $lw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
++        foreach ($lw as $r => $p) if (!isset($base[$r])) $diff[] = $r . ' (not in ' . R108_BASE . ')';
++        $ctx->eq([$diff, $left], [[], 0], 'YB04 the judged tree with 5.18.108 taken out is ' . R108_BASE . '\'s, and no unmarked 5.18.108 hunk was left');
++        $ctx->t(count($lw) === count($base) && hash_file('sha256', $T . '/workers/AiReplyWorker.php') !== hash_file('sha256', $L . '/workers/AiReplyWorker.php'),
++                'YB04 control: the layer changed something (the worker differs from the judged tree\'s) and kept every file (' . count($lw) . ')');
++    });
++
++    $ctx->run('YB05 5.18.108\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting 771a3c1 does not already read beyond R108_SETTINGS', function () use ($ctx, $B, $changed, $added, $base, $T) {
++        require_once dirname(__DIR__) . '/quote_from_ucrm/I_boundary.php';   // QFU_I_RULES
++        $keyRe = '/\$(?:config|cfg|fc|lc|qc|fresh|this->config|this->cfgForContacts)\[\s*\'([a-z0-9_]+)\'\s*\]/';
++        $runtime = array_values(array_filter(array_merge($changed, $added), function ($r) { return substr($r, -4) === '.php' && strpos($r, 'tests/') !== 0; }));
++        $lint = []; $bad = []; $lines = 0; $keys = [];
++        foreach ($runtime as $rel) {
++            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($T . '/' . $rel) . ' 2>&1', $lo, $lrc);
++            if ($lrc !== 0) $lint[] = $rel;
++            $cb = $ctx->tmp . '/yb05_base.php'; $cn = $ctx->tmp . '/yb05_new.php';
++            file_put_contents($cb, isset($base[$rel]) ? qf_n_code((string)file_get_contents($B . '/' . $rel)) : '');
++            file_put_contents($cn, qf_n_code((string)file_get_contents($T . '/' . $rel)));
++            $d = []; exec('diff ' . escapeshellarg($cb) . ' ' . escapeshellarg($cn), $d);
++            foreach ($d as $l) {
++                if (strpos($l, '> ') !== 0) continue;
++                $l = substr($l, 2); $lines++;
++                foreach (QFU_I_RULES as $what => $re) {
++                    if (preg_match($re, $l) && !($what === 'a named argument' && preg_match('/\?\s*[^:]*:/', $l))) { $bad[] = "{$rel}: {$what}: " . mb_substr(trim($l), 0, 120); break; }
++                }
++            }
++            $rb = $ctx->tmp . '/yb05_rbase.php';
++            file_put_contents($rb, isset($base[$rel]) ? (string)file_get_contents($B . '/' . $rel) : '');
++            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($T . '/' . $rel), $rd);
++            foreach ($rd as $l) if (strpos($l, '> ') === 0 && preg_match_all($keyRe, $l, $km)) foreach ($km[1] as $k) $keys[$k] = $rel;
++        }
++        $known = [];
++        foreach (r108_walk($B) as $rel => $abs) {
++            if (substr($rel, -4) !== '.php' || strpos($rel, 'tests/') === 0) continue;
++            if (preg_match_all($keyRe, (string)file_get_contents($abs), $km)) foreach ($km[1] as $k) $known[$k] = true;
++        }
++        $newKeys = array_values(array_filter(array_keys($keys), function ($k) use ($known) { return !isset($known[$k]) && !in_array($k, R108_SETTINGS, true); }));
++        $ctx->eq([$lint, $bad, $newKeys], [[], [], []], 'YB05 php -l on the ' . count($runtime) . ' runtime files; no added code line breaks a PHP 7.4 rule; every setting an added line reads, 771a3c1 already reads or R108_SETTINGS declares (' . implode(', ', array_keys($keys)) . ')');
++        $ctx->t(count($runtime) >= 5 && $lines >= 40 && isset($known['followup_max_age_hours'], $known['followup_enabled']),
++                'YB05 control: the ' . count($runtime) . ' runtime files and their added code lines were read (' . $lines . '), and 771a3c1\'s reads were found');
++        $raw = "<?php\n\$a = str_contains(\$b, 'x'); \$c = \$config['followup_brand_new_key'];\n";
++        $probe = qf_n_code($raw);
++        $hit = array_keys(array_filter(QFU_I_RULES, function ($re) use ($probe) { return preg_match($re, $probe) === 1; }));
++        $ctx->eq([$hit, preg_match_all($keyRe, $raw, $pm) ? $pm[1] : [], isset($known['followup_brand_new_key'])], [['str_contains('], ['followup_brand_new_key'], false],
++                 'YB05 control on the control: a planted str_contains( and a new key are found, and the new key is not among 771a3c1\'s');
++    });
++}];
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
 index 8af71f1..e9e736b 100644
 --- a/dishnet-hybrid-sudan/tests/test_quote_summary.php
@@ -1911,6 +2400,30 @@ index 6a6f7ef..db12b1b 100644
  
  $questions = json_decode((string)file_get_contents(__DIR__ . '/ai_eval_questions.json'), true)['questions'] ?? [];
  if ($limit > 0) $questions = array_slice($questions, 0, $limit);
+diff --git a/dishnet-hybrid-sudan/tools/followup_doctor.php b/dishnet-hybrid-sudan/tools/followup_doctor.php
+index d85b0f2..01085ae 100644
+--- a/dishnet-hybrid-sudan/tools/followup_doctor.php
++++ b/dishnet-hybrid-sudan/tools/followup_doctor.php
+@@ -30,6 +30,9 @@ $showAll = in_array('--gates', $argv, true);
+ $dataDir = getDataDir($root);
+ $store   = SqliteStore::create($dataDir);
+ $config  = PluginConfig::load($root, $dataDir);
++// 5.18.108 (root docs/77 §QF.7.3): as cron/followup_run.php reads it
++require_once $root . '/lib/FeeProducts.php';
++$qfOwnOnly = FeeProducts::fullOn($config, $dataDir);
+ $pdo     = $store->getPdo();
+ $svc     = new FollowUpService($pdo);
+ $convSvc = new ConversationService($dataDir, $pdo);
+@@ -153,7 +156,8 @@ foreach ($due as $fu) {
+                                  ContactOptOut::CLASS_PROACTIVE),
+         'sent_today' => $svc->sentTodayOn((string)$fu['channel'], $now),
+         'daily_cap'  => (int)($config['followup_daily_cap'] ?? 30),
+-        'thread_text' => implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs)),
++        // 5.18.108 (root docs/77 §QF.7.3): the run's own text, so the doctor gives the run's verdict
++        'thread_text' => FollowUpPolicy::threadText($msgs, $qfOwnOnly, $config),
+     ]);
+     printf("  fu%-5d %-16s attempt %d/%d  %-8s %s\n",
+         (int)$fu['id'], (string)$fu['phone'], (int)$fu['attempts'] + 1, (int)$fu['max_attempts'],
 diff --git a/dishnet-hybrid-sudan/tools/set_config.php b/dishnet-hybrid-sudan/tools/set_config.php
 index cdcfd1b..6b58181 100644
 --- a/dishnet-hybrid-sudan/tools/set_config.php
@@ -2202,10 +2715,96 @@ index 92a131a..f6753dd 100644
                  // what the plan costs after that — uCRM's plan price, not the quote line's, which may be a discount.
                  $msg .= "💰 One-time: " . dn_code($config) . " " . number_format($hwTotal, 0) . "\n";
 diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-index 83973ed..4816e49 100644
+index 83973ed..b5302e3 100644
 --- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 +++ b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-@@ -867,6 +867,16 @@ class AiReplyWorker extends WorkerBase
+@@ -172,6 +172,8 @@ class AiReplyWorker extends WorkerBase
+      * @var array|string|null
+      */
+     private $quotedAnswer = null;
++    /** @var array|null 5.18.108 (root docs/77 §QF.6.1): the full layout's options placed this turn — n, option, kit, plan names */
++    private $qfOpts = null;
+     /** 5.18.107 (root docs/76 §E.2.3-§E.2.5): what this turn's Part K step decided, for the alert after the send; null: no step ran. */
+     private ?array $quotedTurnState = null;
+     /** 5.18.107 (root docs/76 §E.4): the alert's recipient, resolved once a turn; {salesperson} reads the same answer. */
+@@ -213,6 +215,7 @@ class AiReplyWorker extends WorkerBase
+         $this->quotedAnswer = null; $this->quotedTurnState = null; $this->quotedRecipientMemo = null; $this->quotedPhone = '';
+         // 5.18.107 (root docs/76 §D.4): and so does Part Q's
+         $this->quoteRows = null; $this->quoteOffer = false; $this->quoteFigures = [];
++        $this->qfOpts = null;   // 5.18.108 (root docs/77 §QF.6.1): and Part QF's options of the block placed this turn
+         $p       = $event['_payload'] ?? [];
+         $channel = (string)($p['channel'] ?? '');
+         $phone   = (string)($p['customer_phone'] ?? '');
+@@ -325,7 +328,11 @@ class AiReplyWorker extends WorkerBase
+                 'a voice note arrived while the assistant answered voice notes; that is off now — read its transcript in the Inbox', false);
+             return;
+         }
+-        $ai = $this->askBrain($context);
++        // 5.18.108 (root docs/77 §QF.6.2, §QF.12): Part QF's payment and YES check — after buildContext (Part K's answer is
++        // read there) and the voice turn's re-check, before the model is asked. A hit is fixed text whose hand-over follows
++        // the send on its own key; the model is never called. Any doubt or read error: no hit, and the turn is today's.
++        $ai = $this->quotationYesTurn($convId, $channel, $phone, $message, $voiceTurn);
++        if ($ai === null) $ai = $this->askBrain($context);
+         if ($ai === null) {
+             // Throw: EventBus retries with backoff. The customer has not been
+             // messaged yet, so a retry is safe.
+@@ -343,7 +350,15 @@ class AiReplyWorker extends WorkerBase
+         $send = $this->evo->sendText($channel, $phone, $reply, ContactOptOut::CLASS_REPLY);
+         if (\EvolutionApiService::policyRefused($send)) {
+             // 5.18.90 (docs/65 §AD): refused at the send itself — nothing left, from any number. Never a retry.
+-            $this->refusedByPolicy(\EvolutionApiService::policyReason($send), $convId, $channel, $phone);
++            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's record, so its hand-over keeps its own key
++            $this->refusedByPolicy(\EvolutionApiService::policyReason($send), $convId, $channel, $phone, is_array($ai['cq_yes'] ?? null) ? $ai['cq_yes'] : null);
++            return;
++        }
++        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn whose fixed reply an opt-out suppressed goes to a person on the
++        // turn's own key, with the combined reason; its own log line, no text and no number
++        if (!empty($send['suppressed']) && $this->voiceUg() && is_array($ai['cq_yes'] ?? null)) {
++            $this->log('info', "conv {$convId}: YES or payment reply not sent — opted out; handed to a person");
++            $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'optout'), $this->yesKey($convId, $ai['cq_yes']), true);
+             return;
+         }
+         // 5.18.107 (root docs/76 §J F-7): on Uganda a reply an opt-out suppressed is final — no retry, so the model is not
+@@ -359,6 +374,11 @@ class AiReplyWorker extends WorkerBase
+             // takes over instead, and no holding line is sent on top of it.
+             if (\EvolutionApiService::mayHaveBeenSent($send) && $this->noResendAfterDoubt()) {
+                 $this->log('warn', "conv {$convId}: the reply may have been sent (no answer from WhatsApp); not sent again");
++                // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn on its own key, with the combined reason
++                if (is_array($ai['cq_yes'] ?? null)) {
++                    $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'uncertain'), $this->yesKey($convId, $ai['cq_yes']), true);
++                    return;
++                }
+                 $this->escalate($convId, $channel, $phone,
+                     'the reply may not have reached the customer; check the chat before answering', true);
+                 return;
+@@ -391,7 +411,9 @@ class AiReplyWorker extends WorkerBase
+                     // wa_message_id, so recording the id Evolution just gave us
+                     // is what stops the echo landing as a second copy.
+                     'wa_message_id' => (string)($send['data']['key']['id'] ?? '') ?: null,
+-                    'metadata'   => json_encode(['channel' => $channel]),
++                    // 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): today's string, byte for byte — or, under the full layout on
++                    // Uganda, an array (encoded once) with own_len and, where they apply, cq and cq_yes
++                    'metadata'   => $this->replyMeta($channel, $ai, $reply),
+                 ]);
+             }
+             // A named photo the model asked for. Before the flyer, because a
+@@ -464,6 +486,15 @@ class AiReplyWorker extends WorkerBase
+             // Nothing when this turn had no Part K step.
+             $this->quotedAlertAfterSend($convId, $channel, $phone, $reply, !empty($ai['escalate']));
+ 
++            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn hands over here, on its own key (its escalate is false)
++            if (is_array($ai['cq_yes'] ?? null)) {
++                $this->log('info', ($ai['cq_yes']['kind'] ?? '') === 'paid'
++                    ? "conv {$convId}: a payment claim after the connection quotation — fixed reply sent, handed to a person"
++                    : "conv {$convId}: YES to the connection quotation (" . (($ai['cq_yes']['n'] ?? null) !== null ? 'option ' . (int)$ai['cq_yes']['n'] : 'not stated')
++                      . ') — fixed reply sent, handed to a person');
++                $this->escalateYes($convId, $channel, $phone, $this->yesReason($ai['cq_yes'], 'sent'), $this->yesKey($convId, $ai['cq_yes']), true);
++            }
++
+             if (!empty($ai['escalate'])) {
+                 // The customer already has a reply. Passing true stops the holding
+                 // line being sent on top of it: c109 received "I can't provide
+@@ -867,6 +898,16 @@ class AiReplyWorker extends WorkerBase
      {
          $products = $this->tools->getProducts();
          if ($products['ok']) {
@@ -2222,7 +2821,23 @@ index 83973ed..4816e49 100644
              $ctx['products'] = $products['data'];
              // 5.18.107 (root docs/76 §D.2): Part Q's rows, kept beside the context and never written back into it
              $this->quoteRows = self::salesCatalogue((array)$products['data'], (array)($this->config ?? []));
-@@ -1217,6 +1227,36 @@ class AiReplyWorker extends WorkerBase
+@@ -955,6 +996,15 @@ class AiReplyWorker extends WorkerBase
+             $res = ['safe' => false, 'reply' => \ReplyPrivacyGuard::SAFE_FALLBACK, 'categories' => ['guard_error']];
+         }
+         if (!empty($res['safe'])) {
++            // 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): under the full layout, the model's own words before any operator text is
++            // appended (the block, the fence, the kit note, the office line) — the follow-up's scan reads only these — and the
++            // quotation's record where this safe path places the full layout's block (never the colleague line)
++            if ($this->qfFullOn()) {
++                $ai['own_text'] = $ownEmpty ? '' : rtrim((string)($ai['reply'] ?? ''));
++                if ($quoteBlock !== null && $quoteBlock !== \ConnectionQuote::COLLEAGUE_LINE && is_array($this->qfOpts)) {
++                    $ai['cq'] = ['v' => 1, 'yes' => true, 'opts' => $this->qfOpts];
++                }
++            }
+             // 5.18.107 (root docs/76 §D.4 steps 4-5): Part Q's block — or the colleague line, when the builder refused at
+             // reply time — after the model's checked text (or as the whole reply), before the fence and the kit note.
+             if ($quoteBlock !== null) {
+@@ -1217,6 +1267,36 @@ class AiReplyWorker extends WorkerBase
              if (!isset($p['price']) || !is_numeric($p['price'])) continue;
              for ($m = 1; $m <= 12; $m++) $values[] = self::money((float)$p['price'] * $m);
          }
@@ -2259,7 +2874,33 @@ index 83973ed..4816e49 100644
  
          $said = [(string)($ctx['message'] ?? '')];
          foreach ((array)($ctx['history'] ?? []) as $h) {
-@@ -2414,6 +2454,16 @@ class AiReplyWorker extends WorkerBase
+@@ -1712,16 +1792,24 @@ class AiReplyWorker extends WorkerBase
+      * → true, and a person is told, exactly as a refused reply route is; the customer gets no holding line from a number
+      * that may not be the one they wrote to. Never sent from another number.
+      */
+-    private function refusedByPolicy(string $why, int $convId, string $channel, string $phone): bool
++    private function refusedByPolicy(string $why, int $convId, string $channel, string $phone, ?array $yes = null): bool   // 5.18.108 (root docs/77 §QF.6.7): $yes
+     {
+         if ($why === '') return false;
+         if (\AutomationPolicy::silent($why)) {
+             $this->log('info', "conv {$convId}: nothing automated on channel {$channel} ({$why}) — kept for the team, not answered");
++            // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn is not lost: one alert on its own key, no hand-over
++            if ($yes !== null) $this->yesNotify($convId, $channel, $phone, $this->yesReason($yes, 'policy', $why), $this->yesKey($convId, $yes));
+             return true;
+         }
+         if ($why === 'registry_unreadable') {
+             throw new \RuntimeException('the channel registry could not be read; nothing was sent');
+         }
++        // 5.18.108 (root docs/77 §QF.6.7): a YES or payment turn's hand-over on its own key, with the combined reason
++        if ($yes !== null) {
++            $this->log('warn', "conv {$convId}: YES or payment reply NOT sent on channel {$channel} — refused by the automated-send policy ({$why}); handed to a person");
++            $this->escalateYes($convId, $channel, $phone, $this->yesReason($yes, 'policy', $why), $this->yesKey($convId, $yes), true);
++            return true;
++        }
+         $this->log('warn', "conv {$convId}: reply NOT sent on channel {$channel} — refused by the automated-send policy ({$why}); handed to a person");
+         $this->escalate($convId, $channel, $phone,
+             'no reply sent: this chat\'s number may not send the assistant\'s reply now (' . $why . ')', true);
+@@ -2414,6 +2502,16 @@ class AiReplyWorker extends WorkerBase
                  return false;
              }
              $b = \ConnectionQuote::build($this->quoteRows, $cfg, $this->store, $dir, dirname(__DIR__));
@@ -2276,7 +2917,21 @@ index 83973ed..4816e49 100644
              if (!$b['ok']) {
                  $this->log('info', "conv {$convId}: connection quotation not offered — " . $b['reason']);
                  return false;
-@@ -2474,4 +2524,21 @@ class AiReplyWorker extends WorkerBase
+@@ -2461,6 +2559,13 @@ class AiReplyWorker extends WorkerBase
+         }
+         if (!empty($b['ok'])) {
+             $this->quoteFigures = $b['figures'];
++            // 5.18.108 (root docs/77 §QF.6.1): the full layout's options — product names only, never an amount
++            if ((string)($b['options'][0]['layout'] ?? '') === 'full') {
++                $this->qfOpts = [];
++                foreach ($b['options'] as $i => $o) {
++                    $this->qfOpts[] = ['n' => $i + 1, 'option' => (string)$o['option'], 'kit' => (string)$o['kit']['name'], 'plan' => (string)$o['plan']['name']];
++                }
++            }
+             $this->log('info', "conv {$convId}: connection quotation placed" . ($ownEmpty ? ' as the reply' : ' after the reply'));
+             return [$ai, (string)$b['text'], $ownEmpty];
+         }
+@@ -2474,4 +2579,236 @@ class AiReplyWorker extends WorkerBase
      }
  
      // 5.18.104 (root docs/73 §H.3.2 (a)): alreadySaid() moved with the hand-over, to Handover::alreadySaid().
@@ -2296,5 +2951,220 @@ index 83973ed..4816e49 100644
 +        } catch (\Throwable $e) {
 +            $this->log('warn', 'the fee-refusal alert failed — ' . get_class($e));
 +        }
++    }
++
++    // ── 5.18.108 (root docs/77 §QF.6): a YES or a payment claim after the assistant's connection quotation, Uganda only ──
++
++    /** 5.18.108 (root docs/77 §QF.6.6): the answer to a YES that names an option — connection_quote_yes_reply's default. */
++    public const QF_YES_REPLY = 'Thank you! A colleague will prepare your quotation for Option {n} ({kit} with {plan}) and send it to you on WhatsApp shortly.';
++    /** 5.18.108 (root docs/77 §QF.6.6): the answer to a YES that names none — connection_quote_yes_reply_unsure's default. */
++    public const QF_YES_UNSURE = 'Thank you! A colleague will contact you shortly to confirm which option you prefer and send your quotation.';
++    /** 5.18.108 (root docs/77 §QF.6.11): the answer to a payment claim — a code constant (QF-O8). */
++    public const QF_PAID_REPLY = 'Thank you. A colleague will check your payment and contact you on WhatsApp shortly.';
++    /** 5.18.108 (root docs/77 §QF.6.3 condition 4): connection_quote_yes_hours' default. */
++    public const QF_YES_HOURS = 72;
++
++    /** 5.18.108 (root docs/77 §QF.8.1): the full layout on this worker's configuration — Uganda and the switch. */
++    private function qfFullOn(): bool
++    {
++        if (!$this->voiceUg()) return false;
++        try {
++            if (!class_exists('FeeProducts')) require_once dirname(__DIR__) . '/lib/FeeProducts.php';
++            return \FeeProducts::fullOn((array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
++        } catch (\Throwable $e) {
++            return false;
++        }
++    }
++
++    /**
++     * 5.18.108 (root docs/77 §QF.6.3, §QF.6.11): the turn's fixed answer to a payment claim or a YES after the assistant's
++     * quotation, or null — the model answers. Conditions, all of them, re-read now: 1 Uganda with connection_quote_enabled and
++     * connection_quote_full_enabled on (a fresh read); 2 a typed turn on a conversation above 0; 3 no live uCRM quotation and
++     * not unknown (Part K's answer); 4 the newest reply row of this conversation carrying cq, in any epoch, younger than
++     * connection_quote_yes_hours; 3b no uCRM quotation sent on WhatsApp to this phone since it, in any status; 5 no person
++     * from our side since it; 6 no hand-over since it (an event in its own second counts); the payment claim (PaymentClaim)
++     * needs only these; a YES also needs 7 — the newest model reply since it asks no other question — and the grammar
++     * (QuoteYes). Any read error or doubt: null, one log line with no text and no phone.
++     */
++    private function quotationYesTurn(int $convId, string $channel, string $phone, string $message, bool $voiceTurn): ?array
++    {
++        if ($convId <= 0 || $voiceTurn || $this->pdo === null || !$this->voiceUg()) return null;
++        try {
++            foreach (['ConnectionQuote', 'FeeProducts', 'QuoteYes', 'PaymentClaim', 'QuoteInPlay', 'HumanTakeover', 'VoiceAck', 'UtcClock', 'EmailReplyPolicy'] as $c) {
++                if (!class_exists($c)) require_once dirname(__DIR__) . '/lib/' . $c . '.php';
++            }
++            $paid = \PaymentClaim::claim($message);
++            $words = $paid === null ? \QuoteYes::words($message) : null;
++            if ($paid === null && $words === null) return null;
++            $fresh = $this->freshConfig();
++            $dir = $this->dataDir !== '' ? $this->dataDir : null;
++            if ($fresh === null || !\ConnectionQuote::on($fresh, $dir) || !\FeeProducts::fullOn($fresh, $dir)) return null;   // 1
++            if ($this->quotedAnswer !== null) return null;                                                                     // 3
++            $hrs = is_scalar($fresh['connection_quote_yes_hours'] ?? null) ? trim((string)$fresh['connection_quote_yes_hours']) : '';
++            $hours = (preg_match('/^\d+$/', $hrs) && (int)$hrs >= 1 && (int)$hrs <= 168) ? (int)$hrs : self::QF_YES_HOURS;
++            $cq = $this->yesNewestCq($convId, $hours);                                                                          // 4
++            if ($cq === null) return null;
++            if (\QuoteInPlay::sentAfter($this->pdo, $phone, $cq['sent_at'], time()) !== false) return null;                   // 3b
++            if (\HumanTakeover::since($this->pdo, $phone, [$convId], $cq['sent_at']) !== null) return null;                    // 5
++            if ($this->yesEscalatedSince($convId, $cq['sent_at'])) return null;                                                // 6
++            $base = ['escalate' => false, 'escalate_reason' => '', 'own_len' => 0];
++            if ($paid !== null) {
++                return ['reply' => self::QF_PAID_REPLY, 'cq_yes' => ['of' => $cq['id'], 'kind' => 'paid', 'option' => null, 'n' => null, 'kit' => '', 'plan' => '']] + $base;
++            }
++            if ($this->yesModelAsked($convId, $cq['id'])) return null;                                                          // 7
++            $pick = \QuoteYes::pick((array)$words, $cq['opts']);
++            $y = ['of' => $cq['id'], 'kind' => 'yes', 'option' => $pick !== null ? (string)$pick['option'] : null,
++                  'n' => $pick !== null ? (int)$pick['n'] : null, 'kit' => $pick !== null ? (string)$pick['kit'] : '', 'plan' => $pick !== null ? (string)$pick['plan'] : ''];
++            return ['reply' => $this->yesReplyText($fresh, $y), 'cq_yes' => $y] + $base;
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: the YES check could not be read, so the model answers — " . get_class($e));
++            return null;
++        }
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.1, §QF.6.3 condition 4): the newest cq row of the conversation, any epoch, in the window. */
++    private function yesNewestCq(int $convId, int $hours): ?array
++    {
++        $st = $this->pdo->prepare("SELECT id, sent_at, metadata FROM wa_messages WHERE conversation_id = ? AND direction = 'out'
++                                     AND role = 'assistant' AND " . \VoiceAck::metaHas('metadata', '"cq":') . ' ORDER BY id DESC LIMIT 1');
++        $st->execute([$convId]);
++        $r = $st->fetch(\PDO::FETCH_ASSOC);
++        if (!is_array($r)) return null;
++        $m = self::yesMeta($r['metadata'] ?? null);
++        $cq = $m['cq'] ?? null;
++        if (!is_array($cq) || (int)($cq['v'] ?? 0) !== 1 || ($cq['yes'] ?? null) !== true || !is_array($cq['opts'] ?? null) || $cq['opts'] === []) return null;
++        $t = \UtcClock::parse((string)$r['sent_at']);
++        if ($t === 0 || $t < time() - $hours * 3600) return null;
++        return ['id' => (int)$r['id'], 'sent_at' => \UtcClock::stamp($t), 'opts' => $cq['opts']];
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.3 condition 6): a wa.escalation event of the conversation at or after $sinceUtc. */
++    private function yesEscalatedSince(int $convId, string $sinceUtc): bool
++    {
++        $st = $this->pdo->prepare("SELECT 1 FROM events WHERE event_type = 'wa.escalation' AND entity_type = 'conversation'
++                                     AND entity_id = ? AND created_at >= ? LIMIT 1");
++        $st->execute([$convId, $sinceUtc]);
++        return $st->fetchColumn() !== false;
++    }
++
++    /**
++     * 5.18.108 (root docs/77 §QF.6.3 condition 7): does the newest MODEL reply since the quotation (the quotation row
++     * included) ask a question — a "?" in its own words (the own_len prefix), or lead_ask? A model reply is an assistant row
++     * whose metadata carries own_len; nothing else is one (a "Hi", a holding line, a follow-up, an offer, a photo or flyer
++     * row, a guard fallback).
++     */
++    private function yesModelAsked(int $convId, int $cqId): bool
++    {
++        $st = $this->pdo->prepare("SELECT body, metadata FROM wa_messages WHERE conversation_id = ? AND id >= ? AND direction = 'out'
++                                     AND role = 'assistant' AND " . \VoiceAck::metaHas('metadata', '"own_len":') . ' ORDER BY id DESC');
++        $st->execute([$convId, $cqId]);
++        foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
++            $m = self::yesMeta($r['metadata'] ?? null);
++            if (!is_array($m) || !isset($m['own_len']) || !is_int($m['own_len'])) continue;
++            if (!empty($m['lead_ask'])) return true;
++            return strpos(substr((string)$r['body'], 0, max(0, $m['own_len'])), '?') !== false;
++        }
++        return false;
++    }
++
++    /** A stored metadata column, decoded once and, when that gives a string, once more (both stored forms). */
++    private static function yesMeta($raw): ?array
++    {
++        $m = is_string($raw) ? json_decode($raw, true) : null;
++        if (is_string($m)) $m = json_decode($m, true);
++        return is_array($m) ? $m : null;
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.6): the YES reply — the setting, unless it holds a digit or an escalation word. */
++    private function yesReplyText(array $fresh, array $y): string
++    {
++        $stated = $y['n'] !== null;
++        $key = $stated ? 'connection_quote_yes_reply' : 'connection_quote_yes_reply_unsure';
++        $t = is_scalar($fresh[$key] ?? null) ? trim((string)$fresh[$key]) : '';
++        if ($t !== '' && (preg_match('/\d/', $t) || !empty(\EmailReplyPolicy::scanForEscalation($t)['escalate']))) {
++            $this->log('warn', "the setting {$key} holds a digit or an escalation word — the built-in text was sent");
++            $t = '';
++        }
++        if ($t === '') $t = $stated ? self::QF_YES_REPLY : self::QF_YES_UNSURE;
++        return strtr($t, ['{n}' => (string)(int)$y['n'], '{kit}' => (string)$y['kit'], '{plan}' => (string)$y['plan']]);
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.7): the turn's own alert key — escalate:conv:<id>:yes|paid:<quotation row id>. */
++    private function yesKey(int $convId, array $y): string
++    {
++        return 'escalate:conv:' . $convId . ':' . (($y['kind'] ?? '') === 'paid' ? 'paid' : 'yes') . ':' . (int)($y['of'] ?? 0);
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.7, §QF.6.11): the hand-over's reason — fixed text, no amount, no escalation word. */
++    private function yesReason(array $y, string $path, string $why = ''): string
++    {
++        $paid = ($y['kind'] ?? '') === 'paid';
++        $fees = 'the uCRM quotation with the Regulatory Fee and Support Charges';
++        $what = $paid ? 'the customer says they have paid'
++              : (($y['n'] ?? null) !== null ? 'the customer replied YES to Option ' . (int)$y['n'] . ', ' . $y['kit'] . ' with ' . $y['plan']
++                                             : 'the customer replied YES, option not stated');
++        if ($path === 'sent') {
++            if ($paid) return 'the customer says they have paid after the assistant\'s connection quotation; no uCRM quotation sent on WhatsApp to this number is known since — check the payment, then make ' . $fees;
++            if (($y['n'] ?? null) !== null) {
++                return 'the customer replied YES to the assistant\'s connection quotation — Option ' . (int)$y['n'] . ', ' . $y['kit'] . ' with ' . $y['plan']
++                     . '; no uCRM quotation sent on WhatsApp to this number is known since: make ' . $fees;
++            }
++            return 'the customer replied YES to the assistant\'s connection quotation — option not stated: ask which, then make ' . $fees;
++        }
++        $then = $paid ? ': check the payment, then make ' . $fees : ': make ' . $fees;
++        if ($path === 'optout') return 'no reply sent: this number has opted out of automatic messages — ' . $what . $then;
++        if ($path === 'uncertain') return 'the reply may not have reached the customer — ' . $what . ': check the chat, then make ' . $fees;
++        return 'no reply sent: this chat\'s number may not send the assistant\'s reply now (' . $why . ') — ' . $what . $then;
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.7): the hand-over on the turn's own key; the private escalate() is left as it is. */
++    private function escalateYes(int $convId, string $channel, string $phone, string $reason, string $key, bool $alreadyAnswered): void
++    {
++        if (!class_exists('Handover')) require_once dirname(__DIR__) . '/lib/Handover.php';
++        \Handover::escalate($this->pdo, $this->bus, $this->store, (array)$this->config, $this->evo, $this->convSvc,
++            $convId, $channel, $phone, $reason, $alreadyAnswered,
++            function (string $level, string $message): void { $this->log($level, $message); }, 'ai_reply_worker',
++            $this->handoverOwner($channel), $key);
++    }
++
++    /** 5.18.108 (root docs/77 §QF.6.7): a silent policy refusal's one alert on the turn's own key — no hand-over. */
++    private function yesNotify(int $convId, string $channel, string $phone, string $reason, string $key): void
++    {
++        try {
++            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
++            (new \AlertService($this->store, (array)$this->config, $this->evo))->notify($key,
++                "🔴 DishNet: {$phone} ({$channel}) — {$reason}. Open Engage → WhatsApp → Inbox.", 30);
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: the YES alert failed — " . get_class($e));
++        }
++    }
++
++    /**
++     * 5.18.108 (root docs/77 §QF.6.1, §QF.7.3): the reply row's metadata. With the full layout off (or off Uganda) today's
++     * encoded string, byte for byte. On: an array, encoded once by storeMessage, carrying own_len — the byte length of the
++     * model's own words, only when the stored body starts with them (0 for a fixed YES or payment reply) — and cq, the
++     * quotation's record, only where this turn placed the full layout's block, the body still carries its closing, and the
++     * turn does not hand over; cq_yes on a YES or payment turn's row.
++     *
++     * @return string|array
++     */
++    private function replyMeta(string $channel, array $ai, string $reply)
++    {
++        if (!$this->qfFullOn()) return json_encode(['channel' => $channel]);
++        $m = ['channel' => $channel];
++        if (is_array($ai['cq_yes'] ?? null)) {
++            $m['own_len'] = 0;
++            $m['cq_yes'] = ['of' => (int)($ai['cq_yes']['of'] ?? 0), 'kind' => (string)($ai['cq_yes']['kind'] ?? ''), 'option' => $ai['cq_yes']['option'] ?? null];
++            return $m;
++        }
++        if (array_key_exists('own_text', $ai)) {
++            $own = trim((string)$ai['own_text']);
++            if ($own === '' || strpos($reply, $own) === 0) $m['own_len'] = strlen($own);
++        }
++        if (is_array($ai['cq'] ?? null) && empty($ai['escalate']) && isset($m['own_len'])
++            && strpos($reply, \ConnectionQuote::YES_CLOSING) !== false) {
++            $m['cq'] = $ai['cq'];
++        }
++        return $m;
 +    }
  }
