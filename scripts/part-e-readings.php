@@ -22,7 +22,10 @@ declare(strict_types=1);
  *     a client, a contact or a service's own name); the uCRM catalogue's records in the book; the settings as set/absent
  *     or length and sha256 prefix; ai_platform.log's connection-quotation lines; and the customer messages after a placed
  *     quotation, run through the YES and payment grammars of §QF.6.4 and §QF.6.11 in memory, printed only as counts.
- * Every uCRM request goes through GetOnlyCrm, which allows GET on five paths and refuses anything else.
+ *   - for N-QF13 (§QF.11 QF-O15, §QF.12): every service plan's isActive, archived, organizationId and public flags as uCRM
+ *     returns them; the surcharges defined; and the surcharges on each billing Residential and Lite service, as counts
+ *     per surcharge and amount (a service's own surcharge label is compared with the surcharge's name, never printed).
+ * Every uCRM request goes through GetOnlyCrm, which allows GET on the paths it names and refuses anything else.
  *
  * What it prints: counts, status codes, setting values, dates, and per status code ONE example client id, service id and
  * service-plan name, so that the owner can open that client in uCRM and read the word shown beside that service. Never a
@@ -53,7 +56,7 @@ $config = PluginConfig::read($root, $data);
 /** The plugin's uCRM client, held to GET on the paths this reader names; anything else is refused and counted. */
 final class GetOnlyCrm
 {
-    private const PATHS = '#^(clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes)(\?|$)#';
+    private const PATHS = '#^(clients/services/[0-9]+/service-surcharges|clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes|surcharges)(\?|$)#';
     public int $gets = 0;
     public int $refused = 0;
     private $c;
@@ -1442,6 +1445,111 @@ section(function () use ($pdo, $has) {
             WHERE f.close_reason = 'escalated' AND f.closed_at >= datetime('now', '-30 days') AND lower(COALESCE(e.detail, '')) LIKE '%ucc%'")->fetchColumn() : null;
     line('  closed "escalated": ' . $n . '; of them with "ucc" in the recorded reason: ' . ($u === null ? 'not read (no followup_events table)' : $u));
 });
+
+// ── N-QF13 (root wip/design-5.18.107/78-…-5-18-108-draft.md §QF.11 QF-O15, §QF.12): the plan operation's readings ─────
+// Read before the switch-on's plan operation and again after it. Ids, plan and surcharge names, prices, flags and counts
+// only: a service's own surcharge label is typed by staff and may carry a customer's name, so it is compared, never printed.
+$qfFlag = function (array $row, string $k): string {
+    if (!array_key_exists($k, $row)) return 'absent';
+    $v = $row[$k];
+    return (is_scalar($v) || $v === null) ? (string)json_encode($v) : 'a list';
+};
+head('N-QF13 — every service plan\'s flags as uCRM returns them: id | name | isActive | archived | organizationId | public | 1-month price');
+if (!$qfOk || !$crmOk || $qfPlans === null) $qfNot('needs the plans (N-QF2)');
+else {
+    $arch = []; $noFlag = 0; $orgs = [];
+    foreach ($qfPlans as $p) {
+        line(sprintf('  %d | %s | %s | %s | %s | %s | %s', (int)($p['id'] ?? 0), $qfName($p['name'] ?? ''), $qfFlag($p, 'isActive'), $qfFlag($p, 'archived'),
+            $qfFlag($p, 'organizationId'), $qfFlag($p, 'public'), $qfMoney($qfMonth($p))));
+        if (array_key_exists('archived', $p) && $p['archived'] === true) $arch[] = (int)($p['id'] ?? 0);
+        if (!array_key_exists('archived', $p)) $noFlag++;
+        $o = $qfFlag($p, 'organizationId'); $orgs[$o] = ($orgs[$o] ?? 0) + 1;
+    }
+    ksort($orgs);
+    line('  ' . count($qfPlans) . ' plans; archived exactly true (5.18.108 leaves these out of the assistant\'s plan list and the price feed on Uganda): '
+        . ($arch === [] ? '0' : count($arch) . ' (ids ' . implode(', ', $arch) . ')') . '; with no archived flag: ' . $noFlag
+        . '; by organizationId: ' . implode(', ', array_map(function ($k, $n) { return $k . ' × ' . $n; }, array_keys($orgs), $orgs)));
+    if ($arch === []) line('  no plan reads archived true: whether uCRM still lists a plan once it is archived is seen only after one is');
+}
+
+head('N-QF13 — the surcharges defined in uCRM: id | name | price | taxable | taxId set | invoice label');
+$qfSur = null;
+if (!$qfOk || !$crmOk) $qfNot('see N-QF1');
+else {
+    [$qfSur, $note] = pages($crm, 'surcharges', 200);
+    if ($qfSur === null) $qfNot('uCRM surcharges: ' . $note);
+    else {
+        if ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
+        foreach ($qfSur as $s) {
+            $lab = trim((string)($s['invoiceLabel'] ?? ''));
+            line(sprintf('  %d | %s | %s | %s | %s | %s', (int)($s['id'] ?? 0), $qfName($s['name'] ?? ''), $qfMoney($s['price'] ?? null), $qfYn($s['taxable'] ?? null),
+                empty($s['taxId']) ? 'no' : 'yes', $lab === '' ? 'empty' : (ShopCatalogue::nameKey($lab) === ShopCatalogue::nameKey((string)($s['name'] ?? '')) ? 'equal to the name' : 'DIFFERENT')));
+        }
+        $scs = array_values(array_filter($qfSur, function ($s) { return ShopCatalogue::nameKey((string)($s['name'] ?? '')) === 'support charges'; }));
+        $prod = count($qfFeeRows['support charges']) === 1 ? ($qfFeeRows['support charges'][0]['price'] ?? null) : null;
+        $cmp = function ($s) use ($qfMoney, $prod): string {
+            $v = $s['price'] ?? null;
+            return $qfMoney($v) . (($prod === null || !is_numeric($v) || !is_numeric($prod)) ? '' : ((float)$v == (float)$prod ? ' (equal to the product)' : ' (DIFFERENT from the product)'));
+        };
+        line('  ' . count($qfSur) . ' surcharge(s); named Support Charges: ' . count($scs)
+            . ($scs === [] ? '' : ' at ' . implode(', ', array_map($cmp, $scs)))
+            . '; the Support Charges product (N-QF1): ' . ($prod === null ? 'not one priced row' : $qfMoney($prod)));
+    }
+}
+
+head('N-QF13 — the surcharges on the billing Residential and Residential Lite services (status 1 or 3), per plan: counts and amounts only');
+if (!$qfOk || !$crmOk || $services === null || $qfPlans === null) $qfNot('needs the service list (N-E1) and the plans (N-QF2)');
+elseif ($qfResPlans === []) line('  no Residential plan found in N-QF2');
+else {
+    $names = [];
+    foreach ((array)$qfSur as $s) $names[(int)($s['id'] ?? 0)] = (string)($s['name'] ?? '');
+    $per = []; $asked = 0; $read = 0; $failed = 0; $over = 0; $cap = 400; $why = '';
+    foreach ($services as $s) {
+        $pid = (int)($s['servicePlanId'] ?? 0);
+        $code = is_numeric($s['status'] ?? null) ? (int)$s['status'] : -1;
+        $sid = (int)($s['id'] ?? 0);
+        if (!isset($qfResPlans[$pid]) || !in_array($code, [1, 3], true) || $sid <= 0) continue;
+        $per[$pid]['n'] = ($per[$pid]['n'] ?? 0) + 1;
+        if ($read === 0 && $failed >= 3) continue;   // uCRM refused the first three: this path is not answered here
+        if ($asked >= $cap) { $over++; continue; }
+        $asked++;
+        $rows = $crm->get('clients/services/' . $sid . '/service-surcharges');
+        if (!is_array($rows) || ($rows !== [] && array_keys($rows) !== range(0, count($rows) - 1))) {
+            $failed++;
+            if ($why === '') { $e = $crm->getLastError(); $why = isset($e['http_code']) ? 'HTTP ' . (int)$e['http_code'] : (isset($e['curl_error']) ? 'no connection' : 'no list'); }
+            continue;
+        }
+        $read++;
+        $per[$pid]['read'] = ($per[$pid]['read'] ?? 0) + 1;
+        if ($rows === []) { $per[$pid]['none'] = ($per[$pid]['none'] ?? 0) + 1; continue; }
+        if (count($rows) > 1) $per[$pid]['multi'] = ($per[$pid]['multi'] ?? 0) + 1;
+        foreach ($rows as $r) {
+            if (!is_array($r)) continue;
+            $id = (int)($r['surchargeId'] ?? 0);
+            $nm = isset($names[$id]) ? $qfName($names[$id]) : ($qfSur === null ? '(name not read)' : '(NOT in the surcharge list)');
+            $k = 'surcharge ' . $id . ' ' . $nm . ' at ' . $qfMoney($r['price'] ?? null);
+            $per[$pid]['with'][$k] = ($per[$pid]['with'][$k] ?? 0) + 1;
+            $lab = trim((string)($r['invoiceLabel'] ?? ''));
+            $lk = $lab === '' ? 'empty' : (!isset($names[$id]) ? 'not compared' : (ShopCatalogue::nameKey($lab) === ShopCatalogue::nameKey($names[$id]) ? 'equal' : 'different'));
+            $per[$pid]['label'][$lk] = ($per[$pid]['label'][$lk] ?? 0) + 1;
+        }
+    }
+    if ($read === 0 && $failed > 0) $qfNot('uCRM did not answer a service\'s surcharges (' . $why . ', ' . $failed . ' tried)');
+    else {
+        if ($failed > 0) { line('  NOTE: ' . $failed . ' service(s) whose surcharges uCRM did not answer (' . $why . '); the counts below leave them out'); $partial = true; }
+        if ($over > 0)   { line('  NOTE: stopped after ' . $cap . ' services; ' . $over . ' not read, so the counts are partial'); $partial = true; }
+        foreach ($qfResPlans as $pid => $pl) {
+            $c = $per[$pid] ?? [];
+            line(sprintf('  plan %d %s: %d billing service(s), %d read', $pid, $qfName($pl['name']), $c['n'] ?? 0, $c['read'] ?? 0));
+            if (($c['read'] ?? 0) === 0) continue;
+            line('    with no surcharge: ' . ($c['none'] ?? 0) . '; with two or more surcharge rows: ' . ($c['multi'] ?? 0));
+            $w = $c['with'] ?? []; ksort($w);
+            foreach ($w as $k => $n) line('    ' . $k . ': ' . $n . ' service row(s)');
+            $l = $c['label'] ?? []; ksort($l);
+            if ($l !== []) line('    each row\'s label against its surcharge\'s name: ' . implode(', ', array_map(function ($k, $n) { return $k . ' ' . $n; }, array_keys($l), $l)));
+        }
+    }
+}
 
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
 
