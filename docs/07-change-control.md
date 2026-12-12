@@ -17430,3 +17430,35 @@ deploy's paste begins partway through stage A; this records what it holds.
   existing ones kept at 329,000 through new plans (QF-O13, QF-O15); Support Charges billed every month as a uCRM
   surcharge (QF-O14, QF-O15); the plan operation in 5.18.108's switch-on session, never before (QF-O16). And "QF alone
   first": 5.18.108 is Part QF only; Parts H, S, N, L, E and V/U move to 5.18.109.
+
+## 12 Dec — on the live mail server, no release: the admin sign-in at mail.dishnetuganda.com restored
+
+- **The fault** (owner, 12 Dec): the Stalwart sign-in page stopped at "Sign-in is not configured: the identity provider
+  does not support client metadata documents and no OAuth client id is configured for this application". Nobody
+  could sign in to the mail admin or account pages; mail itself was not affected.
+- **The cause, measured in Stalwart's source and on the server.** The container runs Docker Hub's `v0.16.20` (digest
+  `74ca4f7f…`, the local `latest` tag, created 8 Sep). Every 0.16 server up to 0.16.26 creates its web-screen
+  `Application` record with the address `…/webui/releases/latest/download/webui.zip`; since 26 Oct "latest" is web
+  screen 2.x, made for Stalwart 1.x, whose sign-in needs client metadata documents, which no 0.16 server offers.
+  The server was handing out web screen 2.2.0 ("needs a server of at least 1.2.4"), and its discovery had the 16
+  keys of a 0.16 server, without client metadata documents. Stalwart's own 0.16.27 pins web screen v1.0.11.
+- **The fix, 13:44 UTC** (`scripts/mail-webui-fix.sh` at `7dadcaa`, as root, YES typed): the record's address was set
+  to `…/releases/download/v1.0.11/webui.zip` and the server's own `UpdateApps` action run, both signed in as the
+  recovery admin INSIDE the container over its loopback (Stalwart never bans loopback). Before that, the script checked
+  that the server is 0.16, that curl, sed and a recovery admin are in the container, that GitHub hands it v1.0.11
+  (616,389 bytes), and that the server behind the website is this container (the same public signing keys both ways,
+  `24857e56d807`). Steps 5 and 6 answered `updated` and `accepted`; the owner then signed in. Nothing was restarted,
+  no image pulled. Read first by `scripts/mail-webui-diagnose.sh` (`f12c72c`, read only, no sign-in attempted):
+  CAUSE CONFIRMED. Rehearsed on a fake Stalwart: 117 passed, 0 failed; 23 of 23 weakened copies caught.
+- **A password was public in this repository.** `dishnet-mail/cleanup-and-probe.sh` carried a Stalwart admin password
+  as a default from 10 Sep to 12 Dec (removed in `5ec4294`; it stays in Git history and counts as burned). Compared on
+  the server only: it is NOT the recovery-admin password, which equals the one in `dishnet-mail/.env`. Whether another
+  account ever used it is not known.
+- **Found and left as it is:**
+  - the live Traefik route for mail.dishnetuganda.com goes to `172.17.0.1:8092`, served by a `socat` process on the
+    host that nothing in this repository sets up; the container's own publish, `172.17.0.1:8090`, resets connections
+    from the host (curl exit 56). Whether the socat survives a reboot is not known;
+  - `dishnet-mail/docker-compose.yml` still asks for `stalwartlabs/stalwart:latest`, which is now 1.2.4 on Docker Hub;
+    1.x cannot open a 0.16 database in place. Until the image is pinned, no `docker compose pull`, `up` or recreate;
+  - `cleanup-and-probe.sh` is marked do-not-run: its claim that a restart clears an auth lockout is false (a 0.16 ban
+    is a permanent record).
