@@ -12,19 +12,23 @@
 #   - a router `stalwart-auth` for mail.dishnetuganda.com, above the existing one, for the requests that carry a
 #     password — Stalwart's sign-in (POST /api/auth…, which also carries the two-step code) and any request with Basic
 #     authentication (how mail programs and the plugin's mailbox readers sign in) — to the same backend;
-#   - a middleware `stalwart-auth-limit`: at most AVG a minute per visitor with a burst of BURST, counted by the
+#   - a middleware `stalwart-auth-limit`: AVG per PERIOD per visitor with a burst of BURST, counted by the
 #     connection Traefik sees (never by a header, so a forged X-Forwarded-For cannot dodge it). Over the limit Traefik
-#     answers 429 itself; Stalwart's sign-in page then says "Temporary server failure" — wait a minute and retry.
+#     answers 429 itself; Stalwart's sign-in page then says "Temporary server failure" — wait two minutes and retry.
 #   Not limited: the web screen, its token refresh (a refused refresh would sign the person out), Bearer requests.
 #
-# Before the YES it refuses unless the live file is exactly the one read on 12 Dec 19:24 UTC (sha256 de7586424217…).
+# Before the YES it refuses unless the live file is exactly the one read on 12 Dec 19:24 UTC (sha256 de7586424217…),
+# and if any OTHER file Traefik reads mentions mail.dishnetuganda.com or the new names (another route would bypass or
+# pre-empt the limit).
 # It keeps a copy of the live file OUTSIDE Traefik's folder (/root/dnb-mail/kept/, mode 600), writes the new file
 # beside it as .tmp (Traefik loads only .yml/.yaml/.toml) and moves it into place; Traefik reloads it in about 2 s
 # without a restart. Then it checks: the website still answers; Traefik logs no error about this file; 20 quick
 # password-path requests without credentials meet Traefik's 429 after the burst; 10 more carrying a forged
 # X-Forwarded-For still meet it (the same visitor); a Bearer request is not limited. If any check fails it puts the
-# kept copy back and says UNDONE. The checks spend this server's own allowance for a minute or two, so the plugin's
-# mailbox readers may skip one run (they lose nothing and retry).
+# kept copy back and says UNDONE. The test requests carry no usable password: GET /api/auth/… is not Stalwart's
+# sign-in (that is POST), and the Basic one has no colon, sent to /.well-known/jmap, which never reads it. They spend
+# this server's own allowance for about two minutes, so the plugin's mailbox readers may skip one run (they lose
+# nothing and retry).
 #
 # The way back is its own command, scripts/mail-edge-limit-rollback.sh (never in the same paste as this one).
 # The log: /root/dnb-mail/mail-edge-limit-apply-<UTC>.log, mode 600 — send back the LOG FILE (cat it).
@@ -38,10 +42,12 @@ PUBLIC="${STALWART_PUBLIC:-https://mail.dishnetuganda.com}"
 HOSTNAME_="${MAIL_HOST:-mail.dishnetuganda.com}"
 TSVC="${TRAEFIK_SERVICE:-easypanel-traefik}"
 EXPECT_PRE="${EXPECT_PRE:-de7586424217}"          # the live file read by scripts/mail-path-readings.sh, 12 Dec 19:24 UTC
-# Traefik 3.6's limiter refills an idle visitor's bucket in full once it has been idle for 1+60/AVG seconds, so the
-# real ceiling is about BURST per that window: AVG=1, BURST=10 → at most about 10 password requests a minute from one
-# address; a person's sign-in needs at most 6 (password, two-step code, a retry), the two mailbox readers about 6.
-AVG="${LIMIT_AVERAGE:-1}"; BURST="${LIMIT_BURST:-10}"
+# Traefik 3.6's limiter refills 1 token per PERIOD/AVG and drops a bucket idle for 1+int(PERIOD/AVG) seconds (the
+# ttl), which then comes back FULL — so the real ceiling is about BURST per ttl. AVG=1, PERIOD=2m, BURST=10: ttl 121 s,
+# about 10 password requests per 2 minutes from one address (about 7,100 a day; unlimited today). A person's sign-in
+# needs 2 to 6 (password, two-step code, retries); the mailbox readers 5 to 8 per 300 s tick, and the ttl must stay
+# below that tick so each tick finds a full bucket — checked below.
+AVG="${LIMIT_AVERAGE:-1}"; PERIOD="${LIMIT_PERIOD:-2m}"; BURST="${LIMIT_BURST:-10}"
 SETTLE="${SETTLE_SECONDS:-6}"
 LOG_DIR="${DNB_MAIL_LOG_DIR:-/root/dnb-mail}"; KEPT="$LOG_DIR/kept"
 
@@ -62,11 +68,22 @@ say "  this script $(sha256sum "$0" | cut -c1-12)"
 [ -f "$F" ] || refuse "$F is not here"
 PRE="$(sha256sum < "$F" | cut -c1-64)"
 say "  the live route file: $(wc -c < "$F") bytes, sha256 ${PRE:0:12}"
+case "$AVG:$BURST:$PERIOD" in [1-9]:[1-9]*:[1-9]m|[1-9]:[1-9]*:[1-9][0-9]m) ;; *) refuse "the limit $AVG per $PERIOD, burst $BURST is not of the expected form" ;; esac
+TTL=$(( 1 + ${PERIOD%m} * 60 / AVG ))
+[ "$BURST" -ge 8 ] && [ "$BURST" -le 20 ] && [ "$TTL" -lt 300 ] \
+  || refuse "the limit $AVG per $PERIOD, burst $BURST does not leave the mailbox readers a full bucket each 300 s tick (ttl ${TTL} s)"
+# the host as a whole name (webmail.dishnetuganda.com is a different site), or the new names
+HOST_RE="(^|[^A-Za-z0-9.-])$(printf '%s' "$HOSTNAME_" | sed 's/[.]/[.]/g')|stalwart-auth"
+others="$(grep -rlE --include='*.yml' --include='*.yaml' --include='*.toml' "$HOST_RE" "$TDIR" 2>/dev/null)"; grc=$?
+[ "$grc" -le 1 ] || refuse "the files in $TDIR could not be searched (grep exit $grc)"
+others="$(printf '%s\n' "$others" | grep -vxF "$F")"
+[ -z "$others" ] || refuse "another file Traefik reads mentions $HOSTNAME_ or stalwart-auth: $(printf '%s' "$others" | tr '\n' ' ')"
+say "  no other file in $TDIR mentions $HOSTNAME_ or stalwart-auth"
 
 # Build the new file from the live one by asserted insertions; print the expected result's hash.
-python3 - "$F" "$TMPD/new.yml" "$HOSTNAME_" "$AVG" "$BURST" > "$TMPD/build" 2>&1 <<'PY'
+python3 - "$F" "$TMPD/new.yml" "$HOSTNAME_" "$AVG" "$BURST" "$PERIOD" > "$TMPD/build" 2>&1 <<'PY'
 import sys
-src, dst, host, avg, burst = sys.argv[1:6]
+src, dst, host, avg, burst, period = sys.argv[1:7]
 s = open(src, encoding="utf-8").read()
 def need(cond, why):
     if not cond:
@@ -94,12 +111,12 @@ router = (
     "      rateLimit:\n"
     "        # counted per visitor connection (Traefik's RemoteAddr), never a header; IPv6 grouped per /64\n"
     "        average: %s\n"
-    "        period: 1m\n"
+    "        period: %s\n"
     "        burst: %s\n"
     "        sourceCriterion:\n"
     "          ipStrategy:\n"
     "            ipv6Subnet: 64\n"
-) % (host, int(avg), int(burst))
+) % (host, int(avg), period, int(burst))
 new = s.replace("\n  services:\n", "\n" + router + "  services:\n", 1)
 need(new.count("stalwart-auth") == 3 and new.count("stalwart-auth-limit") == 2 and "{{" not in new, "the insertion did not land once")
 need(new.replace(router, "", 1) == s and new.count(router) == 1, "the new file is not the old one plus the insertion")
@@ -110,7 +127,7 @@ try:
     need(set(r) == {"webmail", "stalwart-http", "stalwart-auth"}, "routers are not exactly webmail, stalwart-http, stalwart-auth")
     need(r["stalwart-auth"]["service"] == "stalwart-http" and r["stalwart-auth"]["middlewares"] == ["stalwart-auth-limit"], "stalwart-auth is not wired as intended")
     rl = m["stalwart-auth-limit"]["rateLimit"]
-    need(rl.get("sourceCriterion") == {"ipStrategy": {"ipv6Subnet": 64}} and rl["average"] == int(avg) and rl["burst"] == int(burst) and rl["period"] == "1m", "the limit is not as intended")
+    need(rl.get("sourceCriterion") == {"ipStrategy": {"ipv6Subnet": 64}} and rl["average"] == int(avg) and rl["burst"] == int(burst) and rl["period"] == period, "the limit is not as intended")
     need(r["stalwart-auth"]["rule"] == "Host(`%s`) && (PathPrefix(`/api/auth`) || HeaderRegexp(`Authorization`, `(?i)^\\s*basic\\s`))" % host, "the rule did not survive YAML as written")
     need(r["stalwart-auth"].get("tls", {}).get("certResolver") == "letsencrypt" and r["stalwart-auth"].get("entryPoints") == ["https"] and r["stalwart-auth"].get("priority") == 100, "tls, entrypoint or priority not as intended")
     need(d["http"]["services"] == yaml.safe_load(s)["http"]["services"], "services changed")
@@ -161,9 +178,9 @@ say "  in place: sha256 ${POST:0:12}; waiting ${SETTLE} s for Traefik to reload"
 sleep "$SETTLE"
 
 # ── checks ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-terr="$(docker service logs --since "$T0" "$TSVC" 2>&1 </dev/null | grep -ciE 'watcher callback|stalwart-auth|traefik-mail')"
+terr="$(docker service logs --since "$T0" "$TSVC" 2>&1 </dev/null | grep -ciE 'watcher callback|field not found|stalwart-auth|traefik-mail')"
 say "  Traefik's log since the change: ${terr:-0} lines about this file or a reload error"
-[ "${terr:-0}" = 0 ] || { docker service logs --since "$T0" "$TSVC" 2>&1 </dev/null | grep -iE 'watcher callback|stalwart-auth|traefik-mail' | head -n 3 | sed 's/^/    /' | tee -a "$LOG"; undo "Traefik reported a problem with the new file"; }
+[ "${terr:-0}" = 0 ] || { docker service logs --since "$T0" "$TSVC" 2>&1 </dev/null | grep -iE 'watcher callback|field not found|stalwart-auth|traefik-mail' | head -n 3 | sed 's/^/    /' | tee -a "$LOG"; undo "Traefik reported a problem with the new file"; }
 web="$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$PUBLIC/healthz/live")"; acc="$(curl -s -m 15 -o /dev/null -w '%{http_code}' "$PUBLIC/account/")"
 say "  the website: /healthz/live $web · /account/ $acc"
 [ "$web" = 200 ] && [ "$acc" = 200 ] || undo "the website does not answer as before"
@@ -173,17 +190,19 @@ probe() { # N [extra curl args...] → the status codes, one per line
 }
 probe 20 "$PUBLIC/api/auth/dnb-limit-probe" > "$TMPD/p1"
 probe 10 -H "X-Forwarded-For: 192.0.2.77" "$PUBLIC/api/auth/dnb-limit-probe" > "$TMPD/p2"
-bearer="$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer dnb-limit-probe' "$PUBLIC/jmap/session")"
-basic="$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Authorization: Basic ZG5iLWxpbWl0LXByb2JlOng=' "$PUBLIC/jmap/session")"
+# /.well-known/jmap answers 307 without reading Authorization; 'dGVzdA==' is "test", no colon, never a credential
+basic="$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Authorization: Basic dGVzdA==' "$PUBLIC/.well-known/jmap")"
+bearer="$(curl -s -m 10 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer dnb-limit-probe' "$PUBLIC/.well-known/jmap")"
+plain="$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$PUBLIC/.well-known/jmap")"
 c1="$(grep -c '^429$' "$TMPD/p1")"; f1="$(head -n1 "$TMPD/p1")"; c2="$(grep -c '^429$' "$TMPD/p2")"
 say "  20 sign-in-path requests without credentials: $(sort "$TMPD/p1" | uniq -c | awk '{printf "%s x %s  ", $1, $2}')(first: $f1)"
 say "  10 more carrying a forged X-Forwarded-For: $(sort "$TMPD/p2" | uniq -c | awk '{printf "%s x %s  ", $1, $2}')"
-say "  a Basic request now: $basic (429 expected: the same visitor) · a Bearer request: $bearer (anything but 429 expected)"
+say "  a Basic request now: $basic (429 expected: the same visitor) · a Bearer request: $bearer · none: $plain (anything but 429 expected)"
 [ "$f1" != 429 ] && [ "$c1" -ge 5 ] || undo "the limit is not live as intended (first $f1, $c1 of 20 refused)"
 [ "$c2" -ge 8 ] || undo "a forged X-Forwarded-For escaped the limit ($c2 of 10 refused)"
 [ "$basic" = 429 ] || undo "a Basic request was not limited ($basic)"
-[ "$bearer" != 429 ] || undo "a Bearer request was limited"
-say "RESULT: APPLIED — password requests to the mail website are limited to $AVG a minute per visitor (burst $BURST)."
-say "  This server's own allowance is spent for a minute or two; the plugin's mailbox readers may skip one run."
+[ "$bearer" != 429 ] && [ "$plain" != 429 ] || undo "a request without a password was limited (Bearer $bearer, none $plain)"
+say "RESULT: APPLIED — password requests to the mail website are limited per visitor: $BURST at once, then $AVG per $PERIOD."
+say "  This server's own allowance is spent for about two minutes; the plugin's mailbox readers may skip one run."
 done_log
 exit 0

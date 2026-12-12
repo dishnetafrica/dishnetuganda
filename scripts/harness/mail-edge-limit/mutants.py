@@ -20,6 +20,13 @@ M = [
     ("the rollback overwrites a changed file", RB, '[ "$(cat "$POSTF")" = "$LIVE" ] || refuse', 'true || refuse'),
     ("the rollback without ROLLBACK", RB, '[ "$answer" = ROLLBACK ] || {', 'true || {'),
     ("the .tmp left in Traefik's folder", AP, '; mv -f "$F.tmp" "$F"', '; cp "$F.tmp" "$F"'),
+    ("other route files not checked", AP, '[ -z "$others" ] || refuse', 'true || refuse'),
+    ("the host matched as a bare substring (webmail counts)", AP, 'HOST_RE="(^|[^A-Za-z0-9.-])$(', 'HOST_RE="(^|.*)$('),
+    ("a failed search counted as nothing found", AP, '[ "$grc" -le 1 ] || refuse', 'true || refuse'),
+    ("the ttl guard dropped", AP, '[ "$TTL" -lt 300 ]', '[ "$TTL" -gt 0 ]'),
+    ("the Basic check dropped", AP, '[ "$basic" = 429 ] || undo', 'true || undo'),
+    ("the period written as 1m whatever was asked", AP, ') % (host, int(avg), period, int(burst))', ') % (host, int(avg), "1m", int(burst))'),
+    ("the no-password control dropped", AP, '[ "$bearer" != 429 ] && [ "$plain" != 429 ] || undo', 'true || undo'),
 ]
 caught = 0
 for label, f, old, new in M:
