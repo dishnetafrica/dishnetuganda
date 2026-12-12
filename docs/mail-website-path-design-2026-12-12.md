@@ -133,5 +133,7 @@ while the option is on opens the spoof). RB-1 + RB-2 alone restore today's path 
 
 ## 8. What is built
 
-- `scripts/mail-path-readings.sh` (R, read only) and its rehearsal — next. Nothing of S1–S7 or RB-1–RB-5 is written
-  until the readings are back and the owner has answered §7.
+- `scripts/mail-path-readings.sh` (R, read only): built. Rehearsed on a fake host and a fake Stalwart
+  (`scripts/harness/mail-path/`): 41 passed, 0 failed; 9 of 9 weakened copies caught. The rehearsal found a real
+  defect before it reached the server (a misplaced input redirection left the peer-to-container map empty).
+- Nothing of S1–S7 or RB-1–RB-5 is written until the readings are back and the owner has answered §7.

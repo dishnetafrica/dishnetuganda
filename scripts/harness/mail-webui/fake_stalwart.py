@@ -91,6 +91,8 @@ class H(BaseHTTPRequestHandler):
             if st.get("cimd"):
                 d["client_id_metadata_document_supported"] = True
             return self.send(200, json.dumps(d))
+        if p == "/healthz/live":
+            return self.send(200, "", "text/plain")
         if p == "/auth/jwks.json":
             return self.send(200, json.dumps({"keys": [{"kty": "OKP", "crv": "Ed25519", "x": st.get("jwks", "FICTITIOUS-PUBLIC-KEY-A-0123456789")}]}))
         if p == "/jmap/session":
@@ -125,6 +127,12 @@ class H(BaseHTTPRequestHandler):
                     st.setdefault("log", []).append("set " + json.dumps(sorted(upd)))
                     save(st)
                     out.append([name, {"updated": {"a": None}}, cid])
+            elif name in ("x:Http/get", "x:Security/get", "x:SystemSettings/get", "x:NetworkListener/get", "x:AllowedIp/get"):
+                key = {"x:Http/get": "http", "x:Security/get": "security", "x:SystemSettings/get": "system",
+                       "x:NetworkListener/get": "listeners", "x:AllowedIp/get": "allowed"}[name]
+                val = st.get(key)
+                lst = val if isinstance(val, list) else ([dict(val, id="singleton")] if isinstance(val, dict) else [])
+                out.append([name, {"accountId": args.get("accountId"), "state": "s1", "list": lst, "notFound": []}, cid])
             elif name == "x:BlockedIp/get":
                 out.append([name, {"accountId": args.get("accountId"), "state": "s1", "list": st.get("blocked", []), "notFound": []}, cid])
             elif name == "x:Action/set":
