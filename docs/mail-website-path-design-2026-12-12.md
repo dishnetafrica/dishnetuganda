@@ -175,6 +175,12 @@ forwarded headers for every site, after which §4 applies as written.
    or recreate — including the first `docker compose up -d` with the pinned image. Additive: the relays' own units are
    not changed.
    **INSTALLED 12 Dec 19:33:25 UTC** (`a5b0be1`): active, enabled, relays current (root `docs/07`).
+   Found afterwards by the source check, **not acted on** (a change to it is its own approval): the address is read
+   with `{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}`, which joins the addresses of all networks with
+   nothing between them — if the container ever joined a second network, the relay-b check could never match and
+   the watcher would restart both relays every 30 s for ever (today it has one network, so this is latent). It also
+   has no timeout on `docker`/`systemctl` and no back-off when a restart does not help. Proposed hardening: read the
+   address on the named network only, add timeouts, double the gap (30 s → 15 min) while restarts do not help.
 2. **C2 — a Traefik rate limit on the requests that carry a password**, keyed to the visitor's real connection (the
    TCP peer Traefik sees, not a header), on its own router for mail.dishnetuganda.com. Designed after the source
    check of Traefik's rate limiter and of Stalwart's password-accepting paths.
@@ -186,23 +192,37 @@ forwarded headers for every site, after which §4 applies as written.
      (`PathPrefix(/api/auth)`, which also carries the two-step code) and any `Authorization: Basic` request
      (`HeaderRegexp`, case-insensitive, leading spaces allowed). The rule is single-quoted in YAML: a double-quoted
      `\s` is a YAML error, and one YAML error makes Traefik reject the whole folder;
-   - a middleware `stalwart-auth-limit`: `rateLimit` average 1, period 1m, burst 10, keyed by Traefik's default
+   - a middleware `stalwart-auth-limit`: `rateLimit` average 1, period 2m, burst 10, keyed by Traefik's default
      source (the TCP peer, `RemoteAddr`) with IPv6 grouped per /64. **No `depth`, `excludedIPs` or
      `requestHeaderName`**: each of those would let the client's own headers choose the key, and the entrypoints
      trust every forwarded header (`insecure`, §7a R3).
    - Not limited, deliberately: the web screen, its token refresh (`/auth/token` takes no password in 0.16.20, and
      a refused refresh signs the person out), and Bearer requests.
-   - The real ceiling, from Traefik 3.6's source: a visitor idle for 61 s gets a full bucket back, so at most about
-     10 password requests per 61 s per address — about 14,000 a day instead of unlimited. A person needs at most 6
-     to sign in; the plugin's mailbox readers about 6 per 5 minutes from this server's own address.
-   - Over the limit Traefik answers 429 itself; Stalwart's sign-in page then shows "Temporary server failure".
-   Safety: refuses unless the live file is the one read at 19:24 UTC (sha256 `de7586424217…`); keeps the old file
+   - The real ceiling, from Traefik 3.6's source: a bucket idle for its ttl (1 + 120/1 = 121 s) is dropped and comes
+     back FULL, so at most about 10 password requests per 121 s per address — about 5 a minute, about 7,100 a day,
+     instead of unlimited. A person needs 2 to 6 to sign in (password, two-step code, retries). The plugin's mailbox
+     readers make 5 (at most 8) per 300 s tick; because the ttl (121 s) is below the tick, every tick finds a full
+     bucket. The script refuses any period whose ttl would reach 300 s.
+   - Over the limit Traefik answers 429 itself; Stalwart's sign-in page then shows "Temporary server failure" (it
+     ignores Retry-After). The two-step-code step survives the error, so the person waits two minutes and retries.
+   - Every applied Traefik configuration change (any file in the folder, a certificate renewal, a restart) empties
+     every bucket — a known limit of Traefik's in-memory limiter.
+   - Per address only: an office behind one address shares one allowance; a guesser with many addresses is not
+     slowed (Stalwart's own per-account counter never moves for website visitors, who all arrive as loopback).
+   Safety: refuses unless the live file is the one read at 19:24 UTC (sha256 `de7586424217…`), and if any other file
+   Traefik reads (subfolders included) names mail.dishnetuganda.com or the new names — another route would bypass or
+   pre-empt the limit; a failed search refuses rather than counting as "none"; keeps the old file
    outside Traefik's folder (`/root/dnb-mail/kept/`, mode 600); writes `.tmp` and moves it into place; then checks
    the website still answers, Traefik logs nothing about the file, 20 password-path probes meet 429 after the burst,
-   10 more carrying a forged `X-Forwarded-For` still meet it, a Basic request is limited and a Bearer one is not —
-   and puts the old file back on any failed check (UNDONE).
+   10 more carrying a forged `X-Forwarded-For` still meet it, a Basic request is limited and a Bearer one and one with
+   no credential are not — and puts the old file back on any failed check (UNDONE). The probes carry no usable
+   password: `GET /api/auth/…` is not Stalwart's sign-in (that is POST); the Basic value is `test` with no colon, sent
+   to `/.well-known/jmap`, which answers 307 without reading it.
+   Source-checked by a three-agent workflow against Traefik v3.6.7 and Stalwart v0.16.20 (every claim re-read by a
+   checker: CONFIRMED); its proposal (period 2m, the other-files pre-check, the harmless probes) is folded in.
    Rehearsed (`scripts/harness/mail-edge-limit/`, a fake Traefik re-reading the file on every request, buckets per
-   client socket): 45 passed, 0 failed; 11 of 11 weakened copies caught (`mutants.py`).
+   client socket, the period and the idle reset modelled): 66 passed, 0 failed; 18 of 18 weakened copies caught
+   (`mutants.py`).
    **Not applied yet** — the owner runs it.
 
 ## 8. What is built
