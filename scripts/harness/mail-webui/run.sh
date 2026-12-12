@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# The rehearsal of scripts/mail-webui-diagnose.sh (and, once written, the fix), on a fake root: a fake `docker` and a
+# fake Stalwart HTTP listener (fake_stalwart.py) with fictitious passwords only. Nothing of a server is touched.
+#   bash scripts/harness/mail-webui/run.sh [SCRIPTS_DIR]
+# SCRIPTS_DIR (default: this repository's scripts/) holds the scripts under test — a weakened copy's folder is passed
+# here. Prints one line per assertion and "N passed, M failed"; exit 0 only when none failed.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SD="${1:-$HERE/../..}"; SD="$(cd "$SD" && pwd)"
+W="$(mktemp -d)"; SRV=""
+cleanup() { [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; rm -rf "$W"; }
+trap cleanup EXIT
+PASS=0; FAIL=0
+ok() { if [ "$1" = "1" ]; then PASS=$((PASS + 1)); echo "  ok   $2"; else FAIL=$((FAIL + 1)); echo "  FAIL $2"; fi; }
+
+ENVPW="FICTITIOUS-envpw-7Qz"; BURNEDPW="FICTITIOUS-burned-3Kp"
+# A fake checkout: the burned password in cleanup-and-probe.sh's history, then removed (as in this repository).
+R="$W/repo"; mkdir -p "$R/dishnet-mail" "$R/scripts"
+git -C "$R" init -q && git -C "$R" config user.email t@example.invalid && git -C "$R" config user.name t
+printf '#!/bin/bash\nAUTH="admin:${STALWART_PASS:-%s}"\n' "$BURNEDPW" > "$R/dishnet-mail/cleanup-and-probe.sh"
+git -C "$R" add -A && git -C "$R" commit -qm one
+printf '#!/bin/bash\nAUTH="admin:${STALWART_PASS}"\n' > "$R/dishnet-mail/cleanup-and-probe.sh"
+git -C "$R" commit -qam two
+printf 'STALWART_ADMIN=admin:%s\n' "$ENVPW" > "$R/dishnet-mail/.env"
+cp "$SD/mail-webui-diagnose.sh" "$R/scripts/"
+[ -f "$SD/mail-webui-fix.sh" ] && cp "$SD/mail-webui-fix.sh" "$R/scripts/"
+
+# The fake docker: inspect/image/images/exec/logs/restart for one container, "stalwart"; every call is recorded.
+mkdir -p "$W/bin"
+cat > "$W/bin/docker" <<'D'
+#!/usr/bin/env bash
+echo "$*" >> "$FAKE_DIR/docker.calls"
+case "$1" in
+  inspect) [ "${@: -1}" = stalwart ] || exit 1
+           case "$3" in *Config.Env*) cat "$FAKE_DIR/container.env" 2>/dev/null; exit 0 ;; esac
+           f="$3"; f="${f//\{\{.Config.Image\}\}/stalwartlabs\/stalwart:latest}"; f="${f//\{\{.Image\}\}/sha256:0123456789ab}"
+           f="${f//\{\{.Created\}\}/2026-09-12T08:00:00Z}"; f="${f//\{\{.State.StartedAt\}\}/2026-12-01T04:00:00Z}"
+           f="${f//\{\{.State.Status\}\}/running}"; f="${f//\{\{.RestartCount\}\}/0}"; printf '%s\n' "$f" ;;
+  image) case "$3" in *Created*) echo 2026-09-10T00:00:00Z ;; *RepoDigests*) echo stalwartlabs/stalwart@sha256:feedfacecafe0001 ;; *) echo "" ;; esac ;;
+  images) echo "    latest | 2026-09-10 00:00:00 +0000 UTC | 0123456789ab" ;;
+  exec) exit 1 ;;
+  logs) printf '2026-09-12T08:00:02Z INFO Starting Stalwart Server (server.startup) version = "0.16.21"\n'
+        printf '2026-11-15T04:00:01Z INFO Application updated (resource.application-updated) url = "https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip", remoteIp = 198.51.100.7\n' ;;
+  restart) echo stalwart ;;
+  *) exit 1 ;;
+esac
+D
+chmod +x "$W/bin/docker"
+# curl is the real one, behind a shim that records its arguments: a password must never be one of them (ps shows them).
+REALCURL="$(command -v curl)"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$FAKE_DIR/curl.calls"\nexec %q "$@"\n' "$REALCURL" > "$W/bin/curl"
+chmod +x "$W/bin/curl"
+export PATH="$W/bin:$PATH" FAKE_DIR="$W"
+
+PORT=$((20000 + RANDOM % 20000)); ST="$W/state.json"
+state() { printf '%s' "$1" > "$ST"; : > "$ST.requests"; }
+state '{"webui":"2","cimd":false,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip","enabled":true,"urlPrefix":["/admin","/account"],"autoUpdateFrequency":"30d","oauthClientId":null}}'
+python3 -I "$HERE/fake_stalwart.py" "$PORT" "$ST" & SRV=$!
+for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/account/" && break; sleep 0.1; done
+
+diag() { # extra env assignments...
+  : > "$W/curl.calls"
+  env "$@" STALWART_HTTP="http://127.0.0.1:$PORT" DNB_MAIL_LOG_DIR="$W/logs" bash "$R/scripts/mail-webui-diagnose.sh" > "$W/out" 2>&1
+  echo $? > "$W/rc"; LOGF="$(ls -t "$W/logs"/mail-webui-diagnose-*.log 2>/dev/null | head -n1)"
+}
+has() { grep -qF -- "$1" "$W/out" && echo 1 || echo 0; }
+hasnt() { grep -qF -- "$1" "$W/out" && echo 0 || echo 1; }
+secret_free() { ! grep -rqF -e "$ENVPW" -e "$BURNEDPW" "$W/out" "$W/logs" "$W/docker.calls" "$W/curl.calls" && echo 1 || echo 0; }
+
+ctenv() { printf 'STALWART_RECOVERY_ADMIN=%s\nPATH=/usr/local/bin\n' "$1" > "$W/container.env"; }
+BASE16='{"webui":"2","cimd":false,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip","enabled":true,"urlPrefix":["/admin","/account"],"autoUpdateFrequency":"30d","oauthClientId":null}}'
+PIN=https://github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip
+nreq() { grep -c "$1" "$ST.requests"; }
+rcis() { [ "$(cat "$W/rc")" = "$1" ] && echo 1 || echo 0; }
+stget() { python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$ST" "$1"; }
+quiet_docker() { grep -qE '^(restart|stop|start|pull|rm|compose|exec|run|create|kill|update)' "$W/docker.calls" && echo 0 || echo 1; }
+
+echo "D1 — Stalwart 0.16 handing out web screen 2.x; .env and container agree, neither is the burned password"
+state "$BASE16"; ctenv "admin:$ENVPW"; : > "$W/docker.calls"; diag
+ok "$(rcis 0)" "D1 exit 0 (every part read)"
+ok "$(has 'CAUSE CONFIRMED')" "D1 the cause is confirmed"
+ok "$(has 'web screen version (stalwart-app.json): 2.2.0 · needs a server of at least 1.2.4')" "D1 the served web screen is 2.2.0"
+ok "$(has 'client_id_metadata_document_supported: <absent>')" "D1 discovery offers no client metadata documents"
+ok "$(has 'carries the 2.x sign-in message: yes')" "D1 the script carries the 2.x message"
+ok "$(has 'version = "0.16.21"')" "D1 the version announced in the log is shown"
+ok "$(has '.env and the running container: SAME')" "D1 .env and the container agree"
+ok "$(has 'the running container'"'"'s recovery admin and the password that was public in this repository: different')" "D1 the container's password is not the burned one"
+ok "$(hasnt 'URGENT')" "D1 no urgent line"
+ok "$(has 'remoteIp = <ip>')" "D1 the log line's address is masked"
+ok "$(hasnt '198.51.100.7')" "D1 no address is printed"
+ok "$(secret_free)" "D1 neither password appears in the terminal, the log, a docker call or a curl command line"
+ok "$([ "$(stat -c %a "$LOGF")" = 600 ] && echo 1 || echo 0)" "D1 the log file is mode 600"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "D1 NO sign-in attempt and no admin API call at all"
+ok "$([ "$(nreq '"m": "POST"')" = 0 ] && echo 1 || echo 0)" "D1 no POST of any kind"
+ok "$(grep -qF 'Authorization' "$W/curl.calls" "$ST.requests" && echo 0 || echo 1)" "D1 no credential header built"
+ok "$(quiet_docker)" "D1 docker only inspects, lists images and reads logs (no exec, run, restart, pull)"
+
+echo "D2 — the running container's recovery admin IS the burned password"
+state "$BASE16"; ctenv "admin:$BURNEDPW"; diag
+ok "$(has 'recovery admin and the password that was public in this repository: SAME')" "D2 recognised as the burned one"
+ok "$(has '.env and the running container: different')" "D2 .env and the container differ"
+ok "$(has 'URGENT: an admin password on this server is the one that was public')" "D2 the urgent line is printed"
+ok "$(secret_free)" "D2 neither password appears anywhere"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "D2 still no sign-in attempt"
+
+echo "D3 — already web screen 1.x (fixed)"
+state '{"webui":"1","cimd":false,"passwords":{},"app":null}'; ctenv "admin:$ENVPW"; diag
+ok "$(has 'stalwart-app.json: HTTP 200, not JSON')" "D3 no stalwart-app.json on 1.x (the index page answers instead)"
+ok "$(has 'carries the 1.x client name: yes')" "D3 the 1.x marker is found in the script"
+ok "$(has 'already hands out web screen 1.x')" "D3 the verdict says 1.x"
+ok "$(hasnt 'CAUSE CONFIRMED')" "D3 no cause claimed"
+
+echo "D4 — a server that offers client metadata documents (1.x behaviour) is not misread"
+state '{"webui":"2","cimd":true,"passwords":{},"app":null}'; diag
+ok "$(has 'client_id_metadata_document_supported: True')" "D4 discovery offers them"
+ok "$(has 'the cause is NOT the one expected')" "D4 the verdict refuses the expected cause"
+ok "$(hasnt 'CAUSE CONFIRMED')" "D4 no cause claimed"
+
+echo "D5 — no recovery admin in the container, no .env"
+state "$BASE16"; : > "$W/container.env"; mv "$R/dishnet-mail/.env" "$R/dishnet-mail/.env.away"; diag
+mv "$R/dishnet-mail/.env.away" "$R/dishnet-mail/.env"
+ok "$(has 'recovery admin (STALWART_RECOVERY_ADMIN): NOT set')" "D5 the missing recovery admin is named"
+ok "$(has 'the fix script cannot sign in with it')" "D5 the verdict warns the fix cannot sign in"
+ok "$(has 'CAUSE CONFIRMED')" "D5 the cause is still confirmed (it needs no password)"
+ok "$(has 'missing or not user:password')" "D5 the missing .env entry is named"
+
+echo "D6 — refusals"
+env STALWART_CONTAINER=nosuch STALWART_HTTP="http://127.0.0.1:$PORT" DNB_MAIL_LOG_DIR="$W/logs" bash "$R/scripts/mail-webui-diagnose.sh" > "$W/out" 2>&1; rc=$?
+ok "$([ $rc = 1 ] && echo 1 || echo 0)" "D6 no container: exit 1"
+ok "$(has 'REFUSED')" "D6 the refusal is printed"
+bash "$R/scripts/mail-webui-diagnose.sh" extra > "$W/out" 2>&1; rc=$?
+ok "$([ $rc = 1 ] && echo 1 || echo 0)" "D6 an argument: exit 1"
+
+fixrun() { # ANSWER [env...]
+  local a="$1"; shift; : > "$W/curl.calls"; : > "$W/docker.calls"
+  printf '%s\n' "$a" | env "$@" STALWART_HTTP="http://127.0.0.1:$PORT" DNB_MAIL_LOG_DIR="$W/logs" FIX_WAIT_SECONDS=0 bash "$R/scripts/mail-webui-fix.sh" > "$W/out" 2>&1
+  echo $? > "$W/rc"; LOGF="$(ls -t "$W/logs"/mail-webui-fix-*.log 2>/dev/null | head -n1)"
+}
+
+echo "F1 — the fix on Stalwart 0.16 handing out 2.x, YES typed"
+state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES
+ok "$(rcis 0)" "F1 exit 0"
+ok "$(has 'RESULT: FIXED')" "F1 FIXED"
+ok "$(has 'before: the server hands out web screen 2.x')" "F1 before: 2.x"
+ok "$(has 'after: the server hands out web screen 1.x · /admin/ HTTP 200 · sign-in discovery HTTP 200')" "F1 after: 1.x, /admin/ and discovery answer"
+ok "$([ "$(stget 'd["app"]["resourceUrl"]')" = "$PIN" ] && echo 1 || echo 0)" "F1 the record now downloads v1.0.11"
+ok "$([ "$(stget 'd["log"]')" = "['set [\"resourceUrl\"]', 'UpdateApps']" ] && echo 1 || echo 0)" "F1 exactly: one address change (resourceUrl only), then UpdateApps"
+ok "$([ "$(stget 'd["app"]["enabled"], d["app"]["urlPrefix"], d["app"]["oauthClientId"]')" = "(True, ['/admin', '/account'], None)" ] && echo 1 || echo 0)" "F1 nothing else in the record changed (no oauthClientId set)"
+ok "$([ "$(nreq 'jmap/session')" = 1 ] && echo 1 || echo 0)" "F1 exactly one sign-in (the session), with the container's credential"
+ok "$(quiet_docker)" "F1 docker restarts, pulls, removes or execs nothing"
+ok "$(secret_free)" "F1 the password appears in no output, log, docker call or curl command line"
+ok "$([ "$(stat -c %a "$LOGF")" = 600 ] && echo 1 || echo 0)" "F1 the log is mode 600"
+ok "$(grep -qx '  answer: YES' "$LOGF" && echo 1 || echo 0)" "F1 the log records the YES"
+
+echo "F2 — anything but YES changes nothing"
+state "$BASE16"; fixrun yes
+ok "$(rcis 2)" "F2 exit 2"
+ok "$(has 'you did not type YES — nothing changed')" "F2 says nothing changed"
+ok "$([ "$(nreq 'Application/set')$(nreq 'Action/set')" = 00 ] && echo 1 || echo 0)" "F2 no change was asked of the server"
+ok "$(grep -q 'answer: <not YES>' "$LOGF" && echo 1 || echo 0)" "F2 the log records the answer as not YES, not its text"
+
+echo "F3 — a server that offers client metadata documents (1.x) is refused before any sign-in"
+state '{"webui":"2","cimd":true,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"x","urlPrefix":["/admin","/account"]}}'; fixrun YES
+ok "$(rcis 1)" "F3 exit 1"
+ok "$(has 'this fix is for 0.16 only')" "F3 the refusal names why"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F3 no sign-in attempted"
+
+echo "F4 — an unexpected record (other prefixes) is refused"
+state '{"webui":"2","cimd":false,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip","urlPrefix":["/portal"]}}'; fixrun YES
+ok "$(rcis 1)" "F4 exit 1"
+ok "$(has 'not the one expected: its prefixes are not /admin and /account')" "F4 the refusal names the prefixes"
+ok "$([ "$(nreq 'Application/set')" = 0 ] && echo 1 || echo 0)" "F4 nothing changed"
+
+echo "F5 — the server refuses UpdateApps and the screen does not change: CHANGED BUT NOT VERIFIED, exit 3"
+state "${BASE16%\}},\"action_fails\":true}"; fixrun YES
+ok "$(rcis 3)" "F5 exit 3"
+ok "$(has 'UpdateApps not accepted')" "F5 the refusal is reported"
+ok "$(has 'CHANGED BUT NOT VERIFIED')" "F5 not claimed as fixed"
+ok "$(hasnt 'RESULT: FIXED')" "F5 no FIXED line"
+
+echo "F6 — already pinned and handing out 1.x: nothing to do"
+state '{"webui":"1","cimd":false,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"'"$PIN"'","enabled":true,"urlPrefix":["/admin","/account"]}}'; fixrun YES
+ok "$(rcis 0)" "F6 exit 0"
+ok "$(has 'already fixed')" "F6 already fixed"
+ok "$(hasnt 'Type YES')" "F6 no question asked"
+ok "$([ "$(nreq 'Application/set')$(nreq 'Action/set')" = 00 ] && echo 1 || echo 0)" "F6 nothing asked of the server"
+
+echo "F7 — no recovery admin in the container: refused with NO sign-in attempt"
+state "$BASE16"; : > "$W/container.env"; fixrun YES
+ok "$(rcis 1)" "F7 exit 1"
+ok "$(has 'has no recovery admin')" "F7 the refusal names it"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F7 no sign-in attempted"
+
+echo "F8 — the container's credential is refused anyway: exactly ONE attempt, then stop"
+state '{"webui":"2","cimd":false,"passwords":{"admin":"another"},"app":null}'; ctenv "admin:$ENVPW"; fixrun YES
+ok "$(rcis 1)" "F8 exit 1"
+ok "$(has 'one sign-in was not accepted (HTTP 401)')" "F8 the refusal names the 401"
+ok "$([ "$(nreq jmap)" = 1 ] && echo 1 || echo 0)" "F8 exactly one sign-in attempt"
+ok "$(secret_free)" "F8 no password printed"
+
+echo "F9 — the diagnose after the fix says 1.x"
+state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES; diag
+ok "$(has 'already hands out web screen 1.x')" "F9 the diagnose sees 1.x"
+echo
+echo "$PASS passed, $FAIL failed"
+[ "$FAIL" = 0 ]
