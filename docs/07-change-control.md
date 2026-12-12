@@ -17447,8 +17447,14 @@ deploy's paste begins partway through stage A; this records what it holds.
   recovery admin INSIDE the container over its loopback (Stalwart never bans loopback). Before that, the script checked
   that the server is 0.16, that curl, sed and a recovery admin are in the container, that GitHub hands it v1.0.11
   (616,389 bytes), and that the server behind the website is this container (the same public signing keys both ways,
-  `24857e56d807`). Steps 5 and 6 answered `updated` and `accepted`; the owner then signed in. Nothing was restarted,
-  no image pulled. Read first by `scripts/mail-webui-diagnose.sh` (`f12c72c`, read only, no sign-in attempted):
+  `24857e56d807`). Steps 5 and 6 answered `updated` and `accepted`. Step 7 printed `CHANGED BUT NOT VERIFIED`
+  ("web screen ?.x") although it read `/admin/icons.svg 200 image/svg+xml` — a file only 1.0.11 has — and no 2.x
+  manifest; the owner signed in. **The NOT VERIFIED was the script's own false negative:** it looked for the 1.x client
+  name in the page's main script, and the real 1.0.11 zip keeps it in `assets/card-*.js` (measured on both release
+  zips the same day: 1.0.11 has `icons.svg` and no `stalwart-app.json`; 2.2.0 the reverse, with the 2.x sign-in text
+  in its main script). The fake Stalwart had put the marker where the script expected it, unmeasured — so the
+  rehearsal passed. Corrected in both scripts and the fake; the corrected fake reproduces the false negative with the
+  scripts as run (`7dadcaa`). Nothing was restarted, no image pulled. Read first by `scripts/mail-webui-diagnose.sh` (`f12c72c`, read only, no sign-in attempted):
   CAUSE CONFIRMED. Rehearsed on a fake Stalwart: 117 passed, 0 failed; 23 of 23 weakened copies caught.
 - **A password was public in this repository.** `dishnet-mail/cleanup-and-probe.sh` carried a Stalwart admin password
   as a default from 10 Sep to 12 Dec (removed in `5ec4294`; it stays in Git history and counts as burned). Compared on

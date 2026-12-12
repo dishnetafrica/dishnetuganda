@@ -136,11 +136,13 @@ PYV
     ''|*://*|*..*) printf '  the page names no script of its own: NOT READ\n'; unread ;;
     *) js="${js#./}"; js="${js#/account/}"; js="${js#/}"
        code="$(curl -s -m 30 -o "$TMPD/main.js" -w '%{http_code}' "$BASE/account/$js")"
-       m2="$(grep -c 'client metadata documents' "$TMPD/main.js" 2>/dev/null)"; m1="$(grep -c 'stalwart-webui' "$TMPD/main.js" 2>/dev/null)"
-       printf '  its script: HTTP %s · carries the 2.x sign-in message: %s · carries the 1.x client name: %s\n' "$code" \
-         "$([ "${m2:-0}" -gt 0 ] && echo yes || echo no)" "$([ "${m1:-0}" -gt 0 ] && echo yes || echo no)"
+       # measured on the release zips: 2.2.0's main script carries the 2.x sign-in text; only 1.0.11 has icons.svg
+       m2="$(grep -c 'client metadata documents' "$TMPD/main.js" 2>/dev/null)"
+       ic="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$BASE/account/icons.svg")"
+       printf '  its main script: HTTP %s · carries the 2.x sign-in message: %s · icons.svg (only 1.0.11 has it): %s\n' "$code" \
+         "$([ "${m2:-0}" -gt 0 ] && echo yes || echo no)" "$ic"
        if [ -z "$WEBUI" ]; then
-         if [ "${m2:-0}" -gt 0 ]; then WEBUI=2; elif [ "${m1:-0}" -gt 0 ]; then WEBUI=1; fi
+         if [ "${m2:-0}" -gt 0 ]; then WEBUI=2; elif [ -s "$TMPD/main.js" ] && case "$ic" in "200 image/svg+xml"*) true ;; *) false ;; esac; then WEBUI=1; fi
        fi ;;
   esac
   printf '  the page carries an oauth-client-id: %s\n' \

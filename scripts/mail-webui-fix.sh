@@ -74,7 +74,9 @@ cjmap() { # BODY OUTFILE → prints the HTTP code
   docker exec "$CONTAINER" sh -c "$INNER" sh "$1" > "$TMPD/cj.raw" 2>/dev/null </dev/null
   sed '$d' "$TMPD/cj.raw" > "$2"; tail -n 1 "$TMPD/cj.raw" | tr -cd '0-9'
 }
-# What the server hands out on /account/, read without signing in. Prints "2", "1" or "?".
+# What the server hands out on /account/, read without signing in. Prints "2", "1" or "?". Measured on the release
+# zips (12 Dec): 2.2.0 has stalwart-app.json, no icons.svg, and the 2.x sign-in text in its main script; 1.0.11 has
+# icons.svg, no stalwart-app.json, and keeps its client name in another script than the main one.
 webui_major() {
   local ct js t
   t="$(date +%s%N)"
@@ -89,7 +91,7 @@ webui_major() {
   js="${js#./}"; js="${js#/account/}"; js="${js#/}"
   curl -s -m 30 -o "$TMPD/main.js" "$BASE/account/$js"
   if grep -q 'client metadata documents' "$TMPD/main.js" 2>/dev/null; then echo 2
-  elif grep -q 'stalwart-webui' "$TMPD/main.js" 2>/dev/null && case "$ct" in "200 image/svg+xml"*) true ;; *) false ;; esac; then echo 1
+  elif [ -s "$TMPD/main.js" ] && case "$ct" in "200 image/svg+xml"*) true ;; *) false ;; esac; then echo 1
   else echo "?"; fi
 }
 

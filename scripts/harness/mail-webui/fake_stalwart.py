@@ -20,13 +20,15 @@ PORT, STATE = int(sys.argv[1]), sys.argv[2]
 INDEX = {
     "1": '<!doctype html><html lang="en"><head><meta charset="UTF-8" /><base href="/account/" />'
          '<meta name="oauth-client-id" content="" /><title>Portal</title>'
-         '<script type="module" crossorigin src="/account/assets/index-111.js"></script></head><body><div id="root"></div></body></html>',
+         '<script type="module" crossorigin src="./assets/index-111.js"></script></head><body><div id="root"></div></body></html>',
     "2": '<!doctype html><html lang="en" translate="no"><head><meta charset="UTF-8" /><base href="/account/" />'
          '<meta name="oauth-client-id" content="" /><meta name="oauth-scopes" content="" /><title>Portal</title>'
          '<script type="module" crossorigin src="./assets/index-220.js"></script></head><body><div id="root"></div></body></html>',
 }
 JS = {
-    "/account/assets/index-111.js": "const DEFAULT_CLIENT_ID='stalwart-webui';",
+    # as in the real 1.0.11 zip: the main script does NOT carry the client name (it is in a card-*.js chunk)
+    "/account/assets/index-111.js": "import('./card-111.js');",
+    "/account/assets/card-111.js": "const DEFAULT_CLIENT_ID='stalwart-webui';",
     "/account/assets/index-220.js": "throw new Error('Sign-in is not configured: the identity provider does not support client metadata documents and no OAuth client id is configured for this application.')",
 }
 
