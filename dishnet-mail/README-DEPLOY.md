@@ -95,6 +95,16 @@ only through Traefik or an SSH tunnel.
 
 ## 4. Admin access & audit
 
+**The website's path, as found on 12 Dec 2026 (root `docs/07`).** Traefik sends `mail.dishnetuganda.com` to
+`172.17.0.1:8092`, not to the 8090 publish: Stalwart has permanently blocked the mail network's gateway
+(`172.20.0.1`, reason `portScanning`, since 9 Sep), so 8090 resets every connection. Two host systemd services carry
+the website instead: `stalwart-relay-b` (8092 on the host → the container's address, port 8095) and
+`stalwart-relay-a` (8095 inside the container's network → Stalwart's loopback 8080). They read the container's PID and
+address when they start, so **after any restart or recreate of the `stalwart` container run
+`systemctl restart stalwart-relay-a stalwart-relay-b`.** Because the website's traffic reaches Stalwart from loopback,
+failed sign-ins through it are never rate-limited or blocked. Use `scripts/mail-socat-check.sh` (read only) to see
+the state.
+
 - Admin UI/API only via `https://mail.dishnetuganda.com` (Traefik) or an SSH
   tunnel to `172.17.0.1:8090`; nothing HTTP is exposed publicly.
 - One named admin account per human — no shared logins; the recovery admin

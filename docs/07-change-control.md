@@ -17461,9 +17461,24 @@ deploy's paste begins partway through stage A; this records what it holds.
   the server only: it is NOT the recovery-admin password, which equals the one in `dishnet-mail/.env`. Whether another
   account ever used it is not known.
 - **Found and left as it is:**
-  - the live Traefik route for mail.dishnetuganda.com goes to `172.17.0.1:8092`, served by a `socat` process on the
-    host that nothing in this repository sets up; the container's own publish, `172.17.0.1:8090`, resets connections
-    from the host (curl exit 56). Whether the socat survives a reboot is not known;
+  - the live Traefik route for mail.dishnetuganda.com goes to `172.17.0.1:8092`, not to the container's publish
+    `172.17.0.1:8090`, which resets connections from the host (curl exit 56). **Read the same day by
+    `scripts/mail-socat-check.sh` (`74f1641`, read only):** two systemd services nothing in this repository sets up,
+    both enabled at boot, both started 9 Dec 06:40 — six seconds after the container — so a reboot brings them back:
+    - `stalwart-relay-a.service`: `nsenter -t <the container's PID> -n socat TCP-LISTEN:8095,fork,reuseaddr
+      TCP:127.0.0.1:8080` — a listener on 8095 inside the container's network, forwarding to Stalwart's loopback;
+    - `stalwart-relay-b.service`: `socat TCP-LISTEN:8092,bind=172.17.0.1,fork,reuseaddr TCP:<the container's
+      address>:8095` (today `172.20.0.2`).
+    **Why:** Stalwart has blocked `172.20.0.1`, the gateway of the mail network (`dishnet-mail_default`), since
+    9 Sep 03:48 UTC, reason `portScanning`, never expiring — 97 blocked addresses in all, the other 96 public. Every
+    connection through the 8090 publish arrives from that gateway, so it is dropped; with `useXForwarded` off, internet
+    scanners probing the website through Traefik were all seen as that one address. The relays deliver through the
+    container's loopback, which Stalwart never blocks. **Consequences:** (1) the container's PID and address are read
+    only when a relay starts, so after ANY restart or recreate of the `stalwart` container both relays must be
+    restarted (`systemctl restart stalwart-relay-a stalwart-relay-b`) — including after the first `docker compose up -d`
+    with the pinned image; (2) Stalwart sees every website visitor as loopback, so failed sign-ins through the website
+    are never rate-limited or blocked. A durable design (Stalwart trusting Traefik's forwarded address, the gateway
+    unblocked, the relays retired) is not decided;
   - `dishnet-mail/docker-compose.yml` asked for `stalwartlabs/stalwart:latest`, which is now 1.2.4 on Docker Hub, and
     1.x cannot open a 0.16 database in place. **Pinned the same day, on the owner's word** ("yes pin it"), to the image
     the server runs, `stalwartlabs/stalwart@sha256:74ca4f7f6885…` (v0.16.20) — a repository change only; on the
