@@ -41,6 +41,7 @@ umask 077
 
 CONTAINER="${STALWART_CONTAINER:-stalwart}"
 API="${STALWART_HTTP:-http://172.17.0.1:8090}"
+PUBLIC="${STALWART_PUBLIC:-https://mail.dishnetuganda.com}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 LOG_DIR="${DNB_MAIL_LOG_DIR:-/root/dnb-mail}"
@@ -77,23 +78,32 @@ cjmap() { # BODY OUTFILE → prints the HTTP code
 webui_major() {
   local ct js t
   t="$(date +%s%N)"
-  ct="$(curl -s -m 20 -o "$TMPD/app.json" -w '%{http_code} %{content_type}' "$API/account/stalwart-app.json?t=$t")"
+  ct="$(curl -s -m 20 -o "$TMPD/app.json" -w '%{http_code} %{content_type}' "$BASE/account/stalwart-app.json?t=$t")"
   if [ "${ct%% *}" = 200 ] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMPD/app.json" 2>/dev/null; then
     python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1])).get("version","?")).split(".")[0][:3])' "$TMPD/app.json"; return
   fi
-  ct="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$API/account/icons.svg?t=$t")"
-  curl -s -m 20 -o "$TMPD/account.html" "$API/account/?t=$t"
+  ct="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$BASE/account/icons.svg?t=$t")"
+  curl -s -m 20 -o "$TMPD/account.html" "$BASE/account/?t=$t"
   js="$(sed -nE 's/.*<script[^>]*type="module"[^>]*src="([^"]+)".*/\1/p' "$TMPD/account.html" | head -n1)"
   case "$js" in ''|*://*|*..*) echo "?"; return ;; esac
   js="${js#./}"; js="${js#/account/}"; js="${js#/}"
-  curl -s -m 30 -o "$TMPD/main.js" "$API/account/$js"
+  curl -s -m 30 -o "$TMPD/main.js" "$BASE/account/$js"
   if grep -q 'client metadata documents' "$TMPD/main.js" 2>/dev/null; then echo 2
   elif grep -q 'stalwart-webui' "$TMPD/main.js" 2>/dev/null && case "$ct" in "200 image/svg+xml"*) true ;; *) false ;; esac; then echo 1
   else echo "?"; fi
 }
 
+# The reads without signing in go to the host's own published address, or, when that does not answer, to the public
+# address through Traefik (as a browser does). They are GETs of the sign-in discovery and of the web screen's files.
+BASE=""
+for b in "$API" "$PUBLIC"; do
+  [ "$(curl -s -m 8 -o /dev/null -w '%{http_code}' "$b/api/discover/admin" 2>/dev/null)" = 200 ] && { BASE="$b"; break; }
+done
+[ -n "$BASE" ] || refuse "neither $API nor $PUBLIC answers the sign-in discovery"
+say "  reads without signing in go to: $BASE"
+
 # ── 1. From the host, without signing in ────────────────────────────────────────────────────────────────────────────
-disc="$(curl -s -m 20 "$API/api/discover/admin" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("yes" if d.get("client_id_metadata_document_supported") is True else "no")' 2>/dev/null)"
+disc="$(curl -s -m 20 "$BASE/api/discover/admin" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("yes" if d.get("client_id_metadata_document_supported") is True else "no")' 2>/dev/null)"
 [ "$disc" = no ] || refuse "the server's sign-in discovery does not look like Stalwart 0.16 (client metadata documents: ${disc:-unreadable}); this fix is for 0.16 only — send the diagnose log instead"
 before="$(webui_major)"
 say "  1. the server is Stalwart 0.16 (no client metadata documents) and hands out web screen ${before}.x"
@@ -181,9 +191,9 @@ while :; do
   [ "$t" -ge "$WAIT" ] && break
   sleep 5; t=$((t + 5))
 done
-icon="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$API/admin/icons.svg?t=$(date +%s%N)")"
-disc2="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$API/api/discover/admin")"
-adm="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$API/admin/")"
+icon="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$BASE/admin/icons.svg?t=$(date +%s%N)")"
+disc2="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$BASE/api/discover/admin")"
+adm="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$BASE/admin/")"
 say "  7. now: web screen ${now}.x · /admin/icons.svg ${icon} · /admin/ HTTP $adm · sign-in discovery HTTP $disc2"
 case "$icon" in "200 image/svg+xml"*) iconok=yes ;; *) iconok=no ;; esac
 if [ "$now" = 1 ] && [ "$iconok" = yes ] && [ "$disc2" = 200 ] && [ "$adm" = 200 ]; then

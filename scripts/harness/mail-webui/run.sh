@@ -48,11 +48,17 @@ case "$1" in
           else exec env -i PATH="$ctpath" FAKE_DIR="$FAKE_DIR" FAKE_IN_CT=1 /bin/sh -c "$script" "$@"; fi
         fi
         if [ "$1" = curl ] && [ -z "${FAKE_CT_NOCURL:-}" ]; then
-          echo "[ct] $*" >> "$FAKE_DIR/curl.calls"
-          [ -n "${FAKE_GITHUB_DOWN:-}" ] && { printf '000 0'; exit 6; }
-          case "$*" in *github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip*) printf '200 1987654'; exit 0 ;; esac
+          case "$*" in
+            *github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip*)
+              echo "[ct] $*" >> "$FAKE_DIR/curl.calls"
+              [ -n "${FAKE_GITHUB_DOWN:-}" ] && { printf '000 0'; exit 6; }
+              printf '200 1987654'; exit 0 ;;
+          esac
+          shift; a=(); for x in "$@"; do a+=("${x//127.0.0.1:8080/127.0.0.1:$FAKE_PORT}"); done
+          FAKE_IN_CT=1 exec "$FAKE_DIR/bin/curl" "${a[@]}"
         fi
         exit 1 ;;
+  port) echo "8080/tcp -> 172.17.0.1:8090" ;;
   logs) printf '2026-09-12T08:00:02Z INFO Starting Stalwart Server (server.startup) version = "0.16.21"\n'
         printf '2026-11-15T04:00:01Z INFO Application updated (resource.application-updated) url = "https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip", remoteIp = 198.51.100.7\n' ;;
   restart) echo stalwart ;;
@@ -69,6 +75,11 @@ mkdir -p "$W/ctbin" "$W/ctbin-nocurl"
 for t in sed tr cat head tail bash; do ln -s "$(command -v "$t")" "$W/ctbin/$t"; ln -s "$(command -v "$t")" "$W/ctbin-nocurl/$t"; done
 ln -s "$W/bin/curl" "$W/ctbin/curl"
 export PATH="$W/bin:$PATH" FAKE_DIR="$W"
+# a fake Traefik folder: the mail route, and a basic-auth line that must never be printed
+mkdir -p "$W/traefik"
+printf 'http:\n  routers:\n    stalwart-http:\n      rule: "Host(`mail.dishnetuganda.com`)"\n  middlewares:\n    a:\n      basicAuth:\n        users: ["u:$apr1$FICTITIOUS-HASH"]\n  services:\n    stalwart-http:\n      loadBalancer:\n        servers:\n          - url: "http://172.17.0.1:8090"\n' > "$W/traefik/traefik-mail.yml"
+printf 'http:\n  routers:\n    other:\n      rule: "Host(`other.example.invalid`)"\n' > "$W/traefik/other.yml"
+export TRAEFIK_DIR="$W/traefik"
 
 PORT=$((20000 + RANDOM % 20000)); ST="$W/state.json"; export FAKE_PORT="$PORT"
 state() { printf '%s' "$1" > "$ST"; : > "$ST.requests"; }
@@ -78,7 +89,7 @@ for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/account/" &&
 
 diag() { # extra env assignments...
   : > "$W/curl.calls"
-  env "$@" STALWART_HTTP="http://127.0.0.1:$PORT" DNB_MAIL_LOG_DIR="$W/logs" bash "$R/scripts/mail-webui-diagnose.sh" > "$W/out" 2>&1
+  env STALWART_HTTP="http://127.0.0.1:$PORT" STALWART_PUBLIC="http://127.0.0.1:9" "$@" DNB_MAIL_LOG_DIR="$W/logs" bash "$R/scripts/mail-webui-diagnose.sh" > "$W/out" 2>&1
   echo $? > "$W/rc"; LOGF="$(ls -t "$W/logs"/mail-webui-diagnose-*.log 2>/dev/null | head -n1)"
 }
 has() { grep -qF -- "$1" "$W/out" && echo 1 || echo 0; }
@@ -111,7 +122,25 @@ ok "$([ "$(stat -c %a "$LOGF")" = 600 ] && echo 1 || echo 0)" "D1 the log file i
 ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "D1 NO sign-in attempt and no admin API call at all"
 ok "$([ "$(nreq '"m": "POST"')" = 0 ] && echo 1 || echo 0)" "D1 no POST of any kind"
 ok "$(grep -qF 'Authorization' "$W/curl.calls" "$ST.requests" && echo 0 || echo 1)" "D1 no credential header built"
-ok "$(quiet_docker)" "D1 docker only inspects, lists images and reads logs (no exec, run, restart, pull)"
+ok "$(grep -qE '^(restart|stop|start|pull|rm|compose|run|create|kill|update)' "$W/docker.calls" && echo 0 || echo 1)" "D1 docker restarts, pulls, removes or creates nothing"
+ok "$(grep -E '^exec' "$W/docker.calls" | grep -qvE '^exec stalwart (sh -c command -v curl |curl -s -m 8 -o /dev/null -w %\{http_code\} http://127\.0\.0\.1:8080/api/discover/admin$|curl -sSL -o /dev/null --max-time 90 )' && echo 0 || echo 1)" "D1 inside the container: only the presence check, one loopback GET and the GitHub check"
+ok "$(grep '^\[ct\]' "$W/curl.calls" | grep -qE ' (-d|--data|--data-binary|-X|-K|-u) ' && echo 0 || echo 1)" "D1 no in-container request sends data, a method or a credential"
+ok "$(has 'that digest is Docker Hub'"'"'s not in the table')" "D1 an unknown digest is said to be unknown"
+ok "$(has 'published ports: 8080/tcp -> 172.17.0.1:8090')" "D1 the published port is shown"
+ok "$(has 'Traefik traefik-mail.yml:')" "D1 the Traefik file holding the mail route is named"
+ok "$(has 'url: "http://172.17.0.1:8090"')" "D1 its backend address is shown"
+ok "$(hasnt 'other.yml')" "D1 a Traefik file without the mail host is not shown"
+ok "$(hasnt 'FICTITIOUS-HASH')" "D1 no basic-auth line is printed"
+ok "$(has 'inside the container, its own loopback 127.0.0.1:8080/api/discover/admin: HTTP 200')" "D1 the loopback answers"
+ok "$(has 'the reads below use: http://127.0.0.1:'"$PORT")" "D1 the host address is used when it answers"
+ok "$(has 'curl=yes sed=yes admin=set')" "D1 the fix's needs inside the container are reported"
+ok "$(has 'downloaded to nowhere from inside the container: HTTP 200, 1987654 bytes')" "D1 the GitHub check is reported"
+
+echo "D1b — the host address does not answer: the reads go through the public address"
+state "$BASE16"; ctenv "admin:$ENVPW"; diag STALWART_HTTP="http://127.0.0.1:9" STALWART_PUBLIC="http://127.0.0.1:$PORT"
+ok "$(has 'http://127.0.0.1:9/api/discover/admin from the host: HTTP 000 exit=7')" "D1b the host address is reported as not answering, with curl's exit code"
+ok "$(has 'the reads below use: http://127.0.0.1:'"$PORT")" "D1b the public address is used"
+ok "$(has 'CAUSE CONFIRMED')" "D1b the cause is confirmed through it"
 
 echo "D2 — the running container's recovery admin IS the burned password"
 state "$BASE16"; ctenv "admin:$BURNEDPW"; diag
@@ -151,7 +180,7 @@ ok "$([ $rc = 1 ] && echo 1 || echo 0)" "D6 an argument: exit 1"
 
 fixrun() { # ANSWER [env...]
   local a="$1"; shift; : > "$W/curl.calls"; : > "$W/docker.calls"
-  printf '%s\n' "$a" | env "$@" STALWART_HTTP="http://127.0.0.1:$PORT" DNB_MAIL_LOG_DIR="$W/logs" FIX_WAIT_SECONDS=0 bash "$R/scripts/mail-webui-fix.sh" > "$W/out" 2>&1
+  printf '%s\n' "$a" | env STALWART_HTTP="http://127.0.0.1:$PORT" STALWART_PUBLIC="http://127.0.0.1:9" "$@" DNB_MAIL_LOG_DIR="$W/logs" FIX_WAIT_SECONDS=0 bash "$R/scripts/mail-webui-fix.sh" > "$W/out" 2>&1
   echo $? > "$W/rc"; LOGF="$(ls -t "$W/logs"/mail-webui-fix-*.log 2>/dev/null | head -n1)"
 }
 
@@ -239,6 +268,19 @@ QPW='FICTITIOUS-q"uo\te'; state '{"webui":"2","cimd":false,"passwords":{"admin":
 ctenv "admin:$QPW"; fixrun YES
 ok "$(rcis 0)" "F12 exit 0"
 ok "$(grep -qF "$QPW" "$W/out" "$W/curl.calls" "$W/docker.calls" "$LOGF" && echo 0 || echo 1)" "F12 that password appears nowhere either"
+
+echo "F13 — the host address does not answer: the fix reads through the public address, signs in only inside"
+state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES STALWART_HTTP="http://127.0.0.1:9" STALWART_PUBLIC="http://127.0.0.1:$PORT"
+ok "$(rcis 0)" "F13 exit 0"
+ok "$(has 'reads without signing in go to: http://127.0.0.1:'"$PORT")" "F13 the public address is used for the reads"
+ok "$(has 'RESULT: FIXED')" "F13 FIXED"
+ok "$(grep -v '^\[ct\]' "$W/curl.calls" | grep -q jmap && echo 0 || echo 1)" "F13 still no admin-API call from the host"
+
+echo "F14 — nothing answers at all: refused before anything"
+state "$BASE16"; fixrun YES STALWART_HTTP="http://127.0.0.1:9" STALWART_PUBLIC="http://127.0.0.1:9"
+ok "$(rcis 1)" "F14 exit 1"
+ok "$(has 'answers the sign-in discovery')" "F14 the refusal says nothing answered"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F14 no sign-in"
 
 echo "F9 — the diagnose after the fix says 1.x"
 state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES; diag

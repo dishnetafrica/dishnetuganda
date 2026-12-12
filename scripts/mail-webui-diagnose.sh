@@ -6,14 +6,17 @@
 #
 #   cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/mail-webui-diagnose.sh
 #
-# What it reads, all without signing in: the mail container (image, start time, the version its log announces), which
-# web screen the server hands out on /account/ and /admin/, the server's sign-in discovery answer, and the server's own
-# log lines about downloading its web screen. It also compares, here on the host and never over the network, the admin
+# What it reads, all without signing in: the mail container (image, start time, the version its image is), how the
+# server's web side is reached (its published ports, the listeners, the live Traefik route for mail.dishnetuganda.com),
+# which web screen the server hands out on /account/ and /admin/, the server's sign-in discovery answer, the server's
+# own log lines about downloading its web screen, and what the fix will need inside the container (curl, a recovery
+# admin, GitHub's web screen v1.0.11 — downloaded to nowhere). It also compares, here on the host and never over the network, the admin
 # password in dishnet-mail/.env, the recovery-admin password the running container was started with, and the password
 # that sat in this public repository (dishnet-mail/cleanup-and-probe.sh, 10 Sep – 12 Dec): it says only "same" or
 # "different". It makes NO sign-in attempt: Stalwart bans an address for good after too many failed sign-ins as
 # "admin" (scanners count too), and the address it would ban here is the one the whole mail website comes through.
-# It changes nothing, restarts nothing, runs nothing inside the container, pulls no image and sends no mail.
+# It changes nothing, restarts nothing, pulls no image and sends no mail. Inside the container it runs only read-only
+# curl GETs (the server's own loopback, and GitHub) and a check that prints yes/no for curl and the recovery admin.
 #
 # What it prints: versions, HTTP codes, yes/no, counts, github.com download addresses. Never a password, a token, a
 # mailbox or a message. IPv4 addresses in log lines are masked.
@@ -25,6 +28,9 @@ umask 077
 
 CONTAINER="${STALWART_CONTAINER:-stalwart}"
 API="${STALWART_HTTP:-http://172.17.0.1:8090}"
+PUBLIC="${STALWART_PUBLIC:-https://mail.dishnetuganda.com}"
+TRAEFIK_DIR="${TRAEFIK_DIR:-/etc/easypanel/traefik/config}"
+PINNED="https://github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 MAILDIR="${MAIL_DIR:-$REPO/dishnet-mail}"
@@ -68,6 +74,14 @@ same() { [ -n "$1" ] && [ -n "$2" ] && [ "$1" = "$2" ] && echo SAME || echo diff
   printf '  the image in use: built %s · digest %s\n' \
     "$(docker image inspect -f '{{.Created}}' "$img" </dev/null 2>/dev/null)" \
     "$(docker image inspect -f '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img" </dev/null 2>/dev/null | sed 's/.*@//' | tr -cd 'a-z0-9:' | cut -c1-80)"
+  dg="$(docker image inspect -f '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img" </dev/null 2>/dev/null | sed 's/.*@sha256://' | cut -c1-8)"
+  # Docker Hub's digests of stalwartlabs/stalwart, read 12 Dec 2026 (the 8 first hex characters)
+  case "$dg" in
+    9ed1d343) dv=v0.16.18 ;; 0bb2e1fa) dv=v0.16.19 ;; 74ca4f7f) dv=v0.16.20 ;; 93c574e5) dv=v0.16.21 ;; 388dcb75) dv=v0.16.22 ;;
+    be215678) dv=v0.16.23 ;; ec011be2) dv=v0.16.24 ;; 74e5a7d5) dv=v0.16.25 ;; 254ce5d7) dv=v0.16.26 ;; c429b311) dv=v0.16.27 ;;
+    baafeacd) dv=v1.0.0 ;; df7bab39) dv="v1.2.4 (today's latest)" ;; *) dv="not in the table" ;;
+  esac
+  printf '  that digest is Docker Hub'"'"'s %s\n' "$dv"
   printf '  its labels: %s\n' "$(docker image inspect -f '{{json .Config.Labels}}' "$img" </dev/null 2>/dev/null \
     | python3 -c 'import json,sys,re; d=json.load(sys.stdin) or {}; print(" · ".join("%s=%s" % (k.split(".")[-1], re.sub(r"[^A-Za-z0-9.:_-]", "", str(v))[:40]) for k, v in sorted(d.items()) if k.split(".")[-1] in ("version", "revision", "created")) or "<none>")' 2>/dev/null || echo '<none>')"
   printf '  stalwart images on this host (one not "in use" above would be used by the next recreate): tag | built | id\n'
@@ -77,12 +91,35 @@ same() { [ -n "$1" ] && [ -n "$2" ] && [ "$1" = "$2" ] && echo SAME || echo diff
   printf '  the version its log announces at start (as far back as the log goes):\n'
   docker logs "$CONTAINER" --timestamps 2>&1 </dev/null | grep -i -E 'Starting Stalwart|server\.startup' | tail -n 3 | maskip | cut -c1-240 | sed 's/^/    /'
 
+  printf '\n== 1b — how the server'"'"'s web side is reached ==\n'
+  printf '  published ports: %s\n' "$(docker port "$CONTAINER" </dev/null 2>/dev/null | tr '\n' ';' | cut -c1-200)"
+  printf '  listeners on 8090 or 8080 here: %s\n' "$(ss -ltnpH 2>/dev/null | awk '$4 ~ /:(8090|8080)$/ { p = $6; sub(/.*\(\("/, "", p); sub(/".*/, "", p); printf "%s(%s) ", $4, p }' | cut -c1-200)"
+  if [ -d "$TRAEFIK_DIR" ]; then
+    for f in $(grep -l 'mail\.dishnetuganda\.com' "$TRAEFIK_DIR"/*.y*ml 2>/dev/null); do
+      printf '  Traefik %s:\n' "$(basename "$f")"
+      grep -nE '^\s*(rule|url|- url):|^\s*- "?http' "$f" | sed -E 's#//[^/@ ]*@#//<cred>@#' | cut -c1-160 | sed 's/^/    /'
+    done
+  else
+    printf '  Traefik folder %s: not here\n' "$TRAEFIK_DIR"
+  fi
+  probe() { curl -s -m 8 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; printf ' exit=%s' "$?"; }
+  printf '  %s/api/discover/admin from the host: HTTP %s\n' "$API" "$(probe "$API/api/discover/admin")"
+  printf '  %s/api/discover/admin (through Traefik): HTTP %s\n' "$PUBLIC" "$(probe "$PUBLIC/api/discover/admin")"
+  printf '  inside the container, its own loopback 127.0.0.1:8080/api/discover/admin: HTTP %s\n' \
+    "$(docker exec "$CONTAINER" curl -s -m 8 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/discover/admin </dev/null 2>/dev/null | tr -cd '0-9' | cut -c1-3)"
+  BASE=""
+  for b in "$API" "$PUBLIC"; do
+    [ "$(curl -s -m 8 -o /dev/null -w '%{http_code}' "$b/api/discover/admin" 2>/dev/null)" = 200 ] && { BASE="$b"; break; }
+  done
+  printf '  the reads below use: %s\n' "${BASE:-<nothing answered>}"
+  BASE="${BASE:-$API}"
+
   printf '\n== 2 — the web screen the server hands out (no sign-in) ==\n'
   for pfx in account admin; do
-    code="$(curl -s -m 20 -o "$TMPD/$pfx.html" -w '%{http_code}' "$API/$pfx/")"
+    code="$(curl -s -m 20 -o "$TMPD/$pfx.html" -w '%{http_code}' "$BASE/$pfx/")"
     printf '  /%s/ answers HTTP %s\n' "$pfx" "$code"
   done
-  code="$(curl -s -m 20 -o "$TMPD/app.json" -w '%{http_code}' "$API/account/stalwart-app.json")"
+  code="$(curl -s -m 20 -o "$TMPD/app.json" -w '%{http_code}' "$BASE/account/stalwart-app.json")"
   if [ "$code" = 200 ] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMPD/app.json" 2>/dev/null; then
     python3 - "$TMPD/app.json" <<'PYV'
 import json, re, sys
@@ -94,11 +131,11 @@ PYV
   else
     printf '  stalwart-app.json: HTTP %s, not JSON (a 1.x web screen has no such file and the server answers with its page; 2.x has it)\n' "$code"
   fi
-  js="$(sed -nE 's/.*<script[^>]*type="module"[^>]*src="([^"]+)".*/\1/p' "$TMPD/account.html" | head -n1)"
+  js="$(sed -nE 's/.*<script[^>]*type="module"[^>]*src="([^"]+)".*/\1/p' "$TMPD/account.html" 2>/dev/null | head -n1)"
   case "$js" in
     ''|*://*|*..*) printf '  the page names no script of its own: NOT READ\n'; unread ;;
     *) js="${js#./}"; js="${js#/account/}"; js="${js#/}"
-       code="$(curl -s -m 30 -o "$TMPD/main.js" -w '%{http_code}' "$API/account/$js")"
+       code="$(curl -s -m 30 -o "$TMPD/main.js" -w '%{http_code}' "$BASE/account/$js")"
        m2="$(grep -c 'client metadata documents' "$TMPD/main.js" 2>/dev/null)"; m1="$(grep -c 'stalwart-webui' "$TMPD/main.js" 2>/dev/null)"
        printf '  its script: HTTP %s · carries the 2.x sign-in message: %s · carries the 1.x client name: %s\n' "$code" \
          "$([ "${m2:-0}" -gt 0 ] && echo yes || echo no)" "$([ "${m1:-0}" -gt 0 ] && echo yes || echo no)"
@@ -107,10 +144,10 @@ PYV
        fi ;;
   esac
   printf '  the page carries an oauth-client-id: %s\n' \
-    "$(sed -nE 's/.*<meta name="oauth-client-id" content="([^"]*)".*/\1/p' "$TMPD/account.html" | head -n1 | sed 's/^$/<empty>/' | tr -cd 'A-Za-z0-9<>._-' | cut -c1-40)"
+    "$(sed -nE 's/.*<meta name="oauth-client-id" content="([^"]*)".*/\1/p' "$TMPD/account.html" 2>/dev/null | head -n1 | sed 's/^$/<empty>/' | tr -cd 'A-Za-z0-9<>._-' | cut -c1-40)"
 
   printf '\n== 3 — the server'"'"'s sign-in discovery (what the sign-in page asks first; no password) ==\n'
-  code="$(curl -s -m 20 -o "$TMPD/disc.json" -w '%{http_code}' "$API/api/discover/admin")"
+  code="$(curl -s -m 20 -o "$TMPD/disc.json" -w '%{http_code}' "$BASE/api/discover/admin")"
   printf '  /api/discover/admin answers HTTP %s\n' "$code"
   if python3 - "$TMPD/disc.json" <<'PYD' 2>/dev/null; then
 import json, sys
@@ -143,6 +180,12 @@ PYD
     printf '  matching lines: %s; the last 12:\n' "$(grep -c . "$TMPD/applog")"
     tail -n 12 "$TMPD/applog" | maskip | cut -c1-300 | sed 's/^/    /'
   fi
+
+  printf '\n== 6 — what the fix needs inside the container (read only) ==\n'
+  pre="$(docker exec "$CONTAINER" sh -c 'command -v curl >/dev/null 2>&1 && echo curl=yes || echo curl=no; command -v sed >/dev/null 2>&1 && echo sed=yes || echo sed=no; case "${STALWART_RECOVERY_ADMIN:-}" in ?*:?*) echo admin=set ;; *) echo admin=unset ;; esac' </dev/null 2>/dev/null | tr -cd 'a-z=\n' | tr '\n' ' ')"
+  printf '  %s\n' "${pre:-<the container did not answer>}"
+  gh="$(docker exec "$CONTAINER" curl -sSL -o /dev/null --max-time 90 -w '%{http_code} %{size_download}' "$PINNED" </dev/null 2>/dev/null | tr -cd '0-9 ')"
+  printf '  GitHub'"'"'s web screen v1.0.11, downloaded to nowhere from inside the container: HTTP %s, %s bytes\n' "${gh%% *}" "${gh#* }"
 
   printf '\n== verdict ==\n'
   printf '  web screen handed out: %s.x · discovery offers client metadata documents: %s\n' "${WEBUI:-?}" "$CIMD"
