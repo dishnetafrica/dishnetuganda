@@ -17485,3 +17485,14 @@ deploy's paste begins partway through stage A; this records what it holds.
     server the next `docker compose up -d` recreates the container once with the same image;
   - `cleanup-and-probe.sh` is marked do-not-run: its claim that a restart clears an auth lockout is false (a 0.16 ban
     is a permanent record).
+
+## 12 Dec — on the live mail server, no release: the relay watcher installed (edge protection, part 1)
+
+- `scripts/mail-path-readings.sh` (`82adb0e`, read only, 19:24 UTC) stopped the forwarded-header design: EasyPanel's
+  Traefik sets `forwardedHeaders.insecure=true` on both entrypoints, so Stalwart would take a visitor-chosen address
+  (root `docs/mail-website-path-design-2026-12-12.md` §7a). The owner chose "edge protection".
+- **19:33:25 UTC, `scripts/mail-relay-watch-install.sh` at `a5b0be1`, YES typed:** installed
+  `/usr/local/sbin/stalwart-relay-watch` (sha256 `35e2c461e20b`) and `/etc/systemd/system/stalwart-relay-watch.service`
+  (`116b4330abb7`); active and enabled at boot; its first lines: relays current (container PID 2659, `172.20.0.2`).
+  The relays, the container, Stalwart and Traefik were not touched. Way back: `scripts/mail-relay-watch-remove.sh`.
+- Not yet: part 2, the Traefik rate limit on requests that carry a password.

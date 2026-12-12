@@ -174,6 +174,7 @@ forwarded headers for every site, after which §4 applies as written.
    container is down it does nothing. The website then comes back by itself within about 15 s of a container restart
    or recreate — including the first `docker compose up -d` with the pinned image. Additive: the relays' own units are
    not changed.
+   **INSTALLED 12 Dec 19:33:25 UTC** (`a5b0be1`): active, enabled, relays current (root `docs/07`).
 2. **C2 — a Traefik rate limit on the requests that carry a password**, keyed to the visitor's real connection (the
    TCP peer Traefik sees, not a header), on its own router for mail.dishnetuganda.com. Designed after the source
    check of Traefik's rate limiter and of Stalwart's password-accepting paths.
