@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""A fake Traefik for the mail-edge-limit rehearsal: it re-reads the mail route file on every request and, when the
+stalwart-auth router and its stalwart-auth-limit middleware are there, limits the matching requests per CLIENT SOCKET
+ADDRESS with a token bucket (average per period, capacity burst). Otherwise it answers like Stalwart behind the relays.
+Fictitious only.   python3 -I fake_traefik.py PORT ROUTE_FILE MODE_FILE
+MODE_FILE holds words: nolimit (fail open), xffkey (key on X-Forwarded-For — a broken limiter), brokenaccount
+(/account/ answers 502 while the new router is present)."""
+import re, sys, time, yaml
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT, ROUTE, MODE = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+buckets = {}
+last_good = {}
+
+
+def conf():
+    global last_good
+    try:
+        d = yaml.safe_load(open(ROUTE)) or {}
+        last_good = d
+    except Exception:
+        d = last_good                      # Traefik keeps the last good configuration on a YAML error
+    return d
+
+
+def modes():
+    try:
+        return open(MODE).read().split()
+    except OSError:
+        return []
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body="", ctype="text/plain"):
+        b = body.encode()
+        self.send_response(code); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(b)))
+        if code == 429:
+            self.send_header("Retry-After", "6")
+        self.end_headers(); self.wfile.write(b)
+
+    def do_GET(self):
+        d, m = conf(), modes()
+        http = (d or {}).get("http") or {}
+        r = (http.get("routers") or {}).get("stalwart-auth")
+        mw = ((http.get("middlewares") or {}).get("stalwart-auth-limit") or {}).get("rateLimit")
+        p = self.path.split("?")[0]
+        if r and mw and "nolimit" not in m:
+            rx = re.search(r"HeaderRegexp\(`Authorization`, `([^`]*)`\)", r.get("rule", ""))
+            auth = self.headers.get("Authorization", "")
+            match = p.startswith("/api/auth") or (rx and re.search(rx.group(1).replace("(?i)", ""), auth, re.I))
+            if match:
+                key = self.headers.get("X-Forwarded-For") if "xffkey" in m and self.headers.get("X-Forwarded-For") else self.client_address[0]
+                avg, burst = float(mw.get("average", 0)), float(mw.get("burst", 1))
+                per = 60.0 if str(mw.get("period")) == "1m" else 1.0
+                now = time.time(); tok, t = buckets.get(key, (burst, now))
+                tok = min(burst, tok + (now - t) * avg / per)
+                if tok < 1:
+                    buckets[key] = (tok, now); return self.send(429, "Too Many Requests")
+                buckets[key] = (tok - 1, now)
+        if p == "/healthz/live":
+            return self.send(200)
+        if p in ("/account/", "/admin/"):
+            if "brokenaccount" in m and r:
+                return self.send(502, "Bad Gateway")
+            return self.send(200, "<html></html>", "text/html")
+        if p.startswith("/api/auth"):
+            return self.send(404, "not found")
+        if p == "/jmap/session":
+            return self.send(401, "unauthorized")
+        return self.send(404, "not found")
+
+
+ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

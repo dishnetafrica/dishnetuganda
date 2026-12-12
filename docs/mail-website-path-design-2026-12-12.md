@@ -178,6 +178,32 @@ forwarded headers for every site, after which §4 applies as written.
 2. **C2 — a Traefik rate limit on the requests that carry a password**, keyed to the visitor's real connection (the
    TCP peer Traefik sees, not a header), on its own router for mail.dishnetuganda.com. Designed after the source
    check of Traefik's rate limiter and of Stalwart's password-accepting paths.
+   **Built 12 Dec** — `scripts/mail-edge-limit-apply.sh` (typed YES) and `scripts/mail-edge-limit-rollback.sh`
+   (typed ROLLBACK, its own command). It adds to ONE file, `/etc/easypanel/traefik/config/traefik-mail.yml`, and
+   changes nothing else in it:
+   - a router `stalwart-auth`, priority 100, same host, entrypoint, certificate resolver and backend as
+     `stalwart-http`, for exactly the requests that carry a password in Stalwart 0.16.20: its sign-in
+     (`PathPrefix(/api/auth)`, which also carries the two-step code) and any `Authorization: Basic` request
+     (`HeaderRegexp`, case-insensitive, leading spaces allowed). The rule is single-quoted in YAML: a double-quoted
+     `\s` is a YAML error, and one YAML error makes Traefik reject the whole folder;
+   - a middleware `stalwart-auth-limit`: `rateLimit` average 1, period 1m, burst 10, keyed by Traefik's default
+     source (the TCP peer, `RemoteAddr`) with IPv6 grouped per /64. **No `depth`, `excludedIPs` or
+     `requestHeaderName`**: each of those would let the client's own headers choose the key, and the entrypoints
+     trust every forwarded header (`insecure`, §7a R3).
+   - Not limited, deliberately: the web screen, its token refresh (`/auth/token` takes no password in 0.16.20, and
+     a refused refresh signs the person out), and Bearer requests.
+   - The real ceiling, from Traefik 3.6's source: a visitor idle for 61 s gets a full bucket back, so at most about
+     10 password requests per 61 s per address — about 14,000 a day instead of unlimited. A person needs at most 6
+     to sign in; the plugin's mailbox readers about 6 per 5 minutes from this server's own address.
+   - Over the limit Traefik answers 429 itself; Stalwart's sign-in page then shows "Temporary server failure".
+   Safety: refuses unless the live file is the one read at 19:24 UTC (sha256 `de7586424217…`); keeps the old file
+   outside Traefik's folder (`/root/dnb-mail/kept/`, mode 600); writes `.tmp` and moves it into place; then checks
+   the website still answers, Traefik logs nothing about the file, 20 password-path probes meet 429 after the burst,
+   10 more carrying a forged `X-Forwarded-For` still meet it, a Basic request is limited and a Bearer one is not —
+   and puts the old file back on any failed check (UNDONE).
+   Rehearsed (`scripts/harness/mail-edge-limit/`, a fake Traefik re-reading the file on every request, buckets per
+   client socket): 45 passed, 0 failed; 11 of 11 weakened copies caught (`mutants.py`).
+   **Not applied yet** — the owner runs it.
 
 ## 8. What is built
 

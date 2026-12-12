@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Weakened copies of scripts/mail-edge-limit-apply.sh and scripts/mail-edge-limit-rollback.sh: each changes one guard,
+asserted to occur exactly once, and the rehearsal (run.sh) must fail on it. Usage: python3 -I mutants.py [SCRIPTS_DIR]"""
+import os, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..")
+AP, RB = "mail-edge-limit-apply.sh", "mail-edge-limit-rollback.sh"
+M = [
+    ("the rule double-quoted (a YAML error with \\s)", AP,
+     "\"      rule: 'Host(`%s`) && (PathPrefix(`/api/auth`) || HeaderRegexp(`Authorization`, `(?i)^\\\\s*basic\\\\s`))'\\n\"",
+     "'      rule: \"Host(`%s`) && (PathPrefix(`/api/auth`) || HeaderRegexp(`Authorization`, `(?i)^\\\\s*basic\\\\s`))\"\\n'"),
+    ("no check of the live file's hash", AP, '[ "${PRE:0:12}" = "$EXPECT_PRE" ] || refuse', 'true || refuse'),
+    ("goes ahead without YES", AP, 'if [ "$answer" != YES ]; then', 'if false; then'),
+    ("the forged-header check dropped", AP, '[ "$c2" -ge 8 ] || undo', 'true || undo'),
+    ("the limit check dropped", AP, '[ "$f1" != 429 ] && [ "$c1" -ge 5 ] || undo', 'true || undo'),
+    ("Traefik's log not read", AP, '[ "${terr:-0}" = 0 ] || {', 'true || {'),
+    ("undo does not put the file back", AP, '  put "$KEEP"\n', ''),
+    ("the website check dropped", AP, '[ "$web" = 200 ] && [ "$acc" = 200 ] || undo', 'true || undo'),
+    ("the rollback overwrites a changed file", RB, '[ "$(cat "$POSTF")" = "$LIVE" ] || refuse', 'true || refuse'),
+    ("the rollback without ROLLBACK", RB, '[ "$answer" = ROLLBACK ] || {', 'true || {'),
+    ("the .tmp left in Traefik's folder", AP, '; mv -f "$F.tmp" "$F"', '; cp "$F.tmp" "$F"'),
+]
+caught = 0
+for label, f, old, new in M:
+    d = tempfile.mkdtemp()
+    try:
+        for x in (AP, RB):
+            shutil.copy(os.path.join(SRC, x), os.path.join(d, x))
+        p = os.path.join(d, f); s = open(p, encoding="utf-8").read()
+        if s.count(old) != 1:
+            print("ANCHOR %s: found %d times" % (label, s.count(old))); sys.exit(2)
+        open(p, "w", encoding="utf-8").write(s.replace(old, new))
+        r = subprocess.run(["bash", os.path.join(HERE, "run.sh"), d], capture_output=True, text=True, timeout=900)
+        fails = [l for l in r.stdout.splitlines() if l.startswith("  FAIL")]
+        if r.returncode != 0 and fails:
+            caught += 1; print("  caught   %s (%d failed, first: %s)" % (label, len(fails), fails[0].strip()[5:][:80]))
+        else:
+            print("  MISSED   %s" % label)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+print("%d of %d weakened copies caught" % (caught, len(M)))
+sys.exit(0 if caught == len(M) else 1)
