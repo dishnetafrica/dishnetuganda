@@ -125,6 +125,8 @@ class H(BaseHTTPRequestHandler):
                     st.setdefault("log", []).append("set " + json.dumps(sorted(upd)))
                     save(st)
                     out.append([name, {"updated": {"a": None}}, cid])
+            elif name == "x:BlockedIp/get":
+                out.append([name, {"accountId": args.get("accountId"), "state": "s1", "list": st.get("blocked", []), "notFound": []}, cid])
             elif name == "x:Action/set":
                 created = {}
                 for k, obj in (args.get("create") or {}).items():
