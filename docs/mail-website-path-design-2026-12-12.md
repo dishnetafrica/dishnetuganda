@@ -165,6 +165,19 @@ while the option is on opens the spoof). RB-1 + RB-2 alone restore today's path 
 the PROXY protocol path (§6), which does not depend on headers; or changing EasyPanel's Traefik to stop trusting
 forwarded headers for every site, after which §4 applies as written.
 
+## 7b. The owner's choice, 12 Dec: edge protection
+
+1. **C1 — the relay watcher** (`dishnet-mail/stalwart-relay-watch.sh` + `.service`, installed by
+   `scripts/mail-relay-watch-install.sh`, removed by `scripts/mail-relay-watch-remove.sh`): every 10 s it checks that
+   relay-a listens on 8095 inside the container's CURRENT network and that relay-b targets the container's current
+   address; when the container runs and either is stale it restarts both relays, at most once every 30 s; while the
+   container is down it does nothing. The website then comes back by itself within about 15 s of a container restart
+   or recreate — including the first `docker compose up -d` with the pinned image. Additive: the relays' own units are
+   not changed.
+2. **C2 — a Traefik rate limit on the requests that carry a password**, keyed to the visitor's real connection (the
+   TCP peer Traefik sees, not a header), on its own router for mail.dishnetuganda.com. Designed after the source
+   check of Traefik's rate limiter and of Stalwart's password-accepting paths.
+
 ## 8. What is built
 
 - `scripts/mail-path-readings.sh` (R, read only): built. Rehearsed on a fake host and a fake Stalwart
