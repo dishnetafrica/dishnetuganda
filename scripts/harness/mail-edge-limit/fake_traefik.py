@@ -5,7 +5,8 @@ ADDRESS with a token bucket (average per period, capacity burst). Otherwise it a
 Fictitious only.   python3 -I fake_traefik.py PORT ROUTE_FILE MODE_FILE
 MODE_FILE holds words: nolimit (fail open), xffkey (key on X-Forwarded-For — a broken limiter), brokenaccount
 (/account/ answers 502 while the new router is present), nobasic (only the path branch is limited),
-limitall (every request is limited — a rule that matches too much).
+limitall (every request is limited — a rule that matches too much), down (/account/ answers 502 whatever the
+file says), midreset (every bucket is emptied once, after the 21st limited request — another reload mid-check).
 Like Traefik 3.6: the period is a Go duration or bare seconds; a bucket idle for its ttl (1+int(1/r) s when r < 1)
 is dropped and comes back full."""
 import re, sys, time, yaml
@@ -13,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT, ROUTE, MODE = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 buckets = {}
+limited = [0]
 last_good = {}
 
 
@@ -64,6 +66,9 @@ class H(BaseHTTPRequestHandler):
             auth = self.headers.get("Authorization", "")
             match = "limitall" in m or p.startswith("/api/auth") or ("nobasic" not in m and rx and re.search(rx.group(1).replace("(?i)", ""), auth, re.I))
             if match:
+                limited[0] += 1
+                if "midreset" in m and limited[0] == 22:
+                    buckets.clear()
                 key = self.headers.get("X-Forwarded-For") if "xffkey" in m and self.headers.get("X-Forwarded-For") else self.client_address[0]
                 avg, burst = float(mw.get("average", 0)), float(mw.get("burst", 1))
                 per = seconds(mw.get("period", 1))
@@ -78,7 +83,7 @@ class H(BaseHTTPRequestHandler):
         if p == "/healthz/live":
             return self.send(200)
         if p in ("/account/", "/admin/"):
-            if "brokenaccount" in m and r:
+            if ("brokenaccount" in m and r) or "down" in m:
                 return self.send(502, "Bad Gateway")
             return self.send(200, "<html></html>", "text/html")
         if p.startswith("/api/auth"):

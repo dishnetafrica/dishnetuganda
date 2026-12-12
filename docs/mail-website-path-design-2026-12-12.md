@@ -220,6 +220,21 @@ forwarded headers for every site, after which §4 applies as written.
    to `/.well-known/jmap`, which answers 307 without reading it.
    Source-checked by a three-agent workflow against Traefik v3.6.7 and Stalwart v0.16.20 (every claim re-read by a
    checker: CONFIRMED); its proposal (period 2m, the other-files pre-check, the harmless probes) is folded in.
+   Then reviewed by two independent read-only reviewers, who ran the real Traefik v3.6.7 file provider, router and
+   rate limiter in Go tests against the exact file the script writes (it loads; it routes as intended; 10 pass, then
+   429 with Retry-After 120; forged X-Forwarded-For 10×429). Their findings, all folded in:
+   - **should-fix:** a failed copy could put an EMPTY route file live (both mail sites would vanish) and the undo would
+     still say UNDONE. Now nothing moves unless the copy is byte-exact, and UNDONE is printed only when the live file
+     IS the kept copy; otherwise UNDO FAILED with the command to put it back (exit 3).
+   - **should-fix:** an interrupted run (Ctrl-C, a dropped connection) left the new file live, unverified, and a
+     re-run said "already applied". Now an interruption after the change puts the kept copy back, a separate
+     `.verified` record is written only after every check, and a re-run without it says IN PLACE BUT NEVER VERIFIED.
+   - minor: the Traefik log is read with a timeout, an unreadable log undoes (never "clean"), and only Traefik's own
+     errors and warnings count (an access-log line naming the router is not a problem); other route files are
+     searched through symbolic links and in any extension case; the website is checked BEFORE the change too; a
+     mid-check refill (another reload) is told apart from a forged-header escape; Traefik must publish 443 in host
+     mode (read the way the staging scripts already did on this server); the owner is told before the YES that
+     calendar/contacts sync apps are limited too.
    Rehearsed (`scripts/harness/mail-edge-limit/`, a fake Traefik re-reading the file on every request, buckets per
    client socket, the period and the idle reset modelled): 66 passed, 0 failed; 18 of 18 weakened copies caught
    (`mutants.py`).
