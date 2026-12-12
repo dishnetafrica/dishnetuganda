@@ -48,6 +48,8 @@ M = [
      [(FX, 'case "$pre" in *admin=set*) ;;', 'case "$pre" in *) ;;')]),
     ("the fix skips the GitHub check",
      [(FX, '[ "${gh%% *}" = 200 ] && [ "${gh#* }" -gt 50000 ] 2>/dev/null || refuse', 'true || refuse')]),
+    ("the fix does not compare the signing keys",
+     [(FX, '[ "$jpub" = "$jct" ] || refuse', 'true || refuse')]),
     ("the fix accepts any record",
      [(FX, 'if pre != ["account", "admin"]:', 'if False:')]),
     ("the fix claims FIXED without checking the screen",

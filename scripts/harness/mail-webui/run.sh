@@ -188,6 +188,9 @@ echo "F1 — the fix on Stalwart 0.16 handing out 2.x, YES typed"
 state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES
 ok "$(rcis 0)" "F1 exit 0"
 ok "$(has 'RESULT: FIXED')" "F1 FIXED"
+ok "$(grep -qE 'signing keys: through http://127\.0\.0\.1:[0-9]+ ([0-9a-f]{12}) \([0-9]+ bytes\) · inside the container \1 ' "$W/out" && echo 1 || echo 0)" "F1 the signing keys match both ways and are reported as hashes"
+ok "$(hasnt 'FICTITIOUS-PUBLIC-KEY')" "F1 the keys themselves are not printed"
+ok "$(has 'is this container: same signing keys')" "F1 the same server is proved"
 ok "$(has '1. the server is Stalwart 0.16 (no client metadata documents) and hands out web screen 2.x')" "F1 before: 0.16 and 2.x"
 ok "$(has '7. now: web screen 1.x · /admin/icons.svg 200 image/svg+xml · /admin/ HTTP 200 · sign-in discovery HTTP 200')" "F1 after: 1.x, the 1.0.11-only file, /admin/ and discovery answer"
 ok "$([ "$(stget 'd["app"]["resourceUrl"]')" = "$PIN" ] && echo 1 || echo 0)" "F1 the record now downloads v1.0.11"
@@ -200,7 +203,7 @@ ok "$(grep -q 'github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip
 ok "$(has '3. from inside the container, GitHub'"'"'s web screen v1.0.11: HTTP 200, 1987654 bytes')" "F1 the GitHub check is reported"
 ok "$(has '/admin/icons.svg 200 image/svg+xml')" "F1 the 1.0.11-only file answers as an image"
 ok "$(grep -qE '^(restart|stop|start|pull|rm|compose|run|create|kill|update)' "$W/docker.calls" && echo 0 || echo 1)" "F1 docker restarts, pulls, removes or creates nothing"
-ok "$(grep -E '^exec' "$W/docker.calls" | grep -qvE '^exec stalwart (sh -c |curl -sSL -o /dev/null --max-time 90 )' && echo 0 || echo 1)" "F1 docker exec runs only the loopback calls, the presence check and the GitHub check"
+ok "$(grep -E '^exec' "$W/docker.calls" | grep -qvE '^exec stalwart (sh -c |curl -sSL -o /dev/null --max-time 90 |curl -s -m 20 http://127\.0\.0\.1:8080/auth/jwks\.json$)' && echo 0 || echo 1)" "F1 docker exec runs only the loopback calls, the presence check and the GitHub check"
 ok "$(secret_free)" "F1 the password appears in no output, log, docker call or curl command line"
 ok "$([ "$(stat -c %a "$LOGF")" = 600 ] && echo 1 || echo 0)" "F1 the log is mode 600"
 ok "$(grep -qx '  answer: YES' "$LOGF" && echo 1 || echo 0)" "F1 the log records the YES"
@@ -281,6 +284,18 @@ state "$BASE16"; fixrun YES STALWART_HTTP="http://127.0.0.1:9" STALWART_PUBLIC="
 ok "$(rcis 1)" "F14 exit 1"
 ok "$(has 'answers the sign-in discovery')" "F14 the refusal says nothing answered"
 ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F14 no sign-in"
+
+echo "F15 — the public address is served by ANOTHER server (other signing keys): refused before any sign-in"
+ST2="$W/state2.json"; PORT2=$((PORT + 1))
+printf '%s' '{"webui":"2","cimd":false,"passwords":{},"jwks":"FICTITIOUS-PUBLIC-KEY-B-9876543210","app":null}' > "$ST2"; : > "$ST2.requests"
+python3 -I "$HERE/fake_stalwart.py" "$PORT2" "$ST2" & SRV2=$!
+for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT2/account/" && break; sleep 0.1; done
+state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES STALWART_HTTP="http://127.0.0.1:9" STALWART_PUBLIC="http://127.0.0.1:$PORT2"
+kill "$SRV2" 2>/dev/null
+ok "$(rcis 1)" "F15 exit 1"
+ok "$(has 'does not show the same signing keys as this container')" "F15 the refusal names the mismatch"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F15 no sign-in, no change"
+ok "$(grep -q . "$ST2.requests" && grep -q jmap "$ST2.requests" && echo 0 || echo 1)" "F15 the other server got no admin-API call either"
 
 echo "F9 — the diagnose after the fix says 1.x"
 state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES; diag

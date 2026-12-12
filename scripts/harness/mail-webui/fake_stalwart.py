@@ -84,10 +84,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, INDEX[w], "text/html")
         if p.startswith("/api/discover/"):
             d = {"authorization_endpoint": "https://mail.example.invalid/authorize/code",
-                 "token_endpoint": "https://mail.example.invalid/auth/token", "issuer": "https://mail.example.invalid"}
+                 "token_endpoint": "https://mail.example.invalid/auth/token", "issuer": "https://mail.example.invalid",
+                 "jwks_uri": "https://mail.example.invalid/auth/jwks.json"}
             if st.get("cimd"):
                 d["client_id_metadata_document_supported"] = True
             return self.send(200, json.dumps(d))
+        if p == "/auth/jwks.json":
+            return self.send(200, json.dumps({"keys": [{"kty": "OKP", "crv": "Ed25519", "x": st.get("jwks", "FICTITIOUS-PUBLIC-KEY-A-0123456789")}]}))
         if p == "/jmap/session":
             if not self.user(st):
                 return self.send(401, json.dumps({"type": "about:blank", "status": 401}))

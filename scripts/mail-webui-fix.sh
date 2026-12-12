@@ -101,6 +101,9 @@ for b in "$API" "$PUBLIC"; do
 done
 [ -n "$BASE" ] || refuse "neither $API nor $PUBLIC answers the sign-in discovery"
 say "  reads without signing in go to: $BASE"
+# Who serves 172.17.0.1:8092 (the live Traefik route's backend on 12 Dec): names and ports only.
+say "  listening on :8092: $(ss -ltnpH 2>/dev/null | awk '$4 ~ /:8092$/ { p = $6; sub(/.*\(\("/, "", p); sub(/".*/, "", p); printf "%s(%s) ", $4, p }' | cut -c1-120)· containers publishing it: $(docker ps --format '{{.Names}} {{.Ports}}' </dev/null 2>/dev/null | awk '/:8092->/ { printf "%s ", $1 }' | cut -c1-120)"
+
 
 # ── 1. From the host, without signing in ────────────────────────────────────────────────────────────────────────────
 disc="$(curl -s -m 20 "$BASE/api/discover/admin" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("yes" if d.get("client_id_metadata_document_supported") is True else "no")' 2>/dev/null)"
@@ -114,6 +117,26 @@ say "  2. inside the container: $(printf '%s' "$pre" | tr '\n' ' ')"
 case "$pre" in *curl=yes*) ;; *) refuse "the container has no curl, so the admin API cannot be reached over its loopback" ;; esac
 case "$pre" in *sed=yes*) ;; *) refuse "the container has no sed" ;; esac
 case "$pre" in *admin=set*) ;; *) refuse "the container was not started with a recovery admin (STALWART_RECOVERY_ADMIN); nothing was tried — send the diagnose log" ;; esac
+
+# The server that answers $BASE must be this container: its public signing keys (jwks), read both ways, must match.
+# They are public keys (nothing secret); only a short hash of each is printed.
+JWP="$(curl -s -m 20 "$BASE/api/discover/admin" | python3 -c '
+import json, sys, urllib.parse
+u = json.load(sys.stdin).get("jwks_uri", "")
+p = urllib.parse.urlparse(u).path
+print(p if p.startswith("/") and all(c.isalnum() or c in "/._-" for c in p) else "")' 2>/dev/null)"
+[ -n "$JWP" ] || refuse "the sign-in discovery names no signing-key address, so this container cannot be shown to be the server behind $BASE"
+curl -s -m 20 -o "$TMPD/jw.pub" "$BASE$JWP"
+docker exec "$CONTAINER" curl -s -m 20 "http://127.0.0.1:8080$JWP" </dev/null > "$TMPD/jw.ct" 2>/dev/null \
+  || refuse "the container's own loopback did not answer its signing-key address"
+jpub="$(sha256sum < "$TMPD/jw.pub" | cut -c1-12)"; jct="$(sha256sum < "$TMPD/jw.ct" | cut -c1-12)"
+say "  signing keys: through $BASE $jpub ($(wc -c < "$TMPD/jw.pub") bytes) · inside the container $jct ($(wc -c < "$TMPD/jw.ct") bytes)"
+[ "$jpub" = "$jct" ] || refuse "the server behind $BASE does not show the same signing keys as this container: it may be another server, and changing this one would not fix the page you see"
+if [ "$(wc -c < "$TMPD/jw.pub")" -gt 40 ]; then
+  say "  the server behind $BASE is this container: same signing keys"
+else
+  say "  the signing keys are empty both ways, so they cannot prove it is the same server; step 7 checks the result through $BASE"
+fi
 
 # ── 3. Inside the container: GitHub hands out v1.0.11 ───────────────────────────────────────────────────────────────
 gh="$(docker exec "$CONTAINER" curl -sSL -o /dev/null --max-time 90 -w '%{http_code} %{size_download}' "$PINNED" </dev/null 2>/dev/null | tr -cd '0-9 ')"
