@@ -24,7 +24,11 @@
 
 services:
   stalwart:
-    image: stalwartlabs/stalwart:latest   # pin to the pulled digest after first deploy (README §2)
+    # Pinned 12 Dec 2026 to the image the server runs: Docker Hub's v0.16.20, read off the running container by
+    # scripts/mail-webui-diagnose.sh (RepoDigest sha256:74ca4f7f…, built 30 Aug, label version=v0.16). Never ":latest":
+    # since 26 Oct that is Stalwart 1.x, which cannot open this 0.16 database in place (a migration tool is needed).
+    # Changing this line makes the next `docker compose up -d` recreate the container once (same image, a brief stop).
+    image: stalwartlabs/stalwart@sha256:74ca4f7f6885fe302f38a99381f36a208547afce1033d8734d9e6d8d3eba7446
     container_name: stalwart
     restart: unless-stopped
     ports:

@@ -17464,7 +17464,9 @@ deploy's paste begins partway through stage A; this records what it holds.
   - the live Traefik route for mail.dishnetuganda.com goes to `172.17.0.1:8092`, served by a `socat` process on the
     host that nothing in this repository sets up; the container's own publish, `172.17.0.1:8090`, resets connections
     from the host (curl exit 56). Whether the socat survives a reboot is not known;
-  - `dishnet-mail/docker-compose.yml` still asks for `stalwartlabs/stalwart:latest`, which is now 1.2.4 on Docker Hub;
-    1.x cannot open a 0.16 database in place. Until the image is pinned, no `docker compose pull`, `up` or recreate;
+  - `dishnet-mail/docker-compose.yml` asked for `stalwartlabs/stalwart:latest`, which is now 1.2.4 on Docker Hub, and
+    1.x cannot open a 0.16 database in place. **Pinned the same day, on the owner's word** ("yes pin it"), to the image
+    the server runs, `stalwartlabs/stalwart@sha256:74ca4f7f6885…` (v0.16.20) — a repository change only; on the
+    server the next `docker compose up -d` recreates the container once with the same image;
   - `cleanup-and-probe.sh` is marked do-not-run: its claim that a restart clears an auth lockout is false (a 0.16 ban
     is a permanent record).
