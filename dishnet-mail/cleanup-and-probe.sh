@@ -13,6 +13,9 @@
 set -u
 CFG="data/stalwart-etc/config.json"
 say() { printf '%s\n' "$*"; }
+# The admin password comes only from the environment (it once had a default here; that password is public in
+# Git history and must be treated as burned).
+[ -n "${STALWART_PASS:-}" ] || { say "STOP: set STALWART_PASS (the admin password) in the environment; this script holds no password."; exit 1; }
 
 say "1) Restoring config.json to the store descriptor only"
 python3 - "$CFG" <<'PYEOF'
@@ -33,7 +36,7 @@ docker restart stalwart >/dev/null && sleep 10
 timeout 6 bash -c 'echo | openssl s_client -connect mail.dishnetuganda.com:993 2>/dev/null | openssl x509 -noout -subject' || say "  warn :993 quiet"
 
 say "3) What the admin API exposes"
-AUTH="admin:${STALWART_PASS:-ERML5ziXSfaM1j18}"
+AUTH="admin:${STALWART_PASS}"
 printf '  jmap/session  '; curl -s -o /dev/null -w '%{http_code}\n' -u "$AUTH" http://172.17.0.1:8090/jmap/session
 printf '  api/schema    '; curl -s -o /dev/null -w '%{http_code}\n' -u "$AUTH" http://172.17.0.1:8090/api/schema
 curl -s -u "$AUTH" http://172.17.0.1:8090/api/schema -o /tmp/dn_schema.json
