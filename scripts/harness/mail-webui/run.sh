@@ -38,7 +38,21 @@ case "$1" in
            f="${f//\{\{.State.Status\}\}/running}"; f="${f//\{\{.RestartCount\}\}/0}"; printf '%s\n' "$f" ;;
   image) case "$3" in *Created*) echo 2026-09-10T00:00:00Z ;; *RepoDigests*) echo stalwartlabs/stalwart@sha256:feedfacecafe0001 ;; *) echo "" ;; esac ;;
   images) echo "    latest | 2026-09-10 00:00:00 +0000 UTC | 0123456789ab" ;;
-  exec) exit 1 ;;
+  exec) shift; while [ "${1#-}" != "$1" ]; do shift; done; [ "$1" = stalwart ] || exit 1; shift
+        # "inside the container": the same machine, the container's environment, 127.0.0.1:8080 → the fake listener
+        ctpath="$FAKE_DIR/ctbin"; [ -n "${FAKE_CT_NOCURL:-}" ] && ctpath="$FAKE_DIR/ctbin-nocurl"
+        adm="$(sed -n 's/^STALWART_RECOVERY_ADMIN=//p' "$FAKE_DIR/container.env" 2>/dev/null)"
+        if [ "$1" = sh ] && [ "$2" = -c ]; then
+          script="${3//127.0.0.1:8080/127.0.0.1:$FAKE_PORT}"; shift 3
+          if [ -n "$adm" ]; then exec env -i PATH="$ctpath" FAKE_DIR="$FAKE_DIR" FAKE_IN_CT=1 STALWART_RECOVERY_ADMIN="$adm" /bin/sh -c "$script" "$@"
+          else exec env -i PATH="$ctpath" FAKE_DIR="$FAKE_DIR" FAKE_IN_CT=1 /bin/sh -c "$script" "$@"; fi
+        fi
+        if [ "$1" = curl ] && [ -z "${FAKE_CT_NOCURL:-}" ]; then
+          echo "[ct] $*" >> "$FAKE_DIR/curl.calls"
+          [ -n "${FAKE_GITHUB_DOWN:-}" ] && { printf '000 0'; exit 6; }
+          case "$*" in *github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip*) printf '200 1987654'; exit 0 ;; esac
+        fi
+        exit 1 ;;
   logs) printf '2026-09-12T08:00:02Z INFO Starting Stalwart Server (server.startup) version = "0.16.21"\n'
         printf '2026-11-15T04:00:01Z INFO Application updated (resource.application-updated) url = "https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip", remoteIp = 198.51.100.7\n' ;;
   restart) echo stalwart ;;
@@ -48,11 +62,15 @@ D
 chmod +x "$W/bin/docker"
 # curl is the real one, behind a shim that records its arguments: a password must never be one of them (ps shows them).
 REALCURL="$(command -v curl)"
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "$FAKE_DIR/curl.calls"\nexec %q "$@"\n' "$REALCURL" > "$W/bin/curl"
+printf '#!/usr/bin/env bash\nprintf "%%s%%s\\n" "${FAKE_IN_CT:+[ct] }" "$*" >> "$FAKE_DIR/curl.calls"\nexec %q "$@"\n' "$REALCURL" > "$W/bin/curl"
 chmod +x "$W/bin/curl"
+# the container's own PATH: curl (the recording shim), sed and the basics; and a variant without curl
+mkdir -p "$W/ctbin" "$W/ctbin-nocurl"
+for t in sed tr cat head tail bash; do ln -s "$(command -v "$t")" "$W/ctbin/$t"; ln -s "$(command -v "$t")" "$W/ctbin-nocurl/$t"; done
+ln -s "$W/bin/curl" "$W/ctbin/curl"
 export PATH="$W/bin:$PATH" FAKE_DIR="$W"
 
-PORT=$((20000 + RANDOM % 20000)); ST="$W/state.json"
+PORT=$((20000 + RANDOM % 20000)); ST="$W/state.json"; export FAKE_PORT="$PORT"
 state() { printf '%s' "$1" > "$ST"; : > "$ST.requests"; }
 state '{"webui":"2","cimd":false,"passwords":{"admin":"'"$ENVPW"'"},"app":{"resourceUrl":"https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip","enabled":true,"urlPrefix":["/admin","/account"],"autoUpdateFrequency":"30d","oauthClientId":null}}'
 python3 -I "$HERE/fake_stalwart.py" "$PORT" "$ST" & SRV=$!
@@ -141,13 +159,19 @@ echo "F1 — the fix on Stalwart 0.16 handing out 2.x, YES typed"
 state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES
 ok "$(rcis 0)" "F1 exit 0"
 ok "$(has 'RESULT: FIXED')" "F1 FIXED"
-ok "$(has 'before: the server hands out web screen 2.x')" "F1 before: 2.x"
-ok "$(has 'after: the server hands out web screen 1.x · /admin/ HTTP 200 · sign-in discovery HTTP 200')" "F1 after: 1.x, /admin/ and discovery answer"
+ok "$(has '1. the server is Stalwart 0.16 (no client metadata documents) and hands out web screen 2.x')" "F1 before: 0.16 and 2.x"
+ok "$(has '7. now: web screen 1.x · /admin/icons.svg 200 image/svg+xml · /admin/ HTTP 200 · sign-in discovery HTTP 200')" "F1 after: 1.x, the 1.0.11-only file, /admin/ and discovery answer"
 ok "$([ "$(stget 'd["app"]["resourceUrl"]')" = "$PIN" ] && echo 1 || echo 0)" "F1 the record now downloads v1.0.11"
 ok "$([ "$(stget 'd["log"]')" = "['set [\"resourceUrl\"]', 'UpdateApps']" ] && echo 1 || echo 0)" "F1 exactly: one address change (resourceUrl only), then UpdateApps"
 ok "$([ "$(stget 'd["app"]["enabled"], d["app"]["urlPrefix"], d["app"]["oauthClientId"]')" = "(True, ['/admin', '/account'], None)" ] && echo 1 || echo 0)" "F1 nothing else in the record changed (no oauthClientId set)"
-ok "$([ "$(nreq 'jmap/session')" = 1 ] && echo 1 || echo 0)" "F1 exactly one sign-in (the session), with the container's credential"
-ok "$(quiet_docker)" "F1 docker restarts, pulls, removes or execs nothing"
+ok "$([ "$(nreq jmap)" = 3 ] && echo 1 || echo 0)" "F1 exactly three admin-API calls: read, address, UpdateApps"
+ok "$(grep -v '^\[ct\]' "$W/curl.calls" | grep -q jmap && echo 0 || echo 1)" "F1 no admin-API call from the host: every signed-in call runs inside the container"
+ok "$([ "$(grep -c '^\[ct\] .*127.0.0.1:'"$PORT"'/jmap' "$W/curl.calls")" = 3 ] && echo 1 || echo 0)" "F1 the three signed-in calls go to the container's own loopback"
+ok "$(grep -q 'github.com/stalwartlabs/webui/releases/download/v1.0.11/webui.zip' <(grep '^\[ct\]' "$W/curl.calls") && echo 1 || echo 0)" "F1 GitHub was checked from inside the container"
+ok "$(has '3. from inside the container, GitHub'"'"'s web screen v1.0.11: HTTP 200, 1987654 bytes')" "F1 the GitHub check is reported"
+ok "$(has '/admin/icons.svg 200 image/svg+xml')" "F1 the 1.0.11-only file answers as an image"
+ok "$(grep -qE '^(restart|stop|start|pull|rm|compose|run|create|kill|update)' "$W/docker.calls" && echo 0 || echo 1)" "F1 docker restarts, pulls, removes or creates nothing"
+ok "$(grep -E '^exec' "$W/docker.calls" | grep -qvE '^exec stalwart (sh -c |curl -sSL -o /dev/null --max-time 90 )' && echo 0 || echo 1)" "F1 docker exec runs only the loopback calls, the presence check and the GitHub check"
 ok "$(secret_free)" "F1 the password appears in no output, log, docker call or curl command line"
 ok "$([ "$(stat -c %a "$LOGF")" = 600 ] && echo 1 || echo 0)" "F1 the log is mode 600"
 ok "$(grep -qx '  answer: YES' "$LOGF" && echo 1 || echo 0)" "F1 the log records the YES"
@@ -174,7 +198,7 @@ ok "$([ "$(nreq 'Application/set')" = 0 ] && echo 1 || echo 0)" "F4 nothing chan
 echo "F5 — the server refuses UpdateApps and the screen does not change: CHANGED BUT NOT VERIFIED, exit 3"
 state "${BASE16%\}},\"action_fails\":true}"; fixrun YES
 ok "$(rcis 3)" "F5 exit 3"
-ok "$(has 'UpdateApps not accepted')" "F5 the refusal is reported"
+ok "$(has '6. UpdateApps: HTTP 200, accepted: no')" "F5 the refusal is reported"
 ok "$(has 'CHANGED BUT NOT VERIFIED')" "F5 not claimed as fixed"
 ok "$(hasnt 'RESULT: FIXED')" "F5 no FIXED line"
 
@@ -186,17 +210,35 @@ ok "$(hasnt 'Type YES')" "F6 no question asked"
 ok "$([ "$(nreq 'Application/set')$(nreq 'Action/set')" = 00 ] && echo 1 || echo 0)" "F6 nothing asked of the server"
 
 echo "F7 — no recovery admin in the container: refused with NO sign-in attempt"
-state "$BASE16"; : > "$W/container.env"; fixrun YES
+state "$BASE16"; printf 'PATH=/usr/local/bin\n' > "$W/container.env"; fixrun YES
 ok "$(rcis 1)" "F7 exit 1"
-ok "$(has 'has no recovery admin')" "F7 the refusal names it"
+ok "$(has 'was not started with a recovery admin')" "F7 the refusal names it"
 ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F7 no sign-in attempted"
 
 echo "F8 — the container's credential is refused anyway: exactly ONE attempt, then stop"
 state '{"webui":"2","cimd":false,"passwords":{"admin":"another"},"app":null}'; ctenv "admin:$ENVPW"; fixrun YES
 ok "$(rcis 1)" "F8 exit 1"
-ok "$(has 'one sign-in was not accepted (HTTP 401)')" "F8 the refusal names the 401"
+ok "$(has 'sign-in over the container'"'"'s loopback answered HTTP 401')" "F8 the refusal names the 401"
 ok "$([ "$(nreq jmap)" = 1 ] && echo 1 || echo 0)" "F8 exactly one sign-in attempt"
 ok "$(secret_free)" "F8 no password printed"
+
+echo "F10 — GitHub unreachable from the container: refused before any sign-in"
+state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES FAKE_GITHUB_DOWN=1
+ok "$(rcis 1)" "F10 exit 1"
+ok "$(has 'cannot download web screen v1.0.11 from GitHub')" "F10 the refusal names GitHub"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F10 no sign-in, no change"
+
+echo "F11 — no curl in the container: refused before any sign-in"
+state "$BASE16"; fixrun YES FAKE_CT_NOCURL=1
+ok "$(rcis 1)" "F11 exit 1"
+ok "$(has 'the container has no curl')" "F11 the refusal names curl"
+ok "$([ "$(nreq jmap)" = 0 ] && echo 1 || echo 0)" "F11 no sign-in, no change"
+
+echo "F12 — a password with a quote and a backslash still signs in (escaped for curl's config)"
+QPW='FICTITIOUS-q"uo\te'; state '{"webui":"2","cimd":false,"passwords":{"admin":"FICTITIOUS-q\"uo\\te"},"app":{"resourceUrl":"https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip","enabled":true,"urlPrefix":["/admin","/account"]}}'
+ctenv "admin:$QPW"; fixrun YES
+ok "$(rcis 0)" "F12 exit 0"
+ok "$(grep -qF "$QPW" "$W/out" "$W/curl.calls" "$W/docker.calls" "$LOGF" && echo 0 || echo 1)" "F12 that password appears nowhere either"
 
 echo "F9 — the diagnose after the fix says 1.x"
 state "$BASE16"; ctenv "admin:$ENVPW"; fixrun YES; diag

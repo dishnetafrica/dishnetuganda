@@ -73,6 +73,8 @@ class H(BaseHTTPRequestHandler):
         w = st.get("webui", "2")
         if p in ("/account/", "/admin/", "/account/login", "/admin/login"):
             return self.send(200, INDEX[w], "text/html") if w in INDEX else self.send(404, "not found", "text/plain")
+        if p in ("/account/icons.svg", "/admin/icons.svg") and w == "1":
+            return self.send(200, "<svg xmlns='http://www.w3.org/2000/svg'/>", "image/svg+xml")
         if p in ("/account/stalwart-app.json", "/admin/stalwart-app.json") and w == "2":
             return self.send(200, json.dumps({"id": "webui", "version": "2.2.0", "minServerVersion": "1.2.4"}))
         if p in JS and w in ("1", "2") and p.endswith(("111.js",) if w == "1" else ("220.js",)):

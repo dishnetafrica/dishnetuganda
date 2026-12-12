@@ -7,25 +7,35 @@
 #   cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/mail-webui-fix.sh
 #
 # The cause, from Stalwart's own source: a Stalwart 0.16 server keeps its web screen as an "Application" record that,
-# by default, downloads https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip every 30 days. Since
-# 26 Oct 2026 "latest" is web screen 2.x, made for Stalwart 1.x; its sign-in needs "client metadata documents", which
-# 0.16 does not offer, and stops with "Sign-in is not configured". Stalwart's last 0.16 release pins the record to
-# web screen v1.0.11 instead. This script does the same on this server, through the server's own admin API:
+# by default, downloads https://github.com/stalwartlabs/webui/releases/latest/download/webui.zip. Since 26 Oct 2026
+# "latest" is web screen 2.x, made for Stalwart 1.x; its sign-in needs "client metadata documents", which no 0.16
+# server offers, and stops with "Sign-in is not configured". Stalwart's own last 0.16 release pins web screen v1.0.11.
+# This script does the same here, through the server's own admin API:
 #
-#   1. reads the record and checks it is the one expected (one record, prefixes /admin and /account);
-#   2. asks you to type YES;
-#   3. sets the record's download address to .../releases/download/v1.0.11/webui.zip (nothing else changes);
-#   4. runs the server's own "UpdateApps" action, which deletes the cached web screen and downloads the new address;
-#   5. checks over HTTP that the server now hands out web screen 1.x and that sign-in discovery still answers.
+#   checks, nothing changed yet:
+#   1. from the host, without signing in: the server is 0.16 (its sign-in discovery offers no client metadata
+#      documents) and it hands out web screen 2.x;
+#   2. inside the container: curl is there and the container was started with a recovery admin;
+#   3. inside the container: GitHub hands out web screen v1.0.11 (downloaded to nowhere), because on older 0.16 builds
+#      the server deletes its cached screen before downloading the new one;
+#   4. inside the container, signed in as the recovery admin over the container's own loopback: the one web screen
+#      record (prefixes /admin and /account) and its current download address;
+#   then you type YES, and:
+#   5. the record's download address is set to .../releases/download/v1.0.11/webui.zip (nothing else changes);
+#   6. the server's own "UpdateApps" action downloads it;
+#   7. from the host, without signing in: the server now hands out web screen 1.x — a file that only 1.0.11 has
+#      (icons.svg) answers as an image, and the 2.x files answer as the page instead.
 #
-# It signs in ONCE, as the recovery admin, with the exact credential the running container was started with
-# (STALWART_RECOVERY_ADMIN, read with docker inspect; never printed, never on a command line). That is the credential
-# the server itself checks, so the sign-in cannot be a wrong password: Stalwart bans an address for good after too many
-# failed sign-ins as "admin", and here that address is the one the whole mail website comes through. If that one
-# sign-in is refused anyway, the script stops at once and tries nothing else. It restarts nothing, pulls no image, and
-# changes no mail, account, domain or setting other than that one address. If step 3 is refused, nothing else is tried. The log: /root/dnb-mail/mail-webui-fix-<UTC>.log, mode 600 — send back the LOG
-# FILE (cat it), not the terminal.
-# Exit: 0 fixed and verified; 2 you did not type YES (nothing changed); 3 changed but not verified; 1 refused.
+# Every signed-in call runs INSIDE the container against 127.0.0.1:8080 with the credential the container was started
+# with (STALWART_RECOVERY_ADMIN). The container's own shell reads it and hands it to curl on standard input: it is never
+# on the host, never on a command line, never printed. Stalwart never bans its loopback address, so a refused sign-in
+# cannot lock anyone out (from anywhere else, too many failed sign-ins as "admin" ban an address for good, and here
+# that would be the address the whole mail website comes through). The script restarts nothing, pulls no image, and
+# changes no mail, account, domain or setting other than that one address.
+#
+# The log: /root/dnb-mail/mail-webui-fix-<UTC>.log, mode 600 — send back the LOG FILE (cat it), not the terminal.
+# Exit: 0 fixed and verified (or nothing to do); 2 you did not type YES (nothing changed); 3 changed but not verified;
+#       1 refused (nothing changed).
 set -uo pipefail
 umask 077
 
@@ -50,56 +60,60 @@ LOG="$LOG_DIR/mail-webui-fix-$(date -u +%Y%m%dT%H%M%SZ).log"
 TMPD="$(mktemp -d)" || refuse "no temporary folder"
 trap 'rm -rf "$TMPD"' EXIT
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
+done_log() { printf '\nThe log: %s — send back the LOG FILE (cat it), not the terminal.\n' "$LOG"; }
 
 say "== mail-webui-fix — $(date -u +%Y-%m-%dT%H:%M:%SZ) =="
 say "  this script $(sha256sum "$0" | cut -c1-12) · the checkout $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)"
 
-# The recovery admin the running container was started with (Stalwart splits it at the first ":" and trims both halves).
-ADMIN_USER=""; ADMIN_PASS=""
-v="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER" </dev/null 2>/dev/null | sed -n 's/^STALWART_RECOVERY_ADMIN=//p' | tail -n1)"
-case "$v" in *:*) ADMIN_USER="$(printf '%s' "${v%%:*}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"; ADMIN_PASS="$(printf '%s' "${v#*:}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')" ;; esac
-unset v
-[ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ] || refuse "the running container has no recovery admin (STALWART_RECOVERY_ADMIN), so there is no credential the server is sure to accept; nothing was tried — send the diagnose log"
-authcurl() { # curl with the password on stdin (a config file), never on the command line where ps would show it
-  printf 'user = "%s:%s"\n' "$(printf '%s' "$ADMIN_USER" | sed 's/[\\"]/\\&/g')" "$(printf '%s' "$ADMIN_PASS" | sed 's/[\\"]/\\&/g')" \
-    | curl -s -m 30 -K - "$@"
+# A signed-in admin-API call, run by the container's own shell against its loopback. $1 is the JSON body (no secret);
+# the credential goes from the container's environment to curl's standard input as a config line, escaped for it.
+# Prints the response body, then a last line with the HTTP code.
+INNER='{ printf "user = \""; printf "%s" "$STALWART_RECOVERY_ADMIN" | sed -e "s/[\\\\\"]/\\\\&/g"; printf "\"\n"; } | curl -sS --max-time 120 -K - -H "Content-Type: application/json" --data-binary "$1" -w "\n%{http_code}" http://127.0.0.1:8080/jmap'
+cjmap() { # BODY OUTFILE → prints the HTTP code
+  docker exec "$CONTAINER" sh -c "$INNER" sh "$1" > "$TMPD/cj.raw" 2>/dev/null </dev/null
+  sed '$d' "$TMPD/cj.raw" > "$2"; tail -n 1 "$TMPD/cj.raw" | tr -cd '0-9'
 }
-jmap() { # JSON-file → response file; prints the HTTP code
-  authcurl -o "$2" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$1" "$API/jmap"
-}
-# What the server hands out on /account/: prints "2" (a 2.x web screen), "1" (1.x) or "?"
+# What the server hands out on /account/, read without signing in. Prints "2", "1" or "?".
 webui_major() {
-  local code js
-  code="$(curl -s -m 20 -H 'Cache-Control: no-cache' -o "$TMPD/app.json" -w '%{http_code}' "$API/account/stalwart-app.json?t=$(date +%s%N)")"
-  if [ "$code" = 200 ] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMPD/app.json" 2>/dev/null; then
+  local ct js t
+  t="$(date +%s%N)"
+  ct="$(curl -s -m 20 -o "$TMPD/app.json" -w '%{http_code} %{content_type}' "$API/account/stalwart-app.json?t=$t")"
+  if [ "${ct%% *}" = 200 ] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMPD/app.json" 2>/dev/null; then
     python3 -c 'import json,sys; print(str(json.load(open(sys.argv[1])).get("version","?")).split(".")[0][:3])' "$TMPD/app.json"; return
   fi
-  curl -s -m 20 -o "$TMPD/account.html" "$API/account/?t=$(date +%s%N)"
+  ct="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$API/account/icons.svg?t=$t")"
+  curl -s -m 20 -o "$TMPD/account.html" "$API/account/?t=$t"
   js="$(sed -nE 's/.*<script[^>]*type="module"[^>]*src="([^"]+)".*/\1/p' "$TMPD/account.html" | head -n1)"
   case "$js" in ''|*://*|*..*) echo "?"; return ;; esac
   js="${js#./}"; js="${js#/account/}"; js="${js#/}"
   curl -s -m 30 -o "$TMPD/main.js" "$API/account/$js"
   if grep -q 'client metadata documents' "$TMPD/main.js" 2>/dev/null; then echo 2
-  elif grep -q 'stalwart-webui' "$TMPD/main.js" 2>/dev/null; then echo 1
+  elif grep -q 'stalwart-webui' "$TMPD/main.js" 2>/dev/null && case "$ct" in "200 image/svg+xml"*) true ;; *) false ;; esac; then echo 1
   else echo "?"; fi
 }
 
-# ── 1. Read and check (the two checks that need no sign-in come first) ───────────────────────────────────────────────
+# ── 1. From the host, without signing in ────────────────────────────────────────────────────────────────────────────
 disc="$(curl -s -m 20 "$API/api/discover/admin" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("yes" if d.get("client_id_metadata_document_supported") is True else "no")' 2>/dev/null)"
 [ "$disc" = no ] || refuse "the server's sign-in discovery does not look like Stalwart 0.16 (client metadata documents: ${disc:-unreadable}); this fix is for 0.16 only — send the diagnose log instead"
 before="$(webui_major)"
-say "  before: the server hands out web screen ${before}.x · discovery offers client metadata documents: no (Stalwart 0.16)"
-code="$(authcurl -o "$TMPD/session.json" -w '%{http_code}' "$API/jmap/session")"
-[ "$code" = 200 ] || refuse "the recovery admin's one sign-in was not accepted (HTTP $code); nothing else was tried — send the log"
-ACCT="$(python3 -c '
-import json, sys
-p = json.load(open(sys.argv[1])).get("primaryAccounts") or {}
-print(p.get("urn:stalwart:jmap") or next(iter(p.values()), ""))' "$TMPD/session.json" 2>/dev/null)"
-case "$ACCT" in ''|*[!A-Za-z0-9_-]*) refuse "the admin session names no account" ;; esac
-printf '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Application/get",{"accountId":"%s","ids":null},"0"]]}' "$ACCT" > "$TMPD/get.json"
-code="$(jmap "$TMPD/get.json" "$TMPD/get.out")"
-[ "$code" = 200 ] || refuse "reading the Application record answered HTTP $code"
-python3 - "$TMPD/get.out" > "$TMPD/rec" <<'PY' || refuse "the Application record is not the one expected: $(cat "$TMPD/rec" 2>/dev/null | head -n1)"
+say "  1. the server is Stalwart 0.16 (no client metadata documents) and hands out web screen ${before}.x"
+
+# ── 2. Inside the container: curl, and a recovery admin (presence only) ──────────────────────────────────────────────
+pre="$(docker exec "$CONTAINER" sh -c 'command -v curl >/dev/null 2>&1 && echo curl=yes || echo curl=no; command -v sed >/dev/null 2>&1 && echo sed=yes || echo sed=no; case "${STALWART_RECOVERY_ADMIN:-}" in ?*:?*) echo admin=set ;; *) echo admin=unset ;; esac' </dev/null 2>/dev/null | tr -cd 'a-z=\n')"
+say "  2. inside the container: $(printf '%s' "$pre" | tr '\n' ' ')"
+case "$pre" in *curl=yes*) ;; *) refuse "the container has no curl, so the admin API cannot be reached over its loopback" ;; esac
+case "$pre" in *sed=yes*) ;; *) refuse "the container has no sed" ;; esac
+case "$pre" in *admin=set*) ;; *) refuse "the container was not started with a recovery admin (STALWART_RECOVERY_ADMIN); nothing was tried — send the diagnose log" ;; esac
+
+# ── 3. Inside the container: GitHub hands out v1.0.11 ───────────────────────────────────────────────────────────────
+gh="$(docker exec "$CONTAINER" curl -sSL -o /dev/null --max-time 90 -w '%{http_code} %{size_download}' "$PINNED" </dev/null 2>/dev/null | tr -cd '0-9 ')"
+say "  3. from inside the container, GitHub's web screen v1.0.11: HTTP ${gh%% *}, ${gh#* } bytes"
+[ "${gh%% *}" = 200 ] && [ "${gh#* }" -gt 50000 ] 2>/dev/null || refuse "the container cannot download web screen v1.0.11 from GitHub right now, and on older 0.16 builds a failed download leaves the admin pages blank; try again later"
+
+# ── 4. Inside the container, signed in over loopback: the record ────────────────────────────────────────────────────
+code="$(cjmap '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Application/get",{"ids":null},"0"]]}' "$TMPD/get.out")"
+[ "$code" = 200 ] || refuse "the recovery admin's sign-in over the container's loopback answered HTTP ${code:-none} (a refusal there bans nobody); nothing else was tried — send the log"
+python3 - "$TMPD/get.out" > "$TMPD/rec" <<'PY' || refuse "the web screen record is not the one expected: $(head -n1 "$TMPD/rec" 2>/dev/null)"
 import json, re, sys
 r = json.load(open(sys.argv[1]))["methodResponses"][0]
 if r[0] == "error":
@@ -118,73 +132,69 @@ print(rid); print(url)
 PY
 RID="$(sed -n 1p "$TMPD/rec")"; OLDURL="$(sed -n 2p "$TMPD/rec")"
 case "$OLDURL" in https://github.com/stalwartlabs/webui/releases/*) shown="$OLDURL" ;; *) shown="<another address, not printed>" ;; esac
-say "  the web screen record: $RID · downloads from: $shown"
+say "  4. the web screen record $RID downloads from: $shown"
 if [ "$OLDURL" = "$PINNED" ] && [ "$before" = 1 ]; then
-  say "  already pinned to v1.0.11 and handing out web screen 1.x: nothing to do."
-  say "RESULT: nothing changed — already fixed"
-  printf '\nThe log: %s — send back the LOG FILE (cat it), not the terminal.\n' "$LOG"; exit 0
+  say "RESULT: nothing changed — already fixed (pinned to v1.0.11 and handing out web screen 1.x)"
+  done_log; exit 0
 fi
 
-# ── 2. Ask ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── Ask ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 say ""
 say "  About to change ONE setting on the mail server: the web screen record's download address"
 say "    from: $shown"
 say "    to:   $PINNED"
-say "  and then ask the server to download it again (its own UpdateApps action). Mail, accounts and other settings"
-say "  are not touched; the server is not restarted."
+say "  and then ask the server to download it (its own UpdateApps action). Mail, accounts and other settings are not"
+say "  touched; the server is not restarted."
 printf '  Type YES to go ahead: '
 read -r answer || answer=""
 printf '%s\n' "  answer: $( [ "$answer" = YES ] && echo YES || echo '<not YES>')" >> "$LOG"
 if [ "$answer" != YES ]; then
   say "RESULT: you did not type YES — nothing changed"
-  printf '\nThe log: %s — send back the LOG FILE (cat it), not the terminal.\n' "$LOG"; exit 2
+  done_log; exit 2
 fi
 
-# ── 3. Change the address ───────────────────────────────────────────────────────────────────────────────────────────
-printf '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Application/set",{"accountId":"%s","update":{"%s":{"resourceUrl":"%s"}}},"0"]]}' \
-  "$ACCT" "$RID" "$PINNED" > "$TMPD/set.json"
-code="$(jmap "$TMPD/set.json" "$TMPD/set.out")"
+# ── 5. The address ──────────────────────────────────────────────────────────────────────────────────────────────────
+code="$(cjmap "{\"using\":[\"urn:ietf:params:jmap:core\",\"urn:stalwart:jmap\"],\"methodCalls\":[[\"x:Application/set\",{\"update\":{\"$RID\":{\"resourceUrl\":\"$PINNED\"}}},\"0\"]]}" "$TMPD/set.out")"
 ok="$(python3 -c '
 import json, sys
 r = json.load(open(sys.argv[1]))["methodResponses"][0]
 print("yes" if r[0] == "x:Application/set" and sys.argv[2] in (r[1].get("updated") or {}) else "no")' "$TMPD/set.out" "$RID" 2>/dev/null)"
 if [ "$code" != 200 ] || [ "$ok" != yes ]; then
-  say "  setting the address: HTTP $code, updated: ${ok:-no}"
+  say "  5. setting the address: HTTP ${code:-none}, updated: ${ok:-no}"
   say "RESULT: REFUSED by the server — nothing was changed (send the log)"
-  printf '\nThe log: %s — send back the LOG FILE (cat it), not the terminal.\n' "$LOG"; exit 1
+  done_log; exit 1
 fi
-say "  step 3: the address is now v1.0.11 (HTTP $code, updated)"
+say "  5. the address is now v1.0.11 (HTTP $code, updated)"
 
-# ── 4. Download it again ─────────────────────────────────────────────────────────────────────────────────────────────
-printf '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Action/set",{"accountId":"%s","create":{"u1":{"@type":"UpdateApps"}}},"0"]]}' "$ACCT" > "$TMPD/act.json"
-code="$(jmap "$TMPD/act.json" "$TMPD/act.out")"
+# ── 6. Download it ──────────────────────────────────────────────────────────────────────────────────────────────────
+code="$(cjmap '{"using":["urn:ietf:params:jmap:core","urn:stalwart:jmap"],"methodCalls":[["x:Action/set",{"create":{"u1":{"@type":"UpdateApps"}}},"0"]]}' "$TMPD/act.out")"
 ok="$(python3 -c '
 import json, sys
 r = json.load(open(sys.argv[1]))["methodResponses"][0]
 print("yes" if r[0] == "x:Action/set" and "u1" in (r[1].get("created") or {}) else "no")' "$TMPD/act.out" 2>/dev/null)"
-if [ "$code" = 200 ] && [ "$ok" = yes ]; then
-  say "  step 4: UpdateApps accepted (HTTP $code)"
-else
-  say "  step 4: UpdateApps not accepted (HTTP $code); the address change alone also discards the cached web screen — checking"
-fi
+say "  6. UpdateApps: HTTP ${code:-none}, accepted: ${ok:-no} (accepted is not proof; step 7 is)"
 
-# ── 5. Verify ────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── 7. Verify, without signing in ───────────────────────────────────────────────────────────────────────────────────
 now=""; t=0
-while [ "$t" -le "$WAIT" ]; do
+while :; do
   now="$(webui_major)"; [ "$now" = 1 ] && break
+  [ "$t" -ge "$WAIT" ] && break
   sleep 5; t=$((t + 5))
 done
+icon="$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$API/admin/icons.svg?t=$(date +%s%N)")"
 disc2="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$API/api/discover/admin")"
 adm="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$API/admin/")"
-say "  after: the server hands out web screen ${now}.x · /admin/ HTTP $adm · sign-in discovery HTTP $disc2"
-if [ "$now" = 1 ] && [ "$disc2" = 200 ] && [ "$adm" = 200 ]; then
-  say "RESULT: FIXED — web screen 1.x is back. Open https://mail.dishnetuganda.com/account/login in a private window"
-  say "  and sign in. If mail-webui-diagnose printed URGENT, change the admin password straight away."
+say "  7. now: web screen ${now}.x · /admin/icons.svg ${icon} · /admin/ HTTP $adm · sign-in discovery HTTP $disc2"
+case "$icon" in "200 image/svg+xml"*) iconok=yes ;; *) iconok=no ;; esac
+if [ "$now" = 1 ] && [ "$iconok" = yes ] && [ "$disc2" = 200 ] && [ "$adm" = 200 ]; then
+  say "RESULT: FIXED — web screen 1.x is back."
+  say "  Open https://mail.dishnetuganda.com/account/login in a private window and sign in. Type the password ONCE and"
+  say "  carefully: through the website a wrong password counts towards a permanent ban of the website's address."
   rc=0
 else
   say "RESULT: CHANGED BUT NOT VERIFIED — the address is set to v1.0.11, but the server does not yet hand out web screen 1.x."
-  say "  Send the log. Do not restart or pull anything."
+  say "  Send the log. Do not restart, recreate or pull anything."
   rc=3
 fi
-printf '\nThe log: %s — send back the LOG FILE (cat it), not the terminal.\n' "$LOG"
+done_log
 exit "$rc"
