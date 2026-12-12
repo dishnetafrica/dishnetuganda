@@ -131,6 +131,40 @@ while the option is on opens the spoof). RB-1 + RB-2 alone restore today's path 
 - Side finding (O-13): Roundcube reaches Stalwart as `ssl://stalwart:993/465`, so all webmail logins come from
   Roundcube's one address; 100 failed logins a day would ban it and take webmail down.
 
+## 7a. The readings, 12 Dec 19:24 UTC — the gate STOPPED the design as written
+
+`scripts/mail-path-readings.sh` (`82adb0e`, read only, exit 0) on the server:
+
+- **R3 STOP.** EasyPanel's Traefik (`easypanel-traefik`, traefik:3.6.7) takes its whole static configuration from its
+  environment, and sets `TRAEFIK_ENTRYPOINTS_HTTP_FORWARDEDHEADERS_INSECURE=true` and
+  `TRAEFIK_ENTRYPOINTS_HTTPS_FORWARDEDHEADERS_INSECURE=true`. Under `insecure`, Traefik keeps a visitor's own
+  `X-Forwarded-For` and appends the real address after it; Stalwart 0.16.20 takes the LEFTMOST entry, so the visitor
+  would choose its address. **S2 (`useXForwarded = true`) is unsafe on this server and must not be done**; deleting
+  `Forwarded` at Traefik (S1) is not enough. Side finding for every site behind this Traefik: any application that
+  takes the leftmost `X-Forwarded-For`, or trusts `X-Forwarded-Proto`/`X-Real-Ip`, can be told anything by a visitor.
+- R1: the relays point at the current container (PID 2659, `172.20.0.2`); both relays have been active since
+  12 Dec 14:07:02 UTC (they had started on 9 Dec 06:40 — something restarted them in between; not established what).
+- R2: the units in full — `Restart=always`, `RestartSec=5`; relay-a `Requires=docker.service`, relay-b
+  `Requires=stalwart-relay-a.service`; nothing follows a container restart.
+- R4: one router for mail.dishnetuganda.com (`traefik-mail.yml`, sha256 `de7586424217`, URL `:8092`); no `Forwarded`
+  anywhere; 0 watcher errors in 24 h.
+- R5: Docker 27.5.1, iptables nf_tables, userland proxy on (no daemon.json); the route to the container has source
+  `172.20.0.1`; Traefik's task is on the `easypanel` overlay only (`10.11.0.3`); the mail host resolves only to this
+  host (nothing in front of Traefik).
+- R6: no connection to 8092 or 8090 in three samples; Roundcube names the mail host in two settings
+  (`ROUNDCUBEMAIL_DEFAULT_HOST`, `ROUNDCUBEMAIL_SMTP_SERVER`; `roundcube-custom.php` points it at `stalwart` directly).
+- R7: `useXForwarded` false; anonymous limit 100/min; `allowedEndpoints` `{match: {}, else: 200}` (the same as the
+  default); every ban period permanent (auth 100/day, scan 30/day, abuse 35/day, loiter 150/day); no proxy-trusted
+  networks; no AllowedIp. R8: 97 blocked, 96 public, the gateway's record `jdyz1uusabaa` (9 Sep 03:48:17); 94 created
+  after it; the owner's SSH address not blocked.
+- R9: Stalwart wrote nothing to the container log in 7 days (its log goes elsewhere) — no counts.
+- R10: 110 × 200 through the website (visitors are loopback); the 8090 publish answers empty (curl exit 52); 110 × 200
+  inside the container with a test address (the option is off).
+
+**So the choice is the owner's** (asked 12 Dec): edge protection at Traefik with relays that follow container restarts;
+the PROXY protocol path (§6), which does not depend on headers; or changing EasyPanel's Traefik to stop trusting
+forwarded headers for every site, after which §4 applies as written.
+
 ## 8. What is built
 
 - `scripts/mail-path-readings.sh` (R, read only): built. Rehearsed on a fake host and a fake Stalwart
