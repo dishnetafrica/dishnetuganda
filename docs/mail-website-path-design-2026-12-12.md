@@ -236,8 +236,9 @@ forwarded headers for every site, after which §4 applies as written.
      mode (read the way the staging scripts already did on this server); the owner is told before the YES that
      calendar/contacts sync apps are limited too.
    Rehearsed (`scripts/harness/mail-edge-limit/`, a fake Traefik re-reading the file on every request, buckets per
-   client socket, the period and the idle reset modelled): 66 passed, 0 failed; 18 of 18 weakened copies caught
-   (`mutants.py`).
+   client socket, the period and the idle reset modelled; a fake `docker`, `getent` and a failing `cp`; 30 scenarios
+   including an interruption, a full disk, a failed undo, a mid-check reload and a symlinked route file): 114 passed,
+   0 failed; 31 of 31 weakened copies caught (`mutants.py`).
    **Not applied yet** — the owner runs it.
 
 ## 8. What is built
