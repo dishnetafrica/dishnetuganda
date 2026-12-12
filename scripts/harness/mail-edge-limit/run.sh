@@ -121,6 +121,10 @@ echo "A6 — the router fails open (Traefik ignores it): undone"
 reset; echo nolimit > "$W/mode"; apply YES
 ok "$(rcis 1)" "A6 exit 1"; ok "$(has 'nothing was limited')" "A6 caught"; ok "$(live_is de7586424217)" "A6 the file is back"
 
+echo "A6b — the very first request is already refused (an allowance spent before the check): undone"
+reset; echo prespent > "$W/mode"; apply YES
+ok "$(rcis 1)" "A6b exit 1"; ok "$(has 'the limit is not live as intended (first 429')" "A6b caught"; ok "$(live_is de7586424217)" "A6b the file is back"
+
 echo "A7 — a limiter keyed on X-Forwarded-For: undone"
 reset; echo xffkey > "$W/mode"; apply YES
 ok "$(rcis 1)" "A7 exit 1"; ok "$(has 'a forged X-Forwarded-For escaped the limit')" "A7 caught"; ok "$(live_is de7586424217)" "A7 the file is back"

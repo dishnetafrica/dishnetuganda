@@ -26,7 +26,8 @@
 # beside it as .tmp (Traefik loads only .yml/.yaml/.toml) and moves it into place; Traefik reloads it in about 2 s
 # without a restart. Then it checks: the website still answers; Traefik logs no error about this file; 20 quick
 # password-path requests without credentials meet Traefik's 429 after the burst; 10 more carrying a forged
-# X-Forwarded-For still meet it (the same visitor); a Bearer request is not limited. If any check fails it puts the
+# X-Forwarded-For still meet it (the same visitor); a Basic request is limited; a Bearer request and one with no
+# credential are not. If any check fails it puts the
 # kept copy back and says UNDONE. The test requests carry no usable password: GET /api/auth/… is not Stalwart's
 # sign-in (that is POST), and the Basic one has no colon, sent to /.well-known/jmap, which never reads it. They spend
 # this server's own allowance for about two minutes, so the plugin's mailbox readers may skip one run (they lose
@@ -87,7 +88,7 @@ others="$(printf '%s\n' "$others" | grep -vxF "$F")"
 [ -z "$others" ] || refuse "another file Traefik reads mentions $HOSTNAME_ or stalwart-auth: $(printf '%s' "$others" | tr '\n' ' ')"
 say "  no other file in $TDIR mentions $HOSTNAME_ or stalwart-auth"
 # Traefik keys the limit on the address of the connection it accepts: only host-mode publishing gives it the visitor's
-ports="$(timeout 30 docker service inspect "$TSVC" --format '{{range .Endpoint.Ports}}{{.PublishedPort}}/{{.Protocol}}={{.PublishMode}} {{end}}' 2>/dev/null </dev/null)" \
+ports="$(timeout 30 docker service inspect "$TSVC" --format '{{range .Endpoint.Spec.Ports}}{{.PublishedPort}}/{{.Protocol}}={{.PublishMode}} {{end}}' 2>/dev/null </dev/null)" \
   || refuse "the Traefik service $TSVC could not be read"
 case " $ports " in *" 443/tcp=host "*) ;; *) refuse "Traefik does not publish 443 in host mode (${ports:-nothing}): it would not see each visitor's own address" ;; esac
 say "  Traefik publishes: ${ports}— 443 in host mode, so it sees each visitor's own address"

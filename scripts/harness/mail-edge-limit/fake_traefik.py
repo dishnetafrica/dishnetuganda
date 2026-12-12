@@ -6,7 +6,8 @@ Fictitious only.   python3 -I fake_traefik.py PORT ROUTE_FILE MODE_FILE
 MODE_FILE holds words: nolimit (fail open), xffkey (key on X-Forwarded-For — a broken limiter), brokenaccount
 (/account/ answers 502 while the new router is present), nobasic (only the path branch is limited),
 limitall (every request is limited — a rule that matches too much), down (/account/ answers 502 whatever the
-file says), midreset (every bucket is emptied once, after the 21st limited request — another reload mid-check).
+file says), midreset (every bucket is emptied once, after the 21st limited request — another reload mid-check), prespent
+(a visitor's first bucket starts empty).
 Like Traefik 3.6: the period is a Go duration or bare seconds; a bucket idle for its ttl (1+int(1/r) s when r < 1)
 is dropped and comes back full."""
 import re, sys, time, yaml
@@ -73,7 +74,7 @@ class H(BaseHTTPRequestHandler):
                 avg, burst = float(mw.get("average", 0)), float(mw.get("burst", 1))
                 per = seconds(mw.get("period", 1))
                 r = avg / per; ttl = 2 if r >= 1 else 1 + int(1 / r)
-                now = time.time(); tok, t = buckets.get(key, (burst, now))
+                now = time.time(); tok, t = buckets.get(key, (0.0 if "prespent" in m else burst, now))
                 if now - t >= ttl:
                     tok, t = burst, now
                 tok = min(burst, tok + (now - t) * avg / per)
