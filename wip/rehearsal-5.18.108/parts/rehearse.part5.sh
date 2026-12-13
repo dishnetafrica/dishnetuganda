@@ -56,6 +56,14 @@ pbv108() {   # pbv108 OUTPUT — the put-back paragraph after a copy (pb_para de
 }
 vd108() { case "$(verd108 "$1")" in FAILED:[1-9]*) echo failed ;; *) verd108 "$1" ;; esac; }   # vd108 OUTPUT — failed for any FAILED verdict, else the verdict as read
 w092_108() { n103 "$(kv107 "$(log108)" warning)"; }                                            # w092_108 — migration.log's checksum WARNING lines for 092
+wleft108() {   # wleft108 — the weakened copies in the clone, by name: every scripts/.NAME.sh (the fresh clone tracks none), never
+               # -newer "$DEPLOY108", which a deploy's checkout writes back after a copy made before the run (review 1, P5-2); then
+               # its control, a copy planted, counted and removed — N:1
+  local n0 n1
+  n0="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)"
+  cp "$DEPLOY108" "$REPO/scripts/.zz108ctl5.sh"; n1="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz108ctl5.sh"
+  echo "$n0:$(( n1 - n0 ))"
+}
 check "$( [ -n "$GS108" ] && case "$GW108" in *'%s'*) echo unrendered ;; *) echo guard ;; esac)|$(case "$QW3_108" in *'%s'*|'') echo unrendered ;; *) echo words ;; esac)|$(case "$PBX108" in *'<qtr108'*|'') echo unrendered ;; *) echo putback ;; esac)|$(case "$R7OK108" in *'<qtv108'*) echo unregistered ;; *) echo r7 ;; esac)|$(kept108)|$(kept107)" \
       "guard|words|putback|r7|0|0" \
   "108-5-0 this part's renderings from registered texts: the GUARD line with run108's own ${GS108:-?} s, rb_qw_say's three words, PUTBACK_CMD with the clone and $B108 and LOGW108's tail, R7's ok; nothing kept as it begins"
@@ -153,18 +161,18 @@ check "$(sha256sum < "$P092_108" | cut -c1-64)|$( [ -e "$STK108/092-4cp" ] && ec
 reset108 "108-4c'w-S0"
 anc108 c4cr1 "$(qtv108 p5.r1anchor)" '  if [ -n "$ok1" ] && [ -n "$ok2" ]; then'
 cp -p "$P092_108" "$STK108/092-4cw"; WK4C_108="$(weak108 c4c-r1 c4cr1)"
-R108_MUTANT_OUT=1 csb1run108 "108-4c'*" "$WK4C_108" -- aw108 l4cw108 alter; O4W_108="$HOLDOUT108"; rm -f "$WK4C_108"
+R108_MUTANT_OUT=1 csb1run108 "108-4c'*" "$WK4C_108" -- aw108 l4cw108 alter; O4W_108="$HOLDOUT108"; WL4C_108="$(wleft108)"; rm -f "$WK4C_108"
 check "$HOLDSAW108|$HOLDRC108|$( [ "$(sha256sum < "$P092_108" | cut -c1-64)" != "$PIN092SHA108" ] && echo altered)|$(noteline "$O4W_108" MG-CA1 "$(qtv108 p5.mgwarnt)")|$(a13keep108 "108-4c'*" "$O4W_108")" "yes|0|altered|yes|held" \
   "108-4c'** a weakened copy whose note no longer asks r1 prints the note over the same changed 092 — caught: r1 is what withholds it"
 cp -p "$STK108/092-4cw" "$P092_108" && rm -f "$STK108/092-4cw"
-check "$(sha256sum < "$P092_108" | cut -c1-64)|$(sd107 "$(seedk107 "$(pinroot107)" log_back l4cw108)" fixture)|$(kept107)|$(LEFT108)|$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)" "$PIN092SHA108|1|0|none|0" \
-  "108-4c'*** the installed 092 and migration.log back; nothing kept, no trigger left, no weakened copy left in the clone"
+check "$(sha256sum < "$P092_108" | cut -c1-64)|$(sd107 "$(seedk107 "$(pinroot107)" log_back l4cw108)" fixture)|$(kept107)|$(LEFT108)|$WL4C_108|$(wleft108)" "$PIN092SHA108|1|0|none|1:1|0:1" \
+  "108-4c'*** the installed 092 and migration.log back; nothing kept, no trigger left, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted"
 
 # ── 4d1–4d3 — SA-CA1's controls and its comparison, weakened (map-cases 4d1–4d3): each a deploy from S0 that FAILS on exactly
 # SA-CA1's one line, the copy's anchor the script's own (registered) line. ──
 SA1_108="$(qtv108 p5.sa1on)"; anc108 c4d1 "$SA1_108" "$(printf '%s' "$SA1_108" | sed "s/'archived' => true]/'archived' => false]/")"
 SA2_108="$(qtv108 p5.sa2on)"; anc108 c4d2 "$SA2_108" "$(printf '%s' "$SA2_108" | sed "s/'archived' => 1]/'archived' => true]/")"
-anc108 c4d3 "$(qtv108 p5.saw)" '  w="-1"'
+anc108 c4d3 "$(qtv108 p5.saw)" '  w="-1"; : "$SA_ARCH"'   # review 1, P5-1: never a prefix of its own anchor (weak108 asserts the replacement once more after it); count 0 in the script
 reset108 "108-4d1-S0"
 fresh108; mutant108 c4d1-sa1 c4d1 -- --answer DEPLOY
 check "$(failline "${MUT108:-}" SA-CA1 "$(qtv108 p5.sactl1)")|$(verd108 "${MUT108:-}")|$(fails "${MUT108:-}")|${MUTRC108:-}|$(live)|$(a13keep108 "108-4d1" "${MUT108:-}")" "yes|FAILED:1|1|1|$P108|held" \
@@ -222,15 +230,15 @@ check "$(failline "$O4E_108" MG-CA1 "$(qtv108 p5.mgnotwhole)" 'table=0')|$(faill
 check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo r4e108 '"what":"rename"')" fixture)|$(ledger108)|$(kept107)" "1|mig092=1 wa_no_ai=table|0" \
   "108-4e* the book back from its keep, wa_no_ai with it; nothing kept"
 # its weakened copy (map-cases 4e): MG_SAY never set — the same plant, NA-CA1 still FAILS, and the lead is gone: caught
-reset108 "108-4e*-S0"
+reset108 "108-4e-w-S0"   # review 1, P5-3: its own labels — tag106 maps ' and * alike, so "108-4e*" shared 4e′'s case, A13 and hold files
 anc108 c4esay "$(qtv108 p5.mgsay)" '  case "$NA_CA1_R|$NA_P1" in "bad|?"*) MG_SAY="" ;; esac'
 WK4E_108="$(weak108 c4e-say c4esay)"
-R108_MUTANT_OUT=1 csb1run108 "108-4e*" "$WK4E_108" -- hl108 r4ew108 seedk107 "$(pinroot107)" ledger092 r4ew108 '"what":"rename"'; O4EW_108="$HOLDOUT108"; rm -f "$WK4E_108"
-check "$HOLDSAW108|$HOLDRC108|$(failline "$O4EW_108" NA-CA1 "$(qtv108 p5.nathrew)" "$(qtv108 p5.nathrewt)")|$(grep -cxF -- "$(qtv108 p5.lead)" <<<"$O4EW_108")|$(has "$O4EW_108" "$(qtv108 p5.failna)")|$(has "$O4EW_108" "$(qtv108 p5.failplain)")|$(a13keep108 "108-4e*" "$O4EW_108")" \
+R108_MUTANT_OUT=1 csb1run108 "108-4e-w" "$WK4E_108" -- hl108 r4ew108 seedk107 "$(pinroot107)" ledger092 r4ew108 '"what":"rename"'; O4EW_108="$HOLDOUT108"; WL4E_108="$(wleft108)"; rm -f "$WK4E_108"
+check "$HOLDSAW108|$HOLDRC108|$(failline "$O4EW_108" NA-CA1 "$(qtv108 p5.nathrew)" "$(qtv108 p5.nathrewt)")|$(grep -cxF -- "$(qtv108 p5.lead)" <<<"$O4EW_108")|$(has "$O4EW_108" "$(qtv108 p5.failna)")|$(has "$O4EW_108" "$(qtv108 p5.failplain)")|$(a13keep108 "108-4e-w" "$O4EW_108")" \
       "yes|0|yes|0|no|yes|held" \
   "108-4e** a weakened copy that never sets the lead: NA-CA1's probe 1 still throws, but no capitals and the plain verdict — caught"
-check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo r4ew108 '"what":"rename"')" fixture)|$(ledger108)|$(kept107)|$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)" "1|mig092=1 wa_no_ai=table|0|0" \
-  "108-4e*** the book back from its keep; nothing kept, no weakened copy left in the clone"
+check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo r4ew108 '"what":"rename"')" fixture)|$(ledger108)|$(kept107)|$WL4E_108|$(wleft108)" "1|mig092=1 wa_no_ai=table|0|1:1|0:1" \
+  "108-4e*** the book back from its keep; nothing kept, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted"
 
 # ── 4e′ — a checksum change, no lead (map-cases 4e′): 092's ledger checksum rewritten at the hold (rh107-seed ledger092
 # checksum, the original kept): MG-CA1 not whole (its cks the planted one), R7 the ledger CHANGED since stage A, NA-CA1 ok,

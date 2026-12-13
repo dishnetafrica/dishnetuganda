@@ -11,8 +11,9 @@ records how each question is settled before the part is integrated into `parts/`
   identified narrowly by both its `DN_DATA_DIR="$d"` and its key. Accepted: it is not a run of a Part QF command.
 - **`cmds=` in the script's order** (`QF_RESTORE_CMD` first, then owner_cmds' six), as measured on I4. 108-10k's
   expected line uses the script's order; map-cases 10k's listing order is not a requirement.
-- **The control gains R7's three inherited plants** (qftool, wrapper, verbs) on rh108q.py's copy of those rules — ten
-  plants in all — so every rule the reader carries has a plant that bites.
+- **The control gains R7's three inherited plants** (qftool, wrapper, verbs) on rh108q.py's copy of those rules, and (review
+  1, P123-1) a twelfth, a command chained after an echo on one line — eleven plants and the inert line in all — so every
+  rule the reader carries has a plant that bites.
 - **blocks108's stricter `mixed=`** (any line holding two or more classified commands) is accepted; `named=` is used by
   108-9h (QD24: the two reading scripts never on a six-space line).
 - **The number range** stays in 108-infra (it needs the sandbox), as R7's 107-infra j.
@@ -108,3 +109,16 @@ list; 9e's and 8f's Knowledge Base rows in the sandbox's book; part 5's extra re
 in the tool, or `git show` at B108F/P108F), not registered; the registry is the script's alone. The assembler's
 duplicate-key comparison reads a `$'…'` text by shlex (not bash): it only ever compares a key with itself, and none is
 registered twice, so nothing depends on it.
+
+## Review 1 (pre-trial, 13 Dec) — applied
+
+`review1.json`: 20 findings, each with a refuter's verdict (2 blockers, 3 majors, 13 minors confirmed; 1 partly; 1
+refuted). Fixed: 59 anchored edits proposed by a read-only workflow (`fix1-edits.json`), applied all-or-nothing with
+each anchor counted once; devres108's evidence folder renamed DR108_KEEP (P123-3); and three of the fixers' own
+loose ends — weak108 now records a copy that came out byte for byte the script (`weak108:<name>:unchanged`), 108-9c and
+108-10c search every kit's plan (`KITA108`, built by 108-6's kitpat6_108, with a set-coverage and a liveness check)
+instead of KITN108 alone (P6-1's root cause), and 108-0s's label counts eleven plants. Left, with reasons: 8i's
+reading of RB107's drain text is the registry's static truth (counted 0 in the script at 108-0q), not a measurement —
+the wait is measured once, in 8j, from the stage-B header to the prompt; 8m and 8k are not timed (a further declined
+rollback each, beyond a minimal fix). After the fixes: callcheck108 0 findings; 4,785 lines; 450 registered texts
+counted n=450 bad=- control=caught on the cut-2 build; the static guard's control reads all twelve as designed.

@@ -68,3 +68,4 @@ qt108 rb8.pbrb ' rb_pre108 printed the off commands and the wording before ROLLB
 qt108 rb8.nsnogo 'NO-GO ($c): $(ns_say "$n") reads on (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s the store row; no value is read out). ' 1
 qt108 rb8.nspd 'WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). ' 1
 qt108 rb8.applied '092 already in the copy'\''s ledger, applied by an earlier deploy' 0
+qt108 rb8.bhdr 'B. The rollback: the documented deploy of ' 1

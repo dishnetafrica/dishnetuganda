@@ -34,7 +34,7 @@ echo; echo "== 108-8. the rollback (QD14–QD17, QD25, QD29, QD30): declined wit
 for f108 in run108c run_line108c last108 rc108 fresh108 rbno108 rbq108 rbx108 rbcopy108 rbset108 dredeploy108 aft108 verd108 \
             nogo108 checkgo108 mutant108 anc108 qtv108 qtr108 kvs108 jv108 js108 printed108 sget108 sv108 a13keep108 r18keep108 \
             armrb108 LEFT108 kept108 seedk108 sd108 pinroot108 ph108 installed108 ledgerx108 ledger108 fxs107 fxb107 nskept107 \
-            seed106r sd106 master106 qcheck106 idle104 owner104 dk104 clkfwd107 nsd107 sqx data94 live inst_ver okline has fails \
+            seed106r sd106 master106 qcheck106 idle104 owner104 dk104 fnow104 clkfwd107 nsd107 sqx data94 live inst_ver okline has fails \
             check n103; do
   declare -F "$f108" >/dev/null || { echo "refusing: 108-8 needs $f108(), which no earlier part or the chain defined"; exit 2; }
 done
@@ -166,6 +166,20 @@ rblb108() {   # rblb108 — "N|D|V|S|M|F|L": N tmp.* folders the book's owner ha
     "$(sha256sum < "$VAULT" 2>/dev/null | cut -c1-16)" "$(stat -c %Y "$VAULT" 2>/dev/null)" \
     "$(find "$DATA" -mindepth 1 -printf '%P\n' 2>/dev/null | LC_ALL=C sort | sha256sum | cut -c1-16)" "$(ledgerx108 | sha256sum | cut -c1-16)"
 }
+rbpret108() {   # rbpret108 STREAM — review 1, P7-3: run in the background while a --rollback tees STREAM (R108_STREAM), until
+                # STREAM.end appears: "D Q", D the seconds from stage B's header (rb8.bhdr) to the ROLLBACK question (inf108.typerb)
+                # — rb_pre108, where 5.18.107's RB107 waited 125 s before the question, and nothing of stage A before it or of the
+                # put-back after it — and Q the wall clock's second the question was seen; late when the question was already
+                # there at the header's first sight (nothing measured), unread when either never came
+  local a b h="" q i=0; a="$(qtv108 rb8.bhdr)"; b="$(qtv108 inf108.typerb)"
+  while :; do
+    if [ -z "$h" ] && grep -qF -- "$a" "$1" 2>/dev/null; then h="$(date -u +%s)"; ! grep -qF -- "$b" "$1" 2>/dev/null || { echo late; return 0; }; fi
+    if [ -n "$h" ] && grep -qF -- "$b" "$1" 2>/dev/null; then q="$(date -u +%s)"; echo "$(( q - h )) $q"; return 0; fi
+    [ ! -e "$1.end" ] && [ "$i" -lt 12000 ] || break
+    sleep 0.05; i=$((i+1))
+  done
+  echo unread
+}
 
 # ── 108-8-0 the commands this section runs, each rendered from its own assignment in the script (design §B.9: the assignment a
 # registered text; never typed). The renderer's control: AFTER_CMD, ROLLBACK_CMD and REDEPLOY_CMD rendered equal 108-infra's
@@ -198,7 +212,7 @@ check "$( [ "$F8B_108" = "$EXFULLOFF108" ] && echo full)|$( [ "$E8B_108" = "$EXF
 
 # ── 8d — the switch on in p as well (a generic writer's state, which no command repairs): its own capitals ──
 X8D_108="$(fxs107 p c8d '{"connection_quote_full_enabled":"1"}')"
-check "$(sd106 "$X8D_108" 0 fixture)|$(nskept107)" "true|1" "108-8d0 the plant (a FIXTURE): connection_quote_full_enabled '1' in <plugin>/data/config.json (p), beside k and s, the file kept first"
+check "$(sd106 "$X8D_108" 0 fixture)|$(nskept107)" "true|$( [ "$(sd106 "$X8D_108" 0 was)" = present ] && echo 2 || echo 1)" "108-8d0 the plant (a FIXTURE): connection_quote_full_enabled '1' in <plugin>/data/config.json (p), beside k and s, the file kept first — its record, and its bytes where it was there (review 1, P7-2: 2 or 1 by the seed's own 'was')"
 rbno108; O8D_108="$RBNO108"; RBP108+=("$O8D_108")
 check "$(grep -cxF -- "$(rbcapsln108 pre on:p+k+s on:k+s)" <<<"$O8D_108")|$(grep -cxF -- "$(qtv108 inf108.notep)$(qtv108 rb8.pdpre)" <<<"$O8D_108")|$(grep -cxF -- "      $EXFULLOFF108" <<<"$O8D_108")|$(grep -cxF -- "      $EXFEESOFF108" <<<"$O8D_108")|$(has "$O8D_108" "$(rbask108 on on)")" \
       "1|1|1|1|yes" \
@@ -245,13 +259,13 @@ check "$(grep -cxF -- "$(qtv108 inf108.notep)$(qtv108 rb8.offpre)" <<<"$O8A_108"
 rbq108 "108-8a'"
 
 # ── 8e — a place unread (F3): <data>/config.json made undecodable, on the off pair (the header says why), planted and put back ──
-X8E_108="$(seed106r "[{\"op\":\"fx_file\",\"place\":\"d\",\"keep\":\"$NSK107\",\"tag\":\"u8e\",\"raw\":\"RH108SECRET- not json {\",\"plugin\":\"$PD\"}]")"
+X8E_108="$(seed106r "[{\"op\":\"fx_file\",\"place\":\"d\",\"keep\":\"$NSK107\",\"tag\":\"u8e\",\"raw\":\"RH106SECRET- RH108SECRET- not json {\",\"plugin\":\"$PD\"}]")"   # review 1, P7-1: rh106-seed.php refuses any raw text without its own RH106SECRET- mark (rh106_bad); RH108SECRET- is this harness's
 check "$(sd106 "$X8E_108" 0 fixture)|$(sd106 "$X8E_108" 0 place)|$(python3 -I -c 'import json, sys
 try:
     json.load(open(sys.argv[1], encoding="utf-8")); print("decodes")
 except Exception:
-    print("undecodable")' "$DATA/config.json")|$(nskept107)" "true|d|undecodable|1" \
-  "108-8e0 the plant (a FIXTURE, F3): <data>/config.json (d) a file that does not decode, kept first"
+    print("undecodable")' "$DATA/config.json")|$(nskept107)" "true|d|undecodable|$( [ "$(sd106 "$X8E_108" 0 was)" = present ] && echo 2 || echo 1)" \
+  "108-8e0 the plant (a FIXTURE, F3): <data>/config.json (d) a file that does not decode, kept first — its record, and its bytes where it was there (review 1, P7-2)"
 rbno108; O8E_108="$RBNO108"; RBP108+=("$O8E_108")
 check "$(has "$O8E_108" "$(qtv108 inf108.rbhdr)")|$(grep -cxF -- "$(rbcapsln108 pre unread unread)" <<<"$O8E_108")|$(grep -cxF -- "      $EXFULLOFF108" <<<"$O8E_108")|$(grep -cxF -- "$(qtv108 rb8.then)" <<<"$O8E_108")|$(grep -cxF -- "      $EXFEESOFF108" <<<"$O8E_108")|$(has "$O8E_108" "$(qtv108 inf108.notep)$(qtv108 rb8.offpre)")|$(has "$O8E_108" "$(qtv108 inf108.notep)$(qtv108 rb8.pdpre)")|$(has "$O8E_108" "$(rbask108 unread unread)")" \
       "yes|1|1|1|1|no|no|yes" \
@@ -412,15 +426,23 @@ qcheck106 "108-8o q"   # its copy wrote RB_COPY_AT before the verify failed: A14
 dredeploy108 "108-8o-RD"; a13keep108 "108-8o-RD" "$DRD108" >/dev/null; r18keep108 "108-8o-RD" "$DRD108" >/dev/null
 
 # ── 8j — a typed rollback with both off (rbx108: PASSED, the files, the keys, LK-RB1, no 125 s wait; then qcheck106) ──
-rbx108 "108-8j"; RBP108+=("$RBX108_OUT")
+# review 1, P7-3 and P7-4: before it, the 8o-RD redeploy's COPY_AT and the clock; while it runs, stage B up to the ROLLBACK
+# question timed from the run's own stream (rbpret108 — a wait before the question is in a declined run too, so typed less
+# declined cancels it); after it, the clock again: RB_COPY_AT is judged on the clock, never against the file it was read from
+RD8J108="$(sget108 "$STATE108" COPY_AT)"; T0C8J108="$(fnow104)"; ST8J108="$R108/logs/stream-108-8j.txt"; : > "$ST8J108"; rm -f "$ST8J108.end"
+rbpret108 "$ST8J108" > "$R108/logs/rbpre-108-8j.txt" 2>/dev/null & PT8J108=$!
+R108_STREAM="$ST8J108" rbx108 "108-8j"; RBP108+=("$RBX108_OUT"); T1C8J108="$(fnow104)"
+: > "$ST8J108.end"; wait "$PT8J108" 2>/dev/null; rm -f "$ST8J108.end"
+PRE8J108="$(cat "$R108/logs/rbpre-108-8j.txt" 2>/dev/null)"; PQ8J108="${PRE8J108#* }"; PRE8J108="${PRE8J108%% *}"
 SECJ108=$(( $(n103 "$(cat "$R108/rc/run-$RBX108_T.t1" 2>/dev/null)") - $(n103 "$(cat "$R108/rc/run-$RBX108_T.t0" 2>/dev/null)") ))
 RCA108="$(sget108 "$RBX108_REC" RB_COPY_AT)"
 check "$(has "$RBX108_OUT" "$(qtv108 inf108.okp)$(qtr108 rb8.master '$MASTER' "$MST108" '$BASELINE_VERSION' "$BV108")")|$(grep -cxF -- "$(qtv108 inf108.notep)$(qtv108 rb8.offpost)" <<<"$RBX108_OUT")|$(grep -cxF -- "$(qtv108 inf108.notep)$(qtr108 rb8.qwintpost '$(rb_qw_say "$w")' "$QWI108")" <<<"$RBX108_OUT")|$(has "$RBX108_OUT" "$(qtv108 inf108.okp)$(qtv108 rb8.lmrb1)")|$(has "$RBX108_OUT" "$(qtv108 inf108.okp)RB$(qtv108 inf108.dbthe)$(qtv108 rb8.rbacross)$(qtv108 inf108.dbjok)")|$(grep -cxF -- "$(qtv108 inf108.okp)$(qtr108 rb8.rbps '$BASELINE_VERSION' "$BV108" '$PS_RB' "$PSRB108")" <<<"$RBX108_OUT")" \
       "yes|1|1|yes|yes|1" \
   "108-8j after the put-back, both off: RB108 master $BV108's byte for byte; Part QF read off in every place after the rollback (a later --redeploy is not refused for them); the three tax texts interim — nothing to restore; LM-RB1 ok; RB the database across the rollback, the ledger's last row the same; RB the prompt $BV108's ($PSRB108, the script's PERSONA_RB_SIGNATURE)"
-check "$(case "$RCA108" in ''|*[!0-9]*) echo "unread:$RCA108" ;; *) echo "$RCA108" ;; esac)|$( [ $(( SECJ108 - $(n103 "$SECD108") )) -lt 125 ] && echo nowait || echo "slow:$SECJ108-$SECD108")" "$(stat -c %Y "$PD/$CM108" 2>/dev/null)|nowait" \
-  "108-8j' its record's RB_COPY_AT is the copy's own time ($CM108's mtime, stamp_copy's touch); the typed rollback took less than 125 s beyond a declined one on the same state — no RB107 wait (QD15)"
-echo "  note  RH-NOTE 108-8j: the typed rollback ran ${SECJ108} s, the declined rollback that ended step 7 ${SECD108:-?} s; $BV108's typed rollback waited 125 s on the off path (RB107, retired by QD15) — compared, so stage A's share is not counted as a wait"
+check "$(case "$RCA108" in ''|*[!0-9]*) echo "unread:$RCA108" ;; *) echo "$RCA108|$( [ "$RCA108" -ge $(( T0C8J108 - 2 )) ] && [ "$RCA108" -le $(( T1C8J108 + 2 )) ] && echo clock || echo "off:$T0C8J108-$T1C8J108")|$(case "$RD8J108" in ''|*[!0-9]*) echo "rd:unread" ;; *) [ "$RCA108" -gt "$RD8J108" ] && echo after || echo "before:$RD8J108" ;; esac)" ;; esac)|$(case "$PRE8J108" in ''|*[!0-9]*) echo "unread:$PRE8J108" ;; *) [ "$PRE8J108" -lt 125 ] && echo nowait || echo "slow:$PRE8J108" ;; esac)" \
+      "$(stat -c %Y "$PD/$CM108" 2>/dev/null)|clock|after|nowait" \
+  "108-8j' its record's RB_COPY_AT is $CM108's mtime (the mark, never the date fallback), on the rehearsal's clock within the typed rollback — stamp_copy's touch on the clock, a wall-clock stamp an hour or more before it (108-infra f) — and after the 8o-RD redeploy's COPY_AT (review 1, P7-4); stage B up to the ROLLBACK question — rb_pre108, where $BV108's RB107 waited — took less than 125 s, read from the run's own stream (review 1, P7-3): no RB107 wait (QD15)"
+echo "  note  RH-NOTE 108-8j: the typed rollback ran ${SECJ108} s — stage B up to the question ${PRE8J108:-?} s of it, from the question to the run's end $(t1="$(cat "$R108/rc/run-$RBX108_T.t1" 2>/dev/null)"; case "$PQ8J108" in ''|*[!0-9]*) echo '?' ;; *) [ "$(n103 "$t1")" -gt 0 ] && echo $(( t1 - PQ8J108 )) || echo '?' ;; esac) s — and the declined rollback that ended step 7 ${SECD108:-?} s: recorded, never judged against 125 s (review 1, P7-3: $BV108's RB107 waited inside rb_pre107, before the question, so a typed run less a declined one cancels it)"
 
 # ── 5f — a --redeploy after a typed rollback (S1′) ──
 dredeploy108 "108-5f"; a13keep108 "108-5f" "$DRD108" >/dev/null; r18keep108 "108-5f" "$DRD108" >/dev/null
@@ -506,9 +528,9 @@ case "$CTD108" in "${TMPDIR:-/tmp}"/tmp.?*) rm -rf -- "$CTD108" ;; esac
 check "$(( $(n103 "$(cut -d'|' -f1 <<<"$LBC_108")") - $(n103 "$(cut -d'|' -f1 <<<"$LB0_108")") ))|$( [ "$(cut -d'|' -f2 <<<"$LBC_108")" != "$(cut -d'|' -f2 <<<"$LB0_108")" ] && echo seen)|$( [ "$(rblb108)" = "$LB0_108" ] && echo back)|$(for x108 in 4 5 6 7; do [ -n "$(cut -d'|' -f"$x108" <<<"$LB0_108")" ] && echo r; done | grep -c .)" "1|seen|back|4" \
   "108-8k5-0 8k5's reading and its control: a folder made by mktemp -d as the book's owner through the stand-in's own exec path is seen (one more, the list moved), and after its removal the reading is as before; the live vault, the data folder's names and the ledger each read"
 KM1_108="$(rbkmap108)"; LB1_108="$(rblb108)"
-O8K2_108="$(run_line108c "" "$ER10_108")"
-check "$(grep -cxF -- "  $NYT108" <<<"$O8K2_108")|$(has "$O8K2_108" '  quote_fees_enabled = 0')|$(rbkmoved108 "$KM1_108" "$(rbkmap108)")|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$( [ "$(rblb108)" = "$LB1_108" ] && echo nothing)" '1|no||"1"|"1"|nothing' \
-  "108-8k2 QF_FEES_REPAIR_CMD first (the refused order): 'Not yet: connection_quote_full_enabled is on …', nothing saved — k and s '1'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before"
+O8K2_108="$(run_line108c "" "$ER10_108")"; KA2_108="$(rbkmap108)"   # review 1, P7-5: the reading after it kept, so both carry 8k1's read control
+check "$(grep -cxF -- "  $NYT108" <<<"$O8K2_108")|$(has "$O8K2_108" '  quote_fees_enabled = 0')|$(rbkmoved108 "$KM1_108" "$KA2_108")|$( [ "$(grep -c '@k=' <<<"$KM1_108")" -ge 3 ] && [ "$(grep -c '@k=' <<<"$KA2_108")" -ge 3 ] && echo read)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$( [ "$(rblb108)" = "$LB1_108" ] && echo nothing)" '1|no||read|"1"|"1"|nothing' \
+  "108-8k2 QF_FEES_REPAIR_CMD first (the refused order): 'Not yet: connection_quote_full_enabled is on …', nothing saved — no LK key moved in k, s, p or d, both readings read (review 1, P7-5: two readings that failed alike would move nothing); k and s '1'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before"
 KM2_108="$(rbkmap108)"; LB2_108="$(rblb108)"
 O8K3_108="$(run_line108c "" "$FR10_108")"
 check "$(has "$O8K3_108" '  connection_quote_full_enabled = 0')|$(rbkmoved108 "$KM2_108" "$(rbkmap108)")|$(jv108 connection_quote_full_enabled)|$(js108 connection_quote_full_enabled)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$( [ "$(rblb108)" = "$LB2_108" ] && echo nothing)" \
@@ -522,7 +544,7 @@ check "$(has "$O8K4_108" '  quote_fees_enabled = 0')|$(rbkmoved108 "$KM3_108" "$
 
 # ── 8l — the repair writes k and s only: p planted (a generic writer's), the rollback's capitals, a --check refusing on p ──
 X8L_108="$(fxs107 p q8l '{"quote_fees_enabled":"1"}')"
-check "$(sd106 "$X8L_108" 0 fixture)|$(nskept107)" "true|1" "108-8l0 the plant (a FIXTURE): quote_fees_enabled '1' in <plugin>/data/config.json (p), after both repairs, kept first"
+check "$(sd106 "$X8L_108" 0 fixture)|$(nskept107)" "true|$( [ "$(sd106 "$X8L_108" 0 was)" = present ] && echo 2 || echo 1)" "108-8l0 the plant (a FIXTURE): quote_fees_enabled '1' in <plugin>/data/config.json (p), after both repairs, kept first — its record, and its bytes where it was there (review 1, P7-2)"
 RS10_108="$(rbset108)"; fresh108; O8L_108="$(run108c --rollback)"
 check "$(rc108)|$(verd108 "$O8L_108")|$(grep -cxF -- "$(qtv108 inf108.notep)$(qtr108 rb8.rbnoth '$BASELINE_COMMIT' "$B108" '$BASELINE_VERSION' "$BV108")" <<<"$O8L_108")|$(grep -cxF -- "$(rbcapsln108 post off on:p)" <<<"$O8L_108")|$(grep -cxF -- "$(qtv108 inf108.notep)$(qtv108 rb8.pdpost)" <<<"$O8L_108")|$(grep -cxF -- "      $EXFEESREP108" <<<"$O8L_108")|$(grep -cxF -- "      $EXFULLREP108" <<<"$O8L_108")$(grep -cxF -- "$(qtv108 rb8.then)" <<<"$O8L_108")|$(rbset108)" \
       "0|PASSED|1|1|1|1|00|$RS10_108" \

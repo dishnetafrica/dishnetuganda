@@ -262,11 +262,12 @@ esac
 # script run by their own text (the setrun and wording rules), and the five others run through the variable — eval, bare,
 # printed into a shell, printed from inside $( sh -c … ), one case arm running it — each of which must be refused on the
 # reading's field that names it; R7's three inherited plants (qf_tool run with a writing verb, the wrapper run, the
-# switch tool run by its path), each refused on its own inherited field; and an inert line (the control on the control)
-# that must change nothing. ──
+# switch tool run by its path), each refused on its own inherited field; QF_FEES_ON_CMD's command chained after an echo on
+# one line, refused on setrun (review 1, P123-1: a print is text only as its line's last command); and an inert line (the
+# control on the control) that must change nothing. ──
 VB108_WANT='lk=1 qftool=0 wrapper=0 verbs=0 setrun=0 probe=1 wording=0 cmds=QF_RESTORE_CMD,QF_FULL_OFF_CMD,QF_FEES_OFF_CMD,QF_FEES_ON_CMD,QF_FULL_ON_CMD,QF_FULL_REPAIR_CMD,QF_FEES_REPAIR_CMD printed-only=7'
 VBX108_WANT='lk=1 qftool=0 wrapper=0 verbs=0 cmds=- printed-only=0'
-VBC108_WANT='inert:same,feeson:setrun,fullon:printed-only,fulloff:printed-only,feesoff:printed-only,fullrepair:printed-only,feesrepair:printed-only,restore:wording,qftool:qftool,wrapper:wrapper,verbs:verbs'
+VBC108_WANT='inert:same,feeson:setrun,chained:setrun,fullon:printed-only,fulloff:printed-only,feesoff:printed-only,fullrepair:printed-only,feesrepair:printed-only,restore:wording,qftool:qftool,wrapper:wrapper,verbs:verbs'
 VB108_EARLY="$(python3 -I "$H108_DIR/rh108q.py" verbs108 "$SRC108" 2>/dev/null)"
 [ "$VB108_EARLY" = "$VB108_WANT" ] || { echo "refusing: $F108's static guard reads $VB108_EARLY (want $VB108_WANT)"; exit 2; }
 [ -f "$H108_DIR/../deploy-5.18.107/rh107q.py" ] || { echo "refusing: 5.18.107's rehearsal's reader is not beside this one"; exit 2; }
@@ -281,6 +282,8 @@ tail = '\n' + tailtext + '\n'
 assert tailtext and s.count(tail) == 1 and s.endswith(tail), 'tail'
 plants = {'inert': '  : rh108-inert\n',
           'feeson': '  docker exec -u "$DB_OWNER" -e DN_DATA_DIR="$PDD_IN" "$CONTAINER" php "$IN_CONTAINER/tools/set_config.php" --key quote_fees_enabled --value 1 >/dev/null 2>&1\n',
+          # review 1, P123-1: the same command chained after an echo on one line — a print is text only as its line's last command
+          'chained': '  echo "x"; php "$IN_CONTAINER/tools/set_config.php" --key quote_fees_enabled --value 1\n',
           'fullon': '  eval "$QF_FULL_ON_CMD"\n',
           'fulloff': '  $QF_FULL_OFF_CMD\n',
           'feesoff': '  printf \'%s\\n\' "$QF_FEES_OFF_CMD" | sh\n',
@@ -442,7 +445,7 @@ check "$(qtcheck108 "$SRC108")" "n=${#QTK108[@]} bad=- control=caught" \
   "108-0q the ${#QTK108[@]} registered quoted texts each occur in the script as often as registered (design §B.9); the reading's control: a registered text given its count plus one, and a text not in the script, both named"
 check "$(python3 -I "$H108_DIR/rh108q.py" verbs108 "$SRC108" 2>/dev/null)|$(python3 -I "$H107_DIR/rh107q.py" verbs107 "$SRC108" 2>/dev/null)|$VBC108" \
       "$VB108_WANT|$VBX108_WANT|$VBC108_WANT" \
-  "108-0s the static guard: no switch-tool verb, no set_config outside display text but Q-CA6's throwaway refusal, no wording script run; the seven display variables printed only; 5.18.107's reader the same four counts; each of the seven plants refused on its own field, the inert one changing nothing"
+  "108-0s the static guard: no switch-tool verb, no set_config outside display text but Q-CA6's throwaway refusal, no wording script run; the seven display variables printed only; 5.18.107's reader the same four counts; each of the eleven plants refused on its own field, the inert one changing nothing"
 check "$( [ "$H107_DIR" = "$(cd "$H108_DIR/../deploy-5.18.107" && pwd)" ] && echo repointed)|$( [ "$H107_ROOT" = "$H108_ROOT" ] && echo oneroot)|$(n103 "$FAIL_PRE108")" \
       "repointed|oneroot|$FAIL_PRE108" \
   "108-cut 5.18.107's rehearsal cut before 107-10, its one folder line re-pointed, sourced (or restored); its functions and variables in place; FAIL_PRE108 a count"

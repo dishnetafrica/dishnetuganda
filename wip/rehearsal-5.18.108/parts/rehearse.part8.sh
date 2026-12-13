@@ -16,17 +16,27 @@
 echo; echo "== 108-9. the final --redeploy (NS-G1 GO with '0' present), the PASSED --after-only and the owner's steps run as printed — step 5's two set_config commands, step 6's wording, step 7's --after-only — then QD14's order and the restore; the one-block rule =="
 # What 108-9 and 108-10 call from the earlier parts and the chain beyond part 1's (b) and (c) lists — said here once, before
 # any run. KITN108 is 108-3m's (design §B.5: the pin's kits' plan names, read from Git into a 0600 file, never typed).
+# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2).
 for f108 in dredeploy108 aft108 rbno108 rbq108 run_line108c run108c mutant108 anc108 blk108 printed108 jv108 js108 kvs108 qtr108 \
             lkao108 lkx108 kept108 LEFT108 LOGW108 installed108 sget108 fresh108 a13keep108 r18keep108 a13sum108 r18sum108 ledgerx108 \
             ancc108 q108 kv108 owner104 dk104 master106 qcheck106 idle104 nsd107 kept107 nskept107 LEFT107 ancc106 ancc107 sweep106 \
-            sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline; do
+            sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline stk108 alone108; do
   declare -F "$f108" >/dev/null || { echo "refusing: 108-9 needs $f108(), which no earlier part defined"; exit 2; }
 done
-for v108 in QFS108 NSFM108 L2ON108 NAMES108 KITN108 PGC108 SALES104 PDD104_IN IN_CONTAINER OUT108 STATE108 LKF108 R108 SNAP108 \
+for v108 in QFS108 NSFM108 L2ON108 NAMES108 KITN108 SALES104 PDD104_IN IN_CONTAINER OUT108 STATE108 LKF108 R108 SNAP108 \
             FORMS108 NM108F NM107F RX108 RX107 KEEP108 AM0_108 WF0_108 BR0_108 ST0_108 WL0_108 BF0_108 RF0_108 ALONE108 EVO0_108 \
-            VB108_WANT H107_HARNESS108 H104_HARNESS105 SRC108 EXP_ROLLBACK108 LX4_107 STK107 OUT104 OUT107 LKF107 FORMS107; do
+            VB108_WANT H107_HARNESS108 H104_HARNESS105 SRC108 EXP_ROLLBACK108 LX4_107 STK107 STK108 STK7_108 OUT104 OUT107 LKF107 FORMS107; do
   [ -n "${!v108:-}" ] || { echo "refusing: 108-9 needs $v108, which no earlier part set"; exit 2; }
 done
+# Every kit's plan name, for the searches below (review 1, P6-1's root cause here too): KITN108 holds the standard kit's
+# plan and 108-3m′'s spelling of it only, so 108-9c and 108-10c search the full set 108-6's kitpat6_108 builds from the
+# pin's catalogue in Git (every kit's plan, and KITN108's lines), written once to a 0600 file, never printed. Its controls:
+# every catalogue kit plan is one of its lines (a set, not two line counts that happen to agree), and it is live against
+# the catalogue blob itself.
+declare -F kitpat6_108 kitcat6_108 >/dev/null || { echo "refusing: 108-9 needs 108-6's kitpat6_108 and kitcat6_108"; exit 2; }
+KITA108="$SB/kita108.pat"; ( umask 077; kitpat6_108 > "$KITA108" ); chmod 600 "$KITA108"
+check "$(kitcat6_108 | grep -cxFf "$KITA108")|$(n103 "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf "$KITA108")" | awk -v k="$KITS108" '{ print ($1 >= k) ? "live" : "dead:" $1 }')|$(stat -c %a "$KITA108")" "$KITS108|live|600" \
+  "108-9-0k the kits' plan names for the searches below: every kit plan of the pin's catalogue ($KITS108) among them, live against the catalogue in Git, mode 600 — never printed"
 # The display commands as this sandbox makes the script print them (cmd9_108 KEY): the script's own assignment — owner_cmds'
 # four and QF_RESTORE_CMD, each a registered text — rendered with the values the script derives here: the book's owner and
 # the data folder as it derives them (owner104, PDD104_IN: ucrm.json names no pluginDataDir, 108-pre10a), the container's
@@ -87,16 +97,18 @@ check "$(noteline "$DRD108" NS-G1 "$(qtr108 nsfnote108 '$c' NS-G1)$(qtr108 nsfon
 # ── 9c — master's pass, then the PASSED --after-only: the owner's steps, LK-AO reading both of Part QF's switches off — the
 # REDEPLOY capitals ('MAY', never 'were') and step 0, step 5's two commands (fees, then full: Part Q's switch reads on),
 # step 6 naming the wording script; no name of a plan or a product; the two reading scripts on prose lines only; the
-# rollback block's 'nothing to switch off'. ──
+# rollback block's 'nothing to switch off'; the put-back paragraph's QD25 restore all the same — pb_para prints it on every
+# --after-only summary, the wording saved or not (review 1, P8-3). ──
 master106 "108-9c0"
 aft108 "108-9c" PASSED $L2ON108
 AFT9C_108="$AFT108"; T9C_108="$AFTT108"; r18keep108 "108-9c" "$AFT9C_108" >/dev/null
 FEESON9_108="$(printed108 "$AFT9C_108" "$(qtv108 p8.feeson)")"; FULLON9_108="$(printed108 "$AFT9C_108" "$(qtv108 p8.fullon)")"
-check "$(has "$AFT9C_108" "  $(qtv108 p8.osh)$V108$(qtv108 p8.offoff)")|$(has "$AFT9C_108" "$(qtv108 p8.rdcap1)")$(has "$AFT9C_108" "$(qtv108 p8.rdcap2)")|$(has "$AFT9C_108" "$(qtv108 p8.step0)")|$(has "$AFT9C_108" "$(qtv108 p8.step5)")|$( [ -n "$FEESON9_108" ] && [ "$FEESON9_108" = "$FEESONX9_108" ] && echo fees)|$(has "$AFT9C_108" "$(qtv108 p8.thenq)")|$( [ -n "$FULLON9_108" ] && [ "$FULLON9_108" = "$FULLONX9_108" ] && echo full)|$(has "$AFT9C_108" "$(qtv108 p8.qwson)")|$(has "$AFT9C_108" "$(qtv108 p8.bothoff)")" \
-      "yes|yesyes|yes|yes|fees|yes|full|yes|yes" \
-  "108-9c the owner's steps after the PASSED --after-only (root docs/77 §QF.16): LK-AO reads both of Part QF's switches off; the REDEPLOY capitals — this install was rolled back and redeployed (REDEPLOY=1), steps 1–4 'MAY' be done, N-QF13 first; step 0; step 5's two commands, quote_fees_enabled's, then — Part Q's switch reading on — connection_quote_full_enabled's, each the script's own assignment as rendered here (the lines 6a printed); step 6 naming qf-wording-switch-on.sh; the rollback block: both off, nothing to switch off"
+RSTC9_108="$(printed108 "$AFT9C_108" "$(qtv108 p8.rstfrag)")"   # the put-back paragraph's restore, the wording not saved (review 1, P8-3)
+check "$(has "$AFT9C_108" "  $(qtv108 p8.osh)$V108$(qtv108 p8.offoff)")|$(has "$AFT9C_108" "$(qtv108 p8.rdcap1)")$(has "$AFT9C_108" "$(qtv108 p8.rdcap2)")|$(has "$AFT9C_108" "$(qtv108 p8.step0)")|$(has "$AFT9C_108" "$(qtv108 p8.step5)")|$( [ -n "$FEESON9_108" ] && [ "$FEESON9_108" = "$FEESONX9_108" ] && echo fees)|$(has "$AFT9C_108" "$(qtv108 p8.thenq)")|$( [ -n "$FULLON9_108" ] && [ "$FULLON9_108" = "$FULLONX9_108" ] && echo full)|$(has "$AFT9C_108" "$(qtv108 p8.qwson)")|$(has "$AFT9C_108" "$(qtv108 p8.bothoff)")|$( [ -n "$RSTC9_108" ] && [ "$RSTC9_108" = "$RSTX9_108" ] && echo restore)" \
+      "yes|yesyes|yes|yes|fees|yes|full|yes|yes|restore" \
+  "108-9c the owner's steps after the PASSED --after-only (root docs/77 §QF.16): LK-AO reads both of Part QF's switches off; the REDEPLOY capitals — this install was rolled back and redeployed (REDEPLOY=1), steps 1–4 'MAY' be done, N-QF13 first; step 0; step 5's two commands, quote_fees_enabled's, then — Part Q's switch reading on — connection_quote_full_enabled's, each the script's own assignment as rendered here (the lines 6a printed); step 6 naming qf-wording-switch-on.sh; the rollback block: both off, nothing to switch off; the put-back paragraph QD25's restore all the same, the script's own assignment as rendered here — pb_para prints it on every --after-only summary, the wording saved or not (review 1, P8-3)"
 BL9C_108="$(blk108 "$R108/run-$T9C_108.txt")"
-check "$(grep -cFf "$NAMES108" <<<"$AFT9C_108")|$(grep -cFf "$KITN108" <<<"$AFT9C_108")|$( [ -s "${NAMES102:-}" ] && { grep -cFf "$NAMES102" <<<"$AFT9C_108"; :; } || echo unread)|$(kv108 "$BL9C_108" named)|$(has "$AFT9C_108" "$(qtv108 p8.pereads)")$(has "$AFT9C_108" "$(qtv108 p8.aicheck)")|$(grep -cFf "$NAMES108" "$U99/state.json")|$( [ "$(n103 "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf "$KITN108")")" -ge 1 ] && echo kits)|$( [ -s "${NAMES102:-}" ] && [ "$(n103 "$(grep -cFf "$NAMES102" "$U99/base.json")")" -ge 1 ] && echo products)" \
+check "$(grep -cFf "$NAMES108" <<<"$AFT9C_108")|$(grep -cFf "$KITA108" <<<"$AFT9C_108")|$( [ -s "${NAMES102:-}" ] && { grep -cFf "$NAMES102" <<<"$AFT9C_108"; :; } || echo unread)|$(kv108 "$BL9C_108" named)|$(has "$AFT9C_108" "$(qtv108 p8.pereads)")$(has "$AFT9C_108" "$(qtv108 p8.aicheck)")|$(grep -cFf "$NAMES108" "$U99/state.json")|$( [ "$(n103 "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf "$KITN108")")" -ge 1 ] && echo kits)|$( [ -s "${NAMES102:-}" ] && [ "$(n103 "$(grep -cFf "$NAMES102" "$U99/base.json")")" -ge 1 ] && echo products)" \
       "0|0|0|0|yesyes|1|kits|products" \
   "108-9c' no name in the owner's steps (each step points to root docs/77 §QF.16): none of the archived plans' names, none of the pin's kits' plan names (KITN108, never printed), none of the stand-in uCRM's product and plan names — each reading's control finding its names where they are (the stand-in's state, the pin's catalogue in Git, the stand-in's base); scripts/part-e-readings.sh and scripts/dnb-ai-check.sh named on prose lines only, never on a command line (QD24)"
 
@@ -159,7 +171,7 @@ check "$(lkao108 "$AFT9F_108")|$(has "$AFT9F_108" "  $(qtv108 p8.osh)$(qtv108 p8
   "108-9f step 7, the checks: $V108's --after-only PASSED with both switches on and the wording saved — LK-AO names exactly the switch-on and the wording as changed since the --redeploy, each in the file and the store row; the owner's steps read on/on (the switch-on is done), no step printed again; AC-CA2 ok with both live switches on (QD22); R16 ok — the installed assistant's prompts $BV108's with K, Q and Part QF on (PERSONA)"
 check "$(has "$AFT9F_108" "$(qtr108 p8.rbon '$rbq1' on '$rbq2' on)")|$( [ -n "$FULLOFF9_108" ] && [ "$FULLOFF9_108" = "$FULLOFFX9_108" ] && echo full)|$(has "$AFT9F_108" "$(qtr108 echo:p8.thenfees)")|$( [ -n "$FEESOFF9_108" ] && [ "$FEESOFF9_108" = "$FEESOFFX9_108" ] && echo fees)|$( [ -n "$RSTP9_108" ] && [ "$RSTP9_108" = "$RSTX9_108" ] && echo restore)|$(kv108 "$BL9F_108" mixed)|$(kv108 "$BL9F_108" adjacent)" \
       "yes|full|yes|fees|restore|0|0" \
-  "108-9f' the summary's rollback block reads both on by the run's latest reading of the keys and prints connection_quote_full_enabled's off command, the prose line, then quote_fees_enabled's — each the script's own assignment as rendered here; the put-back paragraph prints QD25's restore (the wording saved); one block each: no line holding two commands, none beside another"
+  "108-9f' the summary's rollback block reads both on by the run's latest reading of the keys and prints connection_quote_full_enabled's off command, the prose line, then quote_fees_enabled's — each the script's own assignment as rendered here; the put-back paragraph prints QD25's restore, as every --after-only summary does (9c's too, the wording not saved: pb_para reads no rb_pre108 in that mode — review 1, P8-3; the wording's state is read by 9g'' against 9g5); one block each: no line holding two commands, none beside another"
 # 9h's control on the control needs both switches on, which 9g ends: its run is made here and read at 9h — the prose line
 # between the summary's two off commands taken out of a copy of the script (its anchor the script's own line, registered,
 # once), an --after-only of the copy on this state after master's pass, its output kept apart (mutants/), the copy removed.
@@ -214,10 +226,10 @@ check "$(kv108 "$BLM9_108" mixed)|$( [ "$(n103 "$(kv108 "$BLM9_108" adjacent)")"
 # ── 9z — master's pass, the PASSED --after-only (off/off, the REDEPLOY capitals again), and the exit state, S1′. ──
 master106 "108-9z0"
 aft108 "108-9z" PASSED $L2ON108
-r18keep108 "108-9z" "$AFT108" >/dev/null
-check "$(live)|$(installed108 "$P108F")|$(sget108 "$STATE108" REDEPLOY)|$(nsd107)|$(kvs108 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$(jv108 connection_quote_full_enabled)|$(js108 connection_quote_full_enabled)|$(qw9_108 ksha)|$(qw9_108 ssha)|$( [ -e "$KQ9_108" ] && echo kept || echo none)|$(kept108)|$(LEFT108)" \
-      "$P108|0|1|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"0\"|\"0\"|\"0\"|\"0\"|interim,interim,interim|interim,interim,interim|none|0|none" \
-  "108-9zz the exit (S1′): $P108 ($V108) serving after the --redeploy, every file as the pin has it, its record REDEPLOY 1; K, Q and W.1 '1' in kyc_config.json and the store row; Part QF '0' in both; the three tax texts QF-O12's interim sentence in both; no kept wording copy; nothing kept, no trigger armed — the owner's steps done and undone"
+AFT9Z_108="$AFT108"; r18keep108 "108-9z" "$AFT9Z_108" >/dev/null
+check "$(has "$AFT9Z_108" "  $(qtv108 p8.osh)$V108$(qtv108 p8.offoff)")|$(has "$AFT9Z_108" "$(qtv108 p8.rdcap1)")$(has "$AFT9Z_108" "$(qtv108 p8.rdcap2)")|$(live)|$(installed108 "$P108F")|$(sget108 "$STATE108" REDEPLOY)|$(nsd107)|$(kvs108 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$(jv108 connection_quote_full_enabled)|$(js108 connection_quote_full_enabled)|$(qw9_108 ksha)|$(qw9_108 ssha)|$( [ -e "$KQ9_108" ] && echo kept || echo none)|$(kept108)|$(LEFT108)" \
+      "yes|yesyes|$P108|0|1|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"0\"|\"0\"|\"0\"|\"0\"|interim,interim,interim|interim,interim,interim|none|0|none" \
+  "108-9zz the PASSED --after-only read both of Part QF's switches off again and printed the REDEPLOY capitals again (review 1, P8-4); the exit (S1′): $P108 ($V108) serving after the --redeploy, every file as the pin has it, its record REDEPLOY 1; K, Q and W.1 '1' in kyc_config.json and the store row; Part QF '0' in both; the three tax texts QF-O12's interim sentence in both; no kept wording copy; nothing kept, no trigger armed — the owner's steps done and undone"
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # 108-10 — what the rehearsal left behind, over 104's to 108's records alike (map-cases 108-10; design §B.10, §B.11; M8
@@ -232,14 +244,14 @@ check "$(live)|$(installed108 "$P108F")|$(sget108 "$STATE108" REDEPLOY)|$(nsd107
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 echo; echo "== 108-10. what the rehearsal left behind, over 104's to 108's records alike: run alone, A13's and R18's lines, the sweeps, the fixtures' leftovers, the chain's failure files, the end state, the static readings =="
 # 108-10-0 — run alone (design §B.10; build notes: a check, not a note): no other rehearsal and no release-suite process as
-# 108's sections began (108-infra's ALONE108) nor now, by the same reading; its control this rehearsal's own process found by
-# pgrep on its own command line (108-pre7's PGC108). Then A13's and R18's kept lines, summarised: none met locks=dropped (a
+# 108's sections began (108-infra's ALONE108) nor now, by the same reading (alone108, part 2); its control this rehearsal's
+# own process found by that reading's own pattern in the same pgrep (own=, ≥1 — review 1, P8-2: 108-pre7's PGC108 was another
+# pattern, so a reading that matched nothing could still read 0). Then A13's and R18's kept lines, summarised: none met locks=dropped (a
 # FAIL of the case it stopped, never re-run), and each reading read some.
-ALONE10_108="$(for p108 in $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\.sh|tests/run\.sh|tests/test_[a-z0-9_]+\.php' 2>/dev/null); do
-  [ "$p108" = "$$" ] && continue; [ "$(ps -o ppid= -p "$p108" 2>/dev/null | tr -d ' ')" = "$$" ] && continue; echo "$p108"; done | grep -c .)"
+ALONE10_108="$(alone108)"
 printf '108-10 %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ALONE10_108" > "$R108/alone/108-10"
-check "$ALONE108|$ALONE10_108|$( [ "$(pgrep -f -- "$PGC108" 2>/dev/null | grep -c .)" -ge 1 ] && echo read)" "0|0|read" \
-  "108-10-0 run alone (design §B.10): no other rehearsal or release-suite process as $V108's sections began nor now; the reading's control: this rehearsal's own process found by its command line"
+check "$(kv108 "$ALONE108" other)|$(kv108 "$ALONE10_108" other)|$( [ "$(n103 "$(kv108 "$ALONE10_108" own)")" -ge 1 ] && echo read)" "0|0|read" \
+  "108-10-0 run alone (design §B.10): no other rehearsal or release-suite process as $V108's sections began nor now ($ALONE10_108: a launcher, an ancestor of this run, said, never judged); the reading's control: this rehearsal's own process found by the same pattern in the same pgrep (review 1, P8-2)"
 A13S_108="$(for w108 in held stopped partial dropped none; do printf '%s:%s ' "$w108" "$(grep -lx "reading=$w108" "$R108/a13"/* 2>/dev/null | grep -c .)"; done | sed 's/ $//')"
 R18S_108="$(for w108 in held bad dropped none; do printf '%s:%s ' "$w108" "$(grep -lx "reading=$w108" "$R108/r18"/* 2>/dev/null | grep -c .)"; done | sed 's/ $//')"
 check "$(a13sum108)|$(r18sum108)|$( [ "$(grep -lx 'reading=held' "$R108/a13"/* 2>/dev/null | grep -c .)" -ge 1 ] && echo held)|$( [ "$(grep -lx 'reading=held' "$R108/r18"/* 2>/dev/null | grep -c .)" -ge 1 ] && echo held)" "0|0|held|held" \
@@ -351,9 +363,9 @@ SHRX108='/sheets/[^/]+$|/cash-[^/]*\.txt$'   # a sheet, by its path: in a sheets
 recs108() { allrec108 | grep -vE "$SHRX108"; }
 shts108() { allrec108 | grep -E "$SHRX108"; }
 nhit108() { xargs -r grep -lF -f "$1" 2>/dev/null | wc -l | tr -d ' '; }   # nhit108 PATFILE — of the files named on stdin, how many PATFILE's lines find
-NHR108="$(recs108 | nhit108 "$NM108F")"; FHR108="$(recs108 | nhit108 "$FORMS108")"; N8R108="$(recs108 | nhit108 "$NAMES108")"; KTR108="$(recs108 | nhit108 "$KITN108")"
-NHS108="$(shts108 | nhit108 "$NM107F")"; FHS108="$(shts108 | nhit108 "$FORMS108")"; N8S108="$(shts108 | nhit108 "$NAMES108")"; KTS108="$(shts108 | nhit108 "$KITN108")"
-KJ108="$(keptj108 | xargs -r grep -lE "$RX108" 2>/dev/null | wc -l | tr -d ' ')$(keptj108 | xargs -r grep -lF 'RH108SECRET-' 2>/dev/null | wc -l | tr -d ' ')$(keptj108 | nhit108 "$NAMES108")$(keptj108 | nhit108 "$KITN108")"
+NHR108="$(recs108 | nhit108 "$NM108F")"; FHR108="$(recs108 | nhit108 "$FORMS108")"; N8R108="$(recs108 | nhit108 "$NAMES108")"; KTR108="$(recs108 | nhit108 "$KITA108")"
+NHS108="$(shts108 | nhit108 "$NM107F")"; FHS108="$(shts108 | nhit108 "$FORMS108")"; N8S108="$(shts108 | nhit108 "$NAMES108")"; KTS108="$(shts108 | nhit108 "$KITA108")"
+KJ108="$(keptj108 | xargs -r grep -lE "$RX108" 2>/dev/null | wc -l | tr -d ' ')$(keptj108 | xargs -r grep -lF 'RH108SECRET-' 2>/dev/null | wc -l | tr -d ' ')$(keptj108 | nhit108 "$NAMES108")$(keptj108 | nhit108 "$KITA108")"
 SM108="$(ls -1 "$R108"/sheets/* "$OUT108"/cash-*.txt 2>/dev/null | xargs -r stat -c %a | sort -u | paste -sd, -)"; KM108="$(keptj108 | xargs -r stat -c %a | sort -u | paste -sd, -)"
 LR108="$(for l108 in sweep108 sweepx108 sweep107 sweepx107 sweep106 sweepx106_107 sweep105 sweep_files104 sheets104 reqs104 wlogs108 keptj108; do "$l108" 2>/dev/null | grep -c . | awk '{printf "%s", ($1 > 0) ? "y" : "n"}'; done)"
 NRC108="$(recs108 | grep -c .)"; NSC108="$(shts108 | grep -c .)"; NKJ108="$(keptj108 | grep -c .)"
@@ -406,8 +418,9 @@ check "$(grep -c . <<<"$ND7_108")|$(grep -caF 'RH107SECRET-' "$DATA/kyc_config.j
 # 108-10f — the fixtures' leftovers, each asserted gone: every trigger of the chain's, 107's and 108's (LEFT108, which holds
 # every one LEFT107 does — its CONTROL a trigger of each planted (no run between, none can fire), both read, removed); the
 # clone's index lock; the weakened copies — every $REPO/scripts/.NAME.sh newer than this release's script or 5.18.107's
-# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's, 107's, its state-file keep and
-# 107-3's NS keep) and nothing kept (kept108 0); every control this section planted gone; NA-CA1's sentinel row gone; 071's
+# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's seed keep, its file keep STK108
+# and step 6's STK7_108 — review 1, P8-1 — 107's, its state-file keep and 107-3's NS keep) and nothing kept (kept108 0);
+# every control this section planted gone; NA-CA1's sentinel row gone; 071's
 # ledger checksum as 107-4 read it; migration.log's mode as 108-pre's snapshot; H2 never refused; no planted [master] line of
 # 107-7's or 108-7's left in plugin.log; neither range nor touch flag in the rehearsal's own environment; 107's two docker
 # hooks never fired under 108 (design §B.6); the stand-in uCRM's state and base 108-pre's (the archived plans), no kit plan
@@ -421,9 +434,9 @@ rm -f "$REPO/scripts/.zz108ctl10.sh"
 LS7_108="$(LEFT107)"; LS8_108="$(LEFT108)"
 rm -f "$SB/.plant092touch107" "$SB/.sc108touch"
 SUP108="$(for x108 in ${LS7_108//,/ }; do case ",$LS8_108," in *",$x108,"*) ;; *) echo "lost:$x108" ;; esac; done | paste -sd, -)"
-check "$LS7_108|$LS8_108|${SUP108:-holds}|$(LEFT107)|$(LEFT108)|$(lock106)|$WC0_10_108:$WC1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)|$WD0_10_108:$WD1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$(kept108)|$(kept107)|$(ls -A "$STK107" 2>/dev/null | grep -c .)|$(nskept107)|$(ls "${CR108[@]}" "${CS108[@]}" "${CK108[@]}" 2>/dev/null | grep -c .)|$(ls -d /tmp/tmp.rh108ctl* 2>/dev/null | grep -c .)" \
-      ".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0" \
-  "108-10f the fixtures' leftovers gone: LEFT108 holds every trigger LEFT107 does (the control: one of 107's and one of 108's planted, both read, removed); no trigger of the chain's, 107's or 108's armed — .redirect108, .rbfail108, .dhfail108, .sc108touch, .noboot107 and .alter092touch107 among them — no index lock; no weakened copy left (the control planted, counted against both scripts, removed); nothing kept in any keep folder; every control this section planted gone"
+check "$LS7_108|$LS8_108|${SUP108:-holds}|$(LEFT107)|$(LEFT108)|$(lock106)|$WC0_10_108:$WC1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)|$WD0_10_108:$WD1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$(kept108)|$(stk108)|$(ls -A "$STK7_108" 2>/dev/null | grep -c .)|$(kept107)|$(ls -A "$STK107" 2>/dev/null | grep -c .)|$(nskept107)|$(ls "${CR108[@]}" "${CS108[@]}" "${CK108[@]}" 2>/dev/null | grep -c .)|$(ls -d /tmp/tmp.rh108ctl* 2>/dev/null | grep -c .)" \
+      ".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0|0|0" \
+  "108-10f the fixtures' leftovers gone: LEFT108 holds every trigger LEFT107 does (the control: one of 107's and one of 108's planted, both read, removed); no trigger of the chain's, 107's or 108's armed — .redirect108, .rbfail108, .dhfail108, .sc108touch, .noboot107 and .alter092touch107 among them — no index lock; no weakened copy left (the control planted, counted against both scripts, removed); nothing kept in any keep folder (108's three — the seed's, STK108, STK7_108 — and 107's three); every control this section planted gone"
 KS10_108="$(find "$R108/case" -mindepth 2 -maxdepth 2 -type d -name kept-superseded 2>/dev/null | sed -E 's#^.*/case/([^/]+)/kept-superseded$#\1#' | sort | paste -sd, -)"
 check "$(kv108 "$(ledgerx108)" sentinel)|$(kv108 "$(ledgerx108)" cks071)|$(stat -c %a "$DATA/migration.log")|$(grep -c . "$SB/plant092touch107.refused" 2>/dev/null)|$(n103 "$(grep -c 'RH107SECRET- a thrown error' "$PD/data/plugin.log" 2>/dev/null)")|$(n103 "$(grep -c 'RH108SECRET-' "$PD/data/plugin.log" 2>/dev/null)")|$(env | grep -cE '^(RH108_RANGE|RH107_RANGE|RH106_TOUCH)=')|$(( $(n103 "$(grep -c . "$SB/boot107.fired" 2>/dev/null)") - BF0_108 )):$(( $(n103 "$(grep -c . "$SB/rbfail107.fired" 2>/dev/null)") - RF0_108 ))|$(u99_state_102)|$( [ "$(sha256sum < "$U99/state.json" 2>/dev/null | cut -c1-64)" = "$(snapsha108 "$U99/state.json")" ] && echo state108)|$( [ "$(sha256sum < "$U99/base.json" 2>/dev/null | cut -c1-64)" = "$(snapsha108 "$U99/base.json")" ] && echo base108)|$(cat "$U99/state.json" "$U99/base.json" 2>/dev/null | grep -cFf "$KITN108")" \
       "0|$(kv107 "$LX4_107" cks071)|$(stat -c %a "$SNAP108/$(sha256sum <<<"$DATA/migration.log" | cut -c1-16)" 2>/dev/null)|0|0|0|0|0:0|base|state108|base108|0" \

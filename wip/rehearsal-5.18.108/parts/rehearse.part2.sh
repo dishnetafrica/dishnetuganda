@@ -309,8 +309,9 @@ rbcopy108() { grep -l '^RB_COPY_AT=[0-9]' "$OUT108"/rollback-state-*.env 2>/dev/
 rbset108() { ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null | wc -l | tr -d ' '; }                         # rollback records, any
 rbx108() {   # rbx108 LABEL — back to 5.18.107 after a deploy of 5.18.108: ROLLBACK typed, under the clock (R7:378–391 one release on; M8
              # §2.2): PASSED, exit 0, $B108 serving, every file 5.18.108 changes $BV108's again, every ladder key and every key of the
-             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it, and no
-             # 125 s wait (QD15 retired 5.18.107's RB107 drain readings: the text is registered at count 0); then qcheck106.
+             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it; then
+             # qcheck106. No wait is judged here (review 1, P123-2): RB107's drain text is registered at count 0, so its absence
+             # from the output measures nothing; 8j judges the wait, against a declined rollback on the same state (SECJ108).
              # RBX108_OUT its output, RBX108_T its tag, RBX108_REC the record it wrote (or none) — call it directly, from a state
              # whose rollback PASSES (rb_pre108's other readings are the cases')
   local o k0 r0
@@ -319,8 +320,8 @@ rbx108() {   # rbx108 LABEL — back to 5.18.107 after a deploy of 5.18.108: ROL
   RBX108_REC="$(ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null | grep -vxF -f <(printf '%s\n' "$r0") | tail -1)"; RBX108_REC="${RBX108_REC:-none}"
   check "$(fails "$o")$(has "$o" "  $V108 ($MW_RB108$(qtv108 inf108.passed)")|$(rc108)|$(live)|$(installed108 "$B108F")|$( [ "$(digest108)" = "$k0" ] && echo kept)|$( [ "$RBX108_REC" != none ] && echo record)" \
         "0yes|0|$B108|0|kept|record" "$1 the rollback, ROLLBACK typed, under the clock: PASSED (exit 0) — $B108 serving, every file $V108 changes $BV108's again, every ladder key and every key of the script's LK list as before it (this rehearsal's reading), its record written"
-  check "$(has "$o" "$(qtv108 inf108.rbhdr)")|$(has "$o" "$(qtv108 inf108.okp)$(qtv108 inf108.lkrb1ok)")|$(has "$o" "$(qtv108 inf108.rb125)")" "yes|yes|no" \
-    "$1' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it; no 125 s wait (QD15)"
+  check "$(has "$o" "$(qtv108 inf108.rbhdr)")|$(has "$o" "$(qtv108 inf108.okp)$(qtv108 inf108.lkrb1ok)")" "yes|yes" \
+    "$1' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it"
   qcheck106 "$1''"
 }
 rbno108() {   # rbno108 [ANSWER] [--env K=V] — a --rollback under the clock answered ANSWER (no by default): not confirmed, nothing changed;
@@ -705,6 +706,8 @@ open(f, 'w', encoding='utf-8').write(s2)
 PY
   done
   bash -n "$dst" 2>/dev/null || echo "weak108:$name:syntax" >> "$SB/anchor-missing"
+  # review 1 (P5-1's verdict): a copy that came out byte for byte the script would run as a mutant and prove nothing
+  ! cmp -s "$dst" "$DEPLOY108" || echo "weak108:$name:unchanged" >> "$SB/anchor-missing"
   echo "$dst"
 }
 ancc108() {   # ancc108 — bad|n|keys over every anchor anc108 has set: each the script's own text, found in it once, its replacement different
@@ -830,12 +833,58 @@ check "$( [ -n "$TRAP0_108" ] && trap -p EXIT | grep -cF -- "cleanup108; $TRAP0_
 # Alone (design §B.10; known limit 6): another rehearsal or a release-suite pass running beside this one is what makes A13 and
 # R18 read locks=dropped. Read here and kept, and judged (build notes, part 2): a run beside another is not clean; 108-10
 # reads it again.
-ALONE108="$(for p108 in $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\.sh|tests/run\.sh|tests/test_[a-z0-9_]+\.php' 2>/dev/null); do
-  [ "$p108" = "$$" ] && continue; [ "$(ps -o ppid= -p "$p108" 2>/dev/null | tr -d ' ')" = "$$" ] && continue; echo "$p108"; done | grep -c .)"
+# The reading is alone108 (review 1, P8-2), here and at 108-10-0: one pgrep of the pattern, each pid it returned walked up
+# /proc/<pid>/status's PPid. $$ and every pid descending from it are this run's own (own=: the reading's control, ≥1 — a
+# pattern that misses this invocation fails it, never reads 0); an ancestor of $$ is the run's launcher (launcher=: a shell
+# or wrapper whose command line names the path — said, never judged); a pid gone before it was read was a fork of the
+# reading itself (never counted); anything else is another process (other=, judged 0), an unreadable ancestry included.
+# The reading it replaces excluded $$ and its direct children only, so the pipeline's own subshell and the fork of its
+# pgrep were counted: it could never read 0.
+alone108() {   # alone108 — other=N own=N launcher=N by one pgrep (above); unread, every field, where Python could not answer
+  python3 -I - "$$" $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\.sh|tests/run\.sh|tests/test_[a-z0-9_]+\.php' 2>/dev/null) <<'PY' 2>/dev/null || echo 'other=unread own=unread launcher=unread'
+import sys
+top, pids = sys.argv[1], sys.argv[2:]
+def ppid(p):
+    with open('/proc/%s/status' % p, encoding='ascii', errors='replace') as f:
+        for l in f:
+            if l.startswith('PPid:'):
+                return l.split()[1]
+    raise OSError('no PPid')
+def ups(p):                         # p's ancestors, nearest first, to 0 (bounded)
+    a = []
+    while p != '0' and len(a) < 4096:
+        p = ppid(p); a.append(p)
+    return a
+try:
+    mine = set(ups(top))
+except OSError:
+    mine = set()                    # this run's own ancestry unread: no launcher excused
+o = s = u = 0
+for p in pids:
+    if p == top:
+        s += 1; continue
+    try:
+        a = ups(p)
+    except OSError:
+        try:
+            ppid(p)
+        except OSError:
+            continue                # gone before it was read: a fork of this very reading, never counted
+        o += 1; continue            # alive, its ancestry unread: counted against
+    if top in a:
+        s += 1
+    elif p in mine:
+        u += 1
+    else:
+        o += 1
+print('other=%d own=%d launcher=%d' % (o, s, u))
+PY
+}
+ALONE108="$(alone108)"
 printf 'infra %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ALONE108" > "$R108/alone/infra"
-echo "  note  RH-NOTE 108-infra: $ALONE108 other rehearsal or release-suite process(es) running as 108's own sections begin (design §B.10: every run alone; a locks=dropped kept by a13keep108 or r18keep108 is a FAIL of its case, never re-run)"
-check "$ALONE108" "0" \
-  "108-infra o this rehearsal runs alone: no other rehearsal and no release-suite process beside it as 108's own sections begin (design §B.10; known limit 6, root docs/07 26 Oct)"
+echo "  note  RH-NOTE 108-infra: $(kv108 "$ALONE108" other) other rehearsal or release-suite process(es) running as 108's own sections begin ($ALONE108; design §B.10: every run alone; a locks=dropped kept by a13keep108 or r18keep108 is a FAIL of its case, never re-run)"
+check "$(kv108 "$ALONE108" other)|$( [ "$(n103 "$(kv108 "$ALONE108" own)")" -ge 1 ] && echo read)" "0|read" \
+  "108-infra o this rehearsal runs alone: no other rehearsal and no release-suite process beside it as 108's own sections begin (design §B.10; known limit 6, root docs/07 26 Oct); the reading's control: this rehearsal's own process found by the same pattern in the same pgrep (review 1, P8-2)"
 EVO0_108="$(evo_calls)"   # Evolution's requests before 108-pre: a run's are summed at 108-10a
 
 # ── 108-infra n — this rehearsal's own readers answer on the live book, its log and the stand-in uCRM (R7:801–806 one release on),

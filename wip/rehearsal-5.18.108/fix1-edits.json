@@ -1,0 +1,356 @@
+[
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rh108q.py",
+  "old": "        text = bool(TEXT_PRINT.match(code) or CASE_PRINT.match(code)) and not RUNS.search(skeleton(code, ctx))\n        for at, kind in hits:\n",
+  "new": "        text = bool(TEXT_PRINT.match(code) or CASE_PRINT.match(code)) and not RUNS.search(skeleton(code, ctx))\n        mt = TEXT_PRINT.match(code)   # review 1, P123-1: a print is text only as the line's last command — an unquoted ;, & or |\n        if text and mt and any(ch in ';&|' and ctx[i][0] == '' for i, ch in enumerate(code[mt.end():], mt.end())):\n            text = False              # after it chains a second command, which RUNS does not name (echo \"x\"; php … set_config)\n        for at, kind in hits:\n",
+  "why": "P123-1, the refuter's corrected fix. The text exemption decided per LINE, so a set_config or wording run chained after an echo (`;`, `&&`, `||`, `&`) was exempted, because RUNS does not name those operators. Now a TEXT_PRINT line counts as text only when no unquoted ;, & or | follows the print word. CASE_PRINT lines are untouched (mt is None for them), and the `[ … ] &&` prefix sits before mt.end(), so it is still allowed. The proposed fix (key on the hit's own quote) would not have caught the plant: the SETRUN hit sits inside the double-quoted path."
+ },
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rehearse.part1.sh",
+  "old": "# switch tool run by its path), each refused on its own inherited field; and an inert line (the control on the control)\n# that must change nothing. ──",
+  "new": "# switch tool run by its path), each refused on its own inherited field; QF_FEES_ON_CMD's command chained after an echo on\n# one line, refused on setrun (review 1, P123-1: a print is text only as its line's last command); and an inert line (the\n# control on the control) that must change nothing. ──",
+  "why": "P123-1: the 108-0s header lists the control's plants, so it now names the new twelfth plant and the field that must refuse it."
+ },
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rehearse.part1.sh",
+  "old": "VBC108_WANT='inert:same,feeson:setrun,fullon:",
+  "new": "VBC108_WANT='inert:same,feeson:setrun,chained:setrun,fullon:",
+  "why": "P123-1: the expected control line gains `chained:setrun`, at the plant's position in the dict (right after feeson). setrun is the first differing field in want order."
+ },
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rehearse.part1.sh",
+  "old": "          'fullon': '  eval \"$QF_FULL_ON_CMD\"\\n',\n",
+  "new": "          # review 1, P123-1: the same command chained after an echo on one line — a print is text only as its line's last command\n          'chained': '  echo \"x\"; php \"$IN_CONTAINER/tools/set_config.php\" --key quote_fees_enabled --value 1\\n',\n          'fullon': '  eval \"$QF_FULL_ON_CMD\"\\n',\n",
+  "why": "P123-1: the twelfth plant, the refuter's 'chained'. Inserted after 'feeson' so it matches its place in VBC108_WANT. Under the old reader it reads `same`, which is the gap this plant exposes."
+ },
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+  "old": "             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it, and no\n             # 125 s wait (QD15 retired 5.18.107's RB107 drain readings: the text is registered at count 0); then qcheck106.\n",
+  "new": "             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it; then\n             # qcheck106. No wait is judged here (review 1, P123-2): RB107's drain text is registered at count 0, so its absence\n             # from the output measures nothing; 8j judges the wait, against a declined rollback on the same state (SECJ108).\n",
+  "why": "P123-2, the refuter's corrected fix. rbx108's header no longer claims a 125 s wait judgement. inf108.rb125 is registered at count 0, so the field was 'no' for every output. The wait is left to 8j's comparison with a declined rollback (SECJ108 - SECD108 < 125), never an absolute bound."
+ },
+ {
+  "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+  "old": "  check \"$(has \"$o\" \"$(qtv108 inf108.rbhdr)\")|$(has \"$o\" \"$(qtv108 inf108.okp)$(qtv108 inf108.lkrb1ok)\")|$(has \"$o\" \"$(qtv108 inf108.rb125)\")\" \"yes|yes|no\" \\\n    \"$1' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it; no 125 s wait (QD15)\"\n",
+  "new": "  check \"$(has \"$o\" \"$(qtv108 inf108.rbhdr)\")|$(has \"$o\" \"$(qtv108 inf108.okp)$(qtv108 inf108.lkrb1ok)\")\" \"yes|yes\" \\\n    \"$1' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it\"\n",
+  "why": "P123-2: the vacuous inf108.rb125 field is dropped (the refuter's first option), and so is 'no 125 s wait (QD15)' from the label. The key stays registered and used at part7.sh:552 (8i), so the qt108 registry and callcheck108's 'every key used' are unaffected."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+  "old": "    rename) RD108=\"\"; P108W=\"$(sd107 \"$X108\" table)|$(ledger108)\"; P108E=\"0|mig092=1 wa_no_ai=renamed\" ;;",
+  "new": "    rename) RD108=\"mig092=1 cks=${PIN092MD5_108:0:16} sc=5/5 objects=$(kv108 \"$LXF108\" obj092)/5 objsql=differs table=0 at=$AT2A108\"; P108W=\"$(sd107 \"$X108\" table)|$(ledger108)|$(kv108 \"$LXF108\" obj092)\"; P108E=\"0|mig092=1 wa_no_ai=renamed|4\" ;;   # review 1, P4-1: built as the others are, never read back from the run — the ledger's obj092 (pinned 4 in 2f0: the table renamed, its index and three triggers kept), so the pin's five against four, differs",
+  "why": "P4-1: the rename reading is built independently (as 2c/2c'/2d/2e are) from the ledger's obj092 measured right after the plant, and obj092 is pinned to 4 in 2f0 through P108W/P108E (the refuter's corrected fix: the pin in the rename arm, not on the shared check). objects=4/5 objsql=differs table=0 sc=5/5 matches the script's mg mode (interim5-cut2 6799-6800: $got 4 keys vs $want 5)."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+  "old": "*) echo \"recorded, its table renamed\" ;;",
+  "new": "*) echo \"recorded, its table renamed (its index and three triggers kept: 4 of the five names)\" ;;",
+  "why": "P4-1: 2f0's description says what its new pinned field (obj092 = 4) checks."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+  "old": "a13keep108 \"$l108\" \"$O108\" >/dev/null\n  [ -n \"$RD108\" ] || RD108=\"$(mgo108 \"$O108\")\"",
+  "new": "a13keep108 \"$l108\" \"$O108\" >/dev/null",
+  "why": "P4-1: the fallback that read RD108 back from the run's own output is deleted. Every arm now sets RD108, so 2f's nogo108, the first field of 2f' and 2f-w's qfg2trial field all compare against an independent value, and a reintroduced empty RD108 fails rather than reading itself back."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "anc108 c4d3 \"$(qtv108 p5.saw)\" '  w=\"-1\"'",
+  "new": "anc108 c4d3 \"$(qtv108 p5.saw)\" '  w=\"-1\"; : \"$SA_ARCH\"'   # review 1, P5-1: never a prefix of its own anchor (weak108 asserts the replacement once more after it); count 0 in the script",
+  "why": "P5-1: the old replacement '  w=\"-1\"' is the opening of its own anchor p5.saw, so weak108's count assert failed and 4d3 ran the unweakened script. Trialled in memory on interim5-cut2 with weak108's own asserts: s.count(a)=1, s.count(b)=0, s2.count(b)=1, all asserts pass, and the weakened script passes bash -n. w stays -1 while split/feed give -1,<ids>, so SA-CA1's p5.sanot line fires as 108-4d3 expects."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "check \"$( [ -n \"$GS108\" ]",
+  "new": "wleft108() {   # wleft108 — the weakened copies in the clone, by name: every scripts/.NAME.sh (the fresh clone tracks none), never\n               # -newer \"$DEPLOY108\", which a deploy's checkout writes back after a copy made before the run (review 1, P5-2); then\n               # its control, a copy planted, counted and removed — N:1\n  local n0 n1\n  n0=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)\"\n  cp \"$DEPLOY108\" \"$REPO/scripts/.zz108ctl5.sh\"; n1=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)\"; rm -f \"$REPO/scripts/.zz108ctl5.sh\"\n  echo \"$n0:$(( n1 - n0 ))\"\n}\ncheck \"$( [ -n \"$GS108\" ]",
+  "why": "P5-2: a helper in this part's own helper section, before 108-5-0's check. It counts every $REPO/scripts/.*.sh by name with no -newer: the clone is a fresh git clone and git ls-files 'scripts/.*' is empty, so no tracked dot-script can exist. A planted control is counted (1) and removed, per the refuter's simpler fix. Prints N:1."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "O4W_108=\"$HOLDOUT108\"; rm -f \"$WK4C_108\"",
+  "new": "O4W_108=\"$HOLDOUT108\"; WL4C_108=\"$(wleft108)\"; rm -f \"$WK4C_108\"",
+  "why": "P5-2: a positive control on the defect's own scenario. The weakened copy is read by name right after its deploy (whose checkout rewrote DEPLOY108) and before its rm, and must be counted (1:1)."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "|$(LEFT108)|$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' -newer \"$DEPLOY108\" 2>/dev/null | grep -c .)\" \"$PIN092SHA108|1|0|none|0\" \\\n  \"108-4c'*** the installed 092 and migration.log back; nothing kept, no trigger left, no weakened copy left in the clone\"",
+  "new": "|$(LEFT108)|$WL4C_108|$(wleft108)\" \"$PIN092SHA108|1|0|none|1:1|0:1\" \\\n  \"108-4c'*** the installed 092 and migration.log back; nothing kept, no trigger left, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted\"",
+  "why": "P5-2: 4c'*** no longer reads -newer \"$DEPLOY108\", which is always 0 after a deploy-mode run's checkout. It reads by name: the copy counted before its rm (1:1) and none after (0:1), each with its planted control."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "reset108 \"108-4e*-S0\"",
+  "new": "reset108 \"108-4e-w-S0\"   # review 1, P5-3: its own labels — tag106 maps ' and * alike, so \"108-4e*\" shared 4e′'s case, A13 and hold files",
+  "why": "P5-3: the weakened 4e run's reset gets a label tag106 keeps distinct from 4e′'s \"108-4e'-S0\". Both were case/108-4e_-S0, so tidy108's mv -t overwrote 4e's moved records."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "R108_MUTANT_OUT=1 csb1run108 \"108-4e*\" \"$WK4E_108\" -- hl108 r4ew108 seedk107 \"$(pinroot107)\" ledger092 r4ew108 '\"what\":\"rename\"'; O4EW_108=\"$HOLDOUT108\"; rm -f \"$WK4E_108\"",
+  "new": "R108_MUTANT_OUT=1 csb1run108 \"108-4e-w\" \"$WK4E_108\" -- hl108 r4ew108 seedk107 \"$(pinroot107)\" ledger092 r4ew108 '\"what\":\"rename\"'; O4EW_108=\"$HOLDOUT108\"; WL4E_108=\"$(wleft108)\"; rm -f \"$WK4E_108\"",
+  "why": "P5-3: the hold label becomes 108-4e-w, so its stream/hold/act/saw files are no longer shared with 4e′'s 108-4e_. P5-2: the copy is read by name after its deploy, before its rm."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "$(a13keep108 \"108-4e*\" \"$O4EW_108\")",
+  "new": "$(a13keep108 \"108-4e-w\" \"$O4EW_108\")",
+  "why": "P5-3: 4e**'s A13 record is kept under its own name ($R108/a13/108-4e-w) and is no longer overwritten by 4e′'s (both were a13/108-4e_). The check descriptions (108-4e** etc.) are not file names and stay."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+  "old": "|$(kept107)|$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' -newer \"$DEPLOY108\" 2>/dev/null | grep -c .)\" \"1|mig092=1 wa_no_ai=table|0|0\" \\\n  \"108-4e*** the book back from its keep; nothing kept, no weakened copy left in the clone\"",
+  "new": "|$(kept107)|$WL4E_108|$(wleft108)\" \"1|mig092=1 wa_no_ai=table|0|1:1|0:1\" \\\n  \"108-4e*** the book back from its keep; nothing kept, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted\"",
+  "why": "P5-2: 4e*** reads by name as 4c'*** does: the copy counted before its rm (1:1) and none after (0:1), each with its planted control."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "kitpat6_108() {   # kitpat6_108 — the kits' plan names (design §B.5), one a line, for grep -f alone, never printed: KITN108 where 108-3m left it,\n                  # else the pin's catalogue read from Git into a pipe (items of kind kit, field plan; never typed, never written)\n  if [ -n \"${KITN108:-}\" ] && [ -f \"$KITN108\" ] && [ -s \"$KITN108\" ]; then cat \"$KITN108\"; return 0; fi\n",
+  "new": "kitpat6_108() {   # kitpat6_108 — the kits' plan names (design §B.5), one a line, for grep -f alone, never printed: every kit's plan from the\n                  # pin's catalogue (kitcat6_108), on every call, and KITN108's two lines where 108-3m left them — the standard kit's plan\n                  # and its spelling variant, one kit's plan and not the kits' (review 1, P6-1)\n  kitcat6_108\n  if [ -n \"${KITN108:-}\" ] && [ -f \"$KITN108\" ] && [ -s \"$KITN108\" ]; then cat \"$KITN108\"; fi\n  return 0\n}\nkitcat6_108() {   # kitcat6_108 — every kit's plan in the pin's catalogue, one a line: read from Git into a pipe (items of kind kit, field\n                  # plan; never typed, never written, never printed)\n",
+  "why": "P6-1 (refuter's corrected fix): KITN108 always exists by step 6 and holds only the standard kit's plan and its spelling variant, so the catalogue branch never ran and the mini kit's plan was never searched. kitpat6_108 now always emits every kit's plan from the pin's catalogue (the old body, renamed kitcat6_108 and left unchanged below this header), and then appends KITN108's lines so the variant is still searched."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": ":$(kitpat6_108 | grep -c .)|",
+  "new": ":$(kitcat6_108 | grep -cxFf <(kitpat6_108)):$( { [ \"$KITS108\" -ge 1 ] && [ \"$(git -C \"$REPO\" show \"$P108F:$P/assets/shop/catalogue.json\" 2>/dev/null | grep -cFf <(kitpat6_108))\" -ge \"$KITS108\" ]; } 2>/dev/null && echo live)|",
+  "why": "P6-1: the old control compared two line counts that were 2 only by coincidence. It is replaced by two checks. Coverage: every catalogue kit plan is matched as a whole line by the pattern set, and that count must equal KITS108, part 3's own count. Liveness, the positive control: the patterns find the pin's catalogue blob in Git at least KITS108 times (KITS108 must be at least 1). Both print counts only, never names."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "read:read:$KITS108|",
+  "new": "read:read:$KITS108:live|",
+  "why": "P6-1: the expected value for the new coverage:liveness field."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "the kits' plans (read at run time, never typed) in no line",
+  "new": "the kits' plans (every kit's in the pin's catalogue, and KITN108's variant; read at run time, never typed) in no line",
+  "why": "P6-1: 108-6a*'s description now says what is searched: every kit's plan plus KITN108's variant."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "each reading finding them in the stand-in's state;",
+  "new": "each reading finding them in the stand-in's state, and the kits' patterns covering all $KITS108 of the pin's catalogue's kit plans (a set check against part 3's count, not two line counts) and found in that catalogue in Git, at least $KITS108 lines (review 1, P6-1);",
+  "why": "P6-1: 108-6a*'s description names the new kits control. It shows only the count KITS108, never a name."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "# which checks FAILed is recorded. The reader control:",
+  "new": "# which checks FAILed is recorded, and the verdict, its exit status and its FAIL lines are asserted to agree (review 1, P6-2).\n# The reader control:",
+  "why": "P6-2: 6g's header comment now says what the case asserts."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "case \"$V6G_108\" in PASSED) W6G_108=\"1|yes|yes|yes\" ;; *) W6G_108=\"0|no|no|no\" ;; esac\n",
+  "new": "case \"$V6G_108\" in PASSED) W6G_108=\"1|yes|yes|yes\" ;; *) W6G_108=\"0|no|no|no\" ;; esac\ncase \"$V6G_108\" in PASSED) E6G_108=\"0:0\" ;; NOTYET) E6G_108=\"3:0\" ;; FAILED:[1-9]*) E6G_108=\"1:${V6G_108#FAILED:}\" ;; *) E6G_108=\"refused:$V6G_108\" ;; esac   # the exit status and the FAIL lines the verdict read must carry (aft108's agreement; review 1, P6-2): PASSED 0 and none, NOT YET 3 and none, FAILED:<n> 1 and n; no verdict line refused\n",
+  "why": "P6-2 (refuter's corrected fix): the exit status and FAIL-line count each verdict requires. verd108 returns FAILED:<n>, not FAILED, so the case matches FAILED:[1-9]* and requires n FAIL lines. The deploy script's FAIL counter is bumped only in bad(), which prints exactly one '  FAIL  ' line each time. A missing verdict ('none') maps to an expectation that can never match."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "check \"$(cntp6_108 \"$O6G_108\" \"$(qtv108 p6.ownp)\")|",
+  "new": "check \"$RC6G_108:$(fails \"$O6G_108\")|$(cntp6_108 \"$O6G_108\" \"$(qtv108 p6.ownp)\")|",
+  "why": "P6-2: 108-6g gets a new first field, the run's exit status and its count of '^  FAIL  ' lines. It uses the chain's fails(), which step 6 already declares."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "\"$W6G_108|0|0|0|0|yes|yes|2|2|1|1\"",
+  "new": "\"$E6G_108|$W6G_108|0|0|0|0|yes|yes|2|2|1|1\"",
+  "why": "P6-2: the expected value for the new field. With it, FAILED with exit 0, PASSED with a FAIL line, a FAILED:<n> count that differs from the FAIL lines, and no verdict line all fail the case."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+  "old": "\"108-6g the real plant, read $V6G_108 (exit $RC6G_108): ",
+  "new": "\"108-6g the real plant, read $V6G_108 (exit $RC6G_108, $(fails \"$O6G_108\") FAIL line(s) — the three agreeing, as aft108 asserts: PASSED 0 and none, NOT YET 3 and none, FAILED:<n> 1 and n; review 1, P6-2): ",
+  "why": "P6-2: 108-6g's description states the new agreement."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "idle104 owner104 dk104 clkfwd107 nsd107",
+  "new": "idle104 owner104 dk104 fnow104 clkfwd107 nsd107",
+  "why": "review 1, P7-4: 8j now reads the rehearsal clock (fnow104), so the section declares it among what it needs"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "}\n\n# ── 108-8-0 the commands this section runs",
+  "new": "}\nrbpret108() {   # rbpret108 STREAM — review 1, P7-3: run in the background while a --rollback tees STREAM (R108_STREAM), until\n                # STREAM.end appears: \"D Q\", D the seconds from stage B's header (rb8.bhdr) to the ROLLBACK question (inf108.typerb)\n                # — rb_pre108, where 5.18.107's RB107 waited 125 s before the question, and nothing of stage A before it or of the\n                # put-back after it — and Q the wall clock's second the question was seen; late when the question was already\n                # there at the header's first sight (nothing measured), unread when either never came\n  local a b h=\"\" q i=0; a=\"$(qtv108 rb8.bhdr)\"; b=\"$(qtv108 inf108.typerb)\"\n  while :; do\n    if [ -z \"$h\" ] && grep -qF -- \"$a\" \"$1\" 2>/dev/null; then h=\"$(date -u +%s)\"; ! grep -qF -- \"$b\" \"$1\" 2>/dev/null || { echo late; return 0; }; fi\n    if [ -n \"$h\" ] && grep -qF -- \"$b\" \"$1\" 2>/dev/null; then q=\"$(date -u +%s)\"; echo \"$(( q - h )) $q\"; return 0; fi\n    [ ! -e \"$1.end\" ] && [ \"$i\" -lt 12000 ] || break\n    sleep 0.05; i=$((i+1))\n  done\n  echo unread\n}\n\n# ── 108-8-0 the commands this section runs",
+  "why": "review 1, P7-3: a reader timing stage B up to the ROLLBACK question from the run's own stream, so a wait before the question (where RB107's was) is seen; typed less declined cancels it"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "check \"$(sd106 \"$X8D_108\" 0 fixture)|$(nskept107)\" \"true|1\" \"108-8d0 the plant (a FIXTURE): connection_quote_full_enabled '1' in <plugin>/data/config.json (p), beside k and s, the file kept first\"",
+  "new": "check \"$(sd106 \"$X8D_108\" 0 fixture)|$(nskept107)\" \"true|$( [ \"$(sd106 \"$X8D_108\" 0 was)\" = present ] && echo 2 || echo 1)\" \"108-8d0 the plant (a FIXTURE): connection_quote_full_enabled '1' in <plugin>/data/config.json (p), beside k and s, the file kept first — its record, and its bytes where it was there (review 1, P7-2: 2 or 1 by the seed's own 'was')\"",
+  "why": "review 1, P7-2: rh106_keep writes <tag>.orig only when the file existed (p does in the chain), so the kept count is 2 or 1, derived from the seed's own 'was'"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "X8E_108=\"$(seed106r \"[{\\\"op\\\":\\\"fx_file\\\",\\\"place\\\":\\\"d\\\",\\\"keep\\\":\\\"$NSK107\\\",\\\"tag\\\":\\\"u8e\\\",\\\"raw\\\":\\\"RH108SECRET- not json {\\\",\\\"plugin\\\":\\\"$PD\\\"}]\")\"",
+  "new": "X8E_108=\"$(seed106r \"[{\\\"op\\\":\\\"fx_file\\\",\\\"place\\\":\\\"d\\\",\\\"keep\\\":\\\"$NSK107\\\",\\\"tag\\\":\\\"u8e\\\",\\\"raw\\\":\\\"RH106SECRET- RH108SECRET- not json {\\\",\\\"plugin\\\":\\\"$PD\\\"}]\")\"   # review 1, P7-1: rh106-seed.php refuses any raw text without its own RH106SECRET- mark (rh106_bad); RH108SECRET- is this harness's",
+  "why": "review 1, P7-1: rh106_bad refused the raw text (no RH106_MARK) before anything opened, so 8e was never planted; the text carries both marks and still does not decode"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "    print(\"undecodable\")' \"$DATA/config.json\")|$(nskept107)\" \"true|d|undecodable|1\" \\\n  \"108-8e0 the plant (a FIXTURE, F3): <data>/config.json (d) a file that does not decode, kept first\"",
+  "new": "    print(\"undecodable\")' \"$DATA/config.json\")|$(nskept107)\" \"true|d|undecodable|$( [ \"$(sd106 \"$X8E_108\" 0 was)\" = present ] && echo 2 || echo 1)\" \\\n  \"108-8e0 the plant (a FIXTURE, F3): <data>/config.json (d) a file that does not decode, kept first — its record, and its bytes where it was there (review 1, P7-2)\"",
+  "why": "review 1, P7-2: <data>/config.json may or may not be there before the plant; the kept count follows the seed's own 'was'"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "# ── 8j — a typed rollback with both off (rbx108: PASSED, the files, the keys, LK-RB1, no 125 s wait; then qcheck106) ──\nrbx108 \"108-8j\"; RBP108+=(\"$RBX108_OUT\")",
+  "new": "# ── 8j — a typed rollback with both off (rbx108: PASSED, the files, the keys, LK-RB1, no 125 s wait; then qcheck106) ──\n# review 1, P7-3 and P7-4: before it, the 8o-RD redeploy's COPY_AT and the clock; while it runs, stage B up to the ROLLBACK\n# question timed from the run's own stream (rbpret108 — a wait before the question is in a declined run too, so typed less\n# declined cancels it); after it, the clock again: RB_COPY_AT is judged on the clock, never against the file it was read from\nRD8J108=\"$(sget108 \"$STATE108\" COPY_AT)\"; T0C8J108=\"$(fnow104)\"; ST8J108=\"$R108/logs/stream-108-8j.txt\"; : > \"$ST8J108\"; rm -f \"$ST8J108.end\"\nrbpret108 \"$ST8J108\" > \"$R108/logs/rbpre-108-8j.txt\" 2>/dev/null & PT8J108=$!\nR108_STREAM=\"$ST8J108\" rbx108 \"108-8j\"; RBP108+=(\"$RBX108_OUT\"); T1C8J108=\"$(fnow104)\"\n: > \"$ST8J108.end\"; wait \"$PT8J108\" 2>/dev/null; rm -f \"$ST8J108.end\"\nPRE8J108=\"$(cat \"$R108/logs/rbpre-108-8j.txt\" 2>/dev/null)\"; PQ8J108=\"${PRE8J108#* }\"; PRE8J108=\"${PRE8J108%% *}\"",
+  "why": "review 1, P7-3 and P7-4: the clock and the 8o-RD redeploy's COPY_AT read before the typed rollback, the clock after it; stage B up to the question timed from the run's stream"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "check \"$(case \"$RCA108\" in ''|*[!0-9]*) echo \"unread:$RCA108\" ;; *) echo \"$RCA108\" ;; esac)|$( [ $(( SECJ108 - $(n103 \"$SECD108\") )) -lt 125 ] && echo nowait || echo \"slow:$SECJ108-$SECD108\")\" \"$(stat -c %Y \"$PD/$CM108\" 2>/dev/null)|nowait\" \\\n  \"108-8j' its record's RB_COPY_AT is the copy's own time ($CM108's mtime, stamp_copy's touch); the typed rollback took less than 125 s beyond a declined one on the same state — no RB107 wait (QD15)\"\necho \"  note  RH-NOTE 108-8j: the typed rollback ran ${SECJ108} s, the declined rollback that ended step 7 ${SECD108:-?} s; $BV108's typed rollback waited 125 s on the off path (RB107, retired by QD15) — compared, so stage A's share is not counted as a wait\"",
+  "new": "check \"$(case \"$RCA108\" in ''|*[!0-9]*) echo \"unread:$RCA108\" ;; *) echo \"$RCA108|$( [ \"$RCA108\" -ge $(( T0C8J108 - 2 )) ] && [ \"$RCA108\" -le $(( T1C8J108 + 2 )) ] && echo clock || echo \"off:$T0C8J108-$T1C8J108\")|$(case \"$RD8J108\" in ''|*[!0-9]*) echo \"rd:unread\" ;; *) [ \"$RCA108\" -gt \"$RD8J108\" ] && echo after || echo \"before:$RD8J108\" ;; esac)\" ;; esac)|$(case \"$PRE8J108\" in ''|*[!0-9]*) echo \"unread:$PRE8J108\" ;; *) [ \"$PRE8J108\" -lt 125 ] && echo nowait || echo \"slow:$PRE8J108\" ;; esac)\" \\\n      \"$(stat -c %Y \"$PD/$CM108\" 2>/dev/null)|clock|after|nowait\" \\\n  \"108-8j' its record's RB_COPY_AT is $CM108's mtime (the mark, never the date fallback), on the rehearsal's clock within the typed rollback — stamp_copy's touch on the clock, a wall-clock stamp an hour or more before it (108-infra f) — and after the 8o-RD redeploy's COPY_AT (review 1, P7-4); stage B up to the ROLLBACK question — rb_pre108, where $BV108's RB107 waited — took less than 125 s, read from the run's own stream (review 1, P7-3): no RB107 wait (QD15)\"\necho \"  note  RH-NOTE 108-8j: the typed rollback ran ${SECJ108} s — stage B up to the question ${PRE8J108:-?} s of it, from the question to the run's end $(t1=\"$(cat \"$R108/rc/run-$RBX108_T.t1\" 2>/dev/null)\"; case \"$PQ8J108\" in ''|*[!0-9]*) echo '?' ;; *) [ \"$(n103 \"$t1\")\" -gt 0 ] && echo $(( t1 - PQ8J108 )) || echo '?' ;; esac) s — and the declined rollback that ended step 7 ${SECD108:-?} s: recorded, never judged against 125 s (review 1, P7-3: $BV108's RB107 waited inside rb_pre107, before the question, so a typed run less a declined one cancels it)\"",
+  "why": "review 1, P7-3 and P7-4: RB_COPY_AT judged on the rehearsal clock within the run and after the 8o-RD redeploy's COPY_AT (the mtime equality kept as 'from the mark'); the no-wait judged on stage B up to the question, not typed less declined; the durations otherwise an RH-NOTE"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "O8K2_108=\"$(run_line108c \"\" \"$ER10_108\")\"\ncheck \"$(grep -cxF -- \"  $NYT108\" <<<\"$O8K2_108\")|$(has \"$O8K2_108\" '  quote_fees_enabled = 0')|$(rbkmoved108 \"$KM1_108\" \"$(rbkmap108)\")|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$( [ \"$(rblb108)\" = \"$LB1_108\" ] && echo nothing)\" '1|no||\"1\"|\"1\"|nothing' \\\n  \"108-8k2 QF_FEES_REPAIR_CMD first (the refused order): 'Not yet: connection_quote_full_enabled is on …', nothing saved — k and s '1'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before\"",
+  "new": "O8K2_108=\"$(run_line108c \"\" \"$ER10_108\")\"; KA2_108=\"$(rbkmap108)\"   # review 1, P7-5: the reading after it kept, so both carry 8k1's read control\ncheck \"$(grep -cxF -- \"  $NYT108\" <<<\"$O8K2_108\")|$(has \"$O8K2_108\" '  quote_fees_enabled = 0')|$(rbkmoved108 \"$KM1_108\" \"$KA2_108\")|$( [ \"$(grep -c '@k=' <<<\"$KM1_108\")\" -ge 3 ] && [ \"$(grep -c '@k=' <<<\"$KA2_108\")\" -ge 3 ] && echo read)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$( [ \"$(rblb108)\" = \"$LB1_108\" ] && echo nothing)\" '1|no||read|\"1\"|\"1\"|nothing' \\\n  \"108-8k2 QF_FEES_REPAIR_CMD first (the refused order): 'Not yet: connection_quote_full_enabled is on …', nothing saved — no LK key moved in k, s, p or d, both readings read (review 1, P7-5: two readings that failed alike would move nothing); k and s '1'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before\"",
+  "why": "review 1, P7-5: rbkmap108 prints 'unread' on any error and two equal 'unread's move nothing; the after-reading kept and both given 8k1's '@k=' >= 3 read control"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+  "old": "check \"$(sd106 \"$X8L_108\" 0 fixture)|$(nskept107)\" \"true|1\" \"108-8l0 the plant (a FIXTURE): quote_fees_enabled '1' in <plugin>/data/config.json (p), after both repairs, kept first\"",
+  "new": "check \"$(sd106 \"$X8L_108\" 0 fixture)|$(nskept107)\" \"true|$( [ \"$(sd106 \"$X8L_108\" 0 was)\" = present ] && echo 2 || echo 1)\" \"108-8l0 the plant (a FIXTURE): quote_fees_enabled '1' in <plugin>/data/config.json (p), after both repairs, kept first — its record, and its bytes where it was there (review 1, P7-2)\"",
+  "why": "review 1, P7-2: <plugin>/data/config.json is there in the chain, so the kept count is 2; derived from the seed's own 'was'"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/part7.texts",
+  "old": "qt108 rb8.applied '092 already in the copy'\\''s ledger, applied by an earlier deploy' 0",
+  "new": "qt108 rb8.applied '092 already in the copy'\\''s ledger, applied by an earlier deploy' 0\nqt108 rb8.bhdr 'B. The rollback: the documented deploy of ' 1",
+  "why": "review 1, P7-3: stage B's header of a rollback, where rbpret108's interval starts, registered (counted 1 in the script under rehearsal)"
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+  "old": "ALONE108=\"$(for p108 in $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\\.sh|tests/run\\.sh|tests/test_[a-z0-9_]+\\.php' 2>/dev/null); do\n  [ \"$p108\" = \"$$\" ] && continue; [ \"$(ps -o ppid= -p \"$p108\" 2>/dev/null | tr -d ' ')\" = \"$$\" ] && continue; echo \"$p108\"; done | grep -c .)\"",
+  "new": "# The reading is alone108 (review 1, P8-2), here and at 108-10-0: one pgrep of the pattern, each pid it returned walked up\n# /proc/<pid>/status's PPid. $$ and every pid descending from it are this run's own (own=: the reading's control, ≥1 — a\n# pattern that misses this invocation fails it, never reads 0); an ancestor of $$ is the run's launcher (launcher=: a shell\n# or wrapper whose command line names the path — said, never judged); a pid gone before it was read was a fork of the\n# reading itself (never counted); anything else is another process (other=, judged 0), an unreadable ancestry included.\n# The reading it replaces excluded $$ and its direct children only, so the pipeline's own subshell and the fork of its\n# pgrep were counted: it could never read 0.\nalone108() {   # alone108 — other=N own=N launcher=N by one pgrep (above); unread, every field, where Python could not answer\n  python3 -I - \"$$\" $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\\.sh|tests/run\\.sh|tests/test_[a-z0-9_]+\\.php' 2>/dev/null) <<'PY' 2>/dev/null || echo 'other=unread own=unread launcher=unread'\nimport sys\ntop, pids = sys.argv[1], sys.argv[2:]\ndef ppid(p):\n    with open('/proc/%s/status' % p, encoding='ascii', errors='replace') as f:\n        for l in f:\n            if l.startswith('PPid:'):\n                return l.split()[1]\n    raise OSError('no PPid')\ndef ups(p):                         # p's ancestors, nearest first, to 0 (bounded)\n    a = []\n    while p != '0' and len(a) < 4096:\n        p = ppid(p); a.append(p)\n    return a\ntry:\n    mine = set(ups(top))\nexcept OSError:\n    mine = set()                    # this run's own ancestry unread: no launcher excused\no = s = u = 0\nfor p in pids:\n    if p == top:\n        s += 1; continue\n    try:\n        a = ups(p)\n    except OSError:\n        try:\n            ppid(p)\n        except OSError:\n            continue                # gone before it was read: a fork of this very reading, never counted\n        o += 1; continue            # alive, its ancestry unread: counted against\n    if top in a:\n        s += 1\n    elif p in mine:\n        u += 1\n    else:\n        o += 1\nprint('other=%d own=%d launcher=%d' % (o, s, u))\nPY\n}\nALONE108=\"$(alone108)\"",
+  "why": "review 1, P8-2 (the refuter's corrected fix): one helper for 108-infra o and 108-10-0. The old reading excluded only $$ and its direct children, so the pipeline's own subshell and the $(pgrep) fork were counted and it could never read 0 (measured in memory: old idiom 7 = 5 + 2 own forks, beside a concurrent chain run). alone108 walks each pgrep pid up /proc/<pid>/status: gone -> dropped; $$ or a descendant -> own (the control, from the reading's own pattern and the same pgrep); an ancestor of $$ -> launcher (said, not judged); anything else, or an unreadable ancestry -> other. Measured in memory: other=5 own=2 launcher=0 with the concurrent run present; launcher=1 under a wrapper naming the path; own=0 for an invocation the pattern misses."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+  "old": "echo \"  note  RH-NOTE 108-infra: $ALONE108 other rehearsal or release-suite process(es) running as 108's own sections begin (design §B.10:",
+  "new": "echo \"  note  RH-NOTE 108-infra: $(kv108 \"$ALONE108\" other) other rehearsal or release-suite process(es) running as 108's own sections begin ($ALONE108; design §B.10:",
+  "why": "review 1, P8-2: ALONE108 is now alone108's key=value line; the note names the other= count and prints the whole reading."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+  "old": "check \"$ALONE108\" \"0\" \\\n  \"108-infra o this rehearsal runs alone: no other rehearsal and no release-suite process beside it as 108's own sections begin (design §B.10; known limit 6, root docs/07 26 Oct)\"",
+  "new": "check \"$(kv108 \"$ALONE108\" other)|$( [ \"$(n103 \"$(kv108 \"$ALONE108\" own)\")\" -ge 1 ] && echo read)\" \"0|read\" \\\n  \"108-infra o this rehearsal runs alone: no other rehearsal and no release-suite process beside it as 108's own sections begin (design §B.10; known limit 6, root docs/07 26 Oct); the reading's control: this rehearsal's own process found by the same pattern in the same pgrep (review 1, P8-2)\"",
+  "why": "review 1, P8-2: other= judged 0, with the control read in the same call (own= >= 1), so a pattern that misses this invocation fails instead of reading a vacuous 0."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "never typed).\nfor f108 in dredeploy108",
+  "new": "never typed).\n# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2).\nfor f108 in dredeploy108",
+  "why": "review 1, P8-1 / P8-2: say why the preflight lists gain stk108, alone108, STK108 and STK7_108."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "u99_state_102 noteline; do",
+  "new": "u99_state_102 noteline stk108 alone108; do",
+  "why": "review 1, P8-1 / P8-2 (refuter: add to the function preflight): 108-10f now calls stk108 (part 4) and 108-10-0 alone108 (part 2); a renamed definition refuses rather than reading empty."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "KITN108 PGC108 SALES104",
+  "new": "KITN108 SALES104",
+  "why": "review 1, P8-2: part 8 no longer reads PGC108 (108-10-0's control now comes from alone108's own pattern), so its preflight stops requiring it; part 3 still uses it at pre7."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "LX4_107 STK107 OUT104",
+  "new": "LX4_107 STK107 STK108 STK7_108 OUT104",
+  "why": "review 1, P8-1 (refuter: add to the variable preflight): 108-10f now reads STK108 and STK7_108."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "# rollback block's 'nothing to switch off'. ──",
+  "new": "# rollback block's 'nothing to switch off'; the put-back paragraph's QD25 restore all the same — pb_para prints it on every\n# --after-only summary, the wording saved or not (review 1, P8-3). ──",
+  "why": "review 1, P8-3: 9c's header names the restore reading it now makes."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "FEESON9_108=\"$(printed108 \"$AFT9C_108\" \"$(qtv108 p8.feeson)\")\"; FULLON9_108=\"$(printed108 \"$AFT9C_108\" \"$(qtv108 p8.fullon)\")\"",
+  "new": "FEESON9_108=\"$(printed108 \"$AFT9C_108\" \"$(qtv108 p8.feeson)\")\"; FULLON9_108=\"$(printed108 \"$AFT9C_108\" \"$(qtv108 p8.fullon)\")\"\nRSTC9_108=\"$(printed108 \"$AFT9C_108\" \"$(qtv108 p8.rstfrag)\")\"   # the put-back paragraph's restore, the wording not saved (review 1, P8-3)",
+  "why": "review 1, P8-3 (refuter: also read printed108 \"$AFT9C_108\" rstfrag at 9c): the restore 9c's --after-only prints, the wording not yet saved."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "$(has \"$AFT9C_108\" \"$(qtv108 p8.bothoff)\")\" \\\n      \"yes|yesyes|yes|yes|fees|yes|full|yes|yes\"",
+  "new": "$(has \"$AFT9C_108\" \"$(qtv108 p8.bothoff)\")|$( [ -n \"$RSTC9_108\" ] && [ \"$RSTC9_108\" = \"$RSTX9_108\" ] && echo restore)\" \\\n      \"yes|yesyes|yes|yes|fees|yes|full|yes|yes|restore\"",
+  "why": "review 1, P8-3: 9c's restore equal to RSTX9_108 — the summary prints it whether or not the wording was saved (in --after-only RB_PRE_QW stays empty, so pb_para's rb_qw_interim returns 1 and QF_RESTORE_CMD is printed)."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "the rollback block: both off, nothing to switch off\"",
+  "new": "the rollback block: both off, nothing to switch off; the put-back paragraph QD25's restore all the same, the script's own assignment as rendered here — pb_para prints it on every --after-only summary, the wording saved or not (review 1, P8-3)\"",
+  "why": "review 1, P8-3: 9c's description names the new field."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "the put-back paragraph prints QD25's restore (the wording saved); one block each",
+  "new": "the put-back paragraph prints QD25's restore, as every --after-only summary does (9c's too, the wording not saved: pb_para reads no rb_pre108 in that mode — review 1, P8-3; the wording's state is read by 9g'' against 9g5); one block each",
+  "why": "review 1, P8-3: drop the causal claim '(the wording saved)'; the restore is unconditional in --after-only, and the reading that depends on the saved state is 9g'' against 9g5."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "r18keep108 \"108-9z\" \"$AFT108\" >/dev/null\ncheck \"$(live)|",
+  "new": "AFT9Z_108=\"$AFT108\"; r18keep108 \"108-9z\" \"$AFT9Z_108\" >/dev/null\ncheck \"$(has \"$AFT9Z_108\" \"  $(qtv108 p8.osh)$V108$(qtv108 p8.offoff)\")|$(has \"$AFT9Z_108\" \"$(qtv108 p8.rdcap1)\")$(has \"$AFT9Z_108\" \"$(qtv108 p8.rdcap2)\")|$(live)|",
+  "why": "review 1, P8-4 (refuter's fix): 9z's header promises off/off and the REDEPLOY capitals; 9zz now reads both from its own copy of the output (AFT9Z_108, as 9c and 9f keep theirs), with 9c's has-forms."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "      \"$P108|0|1|\\\"1\\\"",
+  "new": "      \"yes|yesyes|$P108|0|1|\\\"1\\\"",
+  "why": "review 1, P8-4: the two new fields expected yes and yesyes (the off/off branch is keyed on LK-AO with both switches off; the capitals on REDEPLOY=1 in the state file, which 9zz reads as 1)."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "\"108-9zz the exit (S1′): ",
+  "new": "\"108-9zz the PASSED --after-only read both of Part QF's switches off again and printed the REDEPLOY capitals again (review 1, P8-4); the exit (S1′): ",
+  "why": "review 1, P8-4: 9zz's description names the two readings."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "# 108's sections began (108-infra's ALONE108) nor now, by the same reading; its control this rehearsal's own process found by\n# pgrep on its own command line (108-pre7's PGC108). Then A13's",
+  "new": "# 108's sections began (108-infra's ALONE108) nor now, by the same reading (alone108, part 2); its control this rehearsal's\n# own process found by that reading's own pattern in the same pgrep (own=, ≥1 — review 1, P8-2: 108-pre7's PGC108 was another\n# pattern, so a reading that matched nothing could still read 0). Then A13's",
+  "why": "review 1, P8-2: 108-10-0's comment names the helper and the control's source."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "ALONE10_108=\"$(for p108 in $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\\.sh|tests/run\\.sh|tests/test_[a-z0-9_]+\\.php' 2>/dev/null); do\n  [ \"$p108\" = \"$$\" ] && continue; [ \"$(ps -o ppid= -p \"$p108\" 2>/dev/null | tr -d ' ')\" = \"$$\" ] && continue; echo \"$p108\"; done | grep -c .)\"",
+  "new": "ALONE10_108=\"$(alone108)\"",
+  "why": "review 1, P8-2: the same helper as 108-infra o (the inline copy counted its own pipeline subshell and pgrep fork)."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "check \"$ALONE108|$ALONE10_108|$( [ \"$(pgrep -f -- \"$PGC108\" 2>/dev/null | grep -c .)\" -ge 1 ] && echo read)\" \"0|0|read\" \\\n  \"108-10-0 run alone (design §B.10): no other rehearsal or release-suite process as $V108's sections began nor now; the reading's control: this rehearsal's own process found by its command line\"",
+  "new": "check \"$(kv108 \"$ALONE108\" other)|$(kv108 \"$ALONE10_108\" other)|$( [ \"$(n103 \"$(kv108 \"$ALONE10_108\" own)\")\" -ge 1 ] && echo read)\" \"0|0|read\" \\\n  \"108-10-0 run alone (design §B.10): no other rehearsal or release-suite process as $V108's sections began nor now ($ALONE10_108: a launcher, an ancestor of this run, said, never judged); the reading's control: this rehearsal's own process found by the same pattern in the same pgrep (review 1, P8-2)\"",
+  "why": "review 1, P8-2: the control is the reading's own own= count from the same pgrep and pattern, not pgrep on PGC108."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's, 107's, its state-file keep and\n# 107-3's NS keep) and nothing kept (kept108 0); every control this section planted gone; NA-CA1's sentinel row gone; 071's",
+  "new": "# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's seed keep, its file keep STK108\n# and step 6's STK7_108 — review 1, P8-1 — 107's, its state-file keep and 107-3's NS keep) and nothing kept (kept108 0);\n# every control this section planted gone; NA-CA1's sentinel row gone; 071's",
+  "why": "review 1, P8-1: name both of 108's file-keep folders in the 10f comment."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "|$(kept108)|$(kept107)|$(ls -A \"$STK107\" 2>/dev/null | grep -c .)|$(nskept107)|",
+  "new": "|$(kept108)|$(stk108)|$(ls -A \"$STK7_108\" 2>/dev/null | grep -c .)|$(kept107)|$(ls -A \"$STK107\" 2>/dev/null | grep -c .)|$(nskept107)|",
+  "why": "review 1, P8-1: 108-10f reads STK108 (last proved empty at part4.sh:645, written again by part 5's 4cp/4cw) and STK7_108 (step 6's), beside 107's STK107."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "\".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0\"",
+  "new": "\".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0|0|0\"",
+  "why": "review 1, P8-1: the two new fields expected 0 each."
+ },
+ {
+  "file": "/home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+  "old": "; nothing kept in any keep folder;",
+  "new": "; nothing kept in any keep folder (108's three — the seed's, STK108, STK7_108 — and 107's three);",
+  "why": "review 1, P8-1: the description says which folders it now reads."
+ }
+]

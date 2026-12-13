@@ -330,11 +330,10 @@ for c108 in partial:2d checksum:2e rename:2f; do
   case "$w108" in
     partial) RD108="mig092=1 cks=${PIN092MD5_108:0:16} sc=missing objects=5/5 objsql=same table=1 at=$AT2A108"; P108W="$(kv108 "$LXF108" sc092)|$(sd107 "$X108" removed)"; P108E="missing|1" ;;
     checksum) RD108="mig092=1 cks=$(sd107 "$X108" now) sc=5/5 objects=5/5 objsql=same table=1 at=$AT2A108"; P108W="$(sd107 "$X108" was)|$(kv108 "$LXF108" cks092)"; P108E="${PIN092MD5_108:0:16}|$(sd107 "$X108" now)" ;;
-    rename) RD108=""; P108W="$(sd107 "$X108" table)|$(ledger108)"; P108E="0|mig092=1 wa_no_ai=renamed" ;;
+    rename) RD108="mig092=1 cks=${PIN092MD5_108:0:16} sc=5/5 objects=$(kv108 "$LXF108" obj092)/5 objsql=differs table=0 at=$AT2A108"; P108W="$(sd107 "$X108" table)|$(ledger108)|$(kv108 "$LXF108" obj092)"; P108E="0|mig092=1 wa_no_ai=renamed|4" ;;   # review 1, P4-1: built as the others are, never read back from the run — the ledger's obj092 (pinned 4 in 2f0: the table renamed, its index and three triggers kept), so the pin's five against four, differs
   esac
-  check "$(sd107 "$X108" fixture)|$P108W|$(kv108 "$LXF108" mig092)" "1|$P108E|1" "${l108}0 092 $( case "$w108" in partial) echo "recorded without its _schema_checks row" ;; checksum) echo "recorded with another md5 in the ledger" ;; *) echo "recorded, its table renamed" ;; esac ), a FIXTURE of rh107-seed.php's (the book or the row kept first)"
+  check "$(sd107 "$X108" fixture)|$P108W|$(kv108 "$LXF108" mig092)" "1|$P108E|1" "${l108}0 092 $( case "$w108" in partial) echo "recorded without its _schema_checks row" ;; checksum) echo "recorded with another md5 in the ledger" ;; *) echo "recorded, its table renamed (its index and three triggers kept: 4 of the five names)" ;; esac ), a FIXTURE of rh107-seed.php's (the book or the row kept first)"
   D94_108="$(data94)"; fresh108; O108="$(run108c --check)"; a13keep108 "$l108" "$O108" >/dev/null
-  [ -n "$RD108" ] || RD108="$(mgo108 "$O108")"
   nogo108 "$l108 MG-G1 refuses a recorded 092 that is not whole, naming its reading, nothing changed" "$(qtv108 inf108.stopp)$(qtr108 p4.mgnot '$o' "$RD108")" "$O108" "$D94_108" "$P107"
   check "$(mgo108 "$O108")|$(kv108 "$RD108" mig092)|$(kv108 "$RD108" cks)|$(kv108 "$RD108" sc)|$(kv108 "$RD108" table)|$(kv108 "$RD108" at)" \
         "$RD108|1|$( [ "$w108" = checksum ] && sd107 "$X108" now || echo "${PIN092MD5_108:0:16}")|$( [ "$w108" = partial ] && echo missing || echo 5/5)|$( [ "$w108" = rename ] && echo 0 || echo 1)|$AT2A108" \

@@ -32,9 +32,15 @@ lnp6_108() { E="$2" awk -v a="${3:-0}" 'NR > a && index($0, ENVIRON["E"]) == 1 {
 ord6_108() { local p=0 x; for x in "$@"; do [ "$x" -gt "$p" ] 2>/dev/null || { echo "unordered:$*" | tr ' ' ','; return 0; }; p="$x"; done; echo ordered; }   # ord6_108 N… — "ordered" when every line number is above the one before it (and none is 0)
 okid6_108() { okline "$1" "${2%% *}" "$2"; }   # okid6_108 OUTPUT TEXT — an ok line of the check TEXT names first (its first word), carrying TEXT
 own6_108() { A="$(qtv108 p6.ownp)" B="$(qtv108 p6.onlyif)" awk 'index($0, ENVIRON["B"]) == 1 { f = 0 } index($0, ENVIRON["A"]) == 1 { f = 1 } f' <<<"$1"; }   # own6_108 OUTPUT — the owner's-steps block: its header to the line before "Only if it is ever needed"
-kitpat6_108() {   # kitpat6_108 — the kits' plan names (design §B.5), one a line, for grep -f alone, never printed: KITN108 where 108-3m left it,
-                  # else the pin's catalogue read from Git into a pipe (items of kind kit, field plan; never typed, never written)
-  if [ -n "${KITN108:-}" ] && [ -f "$KITN108" ] && [ -s "$KITN108" ]; then cat "$KITN108"; return 0; fi
+kitpat6_108() {   # kitpat6_108 — the kits' plan names (design §B.5), one a line, for grep -f alone, never printed: every kit's plan from the
+                  # pin's catalogue (kitcat6_108), on every call, and KITN108's two lines where 108-3m left them — the standard kit's plan
+                  # and its spelling variant, one kit's plan and not the kits' (review 1, P6-1)
+  kitcat6_108
+  if [ -n "${KITN108:-}" ] && [ -f "$KITN108" ] && [ -s "$KITN108" ]; then cat "$KITN108"; fi
+  return 0
+}
+kitcat6_108() {   # kitcat6_108 — every kit's plan in the pin's catalogue, one a line: read from Git into a pipe (items of kind kit, field
+                  # plan; never typed, never written, never printed)
   git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | python3 -I -c 'import json, sys
 d = json.load(sys.stdin); it = d.get("items") if isinstance(d, dict) else None
 for i in (it if isinstance(it, list) else []):
@@ -318,9 +324,9 @@ check "$(has "$O6A_108" "$(wchg6_108 off off)")|$(has "$O6A_108" "$(qtv108 p6.bo
       "yes|yes|0|0|0|0" \
   "108-6a\" the summary: Part QF's two switches as LK-AO reads them, off and off; the rollback block's 'both read off in every place … nothing to switch off now' — no off command, and none in the put-back paragraph"
 B6A_108="$(own6_108 "$O6A_108")"
-check "$(names6_108 "$O6A_108")|$( [ "$(grep -cFf "$NAMES108" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$( [ "$(grep -cFf "$NAMES102" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$(kitpat6_108 | grep -c .)|$(amt6_108 "$B6A_108")|$( [ "$(amt6_108 "$(cat "$U99/state.json" 2>/dev/null)")" -ge 1 ] 2>/dev/null && echo read)|$( [ "$(grep -c . <<<"$B6A_108")" -ge 40 ] && echo block)|$(blk6_108 "$F6A_108")|$(cntp6_108 "$O6A_108" "$(qtv108 p6.dnbai)")" \
-      "0:0:0|read:read:$KITS108|0|read|block|0:0:0 setcfg=2 repair=0|1" \
-  "108-6a* no product name, plan name or amount: the archived plans' names, the stand-in catalogue's and the kits' plans (read at run time, never typed) in no line, none of the catalogue's amounts in the owner's steps — each reading finding them in the stand-in's state; the one-block rule (rh108q.py blocks108): no line with two commands, no two command lines together, scripts/part-e-readings.sh and scripts/dnb-ai-check.sh on no command line — on prose lines (step 0's, step 2's checks), the two set_config lines its own"
+check "$(names6_108 "$O6A_108")|$( [ "$(grep -cFf "$NAMES108" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$( [ "$(grep -cFf "$NAMES102" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$(kitcat6_108 | grep -cxFf <(kitpat6_108)):$( { [ "$KITS108" -ge 1 ] && [ "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf <(kitpat6_108))" -ge "$KITS108" ]; } 2>/dev/null && echo live)|$(amt6_108 "$B6A_108")|$( [ "$(amt6_108 "$(cat "$U99/state.json" 2>/dev/null)")" -ge 1 ] 2>/dev/null && echo read)|$( [ "$(grep -c . <<<"$B6A_108")" -ge 40 ] && echo block)|$(blk6_108 "$F6A_108")|$(cntp6_108 "$O6A_108" "$(qtv108 p6.dnbai)")" \
+      "0:0:0|read:read:$KITS108:live|0|read|block|0:0:0 setcfg=2 repair=0|1" \
+  "108-6a* no product name, plan name or amount: the archived plans' names, the stand-in catalogue's and the kits' plans (every kit's in the pin's catalogue, and KITN108's variant; read at run time, never typed) in no line, none of the catalogue's amounts in the owner's steps — each reading finding them in the stand-in's state, and the kits' patterns covering all $KITS108 of the pin's catalogue's kit plans (a set check against part 3's count, not two line counts) and found in that catalogue in Git, at least $KITS108 lines (review 1, P6-1); the one-block rule (rh108q.py blocks108): no line with two commands, no two command lines together, scripts/part-e-readings.sh and scripts/dnb-ai-check.sh on no command line — on prose lines (step 0's, step 2's checks), the two set_config lines its own"
 r18keep108 "108-6a" "$O6A_108" >/dev/null
 # 6a's weakened copies: the second command printed only when Part Q reads "x" — the full command missing; the step-0 line taken out
 anc108 p6-qfaoq "$(qtv108 p6.qon)" "$(qtv108 p6.qon | sed 's/= "on"/= "x"/')"
@@ -366,7 +372,8 @@ echo "  note  RH-NOTE 108-6d′: the printed command's exit status is its pipeli
 # really does is asserted: the summary's words (unread, unread) and the rollback block's and the put-back paragraph's off
 # commands, in every verdict (both print whenever the mode is not a rollback); no step-0 line, no uCRM step and no switch-on
 # command in any; the owner's-steps "none printed … Not read" only after a PASSED run — otherwise no owner's steps at all;
-# which checks FAILed is recorded. The reader control: a weakened copy whose LK reading says unread=d with nothing planted, so
+# which checks FAILed is recorded, and the verdict, its exit status and its FAIL lines are asserted to agree (review 1, P6-2).
+# The reader control: a weakened copy whose LK reading says unread=d with nothing planted, so
 # the PASSED and unread print path runs; and the map's weakened copy on top of it (rb_kq reading off for a place not read):
 # the off/off steps print — caught.
 master106 "108-6g0"
@@ -381,9 +388,10 @@ if [ -e "${CF6K_108:?}.absent" ]; then rm -f -- "${CF6_108:?}" "${CF6K_108:?}.ab
 check "$( [ -e "$CF6_108" ] && sha256sum < "$CF6_108" | cut -c1-64 || echo absent)|$(ls -A "$STK7_108" | grep -c .)" "$CFS6_108|0" "108-6g* <data>/config.json back as it was (its sha256, or absent as it was), nothing left kept"
 mkdir -p "$R108/case/108-6g"; printf 'verdict=%s rc=%s fails=%s\n' "$V6G_108" "$RC6G_108" "${F6G_108:--}" > "$R108/case/108-6g/fails"
 case "$V6G_108" in PASSED) W6G_108="1|yes|yes|yes" ;; *) W6G_108="0|no|no|no" ;; esac
-check "$(cntp6_108 "$O6G_108" "$(qtv108 p6.ownp)")|$(has "$O6G_108" "$(qtr108 p6.nonepr '$QF_AO_FEES' unread)")|$(has "$O6G_108" "$(qtr108 p6.notread '$(kv "${LK_AO_LINE:-}" unread)' d '$(kv "${LK_AO_LINE:-}" nsctl)' ok)")|$(has "$O6G_108" "$(qtv108 p6.notread2)")|$(cntp6_108 "$O6G_108" "$(qtv108 p6.step0)")|$(cntp6_108 "$O6G_108" "$(qtv108 p6.s1)")|$(grep -cxF -- "      $EFON6_108" <<<"$O6G_108")|$(grep -cxF -- "      $EFUON6_108" <<<"$O6G_108")|$(has "$O6G_108" "$(wchg6_108 unread unread)")|$(has "$O6G_108" "$(rbq6_108 unread unread)")|$(grep -cxF -- "      $EFUOFF6_108" <<<"$O6G_108")|$(grep -cxF -- "      $EFOFF6_108" <<<"$O6G_108")|$(pbl6_108 "$O6G_108" connection_quote_full_enabled "$KQUN6_108")|$(pbl6_108 "$O6G_108" quote_fees_enabled "$KQUN6_108")" \
-      "$W6G_108|0|0|0|0|yes|yes|2|2|1|1" \
-  "108-6g the real plant, read $V6G_108 (exit $RC6G_108): Part QF's two switches as LK-AO reads them, unread and unread — never off; no step 0, no uCRM step, no switch-on command; the rollback block and the put-back paragraph naming both as not read, each off command alone; $( [ "$V6G_108" = PASSED ] && echo "PASSED, so 'none printed … unread' and 'Not read (… unread=d nsctl=ok)'" || echo "not PASSED, so no owner's steps at all") (design §B.14)"
+case "$V6G_108" in PASSED) E6G_108="0:0" ;; NOTYET) E6G_108="3:0" ;; FAILED:[1-9]*) E6G_108="1:${V6G_108#FAILED:}" ;; *) E6G_108="refused:$V6G_108" ;; esac   # the exit status and the FAIL lines the verdict read must carry (aft108's agreement; review 1, P6-2): PASSED 0 and none, NOT YET 3 and none, FAILED:<n> 1 and n; no verdict line refused
+check "$RC6G_108:$(fails "$O6G_108")|$(cntp6_108 "$O6G_108" "$(qtv108 p6.ownp)")|$(has "$O6G_108" "$(qtr108 p6.nonepr '$QF_AO_FEES' unread)")|$(has "$O6G_108" "$(qtr108 p6.notread '$(kv "${LK_AO_LINE:-}" unread)' d '$(kv "${LK_AO_LINE:-}" nsctl)' ok)")|$(has "$O6G_108" "$(qtv108 p6.notread2)")|$(cntp6_108 "$O6G_108" "$(qtv108 p6.step0)")|$(cntp6_108 "$O6G_108" "$(qtv108 p6.s1)")|$(grep -cxF -- "      $EFON6_108" <<<"$O6G_108")|$(grep -cxF -- "      $EFUON6_108" <<<"$O6G_108")|$(has "$O6G_108" "$(wchg6_108 unread unread)")|$(has "$O6G_108" "$(rbq6_108 unread unread)")|$(grep -cxF -- "      $EFUOFF6_108" <<<"$O6G_108")|$(grep -cxF -- "      $EFOFF6_108" <<<"$O6G_108")|$(pbl6_108 "$O6G_108" connection_quote_full_enabled "$KQUN6_108")|$(pbl6_108 "$O6G_108" quote_fees_enabled "$KQUN6_108")" \
+      "$E6G_108|$W6G_108|0|0|0|0|yes|yes|2|2|1|1" \
+  "108-6g the real plant, read $V6G_108 (exit $RC6G_108, $(fails "$O6G_108") FAIL line(s) — the three agreeing, as aft108 asserts: PASSED 0 and none, NOT YET 3 and none, FAILED:<n> 1 and n; review 1, P6-2): Part QF's two switches as LK-AO reads them, unread and unread — never off; no step 0, no uCRM step, no switch-on command; the rollback block and the put-back paragraph naming both as not read, each off command alone; $( [ "$V6G_108" = PASSED ] && echo "PASSED, so 'none printed … unread' and 'Not read (… unread=d nsctl=ok)'" || echo "not PASSED, so no owner's steps at all") (design §B.14)"
 echo "  note  RH-NOTE 108-6g: with <data>/config.json undecodable the --after-only read $V6G_108 (exit $RC6G_108); its FAIL lines' checks: ${F6G_108:-none} — kept in $R108/case/108-6g/fails (design §B.14; map-cases 6g's open question)"
 A6G_108="$(qtv108 p6.lkunr)"; anc108 p6-lkunr "$A6G_108" "${A6G_108%%\$unread*}'d',"
 K6G_108="$(qtv108 p6.kqoff)"; K6G_108R="${K6G_108#*&& }"; anc108 p6-kqoff "$K6G_108" "${K6G_108R%% ||*}   # rh108-kqoff"

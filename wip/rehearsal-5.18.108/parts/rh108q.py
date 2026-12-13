@@ -178,6 +178,9 @@ def verbs108(path):
         if not hits:
             continue
         text = bool(TEXT_PRINT.match(code) or CASE_PRINT.match(code)) and not RUNS.search(skeleton(code, ctx))
+        mt = TEXT_PRINT.match(code)   # review 1, P123-1: a print is text only as the line's last command — an unquoted ;, & or |
+        if text and mt and any(ch in ';&|' and ctx[i][0] == '' for i, ch in enumerate(code[mt.end():], mt.end())):
+            text = False              # after it chains a second command, which RUNS does not name (echo "x"; php … set_config)
         for at, kind in hits:
             q, d = ctx[at]
             if disp and d == 0 and q == '"':   # inside the display variable's own assignment: text, assigned, never run
