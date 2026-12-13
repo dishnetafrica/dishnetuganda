@@ -1,0 +1,36 @@
+qt108 pphpo108 'PERSONA_PHP="$(cat <<'\''PHP'\''' 1
+qt108 phpend108 $'\nPHP\n)"\npersona_state() {' 1
+qt108 pstate108 'persona_state() {   # persona_state BASE_ROOT OTHER_ROOT — the comparison (PERSONA_SIGNATURE'\''s form)' 1
+qt108 pexa108 '  a="$(docker exec -u "$DB_OWNER" "$CONTAINER" php -d display_errors=stderr -r "$PERSONA_PHP" "$1" "$IN_CONTAINER" "$PDD_IN" "$MAP_SALT" "" 2>/dev/null </dev/null)"' 1
+qt108 pexb108 '  docker exec -u "$DB_OWNER" "$CONTAINER" php -d display_errors=stderr -r "$PERSONA_PHP" "$2" "$IN_CONTAINER" "$PDD_IN" "$MAP_SALT" "$a" 2>/dev/null </dev/null || echo "?"' 1
+qt108 pa10108 '  PS_A="$(persona_state "$BASE_ROOT" "$PIN_ROOT")"' 1
+qt108 pinst108 'persona_state "$BASE_ROOT" "$IN_CONTAINER"' 2
+qt108 chkparts108 'CHK_PARTS="$PLUGIN/lib $PLUGIN/cron $PLUGIN/migrations $PLUGIN/profiles $PLUGIN/cron_starlink_block_retry.php $PLUGIN/tools/starlink_hardware.json $PLUGIN/cron_*.php $PLUGIN/run_worker.php $PLUGIN/$LOCK_TEST $PLUGIN/$MAIN"' 1
+qt108 chkread108 'read -r -a CHK_PARTS_A <<< "$CHK_PARTS"' 1
+qt108 chkpin108 '   && git -C "$REPO" archive "$EXPECTED_PLUGIN_COMMIT" "${CHK_PARTS_A[@]}" "$PLUGIN/$AP_TEST" "$PLUGIN/$LEGAL_TEST" | tar --no-same-owner -xf - -C "$CHK_HOST/pin" \' 1
+qt108 chkbase108 '   && git -C "$REPO" archive "$BASELINE_COMMIT" "${CHK_PARTS_A[@]}" | tar --no-same-owner -xf - -C "$CHK_HOST/base" \' 1
+qt108 chkmode108 '   && chmod -R a+rX "$CHK_HOST" \' 1
+qt108 mg1a108 'MG-G1 the copy'\''s migration ledger holds 092 whole — its checksum ${MIG107_LAST_MD5:0:16}…, its _schema_checks row 5 of 5, its five objects as the pin'\''s 092 makes them — applied at ' 1
+qt108 mg1b108 ' UTC by the ledger'\''s own record: $EXPECTED_VERSION adds no migration, and no boot applies 092 again' 1
+qt108 qfg2108 '092 already in the copy'\''s ledger since $BASELINE_VERSION'\''s first boot (MG-G1), passed over, no line logged, and whole on the copy (' 1
+qt108 neg092108 'negative control (092)' 0
+qt108 nsok108 ' quote_fees_enabled and connection_quote_full_enabled read off in all four places their readers read — <plugin>/data/config.json, <data>/config.json, <data>/kyc_config.json and the store row — each place'\''s own value against the off values, the rule'\''s controls holding (an in-memory '\''1'\'' reads on in each place, off values read off)' 1
+qt108 nsfnote108 '$c K'\''s, Q'\''s and W.1'\''s switches as found — reported, never judged (root docs/77 §QF.15.3 QD10; LK-B1 and LK-CA1 keep them as found): ' 1
+qt108 nsfon108 '$(ns_say "$f") read on' 1
+qt108 nsfkeys108 '$NSF = ['\''quoted_no_prices_enabled'\'', '\''connection_quote_enabled'\'', '\''ai_burst_merge_enabled'\''];' 1
+qt108 nsread108 '$c the pin'\''s own readers over PluginConfig::read, as the jobs read them: FeeProducts::on (fees), FeeProducts::fullOn (full), FeeProducts::on over the store row first as the staff summary reads it (feesrow); K'\''s, Q'\''s and W.1'\''s QuoteInPlay::on, ConnectionQuote::on, BurstMerge::on — $(qf_kv "$o" nsread) (1 on, 0 off; a note)' 1
+qt108 nsyes108 'NS-G1 the three YES settings, set per place, by key name (none acts while connection_quote_full_enabled is off): $( [ "$t" = "-" ] && echo "none set" || ns_say "$t")' 1
+qt108 noneset108 'echo "none set"' 1
+qt108 satxt108 'SA the settings text (bot_custom_instructions, trimmed; never the text, never a hash): ' 1
+qt108 satxto108 'other) echo "not v10 as the workers read it — its sha256 prefix is not the recorded $SA_TXT_V10" ;;' 1
+qt108 sarow108 '; the store row: ' 1
+qt108 sarowo108 'other) echo "not v10" ;;' 1
+qt108 satail108 '. v10 is $BASELINE_VERSION'\''s own, and $EXPECTED_VERSION'\''s full layout relies on its deferral to the code-built QUOTATION block — a note (root docs/77 §QF.15.3 QD17)' 1
+qt108 sajg108 'SA StaffJobsGate::applies reads Uganda as the workers read it (PluginConfig::read) — the gate every $EXPECTED_VERSION part needs, the archived plans'\'' skip among them' 1
+qt108 saplans108 'SA the uCRM service plans, as QL-G1 read them once through the plugin'\''s own client (service-plans?limit=500; no request of SA'\''s own)' 2
+qt108 saplanst108 ': $rows, $t archived exactly true (ids $ids), $li of them in the assistant'\''s plan list today ($BASELINE_VERSION leaves out only isActive false)' 1
+qt108 sanoflag108 '; $nf with no archived flag at all' 2
+qt108 saother108 'SA $ot uCRM SERVICE PLAN(S) CARRY archived IN A FORM OTHER THAN true OR false (IDS $(kv "$o" otherids)): ' 1
+qt108 sag1108 'SA-G1 none of the $t plan(s) read archived exactly true is a plan Part Q'\''s catalogue gives a kit (its $SA_KITS kits'\'' plans, from the pin'\''s catalogue, matched as ConnectionQuote matches them) — Part Q'\''s quotation keeps its plans after the copy' 1
+qt108 a10108 'A10 D3 the pin'\''s assistant builds exactly $BASELINE_VERSION'\''s prompt on this server'\''s own configuration for all twelve conversations — the three numbers, a known and an unknown customer, the website chat, e-mail, and every kind of owner — and for the control, an owner named, which the comparison sees differ from a department'\''s conversation (prompts hashed and compared, never printed or sent)' 1
+qt108 sacall108 '  sa_stage "$sub"   # SA, SA-G1 — 5.18.108 (root docs/77 §QF.15.3 QD17, QD18): stage A'\''s notes on this copy, through the pin'\''s code, and the archived plans; SA-G1 refuses where one is a kit'\''s plan (nothing changed)' 1

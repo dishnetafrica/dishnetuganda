@@ -59,7 +59,7 @@ done
 # ── the trap, wrapped so the run's evidence is kept before the chain's own cleanup removes the sandbox ──
 devres_keep() {
   local v
-  for v in R107 OUT107 R108 OUT108 RH108; do [ -n "${!v:-}" ] && [ -e "${!v}" ] && cp -a "${!v}" "$KEEP108/${v}" 2>/dev/null; done
+  for v in R107 OUT107 R108 OUT108 H108; do [ -n "${!v:-}" ] && [ -e "${!v}" ] && cp -a "${!v}" "$KEEP108/${v}" 2>/dev/null; done
   [ -f "$SB/anchor-missing" ] && cp -a "$SB/anchor-missing" "$KEEP108/"; [ -f "$SB/bad-runs" ] && cp -a "$SB/bad-runs" "$KEEP108/"
   return 0
 }
