@@ -10,11 +10,11 @@
 # off Git (771a3c1 → the pin) and off the source's own lists, never typed; the numbers below are the work branch's
 # (§QF.15.1), asserted equal to what Git gives at the pin, never written from them:
 #   PREV_KEPT_SHA256S    (5.18.107's kept ∪ its pinned) − 5.18.108's delta, at 771a3c1's sha, asserted identical at the
-#                        pin: 495 — 5.18.107's 416 kept less the 8 that 5.18.108 changes, its 115 pinned less the 28
-#   PREV_CHANGED_SHA256S exactly 5.18.108's 38 changed files, at 771a3c1's sha (Q-G1 reads them as live 5.18.107; RB puts
-#                        them back): 8 of 5.18.107's kept, 28 of its delta, 2 in neither
-#   PIN_SHA256S          5.18.108's 49 at the pin: 38 changed, 11 added (8 tests and three lib classes — asserted; no
-#                        migration, QD3)
+#                        pin: 492 — 5.18.107's 416 kept less the 10 that 5.18.108 changes, its 115 pinned less the 29
+#   PREV_CHANGED_SHA256S exactly 5.18.108's 41 changed files, at 771a3c1's sha (Q-G1 reads them as live 5.18.107; RB puts
+#                        them back): 10 of 5.18.107's kept, 29 of its delta, 2 in neither
+#   PIN_SHA256S          5.18.108's 52 at the pin: 41 changed, 11 added (8 tests and three lib classes — asserted; no
+#                        migration, QD3). Cut 2 (13 Dec): three test files more than cut 1's 49 (38, 495)
 # The source's own lists are asserted first — 416, 115 and 75, each file at the sha Git gives it (bf29cbd's for the kept
 # and the changed, 771a3c1's for the pinned), its EXPECTED_ADDED and EXPECTED_CHANGED Git's bf29cbd → 771a3c1 delta — so
 # a different source is refused.
@@ -23,9 +23,9 @@ from d108lib import sha_at, delta, git
 
 N_KEPT_107, N_PIN_107, N_CHANGED_107 = 416, 115, 75     # 5.18.107's own lists, as its derivation left them (asserted)
 N_ADDED_107_SRC = 40                                    # 5.18.107's own added files (nine lib classes, 092, 30 tests)
-N_FROM_KEPT, N_FROM_PIN, N_NEITHER, N_KEPT_108 = 8, 28, 2, 495   # the 38 changed are 8 kept, 28 delta, 2 neither
-N_ADDED_108, N_CHANGED_108 = 11, 38                     # the delta at the pin
-N_RT_CHANGED, N_RT_ADDED = 20, 3                        # 23 of the 49 are runtime files
+N_FROM_KEPT, N_FROM_PIN, N_NEITHER, N_KEPT_108 = 10, 29, 2, 492   # the 41 changed are 10 kept, 29 delta, 2 neither (cut 2)
+N_ADDED_108, N_CHANGED_108 = 11, 41                     # the delta at the pin (cut 2: three test files more, 13 Dec)
+N_RT_CHANGED, N_RT_ADDED = 20, 3                        # 23 of the 52 are runtime files
 VERSIONS = ("5.18.106", "5.18.107", "5.18.108")         # the source's baseline, the source, the pin (asserted)
 # the three lib classes 5.18.108 adds; every other added file is a test, and nothing under migrations/ is added or
 # changed (QD3: 089–092 carried, unchanged since 771a3c1)
@@ -70,7 +70,9 @@ HELD = ["cron/master.php", "lib/MigrationRunner.php", "lib/SqliteStore.php", "li
 HELD_ELSEWHERE = ["main.php", "tests/test_cash_in_hand_p3b.php"]
 # what leaves the kept list (changed by 5.18.108, so re-pointed): exactly the files of 5.18.107's kept list in the delta
 LEAVES = ["cron/followup_run.php", "lib/AlertService.php", "lib/FollowUpPolicy.php", "lib/Handover.php",
-          "lib/PublicPriceFeed.php", "prices.php", "shop.php", "webhook.php"]
+          "lib/PublicPriceFeed.php", "prices.php", "shop.php", "webhook.php",
+          # cut 2 (13 Dec, root docs/77 §QF.14.1): two weakened-copy files whose anchors 5.18.108's own code moved
+          "tests/voice_ack/mutants_F.php", "tests/voice_media/mutants_K.php"]
 # the files the carried comments below speak for as unchanged (BK3's CEO page and More menu, the cash-in-hand tool, the
 # Cashbook, master, and A22's five — the rewritten A22 comment says 5.18.108 changes none of them): none may be in the
 # delta

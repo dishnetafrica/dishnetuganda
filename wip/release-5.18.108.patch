@@ -3812,6 +3812,24 @@ index 8af71f1..6e9b50b 100644
          [$baseM, $whyBaseM] = r105_base();
          if ($outM === '' && $baseM !== null) [$layM, $leftM] = r105_revert_file($baseM . '/webhook.php', $ctlM . '/webhook.php');
          elseif ($outM === '') $outM = $whyBaseM;
+diff --git a/dishnet-hybrid-sudan/tests/test_quote_tax_line.php b/dishnet-hybrid-sudan/tests/test_quote_tax_line.php
+index b576cd9..99ebf03 100644
+--- a/dishnet-hybrid-sudan/tests/test_quote_tax_line.php
++++ b/dishnet-hybrid-sudan/tests/test_quote_tax_line.php
+@@ -150,8 +150,11 @@ $k = KitTaxNote::apply($reply, $UGAI, [2649000.0]);
+ is_(!$k['appended'] && $k['reason'] === 'the reply already says it in its own words',
+     'a kit quote that already carries it gets no second tax line from 5.18.48', json_encode($k));
+ $set = (string)@file_get_contents("{$root}/tools/set_config.php");
+-is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, "Uganda uses the quotations") !== false,
+-    'set_config.php manages the fact, and its help shows the quotations\' sentence');
++// 5.18.108 (root docs/77 §QF.10.2 M-QF4), re-pointed on purpose: the help no longer recommends the quotations' sentence, which
++// names "UCC", an escalation word (M4); it shows the switch-on sentence of §QF.8.2, with the fee switches on.
++is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, 'Uganda, with the fee switches on: "All our prices include all taxes.') !== false
++    && strpos($set, 'UCC charges are already in them') === false,
++    'set_config.php manages the fact, and its help shows the switch-on sentence, no longer the UCC wording (5.18.108, M-QF4)');
+ if (is_file("{$repo}/scripts/lib/ai_check.php")) {
+     $chk = (string)file_get_contents("{$repo}/scripts/lib/ai_check.php");
+     is_(strpos($chk, "out('price fact',") !== false && strpos($chk, "\"the quotations' sentence: \"") !== false
 diff --git a/dishnet-hybrid-sudan/tests/test_shop_part1.php b/dishnet-hybrid-sudan/tests/test_shop_part1.php
 index 1484d13..1e001e8 100644
 --- a/dishnet-hybrid-sudan/tests/test_shop_part1.php
@@ -3826,6 +3844,48 @@ index 1484d13..1e001e8 100644
  is_($missingImg === [], 'every item has its photo on disk', implode(',', $missingImg));
  $rawCat = json_decode((string)file_get_contents($root . '/assets/shop/catalogue.json'), true);
  $hasPriceKey = false;
+diff --git a/dishnet-hybrid-sudan/tests/voice_ack/mutants_F.php b/dishnet-hybrid-sudan/tests/voice_ack/mutants_F.php
+index 683f3a8..a45d242 100644
+--- a/dishnet-hybrid-sudan/tests/voice_ack/mutants_F.php
++++ b/dishnet-hybrid-sudan/tests/voice_ack/mutants_F.php
+@@ -39,6 +39,9 @@ $M = array_merge($M, [
+      'new' => "            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            null);",
+      'sections' => 'F', 'cases' => 'F07', 'pattern' => '/F07 an owner/'],
+     ['label' => 'V34w-b the wrapper ignores alreadyAnswered', 'file' => $AW,
+-     'old' => "            \$convId, \$channel, \$phone, \$reason, \$alreadyAnswered,\n            function", 'new' => "            \$convId, \$channel, \$phone, \$reason, false,\n            function",
++     // 5.18.108 (root docs/77 §QF.6.7), re-pointed on purpose: escalateYes() calls Handover::escalate with the same arguments
++     // and its own key, so the anchor runs to escalate()'s own last line, handoverOwner($channel)); — the wrapper it weakens
++     'old' => "            \$convId, \$channel, \$phone, \$reason, \$alreadyAnswered,\n            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            \$this->handoverOwner(\$channel));",
++     'new' => "            \$convId, \$channel, \$phone, \$reason, false,\n            function (string \$level, string \$message): void { \$this->log(\$level, \$message); }, 'ai_reply_worker',\n            \$this->handoverOwner(\$channel));",
+      'sections' => 'F', 'cases' => 'F07', 'pattern' => '/F07 /'],
+ ]);
+diff --git a/dishnet-hybrid-sudan/tests/voice_media/mutants_K.php b/dishnet-hybrid-sudan/tests/voice_media/mutants_K.php
+index 1bd9c21..2ef3306 100644
+--- a/dishnet-hybrid-sudan/tests/voice_media/mutants_K.php
++++ b/dishnet-hybrid-sudan/tests/voice_media/mutants_K.php
+@@ -5,11 +5,13 @@ declare(strict_types=1);
+  * reordering a statement, or dropping $owner — each caught by comparing behaviour with 221c9dc's escalate. TEST ONLY.
+  */
+ $HO = 'lib/Handover.php';
++// 5.18.108 (root docs/77 §QF.6.7), re-pointed on purpose: the alert's call now passes the turn's own key ($alertKey) after
++// $owner, so V34a's block and V34b's line carry it; what each copy weakens is unchanged.
+ $alerts = "            if (!class_exists('AlertService')) require_once __DIR__ . '/AlertService.php';\n"
+         . "            \$alerts = new \\AlertService(\$store, \$config, \$evo);\n"
+         . "            // 5.18.89 (docs/65 §AA, D4): on a salesperson's own number the salesperson is alerted too; with no owner\n"
+         . "            // this is the alert it always was — the same key, the same text, the central number.\n"
+-        . "            \$sent = \$alerts->handover(\$convId, \$phone, \$channel, \$reason, \$owner);\n"
++        . "            \$sent = \$alerts->handover(\$convId, \$phone, \$channel, \$reason, \$owner, \$alertKey);   // 5.18.108 (root docs/77 §QF.6.7): the key\n"
+         . "            if (\$owner !== null && !isset(\$sent['owner'])) {\n"
+         . "                \$log('warn', \"conv {\$convId}: the line's owner has no phone on record — the central alert number only\");\n"
+         . "            }\n";
+@@ -20,6 +22,6 @@ $M = array_merge($M, [
+               $alerts . "        } catch (\\Throwable \$e) {\n            \$log('error', 'escalation failed: ' . \$e->getMessage());"]],
+      'sections' => 'K', 'pattern' => '/K0[12] the same sends/'],
+     ['label' => 'V34b the move drops $owner', 'file' => $HO,
+-     'old' => '            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner);', 'new' => '            $sent = $alerts->handover($convId, $phone, $channel, $reason, null);',
++     'old' => '            $sent = $alerts->handover($convId, $phone, $channel, $reason, $owner, $alertKey);', 'new' => '            $sent = $alerts->handover($convId, $phone, $channel, $reason, null, $alertKey);',
+      'sections' => 'K', 'cases' => 'K02', 'pattern' => '/K02 /'],
+ ]);
 diff --git a/dishnet-hybrid-sudan/tools/ai_eval.php b/dishnet-hybrid-sudan/tools/ai_eval.php
 index 6a6f7ef..db12b1b 100644
 --- a/dishnet-hybrid-sudan/tools/ai_eval.php

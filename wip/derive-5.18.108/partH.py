@@ -83,8 +83,8 @@ def apply(doc, ctx):
     n_k = len(kept)
 
     # ── what every new text states, read off Git first ──
-    if (n_a, n_mod, n_k, n_pin) != (11, 38, 495, 49) or (n_a, n_mod, n_k) != (ctx["n_added"], ctx["n_changed"], ctx["n_kept"]):
-        raise SystemExit(f"PART H: {n_a} added, {n_mod} changed, {n_k} kept — not §QF.15.1's 11, 38, 495, or not partA's")
+    if (n_a, n_mod, n_k, n_pin) != (11, 41, 492, 52) or (n_a, n_mod, n_k) != (ctx["n_added"], ctx["n_changed"], ctx["n_kept"]):
+        raise SystemExit(f"PART H: {n_a} added, {n_mod} changed, {n_k} kept — not §QF.15.1's 11, 41, 492 (cut 2), or not partA's")
     t_added = sorted(f for f in added if f.startswith("tests/"))
     if (len(t_added), sorted(f for f in added if f.startswith("lib/")), [f for f in added + changed if f.startswith("migrations/")]) \
             != (N_TESTS, LIB_ADDED, []) or len(t_added) + N_LIBS != n_a:

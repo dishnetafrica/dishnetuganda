@@ -2126,9 +2126,43 @@ weakened copy named beside it.
   and off (`quote_fees_enabled`, `connection_quote_full_enabled`), the settings, the test sections and the weakened
   copies, and that South Sudan is unchanged.
 
+- **Cut 1, `ba8f787`** (11 Dec). **Cut 2, `f8881d4`** (13 Dec): cut 1 with three test files corrected, nothing else —
+  one commit on `771a3c1` still, its message unchanged. Suite pass E3 on cut 1 found them (§QF.14.1); each is a test
+  that 5.18.108's own change left stale, never a runtime defect:
+  - `tests/test_quote_tax_line.php`: it required `set_config.php`'s help for `ai_fact_prices` to recommend the
+    quotations' sentence; M-QF4 reworded that help on purpose (the old one named "UCC", an escalation word, M4). It now
+    requires the switch-on sentence and the UCC wording gone.
+  - `tests/voice_media/mutants_K.php` (V34a, V34b): `Handover::escalate` now passes the turn's key to the alert
+    (§QF.6.7), so their anchor named a line that no longer exists (found 0 times). Re-pointed to the new line; what each
+    weakened copy weakens is unchanged.
+  - `tests/voice_ack/mutants_F.php` (V34w-b): `escalateYes()` calls `Handover::escalate` with the same arguments, so the
+    anchor was found twice. It now runs to `escalate()`'s own last line.
+  - The delta grows from 49 files (38 changed, 11 added; 495 kept) to **52 (41 changed, 11 added; 492 kept)**: two of
+    the three were in 5.18.107's kept list, one in its delta. The runtime files are unchanged (20 changed, 3 added).
+    The derivation's expectations moved with it (§QF.15.7); the work record is regenerated against `f8881d4`.
+
 #### QF.14.1 The release suite
 
-(recorded when run)
+**Pass E3 on cut 1 `ba8f787`** (13 Dec 06:41:53 – 12:04:44 UTC, Sunday): 317 files, 24,240 passed, 30 failed. It ran
+beside the rehearsal chain (a development run), against the rule that a suite pass runs alone (known limit 6, root
+docs/07 26 Oct). Each of the 30, classified — the uncertain ones by a lone re-run of the file on cut 1 **and** on
+`771a3c1` the same hour, and by two read-only readers each (the second set to refute the first; every verdict upheld):
+
+| Lines | File | Class | Reason |
+|---|---|---|---|
+| 7 | `test_install_authorisation` ×2, `test_mail_quote`, `test_migration_integrity`, `test_secure_file` ×3 | container | the seven container-only checks (5.18.104's known limit 11) |
+| 4 | `test_quote_tax_line` ×1, `test_voice_media` V34a/V34b, `test_voice_ack` V34w-b | **5.18.108's** | stale tests, corrected in cut 2 (§QF.14); after the correction each file passes alone (29/0, 255/0; voice_ack's other lines below) |
+| 8 | `test_pilot_safety` | time | its own message: "NOT RUN: it is Sunday between 07:00 and 19:00 UTC"; fails the same on `771a3c1` |
+| 1 | `test_sales_followup_tool` CK12 | time | it claims a chase on the real Kampala day, and the send window is shut all Kampala Sunday (Sat 21:00 – Sun 21:00 UTC); the same on `771a3c1` |
+| 3 | `test_wa_send_budget` HK11 | time | the daily list's claim on the real Kampala day, the same window; the same on `771a3c1` |
+| 6 | `test_voice_ack` L05, O05, P04 | date-aged | fixed fixture dates (5 Nov) against a prune on the real clock: they pass only from about 31 Oct to 3 Dec 2026, so they fail on every run since; nothing they read changed in 5.18.108, and `771a3c1` fails exactly these six the same hour (336 ok, 6 failed; V34w-b passes there) |
+| 1 | `test_pdf_link_token` | load | the server deletes the temporary PDF after sending it, and the test looks the moment the body arrives; passes alone (re-run 73/0) |
+
+The lone re-runs (12:05–12:40 UTC): `wip/suite-5.18.108/E3-rerun7-summary.txt`; the readers' verdicts:
+`wip/suite-5.18.108/E3-classification.json`. **None is a runtime defect of 5.18.108.** The four lines that were 5.18.108's are corrected in cut 2. The date-aged
+voice_ack lines are 5.18.107's tests: named here, not fixed in this release (Part QF alone); their fix is a separate
+test-maintenance task, as `s1_s2_probe.php`'s is. **The two passes this section requires run on cut 2, each alone, and
+outside the Kampala Sunday** — from 13 Dec 21:00 UTC.
 
 ### QF.15 `scripts/deploy-5.18.108.sh` — the design (11 Dec, before any derivation)
 
@@ -2282,7 +2316,12 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
     a not-read switch state prints LK-AO's `unread` and `nsctl` words.
 - **Two more, from the rehearsal's design (13 Dec):** QF-N5 counts only master's own lines (QD19), and QD6's note no
   longer calls its own reading of the installed 092 "R1" (R1 reads only 5.18.108's changed files; QD6).
-- **The result, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
+- **Cut 2 (13 Dec, §QF.14):** the driver refused it first — "Git reports 11 added and 41 changed, not 11 and 38" —
+  as it must; partA's, partH's and partT's expectations moved to 41 changed, 492 kept, 52 at the pin (the two kept-list
+  test files added to LEAVES), each asserted. The script differs from cut 1's only in those counts, the pin and the
+  sha256 lists. **Derived twice on `f8881d4`, byte for byte the same: sha256 `3aeea3a7dee0b6e6…`, 16,463 lines, 349
+  edits.** The rehearsal measures PERSONA on cut 2.
+- **The result on cut 1, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
   `c461ee9c71121484…`, 16,459 lines, 349 edits (after the fix check `15391b8e430e4541…`, 16,456 lines; before it
   `9b552e539220b0e4…`, 16,448 lines); partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with
   its 135 weakened copies and 19 pass controls, the folder check and `bash -n` all hold. Its two PERSONA values are

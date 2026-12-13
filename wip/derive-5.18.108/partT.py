@@ -28,7 +28,7 @@ from d108lib import git, sha_at, delta
 
 V107, V108 = "5.18.107", "5.18.108"
 # the work branch's figures (root docs/77 §QF.15.1), asserted equal to Git's at the pin, never written from them
-N_ADDED, N_CHANGED, N_KEPT, N_TESTS = 11, 38, 495, 8
+N_ADDED, N_CHANGED, N_KEPT, N_TESTS = 11, 41, 492, 8   # cut 2 (13 Dec): three test files more changed
 LIB_ADDED = ["lib/FeeProducts.php", "lib/PaymentClaim.php", "lib/QuoteYes.php"]
 NEW_CLASSES = ["FeeProducts", "QuoteYes", "PaymentClaim"]
 # files the new texts call kept by 5.18.108: each in PREV_KEPT_SHA256S, outside the delta, the same at 771a3c1 and the pin
