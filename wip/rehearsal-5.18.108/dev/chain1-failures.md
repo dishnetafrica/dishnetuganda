@@ -3,3 +3,5 @@
 - 98-0, 99-0: the development branches cash-98 / quote-99 are absent (known limit 10, as in every record run since 5.18.105).
 - 2d / 2d' (deploy-5.18.99 rehearsal, "a release whose library turns rule A on for every tenant"): NO-GO at A24 not found; nothing changed (2nd field yes).
 Working hypothesis for every South Sudan case above (96 2d, 96 2f, 99 2d): a weakened pin that changes South Sudan's behaviour now also trips A13 first (live-store-lock-dropped on the South Sudan layout) because this container's kernel shows POSIX locks in /proc/locks (earlier containers: none, A13 read n/a) — the same refusal, nothing changed, at an earlier gate. To confirm with a run kept (REHEARSE_KEEP) before the record run.
+- 100-0: tech-100 absent (known limit 10). All three known: 98-0, 99-0, 100-0.
+- 5g' (deploy-5.18.99 rehearsal, a weakened copy expected to PASS --after-only): got 1 failure. Fits R18's intermittent locks=dropped (5.18.99 carries R18 after the copy). To confirm with the run kept.
