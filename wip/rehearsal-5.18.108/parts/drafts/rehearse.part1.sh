@@ -115,7 +115,7 @@ B108_EARLY="$(sv108e "$SRC108" BASELINE_COMMIT)"; B108F_EARLY="$(sv108e "$SRC108
 # read with Python's ast from the derivation's own file: each of PERSONA_MEASURED_ON and PERSONA_MEASURED_PHP assigned
 # exactly once, at module level, to a string. The record run needs both set — the commit in full, 40 hexadecimal
 # characters, whose plugin tree outside tests/ is the pin's (partT's own rule, partT.py's tree(), re-read here with git
-# ls-tree), and the PHP it ran on non-empty; the measuring run needs both empty (design §B.1: the script's bytes cannot
+# ls-tree), and the PHP it ran on in design §B.2's form (8.1.x, or 8.3.x — its reason); the measuring run needs both empty (design §B.1: the script's bytes cannot
 # tell, so the guard reads partT). ──
 MSR108_EARLY="$(python3 -I - "$H108_ROOT/wip/derive-5.18.108/partB.py" <<'PY' 2>/dev/null
 import ast, sys
@@ -150,8 +150,10 @@ for w in want:
         sys.exit(0)
     val[w] = ns[0].value.value
 on, php = val['PERSONA_MEASURED_ON'], val['PERSONA_MEASURED_PHP']
-print('on=%s php=%s' % (on if re.fullmatch(r'[0-9a-f]{40}', on) else 'empty' if on == '' else 'malformed',
-                        'set' if php.strip() else 'empty' if php == '' else 'blank'))
+# design §B.2: the PHP it ran on, "8.1.x" (production's), or "8.3.x — <the reason 8.1 could not run>" — nothing else
+phpc = ('empty' if php == '' else 'blank' if not php.strip() else 'set' if re.fullmatch(r'8\.1\.\d+', php)
+        or re.fullmatch(r'8\.3\.\d+ — \S.{20,}', php) else 'unformed')
+print('on=%s php=%s' % (on if re.fullmatch(r'[0-9a-f]{40}', on) else 'empty' if on == '' else 'malformed', phpc))
 PY
 )"
 PLUG108_EARLY="$(sv108e "$SRC108" PLUGIN)"
@@ -259,10 +261,12 @@ esac
 # inserted before the script's last line (its anchor a registered text): QF_FEES_ON_CMD's command and QF_RESTORE_CMD's
 # script run by their own text (the setrun and wording rules), and the five others run through the variable — eval, bare,
 # printed into a shell, printed from inside $( sh -c … ), one case arm running it — each of which must be refused on the
-# reading's field that names it; and an inert line (the control on the control) that must change nothing. ──
+# reading's field that names it; R7's three inherited plants (qf_tool run with a writing verb, the wrapper run, the
+# switch tool run by its path), each refused on its own inherited field; and an inert line (the control on the control)
+# that must change nothing. ──
 VB108_WANT='lk=1 qftool=0 wrapper=0 verbs=0 setrun=0 probe=1 wording=0 cmds=QF_RESTORE_CMD,QF_FULL_OFF_CMD,QF_FEES_OFF_CMD,QF_FEES_ON_CMD,QF_FULL_ON_CMD,QF_FULL_REPAIR_CMD,QF_FEES_REPAIR_CMD printed-only=7'
 VBX108_WANT='lk=1 qftool=0 wrapper=0 verbs=0 cmds=- printed-only=0'
-VBC108_WANT='inert:same,feeson:setrun,fullon:printed-only,fulloff:printed-only,feesoff:printed-only,fullrepair:printed-only,feesrepair:printed-only,restore:wording'
+VBC108_WANT='inert:same,feeson:setrun,fullon:printed-only,fulloff:printed-only,feesoff:printed-only,fullrepair:printed-only,feesrepair:printed-only,restore:wording,qftool:qftool,wrapper:wrapper,verbs:verbs'
 VB108_EARLY="$(python3 -I "$H108_DIR/rh108q.py" verbs108 "$SRC108" 2>/dev/null)"
 [ "$VB108_EARLY" = "$VB108_WANT" ] || { echo "refusing: $F108's static guard reads $VB108_EARLY (want $VB108_WANT)"; exit 2; }
 [ -f "$H108_DIR/../deploy-5.18.107/rh107q.py" ] || { echo "refusing: 5.18.107's rehearsal's reader is not beside this one"; exit 2; }
@@ -282,7 +286,11 @@ plants = {'inert': '  : rh108-inert\n',
           'feesoff': '  printf \'%s\\n\' "$QF_FEES_OFF_CMD" | sh\n',
           'fullrepair': '  echo "$(sh -c "$QF_FULL_REPAIR_CMD")"\n',
           'feesrepair': '  case "$k" in quote_fees_enabled) bash -c "$QF_FEES_REPAIR_CMD" ;; *) printf \'\\n      %s\' "$QF_FEES_REPAIR_CMD" ;; esac\n',
-          'restore': '  ( cd "$REPO" && bash scripts/qf-wording-restore.sh )\n'}
+          'restore': '  ( cd "$REPO" && bash scripts/qf-wording-restore.sh )\n',
+          # R7's three inherited plants, on rh108q.py's copy of rh107q.py's rules (build-notes: ten plants)
+          'qftool': '  qf_tool "$PIN_ROOT" on chase\n',
+          'wrapper': '  "$QF_WRAPPER" on chase\n',
+          'verbs': '  php "$IN_CONTAINER/$QF_TOOL" on chase\n'}
 fields = lambda line: [w.split('=', 1) for w in line.split(' ')]
 w = dict(fields(want))
 out = []
