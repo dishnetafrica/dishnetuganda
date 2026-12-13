@@ -1,0 +1,80 @@
+qt108 p5.serves 'the container serves ${LIVE_BEFORE:-?}, not $EXPECTED_PLUGIN_COMMIT' 1
+qt108 p5.rbnothing 'the container already serves $BASELINE_COMMIT ($BASELINE_VERSION) — nothing to roll back; running the rollback checks' 1
+qt108 p5.lkrb1nj 'LK-RB1 not judged: this run rolled nothing back — the container already served $BASELINE_COMMIT ($BASELINE_VERSION) when it began' 1
+qt108 p5.rbmaster 'RB108 the installed $MASTER is $BASELINE_VERSION'\''s byte for byte (sha256 ' 1
+qt108 p5.rbqfoff 'RB108 connection_quote_full_enabled and quote_fees_enabled read off in every place after the rollback (NS-G1'\''s rule, its control held): Part QF leaves nothing on, and a later --redeploy is not refused for them' 1
+qt108 p5.rbqwa 'RB108 the three tax texts read QF-O12'\''s interim sentence after the rollback (' 1
+qt108 p5.rbqwn '): nothing to restore' 3
+qt108 p5.qwsay 'ai_fact_kit_taxes %s, ai_fact_prices %s, connection_quote_tax_line %s' 1
+qt108 p5.lmrb1 ' entries'\'' new block once and its old block nowhere after the rollback — 5.18.105'\''s masked lines still in place under $BASELINE_VERSION, counted as blocks' 1
+qt108 p5.rbps 'the assistant'\''s prompt is $BASELINE_VERSION'\''s, byte for byte, on this server'\''s own configuration — every conversation and the control ($PS_RB)' 1
+qt108 p5.guard '  …     waiting %ss for the first requests on the code now installed' 1
+qt108 p5.dhstop 'deploy-hybrid.sh stopped before it wrote the container'\''s record (' 1
+qt108 p5.dhnoverify 'deploy did not verify (rc=$RC): the container'\''s record still names $BASELINE_COMMIT ($BASELINE_VERSION), so the copy itself did not complete — some installed files may already be $EXPECTED_VERSION'\''s, and the --rollback command, which rolls back only a deploy the record shows, refuses over them.' 1
+qt108 p5.hazard 'The put-back below copies 5.18.107'\''s files and counts nothing. It changes nothing of the uCRM catalogue (its files are the same in both releases; its settings and its switch stay as an admin left them) and nothing of the web-direct applications: 5.18.107 quotes each itself, by its stored uCRM ids, and one it refuses says why on its Orders card. Quote none of them in uCRM by hand because of this put-back. It runs no switch tool and writes no setting: every step of the sales follow-up keeps running as its switch says.' 1
+qt108 p5.pbhead 'BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): Part QF' 1
+qt108 p5.pbkeys 'latest reading of the keys): once ' 1
+qt108 p5.pbrestore 'Then, only if root docs/77 §QF.16 step 6' 2
+qt108 p5.pbns ' NS-G1 and NS-B1 read quote_fees_enabled and connection_quote_full_enabled off before the copy (K, Q and W.1 are kept as found), so nothing here needs repair unless a switch was changed during the run, which the header forbids.' 1
+qt108 p5.pbcmd '( cd $REPO && git checkout $BASELINE_COMMIT && { bash scripts/deploy-hybrid.sh; git checkout -; } ) ' 1
+qt108 p5.further '  Nothing further was done. Send the log file.' 1
+qt108 p5.mgwarn 'MG-CA1 migration.log holds $wl checksum WARNING line(s) for 092 — the copy'\''s own rewrite of the same bytes, which a boot read mid-write and passed over' 1
+qt108 p5.mgwarnt ' checksum WARNING line(s) for 092 — the copy'\''s own rewrite of the same bytes, which a boot read mid-write and passed over' 1
+qt108 p5.r1anchor '  if [ -n "$ok1" ] && [ -n "$ok2" ] && [ "$r1" = "ok" ]; then' 1
+qt108 p5.naok 'NA-CA1 wa_no_ai reads the way the worker reads it, through the installed NoAiList on a fresh copy: ' 1
+qt108 p5.sa1on '        $in[-1] = ['\''id'\'' => -1, '\''name'\'' => '\''p-1'\'', '\''price'\'' => 1, '\''archived'\'' => true];' 1
+qt108 p5.sa2on '        $in[-2] = ['\''id'\'' => -2, '\''name'\'' => '\''p-2'\'', '\''price'\'' => 1, '\''archived'\'' => 1];' 1
+qt108 p5.saw '  w="-1"; [ "$SA_ARCH" = "-" ] || w="-1,$SA_ARCH"' 1
+qt108 p5.sactl1 'SA-CA1 the control did not hold: the planted row read archived true was not left out (' 1
+qt108 p5.sactl2 'SA-CA1 the control did not hold: the planted row read archived 1 was left out (' 1
+qt108 p5.sanot 'SA-CA1 the installed code does not leave out exactly the plans stage A read archived exactly true ($SA_ARCH, beside the planted control -1): ' 1
+qt108 p5.saok 'SA-CA1 on stage A'\''s own rows of the uCRM service plans (' 1
+qt108 p5.saokn 'each leave out exactly the ${SA_ARCH_N:-?} plan(s) stage A read archived exactly true' 1
+qt108 p5.saokids ' (ids $SA_ARCH)' 1
+qt108 p5.saokkeep ' and keep every other; the planted archived true row left out by both and the planted archived 1 kept by both (the controls)' 1
+qt108 p5.sanone ': $rows, none archived exactly true' 1
+qt108 p5.mgnotwhole 'MG-CA1 092 on a fresh copy after the copy is not whole (' 1
+qt108 p5.nathrew 'NA-CA1 wa_no_ai does not read the way the worker reads it, through the installed NoAiList (' 1
+qt108 p5.nathrewt '): probe 1 threw' 1
+qt108 p5.lead '  NO UGANDA CUSTOMER GETS AN AI REPLY: THE ASSISTANT-OFF LIST (wa_no_ai, 5.18.107'\''S MIGRATION 092) CANNOT BE READ THE' 1
+qt108 p5.failna ' — a failure after the copy means the rollback (root docs/76 §M, carried; root docs/77 §QF.15.3 QD7), never an automatic one: Part QF'\''s two switches off first where either reads on (QD14), then the rollback command, each alone, at the end of this summary. Send this LOG FILE back (never the cash sheet).' 1
+qt108 p5.failplain ' — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected.' 1
+qt108 p5.mgsay '  case "$NA_CA1_R|$NA_P1" in "bad|?"*) MG_SAY=na ;; esac' 1
+qt108 p5.ledchg ' the migration ledger CHANGED ' 1
+qt108 p5.r7none '$EXPECTED_VERSION adds no migration, and this run applies none' 1
+qt108 p5.scchg ' a _schema_checks row changed ' 1
+qt108 p5.scnone ') — none may be added or changed: neither $EXPECTED_VERSION'\''s first boot nor a rollback to $BASELINE_VERSION applies a migration' 1
+qt108 p5.scsep ' → ' 105
+qt108 p5.qcrb2 'QC-RB2 counted after it, on a copy of the book, for the record only: ' 1
+qt108 p5.v1notdone 'the automatic rollback did not complete — it did not verify (live=' 1
+qt108 p5.v1nd2 '): $EXPECTED_VERSION may still serve, or some installed files may already be $BASELINE_VERSION'\''s, and the public address may still redirect.' 1
+qt108 p5.lkb1 'LK-B1 after DEPLOY, before the copy: every ladder key in the four places reads exactly as at LK-G1, key by key and place by place (' 1
+qt108 p5.wait6 '  …     waiting 6 s (busy_timeout plus 1 s) after LK-B1 before the baselines (root docs/74 §H.4.4)' 1
+qt108 p5.qfg1b 'QF-G1 the baseline, read-only from the live book just before the copy: ' 1
+qt108 p5.gave '  gave the $n installed file(s) this release changes or adds the time of this copy, ' 1
+qt108 p5.copyat '  copy            at ' 1
+qt108 p5.r19 ' — R19 judges from it' 1
+qt108 p5.servesok 'container serves $LIVE_AFTER' 1
+qt108 p5.lkca1 'LK-CA1 after the copy every ladder key, switch, record key and setting alike, reads in the four places exactly as at LK-B1 — the deploy kept every switch as found (' 1
+qt108 p5.menopoll '; the deploy run makes no poll, and no full cycle may have begun yet: --after-only judges it; ' 1
+qt108 p5.me2ai 'run_worker.php, which loads workers/AiReplyWorker.php and through it lib/DishNetAiBrain.php, both changed by $EXPECTED_VERSION' 1
+qt108 p5.me2im 'cron/inbound_mail.php, which loads lib/DishNetAiBrain.php, changed by $EXPECTED_VERSION' 1
+qt108 p5.lmca1 ' entries'\'' new block once and its old block nowhere — 5.18.105'\''s masked lines, which $EXPECTED_VERSION keeps byte for byte, in place, counted as blocks' 1
+qt108 p5.lmsinks 'the sinks the masked lines write, records stamped 60 s or more after the copy and of them those holding a run of 9 or more digits (records/with-digits; a stamp that names no zone read in the plugin'\''s zone, $tz, and the reader'\''s control held: ' 1
+qt108 p5.lmsinksno 'the sinks the masked lines write: NOT ESTABLISHED — the plugin'\''s zone could not be read or the reader'\''s control did not hold (zone ${tz:-not reported}): ' 1
+qt108 p5.whlog 'webhook_log.json' 4
+qt108 p5.zone 'return $z === null ? null : (new DateTime($v, $z))->getTimestamp();' 1
+qt108 p5.rkey ''\''logged_at'\'', '\''when'\'', '\''received_at'\''] as $k) {' 1
+qt108 p5.acca1 'AC-CA1 through the installed QuoteAgentCopy on a copy, its own vault read: on() reads ' 1
+qt108 p5.acca2 'AC-CA2 on a copy of the book, through the installed code and $BASELINE_VERSION' 1
+qt108 p5.r16 'R16 D3 the installed assistant builds exactly $BASELINE_VERSION' 1
+qt108 p5.saafter 'SA-CA1 judges the archived plans'\'' skip in the deploy run, on stage A'\''s own rows of the uCRM service plans — no uCRM request of its own; --after-only reads none.' 1
+qt108 p5.vnca4a 'VN-CA4 judges what the deploy wrote in the deploy run, against VN-G6'\''s baseline at the copy'\''s start, which only that run reads (root docs/77 §QF.15.3 QD8)' 1
+qt108 p5.vnca4d 'VN-CA4 Part V after the copy, against VN-G6'\''s baseline at the copy'\''s start (' 1
+qt108 p5.nottaken 'not taken' 3
+qt108 p5.mgca2 'MG-CA2' 3
+qt108 p5.waitupto 'waiting up to' 1
+qt108 p5.afterwait 'after a wait of' 0
+qt108 p5.kmg 'MG_G1=' 2
+qt108 p5.kmc 'MG_CA2_SEEN=' 0
+qt108 p5.kbd 'BD_A=' 0

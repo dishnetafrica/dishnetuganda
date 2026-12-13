@@ -1,0 +1,76 @@
+qt108 p4.bdl1 'NO-GO: the container'\''s record says $BASELINE_COMMIT ($BASELINE_VERSION), but these installed files are not $BASELINE_VERSION'\''s:$BASE_DIFFERS — a copy that did not complete (a deploy that stopped part-way), or an edit by hand. Nothing was changed. $PUTBACK_HAZARD' 1
+qt108 p4.bdmv 'NO-GO (Q-G1): the container'\''s record says $BASELINE_COMMIT ($BASELINE_VERSION), but these installed files are not $BASELINE_VERSION'\''s:$BASE_DIFFERS — a copy that did not complete (a deploy that stopped part-way), or an edit by hand. Nothing was read and nothing was changed. $PUTBACK_HAZARD' 1
+qt108 p4.bdrb 'the container'\''s record says $BASELINE_COMMIT ($BASELINE_VERSION), but these installed files are not $BASELINE_VERSION'\''s:$BASE_DIFFERS — a copy that did not complete (a deploy that stopped part-way), or an edit by hand. This command rolls back only a deploy the record shows, so it changes nothing here. $PUTBACK_HAZARD' 1
+qt108 p4.mfl1 'NO-GO: the container'\''s record says $BASELINE_COMMIT, but the installed manifest says $EXPECTED_VERSION: a copy of $EXPECTED_VERSION that did not complete (a deploy that stopped part-way). Nothing was changed. $PUTBACK_HAZARD' 1
+qt108 p4.putdep ' Put $BASELINE_VERSION back by hand first, with its own command, below — then run this script again, and send both logs:$PUTBACK_SHOW' 2
+qt108 p4.putmv ' Put $BASELINE_VERSION back by hand first, with its own command, below — then run this again, and send both logs:$PUTBACK_SHOW' 1
+qt108 p4.putrb ' Put $BASELINE_VERSION back by hand, with its own command, below — then run this command again, and send both logs:$PUTBACK_SHOW' 1
+qt108 p4.rbnote 'the container already serves $BASELINE_COMMIT ($BASELINE_VERSION) — nothing to roll back; running the rollback checks' 1
+qt108 p4.hazard 'The put-back below copies 5.18.107'\''s files and counts nothing. It changes nothing of the uCRM catalogue (its files are the same in both releases; its settings and its switch stay as an admin left them) and nothing of the web-direct applications: 5.18.107 quotes each itself, by its stored uCRM ids, and one it refuses says why on its Orders card. Quote none of them in uCRM by hand because of this put-back. It runs no switch tool and writes no setting: every step of the sales follow-up keeps running as its switch says.' 1
+qt108 p4.pbhead '  BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): Part QF'\''"'\''"'\''s two switches off, connection_quote_full_enabled first, each its own command, alone, each with its own log in %s (root docs/77 §QF.15.3 QD14). tools/set_config.php installed now, by sha256 on the host against the pin'\''"'\''"'\''s and %s'\''"'\''"'\''s: %s.' 1
+qt108 p4.pbws 'case "$s" in pin) ws="runs" ;; base) ws="is refused (unmanaged)" ;; *) ws="may be refused" ;; esac' 1
+qt108 p4.pbword 'pb_word() { case "$1" in pin) printf "the pin'\''s" ;; base) printf "%s'\''s" "${BASELINE_COMMIT:0:7}" ;; neither) printf '\''neither (an edit by hand)'\'' ;; *) printf '\''not read'\'' ;; esac; }' 1
+qt108 p4.pbkq 'kq="$( [ "$q" = "on" ] && echo "reads on" || echo "cannot be read")"' 1
+qt108 p4.pbkey '  %s %s (the run'\''"'\''"'\''s latest reading of the keys): once %s'\''"'\''"'\''s tools are installed none can turn it off. Its own command, alone, with its own log — it %s:' 1
+qt108 p4.pbsaved '  It prints the line "  %s = 0" once it has saved; without that line take nothing as saved.' 1
+qt108 p4.pbfeesref ' It is refused, with nothing saved, until connection_quote_full_enabled = 0 has saved.' 1
+qt108 p4.pbrep ' A refusal changes nothing and saves nothing; the repair is %s'\''"'\''"'\''s own set_config from the release commit, against the data folder — it writes the KYC file and the store row together; never a hand edit of one file — its own command, alone:' 1
+qt108 p4.pbrepsaved '  It prints the line "  %s = 0" once it has saved.' 1
+qt108 p4.pbrest '  Then, only if root docs/77 §QF.16 step 6'\''"'\''"'\''s wording was saved, QD25'\''"'\''"'\''s restore of the kept tax texts, its own command, alone — it asks you to type RESTORE, refuses (changing nothing) while a deploy script runs or where there is no kept copy, and runs on %s'\''"'\''"'\''s tree and on %s'\''"'\''"'\''s alike:' 1
+qt108 p4.pbkb '  Then the two Knowledge Base rows back on the AI Knowledge Base screen, from the kept file it names.' 1
+qt108 p4.pbpre ' (Stage A refused before the pin was staged: the keys were not read, so both switches'\''"'\''"'\'' lines print.)' 1
+qt108 p4.fulloff 'QF_FULL_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-connection_quote_full_enabled)"' 1
+qt108 p4.feesoff 'QF_FEES_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-quote_fees_enabled)"' 1
+qt108 p4.fullrep 'QF_FULL_REPAIR_CMD="git -C $REPO archive $EXPECTED_PLUGIN_COMMIT $PLUGIN/lib $PLUGIN/profiles $PLUGIN/tools | docker exec -i -u $DB_OWNER $CONTAINER sh -c '\''d=\$(mktemp -d) && tar -xf - -C \"\$d\" && DN_DATA_DIR=\"\$1\" DN_VAULT_FILE=\"\$d/vault.json\" php \"\$d/\$2/tools/set_config.php\" --key \"\$3\" --value 0; r=\$?; [ -z \"\$d\" ] || rm -rf -- \"\$d\"; exit \$r'\'' _ $PDD_IN $PLUGIN connection_quote_full_enabled 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW repair-connection_quote_full_enabled)"' 1
+qt108 p4.feesrep 'QF_FEES_REPAIR_CMD="git -C $REPO archive $EXPECTED_PLUGIN_COMMIT $PLUGIN/lib $PLUGIN/profiles $PLUGIN/tools | docker exec -i -u $DB_OWNER $CONTAINER sh -c '\''d=\$(mktemp -d) && tar -xf - -C \"\$d\" && DN_DATA_DIR=\"\$1\" DN_VAULT_FILE=\"\$d/vault.json\" php \"\$d/\$2/tools/set_config.php\" --key \"\$3\" --value 0; r=\$?; [ -z \"\$d\" ] || rm -rf -- \"\$d\"; exit \$r'\'' _ $PDD_IN $PLUGIN quote_fees_enabled 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW repair-quote_fees_enabled)"' 1
+qt108 p4.restcmd 'QF_RESTORE_CMD="cd $REPO && bash scripts/qf-wording-restore.sh $(LOGW qf-wording-restore)"' 1
+qt108 p4.putcmd 'PUTBACK_CMD="( cd $REPO && git checkout $BASELINE_COMMIT && { bash scripts/deploy-hybrid.sh; git checkout -; } ) $(LOGW putback)"' 1
+qt108 p4.container 'CONTAINER="${UCRM_CONTAINER:-ucrm}"' 1
+qt108 p4.stopfmt 'printf '\''\n  STOP: %s\n'\'' "$*"' 1
+qt108 p4.putshow 'PUTBACK_SHOW="$(printf '\''\n      %s'\'' "$PUTBACK_CMD")"' 1
+qt108 p4.pbqw 'if rb_qw_interim "${RB_PRE_QW:-}"; then printf' 1
+qt108 p4.mgabs 'NO-GO (MG-G1): the book'\''s migration ledger has no 092 and the book none of its objects ($o), although $BASELINE_VERSION is live by its record, its manifest and its files (BR1): its code has not opened this book yet, and its runner applies 092 the first time it does. Open the plugin in uCRM once, then run this again. Nothing was changed. Send the log file' 1
+qt108 p4.mgnot 'NO-GO (MG-G1): the book holds a 092 that is not whole ($o) — present with other bytes, or without its _schema_checks row 5 of 5, or with objects other than the pin'\''s 092 makes. The runner never re-runs a file it has recorded, so a deploy over it repairs nothing: where its table was not made, no Uganda customer gets an AI reply. Its repair is a separate step the owner authorises (root docs/76 §T.10, known limits), never this script. Nothing was changed. Send the log file' 1
+qt108 p4.mgabslab '"mig092=0 cks=- sc=missing objects=0/5 objsql=none table=0 at=-")' 1
+qt108 p4.mgabsa 'cih_drop "$sub"; stop "NO-GO (MG-G1): the book'\''s migration ledger has no 092' 1
+qt108 p4.mgprlab '"mig092=1 cks=${MIG107_LAST_MD5:0:16} sc=5/5 objects=5/5 objsql=same table=1 at="*) MG_G1=present' 1
+qt108 p4.qfg2no 'NO-GO (QF-G2): the one migration trial (089 → 090 → 091 → 092 through the pin'\''s runner, on a copy), its list readings or Part V'\''s negative control did not read as reviewed:' 1
+qt108 p4.qfg2pair '(MG-G1:${MG_G1:-not-read})' 1
+qt108 p4.qfg2trial '092-on-the-trial-copy(${QF_G2_MG:-unread})' 1
+qt108 p4.mgg1w 'printf '\''MG_G1=%s' 0
+qt108 p4.mgca2w 'printf '\''MG_CA2_SEEN=' 0
+qt108 p4.nsline 'NO-GO ($c): $(ns_say "$n") reads on (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s the store row; no value is read out). $EXPECTED_VERSION'\''s two switches stay off at the deploy and are turned on after it — quote_fees_enabled, then connection_quote_full_enabled, after the uCRM surcharge and plans and a PASSED --after-only (root docs/77 §QF.16). No $BASELINE_VERSION file names either key: its set_config refuses both as unmanaged and the switch tool'\''s set as undeclared; only a generic writer can carry one. $(case ",$n," in *:p*|*:d*|*+p*|*+d*) printf '\''%s'\'' "WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). " ;; esac)The repair is $EXPECTED_VERSION'\''s own set_config, run from the release checkout against the data folder — it writes the KYC file and the store row together — connection_quote_full_enabled off first, then quote_fees_enabled, each its own command (root docs/77 §QF.15.3 QD14); never a hand edit of one file, which would leave the store row on; never this script$( [ "$c" = "NS-B1" ] && echo "; it was turned on during this run, after stage A"). $done. Send the log file' 1
+qt108 p4.nscasep '$(case ",$n," in *:p*|*:d*|*+p*|*+d*) printf '\''%s'\'' "WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). " ;; esac)' 1
+qt108 p4.nscaps 'WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). ' 1
+qt108 p4.nspdanc '$(case ",$n," in *:p*|*:d*|*+p*|*+d*) printf' 1
+qt108 p4.nsb1p '$( [ "$c" = "NS-B1" ] && echo "; it was turned on during this run, after stage A")' 1
+qt108 p4.nsb1t '; it was turned on during this run, after stage A' 1
+qt108 p4.nsdone 'done="$( [ "$c" = "NS-B1" ] && echo "Nothing was copied" || echo "Nothing was changed")"' 1
+qt108 p4.nsctlno 'NO-GO ($c): NOT ESTABLISHED — THE SWITCH RULE'\''S CONTROLS DID NOT HOLD (nsctl=$(qf_kv "$o" nsctl))' 1
+qt108 p4.nsctlanc '$v === '\''false'\'' || $v === '\''off'\'' || $v === '\''no'\''; };' 1
+qt108 p4.lkheld '; a setting held by a config.json is a note, compared after the copy (LK-CA1)' 1
+qt108 p4.lkdis 'file and store disagree on: %s; held by a config.json: ' 1
+qt108 p4.lkb1line 'NO-GO (LK-B1): a ladder key changed during this run — the switch tool was run meanwhile; nothing was copied (${d:-the readings differ}; the hashes on the sheet). Send the log file' 1
+qt108 p4.lkb1ok 'LK-B1 after DEPLOY, before the copy: every ladder key in the four places reads exactly as at LK-G1' 1
+qt108 p4.wait6 'waiting 6 s (busy_timeout plus 1 s) after LK-B1 before the baselines' 1
+qt108 p4.nsb1call 'ns_check NS-B1 "$o"' 1
+qt108 p4.further '  Nothing further was done. Send the log file.' 1
+qt108 p4.sanone 'SA the uCRM service plans, as QL-G1 read them once through the plugin'\''s own client (service-plans?limit=500; no request of SA'\''s own): $rows, none archived exactly true' 1
+qt108 p4.sakitno 'NO-GO (SA-G1): NOT ESTABLISHED — $t uCRM SERVICE PLAN(S) READ archived EXACTLY true (IDS $ids), AND PART Q'\''S CATALOGUE COULD NOT BE READ TO SAY WHETHER ONE OF THEM IS A KIT'\''S PLAN (its kits'\'' plans read: ${kn:-none}, $SA_KITS expected — the pin'\''s assets/shop/catalogue.json, from Git). FROM THE COPY AN ARCHIVED KIT PLAN WOULD MAKE PART Q REFUSE ON EVERY TURN. Nothing was changed. Send the log file' 1
+qt108 p4.sag1kit 'NO-GO (SA-G1): THE uCRM SERVICE PLAN(S) #$(printf '\''%s'\'' "$k" | sed '\''s/,/, #/g'\'') READ archived EXACTLY true AND CARRY THE NAME OF A PLAN PART Q'\''S CATALOGUE GIVES A KIT — FROM THE COPY, ON UGANDA, $EXPECTED_VERSION LEAVES THEM OUT OF THE ASSISTANT'\''S PLAN LIST, SO PART Q'\''S QUOTATION WOULD REFUSE ON EVERY TURN. THE DEPLOY WAITS FOR THE OWNER'\''S DECISION (root docs/77 §QF.15.3 QD18; §QF.16, before the deploy, step 1). By id, never the name. Nothing was changed. Send the log file' 1
+qt108 p4.sag1kp '$(printf '\''%s'\'' "$k" | sed '\''s/,/, #/g'\'')' 1
+qt108 p4.sanr1 'SA THE uCRM SERVICE PLANS'\'' archived FLAGS WERE NOT READ AT STAGE A (' 1
+qt108 p4.sanr2 'QL-G1'\''s raw read of service-plans?limit=500 through the plugin'\''s own client kept no rows: no quoting organization in force, or that client read nothing' 1
+qt108 p4.sanr3 ') — NOT ESTABLISHED, SA-G1 TOO: N-QF13 (scripts/part-e-readings.sh, read-only) SAYS WHICH PLANS READ archived EXACTLY true, BEFORE THE DEPLOY (root docs/77 §QF.16, before the deploy, step 1); SA-CA1 judges nothing after the copy' 1
+qt108 p4.satrue 'if ($r['\''archived'\''] === true) {' 1
+qt108 p4.satv10a 'SA_TXT_V10="' 1
+qt108 p4.sakitsa 'SA_KITS=' 1
+qt108 p4.satxtv10 'v10) echo "v10 as the workers read it — its sha256 prefix is the recorded $SA_TXT_V10" ;;' 1
+qt108 p4.sarowv10 'v10) echo "v10" ;;' 1
+qt108 p4.notv9 'NOT v9' 0
+qt108 p4.saotherw 'uCRM SERVICE PLAN(S) CARRY archived IN A FORM OTHER THAN true OR false' 1
+qt108 p4.n5tail ' — against reminder_hour (QF-N1); slow_jobs and max_cycle_s only where a [master] line is read, their positive control, else NOT-ESTABLISHED (root docs/77 §QF.15.3 QD19)' 1
+qt108 p4.n5cont 'if (strpos($l, '\''] [master] '\'') === false) continue;' 1
+qt108 p4.n5echo 'echo '\''durations='\'', $d === [] ? '\''-'\'' : implode('\'','\'', $d), '\'' reminders_last_run='\'', $rem, '\'' log='\'', $lr, '\'' master_lines='\'', $lr === '\''read'\'' ? $ml : '\''NOT-ESTABLISHED'\'',' 1
+qt108 p4.n5echo2 ''\'' max_cycle_s='\'', (!$est || $max < 0) ? '\''NOT-ESTABLISHED'\'' : $max, '\'' slow_jobs='\'', $est ? $slow : '\''NOT-ESTABLISHED'\'';' 1
+qt108 p4.katal 'if (($it['\''kind'\''] ?? '\'''\'') === '\''kit'\'' && in_array((string)($it['\''option'\''] ?? '\'''\''), ['\''standard'\'', '\''mini'\''], true) && $pn !== '\'''\'') $kits[ShopCatalogue::nameKey($pn)] = true;' 1

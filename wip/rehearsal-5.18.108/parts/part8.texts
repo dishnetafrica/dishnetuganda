@@ -1,0 +1,42 @@
+qt108 p8.osh 'the owner'\''s steps root docs/77 §QF.16 — ' 3
+qt108 p8.offoff ' serves, this --after-only PASSED and LK-AO reads both of' 1
+qt108 p8.rdcap1 'THIS INSTALL WAS ROLLED BACK AND REDEPLOYED: IF THE SWITCH-ON SESSION RAN BEFORE THE ROLLBACK,' 1
+qt108 p8.rdcap2 'STEPS 1–4 MAY ALREADY BE DONE — READ N-QF13 FIRST (STEP 0).' 1
+qt108 p8.step0 '0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in' 1
+qt108 p8.step5 '5. Switch on (root docs/77 §QF.8.1): quote_fees_enabled, then connection_quote_full_enabled —' 1
+qt108 p8.qwson 'QD25'\''s save, scripts/qf-wording-switch-on.sh, its own' 1
+qt108 p8.thenq 'Then, only once that line has printed, the second — Part Q'\''s switch, connection_quote_enabled,' 1
+qt108 p8.bothoff '  both read off in every place by the run'\''s latest reading of the keys — nothing to switch off now.' 1
+qt108 p8.ondone 'the switch-on is done (LK-AO): quote_fees_enabled and' 1
+qt108 p8.noagain 'connection_quote_full_enabled both read on; no step is printed again. A fault after the' 1
+qt108 p8.rbon '  connection_quote_full_enabled $rbq1, quote_fees_enabled $rbq2 by the run'\''s latest reading of the keys (a switch' 1
+qt108 p8.thenfees 'echo "  then quote_fees_enabled, refused, with nothing saved, until that line has been printed:"' 1
+qt108 p8.feeson '--key quote_fees_enabled --value 1' 1
+qt108 p8.fullon '--key connection_quote_full_enabled --value 1' 1
+qt108 p8.fulloff '--key connection_quote_full_enabled --value 0' 1
+qt108 p8.feesoff '--key quote_fees_enabled --value 0' 1
+qt108 p8.rstfrag 'bash scripts/qf-wording-restore.sh' 1
+qt108 p8.feeson1 '  quote_fees_enabled = 1' 1
+qt108 p8.fullon1 '  connection_quote_full_enabled = 1' 1
+qt108 p8.fulloff0 '  connection_quote_full_enabled = 0' 3
+qt108 p8.feesoff0 '  quote_fees_enabled = 0' 2
+qt108 p8.acca2 'AC-CA2 on a copy of the book, through the installed code and ' 1
+qt108 p8.r16 'R16 D3 the installed assistant builds exactly ' 1
+qt108 p8.rboff 'RB108 connection_quote_full_enabled and quote_fees_enabled read off in every place (NS-G1'\''s rule, on LK-RB0; its control held): nothing of Part QF'\''s to turn off before the rollback' 1
+qt108 p8.rbqw 'THE THREE TAX TEXTS ARE NOT ALL QF-O12'\''S INTERIM SENTENCE AS THE WORKERS READ THEM (' 1
+qt108 p8.qwsay 'ai_fact_kit_taxes %s, ai_fact_prices %s, connection_quote_tax_line %s' 1
+qt108 p8.rbint 'RB108 the three tax texts read QF-O12'\''s interim sentence as the workers read them (' 1
+qt108 p8.rbint2 '; its sha256 prefix $QF_INTERIM_SHA): nothing to restore' 1
+qt108 p8.hdrsent 'The new log lines carry no phone number, price or amount' 1
+qt108 p8.wmg1 'printf '\''MG_G1=%s' 0
+qt108 p8.wbda 'printf '\''BD_A=%s' 0
+qt108 p8.wmgca2 'MG_CA2_SEEN' 0
+qt108 p8.ctr 'CONTAINER="${UCRM_CONTAINER:-ucrm}"' 1
+qt108 p8.inc 'IN_CONTAINER="${IN_CONTAINER:-/data/ucrm/data/plugins/$PLUGIN}"' 1
+qt108 p8.pereads 'scripts/part-e-readings.sh' 10
+qt108 p8.aicheck 'scripts/dnb-ai-check.sh' 6
+qt108 p8.asgfeeson '  QF_FEES_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-quote_fees_enabled)"' 1
+qt108 p8.asgfullon '  QF_FULL_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-connection_quote_full_enabled)"' 1
+qt108 p8.asgfulloff '  QF_FULL_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-connection_quote_full_enabled)"' 1
+qt108 p8.asgfeesoff '  QF_FEES_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-quote_fees_enabled)"' 1
+qt108 p8.asgrst 'QF_RESTORE_CMD="cd $REPO && bash scripts/qf-wording-restore.sh $(LOGW qf-wording-restore)"' 1

@@ -18,7 +18,7 @@ CHAIN = [os.path.join(ROOT, 'scripts', 'harness', d, 'rehearse.sh') for d in (
     'deploy-5.18.95', 'deploy-5.18.94', 'deploy-5.18.93', 'quarantine-stray-store')]
 SUFFIX = re.compile(r'^[a-z][A-Za-z0-9_]*?(?:108|107|106|105|104|103|102|101|100|99|98|97|96|95|94|93)[a-z_]*$')
 DEF = re.compile(r'(?m)^\s*(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*\(\)\s*\{')
-CMDPOS = re.compile(r'(?:^|[;&|({`]|\$\(|\bthen\b|\bdo\b|\belse\b|&&|\|\|)\s*([a-z][A-Za-z0-9_]*)(?![A-Za-z0-9_./-])')
+CMDPOS = re.compile(r'(?:^|[;&|({`]|\$\(|\bthen\b|\bdo\b|\belse\b|&&|\|\|)\s*([a-z][A-Za-z0-9_]*)(?![A-Za-z0-9_./=\[+-])')
 QTUSE = re.compile(r'\bqt[vr]108\s+(?:echo:)?([A-Za-z0-9_.-]+)')
 
 
@@ -113,6 +113,8 @@ def main():
                 print('UNDEFINED %s:%d %s' % (f, line, n)); bad += 1
         tq = c   # the code alone: a usage note in a comment, whole-line or trailing, is not a use
         for m in QTUSE.finditer(tq):
+            if m.group(1) in ('qtv108', 'qtr108'):   # a list of function names (declare -F), not a use
+                continue
             used_keys.add(m.group(1))
             if m.group(1) not in keys:
                 print('UNREGISTERED %s:%d %s' % (f, tq[:m.start()].count('\n') + 1, m.group(1))); bad += 1
