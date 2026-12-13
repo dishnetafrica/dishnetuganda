@@ -56,12 +56,13 @@ pbv108() {   # pbv108 OUTPUT — the put-back paragraph after a copy (pb_para de
 }
 vd108() { case "$(verd108 "$1")" in FAILED:[1-9]*) echo failed ;; *) verd108 "$1" ;; esac; }   # vd108 OUTPUT — failed for any FAILED verdict, else the verdict as read
 w092_108() { n103 "$(kv107 "$(log108)" warning)"; }                                            # w092_108 — migration.log's checksum WARNING lines for 092
-wleft108() {   # wleft108 — the weakened copies in the clone, by name: every scripts/.NAME.sh (the fresh clone tracks none), never
-               # -newer "$DEPLOY108", which a deploy's checkout writes back after a copy made before the run (review 1, P5-2); then
-               # its control, a copy planted, counted and removed — N:1
+wleft108() {   # wleft108 — the weakened copies in the clone, by name: every scripts/.NAME.sh but the quarantine's pinned copy
+               # .qpin.sh (quarantine-stray-store's qpin, kept by design for the whole chain; 5.18.104:4402 filters it the same way —
+               # review 3, F45-1), never -newer "$DEPLOY108", which a deploy's checkout writes back after a copy made before the run
+               # (review 1, P5-2); then its control, a copy planted, counted and removed — N:1
   local n0 n1
-  n0="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)"
-  cp "$DEPLOY108" "$REPO/scripts/.zz108ctl5.sh"; n1="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz108ctl5.sh"
+  n0="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"
+  cp "$DEPLOY108" "$REPO/scripts/.zz108ctl5.sh"; n1="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz108ctl5.sh"
   echo "$n0:$(( n1 - n0 ))"
 }
 check "$( [ -n "$GS108" ] && case "$GW108" in *'%s'*) echo unrendered ;; *) echo guard ;; esac)|$(case "$QW3_108" in *'%s'*|'') echo unrendered ;; *) echo words ;; esac)|$(case "$PBX108" in *'<qtr108'*|'') echo unrendered ;; *) echo putback ;; esac)|$(case "$R7OK108" in *'<qtv108'*) echo unregistered ;; *) echo r7 ;; esac)|$(kept108)|$(kept107)" \

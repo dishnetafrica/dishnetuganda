@@ -311,7 +311,9 @@ rbx108() {   # rbx108 LABEL — back to 5.18.107 after a deploy of 5.18.108: ROL
              # §2.2): PASSED, exit 0, $B108 serving, every file 5.18.108 changes $BV108's again, every ladder key and every key of the
              # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it; then
              # qcheck106. No wait is judged here (review 1, P123-2): RB107's drain text is registered at count 0, so its absence
-             # from the output measures nothing; 8j judges the wait, against a declined rollback on the same state (SECJ108).
+             # from the output measures nothing; 8j judges the wait by timing stage B from its header (rb8.bhdr) to the ROLLBACK
+             # question in the run's own stream (rbpret108, part 7) — under 125 s; the typed-less-declined difference (SECJ108)
+             # is recorded only (review 3, F78-2).
              # RBX108_OUT its output, RBX108_T its tag, RBX108_REC the record it wrote (or none) — call it directly, from a state
              # whose rollback PASSES (rb_pre108's other readings are the cases')
   local o k0 r0
