@@ -164,6 +164,7 @@ __LK__  # 1 — Part QF's two switches, as NS-G1 judges them on LK-RB0: connecti
   else
     if owner_cmds; then
       note "$(rb_qf_caps "${LK_RB0:-}" "$q1" "$q2") (NS-G1'S RULE, ON LK-RB0): ONCE $BASELINE_VERSION'S TOOLS ARE INSTALLED NONE CAN TURN IT OFF, AND A REDEPLOY REFUSES WHILE IT READS ON. ANSWER ANYTHING BUT ROLLBACK BELOW — NOTHING HAS BEEN CHANGED — TURN PART QF OFF NOW WITH $EXPECTED_VERSION'S OWN set_config, connection_quote_full_enabled FIRST, EACH ITS OWN COMMAND, ALONE, EACH WITH ITS OWN LOG IN $OUT, THEN RUN THE ROLLBACK AGAIN (root docs/77 §QF.15.3 QD14):"
+      case "+$(rb_qf_at "${LK_RB0:-}" connection_quote_full_enabled)+$(rb_qf_at "${LK_RB0:-}" quote_fees_enabled)+" in *[+]p[+]*|*[+]d[+]*) note "RB108 THE COMMANDS BELOW WRITE k AND s ONLY: WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE — RUNNING THE ROLLBACK AGAIN WILL READ IT ON AGAIN (root docs/77 §QF.15.3 QD14)" ;; esac
       if [ "$q1" != "off" ]; then
         echo
         echo "      $QF_FULL_OFF_CMD"   # printed, never run (RB108)
@@ -209,7 +210,7 @@ __LK__  # 1 — Part QF's two switches, as NS-G1 judges them on LK-RB0: connecti
     *) note "RB108 the open YES windows could not be counted (${o:-not read})" ;;
   esac
   # 5 — the plans after root docs/77 §QF.16 step 2 (QD30), a note: this script reads and writes nothing in uCRM
-  note "RB108 if root docs/77 §QF.16 step 2 was done: $BASELINE_VERSION reads a plan's isActive only, never archived, so after the rollback the renamed, archived old plans are listed again beside the new ones — in the assistant's plan list and, up to 10 minutes later (public_prices_cache.json), the public price feed. The remedy is step 2's undo, in uCRM, by the owner, in its order: first take the exact names off the new plans — deleted where no service uses them, otherwise renamed — and only then rename the old ones back; never archiving alone, which $BASELINE_VERSION and the staff summary ignore (QD30). This script reads and changes nothing in uCRM; a note, never a refusal"
+  note "RB108 if root docs/77 §QF.16 step 2 was done: $BASELINE_VERSION reads a plan's isActive only, never archived, so after the rollback the renamed, archived old plans are listed again beside the new ones — in the assistant's plan list and, up to 10 minutes later (public_prices_cache.json), the public price feed. The remedy is step 2's undo, in uCRM, by the owner, in its order: first take the exact names off the new plans — deleted where no service uses them, otherwise renamed and archived — and only then rename the old ones back and un-archive them; never archiving alone, which $BASELINE_VERSION and the staff summary ignore (QD30). This script reads and changes nothing in uCRM; a note, never a refusal"
   return 0
 }
 """
@@ -253,8 +254,24 @@ RB108_QF = r"""  # Part QF's two switches after the put-back (root docs/77 §QF.
         echo
         note "RB108 it prints the line \"  quote_fees_enabled = 0\" once it has saved; without that line take nothing as saved"
       fi
-      note "RB108 then this script's --check, its own command — NS-G1 must read both switches off — and send every log"
+      note "RB108 then, after the quarantine's own --check (next, at the end of this log), the --redeploy printed there reads NS-G1 at its stage A before it asks you to type DEPLOY — answer anything but DEPLOY if you only want that reading — and send every log"
     else note "RB108 NO COMMAND CAN BE PRINTED: THE OWNER OF plugin.sqlite3 OR THE DATA FOLDER IS NOT KNOWN — send the log file"; fi
+  fi
+  # the three tax texts after the put-back (root docs/77 §QF.15.3 QD14, QD25; the derivation's review, S4): where they are not
+  # all QF-O12's interim sentence the switch-on wording is live under $BASELINE_VERSION — in capitals, with QD25's restore,
+  # its own command, alone; read-only, one word per key, never a value
+  w="$(rb_qw)"
+  if rb_qw_interim "$w"; then
+    note "RB108 the three tax texts read QF-O12's interim sentence after the rollback ($(rb_qw_say "$w")): nothing to restore"
+  else
+    case "$w" in
+      "qw=read "*) note "THE THREE TAX TEXTS ARE NOT ALL QF-O12'S INTERIM SENTENCE AFTER THE ROLLBACK ($(rb_qw_say "$w")): UNDER $BASELINE_VERSION THE SWITCH-ON WORDING NAMES FEES ITS QUOTATION LEAVES OUT (root docs/77 §QF.8.2) — ONCE THIS RUN HAS ENDED, PUT THE KEPT TEXTS BACK WITH QD25'S RESTORE, ITS OWN COMMAND, ALONE:" ;;
+      *) note "RB108 the three tax texts could not be read after the rollback (${w#qw=}): if root docs/77 §QF.16 step 6's wording was saved, put the kept texts back once this run has ended, with QD25's restore, its own command, alone:" ;;
+    esac
+    echo
+    echo "      $QF_RESTORE_CMD"   # printed, never run (RB108, after the put-back)
+    echo
+    note "RB108 it shows the texts now and the kept copy, lengths and sha256 only, and asks you to type RESTORE; it refuses, changing nothing, while a deploy script runs and where there is no kept copy (the switch-on wording was never saved). It logs in $OUT"
   fi
 """
 
@@ -432,8 +449,9 @@ SUM_NEW = r"""  echo
   echo "  If root docs/77 §QF.16 step 2 was done: $BASELINE_VERSION reads a plan's isActive only, never archived, so it lists the"
   echo "  renamed, archived old plans again beside the new ones — in the assistant's plan list and, up to 10 minutes later"
   echo "  (public_prices_cache.json), the public price feed. The remedy is step 2's undo, in uCRM, in its order: first take"
-  echo "  the exact names off the new plans — deleted where no service uses them, otherwise renamed — and only then rename"
-  echo "  the old ones back; never archiving alone, which $BASELINE_VERSION and the staff summary ignore (QD30)."
+  echo "  the exact names off the new plans — deleted where no service uses them, otherwise renamed and archived — and only"
+  echo "  then rename the old ones back and un-archive them; never archiving alone, which $BASELINE_VERSION and the staff"
+  echo "  summary ignore (QD30)."
   echo "  Then $BASELINE_VERSION ($BASELINE_COMMIT) back — it asks you to type ROLLBACK before it changes anything. Before you"
   echo "  type it, it reads Part QF's two switches and the three tax texts, the settings text and the open YES windows"
   echo "  (rb_pre108), and says in capitals what to run first; it is never refused for it. It writes nothing and keeps every"
@@ -575,6 +593,17 @@ def apply(doc, ctx):
         y = blk.index(b, x) + (len(b) if keep_b else 0)
         return blk[x:y]
     kq = cut("# rb_kq LKLINE KEY — ", "# owner_cmds — ", "rb_kq")
+    # the derivation's review (F3): a reading in which a place could not be read (unread= not "-") is never "off" — LK-AO,
+    # LK-RB0 and rb108's reading key the owner's steps (QD24) and the rollback's notes (QD14) on this word
+    _kq_old = ("""  case ",$(kv "$1" ns)," in *",$2:"*) printf 'on' ;; *) printf 'off' ;; esac\n""")
+    _kq_new = ("""  case ",$(kv "$1" ns)," in *",$2:"*) printf 'on'; return 0 ;; esac\n"""
+               """  [ "$(kv "$1" unread)" = "-" ] && printf 'off' || printf 'unread'   # 5.18.108: a place not read is never "off"\n""")
+    _kq_c_old = '# on; its positive control nsctl=ok). A reading that is not whole, or a control that did not hold, is "unread".\n'
+    _kq_c_new = ('# on; its positive control nsctl=ok). A reading that is not whole, or a control that did not hold, is "unread"; so\n'
+                 '# is one in which any place could not be read (unread= not "-"), since 5.18.108 (root docs/77 §QF.15.3 QD14, QD24).\n')
+    if kq.count(_kq_old) != 1 or kq.count(_kq_c_old) != 1:
+        raise SystemExit("partR: rb_kq's verdict line or its comment is not where expected (F3)")
+    kq = kq.replace(_kq_old, _kq_new, 1).replace(_kq_c_old, _kq_c_new, 1)
     oc = cut("# owner_cmds — 5.18.107 (root docs/76 §T.7 step 5, §T.8, §T.9 steps 1 and 2): ", "# rb_x_say LINE — ", "owner_cmds")
     if not kq.rstrip("\n").endswith("\n}") or not oc.rstrip("\n").endswith("\n}") or oc.count("owner_cmds() {\n") != 1:
         raise SystemExit("partR: rb_kq or owner_cmds is not one whole function")
@@ -792,6 +821,7 @@ def apply(doc, ctx):
              and not l.startswith("echo \"  names             ")]
     if stray:
         raise SystemExit(f"partR: rb_pre107, rb107, RB107 or RB-X left outside the header and the summary's names line (partH's): {stray[:6]}")
+    doc.must("rename the old ones back and un-archive them", 2, why="review S1: rb_pre108's note and the summary give §QF.16 step 2's undo whole (its two archive acts)")
     doc.must("$(pb_para pre)", 4); doc.must("$(pb_para deploy)", 1); doc.must("$(pb_para rb)", 1); doc.must("$(pb_para v1)", 1)
     doc.must("$(pb_para sum)", 1)
     doc.must("    rb_pre108   #", 1); doc.must("\nrb108\n", 1); doc.must("then rb108   #", 1)

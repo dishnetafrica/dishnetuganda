@@ -32,7 +32,8 @@ OWNER_FORMS = [("QF_FULL_OFF_CMD", "connection_quote_full_enabled", "0", "setoff
                ("QF_FULL_ON_CMD", "connection_quote_full_enabled", "1", "seton")]
 REPAIR_FORMS = [("QF_FULL_REPAIR_CMD", "connection_quote_full_enabled"), ("QF_FEES_REPAIR_CMD", "quote_fees_enabled")]
 # expansions ("$VAR" followed by its closing quote) before partH runs: partR's sites only
-BEFORE_PARTH = {"QF_RESTORE_CMD": 2, "QF_FULL_OFF_CMD": 3, "QF_FEES_OFF_CMD": 3, "QF_FEES_ON_CMD": 0, "QF_FULL_ON_CMD": 0,
+# QF_RESTORE_CMD: rb_pre108, pb_para, and rb108 after the put-back (the derivation's review, S4)
+BEFORE_PARTH = {"QF_RESTORE_CMD": 3, "QF_FULL_OFF_CMD": 3, "QF_FEES_OFF_CMD": 3, "QF_FEES_ON_CMD": 0, "QF_FULL_ON_CMD": 0,
                 "QF_FULL_REPAIR_CMD": 2, "QF_FEES_REPAIR_CMD": 2}
 OWNER_CMDS_SITES = 6   # rb_pre108, rb108, pb_para, the summary's rollback paragraph — and partH's two, still 5.18.107's
 

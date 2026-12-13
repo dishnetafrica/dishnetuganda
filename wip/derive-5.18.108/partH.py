@@ -230,7 +230,8 @@ def apply(doc, ctx):
     doc.sub("#            ucrm_quote_organization_id and wa_inbox_roles included — and this script writes no key, nor does its\n"
             "#            rollback (root docs/76 §T.7).\n",
             "#            ucrm_quote_organization_id and wa_inbox_roles included — and this script writes no key, nor does its\n"
-            "#            rollback (root docs/77 §QF.15.4). The archived plans (QD18) are read from the rows those GETs return:\n"
+            "#            rollback (root docs/77 §QF.15.4). The archived plans (SA-G1, SA-CA1; QD18) are read from the rows those\n"
+            "#            GETs return:\n"
             "#            no request is added for them.\n", why="H2: no key written; the archived plans read from the same rows")
 
     # ── H3: 5.18.108's own checks (5.18.107's carried, re-pointed or retired; QD3–QD22, QD29); 5.18.105's, carried ──
@@ -254,10 +255,10 @@ def apply(doc, ctx):
         "quote_fees_enabled, connection_quote_full_enabled, quoted_no_prices_enabled and connection_quote_enabled as the live "
         "install does (QD13). THE READINGS BEFORE THE DEPLOY (SA; notes, counts and fixed words, never a phone, a name or a "
         "price): the settings text v10 or not, a plain note (QD17); StaffJobsGate as the workers read it; the archived "
-        "plans, from the uCRM catalogue reading's own rows — how many plans read archived exactly true, their ids, any other "
+        "plans (SA-G1), from the uCRM catalogue reading's own rows — how many plans read archived exactly true, their ids, any other "
         "form of the flag in capitals, and in capitals, by id and never the name, an archived plan whose name Part Q's "
         "catalogue gives a kit: a NO-GO until the owner decides (QD18); QF-N5's slow_jobs only beside a [master] line read, "
-        "else NOT ESTABLISHED (QD19). AFTER THE COPY: the archived plans again, on the same rows, through the installed "
+        "else NOT ESTABLISHED (QD19). AFTER THE COPY: the archived plans again (SA-CA1), on the same rows, through the installed "
         "FeeProducts::split and PublicPriceFeed::build with the data folder, each dropping exactly those ids, beside a planted "
         "archived row dropped and a planted 1 kept — the website reads the change up to 10 minutes later "
         "(public_prices_cache.json; max-age=300 in browsers; QD18, QD34); ME-CA1, master's own record, as 5.18.107 left it "
@@ -503,7 +504,8 @@ def apply(doc, ctx):
              "assistant's plan list and, after the feed's 10-minute cache, in the public price feed — after root docs/77 "
              "§QF.16 step 2, the renamed, archived old plans beside the new ones, since 5.18.107 reads isActive only (QD30): "
              "the remedy is step 2's own undo, which first takes the exact names off the new plans (deleted where no service "
-             "uses them, otherwise renamed) and only then renames the old ones back, never archiving alone. The switch-off "
+             "uses them, otherwise renamed and archived) and only then renames the old ones back and un-archives them, never "
+             "archiving alone. The switch-off "
              "itself leaves the fees under HARDWARE as one-time and the 5.18.107 block without them, the pre-existing defect "
              "(§QF.16). The uCRM plans and surcharge stay as the owner left them (no script writes uCRM), the two switches and "
              f"three settings stay, inert under 5.18.107, and the {n_a} files 5.18.108 adds stay on disk, named by nothing "
@@ -641,9 +643,9 @@ def apply(doc, ctx):
         why="H10: RB (QD16)")
     doc.lines_between("#          F summary: which of the checks each name is (5.18.107's own first",
                       "#            LK-AO, LK-RB0, LK-RB1, LM-G1, LM-G2, LM-CA1, LM-CA2, LM-ON, LM-RB1; then 5.18.104's, QF-G1–QF-G3,",
-        "#          F summary: which of the checks each name is (5.18.107's own, re-pointed, first — MG-G1, MG-CA1, NA-G1,\n"
-        "#            NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2, RB108; then 5.18.105's, carried — LK-G1, LK-B1, LK-CA1, LK-CA2,\n"
-        "#            LK-ON, LK-AO, LK-RB0, LK-RB1, LM-G1, LM-G2, LM-CA1, LM-CA2, LM-ON, LM-RB1; then 5.18.104's, QF-G1–QF-G3,",
+        "#          F summary: which of the checks each name is (5.18.108's own first — SA-G1, SA-CA1; then 5.18.107's own,\n"
+        "#            re-pointed — MG-G1, MG-CA1, NA-G1, NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2, RB108; then 5.18.105's,\n"
+        "#            carried — LK-G1, LK-B1, LK-CA1, LK-CA2, LK-ON, LK-AO, LK-RB0, LK-RB1, LM-G1, LM-G2, LM-CA1, LM-CA2, LM-ON, LM-RB1; then 5.18.104's, QF-G1–QF-G3,",
         why="H10: F's names")
     doc.lines_between("#            sheet's path; three states, FAIL first — PASSED, NOT YET (ME-CA1's, --after-only only, exit status 3) and",
                       "#            the put-back paragraph",
@@ -660,7 +662,9 @@ def apply(doc, ctx):
     # ── H11: the summary ──
     doc.lines_between('echo "  names             MG-G1, MG-CA1, MG-CA2, NA-G1, NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2, RB-X and RB107 are"',
                       'echo "                    docs/74 §H.4, §H.5), carried — LM-RB1 inverted, LK-G1\'s two notes gone (root docs/75 §L.3,"',
-        'echo "  names             MG-G1, MG-CA1, NA-G1, NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2 and RB108 are 5.18.107\'s own"\n'
+        'echo "  names             SA-G1 and SA-CA1 are $EXPECTED_VERSION\'s own, the archived plans at stage A and after the copy"\n'
+        'echo "                    (root docs/77 §QF.15.3 QD18); MG-G1, MG-CA1, NA-G1, NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2 and"\n'
+        'echo "                    RB108 are 5.18.107\'s own"\n'
         'echo "                    (root docs/76 §T.3–§T.7), carried and re-pointed as $EXPECTED_VERSION\'s (root docs/77 §QF.15.3):"\n'
         'echo "                    NS-G1 and NS-B1 on Part QF\'s two switches, MG-G1 on 092 present and whole, MG-CA1 one reading,"\n'
         'echo "                    ME-CA2 on ai_reply and inbound_mail, RB107 as RB108 — 092\'s first-apply checks and the drain"\n'
@@ -781,6 +785,16 @@ if [ "$MODE" = "after" ] && [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
   echo "                    with its own log; this script runs none of them, and none while it runs. No name, price or"
   echo "                    amount is printed here: each step's are root docs/77 §QF.16's, under the same number. A step"
   echo "                    N-QF13 already shows done is not done again. Every test chat comes from a staff number only."
+  if [ "$(sed -n 's/^REDEPLOY=//p' "$STATE" 2>/dev/null | tail -n1)" = "1" ]; then
+  echo "                    THIS INSTALL WAS ROLLED BACK AND REDEPLOYED: IF THE SWITCH-ON SESSION RAN BEFORE THE ROLLBACK,"
+  echo "                    STEPS 1–4 MAY ALREADY BE DONE — READ N-QF13 FIRST (STEP 0)."
+  fi
+  echo "                    0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in"
+  echo "                    /root/dnb-sales). Where it shows step 1's surcharge defined, or the two new plans under the"
+  echo "                    exact names, that step was done before — a rollback or a full switch-off keeps them (§QF.16) —"
+  echo "                    and is never done again: a second surcharge, or a second plan under one exact name, makes"
+  echo "                    Part Q refuse on every turn and the staff summary print whichever uCRM lists last (QD30). Go"
+  echo "                    on from the first step it shows undone."
   echo "                    1. The surcharge: the one uCRM surcharge §QF.16 step 1 gives, created on uCRM's screen."
   echo "                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new"
   echo "                    plans with the exact names, prices and organization step 2b gives; c. archive the two renamed"
@@ -811,7 +825,8 @@ if [ "$MODE" = "after" ] && [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
     if [ "$QF_AO_Q" != "on" ]; then
   echo "                    PART Q'S SWITCH, connection_quote_enabled, DOES NOT READ ON (LK-AO: $QF_AO_Q), AND Q MUST BE ON"
   echo "                    FIRST: turn it on before this step, then run --after-only again (check it, above) — it prints"
-  echo "                    both commands while both of Part QF's switches read off. The first, for when Q reads on:"
+  echo "                    both commands while both of Part QF's switches read off. DO NOT RUN THE LINE BELOW FROM THIS LOG:"
+  echo "                    it is printed for reference only; run it from that --after-only's own steps, with the second:"
     fi
   echo "      $QF_FEES_ON_CMD"
   echo "                    It prints the line \"  quote_fees_enabled = 1\" once it has saved; without that line take"

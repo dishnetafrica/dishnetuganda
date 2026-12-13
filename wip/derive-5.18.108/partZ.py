@@ -89,8 +89,9 @@ OWN_SCRIPTS = ("part-e-readings.sh", "dnb-ai-check.sh", "qf-wording-switch-on.sh
 NOTYET_CALL = 'notyet "ME-CA1 NOT YET — $why$w; $c; run it again after $ME_NY_AT"'
 V1_RB = '        if [ "$QCV1_RB" = "ok" ]; then rb108   # RB108'
 PROMPT_SAYS = ("nothing written, every switch of the sales follow-up kept as it is", '"${RB_PRE_SAY:-the Part QF switches not read}"')
-NAMES_LINE = ('echo "  names             MG-G1, MG-CA1, NA-G1, NA-CA1, NS-G1, NS-B1, SA, ME-CA1, ME-CA2 and RB108 are '
-              "5.18.107's own\"")
+# the names line's first line since the derivation's review (F4): 5.18.108's own two codes, the archived plans (QD18)
+NAMES_LINE = ('echo "  names             SA-G1 and SA-CA1 are $EXPECTED_VERSION\'s own, the archived plans at stage A and after the '
+              'copy"')
 # partDV's (apply() asserts DISPLAY_VARS equal to partDV.DISPLAY_VARS)
 DISPLAY_VARS = ("QF_RESTORE_CMD", "QF_FULL_OFF_CMD", "QF_FEES_OFF_CMD", "QF_FEES_ON_CMD", "QF_FULL_ON_CMD",
                 "QF_FULL_REPAIR_CMD", "QF_FEES_REPAIR_CMD")
