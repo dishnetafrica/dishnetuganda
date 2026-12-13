@@ -50,7 +50,7 @@ cd /opt/dishnet/dishnet-mail
 cp .env.example .env && nano .env              # set STALWART_ADMIN
 # DNS first: A `mail` → 209.97.137.203 must exist, then the Traefik route so
 # Traefik obtains the certificate BEFORE Stalwart needs it:
-cp traefik-mail.yml /etc/easypanel/traefik/config/
+cp traefik-mail.yml /etc/easypanel/traefik/config/   # mirrors the live file since 13 Dec (sha256 3681d1dc36de): backend 8092, limit
 sleep 90 && curl -sI https://mail.dishnetuganda.com | head -1    # expect 200/401, valid cert
 docker compose up -d
 docker compose logs stalwart | head -30        # confirm clean start
@@ -100,10 +100,14 @@ only through Traefik or an SSH tunnel.
 (`172.20.0.1`, reason `portScanning`, since 9 Sep), so 8090 resets every connection. Two host systemd services carry
 the website instead: `stalwart-relay-b` (8092 on the host → the container's address, port 8095) and
 `stalwart-relay-a` (8095 inside the container's network → Stalwart's loopback 8080). They read the container's PID and
-address when they start, so **after any restart or recreate of the `stalwart` container run
-`systemctl restart stalwart-relay-a stalwart-relay-b`.** Because the website's traffic reaches Stalwart from loopback,
-failed sign-ins through it are never rate-limited or blocked. Use `scripts/mail-socat-check.sh` (read only) to see
-the state.
+address when they start; since 12 Dec the `stalwart-relay-watch` service restarts them within about 15 s of any
+restart or recreate of the `stalwart` container (by hand: `systemctl restart stalwart-relay-a stalwart-relay-b`).
+Because the website's traffic reaches Stalwart from loopback, Stalwart itself never slows or blocks failed sign-ins
+through it; **since 13 Dec Traefik does** — the `stalwart-auth` router in `traefik-mail.yml` limits every request that
+carries a password (`POST /api/auth…`, any Basic authentication) to 10 at once, then 1 per 2 minutes, per visitor
+address (`scripts/mail-edge-limit-apply.sh`; the way back `scripts/mail-edge-limit-rollback.sh`). Calendar or
+contacts apps that send the password with every request are limited the same way. Use `scripts/mail-socat-check.sh`
+(read only) to see the relays' state.
 
 - Admin UI/API only via `https://mail.dishnetuganda.com` (Traefik) or an SSH
   tunnel to `172.17.0.1:8090`; nothing HTTP is exposed publicly.

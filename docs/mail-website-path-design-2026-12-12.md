@@ -239,7 +239,9 @@ forwarded headers for every site, after which §4 applies as written.
    client socket, the period and the idle reset modelled; a fake `docker`, `getent` and a failing `cp`; 30 scenarios
    including an interruption, a full disk, a failed undo, a mid-check reload and a symlinked route file): 114 passed,
    0 failed; 31 of 31 weakened copies caught (`mutants.py`).
-   **Not applied yet** — the owner runs it.
+   **APPLIED 13 Dec 06:33:23 UTC** (`3fa35be`): every check passed on the first run — 10×404 then 10×429, forged
+   `X-Forwarded-For` 10×429, Basic 429, Bearer and no credential 307, the website 200; live file `3681d1dc36de`,
+   which the repository's `dishnet-mail/traefik-mail.yml` now mirrors (root `docs/07`).
 
 ## 8. What is built
 

@@ -15,8 +15,9 @@ trap cleanup EXIT
 PASS=0; FAIL=0; APPLY_ENV=""
 ok() { if [ "$1" = "1" ]; then PASS=$((PASS + 1)); echo "  ok   $2"; else FAIL=$((FAIL + 1)); echo "  FAIL $2"; fi; }
 mkdir -p "$W/bin" "$W/traefik" "$W/logs"
-# The live file as read on 12 Dec: the repository's dishnet-mail/traefik-mail.yml with the backend port 8092.
-sed 's/8090/8092/' "$REPO/dishnet-mail/traefik-mail.yml" > "$W/live.yml"
+# The live file as read on 12 Dec 19:24 UTC, frozen here (the repository's dishnet-mail/traefik-mail.yml has mirrored
+# the live file AFTER the limit since 13 Dec, sha256 3681d1dc36de).
+cp "$HERE/live-pre-limit-2026-12-12.yml" "$W/live.yml"
 [ "$(sha256sum < "$W/live.yml" | cut -c1-12)" = de7586424217 ] || { echo "the rebuilt live file is not the one read on 12 Dec"; exit 2; }
 cat > "$W/bin/docker" <<'X'
 #!/usr/bin/env bash

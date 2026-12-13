@@ -17496,3 +17496,24 @@ deploy's paste begins partway through stage A; this records what it holds.
   (`116b4330abb7`); active and enabled at boot; its first lines: relays current (container PID 2659, `172.20.0.2`).
   The relays, the container, Stalwart and Traefik were not touched. Way back: `scripts/mail-relay-watch-remove.sh`.
 - Not yet: part 2, the Traefik rate limit on requests that carry a password.
+
+## 13 Dec — on the live mail server, no release: the Traefik limit on password requests (edge protection, part 2)
+
+- **06:33:23 UTC, `scripts/mail-edge-limit-apply.sh` at `3fa35be` (script sha256 `50b1b4a32dbf`), YES typed:** one
+  file changed, `/etc/easypanel/traefik/config/traefik-mail.yml`, `de7586424217` (1130 bytes) → `3681d1dc36de`; 20
+  lines added and nothing else changed — a router `stalwart-auth` (priority 100, same host, entrypoint, certificate
+  resolver and backend as `stalwart-http`) for `PathPrefix(/api/auth)` or any `Authorization: Basic`, and a
+  middleware `stalwart-auth-limit` (`rateLimit` average 1, period 2m, burst 10, keyed by the TCP peer, IPv6 per /64).
+  Traefik reloaded it without a restart. Kept: `/root/dnb-mail/kept/traefik-mail.yml.20261213T063323Z.pre-limit`.
+- Read before the YES: no other file in the folder names the mail site; Traefik publishes 80 and 443 in host mode;
+  no IPv6 address for mail.dishnetuganda.com; the website answered 200 (`/healthz/live`, `/account/`).
+- Verified after: Traefik's log since the change empty (0 lines, 0 errors or warnings); the website 200 and 200; 20
+  sign-in-path probes without credentials 10×404 then 10×429; 10 carrying a forged `X-Forwarded-For` 10×429, one more
+  without it 429; a Basic probe 429; a Bearer probe and one with no credential 307. **APPLIED.** The probes carried
+  no usable password (GET, not Stalwart's POST sign-in; Basic `test` with no colon to `/.well-known/jmap`).
+- Effect: password guessing through https://mail.dishnetuganda.com, unlimited until now (every visitor reaches
+  Stalwart as loopback through the relays), is held to about 10 per 2 minutes per address. A person signing in
+  needs 2 to 6; over the limit Stalwart's page says "Temporary server failure" until the allowance refills.
+  Calendar or contacts apps using a password are limited the same way (whether any exist: asked, not known).
+- The repository's `dishnet-mail/traefik-mail.yml` now mirrors the live file byte for byte (`3681d1dc36de`; it had
+  still said 8090). Way back: `scripts/mail-edge-limit-rollback.sh` (typed ROLLBACK), not run.
