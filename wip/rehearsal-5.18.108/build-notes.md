@@ -39,3 +39,36 @@ records how each question is settled before the part is integrated into `parts/`
   with its `_schema_checks` row).
 - **The fixture flag:** 0 only where setk108 writes a switch or hours value through the release's own saveOverrides;
   1 otherwise. No case plants a YES-reply text (the mark holds digits; the worker would refuse it).
+
+## Part 2 (108-infra)
+
+- **`plans_500_nth` counts requests since `requests.log` was last emptied,** and run108 empties it before every run, so
+  "the Nth request of a run" and design §B.12's "after the state was written" coincide for 3n; the knob is inserted
+  here once, and 3n only sets it (`u99_set 'plans_500_nth=N'`, N from `ureq108`).
+- **`reset108` moves a keep entry a case left aside with an RH-NOTE** (the snapshot restores the state, checked by
+  drest104 and snapeq108). Every such move is counted, and 108-10 lists the cases; a case that states it puts back its
+  own plant must leave none.
+- **seed108 runs the sandbox copy `$H108/rh108-seed.php`** (uid 1000 must read it; compared byte for byte with the
+  checkout's), as R7 did.
+- **Field names part 2 assumed** from parts 1 and the seed are verified at integration (grep of rh108q.py and
+  rh108-seed.php) and at the first trial.
+- **v1run108 arms `.redirect108` at the DEPLOY hold** (map-cases 8n); 8n′ and 8o arm `.rbfail108` themselves.
+- **5h's blocker** (a folder at `lib/FeeProducts.php`) stops deploy-hybrid's tar after some files are in place, as
+  5.18.91's 1ad: 5h's expectations allow it, and reset108's `install_commit` removes the folder.
+- **rbx108 asserts the put-back and LK-RB1; the state-dependent RB108 readings are the cases'** (8a, 8f, 8g, 8h, 8j).
+- **ALONE108 becomes a check, not a note,** at 108-infra and again at 108-10: a run beside the suite or another
+  rehearsal is not clean (design §B.10).
+- **dev/devres108.sh copied `RH108`,** which nothing defines: corrected to `H108` (81060b0).
+
+## Part 3 (108-pre)
+
+- **pre11e's comparison** uses 5.18.108's own `--check` with `sa_stage` taken out (weakened copy `sacall108`): a
+  5.18.107 `--check` stops at once while 5.18.107 serves. Accepted.
+- **`$RECS/dnb-5.18.107` is linked to `$OUT107` in 108-pre** (production has 30 Nov's state file, which 5.18.108's
+  PREV_STATE reads), as 106-pre1d linked 105's; pre11 then asserts A14's reading of the copy time. Should a
+  `STRAY_Q_FAILED` line in a chain state file make A14 refuse, that is a finding about the sandbox, recorded, not
+  worked around.
+- **One registered key per text across the parts:** the assembler keeps an identical line once and refuses a key with
+  two texts; parts 2 and 3 register no key twice (checked).
+- The open readings — qip/cq in pre11b's note, the tax keys unset before pre7, snapeq108's naming of `state.json` —
+  are settled by the first trial, never by assumption.
