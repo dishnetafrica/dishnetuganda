@@ -220,8 +220,9 @@ RBC = r"""# rb108 — RB108 (root docs/77 §QF.15.3 QD14, QD16), after the put-b
 # LK-RB0, or in V1's automatic rollback, which takes no LK-RB0, the deploy's LK-B1); Part QF's two switches read again —
 # where either reads on or cannot be read, in capitals, the places, and the repair: 5.18.108's own set_config from the
 # release commit against the data folder (it writes the KYC file and the store row together), each command alone, never
-# a hand edit of one file; LM-RB1, 5.18.105's masked lines still in place; then Part V's, Part O's and Part P's notes. No
-# drain (QD15). Reports; never stops.
+# a hand edit of one file; the three tax texts read again — where they are not all QF-O12's interim sentence, in capitals,
+# QD25's restore, its own command; LM-RB1, 5.18.105's masked lines still in place; then Part V's, Part O's and Part P's
+# notes. No drain (QD15). Reports; never stops.
 # RB_NOTHING — set only by --rollback when the container already served __B7__ as the run began (nothing to roll back:
 # a completed rollback checked again, or a by-hand put-back checked). That run types no ROLLBACK and puts nothing back,
 # so it takes no LK-RB0 and LK-RB1 — judged across the put-back, against LK-RB0 — has no before to compare with. A
@@ -254,7 +255,7 @@ RB108_QF = r"""  # Part QF's two switches after the put-back (root docs/77 §QF.
         echo
         note "RB108 it prints the line \"  quote_fees_enabled = 0\" once it has saved; without that line take nothing as saved"
       fi
-      note "RB108 then, after the quarantine's own --check (next, at the end of this log), the --redeploy printed there reads NS-G1 at its stage A before it asks you to type DEPLOY — answer anything but DEPLOY if you only want that reading — and send every log"
+      note "RB108 then $( [ "$MODE" = "rollback" ] && echo "after the quarantine's own --check (next, at the end of this log), the --redeploy printed there reads NS-G1 at its stage A before it asks you to type DEPLOY — answer anything but DEPLOY there if you only want that reading (by then it has taken its backup and begun its state file) —" || echo "send this log file first: this automatic rollback prints no further command, and a later --redeploy reads NS-G1 at its stage A before it asks you to type DEPLOY —") and send every log"
     else note "RB108 NO COMMAND CAN BE PRINTED: THE OWNER OF plugin.sqlite3 OR THE DATA FOLDER IS NOT KNOWN — send the log file"; fi
   fi
   # the three tax texts after the put-back (root docs/77 §QF.15.3 QD14, QD25; the derivation's review, S4): where they are not
@@ -265,13 +266,13 @@ RB108_QF = r"""  # Part QF's two switches after the put-back (root docs/77 §QF.
     note "RB108 the three tax texts read QF-O12's interim sentence after the rollback ($(rb_qw_say "$w")): nothing to restore"
   else
     case "$w" in
-      "qw=read "*) note "THE THREE TAX TEXTS ARE NOT ALL QF-O12'S INTERIM SENTENCE AFTER THE ROLLBACK ($(rb_qw_say "$w")): UNDER $BASELINE_VERSION THE SWITCH-ON WORDING NAMES FEES ITS QUOTATION LEAVES OUT (root docs/77 §QF.8.2) — ONCE THIS RUN HAS ENDED, PUT THE KEPT TEXTS BACK WITH QD25'S RESTORE, ITS OWN COMMAND, ALONE:" ;;
-      *) note "RB108 the three tax texts could not be read after the rollback (${w#qw=}): if root docs/77 §QF.16 step 6's wording was saved, put the kept texts back once this run has ended, with QD25's restore, its own command, alone:" ;;
+      "qw=read "*) note "THE THREE TAX TEXTS ARE NOT ALL QF-O12'S INTERIM SENTENCE AFTER THE ROLLBACK ($(rb_qw_say "$w")): UNDER $BASELINE_VERSION THE SWITCH-ON WORDING NAMES FEES ITS QUOTATION LEAVES OUT (root docs/77 §QF.8.2) — ONCE THIS RUN HAS ENDED AND BEFORE ANY --redeploy, PUT THE KEPT TEXTS BACK WITH QD25'S RESTORE, ITS OWN COMMAND, ALONE:" ;;
+      *) note "RB108 the three tax texts could not be read after the rollback (${w#qw=}): if root docs/77 §QF.16 step 6's wording was saved, put the kept texts back once this run has ended and before any --redeploy, with QD25's restore, its own command, alone:" ;;
     esac
     echo
     echo "      $QF_RESTORE_CMD"   # printed, never run (RB108, after the put-back)
     echo
-    note "RB108 it shows the texts now and the kept copy, lengths and sha256 only, and asks you to type RESTORE; it refuses, changing nothing, while a deploy script runs and where there is no kept copy (the switch-on wording was never saved). It logs in $OUT"
+    note "RB108 it shows the texts now and the kept copy, lengths and sha256 only, and asks you to type RESTORE; it refuses, changing nothing, while a deploy script runs and where there is no kept copy (the switch-on wording was never saved). It logs in $OUT; then put the two Knowledge Base rows back on the AI Knowledge Base screen, from the kept file it names"
   fi
 """
 
@@ -457,7 +458,8 @@ SUM_NEW = r"""  echo
   echo "  (rb_pre108), and says in capitals what to run first; it is never refused for it. It writes nothing and keeps every"
   echo "  switch as it is — K, Q and W.1 among them, $BASELINE_VERSION's own, whose burst code is $EXPECTED_VERSION's, so"
   echo "  nothing is drained. Then $BASELINE_VERSION is put back and checked (RB108: LK-RB1, Part QF's two switches — in"
-  echo "  capitals, with the repair, where either reads on — and LM-RB1, 5.18.105's masked lines still in place). Every close"
+  echo "  capitals, with the repair, where either reads on — the three tax texts again, in capitals, with QD25's restore,"
+  echo "  where they are not all QF-O12's interim sentence — and LM-RB1, 5.18.105's masked lines still in place). Every close"
   echo "  $EXPECTED_VERSION made stays (nothing reopens one), and so does every hand-over it sent. The uCRM catalogue's"
   echo "  settings stay as they are, and no script writes uCRM. Quotes already made in uCRM are not changed, and the $N_ADDED"
   echo "  files $EXPECTED_VERSION adds stay on disk, named by nothing $BASELINE_COMMIT tracks. The summary's sign-off, the"
@@ -623,7 +625,7 @@ def apply(doc, ctx):
     # rb108, from rb107: the same readings, without RB-X and the drain; Part QF's switches in their place
     rb = cut("RB_NOTHING=\"\"\nrb107() {\n", "\n}\n", "rb107", keep_b=True)
     reps = [
-        ("RB_NOTHING=\"\"\nrb107() {\n  local o v sub=\"\" ref\n", "RB_NOTHING=\"\"\nrb108() {\n  local o v sub=\"\" ref q1 q2\n"),
+        ("RB_NOTHING=\"\"\nrb107() {\n  local o v sub=\"\" ref\n", "RB_NOTHING=\"\"\nrb108() {\n  local o v sub=\"\" ref q1 q2 w\n"),
         ("ok \"RB107 the installed $MASTER", "ok \"RB108 the installed $MASTER"),
         ("bad \"RB107 the installed $MASTER", "bad \"RB108 the installed $MASTER"),
         ("  o=\"$(qf_php rbn \"$PDD_IN\")\"\n  case \"$o\" in nai=*) note \"RB-X after the rollback: $(rb_x_say \"$o\")\" ;; *) note \"RB-X the list's rows and the pending alerts could not be counted after the rollback (${o:-not read})\" ;; esac\n",

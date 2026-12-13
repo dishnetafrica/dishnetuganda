@@ -274,7 +274,9 @@ def apply(doc, ctx):
         "the open YES windows, a count. No drain: 771a3c1 runs the same burst code. The rollback writes nothing: no switch "
         "tool, no off-hook, no key. After the put-back, RB108 — master, LK-RB1, LM-RB1, and, where a switch was left on "
         "through it, in capitals which places read on, with the repair: 5.18.108's own set_config run from the release "
-        "checkout against the data folder, printed as its own command. 5.18.107's own checks (root docs/76 §T.3–§T.7) are "
+        "checkout against the data folder, printed as its own command; then the three tax texts read again, and where they are "
+        "not all QF-O12's interim sentence, in capitals, QD25's restore, printed as its own command, to run once the rollback "
+        "has ended and before any --redeploy. 5.18.107's own checks (root docs/76 §T.3–§T.7) are "
         "these, carried and re-pointed; their first-apply paths — QF-G2's absent pair, neg092, MG-CA1's wait, MG-CA2, the "
         "one-row _schema_checks acceptance — and the drain are retired (QD5, QD15).", "5.18.108's own checks"))
     p105 = para(clean(
@@ -466,7 +468,8 @@ def apply(doc, ctx):
     doc.lines_between("# Then, after a PASSED --after-only and only then, the owner's own steps (root docs/76 §K)",
                       "# a copy of the book (P1), its own command, its log in /root/dnb-report:",
         para(clean("Then, after a PASSED --after-only and only then, the owner's switch-on session (root docs/77 §QF.16), in "
-             "one session, in its order — that --after-only's summary prints its steps by step number while both of Part "
+             "one session, in its order — that --after-only's summary prints its steps by step number, from step 0 (N-QF13 first: "
+             "a step it shows done is not done again), while both of Part "
              "QF's switches read off, with no product name, plan name or amount (each is §QF.16's): the uCRM acts, each the "
              "owner's own on uCRM's screen, as text only — the surcharge, the plan operation, the monthly billing check on "
              "one test client whose only contacts are a staff number and a staff e-mail, its test service ended and deleted "
@@ -511,7 +514,9 @@ def apply(doc, ctx):
              f"three settings stay, inert under 5.18.107, and the {n_a} files 5.18.108 adds stay on disk, named by nothing "
              "771a3c1 tracks (QC-RB1). If a switch is left on through a rollback, RB108 says in capitals which places read "
              "on, and the repair is 5.18.108's own set_config run from the release checkout against the data folder, printed "
-             "as its own command — never a hand edit of one file (QD14). Then RB108 reads the put-back: master with the four "
+             "as its own command — never a hand edit of one file (QD14). Then RB108 reads the three tax texts again, and where "
+             "they are not all QF-O12's interim sentence prints, in capitals, QD25's restore, its own command, to run once the "
+             "rollback has ended and before any --redeploy. Then RB108 reads the put-back: master with the four "
              "jobs last, every ladder key and the tool's show as before (LK-RB1), no table's rows fell, 5.18.105's masked "
              "lines still in place (LM-RB1). ECO Bank, every statement kept, its switch, the quoting organization, the uCRM "
              "catalogue's settings, the channel registry and every number's owner stay exactly as they are. A rollback further "
@@ -765,7 +770,7 @@ def apply(doc, ctx):
     OWNER = r"""# 5.18.108 (root docs/77 §QF.15.3 QD24, QD26, QD32–QD34; §QF.16): after a PASSED --after-only — no FAIL and no NOT
 # YET — the owner's switch-on session, keyed on LK-AO's reading of Part QF's two switches (rb_kq on LK_AO_LINE: on, off
 # or unread — NS-G1's rule, its positive control held): both off — §QF.16's steps after the deploy, in its order, by
-# step number, with no product name, plan name or amount (each step points to §QF.16), the uCRM acts as text only, the
+# step number from step 0 (N-QF13 first), with no product name, plan name or amount (each step points to §QF.16), the uCRM acts as text only, the
 # two read-only readings named in plain text (scripts/part-e-readings.sh, scripts/dnb-ai-check.sh), and step 5's two
 # set_config commands, each a named display variable (partDV: QF_FEES_ON_CMD, then QF_FULL_ON_CMD), each alone with
 # text between, the second only where LK-AO's reading reads Part Q on (connection_quote_enabled, the pin's
@@ -791,10 +796,11 @@ if [ "$MODE" = "after" ] && [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
   fi
   echo "                    0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in"
   echo "                    /root/dnb-sales). Where it shows step 1's surcharge defined, or the two new plans under the"
-  echo "                    exact names, that step was done before — a rollback or a full switch-off keeps them (§QF.16) —"
-  echo "                    and is never done again: a second surcharge, or a second plan under one exact name, makes"
-  echo "                    Part Q refuse on every turn and the staff summary print whichever uCRM lists last (QD30). Go"
-  echo "                    on from the first step it shows undone."
+  echo "                    exact names, that creation was done before — a rollback or a full switch-off keeps them"
+  echo "                    (§QF.16) — and is never done again: a second plan under one exact name makes Part Q refuse on"
+  echo "                    every turn and the staff summary print whichever uCRM lists last (QD30), and a second surcharge"
+  echo "                    leaves the monthly billing ambiguous. Where it shows the two renamed plans not yet archived,"
+  echo "                    step 2c is still to do. Go on from the first act it shows undone."
   echo "                    1. The surcharge: the one uCRM surcharge §QF.16 step 1 gives, created on uCRM's screen."
   echo "                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new"
   echo "                    plans with the exact names, prices and organization step 2b gives; c. archive the two renamed"
@@ -826,7 +832,7 @@ if [ "$MODE" = "after" ] && [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
   echo "                    PART Q'S SWITCH, connection_quote_enabled, DOES NOT READ ON (LK-AO: $QF_AO_Q), AND Q MUST BE ON"
   echo "                    FIRST: turn it on before this step, then run --after-only again (check it, above) — it prints"
   echo "                    both commands while both of Part QF's switches read off. DO NOT RUN THE LINE BELOW FROM THIS LOG:"
-  echo "                    it is printed for reference only; run it from that --after-only's own steps, with the second:"
+  echo "                    run it from that --after-only's own steps, together with the second. For reference only:"
     fi
   echo "      $QF_FEES_ON_CMD"
   echo "                    It prints the line \"  quote_fees_enabled = 1\" once it has saved; without that line take"
@@ -872,7 +878,8 @@ if [ "$MODE" = "after" ] && [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
   echo "                    connection_quote_full_enabled $QF_AO_FULL."
   case "$QF_AO_FEES/$QF_AO_FULL" in
     unread/*|*/unread)
-  echo "                    Not read (LK-AO above says why): no uCRM step and no command is printed. Run --after-only again"
+  echo "                    Not read (LK-AO's reading: unread=$(kv "${LK_AO_LINE:-}" unread) nsctl=$(kv "${LK_AO_LINE:-}" nsctl)): no uCRM step and no"
+  echo "                    command is printed. Run --after-only again"
   echo "                    (check it, above), its own command, alone, and send the log file." ;;
     on/off)
   echo "                    The switch-on is half done (root docs/77 §QF.16 step 5), or a fault was remedied by switching"

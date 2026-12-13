@@ -2192,7 +2192,7 @@ is needed. The owner's steps after a PASSED `--after-only` are §QF.16's.
 | **QD27** | **The rollback paragraph** says a rollback further back is that release's own script and its own steps, without naming it. | Z14 bans the older script names in the text. |
 | **QD28** | **K1's act clause** covers the two new keys and K's, Q's and W.1's (`quoted_no_prices_enabled`, `connection_quote_enabled`, `ai_burst_merge_enabled`): none is ever written by the deploy or its rollback outside display text. Weakened copies for each. | All five are the owner's; K, Q and W.1 are on. |
 | **QD29** | **rb_pre108 notes the open YES windows:** assistant rows carrying `cq` within `connection_quote_yes_hours` (72 by default), a count only. | A rollback ends the YES check; the owner sees how many customers it may affect. |
-| **QD30** | **A rollback after §QF.16 step 2** lists the renamed, archived old plans again beside the new ones (5.18.107 reads `isActive` only). The rollback paragraph and rb_pre108 say so. The remedy is §QF.16 step 2's undo, which first takes the exact names off the new plans (deleted where no service uses them, otherwise renamed), and only then renames the old ones back; archiving alone is never offered, because 5.18.107 and the staff summary ignore it. | Two plans under one exact name make Part Q refuse on every turn and the staff summary print whichever uCRM lists last (design review). |
+| **QD30** | **A rollback after §QF.16 step 2** lists the renamed, archived old plans again beside the new ones (5.18.107 reads `isActive` only). The rollback paragraph and rb_pre108 say so. The remedy is §QF.16 step 2's undo, given whole wherever a rollback text gives it: first the exact names off the new plans (deleted where no service uses them, otherwise renamed and archived), and only then the old ones renamed back and un-archived; archiving alone is never offered, because 5.18.107 and the staff summary ignore it. | Two plans under one exact name make Part Q refuse on every turn and the staff summary print whichever uCRM lists last (design review). |
 | **QD31** | **The rehearsal models production as it is now:** `771a3c1` live with 092 applied (88 ledger rows); K, Q and W.1 on in the files and the store row; the settings text v10; the interim tax sentences; and archived plans in the fake uCRM, `true` and `1`. It is chained on 5.18.107's rehearsal. | Its measured values must be production's, not 30 Nov's. |
 
 **Added by the design review (11 Dec), QD32–QD34:**
@@ -2269,8 +2269,19 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
   - F1, F2: where a switch reads on in `p` or `d`, set_config's repair (k and s only) cannot clear it — NS-G1's refusal and
     rb_pre108 now say to send the log file first. F3: `rb_kq` says "unread", never "off", when a place could not be read
     (it keys QD24's steps and QD14's notes). F4: SA-G1 and SA-CA1 are named in the header and the names line.
+- **The fix check** (a second read-only pass over the nine fixes): S1–S4 and F1–F4 fixed, S5 partly; 8 small new
+  defects, all fixed in the parts:
+  - rb108's tax-text variable is local; its comment, the header, the rollback paragraph and the summary's rollback
+    line all name the re-read and QD25's restore.
+  - The restore after the put-back is to run once that run has ended and before any `--redeploy`, and the two Knowledge
+    Base rows go back with it; rb108's next-step note differs for the automatic rollback, which prints no further
+    command.
+  - Step 0's text gives QD30's reason, speaks of a creation, never a step, and sends a renamed plan not yet archived to
+    step 2c; the header and the step list's comment name step 0.
+  - With Q off, the fees-on line is labelled to be run from that `--after-only`'s own steps, together with the second;
+    a not-read switch state prints LK-AO's `unread` and `nsctl` words.
 - **The result, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
-  `9b552e539220b0e4…`, 16,448 lines, 349 edits; partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with
+  `15391b8e430e4541…`, 16,456 lines, 349 edits (before the fix check `9b552e539220b0e4…`, 16,448 lines); partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with
   its 135 weakened copies and 19 pass controls, the folder check and `bash -n` all hold. Its two PERSONA values are
   5.18.105's, standing in until the rehearsal measures them (QD23).
 
@@ -2303,6 +2314,12 @@ terminal, after each command.
 reads PASSED, and only once the two wording scripts of QD25 are built and rehearsed. The deploy prints these steps
 after a PASSED `--after-only` while both switches read off, by step number, with no name and no amount (QD24).
 
+0. **N-QF13 first** (read only, its log in `/root/dnb-sales`). Where it shows step 1's surcharge defined, or the two
+   new plans under the exact names, that creation was done before (a rollback or a full switch-off keeps them) and is
+   never done again: a second plan under one exact name makes Part Q refuse on every turn and the staff summary print
+   whichever uCRM lists last (QD30), and a second surcharge leaves the monthly billing ambiguous. Where it shows the two
+   renamed plans not yet archived, step 2c is still to do. Go on from the first act it shows undone. After a redeploy
+   the deploy adds a capitals line: steps 1–4 *may* already be done.
 1. **The surcharge.** Create one uCRM surcharge, "Support Charges", UGX 50,000, not taxable, no tax, its invoice label
    empty or equal to the name.
 2. **The plans (QF-O15).**
