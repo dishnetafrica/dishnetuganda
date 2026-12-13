@@ -16,3 +16,7 @@ after the suite's pass E3 ended at 12:04 — every one of them under known limit
 its 5.18.106 code copy were removed by name; no snapshot was taken.
 
 **chain2** started 13 Dec 16:33 UTC, alone (no suite, no other rehearsal), into snap2, from wt-rh108 at 6cbd536.
+
+**Confirmed by chain2 (alone, 13 Dec 16:33–):** 96 2d and 2f, 99 2d/2d′ and 5g′, 101 6L-b, 103-c's c1–c7 and 103 1h — every
+chain1 failure from the overlap with the suite — PASS when the chain runs alone (by 20:35 UTC chain2 is in 103-7 with
+exactly three FAIL lines: 98-0, 99-0, 100-0, known limit 10). Known limit 6 is their cause; none is a defect of a release.
