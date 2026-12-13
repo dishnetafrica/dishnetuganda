@@ -260,7 +260,8 @@ N5_OLD = """    case 'n5':     // n5 DIR MASTERLOG — QF-N5: master_schedule.js
 N5_NEW = """    case 'n5':     // n5 DIR MASTERLOG — QF-N5: master_schedule.json's last duration_ms per job; the master log's largest cycle and SLOW JOB lines,
                    // since 5.18.108 (root docs/77 §QF.15.3 QD19) only with their positive control, a [master] line read
                    // (master_lines=): master_log() only echoes, so plugin.log may hold none of master's lines, and a count
-                   // over a log that holds none judges nothing — then both read NOT-ESTABLISHED
+                   // over a log that holds none judges nothing — then both read NOT-ESTABLISHED; and only master's own
+                   // lines are counted (the 30 Nov reading counted a line in another's form)
         [$dir, $log] = $a;
         $p = $ro($dir . '/plugin.sqlite3');
         $ms = $flat($p, 'master_schedule.json'); $d = [];
@@ -270,7 +271,8 @@ N5_NEW = """    case 'n5':     // n5 DIR MASTERLOG — QF-N5: master_schedule.js
         if (is_file($log) && is_readable($log)) {
             $lr = 'read';
             foreach (@file($log) ?: [] as $l) {
-                if (strpos($l, '] [master] ') !== false) $ml++;   // master_log()'s own form: [date] [master] message
+                if (strpos($l, '] [master] ') === false) continue;   // only master_log()'s own form, [date] [master] message,
+                $ml++;                                                  // counts: a cycle or SLOW JOB line in another's form is not master's
                 if (preg_match('/Cycle complete in ([0-9.]+)\\s*s/', $l, $m)) $max = max($max, (float)$m[1]);
                 if (strpos($l, 'SLOW JOB') !== false) $slow++;
             }

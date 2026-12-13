@@ -210,13 +210,14 @@ MG_HEAD = r'''# ── 5.18.108 (root docs/77 §QF.15.3 QD5–QD7): migration 09
 #    root docs/07) and 5.18.108 applies no migration, so nothing is waited for: MG-CA1 reads 092 once, on a fresh copy
 #    through the installed code, as QF-CA1 reads 089–091; NA-CA1 reads the list the way the worker reads it, as in
 #    5.18.107. One note names a checksum WARNING for 092 in migration.log as the copy's own rewrite of the same bytes
-#    (root docs/76 §T.6, TD12), only where MG-CA1 and NA-CA1 hold and R1's reading of the installed 092 is the pin's
-#    sha256 (QD6). 5.18.107's 60-s wait on the live ledger, its dated applied_at note and MG-CA2 retired (QD5). ──
+#    (root docs/76 §T.6, TD12), only where MG-CA1 and NA-CA1 hold and the installed 092 reads the pin's sha256 — the
+#    note's own reading: 092 is not in 5.18.108's delta, so R1 does not read it (QD6). 5.18.107's 60-s wait on the
+#    live ledger, its dated applied_at note and MG-CA2 retired (QD5). ──
 mg_after() {
   local inst="$1" o sub v r1 wl ok1="" ok2=""
   NA_P1=""   # set only by this run's NA-CA1 probe
   cih_main || true   # the run's folder, made in this shell before the readings on copies below, which run in $( … ) (DS3-fix1)
-  r1="$( [ "$(sha256sum "$DEST/$MIG107_LAST_PATH" 2>/dev/null | cut -c1-64)" = "$MIG107_SHA" ] && echo ok || echo bad )"   # R1's reading of the installed 092 (QD6)
+  r1="$( [ "$(sha256sum "$DEST/$MIG107_LAST_PATH" 2>/dev/null | cut -c1-64)" = "$MIG107_SHA" ] && echo ok || echo bad )"   # the installed 092 at the pin's sha256 — the note's own reading, not R1's (QD6)
   if [ -z "$inst" ] || ! sub="$(qf_copy mg "$inst")"; then
     bad "MG-CA1 a fresh copy to read 092 on could not be made — ${sub:-no installed code to read with}; MG-CA1 and NA-CA1 are not judged"
   else
@@ -233,10 +234,10 @@ mg_after() {
 MG_TAIL = r'''  fi
   # 5.18.108 (root docs/77 §QF.15.3 QD6): every copy rewrites the applied 092 with the same bytes, and a boot reading it
   # mid-write logs a checksum WARNING for it once and passes over it (root docs/76 §T.6, TD12). Named in one note, and
-  # only where MG-CA1 and NA-CA1 hold and R1's reading of the installed 092 is the pin's sha256; never judged
+  # only where MG-CA1 and NA-CA1 hold and the installed 092 reads the pin's sha256 (the note's own reading); not judged
   if [ -n "$ok1" ] && [ -n "$ok2" ] && [ "$r1" = "ok" ]; then
     wl="$(docker exec "$CONTAINER" sh -c 'grep -cF "WARNING: 092_wa_no_ai.sql has been modified after being applied (checksum mismatch)" "$1/migration.log" 2>/dev/null' _ "$PDD_IN" 2>/dev/null </dev/null)"
-    case "$wl" in ''|0|*[!0-9]*) ;; *) note "MG-CA1 migration.log holds $wl checksum WARNING line(s) for 092 — the copy's own rewrite of the same bytes, which a boot read mid-write and passed over (root docs/76 §T.6, TD12; root docs/77 §QF.15.3 QD6): MG-CA1 (its checksum, ${MIG107_SC##*:} of ${MIG107_SC##*:}, its five objects), NA-CA1 and R1 (the installed $MIG107_LAST_PATH at the pin's sha256) hold, so the WARNING was transient" ;; esac
+    case "$wl" in ''|0|*[!0-9]*) ;; *) note "MG-CA1 migration.log holds $wl checksum WARNING line(s) for 092 — the copy's own rewrite of the same bytes, which a boot read mid-write and passed over (root docs/76 §T.6, TD12; root docs/77 §QF.15.3 QD6): MG-CA1 (its checksum, ${MIG107_SC##*:} of ${MIG107_SC##*:}, its five objects) and NA-CA1 hold, and the installed $MIG107_LAST_PATH reads the pin's sha256 (read for this note: R1 judges only the files $EXPECTED_VERSION changes), so the WARNING was transient" ;; esac
   fi
   # the FAILED summary's lead (root docs/77 §QF.15.3 QD7): one case alone — NA-CA1's probe 1, the worker's own read,
   # threw: the list does not read, so no Uganda customer gets an AI reply. Every other failure here is said by its own
@@ -440,7 +441,7 @@ def apply(doc, ctx):
                       why="QD3, QD9: 092 a carried file, the MIG107_* names kept")
     doc.sub("MIG107_STMTS=7\n", "", why="QD5: MIG107_STMTS retires — only QF-G2's first-apply pair read it")
     doc.sub("   # R1's reading of the installed file, for MG-CA2's note\n",
-            "   # R1's reading of the installed file, for MG-CA1's note on a checksum WARNING for 092 (root docs/77 §QF.15.3 QD6)\n",
+            "   # the installed file's reading for MG-CA1's note on a checksum WARNING for 092 — not R1's: 092 is not in 5.18.108's delta (root docs/77 §QF.15.3 QD6)\n",
             why="QD6: MIG107_LAST_PATH and MIG107_SHA kept for the one note after the copy")
 
     # ── 2 — QF_PHP: mgledger and neg092 retire (QD5) ──

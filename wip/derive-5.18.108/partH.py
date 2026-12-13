@@ -243,7 +243,7 @@ def apply(doc, ctx):
         "reads 092 none pending; NA-G1 on QF-G2's trial copy through the pin's code. After the copy MG-CA1 reads 092 on one "
         "fresh copy through the installed code, with no wait, and NA-CA1 reads the assistant-off list through the installed "
         "code: read-only, then its positive and negative controls on a throwaway copy in the run's /tmp, with two sentinel "
-        "numbers nobody can hold; where both hold and R1 reads 092 at its sha256, one note names a 092 checksum WARNING in "
+        "numbers nobody can hold; where both hold and the installed 092 reads its sha256, one note names a 092 checksum WARNING in "
         "migration.log as the copy's own rewrite of the same bytes. R7 and RB judge the ledger the same. THE SWITCHES (NS; "
         "QD10, QD11): NS-G1, stage A (and so --check and --redeploy), on LK-G1's reading, and NS-B1 after DEPLOY is typed, "
         "on LK-B1's — quote_fees_enabled and connection_quote_full_enabled alone, in the four places their readers read "
