@@ -57,11 +57,33 @@ for DR108_V in $(compgen -v | grep -i pid); do
        printf -v "$DR108_V" '%s' "$DR108_OLD" ;;
   esac
 done
+# ── review 2 (M1-04, M2-03): a numeric pid the snapshot holds that was not re-spawned above names a chain process dead by
+#    construction (devsnap108 stopped the servers, the chain's trap the rest), and PIDs wrap: the chain's cleanup would send
+#    SIGTERM to whatever holds that number now. So only the re-spawned servers' pids are kept; every other numeric word of a
+#    *PID* variable is dropped (a non-numeric one, a path or a name, is kept as it is), and the quarantine's shim.pids,
+#    holders long gone, is removed. ──
+declare -A DR108_NEW=(); for DR108_P in "${DR108_MAP[@]}"; do DR108_NEW[$DR108_P]=1; done
+for DR108_V in $(compgen -v | grep -i pid); do
+  case "$DR108_V" in DR108_*|BASHPID|PPID) continue ;; esac
+  DR108_X="$(declare -p "$DR108_V" 2>/dev/null)"
+  case "$DR108_X" in "declare -a"*|"declare -A"*)
+      eval "DR108_KEYS=(\"\${!$DR108_V[@]}\")"
+      for DR108_K in "${DR108_KEYS[@]}"; do eval "DR108_OLD=\"\${$DR108_V[\$DR108_K]}\""
+        case "$DR108_OLD" in ''|*[!0-9]*) ;; *) [ -n "${DR108_NEW[$DR108_OLD]:-}" ] || eval "unset '$DR108_V[\$DR108_K]'" ;; esac; done ;;
+    *) DR108_OLD=""; for DR108_W in ${!DR108_V}; do
+         case "$DR108_W" in *[!0-9]*) ;; *) [ -n "${DR108_NEW[$DR108_W]:-}" ] || continue ;; esac
+         DR108_OLD="${DR108_OLD:+$DR108_OLD }$DR108_W"; done
+       printf -v "$DR108_V" '%s' "$DR108_OLD" ;;
+  esac
+done
+rm -f "$SB/shim.pids"
+echo "  devres108: pids kept — PIDS ${PIDS[*]:-none}; only the re-spawned servers"
 # ── the trap, wrapped so the run's evidence is kept before the chain's own cleanup removes the sandbox ──
 devres_keep() {
   local v
   for v in R107 OUT107 R108 OUT108 H108; do [ -n "${!v:-}" ] && [ -e "${!v}" ] && cp -a "${!v}" "$DR108_KEEP/${v}" 2>/dev/null; done
   [ -f "$SB/anchor-missing" ] && cp -a "$SB/anchor-missing" "$DR108_KEEP/"; [ -f "$SB/bad-runs" ] && cp -a "$SB/bad-runs" "$DR108_KEEP/"
+  [ -n "${DR108_BODY:-}" ] && rm -f -- "$DR108_BODY"   # review 2 (M1-05): the cut body, a /tmp file, goes with the run
   return 0
 }
 . "$SNAP108/trap.sh"
