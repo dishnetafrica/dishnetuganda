@@ -66,14 +66,14 @@ stand.
    build of 13 Dec morning) by line; the harness quotes texts, never line numbers, and a 108-0 check asserts each
    quoted text's count in `DEPLOY108` (the anchors of every weakened copy included). A text that drifted stops the
    run before a single case, naming the text.
-10. **A13 and R18 on this kernel** (M8 §6). First the working hypothesis is confirmed or refuted: a development trial
-    of the quarantine's R18 case and of 96 2d with `REHEARSE_KEEP`, reading A13's four `retry job … | locks=` lines.
-    Then, in 108's own sections: every deploy-mode case keeps A13's four lines and its verdict in `$R108/a13/<case>`,
-    every PASSED expectation R18's lines. **A case whose run stops at A13, or fails at R18, on `locks=dropped` is
-    reported `A13-ATTRIBUTED <case>` and run once more; both runs kept; the second's verdict stands; the tally is
-    printed at 108-10 and recorded.** No other stop is ever re-run. If the hypothesis is refuted, this rule is
-    withdrawn before the record run and the cause is fixed or recorded instead. The chain's inherited failures
-    (`FAIL_PRE108`) are reported with their attribution, never absorbed.
+10. **A13 and R18: every run alone** (M8 §6; known limit 6, root docs/07 26 Oct). A13 and R18 read `locks=dropped`
+    when another process changes its locks while `/proc/locks` is read: 5.18.101's first trial met it beside the
+    release suite, and the rule since is that a trial runs alone and the suite waits. chain1's failures (dev/
+    chain1-failures.md) are that, the chain having been started beside the suite's pass E3. So: the record run, every
+    development trial and every suite pass each run alone; every deploy-mode case still keeps A13's four `retry job … |
+    locks=` lines and its verdict in `$R108/a13/<case>`, and every PASSED expectation R18's lines, so that a meeting
+    with A13 is read at once for what it is. **No case is ever re-run:** a `locks=dropped` in the record run is a
+    FAIL, and the run is not clean.
 11. **Sweeps** (108-10c) add `$SALES104/tax-wording-kept.json` and `qf-wording-kept*.json` (no list covers them), the
     printed-command logs in `$OUT107` and `$OUT108`, and the patterns `NAMES108`, `KITN108`, `RH108SECRET-` and the
     108 range.
