@@ -131,3 +131,27 @@ stand.
 The measuring run, every development trial from the snapshot, and any run of an interim build. Only §D.5's run is
 5.18.108's rehearsal record. A development trial that finds a defect in the script sends it back to the derivation;
 the derivation's reviews (partZ, keepcheck108) are re-run on the result.
+
+## F. The run sequence (the cases of map-cases.md, in the order their states allow)
+
+States: **S0** = 108-pre's end, `snap108` (771a3c1 serving; K, Q, W.1 on; the interim texts; archived rows A and B);
+**S1** = 5.18.108 serving after a first deploy (`REDEPLOY` empty); **S1′** = after a `--redeploy` (`REDEPLOY=1`).
+`reset108` returns to S0 from anywhere (M8 §2.5). Every case's plant is kept first and put back before the next.
+
+| Step | Cases | From → to |
+|---|---|---|
+| 1 | 108-pre (pre0–pre12) | 107-9zz → S0 |
+| 2 | 108-1 (1a–1f), 108-2 (2a–2f, 2b′ boots and `reset108`), 108-3 (3a–3q′; 3h turns K off and on again with 5.18.107's printed lines; 3j′ likewise) | S0 → S0 |
+| 3 | 5a (DEPLOY not typed), 5d (`--after-only` under 771a3c1), 5e (`RB_NOTHING`), 5h (`.dhfail108`, then `reset108`) | S0 → S0 |
+| 4 | the variant deploys, each `reset108` → deploy → judged: 4c, 4c′ (`.alter092touch107`), 4d1–4d3 (weakened copies), 4d4 (3l's uCRM state), 4e, 4e′, 4f (`.sc108touch`); then 8n and 8n′ (V1's automatic rollback, `.redirect108`, `.rbfail108`) | S0 → S0 |
+| 5 | D1 (4a, with 4b's records at the hold; 4g, 4h in it), then `master106`, 4i and 4d5 (`aft108`) | S0 → S1 |
+| 6 | 5b, 5c; 108-7 (7a–7e6, 7z); 108-6 on S1: 6a, 6c (Q off, then on), 6d′ (the refused order), 6g (both forms), 6f (planted, undone), then 6d (both on, as printed) | S1 → S1 with Part QF on |
+| 7 | declined rollbacks: 8b, 8d, 8e (each planted and put back); 6e (connection_quote_full_enabled off as printed), 8c, quote_fees_enabled off as printed; 8a, 8g, 8h, 8i; the wording saved (switches on as printed, `qf-wording-switch-on.sh`, switches off as printed), 8f, QD25's restore as printed | → S1 |
+| 8 | 8o (`.rbfail108`, a typed rollback not verified), `qcheck106`, `dredeploy108`; 8j (typed, switches off), 5f (`dredeploy108`), `master106`, 6b (the REDEPLOY capitals) | S1 → S1′ |
+| 9 | 8m (wording saved, switches off, not restored; ROLLBACK typed; QD25's restore as printed under 771a3c1; `RB_NOTHING`), `dredeploy108` | S1′ → S1′ |
+| 10 | 8k (both on as printed, ROLLBACK typed anyway), 5g (`--redeploy` refused while on), 8k1–8k5 (the repairs, as printed, in the refused order first), 8l (p planted, `--check` refuses on p, put back), 8k6 | S1′ → 771a3c1, Part QF "0" |
+| 11 | 108-9 (9a–9g, 9h, 9z) | → S1′, the owner's steps done and undone |
+| 12 | 108-10 | — |
+
+The parts follow the steps: part4 = step 2; part5 = steps 3–5; part6 = step 6; part7 = steps 7–10; part8 = steps
+11–12. A case that needs another's state names that step, never re-creates it by a shortcut.
