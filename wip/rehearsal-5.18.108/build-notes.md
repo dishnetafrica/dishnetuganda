@@ -72,3 +72,39 @@ records how each question is settled before the part is integrated into `parts/`
   two texts; parts 2 and 3 register no key twice (checked).
 - The open readings — qip/cq in pre11b's note, the tax keys unset before pre7, snapeq108's naming of `state.json` —
   are settled by the first trial, never by assumption.
+
+## Parts 4–8 (the cases) — integration, 13 Dec
+
+**Integration edits made:** ALONE108 is now a check at 108-infra (`108-infra o`), as well as at 108-10; part 3 links
+`$RECS/dnb-5.18.107` to `$OUT107` (pre0d, 106-pre1d's form) and judges pre11's A13 reading (`108-pre11a`, held), its
+`a13keep108` output captured, never printed bare.
+
+**Where the map and the script differ, the script is right** (each case follows the script; map-cases is not edited —
+it is a record of I8): 3p′ reads `slow_jobs=1` since 13 Dec (design §B.15) and its weakened copy removes the
+`continue`; GUARD's wait stands in the V section before stage R, not after it (4a); `cron/followup_send.php`'s mtime is
+rewritten by the tar, and what QD1 needs is that `stamp_copy` does not give it the copy's time (4a asserts that);
+6g's not-read wording is I4's (`unread=`/`nsctl=`); 8e runs on the off pair, because rb_kq answers `on` before it
+tests an unread place; a printed command's exit status is tee's 0 (every printed line ends in `| ( umask 077; exec tee
+… )`), so a refusal is read from the tool's own words and from k, s, p and d unchanged, never from an exit status
+(6d′, 8k1, 8k2).
+
+**Accepted as drafted:** 2d–2f through rh107-seed's existing ledger092 forms (partial, checksum, rename) — the
+release-independent op on the same book; H1 armed for all of 2b–2f (a boot during a stage-A run would be a fault the
+per-case "plant held" checks expose); 1a–1f as plain runs that stop at BASE_DIFFERS; 3h's and 3j′'s values restored with
+5.18.107's printed lines and S0's bytes by 108-3z's reset108; part 5's opening reset108 kept until the first trial shows
+part 4's exit is exactly S0; 4c′'s verdict recorded, not asserted (design §B.16), until a trial measures it; 5b
+answered `no`; 6a's amounts reading kept (it can only find more, never excuse); master106 before each plant in 108-6;
+7c/7d/7e2–7e5 verdicts recorded, tightened after the first trial; 8h's `cq_back` `since=moved` and the 3,700 s clock
+step (forward only, later parts read the clock, never assume it); 8i asserted once over every rb_pre108 read; 8j's
+no-wait as the difference from the declined rollback before it (< 125 s); 9h's control-on-the-control made right after
+9f; 10b's request counts as a subset of 5.18.107's of the same mode; sheets swept with the chain's names, their
+NAMES108/KITN108 hits counted, never printed (design §B.5).
+
+**Settled by the first trial, never by assumption:** QF-G2's second floor on 2d–2f; 8n′'s path (the H7 hook answering
+deploy-hybrid's own read first); 8o's `live=$B108`; 6e's half-on `--after-only` PASSED (R16 and AC-CA2); 6d's exact LK-AO
+list; 9e's and 8f's Knowledge Base rows in the sandbox's book; part 5's extra reset.
+
+**Texts outside DEPLOY108** (the wording scripts' and set_config's own lines) are asserted in their own files (grep -c
+in the tool, or `git show` at B108F/P108F), not registered; the registry is the script's alone. The assembler's
+duplicate-key comparison reads a `$'…'` text by shlex (not bash): it only ever compares a key with itself, and none is
+registered twice, so nothing depends on it.

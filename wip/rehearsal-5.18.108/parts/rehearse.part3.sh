@@ -108,6 +108,12 @@ check "$(kv107 "$LX0_108" mig092)|$(kv107 "$LX0_108" wa_no_ai)|$(kv107 "$LX0_108
   "108-pre0' the book's migration ledger as production's (design §B.3): $NMB108 rows, as many as $BV108's migration .sql files in Git ($B108), its last ${LMB108:0:3} — the last file, the one the script names (MIG107_LAST); $V108's tree the same count and the same last (no migration added); 092 whole by this rehearsal's reader: its _schema_checks row 5/5, its five objects"
 echo "  note  RH-NOTE 108-pre0: $RECS/dnb-$BV108 (where $V108's PREV_STATE and A14 read $BV108's records) $( [ -e "$RECS/dnb-$BV108/state-$BV108.env" ] && echo "holds a state file" || echo "is absent — as 5.18.107's rehearsal left it (M8 §1.2: it made no link); A14 then notes that no copy time is recorded, where production reads 30 Nov 13:44:12 UTC") — read, never made here"
 
+# ── pre0d — 5.18.108's PREV_STATE and A14 read the baseline's records at <records>/dnb-5.18.107 (build notes, part 3):
+# production has 30 Nov's state file there, so the chain's own 5.18.107 run folder is linked, as 106-pre1d linked 105's
+# (R6, its pre1d). Should a STRAY_Q_FAILED line in it make A14 refuse, that is a finding about the sandbox, never worked around. ──
+if [ -e "$RECS/dnb-$BV108" ] && [ ! -L "$RECS/dnb-$BV108" ]; then echo "rh108:records-dnb-$BV108-not-a-link" >> "$SB/anchor-missing"; else ln -sfn "$OUT107" "$RECS/dnb-$BV108"; fi
+check "$(readlink "$RECS/dnb-$BV108")|$(grep -c '^COPY_AT=[0-9]' "$RECS/dnb-$BV108/state-$BV108.env" 2>/dev/null | awk '{print ($1 > 0) ? "copyat" : "none"}')" "$OUT107|copyat" \
+  "108-pre0d $RECS/dnb-$BV108 is 5.18.107's run folder, its state file carrying the copy's COPY_AT — where $V108's PREV_STATE and A14 read their baseline's records"
 # ── pre0b — ai_hardware_expert (design §B.4): on in production since before K, Q and W.1 (root docs/07, 1 Dec); PERSONA and
 # Part Q's offer read it. Read first as the workers read it; where it does not read on, turned on with 5.18.107's own
 # set_config, the writer production used — K's own printed command (KON107, 107-7z's PASSED --after-only) with its key
@@ -405,7 +411,9 @@ d = json.load(sys.stdin); it = d.get("items") if isinstance(d, dict) else None
 print(sum(1 for i in it if isinstance(i, dict) and i.get("kind") == "kit" and isinstance(i.get("plan"), str) and i["plan"].strip()) if isinstance(it, list) else "unread")' 2>/dev/null)"
 NSFK108="$(qtv108 nsfkeys108 | grep -oE "'[a-z_]+'" | tr -d "'" | paste -sd' ' -)"
 NSFM108="$(for k108 in $NSFK108; do printf '%s in k, s; ' "$k108"; done | sed 's/; $//')"   # ns_say's rendering of key:k+s,… (the script's ns_say)
-fresh108; O11_108="$(run108c --check)"; T11_108="$(last108)"; a13keep108 "108-pre11" "$O11_108"
+fresh108; O11_108="$(run108c --check)"; T11_108="$(last108)"; A13P11_108="$(a13keep108 "108-pre11" "$O11_108")"   # kept for reading, and judged just below
+check "$A13P11_108" "held" \
+  "108-pre11a A13 on this --check: its four retry-job readings kept in \$R108/a13/108-pre11, master's locks held in each (design §B.10: a locks=dropped here is a FAIL, never re-run)"
 CK11_108="$(sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; kv107 "$(q108 ledgerx "$DATA/plugin.sqlite3" 2>/dev/null)" cks092)"
 check "$(checkgo108 "$O11_108")" "yesnono0|0|0|samekey|0" \
   "108-pre11 a $V108 --check on production's state now (S0, before its snapshot): GO — stage A holds, exit 0; nothing changed (no backup, no state file, the LK key as it was)"
@@ -426,7 +434,7 @@ check "$(okline "$O11_108" A10 "$(qtr108 a10108 '$BASELINE_VERSION' "$BV108")")|
 # requests, by method, keys and client in order (rh108q.py planreq108 over the stand-in's requests.log), must be the
 # --check's exactly; that the weakening bit, by SA's lines absent from it. PLANREQ108 is kept for 108-3n (§B.12's N). ──
 anc108 sacall108 "$(qtv108 sacall108)" '  :   # rh108: SA'"'"'s stage taken out (108-pre11e: SA asks uCRM nothing of its own)'
-fresh108; mutant108 pre11e-nosa sacall108 -- --check; a13keep108 "108-pre11e" "${MUT108:-}"
+fresh108; mutant108 pre11e-nosa sacall108 -- --check; A13P11E_108="$(a13keep108 "108-pre11e" "${MUT108:-}")"
 PLANREQ108="$(q108 planreq108 "$R108/ucrm/run-$T11_108.req" 2>/dev/null)"; PRQM108="$(q108 planreq108 "$R108/ucrm/run-${MUTT108:-none}.req" 2>/dev/null)"
 check "$( [ "$(n103 "$(kv107 "$PLANREQ108" n)")" -ge 1 ] && echo read)|$( [ "$PLANREQ108" = "$PRQM108" ] && echo same || echo "differs:$PRQM108")|$(checkgo108 "${MUT108:-}")|$(noteline "${MUT108:-}" SA "$(qtr108 sajg108 '$EXPECTED_VERSION' "$V108")")|$(okline "${MUT108:-}" SA-G1)|$(grep -cFf "$NAMES108" <<<"${MUT108:-}")" \
       "read|same|yesnono0|0|0|samekey|0|no|no|0" \

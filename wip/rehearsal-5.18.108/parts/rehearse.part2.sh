@@ -828,11 +828,14 @@ case "$TRAP0_108" in ''|trap*|*"'"*) echo "trap108:unread" >> "$SB/anchor-missin
 check "$( [ -n "$TRAP0_108" ] && trap -p EXIT | grep -cF -- "cleanup108; $TRAP0_108")|$(case "$TRAP0_108" in *cleanup107*) echo chain ;; *) echo nochain ;; esac)|$(LEFT108)|$( [ "$(n103 "$(grep -c . "$SB/anchor-missing" 2>/dev/null)")" = "$AM0_108" ] && echo noanchormiss)" "1|chain|none|noanchormiss" \
   "108-infra m the EXIT trap runs cleanup108 first, then the chain's (cleanup107 first in it); every 108 hook inserted with its anchor found (no anchor-missing line since 108-infra began); nothing armed"
 # Alone (design §B.10; known limit 6): another rehearsal or a release-suite pass running beside this one is what makes A13 and
-# R18 read locks=dropped. Read once here and kept; never a verdict of its own — the kept A13 and R18 lines are.
+# R18 read locks=dropped. Read here and kept, and judged (build notes, part 2): a run beside another is not clean; 108-10
+# reads it again.
 ALONE108="$(for p108 in $(pgrep -f -- 'scripts/harness/[^ ]+/rehearse\.sh|tests/run\.sh|tests/test_[a-z0-9_]+\.php' 2>/dev/null); do
   [ "$p108" = "$$" ] && continue; [ "$(ps -o ppid= -p "$p108" 2>/dev/null | tr -d ' ')" = "$$" ] && continue; echo "$p108"; done | grep -c .)"
 printf 'infra %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ALONE108" > "$R108/alone/infra"
 echo "  note  RH-NOTE 108-infra: $ALONE108 other rehearsal or release-suite process(es) running as 108's own sections begin (design §B.10: every run alone; a locks=dropped kept by a13keep108 or r18keep108 is a FAIL of its case, never re-run)"
+check "$ALONE108" "0" \
+  "108-infra o this rehearsal runs alone: no other rehearsal and no release-suite process beside it as 108's own sections begin (design §B.10; known limit 6, root docs/07 26 Oct)"
 EVO0_108="$(evo_calls)"   # Evolution's requests before 108-pre: a run's are summed at 108-10a
 
 # ── 108-infra n — this rehearsal's own readers answer on the live book, its log and the stand-in uCRM (R7:801–806 one release on),
