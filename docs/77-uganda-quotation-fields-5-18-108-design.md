@@ -2232,6 +2232,48 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
   read-only commands are named, not display variables; K1 covers all five switches; the feed's cache is named; the
   ai_check reading is worded for the other plans; and products 6 and 7 appearing between steps 2a and 2b is named.
 
+#### QF.15.7 The derivation (13 Dec)
+
+- **Made as §QF.15.1 says,** in `wip/derive-5.18.108/` against cut 1 (`ba8f787`). Parts A and B were written by hand
+  (11 Dec). Parts MG to H were drafted by read-only agents on the script after A and B, and Z and keepcheck108 on the
+  script after A to H; each was run in order, and every anchor that did not land was fixed in the part.
+- **Where two drafts edited the same text, one part owns it:** R7's comment, its "the same" clause and 5.18.98's R7
+  history are partMG's; QF-N5 (QD19) is partSA's, as MAP.md files it (it counts master's own `] [master] ` lines and
+  holds `max_cycle_s` and `slow_jobs` to that control); the lk mode's comment is partNS's; partR re-points the database
+  header after partMG. A check that ran before the part owning its text leaves it to partZ, which asserts it over the
+  whole result.
+- **The drafts' open questions, answered by the safest reading where the design is silent:**
+  - QD4: a book with some of 092's objects but no ledger row is the not-whole NO-GO; "open the plugin once" only for none.
+  - QD18: plans not read at stage A make SA-G1 a capitals NOT ESTABLISHED note, not a refusal (an archived catalogue
+    plan makes Part Q refuse, never guess, so the failure is safe). Any `archived` neither true nor false, null included,
+    is "another form". Ids are logged, never names. In `--after-only` SA-CA1 is a note: no stage-A rows there, and a
+    second request would change the request counts.
+  - QD8: `QF_COPY_UNIX` stays in the state file as a record. QD29: the open YES windows are rb_pre108's only.
+  - QD14: the repair archives `lib/`, `profiles/` and `tools/`, what set_config reaches; that `sh`, `mktemp` and `tar`
+    exist in the uCRM container is the rehearsal's and N-QF13's to show.
+  - QD21: the header says the new log lines carry no number; LM-CA2 prints its zone, a note, not a stop.
+  - QD23: PERSONA is measured by the rehearsal; until then the driver writes only an interim build
+    (`DERIVE_ALLOW_EXPECTED=1`, said on its last line).
+- **The derivation review** (two read-only lenses, correctness against the design and the code, and safety along the
+  owner's path; every finding sent to a refuter): 9 findings, none refuted — 4 confirmed, 5 partly, the refuters'
+  corrected fixes taken. All fixed in the parts:
+  - **S1 (important):** the plan undo is given whole wherever a rollback text gives it — the new plans renamed *and
+    archived*, the old ones renamed back *and un-archived* — asserted in each text. Shortened, it left the old plans
+    archived under their catalogue names, and a later redeploy stops at SA-G1.
+  - **S2 (important):** the owner's steps begin with step 0, N-QF13 first, and a uCRM creation it shows done is never done
+    again (a second surcharge or a second plan under one exact name makes Part Q refuse on every turn, QD30); after a
+    redeploy a capitals line says steps 1–4 *may* already be done. Never "they were done".
+  - S3: with Q off, the fees-on line is printed for reference only, never run from that log. S4: rb108 reads the three tax
+    texts again after the put-back and prints QD25's restore alone where they are not the interim sentence. S5: rb108's
+    next step names commands the log really prints.
+  - F1, F2: where a switch reads on in `p` or `d`, set_config's repair (k and s only) cannot clear it — NS-G1's refusal and
+    rb_pre108 now say to send the log file first. F3: `rb_kq` says "unread", never "off", when a place could not be read
+    (it keys QD24's steps and QD14's notes). F4: SA-G1 and SA-CA1 are named in the header and the names line.
+- **The result, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
+  `9b552e539220b0e4…`, 16,448 lines, 349 edits; partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with
+  its 135 weakened copies and 19 pass controls, the folder check and `bash -n` all hold. Its two PERSONA values are
+  5.18.105's, standing in until the rehearsal measures them (QD23).
+
 ### QF.16 The owner's steps, before and after the deploy (12 Dec; revised after the design review)
 
 This replaces §QF.9's "After the deploy: one switch-on step" with the plan operation of QF-O15 and QF-O16 (§QF.11)
