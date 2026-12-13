@@ -10,3 +10,9 @@ Working hypothesis for every South Sudan case above (96 2d, 96 2f, 99 2d): a wea
 
 **Cause — known limit 6, not the kernel (13 Dec, from root docs/07, 26 Oct, 5.18.101's trial 1):** "a duplicated entry in a read of /proc/locks while other processes changed their locks" makes A13 (and R18) read `locks=dropped`; "From then on, a trial runs alone and the suite waits." chain1 was started at 07:00 beside the release suite's pass E3 (06:41–), against that rule. Every failure above is a deploy-mode run whose gate comes after A13, or R18 after a copy, on a run made while the suite ran. chain1 stays a DEVELOPMENT run only (its snapshot serves trials if its 107-9 hand-over checks hold); the record run, every trial and the suite's passes each run alone. The "earlier containers read n/a" clause above is withdrawn: 5.18.101's trial of 26 Oct read live locks too.
 - 103 1h (a probe that makes no item hash, expected NO-GO at QC-G1): no refusal text found, nothing changed — the same signature; the suite's pass E3 still running beside it (known limit 6).
+
+**chain1 ended by a container restart** (13 Dec, about 16:30 UTC; its last line 106-6a4), 19 FAIL lines in all, none
+after the suite's pass E3 ended at 12:04 — every one of them under known limit 6. Its sandbox (/tmp/tmp.WADvnWWFCn) and
+its 5.18.106 code copy were removed by name; no snapshot was taken.
+
+**chain2** started 13 Dec 16:33 UTC, alone (no suite, no other rehearsal), into snap2, from wt-rh108 at 6cbd536.
