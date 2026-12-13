@@ -12,28 +12,29 @@
 # its Git assertions are reused, re-pointed. The parts below keep 5.18.107's names; each one's own header says what it
 # does for 5.18.108, and wip/derive-5.18.108/MAP.md is the work list, §QF.15.3's decisions (QD1–QD34) where they differ.
 #
-# The parts, in the order they run (each a module of this folder with apply(doc, ctx)), §T's sections in brackets:
-#   partA   identity [T.2]: the pin, the baseline (bf29cbd, live), PREV2–PREV10 (5.18.97 kept in reach), the three sha256
-#           lists — PREV_KEPT = (5.18.106's kept ∪ its pinned) − 5.18.107's delta, PREV_CHANGED and PIN_SHA from Git — the
-#           counts, COPY_MARK (cron/followup_send.php, kept), QC-RB1's words and control
-#   partB   the carried checks re-asserted from Git [T.2]: master, the signatures, the event processor's two lists and
-#           its probe for wa.no_ai_alert, QF_HOOKS, T1, T4, the text pins in files 5.18.107 changes, the reports
-#   partMG  migration 092 [T.3]: A0's rule, MG-G1, QF-G2 extended to 092, neg092, NA-G1 and NA-CA1, MG-CA1 and MG-CA2,
-#           R7 (db_mig107), LK-CA2's and LK-RB1's _schema_checks rows, the state lines MG_G1, QF_COPY_UNIX, MG_CA2_SEEN
-#   partNS  the switches [T.4]: CS-G1, CS-B1 and FE-G1 retired; NS-G1 and NS-B1 (the lk mode's per-place verdicts and
-#           their positive control); the lk key list; lk_read on the pin alone
-#   partSA  the readings before the deploy [T.5, T.6]: 5.18.106's UJ machinery retired as the one block it is — U1–U4,
-#           FE-G1, UJ-CA, UJ-ON, the uj mode, UJ_A and the three keep-list keys only UJ read (U5 is partR's); stage A's
-#           notes (SA) and the drain's counts in the state file (BD_A)
-#   partME  after the copy [T.6]: ME-CA1 on master's own record and its poll; ME-CA2; NOT YET re-pointed to ME-CA1
-#   partL   the masking carried [T.2]: LM's same-file rule for the two changed files
-#   partR   the rollback [T.7]: AS-RB1 and its family retired; rb_pre107 and rb107; V1; RB_NOTHING; the put-back's tools
-#           reading and its commands
-#   partT   the carried texts [T.2]: the texts already stale at 5.18.106, and the files 5.18.107 now changes
-#   partH   what the operator reads [T.9]: the header, the options, the summary and its owner steps
-#   partZ   the rules asserted over the whole result [T.8]
-# Then keep_check K1–K6 over the result, each with weakened copies refused for their own reason alone; folder_check and
-# its weakened copies; `bash -n` on the result and both wrappers. Nothing is run: no PHP, no shell beyond `bash -n`.
+# The parts, in the order they run (each a module of this folder with apply(doc, ctx)); root docs/77 §QF.15.3's decisions in
+# brackets; each part's own header says what it does:
+#   partA   identity: the pin, the baseline (771a3c1, live), the PREV chain (5.18.97 kept in reach, QD2), the sha256 lists
+#           and their counts (8 from the kept list, 28 from the pinned, 2 in neither; kept 495), COPY_MARK moved to
+#           workers/AiReplyWorker.php (QD1), QC-RB1's words and control
+#   partB   the carried checks re-asserted from Git: no migration (092 carried), master, the event processor's lists, the
+#           no-AI probe kept as a regression check, QF_HOOKS, the text pins in files 5.18.108 changes, T1, T4, Q-G1/Q-CA1;
+#           the values measured on the release commit (MEASURED)
+#   partMG  migration 092 carried (QD3–QD7, QD9): A0's rule, MG-G1 present and whole, QF-G2's present pair, neg092 and
+#           MG-CA2 retired, R7 and RB "same" in every mode, the state lines; R7's comment and 5.18.98's history
+#   partNS  Part QF's two switches (QD10–QD13): NS-G1 and NS-B1 on them, the lk key list and its comment
+#   partSA  stage A's readings: the archived plans (QD18: SA-G1, SA-CA1), QF-N5 with its positive control (QD19)
+#   partME  after the copy: ME-CA1 carried, ME-CA2 on ai_reply and inbound_mail, the plugin.log half retired (QD20)
+#   partL   the masking carried (QD21): LM's same-file rule re-pointed; LM-CA2's received_at and zone
+#   partR   the rollback (QD14–QD17, QD27, QD29, QD30): rb_pre108 and rb108, Part QF's off pair and its repair, the
+#           wording's restore, no drain, v10's note, the open YES windows, V1, RB_NOTHING
+#   partDV  the named display variables (QD24, QD28): the off, on and repair pairs and the restore
+#   partT   the carried texts: the texts already stale at 5.18.107, and the files 5.18.108 changes; PERSONA (QD23)
+#   partH   what the operator reads (QD7, QD24, QD26, QD27, QD30, QD32–QD34): the header, the options, the summary and
+#           the owner's steps of §QF.16
+#   partZ   the rules over the whole result, Z1–Z24, with their weakened copies
+# Then keepcheck108's K1–K7 (with K4b and K5b) over the result, each with weakened copies refused for their own reason
+# alone; folder_check and its weakened copies; `bash -n` on the result and both wrappers. Nothing is run: no PHP, no shell beyond `bash -n`.
 # DERIVE_PARTS (development only): a comma-separated prefix of PARTS; the result is then written only to OUT, which must
 # be given and must not be the committed script's path, and the whole-text checks are not run.
 import sys, os, hashlib, subprocess, tempfile, re

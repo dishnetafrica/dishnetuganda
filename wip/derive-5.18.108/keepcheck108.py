@@ -1,8 +1,21 @@
-# keepcheck108.py — the whole-text checks of the 5.18.107 derivation (root docs/76 §T.8): K1–K6 over the result, each
-# with weakened copies refused for their own reason alone, then folder_check and its weakened copies. derive107.py
-# calls run(doc, ctx) after the last part; nothing here edits the result — a weakened copy is a string, judged and dropped.
+# keepcheck108.py — the whole-text checks of the 5.18.108 derivation (root docs/77 §QF.15.3; root docs/76 §T.8's rule,
+# carried): K1–K7 with K4b and K5b over the result, each with weakened copies refused for their own reason alone, then
+# folder_check and its weakened copies. derive108.py calls run(doc, ctx) after the last part; nothing here edits the
+# result — a weakened copy is a string, judged and dropped. Carried from wip/derive-5.18.107/keepcheck107.py, whose
+# subjects moved: the tokenizer and the display text below, K2, K4 and K7 unchanged; K3, K6 and the folder check
+# re-pointed. 5.18.108's own (wip/derive-5.18.108/MAP.md, "keepcheck107.py" and "critic:keepcheck"; root docs/77
+# §QF.15.3 where they differ):
+#   K1   the act clause covers the five switches neither the deploy nor its rollback ever writes (QD28): Part QF's two and
+#        K's, Q's and W.1's; the drain retired (QD15), so burst-drain is in no code, live or on a copy
+#   K4b  the _schema_checks rows judged by exact equality alone, and R7 and RB judging the ledger the same (QD5): 5.18.107's
+#        one-row acceptance for 092's first apply, lk_mg_g1 and the "either" rule across a rollback retired
+#   K5   partDV's seven display variables, each in one of its two known forms — a literal right-hand side (QD25's restore,
+#        QD14's two repairs) or the set_config owner form (QD14's off pair, QD24's on pair); 5.18.107's seven retired
+#   K5b  no product name, plan name or amount of root docs/77 §QF.16's anywhere in the text (QD24; the header's log rule)
+#   K6   the modes running a MigrationRunner are trial and neg (neg092 retired, QD5)
 #
-# Display text (§T.8, docs/75 §L.1), defined once for K1 and K5 by a shell tokenizer, per command rather than per line:
+# Display text (root docs/76 §T.8, root docs/75 §L.1), defined once for K1 and K5 by a shell tokenizer, per command
+# rather than per line:
 #   - the arguments of echo, ok, bad, note, stop and hdr;
 #   - a printf's arguments, unless it is printf -v, piped into a command other than tee, or writing into >( … );
 #   - the right-hand side of each named display variable (DISPLAY_VARS, the same list as partDV's) when its assignment is
@@ -15,15 +28,17 @@
 # a PHP comment: # or // first, in the body of a heredoc delimited PHP — quoted, read by cat — the line wholly H, and no
 # ?> on it (reviews 4 and 5). Each command's program is resolved (prefix words, leading redirections, docker exec and
 # dxo followed), and a shell program is judged by what it is given: a literal -c string, or standard input (review 5).
+import json
 import re
 import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from d108lib import folder_check
+from d108lib import folder_check, git
 import partDV
 
-DISPLAY_VARS = ["BD_OFF_CMD", "BD_DRAIN_CMD", "W1_ON_CMD", "K_OFF_CMD", "Q_OFF_CMD", "K_ON_CMD", "Q_ON_CMD"]
+DISPLAY_VARS = ["QF_RESTORE_CMD", "QF_FULL_OFF_CMD", "QF_FEES_OFF_CMD", "QF_FEES_ON_CMD", "QF_FULL_ON_CMD",
+                "QF_FULL_REPAIR_CMD", "QF_FEES_REPAIR_CMD"]
 DISPLAY_WORDS = {"echo", "ok", "bad", "note", "stop", "hdr"}
 KEYWORDS = {"!", "if", "then", "else", "elif", "do", "while", "until", "{", "}", "time", "fi", "done", "esac", "in"}
 ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\[[^\]]*\])?\+?=")
@@ -636,12 +651,21 @@ def _php_code(body):
     return [l for l in body.split("\n") if l.strip() and not l.lstrip().startswith("//")]
 
 
-# ── K1 — no clear, no by-hand put-back; the switch tool only shown or checked, on copies; the wrapper and the new owner
-#    commands only in display text; the burst switch never written; the drain only on a copy ──
-ACT_SET = re.compile(r"\b(?:set|on|off|skip|erase)\s+[\"']?ai_burst_merge_enabled\b")
-ACT_KEY = re.compile(r"--key(?:\s+|=)[\"']?ai_burst_merge_enabled\b")
-ACT_SAVE = re.compile(r"(?:saveOverrides|writeKycFile)\s*\([^;]*ai_burst_merge_enabled")
-DRAIN_OK = re.compile(r"qf_tool \"\$[A-Za-z0-9_]+(?:/ss)?\" --check burst-drain\b")
+# ── K1 — no clear, no by-hand put-back; the switch tool only shown or checked, on copies; the wrapper only in display
+#    text; no switch ever written by the deploy or its rollback (root docs/77 §QF.15.3 QD28, §QF.15.4); the drain gone
+#    (QD15) ──
+# QD28: Part QF's two switches (off at the deploy; the owner turns them on after it, §QF.16 step 5) and K's, Q's and W.1's
+# (on since 30 Nov–1 Dec) are all the owner's. The act, not the word (root docs/76 §T.8): a switch set by a tool's verb,
+# given to set_config's --key or named in a settings write, in code — display text names them freely (the printed
+# commands, NS-G1's stop, the summary's remedy). The drain: 5.18.107 accepted one form, qf_tool "$X" --check burst-drain
+# on a copy; 5.18.108 runs no drain (rb_drain and sa_bd retired, QD15), so burst-drain in code is refused in every form, a
+# copy's included — a negative guard alone, its controls kept and one added (critic:keepcheck).
+SWITCHES = ("quote_fees_enabled", "connection_quote_full_enabled", "quoted_no_prices_enabled", "connection_quote_enabled",
+            "ai_burst_merge_enabled")
+_SW = "(" + "|".join(SWITCHES) + r")\b"
+ACT_SET = re.compile(r"\b(?:set|on|off|skip|erase)\s+[\"']?" + _SW)
+ACT_KEY = re.compile(r"--key(?:\s+|=)[\"']?" + _SW)
+ACT_SAVE = re.compile(r"(?:saveOverrides|writeKycFile)\s*\([^;]*?" + _SW)
 
 
 def _func_lines(v, name):
@@ -692,18 +716,14 @@ def k1(v):
                 bad.append(("K1", f"line {n}: the switch tool runs {m.group(1)}"))
         if re.search(r"\$\{?QF_WRAPPER\b", code):
             bad.append(("K1", f"line {n}: the wrapper outside display text"))
-        for rx, what in ((ACT_SET, "the burst switch set"), (ACT_KEY, "the burst switch given to set_config"),
-                         (ACT_SAVE, "the burst switch in a settings write")):
-            if rx.search(code):
-                bad.append(("K1", f"line {n}: {what} outside display text ({raw.strip()[:90]})"))
-        for m in re.finditer(r"burst-drain", code):
-            pre = code[:m.end()]
-            if re.search(r"--check\s+[\"']?burst-drain$", pre):
-                if not DRAIN_OK.search(code, max(0, m.end() - 80)) or not re.search(
-                        r"qf_tool \"\$[A-Za-z0-9_]+(?:/ss)?\" --check burst-drain$", pre):
-                    bad.append(("K1", f"line {n}: the drain reading run other than through qf_tool on a copy"))
-            elif not code.startswith("burst-drain: ", m.start()):
-                bad.append(("K1", f"line {n}: burst-drain in code other than qf_tool's check or its output's prefix"))
+        for rx, what in ((ACT_SET, "set by a tool's verb"), (ACT_KEY, "given to set_config's --key"),
+                         (ACT_SAVE, "named in a settings write")):
+            for m in rx.finditer(code):
+                bad.append(("K1", f"line {n}: the switch {m.group(1)} {what} outside display text — the deploy and its "
+                                  f"rollback write no switch (QD28) ({raw.strip()[:90]})"))
+        if "burst-drain" in code:
+            bad.append(("K1", f"line {n}: burst-drain in code — the drain reading retired with the drain (QD15), live and "
+                              f"on a copy alike ({raw.strip()[:90]})"))
     return bad
 
 
@@ -720,7 +740,7 @@ def k2(v):
     return bad
 
 
-# ── K3 — 5.18.107's V1 runs no QF-RB1 and no switch-tool verb before do_rollback; qf_rb1 is in no code ──
+# ── K3 — 5.18.108's V1 runs no QF-RB1 and no switch-tool verb before do_rollback; qf_rb1 is in no code (carried) ──
 def k3(v):
     bad = []
     v1 = [(n, code) for n, raw, code in v.code_lines() if V1_TEXT in raw]
@@ -750,16 +770,17 @@ def k4(v):
     return bad
 
 
-# ── K4b — lk_rows_judge accepts exactly one extra _schema_checks row, 092_wa_no_ai.sql:5/5, only where MG-G1 read 092
-#    absent; the exact equality first ──
+# ── K4b — 5.18.108 (root docs/77 §QF.15.3 QD5): lk_rows_judge accepts the _schema_checks rows by exact equality alone, and
+#    R7 and RB judge the migration ledger the same in every mode. 5.18.108's first boot applies no migration, and neither
+#    does a rollback to 5.18.107, so 5.18.107's one-row acceptance for 092's first apply (scx, its elif, lk_mg_g1) and
+#    R7's "either" rule across a rollback retired: kept, they would only widen what is accepted ──
+K4B_LOCAL = "local scb sca"
+K4B_READ = 'scb="$(qf_kv "$b0" sc)"; sca="$(qf_kv "$a0" sc)"'
 K4B_EQ = 'if [ "$sca" = "$scb" ]; then ok "$c every _schema_checks row unchanged $w'
-K4B_X = ("scx=\"$(printf '%s\\n' \"$scb\" \"${MIG107_SC%%:*}:${MIG107_SC##*:}/${MIG107_SC##*:}\" | tr ',' '\\n' | "
-         "grep -v '^-*$' | sort | paste -sd, -)\"")
-K4B_G1 = ('case "$MODE" in after) sed -n \'s/^MG_G1=//p\' "$STATE" 2>/dev/null | tail -n1 ;; rollback) case "${DBS_A:-}" in '
-          '*" ledger="*":$MIG104_LAST:"*) printf absent ;; *" ledger="*":$MIG107_LAST:"*) printf present ;; esac ;; '
-          '*) printf \'%s\' "${MG_G1:-}" ;; esac;')
-K4B_ONE = ("elif [ \"$(lk_mg_g1)\" = \"absent\" ] && [ \"$(printf '%s' \"$sca\" | tr ',' '\\n' | sort | paste -sd, -)\" = "
-           "\"$scx\" ]; then ok \"$c every _schema_checks row unchanged $w but one added")
+K4B_ELSE = 'else bad "$c a _schema_checks row changed $w ('
+DBJ_SAME = 'local mg="same"; [ "$bl" = "$nl" ] || mg="other"'
+DBJ_CALL = re.compile(r'\bdb_judge (R7|RB) "[^"]*" "[^"]*" "[^"]*" (strict|loose)\s*$')
+DBJ_CALLS = [("R7", "loose"), ("R7", "strict"), ("RB", "strict")]
 
 
 def k4b(v):
@@ -768,49 +789,85 @@ def k4b(v):
     if body is None:
         return [("K4b", "lk_rows_judge is not defined")]
     lines = [l.strip() for l in body.split("\n") if l.strip() and not l.lstrip().startswith("#")]
+    rd = [k for k, l in enumerate(lines) if l == K4B_READ]
     eq = [k for k, l in enumerate(lines) if l.startswith(K4B_EQ)]
-    one = [k for k, l in enumerate(lines) if l.startswith(K4B_ONE)]
-    sx = [k for k, l in enumerate(lines) if l == K4B_X]
-    if len(eq) != 1:
-        bad.append(("K4b", f"lk_rows_judge's exact equality of the _schema_checks rows found {len(eq)} times"))
-    if len(one) != 1 or len(sx) != 1:
-        bad.append(("K4b", "lk_rows_judge does not accept exactly the one row MIG107_SC adds, only where MG-G1 read 092 absent"))
-    elif eq and not (sx[0] < eq[0] < one[0] and one[0] + 1 < len(lines) and lines[one[0] + 1].startswith('else bad "$c a _schema_checks row changed $w')):
-        bad.append(("K4b", "lk_rows_judge's verdicts are not exact equality, then the one row, then FAIL"))
-    if len([l for l in body.split("\n") if "_schema_checks" in l and re.search(r"\bok\b", l)]) != 2:
-        bad.append(("K4b", "lk_rows_judge has an acceptance of the _schema_checks rows other than the two"))
-    defs = re.findall(r"(?m)^MIG107_SC=(.*)$", t)
-    if defs != ['"092_wa_no_ai.sql:5"']:
-        bad.append(("K4b", f"MIG107_SC is not defined once as 092_wa_no_ai.sql:5 ({defs})"))
-    g1 = re.findall(r"(?m)^lk_mg_g1\(\) \{ (.*) \}$", t)
-    if g1 != [K4B_G1]:
-        bad.append(("K4b", "lk_mg_g1 does not read MG-G1's verdict (this run's, the state file's in --after-only) or, in --rollback, "
-                           "the rollback's own stage-A ledger as R7 reads it"))
-    # LK-RB1 and R7 accept 092 applied across a rollback on one condition (§T.3 items 8 and 9): the same DBS_A pattern
-    if len(re.findall(r'(?m)^DBS_RB="\$\(db_state\)"; db_judge RB "\$\{DBS_A:-\}" "\$DBS_RB" "across the rollback" strict '
-                      r'"\$\(case "\$\{DBS_A:-\}" in \*" ledger="\*":\$MIG104_LAST:"\*\) echo either ;; \*\) echo same ;; esac\)"', t)) != 1:
-        bad.append(("K4b", "R7's rollback rule no longer reads 092 absent from DBS_A as lk_mg_g1 does"))
+    if len(rd) != 1 or len(eq) != 1:
+        bad.append(("K4b", f"lk_rows_judge's exact equality of the _schema_checks rows found {len(eq)} times and their "
+                           f"reading {len(rd)} times, not once each (QD5)"))
+    elif not (eq[0] == rd[0] + 1 and eq[0] + 1 < len(lines) and lines[eq[0] + 1].startswith(K4B_ELSE)
+              and lines[eq[0] + 1].endswith("; fi")):
+        bad.append(("K4b", "lk_rows_judge accepts the _schema_checks rows other than by exact equality: their reading, the "
+                           "exact equality and its FAIL are not three lines in a row (QD5: the one-row acceptance retired)"))
+    sc = [l for l in lines if re.search(r"\bsc[abx]\b|_schema_checks|MIG107_SC|\blk_mg_g1\b", l)]
+    if len(sc) != 4 or sc[0] != K4B_LOCAL:
+        bad.append(("K4b", f"lk_rows_judge names the _schema_checks rows in {len(sc)} lines, not in their locals, their "
+                           "reading, the exact equality and its FAIL alone (QD5)"))
+    if len([l for l in body.split("\n") if "_schema_checks" in l and re.search(r"\b(?:ok|note)\b", l)]) != 1:
+        bad.append(("K4b", "lk_rows_judge has an acceptance of the _schema_checks rows other than the exact equality (QD5)"))
+    for n, raw, code in v.code_lines():
+        if re.search(r"\blk_mg_g1\b|\bdb_mig107\b", code):
+            bad.append(("K4b", f"line {n}: lk_mg_g1 or db_mig107 in the code — retired with 092's first apply (QD5)"))
+    # R7 and RB: db_judge reads the ledger the same in every mode, called with its five words alone
+    dl = _func_lines(v, "db_judge")
+    dbody = [v.lines[n - 1][2] for n in sorted(dl)]
+    if not dl or sum(c.count(DBJ_SAME) for c in dbody) != 1 or any(re.search(r"\$\{?[6-9@*]", c) for c in dbody):
+        bad.append(("K4b", "db_judge does not judge the migration ledger the same in every mode, by its five words alone "
+                           "(QD5: R7 and RB judge \"same\" again)"))
+    calls, other = [], []
+    for n, raw, code in v.code_lines():
+        if n in dl:
+            continue
+        for m in re.finditer(r"\bdb_judge\b", code):
+            c = DBJ_CALL.match(code, m.start())
+            if c:
+                calls.append((c.group(1), c.group(2)))
+            else:
+                other.append(n)
+    if sorted(calls) != DBJ_CALLS or other:
+        bad.append(("K4b", f"db_judge is called {sorted(calls)}, and other than with its five words on lines {other[:3]} — "
+                           "R7 strict and loose, RB strict, no sixth word (QD5: 5.18.107's either rule retired)"))
     return bad
 
 
-# ── K5 — no writer of a key in the code; two known exceptions; the named display variables assigned once, printed,
-#    never run ──
+# ── K5 — no writer of a key in the code; two known exceptions; the named display variables assigned once, each in one of
+#    its two known forms, printed, never run; 5.18.107's seven retired (root docs/77 §QF.15.3 QD14, QD15, QD24, QD25) ──
 WRITER = re.compile(r"saveOverrides\s*\(|writeKycFile\s*\(|->save\(\s*[\"']kyc_config\.json[\"']"
                     r"|(?<![\w./-])php\s+[\"']?[^\s\"']*tools/set_config\.php"
                     r"|(?:qf_tool\s+\"\$[A-Za-z0-9_]+(?:/ss)?\"|sales-followup\.sh[\"']?|sales_followup\.php[\"']?)\s+(?:on|off|skip|set|erase)\b")
+SET_CONFIG = "docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php"
+CUT = "2>&1 | sed '/^  AI SETTINGS\\$/,\\$d'"
+
+
+def _repair(key):
+    """QD14's repair for KEY, one literal right-hand side: the release commit's lib/, profiles/ and tools/ from Git into a
+    folder of the book's owner's own in the container's /tmp, its set_config run there on the live data folder with a
+    vault of its own in that folder, the folder removed after, its exit status kept, its output cut, its own log"""
+    return (r"""git -C $REPO archive $EXPECTED_PLUGIN_COMMIT $PLUGIN/lib $PLUGIN/profiles $PLUGIN/tools | docker exec -i -u $DB_OWNER $CONTAINER sh -c 'd=\$(mktemp -d) && tar -xf - -C \"\$d\" && DN_DATA_DIR=\"\$1\" DN_VAULT_FILE=\"\$d/vault.json\" php \"\$d/\$2/tools/set_config.php\" --key \"\$3\" --value 0; r=\$?; [ -z \"\$d\" ] || rm -rf -- \"\$d\"; exit \$r' _ $PDD_IN $PLUGIN """
+            + f"{key} {CUT} $(LOGW repair-{key})")
+
+
+# the literal form, each variable's whole right-hand side: QD25's restore and QD14's two repairs
 DV_RHS = {
-    "BD_OFF_CMD": "cd $REPO && bash $QF_WRAPPER set ai_burst_merge_enabled 0",
-    "BD_DRAIN_CMD": "cd $REPO && bash $QF_WRAPPER --check burst-drain",
-    "W1_ON_CMD": "cd $REPO && bash $QF_WRAPPER set ai_burst_merge_enabled 1",
+    "QF_RESTORE_CMD": "cd $REPO && bash scripts/qf-wording-restore.sh $(LOGW qf-wording-restore)",
+    "QF_FULL_REPAIR_CMD": _repair("connection_quote_full_enabled"),
+    "QF_FEES_REPAIR_CMD": _repair("quote_fees_enabled"),
 }
-DV_OWNER = {"K_OFF_CMD": ("quoted_no_prices_enabled", "0", "setoff"), "Q_OFF_CMD": ("connection_quote_enabled", "0", "setoff"),
-            "K_ON_CMD": ("quoted_no_prices_enabled", "1", "seton"), "Q_ON_CMD": ("connection_quote_enabled", "1", "seton")}
+# the set_config owner form (5.18.107's K and Q form, re-keyed): QD14's off pair, connection_quote_full_enabled first (its
+# first alone is QD32's remedy), and QD24's on pair, quote_fees_enabled first (§QF.16 step 5)
+DV_OWNER = {"QF_FULL_OFF_CMD": ("connection_quote_full_enabled", "0", "setoff"),
+            "QF_FEES_OFF_CMD": ("quote_fees_enabled", "0", "setoff"),
+            "QF_FEES_ON_CMD": ("quote_fees_enabled", "1", "seton"),
+            "QF_FULL_ON_CMD": ("connection_quote_full_enabled", "1", "seton")}
+# 5.18.107's seven: the drain's three wrapper commands (QD15) and K's and Q's set_config commands (QD24)
+RETIRED_DV = ("BD_OFF_CMD", "BD_DRAIN_CMD", "W1_ON_CMD", "K_OFF_CMD", "Q_OFF_CMD", "K_ON_CMD", "Q_ON_CMD")
+if set(DV_RHS) & set(DV_OWNER) or sorted(set(DV_RHS) | set(DV_OWNER)) != sorted(DISPLAY_VARS):
+    raise SystemExit("KEEP CHECK: each display variable has exactly one known form (QD24), and only those have one")
 
 
 def k5(v):
     bad, t = [], v.t
-    if DISPLAY_VARS != partDV.DISPLAY_VARS:
-        bad.append(("K5", "keepcheck108's display variables are not partDV's list"))
+    if DISPLAY_VARS != partDV.DISPLAY_VARS or sorted(RETIRED_DV) != sorted(partDV.RETIRED_VARS):
+        bad.append(("K5", "keepcheck108's display variables, or the retired ones, are not partDV's lists"))
     hits = []
     for n, raw, code in v.code_lines():
         for m in WRITER.finditer(code):
@@ -832,8 +889,8 @@ def k5(v):
         if not re.search(r'(?m)^\s*d="/tmp/dnb-\$EXPECTED_VERSION-qca6-\$TS-\$\$-\$RANDOM"$', ctxl):
             bad.append(("K5", "Q-CA6's data folder is not shown to be the run's own under /tmp"))
     if rest:
-        bad.append(("K5", f"{len(rest)} writer(s) in the code besides the two exceptions — 5.18.107 writes no key: "
-                          + "; ".join(f"line {n}: {w}" for n, _, w in rest[:4])))
+        bad.append(("K5", f"{len(rest)} writer(s) in the code besides the two exceptions — 5.18.108 writes no key (root "
+                          "docs/77 §QF.15.4): " + "; ".join(f"line {n}: {w}" for n, _, w in rest[:4])))
     # set_config.php named in code only where it is read, never where it could be run (§T.14: closed, not shaped): the
     # sha256 lists, EXPECTED_CHANGED, a grep of the installed file, the put-back's tools reading, and Q-CA6's one run
     q6n = {qca6[0][0]} if len(qca6) == 1 else set()
@@ -861,14 +918,15 @@ def k5(v):
             m = re.match(rf'^\s*{var}="(.*)"$', raw)
             if not m:
                 bad.append(("K5", f"line {n}: {var}'s assignment is not the whole command"))
-            elif var in DV_RHS and m.group(1) != DV_RHS[var]:
-                bad.append(("K5", f"line {n}: {var} does not hold its command"))
+            elif var in DV_RHS:
+                if m.group(1) != DV_RHS[var]:
+                    bad.append(("K5", f"line {n}: {var} does not hold its command"))
             elif var in DV_OWNER:
                 key, val, lab = DV_OWNER[var]
-                want = (f"docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php "
-                        f"--key {key} --value {val} 2>&1 | sed '/^  AI SETTINGS\\$/,\\$d' $(LOGW {lab}-{key})")
-                if m.group(1) != want:
+                if m.group(1) != f"{SET_CONFIG} --key {key} --value {val} {CUT} $(LOGW {lab}-{key})":
                     bad.append(("K5", f"line {n}: {var} does not hold its command"))
+            else:
+                bad.append(("K5", f"line {n}: {var} has no known form (QD24)"))
             off = sum(len(r) + 1 for _, r, _ in v.lines[:n - 1]) + raw.index(f"{var}=") + len(var) + 2
             if v.cls_at(off) != "D":
                 bad.append(("K5", f"line {n}: {var}'s right-hand side is not display text"))
@@ -896,10 +954,38 @@ def k5(v):
             bad.append(("K5", f"line {n}: {var} expanded {how}, not printed"))
         if shown == 0:
             bad.append(("K5", f"{var} is never printed"))
+    # 5.18.107's seven (QD15, QD24): named nowhere but in a comment — never assigned, expanded or printed again
+    for var in RETIRED_DV:
+        at = [m.start() for m in re.finditer(rf"\b{var}\b", t)
+              if v.cls_at(m.start()) != "X" and (t.count("\n", 0, m.start()) + 1) not in v.skipped]
+        if at:
+            bad.append(("K5", f"line {t.count(chr(10), 0, at[0]) + 1}: {var}, a retired display variable, named outside a "
+                              f"comment {len(at)} time(s) (QD15, QD24)"))
     return bad
 
 
-# ── K6 — the trial and the list probes touch copies only ──
+# ── K5b — no product name, plan name or amount of root docs/77 §QF.16's anywhere in the text: never printed, never in a
+#    command, never in a comment (QD24; the header's rule, never a product's name or a price in the log). The names are
+#    §QF.16's, typed as the design gives them, and the pin's fee products, read off Git in run() as partT reads them; an
+#    amount is matched whole, never inside a longer number ──
+QF16_NAMES = ("Support Charges", "Residential (up to 350 Mbps)", "Starlink Residential Lite ( up to 100 Mbps)",
+              "existing customers", "285,185", "285185", "203,704", "203704", "50,000")
+
+
+def k5b(v, names):
+    bad, t = [], v.t
+    for s in sorted(set(QF16_NAMES) | set(names)):
+        rx = (r"(?<![0-9,.])" + re.escape(s) + r"(?![0-9])") if re.fullmatch(r"[0-9,]+", s) else re.escape(s)
+        at = [m.start() for m in re.finditer(rx, t, re.I)]
+        if at:
+            bad.append(("K5b", f"line {t.count(chr(10), 0, at[0]) + 1}: {s!r} in the text {len(at)} time(s) — no product "
+                               "name, plan name or amount of root docs/77 §QF.16's is written into the script (QD24)"))
+    return bad
+
+
+# ── K6 — the trial and the list probes touch copies only; the modes running a MigrationRunner are trial and neg (5.18.108:
+#    neg092 retired with 092's first apply, root docs/77 §QF.15.3 QD5; mg reads 092 through MigrationRunner::splitStatements
+#    on :memory: and runs no runner) ──
 def _call_dir_ok(v, n, mode):
     """the qf_php call on line n passes "$sub/code" "$sub", sub made by qf_copy earlier in the same function"""
     raw = v.lines[n - 1][1]
@@ -928,8 +1014,8 @@ def k6(v):
     if outside:
         bad.append(("K6", f"{len(outside)} new MigrationRunner( outside QF_PHP"))
     mr_modes = sorted(name for name, body in modes.items() if any("new MigrationRunner(" in l for l in _php_code(body)))
-    if mr_modes != ["neg", "neg092", "trial"]:
-        bad.append(("K6", f"the modes running a MigrationRunner are {mr_modes}, not trial, neg and neg092"))
+    if mr_modes != ["neg", "trial"]:
+        bad.append(("K6", f"the modes running a MigrationRunner are {mr_modes}, not trial and neg (neg092 retired, QD5)"))
     for name in mr_modes:
         code = _php_code(modes[name])
         if "[$root, $dir] = $a;" not in [l.strip() for l in code]:
@@ -1042,41 +1128,79 @@ def k7(v):
     return bad
 
 
-def keep_check(t):
+def keep_check(t, names=()):
     try:
         v = View(t)
     except ParseError as e:
         return [("PARSE", str(e))]
-    return k1(v) + k2(v) + k3(v) + k4(v) + k4b(v) + k5(v) + k6(v) + k7(v)
+    return k1(v) + k2(v) + k3(v) + k4(v) + k4b(v) + k5(v) + k5b(v, names) + k6(v) + k7(v)
+
+
+def _catalogue_names(ctx):
+    """K5b's names read off Git: the pin's fee products, by name and match (assets/shop/catalogue.json, kind fee), as partT
+    reads them; at least one of them is a name root docs/77 §QF.16 gives too (the control that the two lists agree)"""
+    raw = git(ctx["repo"], "show", f"{ctx['pin_full']}:{ctx['plugin']}/assets/shop/catalogue.json").decode()
+    fees = [it for it in json.loads(raw).get("items", []) if isinstance(it, dict) and it.get("kind") == "fee"]
+    names = sorted({str(s).strip() for it in fees for s in [it.get("name", "")] + list(it.get("match") or []) if str(s).strip()})
+    if not names or not set(names) & set(QF16_NAMES):
+        raise SystemExit(f"KEEP CHECK CONTROL (K5b): the pin's catalogue names no fee product root docs/77 §QF.16 names too "
+                         f"({names}) — K5b's two lists do not agree")
+    return names
+
+
+NSG1_WORDS = "connection_quote_full_enabled off first, then quote_fees_enabled"   # NS-G1's stop: the off order, in words
+RULES = ("K1", "K2", "K3", "K4", "K4b", "K5", "K5b", "K6", "K7")
 
 
 def run(doc, ctx):
-    kb = keep_check(doc.t)
+    names = _catalogue_names(ctx)
+    kb = keep_check(doc.t, names)
     if kb:
         raise SystemExit("KEEP CHECK: " + "; ".join(f"{a}: {b}" for a, b in kb[:12]))
-    n_ctl = [0]
+    t = doc.t
+    v0 = View(t)
+    n_ctl, proved = [0], set()
 
     def kweak(old, new, tag, what, expect):
         """a weakened copy: refused by exactly the checks named in tag (one, or a tuple), and among the messages the one its
         rule gives (expect), so a copy that two rules refuse still proves the rule it is there for (review 2)"""
         if doc.t.count(old) != 1:
             raise SystemExit(f"KEEP CHECK CONTROL ({what}): its anchor is found {doc.t.count(old)} times: {old[:100]!r}")
-        got = keep_check(doc.t.replace(old, new))
+        got = keep_check(doc.t.replace(old, new), names)
         tags = sorted({a for a, _ in got})
         want = sorted(tag) if isinstance(tag, tuple) else [tag]
         if tags != want:
             raise SystemExit(f"KEEP CHECK CONTROL ({what}): refused for {tags or 'nothing'}, not for exactly {want}: {got[:3]}")
         if not any(expect in m for _, m in got):
             raise SystemExit(f"KEEP CHECK CONTROL ({what}): refused, but not by the rule it is for ({expect!r}): {got[:3]}")
+        proved.update(a for a, m in got if expect in m)
         n_ctl[0] += 1
 
-    t = doc.t
-    rb0 = [l for l in t.split("\n") if l.startswith("  cih_main || note \"LK-RB0 the run's folder")]
-    if len(rb0) != 1:
-        raise SystemExit(f"KEEP CHECK CONTROL: rb_pre107's cih_main line found {len(rb0)} times")
-    RB0 = rb0[0] + "\n"
+    def one(prefix, what):
+        """the one line of the result that starts with prefix"""
+        ls = [l for l in t.split("\n") if l.startswith(prefix)]
+        if len(ls) != 1:
+            raise SystemExit(f"KEEP CHECK CONTROL ({what}): {len(ls)} line(s) start {prefix[:60]!r}, not one")
+        return ls[0]
 
-    def ins(line):   # a line inserted in code, after rb_pre107's cih_main line
+    # (QD28) the act clauses meet switch writes in the result's display text — the printed off and on commands, the
+    # summary's remedy — and the tokenizer accepts each; NS-G1's stop names the off order in words, once, as display text
+    acts = [(m.start(), m.end()) for rx in (ACT_SET, ACT_KEY, ACT_SAVE) for m in rx.finditer(t)]
+    if not acts or any(set(v0.mask[a:b]) != {ord("D")} for a, b in acts):
+        raise SystemExit(f"KEEP CHECK CONTROL (K1): the act clauses meet {len(acts)} switch write(s) in the result's text, not "
+                         "each one display text (QD28)")
+    ns = [m.start() for m in re.finditer(re.escape(NSG1_WORDS), t)]
+    if len(ns) != 1 or set(v0.mask[ns[0]:ns[0] + len(NSG1_WORDS)]) != {ord("D")}:
+        raise SystemExit(f"KEEP CHECK CONTROL (K1): NS-G1's stop naming the off order in words is found {len(ns)} time(s), not "
+                         "once as display text (QD28)")
+    print(f"  keep check: the act clauses meet {len(acts)} switch write(s) in the result, each in display text, and NS-G1's stop "
+          "names the off order in words as display text — accepted (QD28)")
+    RB0 = one("  cih_main || note \"LK-RB0 the run's folder", "rb_pre108's cih_main line") + "\n"
+    if ctx["src_text"].count(RB0) != 1 or t[:t.index(RB0)].count("\n") + 1 not in _func_lines(v0, "rb_pre108"):
+        raise SystemExit("KEEP CHECK CONTROL: rb_pre108's cih_main line is not 5.18.107's byte for byte, or not in rb_pre108's "
+                         "body — the weakened copies inserted after it would test another place")
+
+    def ins(line):   # a line inserted in code, after rb_pre108's cih_main line
         return RB0 + "  " + line + "\n"
 
     LIVE = 'docker exec -u "$DB_OWNER" -e DN_DATA_DIR="$PDD_IN" "$CONTAINER"'
@@ -1087,44 +1211,79 @@ def run(doc, ctx):
     kweak(RB0, ins('sub="$(qf_copy rbx "$P3B_PIN")" && qf_tool "$sub" status'), "K1", "the switch tool run with another verb",
           "the switch tool runs status")
     kweak(RB0, ins('( cd "$REPO" && bash "$QF_WRAPPER" show )'), ("K1", "K7"), "the wrapper run", "the wrapper outside display text")
-    kweak(RB0, ins(f'for f in "$IN_CONTAINER"/tools/sales_f*.php; do {LIVE} php "$f" set ai_burst_merge_enabled 0; done'), ("K1", "K7"),
-          "set ai_burst_merge_enabled 0 through a glob (K1's act clause; K7's glob)", "the burst switch set outside display text")
-    kweak(RB0, ins(f'for f in "$IN_CONTAINER"/tools/set_c*.php; do {LIVE} php "$f" --key ai_burst_merge_enabled --value 0; done'),
-          ("K1", "K7"), "--key ai_burst_merge_enabled through a glob (K1's act clause; K7's glob)", "the burst switch given to set_config")
     kweak(RB0, ins(f'{LIVE} php "$IN_CONTAINER/$QF_TOOL" erase'), "K1", "the switch tool's erase through $QF_TOOL, outside qf_tool",
           "$QF_TOOL in code")
     kweak(RB0, ins('T="$IN_CONTAINER/tools/sales_followup.php"'), "K1", "the switch tool named in code outside its readers",
           "the switch tool named in code outside its readers")
+    # K1 (QD28): each of the five switches written outside display text — the act clause alone refuses each, given to a tool
+    # no other rule knows, and beside K5's writer or K7's glob where those see the form too
+    X = f'{LIVE} php "$IN_CONTAINER/tools/x.php"'
+    for sw, how, what in (("quote_fees_enabled", "--key quote_fees_enabled --value 1", "given to set_config's --key"),
+                          ("connection_quote_full_enabled", "on connection_quote_full_enabled", "set by a tool's verb"),
+                          ("quoted_no_prices_enabled", "off quoted_no_prices_enabled", "set by a tool's verb"),
+                          ("connection_quote_enabled", "--key=connection_quote_enabled --value=0", "given to set_config's --key"),
+                          ("ai_burst_merge_enabled", "skip ai_burst_merge_enabled", "set by a tool's verb")):
+        kweak(RB0, ins(f"{X} {how}"), "K1", f"{sw} written outside display text (QD28)", f"the switch {sw} {what} outside display text")
+    kweak(RB0, ins("dxo php -r 'require \"/x/lib/PluginConfig.php\"; PluginConfig::saveOverrides(\"/x\", "
+                   "[\"connection_quote_full_enabled\" => \"1\"]);'"), ("K1", "K5"),
+          "a saveOverrides naming connection_quote_full_enabled (QD28; K5's writer)",
+          "the switch connection_quote_full_enabled named in a settings write outside display text")
+    kweak(RB0, ins("dxo php -r 'require \"/x/lib/KycService.php\"; KycService::writeKycFile(\"/x\", [\"quote_fees_enabled\" => \"1\"]);'"),
+          ("K1", "K5"), "a writeKycFile naming quote_fees_enabled (QD28; K5's writer)",
+          "the switch quote_fees_enabled named in a settings write outside display text")
+    kweak(RB0, ins(f'for f in "$IN_CONTAINER"/tools/sales_f*.php; do {LIVE} php "$f" set ai_burst_merge_enabled 0; done'), ("K1", "K7"),
+          "set ai_burst_merge_enabled 0 through a glob (K1's act clause; K7's glob)", "the switch ai_burst_merge_enabled set by a tool's verb")
+    kweak(RB0, ins(f'for f in "$IN_CONTAINER"/tools/set_c*.php; do {LIVE} php "$f" --key ai_burst_merge_enabled --value 0; done'),
+          ("K1", "K7"), "--key ai_burst_merge_enabled through a glob (K1's act clause; K7's glob)",
+          "the switch ai_burst_merge_enabled given to set_config's --key")
+    REMEDY = one('  echo "  check — is remedied by switching off connection_quote_full_enabled alone', "the summary's remedy") + "\n"
+    kweak(REMEDY, REMEDY[:-1] + " | sh\n", ("K1", "K7"), "the summary's remedy piped into sh: its words display text no longer",
+          "the switch connection_quote_full_enabled set by a tool's verb outside display text")
+    # K1 (QD15): the drain retired — burst-drain in no code, live or on a copy
     kweak(RB0, ins('bash "$REPO/scripts/sales-followup.sh" --check burst-drain >/dev/null'), ("K1", "K7"),
-          "a live sales-followup.sh --check burst-drain outside display text", "the drain reading run other than through qf_tool on a copy")
-    kweak(RB0, ins('o="$(qf_php rbx "$PDD_IN" burst-drain)"'), "K1", "burst-drain handed to code other than qf_tool's check",
-          "burst-drain in code other than qf_tool's check")
+          "a live sales-followup.sh --check burst-drain outside display text", "burst-drain in code")
+    kweak(RB0, ins('o="$(qf_php rbx "$PDD_IN" burst-drain)"'), "K1", "burst-drain handed to other code", "burst-drain in code")
+    kweak(RB0, ins('sub="$(qf_copy rbx "$P3B_PIN")" && o="$(qf_tool "$sub" --check burst-drain)"'), "K1",
+          "5.18.107's drain reading on a copy, refused since the drain retired (QD15)", "burst-drain in code")
     # K2
     ca1 = [l for l in t.split("\n") if re.match(r"  lk_ca1\b", l)]
     if len(ca1) != 1:
         raise SystemExit(f"KEEP CHECK CONTROL: the LK-CA1 call line found {len(ca1)} times")
     kweak(ca1[0] + "\n", "", "K2", "LK-CA1 removed", "LK-CA1 is not called once from qf_after")
-    # K3
-    V1E = 'esac )"; if do_rollback; then QCV1_RB=ok'
-    kweak(V1E, 'esac )"; qf_rb1; if do_rollback; then QCV1_RB=ok', "K3", "QF-RB1 called again in V1",
+    # K3 (V1's line as partR writes it: do_rollback after "this run placed no Part QF quotation")
+    V1E = 'this run placed no Part QF quotation"; if do_rollback; then QCV1_RB=ok'
+    kweak(V1E, V1E.replace("; if do_rollback", "; qf_rb1; if do_rollback"), "K3", "QF-RB1 called again in V1",
           "V1 runs QF-RB1 or the switch tool before its put-back")
-    kweak(V1E, 'esac )"; sub="$(qf_copy v1x "$P3B_PIN")" && qf_tool "$sub" show >/dev/null; if do_rollback; then QCV1_RB=ok', "K3",
-          "the switch tool run in V1 before its put-back", "V1 runs QF-RB1 or the switch tool before its put-back")
+    kweak(V1E, V1E.replace("; if do_rollback", '; sub="$(qf_copy v1x "$P3B_PIN")" && qf_tool "$sub" show >/dev/null; if do_rollback'),
+          "K3", "the switch tool run in V1 before its put-back", "V1 runs QF-RB1 or the switch tool before its put-back")
     # K4
     kweak("$cnt('quote_followup_state', \" WHERE k NOT LIKE 'list_last:%'\")", "$cnt('quote_followup_state')", "K4",
           "quote_followup_state counted over every row", "never-fell count is not taken over its rows")
-    # K4b
-    one = [l for l in t.split("\n") if l.strip().startswith(K4B_ONE)]
-    if len(one) != 1:
-        raise SystemExit(f"KEEP CHECK CONTROL (K4b): the one-row acceptance found {len(one)} times")
-    ONE = one[0]
-    A1 = "does not accept exactly the one row"
-    kweak(ONE, ONE.replace("[ \"$(printf '%s' \"$sca\" | tr ',' '\\n' | sort | paste -sd, -)\" = \"$scx\" ]",
-                           "[ -n \"$sca\" ]"), "K4b", "any extra row accepted", A1)
-    kweak(ONE + "\n", "", "K4b", "the exact equality restored alone (fails on a first deploy)", A1)
-    kweak(ONE, ONE.replace('[ "$(lk_mg_g1)" = "absent" ] && ', ""), "K4b", "the one row accepted whatever MG-G1 read", A1)
-    kweak('rollback) case "${DBS_A:-}" in *" ledger="*":$MIG104_LAST:"*) printf absent ;; *" ledger="*":$MIG107_LAST:"*) printf present ;; esac ;; ',
-          "", "K4b", "lk_mg_g1 in --rollback reading MG_G1, which no rollback sets", "lk_mg_g1 does not read MG-G1's verdict")
+    # K4b (QD5): 5.18.107's one-row acceptance re-added as 5.18.107 had it — its scx line and its elif, read from its own
+    # text — and the other ways back to a wider acceptance, of the _schema_checks rows and of the ledger across a rollback
+    src = ctx["src_text"].split("\n")
+    sx = [l for l in src if l.startswith('  scx="$(printf ')]
+    o1 = [l for l in src if l.startswith('  elif [ "$(lk_mg_g1)" = "absent" ] && ')]
+    g1 = [l for l in src if l.startswith("lk_mg_g1() { ")]
+    if len(sx) != 1 or len(o1) != 1 or len(g1) != 1:
+        raise SystemExit(f"KEEP CHECK CONTROL (K4b): 5.18.107's one-row branch is not found once in its own text "
+                         f"({len(sx)}, {len(o1)}, {len(g1)})")
+    RD, EQ = "  " + K4B_READ + "\n", one("  " + K4B_EQ, "the exact equality") + "\n"
+    A4 = "accepts the _schema_checks rows other than by exact equality"
+    kweak(RD + EQ, RD + sx[0] + "\n" + EQ + o1[0] + "\n", "K4b", "5.18.107's one-row acceptance re-added (QD5)", A4)
+    kweak("lk_rows_judge() {\n", g1[0] + "\nlk_rows_judge() {\n", "K4b", "5.18.107's lk_mg_g1 defined again",
+          "lk_mg_g1 or db_mig107 in the code")
+    kweak(EQ, EQ.replace('if [ "$sca" = "$scb" ]', 'if [ -n "$sca" ]'), "K4b", "any _schema_checks rows accepted",
+          "exact equality of the _schema_checks rows found 0 times")
+    kweak(EQ, EQ + '  elif [ -n "$sca" ]; then note "$c the _schema_checks rows changed $w — a note"\n', "K4b",
+          "a changed _schema_checks row said in a note", A4)
+    EL = one("  " + K4B_ELSE, "the exact equality's FAIL")
+    kweak(EL, EL.replace("  else bad ", "  else note ", 1), "K4b", "the FAIL turned into a note", A4)
+    kweak("  " + DBJ_SAME + "\n", '  local mg="same"; [ "$bl" = "$nl" ] || [ "$1" = "RB" ] || mg="other"\n', "K4b",
+          "the ledger allowed to move across a rollback", "does not judge the migration ledger the same in every mode")
+    RB7 = '"$DBS_RB" "across the rollback" strict'
+    kweak(RB7, RB7 + " either", "K4b", "RB's call given 5.18.107's sixth word", "no sixth word")
+    kweak(RB7, RB7.replace("strict", "loose"), "K4b", "RB's call made loose", "R7 strict and loose, RB strict")
     # K5: each detector form in code
     kweak(RB0, ins("printf '%s' \"<?php PluginConfig::saveOverrides(\\$d, ['followup_enabled' => '0']);\" | docker exec -i \"$CONTAINER\" php"),
           "K5", "a saveOverrides in a printf piped into docker exec php", W5)
@@ -1149,50 +1308,94 @@ def run(doc, ctx):
     kweak(RB0, ins('RB_ZZ="$RB_ZZ php -f /x/tools/set_config.php -- --key followup_enabled --value 0"; docker exec "$CONTAINER" $RB_ZZ'),
           ("K5", "K7"), "a run disguised as an RB failure label", N5)
     # the tokenizer's own controls: output that leaves the terminal is code — a substitution, a pipe, tee, a file
-    kweak(RB0, ins('note "RB107 $(docker exec "$CONTAINER" php "$IN_CONTAINER/tools/set_config.php" --key followup_enabled --value 0)"'),
+    kweak(RB0, ins('note "RB108 $(docker exec "$CONTAINER" php "$IN_CONTAINER/tools/set_config.php" --key followup_enabled --value 0)"'),
           "K5", "a writer inside a command substitution in display text", W5)
-    kweak('  echo "      $K_ON_CMD"\n', '  echo "      $K_ON_CMD" | sh\n', ("K5", "K7"), "K_ON_CMD echoed into sh", "K_ON_CMD expanded in code")
-    kweak(RB0, ins('echo "$BD_OFF_CMD" | tee -a /dev/null | bash'), ("K5", "K7"), "BD_OFF_CMD echoed through tee into bash",
-          "BD_OFF_CMD expanded in code")
-    kweak(RB0, ins('echo "$K_OFF_CMD" > "$OUT/x.sh"'), "K5", "K_OFF_CMD echoed into a file", "K_OFF_CMD expanded in code")
-    # K5: the named display variables
-    kq = '      case "$k" in quoted_no_prices_enabled) echo "      $K_OFF_CMD" ;; *) echo "      $Q_OFF_CMD" ;; esac'
-    kweak(kq, kq.replace('echo "      $K_OFF_CMD"', '"$K_OFF_CMD"'), "K5", "K_OFF_CMD as a command word", "K_OFF_CMD expanded as a command word")
-    kweak(kq, kq.replace('echo "      $Q_OFF_CMD"', 'eval "$Q_OFF_CMD"'), ("K5", "K7"), "Q_OFF_CMD in eval", "Q_OFF_CMD expanded in eval")
-    kweak('  echo "      $K_ON_CMD"\n', '  sh -c "$K_ON_CMD"\n', ("K5", "K7"), "K_ON_CMD in sh -c", "K_ON_CMD expanded in sh -c or bash -c")
-    kweak('  echo "      $W1_ON_CMD"\n', '  bash -c "$W1_ON_CMD"\n', ("K5", "K7"), "W1_ON_CMD in bash -c", "W1_ON_CMD expanded in sh -c or bash -c")
-    kweak('    echo "      $BD_DRAIN_CMD"   # §K\'s drain reading: printed, never run (RB107)\n',
-          '    X="$BD_DRAIN_CMD"; echo "      $X"   # §K\'s drain reading: printed, never run (RB107)\n', "K5",
-          "BD_DRAIN_CMD through another assignment", "BD_DRAIN_CMD expanded in code")
-    kweak(RB0, ins('printf -vX \'%s\' "$K_OFF_CMD"; $X'), ("K5", "K7"), "K_OFF_CMD through printf -vX, then run",
-          "K_OFF_CMD expanded in code")
+    FEES_ON, FULL_ON = ctx["h_steps"][0] + "\n", ctx["h_steps"][1] + "\n"
+    kweak(FEES_ON, FEES_ON[:-1] + " | sh\n", ("K5", "K7"), "QF_FEES_ON_CMD echoed into sh", "QF_FEES_ON_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FULL_OFF_CMD" | tee -a /dev/null | bash'), ("K5", "K7"), "QF_FULL_OFF_CMD echoed through tee into bash",
+          "QF_FULL_OFF_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FEES_OFF_CMD" > "$OUT/x.sh"'), "K5", "QF_FEES_OFF_CMD echoed into a file", "QF_FEES_OFF_CMD expanded in code")
+    # K5: the named display variables at their printing sites — pb_para's off and repair loops, the owner's steps, rb_pre108
+    kq = ("      case \"$k\" in connection_quote_full_enabled) printf '\\n      %s' \"$QF_FULL_OFF_CMD\" ;; *) printf '\\n      %s' "
+          "\"$QF_FEES_OFF_CMD\" ;; esac")
+    kweak(kq, kq.replace("printf '\\n      %s' \"$QF_FULL_OFF_CMD\"", '"$QF_FULL_OFF_CMD"'), "K5", "QF_FULL_OFF_CMD as a command word",
+          "QF_FULL_OFF_CMD expanded as a command word")
+    kweak(kq, kq.replace("printf '\\n      %s' \"$QF_FEES_OFF_CMD\"", 'eval "$QF_FEES_OFF_CMD"'), ("K5", "K7"), "QF_FEES_OFF_CMD in eval",
+          "QF_FEES_OFF_CMD expanded in eval")
+    kr = kq.replace("      case", "           case", 1).replace("_OFF_CMD", "_REPAIR_CMD")
+    kweak(kr, kr.replace("printf '\\n      %s' \"$QF_FULL_REPAIR_CMD\"", '"$QF_FULL_REPAIR_CMD"'), "K5",
+          "QF_FULL_REPAIR_CMD as a command word", "QF_FULL_REPAIR_CMD expanded as a command word")
+    kweak(kr, kr.replace("printf '\\n      %s' \"$QF_FEES_REPAIR_CMD\"", 'sh -c "$QF_FEES_REPAIR_CMD"'), ("K5", "K7"),
+          "QF_FEES_REPAIR_CMD in sh -c", "QF_FEES_REPAIR_CMD expanded in sh -c or bash -c")
+    kweak(FEES_ON, '  sh -c "$QF_FEES_ON_CMD"\n', ("K5", "K7"), "QF_FEES_ON_CMD in sh -c", "QF_FEES_ON_CMD expanded in sh -c or bash -c")
+    kweak(FULL_ON, '  bash -c "$QF_FULL_ON_CMD"\n', ("K5", "K7"), "QF_FULL_ON_CMD in bash -c", "QF_FULL_ON_CMD expanded in sh -c or bash -c")
+    RS0 = '    echo "      $QF_RESTORE_CMD"   # printed, never run (RB108)\n'
+    kweak(RS0, '    X="$QF_RESTORE_CMD"; echo "      $X"   # printed, never run (RB108)\n', "K5",
+          "QF_RESTORE_CMD through another assignment", "QF_RESTORE_CMD expanded in code")
+    kweak(RB0, ins('printf -vX \'%s\' "$QF_FULL_REPAIR_CMD"; $X'), ("K5", "K7"), "QF_FULL_REPAIR_CMD through printf -vX, then run",
+          "QF_FULL_REPAIR_CMD expanded in code")
     # (review 3) a group's output, glued and both-stream redirections: display text that leaves the terminal is code
-    kweak(RB0, ins('{ echo "$K_OFF_CMD"; } | sh'), ("K5", "K7"), "K_OFF_CMD echoed in a { } group piped into sh",
-          "K_OFF_CMD expanded in code")
-    kweak(RB0, ins('if true; then echo "$Q_OFF_CMD"; fi > "$OUT/x.sh"'), "K5", "Q_OFF_CMD echoed in an if whose output goes to a file",
-          "Q_OFF_CMD expanded in code")
-    kweak(RB0, ins('( echo "$BD_DRAIN_CMD" ) | tee /dev/null'), "K5", "BD_DRAIN_CMD echoed in a subshell piped into tee",
-          "BD_DRAIN_CMD expanded in code")
-    kweak(RB0, ins('while false; do echo "$K_ON_CMD"; done >> "$OUT/x"'), "K5", "K_ON_CMD echoed in a loop whose output is appended to a file",
-          "K_ON_CMD expanded in code")
-    kweak(RB0, ins('case "$MODE" in *) echo "$Q_ON_CMD" ;; esac > "$OUT/x"'), "K5", "Q_ON_CMD echoed in a case whose output goes to a file",
-          "Q_ON_CMD expanded in code")
-    kweak(RB0, ins('echo "$K_OFF_CMD">"$OUT/x.sh"'), "K5", "K_OFF_CMD echoed into a file, the redirection glued", "K_OFF_CMD expanded in code")
-    kweak(RB0, ins('echo "$W1_ON_CMD" 1>>"$OUT/x"'), "K5", "W1_ON_CMD appended to a file through 1>>", "W1_ON_CMD expanded in code")
-    kweak(RB0, ins('echo "$BD_OFF_CMD" &> "$OUT/x"'), "K5", "BD_OFF_CMD echoed into a file through &>", "BD_OFF_CMD expanded in code")
-    kweak(RB0, ins('echo "$Q_OFF_CMD" &>"$OUT/x"'), "K5", "Q_OFF_CMD echoed into a file through &>, glued", "Q_OFF_CMD expanded in code")
+    kweak(RB0, ins('{ echo "$QF_FULL_OFF_CMD"; } | sh'), ("K5", "K7"), "QF_FULL_OFF_CMD echoed in a { } group piped into sh",
+          "QF_FULL_OFF_CMD expanded in code")
+    kweak(RB0, ins('if true; then echo "$QF_FEES_OFF_CMD"; fi > "$OUT/x.sh"'), "K5",
+          "QF_FEES_OFF_CMD echoed in an if whose output goes to a file", "QF_FEES_OFF_CMD expanded in code")
+    kweak(RB0, ins('( echo "$QF_RESTORE_CMD" ) | tee /dev/null'), "K5", "QF_RESTORE_CMD echoed in a subshell piped into tee",
+          "QF_RESTORE_CMD expanded in code")
+    kweak(RB0, ins('while false; do echo "$QF_FEES_ON_CMD"; done >> "$OUT/x"'), "K5",
+          "QF_FEES_ON_CMD echoed in a loop whose output is appended to a file", "QF_FEES_ON_CMD expanded in code")
+    kweak(RB0, ins('case "$MODE" in *) echo "$QF_FULL_ON_CMD" ;; esac > "$OUT/x"'), "K5",
+          "QF_FULL_ON_CMD echoed in a case whose output goes to a file", "QF_FULL_ON_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FULL_OFF_CMD">"$OUT/x.sh"'), "K5", "QF_FULL_OFF_CMD echoed into a file, the redirection glued",
+          "QF_FULL_OFF_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FULL_REPAIR_CMD" 1>>"$OUT/x"'), "K5", "QF_FULL_REPAIR_CMD appended to a file through 1>>",
+          "QF_FULL_REPAIR_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FEES_REPAIR_CMD" &> "$OUT/x"'), "K5", "QF_FEES_REPAIR_CMD echoed into a file through &>",
+          "QF_FEES_REPAIR_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FEES_OFF_CMD" &>"$OUT/x"'), "K5", "QF_FEES_OFF_CMD echoed into a file through &>, glued",
+          "QF_FEES_OFF_CMD expanded in code")
     # (review 3) a shell line is skipped by its mask, never by its raw prefix
     kweak(RB0, ins('//usr/bin/env docker exec "$CONTAINER" php "$IN_CONTAINER/tools/set_config.php" --key followup_enabled --value 0'),
           "K5", "set_config run on a line beginning //usr/bin/env", N5)
-    bdd = [l for l in t.split("\n") if l.startswith("BD_DRAIN_CMD=")]
-    kweak(bdd[0] + "\n", bdd[0] + "\n" + bdd[0] + "\n", "K5", "BD_DRAIN_CMD assigned twice", "BD_DRAIN_CMD is assigned 2 times")
-    bdo = [l for l in t.split("\n") if l.startswith("BD_OFF_CMD=")]
-    kweak(bdo[0] + "\n", bdo[0] + "\n" + 'BD_OFF_CMD+=" && bash $QF_WRAPPER off chase"\n', ("K1", "K5", "K7"),
-          "BD_OFF_CMD changed by +=", "BD_OFF_CMD is assigned 2 times")
-    k_on = [l for l in t.split("\n") if l.startswith("  K_ON_CMD=")]
-    kweak(k_on[0] + "\n", k_on[0] + "\n" + '  X_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php '
+    # K5 (QD14, QD15, QD24, QD25): each variable assigned once, whole, in its known form; only partDV's; none of 5.18.107's
+    RS = one("QF_RESTORE_CMD=", "QF_RESTORE_CMD's assignment")
+    FON = one("  QF_FULL_ON_CMD=", "QF_FULL_ON_CMD's assignment")
+    EON = one("  QF_FEES_ON_CMD=", "QF_FEES_ON_CMD's assignment")
+    FOF = one("  QF_FULL_OFF_CMD=", "QF_FULL_OFF_CMD's assignment")
+    FRP = one("  QF_FULL_REPAIR_CMD=", "QF_FULL_REPAIR_CMD's assignment")
+    ERP = one("  QF_FEES_REPAIR_CMD=", "QF_FEES_REPAIR_CMD's assignment")
+    kweak(RS + "\n", RS + "\n" + 'QF_RESTORE_CMD+=" && bash $QF_WRAPPER off chase"\n', ("K1", "K5", "K7"), "QF_RESTORE_CMD changed by +=",
+          "QF_RESTORE_CMD is assigned 2 times")
+    kweak(FON + "\n", FON + "\n" + FON + "\n", "K5", "QF_FULL_ON_CMD assigned twice", "QF_FULL_ON_CMD is assigned 2 times")
+    kweak(EON + "\n", EON + "\n" + '  X_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php '
           '$IN_CONTAINER/tools/set_config.php --key followup_enabled --value 0"\n', "K5",
           "a display variable added to the script but not to the list", W5)
+    kweak(FOF, FOF.replace("--value 0", "--value 1"), "K5", "QF_FULL_OFF_CMD turning connection_quote_full_enabled on (QD14)",
+          "QF_FULL_OFF_CMD does not hold its command")
+    kweak(EON, EON.replace("--key quote_fees_enabled", "--key connection_quote_full_enabled"), "K5",
+          "QF_FEES_ON_CMD on the full switch, first (§QF.16 step 5's order, QD24)", "QF_FEES_ON_CMD does not hold its command")
+    kweak(FRP, FRP.replace(' DN_VAULT_FILE=\\"\\$d/vault.json\\"', ""), "K5",
+          "QF_FULL_REPAIR_CMD without a vault of its own: the live vault refreshed from a tree with no configuration (QD14)",
+          "QF_FULL_REPAIR_CMD does not hold its command")
+    kweak(ERP, ERP.replace("archive $EXPECTED_PLUGIN_COMMIT ", "archive $BASELINE_COMMIT "), "K5",
+          "QF_FEES_REPAIR_CMD from 771a3c1's tree, whose set_config does not manage the key (QD14)",
+          "QF_FEES_REPAIR_CMD does not hold its command")
+    kweak(RS, RS.replace("qf-wording-restore.sh", "tax-wording-restore.sh"), "K5",
+          "QF_RESTORE_CMD running the restore of the texts of before 11 Dec (QD25)", "QF_RESTORE_CMD does not hold its command")
+    kweak(FON + "\n", FON + "\n" + '  K_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php '
+          "$IN_CONTAINER/tools/set_config.php --key quoted_no_prices_enabled --value 1 2>&1 | sed '/^  AI SETTINGS\\$/,\\$d' "
+          '$(LOGW seton-quoted_no_prices_enabled)"\n', ("K1", "K5"), "5.18.107's K_ON_CMD back in owner_cmds (QD24)",
+          "K_ON_CMD, a retired display variable")
+    kweak(RB0, ins('echo "      $BD_DRAIN_CMD"'), "K5", "5.18.107's drain reading printed again (QD15)",
+          "BD_DRAIN_CMD, a retired display variable")
+    # K5b (QD24): §QF.16's names and amounts, and the pin's fee products read off Git, nowhere in the text
+    S1 = one('  echo "                    1. The surcharge: the one uCRM surcharge §QF.16 step 1 gives', "the owner's step 1") + "\n"
+    kweak(S1, S1.replace("the one uCRM surcharge §QF.16 step 1 gives", "the uCRM surcharge Support Charges"), "K5b",
+          "a product name printed in the owner's steps", "'Support Charges' in the text")
+    kweak(RB0, ins('note "RB108 the new plan is priced 285,185 a month"'), "K5b", "an amount printed in a note", "'285,185' in the text")
+    kweak(RB0, "# Residential (up to 350 Mbps) – existing customers\n" + RB0, "K5b", "a plan name in a comment",
+          "'Residential (up to 350 Mbps)' in the text")
+    kweak(RB0, ins('note "regulatory fee"'), "K5b", "a fee product the pin's catalogue names (read off Git), in other letters",
+          "'Regulatory Fee' in the text")
     # K6
     na = [l for l in t.split("\n") if l.startswith('  NA_G1="$(qf_php na "$sub/code" "$sub" ')]
     if len(na) != 1:
@@ -1207,12 +1410,22 @@ def run(doc, ctx):
         raise SystemExit(f"KEEP CHECK CONTROL (K6): QF-G2's copy found {len(g2)} times")
     kweak(g2[0], g2[0].replace('sub="$(qf_copy g2 "$P3B_PIN")"', 'sub="$PDD_IN"'), "K6", "the trial's copy replaced by the live data folder",
           "the copy qf_php trial reads is not qf_copy's")
+    NOTES = "    case 'notes':  // notes ROOT DIR — QF-N1, QF-N2, QF-N4, QF-N7 on the copy in DIR (its settings copies beside it)\n"
+    NEG092 = ("    case 'neg092': // neg092 ROOT DIR — 092's own negative control on a fourth copy, 5.18.107's\n"
+              "        [$root, $dir] = $a;\n"
+              "        foreach (['StoreInterface', 'MigrationRunner'] as $l) require_once $root . '/lib/' . $l . '.php';\n"
+              "        $p = $rw($dir . '/plugin.sqlite3');\n"
+              "        (new MigrationRunner($p, $dir . '/m3', $dir . '/m3.log'))->run();\n"
+              "        break;\n\n")
+    kweak(NOTES, NEG092 + NOTES, "K6", "5.18.107's neg092 mode back in QF_PHP, running a MigrationRunner (QD5)",
+          "the modes running a MigrationRunner are")
     # K7 (review 2): the constructs that hide a run, and the one exception held exact
     kweak(RB0, ins(f'x=QF_TOOL; {LIVE} php "$IN_CONTAINER/${{!x}}" off chase'), "K7", "the switch tool through an indirect expansion",
           "an indirect expansion ${!…} in code")
     kweak(RB0, ins(f"{LIVE} sh -c 'php \"$1\"/tools/sales_f*.php off chase' _ \"$IN_CONTAINER\""), "K7",
           "the switch tool through a glob inside sh -c", "a glob in a tools/ or scripts/ path in code")
-    kweak(RB0, ins('v=BD_OFF_CMD; eval "${!v}"'), "K7", "a display variable run through ${!v} and eval", "an indirect expansion ${!…} in code")
+    kweak(RB0, ins('v=QF_FULL_OFF_CMD; eval "${!v}"'), "K7", "a display variable run through ${!v} and eval",
+          "an indirect expansion ${!…} in code")
     kweak(RB0, ins("dxo php -r '$c = \"PluginConfig\"; call_user_func([$c, base64_decode(\"c2F2ZU92ZXJyaWRlcw==\")], \"/x\", []);'"), "K7",
           "a writer reached through call_user_func, its name encoded", "call_user_func in code")
     kweak(RB0, ins("dxo php -r '$s = SqliteStore::create(\"/x\"); $f = \"kyc_config.json\"; $s->save($f, []);'"), "K7",
@@ -1237,18 +1450,19 @@ def run(doc, ctx):
           "a writer named as a string in code")
     kweak(RB0, ins("printf -v X '%s' x"), "K7", "printf -v", "printf -v in code")
     # (review 4) a group's output decided after its closer; standard error to a file beside >&2; exec redirecting
-    kweak(RB0, ins('{ echo "$K_OFF_CMD"; } 2>&1 | tee "$OUT/x.sh"'), "K5", "K_OFF_CMD in a group, 2>&1 then a pipe into tee",
-          "K_OFF_CMD expanded in code")
-    kweak(RB0, ins('{ echo "$Q_OFF_CMD"; } 2>/dev/null >"$OUT/x.sh"'), "K5", "Q_OFF_CMD in a group, 2>/dev/null then a file",
-          "Q_OFF_CMD expanded in code")
-    kweak(RB0, ins('while false; do echo "$K_ON_CMD"; done < /dev/null | tee "$OUT/x.sh"'), "K5",
-          "K_ON_CMD in a loop reading a file, then a pipe into tee", "K_ON_CMD expanded in code")
-    kweak(RB0, ins('echo "$Q_ON_CMD" 2>"$OUT/x.sh" >&2'), "K5", "Q_ON_CMD sent after standard error into a file",
-          "Q_ON_CMD expanded in code")
-    kweak(RB0, ins('{ echo "$W1_ON_CMD" >&2; } 2>"$OUT/x.sh"'), "K5", "W1_ON_CMD to standard error, a group sending it to a file",
-          "W1_ON_CMD expanded in code")
-    kweak(RB0, ins('{ echo "$BD_OFF_CMD"; } >&23'), "K5", "BD_OFF_CMD in a group sent to descriptor 23", "BD_OFF_CMD expanded in code")
-    kweak(RB0, ins('exec 9>&1 >"$OUT/x.sh"; echo "$K_OFF_CMD"; exec >&9 9>&-'), "K7", "the script's output sent to a file by exec",
+    kweak(RB0, ins('{ echo "$QF_FULL_OFF_CMD"; } 2>&1 | tee "$OUT/x.sh"'), "K5", "QF_FULL_OFF_CMD in a group, 2>&1 then a pipe into tee",
+          "QF_FULL_OFF_CMD expanded in code")
+    kweak(RB0, ins('{ echo "$QF_FEES_OFF_CMD"; } 2>/dev/null >"$OUT/x.sh"'), "K5", "QF_FEES_OFF_CMD in a group, 2>/dev/null then a file",
+          "QF_FEES_OFF_CMD expanded in code")
+    kweak(RB0, ins('while false; do echo "$QF_FEES_ON_CMD"; done < /dev/null | tee "$OUT/x.sh"'), "K5",
+          "QF_FEES_ON_CMD in a loop reading a file, then a pipe into tee", "QF_FEES_ON_CMD expanded in code")
+    kweak(RB0, ins('echo "$QF_FULL_ON_CMD" 2>"$OUT/x.sh" >&2'), "K5", "QF_FULL_ON_CMD sent after standard error into a file",
+          "QF_FULL_ON_CMD expanded in code")
+    kweak(RB0, ins('{ echo "$QF_FULL_REPAIR_CMD" >&2; } 2>"$OUT/x.sh"'), "K5",
+          "QF_FULL_REPAIR_CMD to standard error, a group sending it to a file", "QF_FULL_REPAIR_CMD expanded in code")
+    kweak(RB0, ins('{ echo "$QF_RESTORE_CMD"; } >&23'), "K5", "QF_RESTORE_CMD in a group sent to descriptor 23",
+          "QF_RESTORE_CMD expanded in code")
+    kweak(RB0, ins('exec 9>&1 >"$OUT/x.sh"; echo "$QF_FULL_OFF_CMD"; exec >&9 9>&-'), "K7", "the script's output sent to a file by exec",
           "exec redirecting the script's output in code")
     # (review 4) a line skipped only in a PHP heredoc, the whole line H
     kweak(RB0, ins(f"dxo php -r '$x = 1;\n// x'; {LIVE} php \"$IN_CONTAINER/tools/set_config.php\" --key followup_enabled --value 0"),
@@ -1273,10 +1487,10 @@ def run(doc, ctx):
     kweak(RB0, ins('cat "$OUT/x.sh" | docker exec -i "$CONTAINER" sh'), "K7", "a pipe into a shell in the container",
           "a shell reading a pipe in code")
     # (review 4) case patterns spelled as keywords; a function's body; a command inside an arithmetic expansion
-    kweak(RB0, ins('while false; do\n  echo "$K_OFF_CMD"\n  case "$MODE" in\n    if) : ;;\n  esac\ndone | tee "$OUT/x.sh"'), "K5",
-          "K_OFF_CMD in a piped loop holding a case pattern spelled if", "K_OFF_CMD expanded in code")
-    kweak(RB0, ins('function g { echo "$Q_OFF_CMD"; } | tee "$OUT/x"'), "K5", "Q_OFF_CMD in a function body piped into tee",
-          "Q_OFF_CMD expanded in code")
+    kweak(RB0, ins('while false; do\n  echo "$QF_FULL_OFF_CMD"\n  case "$MODE" in\n    if) : ;;\n  esac\ndone | tee "$OUT/x.sh"'), "K5",
+          "QF_FULL_OFF_CMD in a piped loop holding a case pattern spelled if", "QF_FULL_OFF_CMD expanded in code")
+    kweak(RB0, ins('function g { echo "$QF_FEES_OFF_CMD"; } | tee "$OUT/x"'), "K5", "QF_FEES_OFF_CMD in a function body piped into tee",
+          "QF_FEES_OFF_CMD expanded in code")
     kweak(RB0, ins(f'note "x $(( $({LIVE} php "$IN_CONTAINER/tools/set_config.php" --key followup_enabled --value 0 >/dev/null; echo 0) ))"'),
           "K5", "a writer inside a command substitution inside an arithmetic expansion in display text", W5)
     # (review 5) a shell by its program: positional arguments before the redirection, a runner, a process substitution
@@ -1286,8 +1500,8 @@ def run(doc, ctx):
           "a shell reading a script from a redirection in code")
     kweak(RB0, ins('bash <(cat "$OUT/x.sh")'), "K7", "bash running a process substitution", "a shell reading a script from a redirection in code")
     # (review 5) a case pattern's ( on the case's own line
-    kweak(RB0, ins('{ echo "$K_OFF_CMD"; case "$MODE" in (a) : ;; esac; } | tee "$OUT/x.sh"'), "K5",
-          "K_OFF_CMD in a piped group holding a one-line case with a ( pattern", "K_OFF_CMD expanded in code")
+    kweak(RB0, ins('{ echo "$QF_FULL_OFF_CMD"; case "$MODE" in (a) : ;; esac; } | tee "$OUT/x.sh"'), "K5",
+          "QF_FULL_OFF_CMD in a piped group holding a one-line case with a ( pattern", "QF_FULL_OFF_CMD expanded in code")
     # (review 5) a PHP heredoc's lines skipped only when quoted, read by cat, and holding no ?>
     kweak(RB0, ins(f'XX_PHP="$(cat <<PHP\n// $({LIVE} php "$IN_CONTAINER/tools/set_config.php" --key followup_enabled --value 0 >/dev/null)\nPHP\n)"'),
           "K5", "a run in an unquoted PHP heredoc's comment line", N5)
@@ -1303,17 +1517,21 @@ def run(doc, ctx):
     kweak(RB0, ins("$'\\x2e' \"$OUT/x.sh\""), "K7", ". spelled $'\\x2e'", "eval, source or . run as a command in code")
     kweak(RB0, ins('2>/dev/null . "$OUT/x.sh"'), "K7", "a file sourced after a leading redirection", "eval, source or . run as a command in code")
     kweak(RB0, ins('time -p . "$OUT/x.sh"'), "K7", "a file sourced after time -p", "eval, source or . run as a command in code")
-    kweak(RB0, ins('command exec >"$OUT/x.sh"; echo "$K_OFF_CMD"; command exec >/dev/tty'), "K7",
+    kweak(RB0, ins('command exec >"$OUT/x.sh"; echo "$QF_FULL_OFF_CMD"; command exec >/dev/tty'), "K7",
           "the script's output sent to a file by command exec", "exec redirecting the script's output in code")
-    print(f"  keep check: K1–K7 ({len(DISPLAY_VARS)} named display variables); {n_ctl[0]} weakened copies, each refused by exactly "
-          "the checks named for it and by the rule it is for")
+    if set(RULES) - proved:
+        raise SystemExit(f"KEEP CHECK CONTROL: no weakened copy proves {sorted(set(RULES) - proved)} by its own message")
+    print(f"  keep check: K1–K7 with K4b and K5b ({len(DISPLAY_VARS)} named display variables, {len(SWITCHES)} switches never "
+          f"written); {n_ctl[0]} weakened copies, each refused by exactly the checks named for it and by the rule it is for — "
+          "every rule proved by one")
 
-    # (review 5) the controls that must pass: shapes a derivation may need, each once refused by an earlier checker
+    # (review 5) the controls that must pass: shapes a derivation may need, each once refused by an earlier checker; and
+    # (QD28) switch writes named in words, in display text
     n_pass = 0
-    for line, what in (('say_k() { echo "  $K_OFF_CMD" >&2; }', "a function whose first command prints to standard error"),
-                       ('say_k() { echo "  $K_OFF_CMD" 2>"$OUT/e"; }', "a function whose first command sends its errors to a file"),
-                       ('if ( true ) then echo "  $K_OFF_CMD" 2>"$OUT/e"; fi', "an if whose condition is a subshell"),
-                       ('{ echo "$K_OFF_CMD"; } >&2', "a group printed to standard error"),
+    for line, what in (('say_q() { echo "  $QF_FULL_OFF_CMD" >&2; }', "a function whose first command prints to standard error"),
+                       ('say_q() { echo "  $QF_FULL_OFF_CMD" 2>"$OUT/e"; }', "a function whose first command sends its errors to a file"),
+                       ('if ( true ) then echo "  $QF_FULL_OFF_CMD" 2>"$OUT/e"; fi', "an if whose condition is a subshell"),
+                       ('{ echo "$QF_FULL_OFF_CMD"; } >&2', "a group printed to standard error"),
                        ('printf "%s" "$x" | grep -c sh', "a pipe into grep looking for the word sh"),
                        ('printf "%s" "$x" | sed "s/-/ dash /g"', "a pipe into sed whose text holds the word dash"),
                        ('grep -c bash < "$OUT/f"', "a grep for the word bash reading a file"),
@@ -1323,8 +1541,12 @@ def run(doc, ctx):
                        ('command -v source >/dev/null', "command -v asking for source"),
                        ('X="$(case "$MODE" in (a) echo 1 ;; esac)"', "a ( case pattern inside a command substitution"),
                        ('case "$MODE" in a|b) sh -c \'true\' ;; esac', "a case pattern's alternatives before sh -c"),
-                       ('n=$((${#x}+1)); m=$(( x > 0 ? 1 : 0 ))', "arithmetic with a length and a ternary")):
-        got = keep_check(doc.t.replace(RB0, ins(line)))
+                       ('n=$((${#x}+1)); m=$(( x > 0 ? 1 : 0 ))', "arithmetic with a length and a ternary"),
+                       ('note "RB108 off connection_quote_full_enabled first, then set quote_fees_enabled 0 — words, never run"',
+                        "a note naming switch writes in words (QD28: display text)"),
+                       ('echo "      --key quote_fees_enabled --value 0" >&2', "a printed --key, to standard error (QD28: display text)"),
+                       ('printf \'\\n      %s\' "$QF_FEES_REPAIR_CMD"', "a display variable printed by printf, as pb_para prints it")):
+        got = keep_check(doc.t.replace(RB0, ins(line)), names)
         if got:
             raise SystemExit(f"KEEP CHECK PASS CONTROL ({what}): refused: {got[:3]}")
         n_pass += 1
@@ -1344,7 +1566,7 @@ def run(doc, ctx):
             raise SystemExit(f"FOLDER CHECK CONTROL: the weakened copy ({name}) was refused for another reason: {str(e)[:300]}")
         raise SystemExit(f"FOLDER CHECK CONTROL: a weakened copy passed ({tag}, {name})")
 
-    fweak(RB0, "", "(B)", "rb_pre107")
+    fweak(RB0, "", "(B)", "rb_pre108")
     fweak('  [ -n "$CIH_BASE" ] || return 1   # never cih_init here: vn_book_copy runs in $( … ) (cih_main)\n', "  cih_init || return 1\n",
           "(A)", "vn_book_copy")
     qa = 'qf_after() {\n  local inst="$1" sub o n v bad j\n'
