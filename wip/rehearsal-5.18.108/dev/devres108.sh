@@ -2,9 +2,10 @@
 # and its servers — and runs 5.18.108's rehearsal from there: everything but the block that sources the chain (from the
 # one line that begins H108_PREFIX="$(mktemp)" to the one line that is exactly rm -f "$H108_PREFIX"). The design is
 # devres105/106's (wip/rehearsal-5.18.106/map-mechanics.md §6), one release on.
-#   SNAP108=<snapshot> KEEP108=<empty dir> bash -c '. devres108.sh' <worktree>/scripts/harness/deploy-5.18.108/rehearse.sh
+#   SNAP108=<snapshot> DR108_KEEP=<empty dir> bash -c '. devres108.sh' <worktree>/scripts/harness/deploy-5.18.108/rehearse.sh
+# (DR108_KEEP, not KEEP108: the rehearsal's own KEEP108 is rh108-seed's keep folder inside the sandbox — review 1, P123-3)
 [ -n "${SNAP108:-}" ] && [ -s "$SNAP108/files.tar" ] && [ -s "$SNAP108/vars.sh" ] || { echo "devres108: SNAP108 must name a devsnap108 snapshot"; exit 2; }
-[ -n "${KEEP108:-}" ] && [ -d "$KEEP108" ] && [ -z "$(ls -A "$KEEP108" 2>/dev/null)" ] || { echo "devres108: KEEP108 must name an empty folder (the run's evidence is kept there)"; exit 2; }
+[ -n "${DR108_KEEP:-}" ] && [ -d "$DR108_KEEP" ] && [ -z "$(ls -A "$DR108_KEEP" 2>/dev/null)" ] || { echo "devres108: DR108_KEEP must name an empty folder (the run's evidence is kept there)"; exit 2; }
 case "$0" in /*/scripts/harness/deploy-5.18.108/rehearse.sh) ;; *) echo "devres108: \$0 must be 5.18.108's rehearsal by its absolute path ($0)"; exit 2 ;; esac
 DR108_SB="$(sed -n 's/^SB=//p' "$SNAP108/where")"
 for DR108_P in "$DR108_SB" $(cat "$SNAP108/tmp.new"); do [ ! -e "$DR108_P" ] || { echo "devres108: $DR108_P exists — remove the earlier trial's sandbox first"; exit 2; }; done
@@ -59,8 +60,8 @@ done
 # ── the trap, wrapped so the run's evidence is kept before the chain's own cleanup removes the sandbox ──
 devres_keep() {
   local v
-  for v in R107 OUT107 R108 OUT108 H108; do [ -n "${!v:-}" ] && [ -e "${!v}" ] && cp -a "${!v}" "$KEEP108/${v}" 2>/dev/null; done
-  [ -f "$SB/anchor-missing" ] && cp -a "$SB/anchor-missing" "$KEEP108/"; [ -f "$SB/bad-runs" ] && cp -a "$SB/bad-runs" "$KEEP108/"
+  for v in R107 OUT107 R108 OUT108 H108; do [ -n "${!v:-}" ] && [ -e "${!v}" ] && cp -a "${!v}" "$DR108_KEEP/${v}" 2>/dev/null; done
+  [ -f "$SB/anchor-missing" ] && cp -a "$SB/anchor-missing" "$DR108_KEEP/"; [ -f "$SB/bad-runs" ] && cp -a "$SB/bad-runs" "$DR108_KEEP/"
   return 0
 }
 . "$SNAP108/trap.sh"
