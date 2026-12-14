@@ -789,7 +789,7 @@ These were put to the owner after draft 4, each with a recommended default, and 
 **The reading script.** One new script, `scripts/no-ai-tag-readings.sh`, with its `.php`, modelled on `scripts/part-e-readings.sh`:
 - it runs inside the plugin's container, as the book's owner;
 - it uses the installed plugin's uCRM client through a GET-only wrapper, as `GetOnlyCrm` does (`scripts/part-e-readings.php:57-68`). **The wrapper's allow-list adds `client-tags` and `clients/[0-9]+`.** Today `clients` passes only when it is followed by `?` or the end of the path (`:59`);
-- it opens the book, `kyc_applications.json` and `ucrm_clients_cache.json` read-only;
+- it opens the book read-only (raw PDO, `query_only`), and reads `kyc_applications` and `ucrm_clients_cache` there: **both are tables of the book, not files** (§XT.6.3). Only `webhook_log.json` is a file;
 - it masks every run of 9 or more digits before printing;
 - it writes its log at mode 600 under `/root/dnb-sales/`.
 
@@ -841,6 +841,32 @@ The `<client id>` is the number in the tagged client's uCRM page address. **Send
 Nothing reads the tag today, so the assistant's behaviour does not change.
 
 ---
+
+### XT.6.3 Corrections found while writing the reader (14 Dec)
+
+Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written but not yet rehearsed, and not handed over.**
+
+- **The cache and the applications are tables.**
+  - `ucrm_clients_cache` and `kyc_applications` are tables of `plugin.sqlite3`, laid out by `SqliteStore` (`R/lib/SqliteStore.php:120-124`, `:388-396`):
+    - the cache is one row, id 0, holding a JSON list of raw uCRM client records;
+    - an application is one row each.
+  - A reader looking for the `.json` files would find nothing, or a stale `*.json.migrated` backup, and print a false zero.
+  - The reader never opens the book through `SqliteStore`, which writes on open.
+- **The API is `/api/v2.1`, and a 404 looks like a lost connection.**
+  - In auto mode the plugin's client calls `ucrmLocalUrl` + `/api/v2.1` (`R/lib/CrmApiClient.php:77`).
+  - A 404 and a lost connection both come back as `null`; only `getLastError()` tells them apart. That error goes stale after a later success, so the reader uses a fresh client for each request.
+  - Its error body is never printed.
+- **The webhook log is short and unlocked.**
+  - It keeps 300 entries, and one webhook writes at least three, so it covers about 60 to 75 webhooks.
+  - It is written with no lock, so two webhooks at once can lose an entry.
+  - A missing `client.edit` entry is therefore INCONCLUSIVE, never proof that no notice came. N-XT5 always sends the owner to uCRM's Request log as well.
+- **N-XT1 prints the name of tag 19 only.** Every tag's id is printed, along with any other tag spelled "No Auto Reply" in any case. The other tags' names are not printed: they are not needed, and a tag can be named after a person.
+- **A latent defect, recorded and not fixed here.**
+  - `crm_client_id` is stored as text by some writers and as a number by others.
+  - The `client.edit` handler finds the application by comparing as text (`R/webhook.php:2439`, in `771a3c1`), so it matches both.
+  - It then writes through `updateOne(…, (string)$clientId)`, a SQL comparison that a number does not equal.
+  - So for such a record the conversion messages can be sent while the write misses.
+  - Whether the server holds such a record is UNVERIFIED. N-XT5b prints the stored type for the test client.
 
 ## XT.7 What this design does NOT do
 
