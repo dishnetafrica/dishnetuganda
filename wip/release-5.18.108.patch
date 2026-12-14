@@ -1245,10 +1245,10 @@ index 81c2be0..390448e 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 new file mode 100644
-index 0000000..076bac7
+index 0000000..dc0fec6
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,330 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -1339,6 +1339,11 @@ index 0000000..076bac7
 +    'tests/quote_followup/FX_defects.php'   => ['changed', '§QF.12 XB01–XB05 judge r108_less() of the root'],
 +    'tests/test_shop_part1.php'             => ['changed', '§QF.4.6 a fee has no photo'],
 +    'tests/test_quote_summary.php'          => ['changed', '§QF.10.1 QF20–QF28 and the summary\'s weakened copies; §QF.12 the planted-character control read through the 5.18.108 layer'],
++    // ── §QF.14 cut 2 and cut 3: three tests 5.18.108's own changes had left stale, corrected in cut 2 and declared here in
++    //    cut 3 (cut 2 left them out, so every older boundary read them as undeclared) ──
++    'tests/test_quote_tax_line.php'         => ['changed', '§QF.10.2 M-QF4: set_config\'s help shows the switch-on sentence of §QF.8.2, no longer the UCC wording'],
++    'tests/voice_ack/mutants_F.php'         => ['changed', '§QF.6.7 V34w-b\'s anchor runs to escalate()\'s own last line, handoverOwner($channel))'],
++    'tests/voice_media/mutants_K.php'       => ['changed', '§QF.6.7 V34a\'s block and V34b\'s line carry handover()\'s $alertKey'],
 +];
 +
 +/** Every setting an added 5.18.108 line reads that 771a3c1 never read (judged by section YB). */

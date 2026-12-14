@@ -2173,8 +2173,25 @@ docs/07 26 Oct). Each of the 30, classified — the uncertain ones by a lone re-
 The lone re-runs (12:05–12:40 UTC): `wip/suite-5.18.108/E3-rerun7-summary.txt`; the readers' verdicts:
 `wip/suite-5.18.108/E3-classification.json`. **None is a runtime defect of 5.18.108.** The four lines that were 5.18.108's are corrected in cut 2. The date-aged
 voice_ack lines are 5.18.107's tests: named here, not fixed in this release (Part QF alone); their fix is a separate
-test-maintenance task, as `s1_s2_probe.php`'s is. **The two passes this section requires run on cut 2, each alone, and
-outside the Kampala Sunday** — from 13 Dec 21:00 UTC.
+test-maintenance task, as `s1_s2_probe.php`'s is.
+
+**Suite pass E4, on cut 2** (14 Dec 14:51 UTC, alone; stopped at 16:14 UTC at file 166 of 317): 10,982 ok, 4 FAIL —
+`test_install_authorisation` ×2 (container-only) and `test_log_mask` D1/D4, which read cut 2's three corrected tests as
+undeclared (D1's walk 91 files where E3's read 89). That is cut 2's defect, and cut 3 declares the three (§QF.14). E4
+was stopped rather than run on: every remaining boundary that walks `tests/` would have failed for the same cause. Its
+`test_customer_pwa` left one `php -S` server running after removing its folder (a `proc_open` of a command string runs
+it through `sh -c`, so `proc_terminate` signals the shell and the server survives): a test leak, not 5.18.108's, stopped by
+its pid and recorded.
+
+**Cut 3's check** (14 Dec 16:15–19:35 UTC, alone, on `3767406`, clean before and after): every runner that judges the
+tree through a revert layer (eleven) and the three corrected test files, one by one as `tests/run.sh` runs them. A machine
+restart at about 19:10 UTC killed the run inside `test_quote_company`; its leftovers in `/tmp` were removed by name, and the
+seven runners from there were run again from the start. **7,433 passed, 6 failed**: `test_voice_ack`'s six date-aged lines
+(L05, O05, P04 ×2, above), and nothing else. `test_log_mask` D1 reads 89 files again (46 changed, as E3); section YB reads
+exactly the 52 declared entries; `test_quote_company` 300/0, `test_quote_followup` 2,040/0, `test_quote_from_ucrm`
+1,729/0 (each E3's count). Logs: `cut3_batch.log`, `cut3_batch_b.log` (the session's scratchpad). `test_quote_company`'s
+stand-in Evolution server leaves its state file in `/tmp` (keyed by port, never removed): a test leak, removed by name.
+**The two passes this section requires now run on cut 3, each alone, outside the Kampala Sunday.**
 
 ### QF.15 `scripts/deploy-5.18.108.sh` — the design (11 Dec, before any derivation)
 
