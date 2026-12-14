@@ -883,6 +883,14 @@ Two read-only agents mapped the installed release (`771a3c1`) for the reader. Th
   - the reader's sum is printed in fours, so the mask cannot hide it.
 - **The rehearsal** gained the WAL book, eight scenarios (S8 to S15) and weakened copies R8 to R13. Every weakened copy must also reach its last line, so a crash cannot pass as caught.
 
+**Review 2 of the reader (14 Dec)** covered review 1's fixes (`wip/design-no-auto-reply-tag/review-readings2.json`). It made 8 findings: 7 confirmed, 1 partly. All are applied.
+- **A blocker in the rehearsal.** Its builder closed the book through a variable that a closure also held. The book stayed open, so its own "closed" check always failed and no scenario could ever have run.
+- **The book is now read twice, as the precedent does.** The reader makes two readings on two fresh immutable connections. The result counts only if both digests are equal, the file did not move and no side file appeared. N-XT4 and N-XT5b are then worked out from the first reading in memory. A moved book, or a reading that fails, makes both of them NOT READ.
+- **No false "YES".** A failed reading can no longer print an application that was never read. A torn reading no longer reaches N-XT5b's verdict.
+- **The outcome scan also reports a failed cache refresh.**
+- **The sandbox matches the server.** Its `ucrm.json` names no data folder, as on the server, so the wrapper's own branch is the one rehearsed. S16 rehearses the other branch.
+- **The harness gained S16 to S18.** S18 pauses a copy between the two readings and changes the book three ways: the plugin opens it, the file is touched, and its rows change. Weakened copies R14 to R16 and X5 must each be caught.
+
 ## XT.7 What this design does NOT do
 
 - It does not change Part X's table, triggers, the meaning of its screens, or staff entries, except for a number that a staff row and a tag row both hold: its alert goes to the line owner, else central, without Part X's salesperson step, and Part X's note on AI setup says so; its removal message there and the Inbox toggle's answer say that the tag still holds the number (§XT.4.8; XT-O3, put to the owner). Nothing in Part XT lifts a staff row.

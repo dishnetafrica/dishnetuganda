@@ -15,7 +15,8 @@
  *    row, id 0, holding a JSON list of raw uCRM client records, partial and never pruned. The book is in WAL mode, so
  *    even a read-only connection would create its -wal and -shm. It is read as scripts/bank-recon-r0.php reads it:
  *    only while the plugin has it closed (no -wal, -shm or -journal), waiting up to <wait s>, immutable and read-only
- *    with query_only; afterwards the file must not have moved and no side file may have appeared. Never through
+ *    with query_only, TWICE on two connections; it counts only if the two readings agree, the file did not move and
+ *    no side file appeared, and everything after is worked out from the first reading in memory. Never through
  *    SqliteStore, which writes on open.
  *  - webhook_log.json is a file in the data directory: the newest 300 entries, newest first, at least three a webhook,
  *    written with no lock, stamped in the zone the webhook itself uses (dn_tz() with no settings: kyc_config.json,
@@ -319,11 +320,52 @@ function phoneForm($raw, ?TenantProfile $tenant, string $dial): array
     return [$form, $verdict, $zeros];
 }
 
-// ── the book: only while the plugin has it closed, immutable and read-only ─────────────────────────────────────────
+// ── the book: read twice, only while the plugin has it closed, immutable and read-only ─────────────────────────────
+// As scripts/bank-recon-r0.php reads it: the counts count only if both readings agree, the file did not move and no
+// side file appeared. Everything after is worked out from the first reading, in memory.
 $book = $data . '/plugin.sqlite3';
 function sides(string $db): bool { clearstatcache(); return is_file($db . '-wal') || is_file($db . '-shm') || is_file($db . '-journal'); }
 function fileId(string $f): string { clearstatcache(); $s = @stat($f); return $s ? "{$s['ino']}|{$s['size']}|{$s['mtime']}|{$s['ctime']}" : '-'; }
-$pdo = null; $bookNote = ''; $bookId = ''; $bookOpen = '';
+/** One reading, on its own immutable read-only connection: the rows the readings need, and a digest over them. Throws on any error. */
+function readBookOnce(string $book, bool $withKyc): array
+{
+    $pdo = new PDO('sqlite:file:' . $book . '?immutable=1', null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
+    $pdo->exec('PRAGMA query_only = ON');
+    $pdo->exec('PRAGMA temp_store = MEMORY');
+    $pdo->exec('BEGIN');
+    $h = hash_init('sha256');
+    $has = function (string $t) use ($pdo, $h): bool {
+        $st = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+        $st->execute([$t]);
+        $r = $st->fetchColumn() !== false;
+        hash_update($h, '|' . $t . ($r ? ':1' : ':0'));
+        return $r;
+    };
+    $out = ['cache' => null, 'odd' => 0, 'meta' => null, 'kyc' => null];   // null: no such table; false: no row 0
+    if ($has('ucrm_clients_cache')) {
+        $out['odd'] = (int)$pdo->query('SELECT COUNT(*) FROM [ucrm_clients_cache] WHERE id <> 0')->fetchColumn();
+        $out['cache'] = $pdo->query('SELECT data FROM [ucrm_clients_cache] WHERE id = 0 LIMIT 1')->fetchColumn();
+        hash_update($h, '|' . $out['odd'] . '|' . ($out['cache'] === false ? "\0none" : (string)$out['cache']));
+    }
+    if ($has('client_delta_sync_meta')) {
+        $out['meta'] = $pdo->query('SELECT data FROM [client_delta_sync_meta] WHERE id = 0 LIMIT 1')->fetchColumn();
+        hash_update($h, '|' . ($out['meta'] === false ? "\0none" : (string)$out['meta']));
+    }
+    if ($withKyc && $has('kyc_applications')) {
+        $out['kyc'] = [];
+        foreach ($pdo->query('SELECT id, data FROM [kyc_applications] ORDER BY id ASC') as $row) {
+            $out['kyc'][] = [(int)$row['id'], (string)$row['data']];
+            hash_update($h, '|' . $row['id'] . ':' . $row['data']);
+        }
+    }
+    $pdo->exec('ROLLBACK');
+    unset($has);   // the closure holds the connection too: both go, so it closes here
+    $pdo = null;
+    $out['digest'] = hash_final($h);
+    return $out;
+}
+$bookRead = null; $bookNote = ''; $bookOpen = '';
 if (!is_file($book)) $bookNote = 'no book at the data directory';
 elseif (strpbrk($book, '?#%') !== false) $bookNote = 'the book\'s path holds ? # or %, which an SQLite URI cannot carry';
 else {
@@ -333,22 +375,19 @@ else {
     if (sides($book)) $bookNote = 'the plugin kept the book open for ' . $ids['wait'] . ' s (its -wal or -shm stayed beside it); run again in a few minutes';
     else {
         try {
-            $bookId = fileId($book);
-            $pdo = new PDO('sqlite:file:' . $book . '?immutable=1', null, null, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
-            $pdo->exec('PRAGMA query_only = ON');
-            $pdo->exec('PRAGMA temp_store = MEMORY');
-            $pdo->exec('BEGIN');
-            $bookOpen = sprintf('  the book: read immutable and read-only, while the plugin had it closed%s', $waited >= 0.5 ? sprintf(' (after waiting %.0f s)', $waited) : '');
-        } catch (Throwable $e) { $pdo = null; $bookNote = 'the book could not be opened read-only and immutable (' . get_class($e) . ')'; }
+            $before = fileId($book);
+            $r1 = readBookOnce($book, $ids['test'] > 0);
+            $r2 = readBookOnce($book, $ids['test'] > 0);
+            $moved = sides($book) ? 'a -wal or -shm appeared' : (fileId($book) !== $before ? 'the file moved' : ($r1['digest'] !== $r2['digest'] ? 'the two readings differ' : ''));
+            unset($r2);
+            if ($moved !== '') $bookNote = 'the plugin opened or rewrote the book during the reading (' . $moved . '); run again in a few minutes. This reader made no file';
+            else {
+                $bookRead = $r1;
+                $bookOpen = sprintf('  the book: read twice, immutable and read-only, while the plugin had it closed; the two readings agree%s', $waited >= 0.5 ? sprintf(' (after waiting %.0f s)', $waited) : '');
+            }
+            unset($r1);
+        } catch (Throwable $e) { $bookRead = null; $bookNote = 'the book could not be read (' . get_class($e) . ' at line ' . $e->getLine() . ', its text not printed); run again in a few minutes'; }
     }
-}
-function hasTable(?PDO $pdo, string $t): bool
-{
-    if ($pdo === null) return false;
-    $st = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
-    $st->execute([$t]);
-    return $st->fetchColumn() !== false;
 }
 function section(callable $f): void
 {
@@ -357,20 +396,20 @@ function section(callable $f): void
 }
 
 head('N-XT4 — phone forms over the plugin\'s client cache (the book\'s ucrm_clients_cache: local and PARTIAL)');
-section(function () use ($pdo, $bookNote, $bookOpen, $tenant, $dial, $tenantNote) {
-    if ($pdo === null) { notRead($bookNote); return; }
+section(function () use ($bookRead, $bookNote, $bookOpen, $tenant, $dial, $tenantNote) {
+    if ($bookRead === null) { notRead($bookNote); return; }
     line($bookOpen);
-    if (!hasTable($pdo, 'ucrm_clients_cache')) { inconclusive('the book has no ucrm_clients_cache table'); return; }
+    if ($bookRead['cache'] === null) { inconclusive('the book has no ucrm_clients_cache table'); return; }
     line('  the converter: ' . $tenantNote);
-    $odd = (int)$pdo->query('SELECT COUNT(*) FROM [ucrm_clients_cache] WHERE id <> 0')->fetchColumn();
-    $raw = $pdo->query('SELECT data FROM [ucrm_clients_cache] WHERE id = 0 LIMIT 1')->fetchColumn();
+    $odd = $bookRead['odd'];
+    $raw = $bookRead['cache'];
     if ($odd > 0) line('  NOTE: ' . $odd . ' row(s) other than row 0 (a first-boot import not yet saved): not counted');
     if ($raw === false) { inconclusive('no cache row 0: the cache has not been saved since the first boot'); return; }
     $recs = json_decode((string)$raw, true);
     if (!isList($recs)) { inconclusive('the cache is not a list (' . jtype(['x' => $recs], 'x') . ')'); return; }
     if ($recs === []) { inconclusive('the cache is an empty list'); return; }
-    if (hasTable($pdo, 'client_delta_sync_meta')) {
-        $m = json_decode((string)$pdo->query('SELECT data FROM [client_delta_sync_meta] WHERE id = 0 LIMIT 1')->fetchColumn(), true);
+    if ($bookRead['meta'] !== null) {
+        $m = json_decode((string)$bookRead['meta'], true);
         $ts = is_array($m) ? (int)($m['last_run_ts'] ?? 0) : 0;
         line('  the last delta sync (client_delta_sync_meta): ' . ($ts > 0 ? sprintf('%.1f hours ago', (time() - $ts) / 3600) : 'no time recorded'));
     }
@@ -438,31 +477,6 @@ section(function () use ($pdo, $bookNote, $bookOpen, $tenant, $dial, $tenantNote
     }
 });
 
-// N-XT5b's application, read now, while the book is open; printed with the rest of N-XT5b below
-$app = null;   // null: not asked or not read; false: none; array: the first match by id
-if ($ids['test'] > 0 && $pdo !== null) {
-    section(function () use ($pdo, $ids, &$app) {
-        $app = false; $n = 0;
-        if (!hasTable($pdo, 'kyc_applications')) { $app = ['none-table' => true]; return; }
-        foreach ($pdo->query('SELECT id, data FROM [kyc_applications] ORDER BY id ASC') as $row) {   // as the webhook: the first by id, compared as text
-            $n++;
-            $a = json_decode((string)$row['data'], true);
-            if (!is_array($a) || !array_key_exists('crm_client_id', $a) || $a['crm_client_id'] === null || is_array($a['crm_client_id'])) continue;
-            if ((string)$a['crm_client_id'] === (string)$ids['test']) { $app = ['id' => (int)$row['id'], 'type' => jtype($a, 'crm_client_id'), 'lead' => !empty($a['is_lead']), 'n' => $n]; return; }
-        }
-        $app = ['none' => true, 'n' => $n];
-    });
-}
-if ($pdo !== null) {
-    try { $pdo->exec('ROLLBACK'); } catch (Throwable $e) { /* nothing was begun to undo */ }
-    $pdo = null;
-    $after = fileId($book);
-    if (sides($book) || $after !== $bookId) {
-        line(); notRead('the plugin opened or rewrote the book during the reading (' . (sides($book) ? 'a -wal or -shm appeared' : 'the file moved')
-            . '), so the book\'s counts above may be torn: run again in a few minutes. This reader made no file');
-    }
-}
-
 // ── N-XT5 — did a client.edit notice come? ─────────────────────────────────────────────────────────────────────────
 head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.json), for the clients named');
 (function () use ($data, $ids, $logZone) {
@@ -515,6 +529,7 @@ head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.js
                 if (in_array($ev, ['passthrough', 'normalize', '_debug'], true) || $isDispatch($x)) break;
                 if ($ev === 'entity_unverified' && strpos($m, 'client #' . $cid . ' could not be read from uCRM') === 0) { $then[] = 'uCRM could not be re-read: skipped'; break; }
                 if ($m === 'ucrm_clients_cache refreshed for CRM #' . $cid) $then[] = 'the cache was refreshed';
+                if (strpos($m, 'cache refresh failed: ') === 0) $then[] = in_array('the cache was refreshed', $then, true) ? 'the customer index refresh FAILED (the cache was saved)' : 'the cache refresh FAILED';
                 if (strpos($m, '🔄 LEAD CONVERTED: CRM #' . $cid . ' ') === 0) { $then[] = 'LEAD CONVERTED'; $conv = true; }
                 if ($conv && preg_match('/ notified of lead conversion for CRM #' . $cid . '$/', $m)) $then[] = 'the agent was messaged';
                 if ($conv && substr($m, -strlen(' notified of activation')) === ' notified of activation') $then[] = 'the customer was messaged';
@@ -534,10 +549,20 @@ head('N-XT5b — the test client of §XT.6.2: a KYC application, and its phones\
 if ($ids['test'] === 0) line('  not asked (--test-client <id>)');
 else {
     $tc = $ids['test'];
-    if ($app === null) notRead($bookNote !== '' ? $bookNote : 'the applications could not be read');
-    elseif (isset($app['none-table'])) line('  the book has no kyc_applications table: no application');
-    elseif (isset($app['none'])) line('  applications read: ' . $app['n'] . ' · a KYC application for client ' . $tc . ': NONE — a client.edit stops after refreshing the cache');
+    $app = null;   // the first application for this client by id, compared as text, as the webhook finds it
+    if ($bookRead === null) notRead($bookNote);
+    elseif ($bookRead['kyc'] === null) line('  the book has no kyc_applications table: no application');
     else {
+        $n = 0;
+        foreach ($bookRead['kyc'] as [$aid, $json]) {
+            $n++;
+            $a = json_decode($json, true);
+            if (!is_array($a) || !array_key_exists('crm_client_id', $a) || $a['crm_client_id'] === null || is_array($a['crm_client_id'])) continue;
+            if ((string)$a['crm_client_id'] === (string)$tc) { $app = ['id' => $aid, 'type' => jtype($a, 'crm_client_id'), 'lead' => !empty($a['is_lead']), 'n' => $n]; break; }
+        }
+        if ($app === null) line('  applications read: ' . $n . ' · a KYC application for client ' . $tc . ': NONE — a client.edit stops after refreshing the cache');
+    }
+    if ($app !== null) {
         line('  applications read: ' . $app['n'] . ' (in id order, up to the first for this client)');
         line(sprintf('  a KYC application for client %d: YES, application %d · crm_client_id stored as %s · is_lead %s', $tc, $app['id'], $app['type'], $app['lead'] ? 'yes' : 'no'));
         line('  a client.edit on this client REWRITES the application (and appends to its history): not a test client');
@@ -547,7 +572,7 @@ else {
         $isLead = (bool)($t['isLead'] ?? true);   // the webhook's own rule: $client['isLead'] ?? true
         line('  uCRM: isLead ' . jtype($t, 'isLead') . (isset($t['isLead']) ? ' = ' . ($isLead ? 'true' : 'false') : ' (null or absent: counts as a lead)')
             . ' · clientType ' . (is_int($t['clientType'] ?? null) ? $t['clientType'] : jtype($t, 'clientType')));
-        if (is_array($app) && isset($app['lead'])) {
+        if ($app !== null) {
             line('  the application\'s is_lead and uCRM\'s isLead ' . ($app['lead'] === $isLead ? 'agree' : 'DISAGREE'));
             if ($app['lead'] && !$isLead) line('  WARNING: a client.edit now would send "Lead Converted!" to the agent and "Welcome to DishNet!" to the customer');
         }
