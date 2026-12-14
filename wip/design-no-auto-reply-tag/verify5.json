@@ -1,0 +1,173 @@
+{
+ "decisions": [
+  {
+   "decision": "XT-D1 \u2014 staff release only; nothing lifts a hold by itself",
+   "status": "implemented",
+   "reason": "Only Release sets active = 0 (\u00a7XT.4.1, with a test that the active count falls on no other path, plus a positive control). Marks hold (\u00a7XT.4.2 step 7). Turning the switch off keeps every row (\u00a7XT.4.9). UNKNOWN never lifts. The Inbox 'on' answers 409 for a tag-only number. Lifting a staff row on either screen leaves the tag row holding the number (checked against api_whatsapp.php:89-92 and wa_ai_setup.php:330-334). Release is on the admin-only AI setup screen (WhatsAppAccess.php:103-110) and asks for confirmation. The one path that answers tag-held numbers again without a Release is a rollback to 5.18.108, and \u00a7XT.4.10 names it."
+  },
+  {
+   "decision": "XT-D2 \u2014 national form read as Ugandan by NoAiList::convert",
+   "status": "implemented",
+   "reason": "\u00a7XT.4.2 step 4 passes every non-blank contact phone through the converter with the install's tenant. Verified: NoAiList.php:51-71 calls PhoneNumber::international, which gives a leading 0 plus nine digits, or nine bare digits, the tenant's dial code (PhoneNumber.php:57-58). Then convert drops a trunk 0 after 256 and refuses any other length (:62-67). The tests assert both national forms. Separately, the draft also files the 11-or-more-digit case under XT-D2, which the question put did not cover (see the problems list)."
+  },
+  {
+   "decision": "XT-D3 \u2014 no scheduled re-check of every client",
+   "status": "implemented",
+   "reason": "The reconcile pass, its modes, cursors, control client and runs table are gone. The only scheduled job (no_ai_tag_retry, interval 240, uganda, flag) reads only the retry list (\u00a7XT.4.4). Check is a staff act on one typed id. The 2-hour alert is per client on the retry list (\u00a7XT.4.10). The win-back's tag check uses the record it already fetched (WinBack.php:59) and makes no new call. N-XT4's cache id list is a one-time reading. \u00a7XT.1 and \u00a7XT.7 name what only the button can learn."
+  },
+  {
+   "decision": "XT-D4 \u2014 exactly Part X's effect",
+   "status": "partly",
+   "reason": "Every Part X site in \u00a7XT.4.7 was checked at its source and holds a tag-held number, with Part X's unreadable-list behaviour: 8b1 evo_webhook.php:392-421, AiReplyWorker.php:247/2060-2126, MediaWorker.php:380-406, followup_scan.php:85 (Uganda-gated at :76), followup_send.php:177-193, QuoteChase.php:110-116/393-416, OfferAudience.php:175, WinBack.php:59-114, wa_watchdog.php:80-97. Invoices, receipts and reminders are not held. The gap is the alert recipient. Part X tells the line owner, else the lead's salesperson, else central (NoAiAlert.php:78-113; D76:938-943), and the AI setup copy promises that 'the customer's salesperson is told'. tagged() never reaches a lead, and the change also applies to a staff row on a number a tag row holds. The rule against loose matching justifies this, but it departs from 'exactly', and the owner did not decide it."
+  }
+ ],
+ "resolution": [
+  {
+   "problem": "verify4 #4 (unsafe): an empty contacts field marked every row number_removed",
+   "status": "resolved",
+   "reason": "\u00a7XT.4.2 step 5 marks number_removed only when S is not empty and no phone was refused. An empty S, including a contacts field of {} that decodes to [] (CrmApiClient.php:487), marks nothing, lists the client as no_phone and takes it off the retry list. The tests cover contacts [], contacts {} and all-null phones, with a positive control. Residue: the sentence 'one answer can never mark every row of a client' is true only of a TAGGED answer (problem below)."
+  },
+  {
+   "problem": "verify4 #5 (rule-breach): OfferAudience's last-9 fallback reached tag rows",
+   "status": "resolved",
+   "reason": "Verified: $add (OfferAudience.php:147-158) falls back to last9 when digits() returns null. digits() returns null for a stored 10-digit number (:58-63; PhoneNumber.php:53-58), and the loose set is matched at :295. The draft reads wa_no_ai_tag straight into $L['sets']['no_ai'] with $add's own phone filter and bypasses $add. Only 256 plus nine digits can be offered (:281-282), so the effect on tagged numbers equals Part X's. A test with both controls and a weakened copy are listed."
+  },
+  {
+   "problem": "verify4 #6 (wrong-fact): 'isLead false or absent' sends the conversion messages",
+   "status": "resolved",
+   "reason": "\u00a7XT.2.3 and \u00a7XT.6.2 now say that an absent isLead counts as a lead and that only an isLead uCRM returns as false sends. This matches $isNowLead = $client['isLead'] ?? true and $converted = $wasLead && !$isNowLead (webhook.php:2531-2533), with sends at :2552/:2558 and :2566/:2572 and nothing for regular to lead (:2577-2581). Nit: any non-null falsy value also converts, but the type uCRM uses is UNVERIFIED."
+  },
+  {
+   "problem": "verify4 #9 (contradiction): archived or deleted clients in list and sweep modes",
+   "status": "resolved",
+   "reason": "The modes went with XT-D3. \u00a7XT.4.6 now says the rows stay held and unmarked, that Part XT does nothing on client.delete or client.archive (webhook.php:3896-3930, verified), that Check is the reader, that an error on Check is UNKNOWN and goes on the retry list, and that uCRM's answer is UNVERIFIED (XT-O8). XT-O8 no longer promises 'show it'. Residue: one wording nit about 'only Check' (problems list)."
+  },
+  {
+   "problem": "verify4 #10 (wording): lifted_by's CHECK said to make a sync lift impossible",
+   "status": "resolved",
+   "reason": "\u00a7XT.4.1 now says the CHECK constrains the form, not the author, and that 'staff #1' could be written by any code. Lifts stay manual because no writer except Release sets active = 0, proved by a test and by the weakened copy 'any automatic lift'."
+  },
+  {
+   "problem": "verify4 #12 (wording): the Inbox title contradicted the mark",
+   "status": "resolved",
+   "reason": "\u00a7XT.4.8 gives three titles, one each for unmarked, tag_removed and number_removed, and the label adds the waiting-for-staff text when the row is marked. The tests check each title, and a weakened copy is named."
+  },
+  {
+   "problem": "verify4 #13 (wording): the web_chat citation",
+   "status": "resolved",
+   "reason": "Verified: web_chat.php:23 ('A web visitor has no phone number'), the try at :430, the brain call $brain->reply($ctx) at :431 and the catch at :432. The draft is right, and verify4's own correction (':431 is a catch, the brain at :430') was wrong."
+  },
+  {
+   "problem": "verify4 partly-9: the many-marks alert counted only one run's tag_removed",
+   "status": "resolved",
+   "reason": "\u00a7XT.4.10 counts distinct clients whose wa_no_ai_tag.marked_at falls in the last 24 h. That covers every path (webhook, job and Check) and both kinds of mark, with key no_ai_tag_many_marked and a cooldown of 1440. Tests and weakened copies cover one path or one kind only. Limits named: the alert is raised by the job, so it needs master and the switch, and it needs alert_whatsapp (AlertService.php:64-69)."
+  },
+  {
+   "problem": "verify4 partly-10: lead conversion in the readings and XT-S1",
+   "status": "resolved",
+   "reason": "Same correction as #6, carried into \u00a7XT.6.2 and the review record. XT-S1 still requires a test client with no KYC application (N-XT5b), which stops the client.edit handler at :2500-2503 before any send."
+  },
+  {
+   "problem": "verify4 #2 (unsafe): an 11-digit foreign national number stored as someone else's number",
+   "status": "partly",
+   "reason": "It is now stated in \u00a7XT.1, asserted by a test in \u00a7XT.4.12 and counted by N-XT4. But the draft calls it XT-D2's accepted risk. XT-D2 asked about 07\u2026 phones read as Ugandan, and this case is read as international (PhoneNumber.php:53-55) under either answer, so the owner neither decided nor accepted it."
+  },
+  {
+   "problem": "verify4 #3 (contradiction): the many-marks alert missed webhook marks",
+   "status": "resolved",
+   "reason": "Folded into partly-9: the count reads marked_at, whatever path made the mark."
+  },
+  {
+   "problem": "verify4 #7 (contradiction): the budget's 'always' under whole-second mayStart",
+   "status": "resolved",
+   "reason": "The first GET is checked with mayStart(until, 20, start), which is true for every B \u2265 20 (JobBudget.php:19-20). B < 20 defers. Each later GET uses time(). The arithmetic 'every GET ends before until + 1' holds while CURLOPT_TIMEOUT is 20 s (CrmApiClient.php:98, :463). The test injects the clock at start + 1."
+  }
+ ],
+ "checked": 160,
+ "problems": [
+  {
+   "wrong": "\u00a7XT.4.2 step 2(c), step 4 and XT-O6 read only each contact's `phone` key ('Other keys are read only if N-XT2 shows uCRM uses them'). \u00a7XT.1 and \u00a7XT.7 name as not held only 'a number that is not on the client's uCRM contacts, or a phone the converter refuses'. The no_phone line says 'uCRM shows no phone for this client'.",
+   "correct": "The plugin's own readers expect a client's phones in more places. CustomerIdentity::phonesOf reads top-level phone, mobile and telephone, and contacts[].phone and contacts[].mobile ('Every phone a client record carries, wherever uCRM happens to put it'). ClientSearchIndex falls back to contacts[].phones[0].number and to top-level phone or mobile. Which keys this uCRM fills is UNVERIFIED (reading N-XT2), and N-XT2 reads one client only. Take a tagged client whose WhatsApp number sits in contacts[].mobile or a top-level key while contacts[].phone holds another number. That client is answered from the number not read, and nothing lists them. Where contacts[].phone is null, the client is listed with a label that may be untrue. Needed: name this as a limit; have N-XT4 count every phone-bearing key over the cache; and word the no_phone line as 'no phone in contacts[].phone'.",
+   "source": "R/lib/CustomerIdentity.php:197-212; R/lib/ClientSearchIndex.php:74-82; wip/design-no-auto-reply-tag/map-ucrm.md:34, :68; design \u00a7XT.4.2, XT-O6, \u00a7XT.6.1 N-XT2/N-XT4, \u00a7XT.1, \u00a7XT.7",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.1 and \u00a7XT.7: the only numbers not held are 'a number that is not on the client's uCRM contacts, or a phone the converter refuses'. \u00a7XT.4.12: '+254\u2026 is kept as typed'.",
+   "correct": "The converter drops a trunk 0 after the country code only for the install's own dial code (NoAiList.php:62-69), and keeps another country's number as typed (:70). A contact phone written as a foreign country code followed by 0 and the national number is accepted and stored with the 0 inside. It can never equal the sender's digits, which \u00a7XT.4.5 compares exactly (evo_webhook.php:244-246). The tagged client is answered, nothing is refused or listed, and N-XT4's form count ('+\u2026 or 00\u2026') does not separate the case. Part X has the same rule for staff entries, but there staff see the stored form after saving (D76:850); a tag row is written with nobody watching. Needed: name it as a limit, flag such rows on the screen, and count the form in N-XT4.",
+   "source": "R/lib/NoAiList.php:62-70; R/evo_webhook.php:244-246; docs/76\u2026:850; design \u00a7XT.1, \u00a7XT.4.5, \u00a7XT.4.12, \u00a7XT.6.1 N-XT4, \u00a7XT.7",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.5: 'XT-O3, [settled] by XT-D4 together with the rule never to match a phone loosely \u2026 every number a tag row holds alerts the line owner, else central'. \u00a7XT.4.7: 'exactly Part X's effect (XT-D4)'. \u00a7XT.7: 'It does not change Part X's \u2026 staff entries'.",
+   "correct": "Part X's alert goes to the line owner, else the lead's assigned salesperson (stored link, else LeadMatcher), else central (NoAiAlert.php:78-113; D76:938-943). The AI setup screen promises 'the customer's salesperson is told when the number writes in' (wa_ai_setup.php:1159-1161). tagged() skips the lead step, and so does the alert for a staff row whose number a tag row also holds. That is a change to Part X's behaviour for staff entries, and the screen's promise becomes untrue for those numbers. XT-D4 as recorded says only 'staff are told', and the question said 'exactly what the manual list does today', so it does not choose this rule. The departure is defensible under the rule against loose matching, but it is the draft's choice, not the owner's. Needed: state it as a departure, put it to the owner (or keep XT-O3 open), and reword the AI setup note for numbers a tag row holds.",
+   "source": "R/lib/NoAiAlert.php:78-113; R/tabs/engage/wa_ai_setup.php:1159-1161; docs/76\u2026:938-943; wip/design-no-auto-reply-tag/owner-decisions.md (XT-D4); design \u00a7XT.4.7, \u00a7XT.4.8, \u00a7XT.5, \u00a7XT.7",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.1: 'XT-D2's accepted risk, stated once \u2026 11 or more digits are read as if they already carried a country code'. \u00a7XT.8, review 4: 'Partly 3 \u2014 11 or more digits read as international: within XT-D2's accepted risk'.",
+   "correct": "XT-D2's question was whether phones written like 07\u2026 are read as Ugandan; the alternative held only numbers written with a country code. A string of 11 or more digits is read as international, not Ugandan (PhoneNumber.php:53-55), and was stored under both answers. So the owner's 'go with your recommendation' neither decided nor accepted it. It remains review 4's unsafe problem 2. Stating, testing and counting it is right; attributing its acceptance to XT-D2 is not supported. Put it to the owner in one line, or keep it as a named limit without the attribution.",
+   "source": "R/lib/PhoneNumber.php:53-58; wip/design-no-auto-reply-tag/owner-decisions.md (XT-D2 as put); verify4.json problem 2; design \u00a7XT.1, \u00a7XT.8",
+   "kind": "unverified-as-known"
+  },
+  {
+   "wrong": "\u00a7XT.4.12: 'No test number appears in any output. Every log line, alert and table row is searched for the planted digits.'",
+   "correct": "By design, the tag alert carries '(+number)' (\u00a7XT.4.8, as NoAiAlert::who does today: NoAiAlert.php:116-128), and wa_no_ai_tag.phone stores the held number (\u00a7XT.4.1). A test written as stated either fails on both or gets weakened until it passes. Scope it to log lines, the pending, stops and unheld tables, and refused phones everywhere. The alert and wa_no_ai_tag.phone are expected to carry the held number.",
+   "source": "design \u00a7XT.4.1, \u00a7XT.4.8, \u00a7XT.4.11, \u00a7XT.4.12; R/lib/NoAiAlert.php:53-54, :116-128",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.2 step 5: 'So one answer can never mark every row of a client.'",
+   "correct": "In step 6, one complete UNTAGGED answer marks every active row of the client tag_removed. That includes a tag field that arrives as {} and decodes to [] (CrmApiClient.php:487), the same ambiguity step 5 cites to refuse marking on an empty contacts field. \u00a7XT.3 item 4 accepts it because marked rows still hold. Say 'one TAGGED answer', and say why the ambiguity is accepted for the tag field (a real untag must be able to mark) and not for contacts.",
+   "source": "R/lib/CrmApiClient.php:487; design \u00a7XT.3 item 4, \u00a7XT.4.2 steps 5-6",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.2 step 2(b)/(c): a read is complete only when the tag field and contacts are present, otherwise UNKNOWN and retried. \u00a7XT.6.1 N-XT2 reads only 'GET clients/<client id>' for the tagged client.",
+   "correct": "It is UNVERIFIED whether this uCRM returns the tag field (as an empty list) for a client with no tags, and contacts for a client with none. N-XT2 reads the tagged client, where the field is present by construction, so no planned reading settles it. If uCRM omits an empty field, every client.edit or client.add for an untagged client becomes UNKNOWN. Each one joins the retry list, is retried every run and is named in the daily alert after 2 hours, and leaves only when staff stop it. The list the 2-hour alert exists to surface fills up, and a tagged client's real failure is lost among the others. Needed: have N-XT2 also read one untagged client, have N-XT4 count cached records without the tag field, and state what follows if the field is absent when empty.",
+   "source": "design \u00a7XT.4.2 step 2, \u00a7XT.4.3, \u00a7XT.4.10, \u00a7XT.6.1 N-XT2/N-XT4",
+   "kind": "unverified-as-known"
+  },
+  {
+   "wrong": "\u00a7XT.4.4 step 1: 'The alert checks \u2026 A send happens at most once a day per key, and it is not counted in B.'",
+   "correct": "JobBudget exists so that a job in this block asks before network work and 'never carries a cycle past master_budget_seconds' (JobBudget.php:5-9; master.php:304-305). The alert sends are WhatsApp sends through AlertService made before B is taken. A run dispatched near the deadline can therefore carry the cycle past it, and this job sits immediately before offers_send. quote_daily_list bounds its sends inside its own JobBudget (quote_daily_list.php:9-10, :44). Needed: take the budget first and skip the sends when it is 0, or state that the overrun is accepted.",
+   "source": "R/lib/JobBudget.php:5-9; R/cron/master.php:304-305, :327-332; R/cron/quote_daily_list.php:9-10, :44; design \u00a7XT.4.4",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.2.4: 'Three readers take tags from $client['attributes'] ?? $client['tags'] ?? $client['clientTags']'",
+   "correct": "Two do (StarlinkBlockBridge.php:304; api_crm_misc.php:2412). tabs/admin/starlink_suspensions.php:252 reads attributes ?? clientTags ?? tags. The defect, reading attributes first, is the same; the order differs.",
+   "source": "R/lib/StarlinkBlockBridge.php:304; R/includes/api/api_crm_misc.php:2412; R/tabs/admin/starlink_suspensions.php:252",
+   "kind": "wrong-fact"
+  },
+  {
+   "wrong": "\u00a7XT.1: 'Part X already does what the owner asks (R/tabs/engage/wa_ai_setup.php:1158-1161): no AI reply, voice acknowledgement, follow-up, quote chase, offer or win-back \u2026 staff are told'",
+   "correct": "The cited note says the assistant 'does not answer, does not follow up and sends no offer or win-back message', and that 'the customer's salesperson is told'. Voice acknowledgement and quote chase come from D76 \u00a7X.3 (D76:890-904) and the code sites in \u00a7XT.4.7. Cite those for the two items.",
+   "source": "R/tabs/engage/wa_ai_setup.php:1158-1161; docs/76\u2026:890-904",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.2.1: 'It knows no client and no tag (D76:854, :888).'",
+   "correct": "D76:854 says the list covers every channel and rows are lifted, never deleted. D76:888 says the refusal says why and staff type the real number. Neither says this. The schema does: 092:13-28 has no client or tag column.",
+   "source": "docs/76\u2026:854, :888; R/migrations/092_wa_no_ai.sql:13-28",
+   "kind": "wording"
+  },
+  {
+   "wrong": "Names: 'Its id is 19 by the owner's URL, and N-XT1 confirms it.'",
+   "correct": "N-XT1 has not run. Its path (GET client-tags) is UNVERIFIED, and on a 404 the owner reads the uCRM page instead (\u00a7XT.6.1). Say 'N-XT1 is to confirm it'.",
+   "source": "design Names, \u00a7XT.6.1 N-XT1",
+   "kind": "unverified-as-known"
+  },
+  {
+   "wrong": "\u00a7XT.2.3: 'A Uganda job behind a switch is one line in the job table (:336-342).'",
+   "correct": "master.php:336-342 is the dispatch loop's handling of the 'uganda' and 'flag' keys. The job table's Uganda lines are :308-311 (for example quote_chase at :308).",
+   "source": "R/cron/master.php:308-311, :336-342",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.4.6, archived or deleted client: 'Part XT does nothing on client.delete or client.archive, so only Check reads the client again.'",
+   "correct": "Part XT does nothing on those two events (webhook.php:3896-3930). But any later client.edit for that client re-reads it through \u00a7XT.4.3. Whether uCRM sends one when a client is archived is UNVERIFIED, and no reading names it. Say 'nothing in Part XT reads it again because of the archive or delete'.",
+   "source": "R/webhook.php:2456-2489, :3896-3930; design \u00a7XT.4.3, \u00a7XT.4.6",
+   "kind": "wording"
+  }
+ ]
+}
