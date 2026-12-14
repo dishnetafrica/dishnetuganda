@@ -2361,6 +2361,16 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
   `3aeea3a7dee0b6e6…`, 16,463 lines, 349 edits** — the interim build's bytes, because the measured value equals the
   carried one and the script's comment already says it is measured; only the driver's status moved from expected to
   measured. That is `scripts/deploy-5.18.108.sh`.
+- **Cut 3 (14 Dec): derived again, and two guards held first.** The driver refused twice before it wrote anything:
+  - **Z23** found a number of four or more digits that 5.18.107's script did not carry: cut 3's short commit id, `3767406`,
+    which has no letter, as `f8881d4` had. The id is Git's, computed from the pin, so Z23 now leaves exactly that one token
+    out of its comparison; every other new number is still refused (its planted-number weakened copy is still caught).
+  - **partB's MEASURED** stood for cut 1's runtime tree, which counts `tests/fixtures/` in, and cut 3 changes a fixture.
+    `measure108.sh` ran again on `3767406`: every value as on cut 1 (UG_PIN_SIGNATURE, EP_NOAI_PIN_UG, EP_NOAI_DONE, T1
+    548/0, T4 20/0), its `771a3c1` control as measured on 27 Nov. MEASURED_ON moved to cut 3. PERSONA's rule leaves
+    `tests/` out whole, so its measurement on `f8881d4` stands.
+  **Derived twice on `3767406`, byte for byte the same: sha256 `e0851a10aeb3714d…`, 16,463 lines, 349 edits**; it differs
+  from cut 2's script in four lines only — the pin (short, full, and the comment naming it) and `r108_revert.php`'s sha256.
 - **The result on cut 1, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
   `c461ee9c71121484…`, 16,459 lines, 349 edits (after the fix check `15391b8e430e4541…`, 16,456 lines; before it
   `9b552e539220b0e4…`, 16,448 lines); partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with

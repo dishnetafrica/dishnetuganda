@@ -830,8 +830,8 @@ drained() { local rc; "$@"; rc=$?; cat >/dev/null; return "$rc"; }   # … | dra
 main() {
 PLUGIN="dishnet-hybrid-sudan"
 CONTAINER="${UCRM_CONTAINER:-ucrm}"
-EXPECTED_PLUGIN_COMMIT="f8881d4"   # 5.18.108 (release) — on Uganda, the quotation carries every field of the staff order summary (Part QF, root docs/77): 20 runtime files changed and 3 added (three lib classes), no migration; two new switches, off at the deploy and absent live (NS-G1, NS-B1) — quote_fees_enabled, then connection_quote_full_enabled (set_config refuses the other order) — and three new settings; one behaviour live from the copy with no switch: on Uganda a uCRM service plan archived exactly true leaves the assistant's plan list and the public price feed; the deploy and its rollback write no setting
-EXPECTED_PLUGIN_COMMIT_FULL="f8881d4560327891419e345b480bd15cc57b7210"   # the same commit in full: A0 refuses a short hash that names any other
+EXPECTED_PLUGIN_COMMIT="3767406"   # 5.18.108 (release) — on Uganda, the quotation carries every field of the staff order summary (Part QF, root docs/77): 20 runtime files changed and 3 added (three lib classes), no migration; two new switches, off at the deploy and absent live (NS-G1, NS-B1) — quote_fees_enabled, then connection_quote_full_enabled (set_config refuses the other order) — and three new settings; one behaviour live from the copy with no switch: on Uganda a uCRM service plan archived exactly true leaves the assistant's plan list and the public price feed; the deploy and its rollback write no setting
+EXPECTED_PLUGIN_COMMIT_FULL="37674067984649cbadd906f8f27d03886e3ce207"   # the same commit in full: A0 refuses a short hash that names any other
 EXPECTED_VERSION="5.18.108"
 BASELINE_COMMIT="771a3c1"          # 5.18.107 (release, the connection quotation built in code; live since 30 Nov 13:44:12 UTC, its --after-only PASSED on 30 Nov at 19:11:46 and 23:22:20 UTC, on 1 Dec at 05:15:32 UTC and on 2 Dec at 06:20:28 UTC — root docs/07, 30 Nov) — what the server runs first, and the rollback (every switch kept, K, Q and W.1 on; the rollback writes nothing); G3 and V3j require ECO Bank's switch ON and a statement kept on it, as 5.18.107's did
 BASELINE_COMMIT_FULL="771a3c12fd92cf195ed51b480becd8e21b9939ed"
@@ -1498,7 +1498,7 @@ b5089d60e1b592abdb3673573309217c373c29835954fbf54c3f54e5e61efe20  tools/followup
 SUMS
 )"
 PREV_CHANGED_N=41
-# 5.18.108 — the release's own files, each with the sha256 the release commit (f8881d4) gives it: the delta,
+# 5.18.108 — the release's own files, each with the sha256 the release commit (3767406) gives it: the delta,
 # exactly, its 11 added files (three lib classes and 8 tests) among them — A0 reads them in Git,
 # R1 and Q-CA1 installed.
 PIN_SHA256S="$(cat <<'SUMS'
@@ -1546,7 +1546,7 @@ f2b6bd2bc728b41596dae41e403d79e1b65f5ef87f57709649b641c4cdd24a11  webhook.php
 e506441c9a7139635bcf5ffd526d74efb381fb0bd63a9fa7aafdae51a655b97f  lib/FeeProducts.php
 c0d4a2d730e4c88fba135b0ef9b2ae1de44af8cebb1b44c182423e0149adbd84  lib/PaymentClaim.php
 a0cb72a0e35989aec1870cb9fc19e2f2beac844d3d8576931cc926936364a05a  lib/QuoteYes.php
-2b635f5201b35b295236ebf8956394067e2c80986338df4e48c0f12626d3337b  tests/fixtures/r108_revert.php
+6a140c0aa1fd89af518df5ca6b925a3a794601205e6e631dc36d71f49b50cca7  tests/fixtures/r108_revert.php
 6657c4ada7368cc79c49118e7cbb264c6a0b5b89e10319fd0ca3c0697cf86200  tests/quote_followup/QB_build.php
 7b43c090ab7a7a7e7293f2953af695159f36c65e44c5fd8f3ce88a9f73866ab2  tests/quote_followup/QG_prompt.php
 49b18b47cb810c4cb5d48a3f834b9d371d76a58e2cfdd70d35199b3652fe8281  tests/quote_followup/QT_followup.php
