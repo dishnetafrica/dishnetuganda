@@ -141,6 +141,15 @@ check "$(LX="$X5C_108" awk 'f { print; exit } $0 == ENVIRON["LX"] { f = 1 }' <<<
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 echo; echo "== 108-7. on S1: ME-CA1 reads master's own record alone (the log half retired), the poll (a later cycle, a missed window, no cycle), an unreadable record, no copy time; ME-CA2 per job, its notes, outside its two; the weakened copies =="
 ao7_108() { idle104; fresh108; AO7_108="$(run108c --after-only)"; AOT7_108="$(last108)"; AORC7_108="$(rc108)"; }   # one --after-only under the clock: AO7_108, AOT7_108, AORC7_108
+ao7v108() {   # ao7v108 — the latest ao7_108 read as aft108 and 6g read a run (review 1, P6-2; review 4, S-3): its verdict as read
+              # (verd108), then whether its exit status and its FAIL lines agree with it — PASSED 0 and none, NOT YET 3 and none,
+              # FAILED:<n> 1 and n, no verdict line refused (6g's E6G_108): VERDICT|agree, or VERDICT|disagree:RC:FAILS. 7c, 7d
+              # and 7e2–7e5 expect PASSED|agree: each of their readings is a note "which holds back nothing" (the script's
+              # words; map-cases 108-7: note), and the script's one notyet call is ME-CA1's wait
+  local v e g; v="$(verd108 "$AO7_108")"; g="$AORC7_108:$(fails "$AO7_108")"
+  case "$v" in PASSED) e="0:0" ;; NOTYET) e="3:0" ;; FAILED:[1-9]*) e="1:${v#FAILED:}" ;; *) e="refused:$v" ;; esac
+  if [ "$g" = "$e" ]; then echo "$v|agree"; else echo "$v|disagree:$g"; fi
+}
 sdrop7_108() {   # sdrop7_108 TAG KEY… — the deploy's state file kept as TAG (bytes and mode), then every KEY= line taken out, each asserted present first (R7's sdrop107 on STATE108)
   local t="${1:?}" k; shift; cp -p "$STATE108" "${STK7_108:?}/$t"
   for k in "$@"; do grep -q "^$k=" "$STATE108" || echo "sdrop7_108:$t:$k" >> "$SB/anchor-missing"; sed -i "/^$k=/d" "$STATE108"; done
@@ -223,9 +232,9 @@ check "$(kept107)|$(kv108 "$(ms108)" budget)" "0|$MB6_108" "108-7b* nothing kept
 # that no freed page of the book carries one): ME-CA1 NOT ESTABLISHED in capitals, never a PASS; ME-CA2 NOT ESTABLISHED for each
 K7C_108="$(seedk107 "$P107R" sched_raw s108-7c '"raw":"RH108 not json {"')"
 ao7_108
-check "$(sd107 "$K7C_108" fixture)|$(noteline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.unread)")|$(noteline "$AO7_108" "$ME2ID7_108" "$(qtr108 p7.me2unread '$j' "$JA7_108")")|$(noteline "$AO7_108" "$ME2ID7_108" "$(qtr108 p7.me2unread '$j' "$JI7_108")")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")|$(failline "$AO7_108" "$ME1ID7_108")|$(failline "$AO7_108" "$ME2ID7_108")" \
-      "1|yes|yes|yes|no|no|no" \
-  "108-7c master_schedule's row unreadable (a FIXTURE): ME-CA1 NOT ESTABLISHED — MASTER'S OWN RECORD COULD NOT BE READ, never a PASS; ME-CA2 NOT ESTABLISHED for $JA7_108 and for $JI7_108, each a note; no FAIL of either — exit status $AORC7_108 (recorded)"
+check "$(sd107 "$K7C_108" fixture)|$(noteline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.unread)")|$(noteline "$AO7_108" "$ME2ID7_108" "$(qtr108 p7.me2unread '$j' "$JA7_108")")|$(noteline "$AO7_108" "$ME2ID7_108" "$(qtr108 p7.me2unread '$j' "$JI7_108")")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")|$(failline "$AO7_108" "$ME1ID7_108")|$(failline "$AO7_108" "$ME2ID7_108")|$(ao7v108)" \
+      "1|yes|yes|yes|no|no|no|PASSED|agree" \
+  "108-7c master_schedule's row unreadable (a FIXTURE): ME-CA1 NOT ESTABLISHED — MASTER'S OWN RECORD COULD NOT BE READ, never a PASS; ME-CA2 NOT ESTABLISHED for $JA7_108 and for $JI7_108, each a note; no FAIL of either — notes that hold back nothing, so PASSED (exit $AORC7_108, $(fails "$AO7_108") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)"
 check "$(sd107 "$(seedk107 "$P107R" sched_back s108-7c)" fixture)|$(kept107)" "1|0" "108-7c* the row back byte for byte, nothing kept"
 
 # 7d — the copy's time not known: COPY_AT taken out of the deploy's state file (kept first, put back): ME-CA1 NOT ESTABLISHED in
@@ -233,9 +242,9 @@ check "$(sd107 "$(seedk107 "$P107R" sched_back s108-7c)" fixture)|$(kept107)" "1
 sdrop7_108 s7d COPY_AT
 ao7_108
 LMON7_108="$(qtv108 p7.lmon | sed -nE 's/.*&& echo ([A-Z0-9-]+) \|\|.*/\1/p')"
-check "$(grep -c '^COPY_AT=' "$STATE108")|$(noteline "$AO7_108" "$ME1ID7_108" "$(qtr108 p7.nocopy '${cu:-unset}' unset)")|$(noteline "$AO7_108" "$LMON7_108" "$(qtr108 p7.lmnocopy '${cu:-unset}' unset '$c' "$LMON7_108")")|$(grep -cE "^  (ok    |FAIL  |note  )$ME2ID7_108 " <<<"$AO7_108")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")|$(failline "$AO7_108" "$ME1ID7_108")" \
-      "0|yes|yes|0|no|no" \
-  "108-7d COPY_AT taken out of the deploy's state file (kept first): ME-CA1 NOT ESTABLISHED — THE COPY'S TIME IS NOT KNOWN (unset), ME-CA2 likewise (no ME-CA2 line), never a PASS; $LMON7_108: the copy's time is not known — exit status $AORC7_108 (recorded)"
+check "$(grep -c '^COPY_AT=' "$STATE108")|$(noteline "$AO7_108" "$ME1ID7_108" "$(qtr108 p7.nocopy '${cu:-unset}' unset)")|$(noteline "$AO7_108" "$LMON7_108" "$(qtr108 p7.lmnocopy '${cu:-unset}' unset '$c' "$LMON7_108")")|$(grep -cE "^  (ok    |FAIL  |note  )$ME2ID7_108 " <<<"$AO7_108")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")|$(failline "$AO7_108" "$ME1ID7_108")|$(ao7v108)" \
+      "0|yes|yes|0|no|no|PASSED|agree" \
+  "108-7d COPY_AT taken out of the deploy's state file (kept first): ME-CA1 NOT ESTABLISHED — THE COPY'S TIME IS NOT KNOWN (unset), ME-CA2 likewise (no ME-CA2 line), never a PASS; $LMON7_108: the copy's time is not known — notes that hold back nothing, so PASSED (exit $AORC7_108, $(fails "$AO7_108") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)"
 sback7_108 s7d
 check "$(sha256sum < "$STATE108" | cut -c1-16)|$(sget108 "$STATE108" COPY_AT)|$(ls -A "$STK7_108" | grep -c .)" "$ST6_108|$CU6_108|0" "108-7d* the state file back byte for byte, its COPY_AT as before"
 
@@ -265,8 +274,8 @@ for c108 in 2 3 4 5; do
   ao7_108
   if [ "$c108" = 2 ]; then n7_108="$(noteline "$AO7_108" "$ME2ID7_108" "$(me2_7_108 "$k7_108" "$j108")" "$(qtv108 p7.me2runt)")"
   else n7_108="$(noteline "$AO7_108" "$ME2ID7_108" "$(me2_7_108 "$k7_108" "$j108")")"; fi
-  check "$n7_108|$(failline "$AO7_108" "$ME2ID7_108")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")" "yes|no|yes" \
-    "108-7e$c108 ME-CA2 on $j108, $w7_108: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — exit status $AORC7_108 (recorded)"
+  check "$n7_108|$(failline "$AO7_108" "$ME2ID7_108")|$(okline "$AO7_108" "$ME1ID7_108" "$(qtv108 p7.pass)")|$(ao7v108)" "yes|no|yes|PASSED|agree" \
+    "108-7e$c108 ME-CA2 on $j108, $w7_108: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit $AORC7_108, $(fails "$AO7_108") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)"
   check "$(me2back7_108 "$t108")" "1" "108-7e$c108* master_schedule's row back byte for byte"
 done
 # 7e6 — outside the two (the known limit, 107-7d1's FAIL then): quote_chase and notify_retry at (now−30, −1) with a later cycle —
@@ -314,9 +323,9 @@ aft108 "108-6a" PASSED $L2ON108
 O6A_108="$AFT108"; T6A_108="$AFTT108"; F6A_108="$R108/run-$T6A_108.txt"
 FON6_108="$(printed108 "$O6A_108" "$EFON6_108")"; FUON6_108="$(printed108 "$O6A_108" "$EFUON6_108")"   # what 6d′ and 6d run: as 6a's run printed them
 L1_108="$(lnx6_108 "$O6A_108" "      $EFON6_108")"; L2_108="$(lnp6_108 "$O6A_108" "$(qtv108 p6.then2)" "$L1_108")"; L3_108="$(lnx6_108 "$O6A_108" "      $EFUON6_108" "$L2_108")"
-check "$(has "$O6A_108" "$(qtr108 p6.ownhd '$EXPECTED_VERSION' "$V108")")|$(cntp6_108 "$O6A_108" "$(qtv108 p6.ownp)")|$(for k108 in p6.step0 p6.s1 p6.s2 p6.s3 p6.s4 p6.s5 p6.s6 p6.s7; do cntp6_108 "$O6A_108" "$(qtv108 "$k108")"; done | paste -sd, -)|$(ord6_108 "$(lnp6_108 "$O6A_108" "$(qtv108 p6.step0)")" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s1)")" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s5)")" "$L1_108" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s7)")")|$(has "$O6A_108" "$(qtv108 p6.redepcap)")|$(has "$O6A_108" "$(qtr108 p6.qnot '$QF_AO_Q' off)")|$(has "$O6A_108" "$(qtv108 p6.full2no)")" \
-      "yes|1|1,1,1,1,1,1,1,1|ordered|no|no|no" \
-  "108-6a the owner's steps after a PASSED --after-only with LK-AO reading both of Part QF's switches off and Part Q on: the header, step 0 (N-QF13 first) and steps 1–7 once each, in order; no REDEPLOY capitals (REDEPLOY empty); no Q-off note"
+check "$(has "$O6A_108" "$(qtr108 p6.ownhd '$EXPECTED_VERSION' "$V108")")|$(cntp6_108 "$O6A_108" "$(qtv108 p6.ownp)")|$(for k108 in p6.step0 p6.s1 p6.s2 p6.s2c p6.s3 p6.s4 p6.s5 p6.s6 p6.s7 p6.s7c; do cntp6_108 "$O6A_108" "$(qtv108 "$k108")"; done | paste -sd, -)|$(ord6_108 "$(lnp6_108 "$O6A_108" "$(qtv108 p6.step0)")" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s1)")" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s5)")" "$L1_108" "$(lnp6_108 "$O6A_108" "$(qtv108 p6.s7)")")|$(has "$O6A_108" "$(qtv108 p6.redepcap)")|$(has "$O6A_108" "$(qtr108 p6.qnot '$QF_AO_Q' off)")|$(has "$O6A_108" "$(qtv108 p6.full2no)")" \
+      "yes|1|1,1,1,1,1,1,1,1,1,1|ordered|no|no|no" \
+  "108-6a the owner's steps after a PASSED --after-only with LK-AO reading both of Part QF's switches off and Part Q on: the header, step 0 (N-QF13 first) and steps 1–7 once each, in order; step 2's sentence naming the feed's cache (public_prices_cache.json, max-age=300) and step 7's naming 'its cache', once each (QD34); no REDEPLOY capitals (REDEPLOY empty); no Q-off note"
 check "$FON6_108|$FUON6_108|$(grep -cxF -- "      $EFON6_108" <<<"$O6A_108")|$(grep -cxF -- "      $EFUON6_108" <<<"$O6A_108")|$(ord6_108 "$L1_108" "$L2_108" "$L3_108")|$(has "$O6A_108" "$(qtv108 p6.feespromise | sed 's/\\"/"/g')")|$(has "$O6A_108" "$(qtv108 p6.fullpromise | sed 's/\\"/"/g')")" \
       "$EFON6_108|$EFUON6_108|1|1|ordered|yes|yes" \
   "108-6a' step 5's two commands as the script assigns them (owner_cmds), each alone on its line once: quote_fees_enabled's, then the sentence 'Then, only once that line has printed, the second', then connection_quote_full_enabled's — each followed by the line it prints once saved"

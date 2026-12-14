@@ -150,8 +150,18 @@ PY
 XCSV108="$(cut -d'|' -f1 <<<"$XL108")"; NSCSV108="$(cut -s -d'|' -f2 <<<"$XL108")"; NSFCSV108="$(cut -s -d'|' -f3 <<<"$XL108")"
 csvl108() { tr ',' '\n' <<<"$1" | grep . | sort -u; }   # csvl108 CSV — one name a line, sorted, once each
 SETX108="$SETCSV108$(comm -23 <(csvl108 "$XCSV108") <(csvl108 "$ALLCSV108,$SETCSV108") | sed 's/^/,/' | tr -d '\n')"   # the ladder's settings, then the $X list's other names
-dg108() { kv105 "$(q105 lk "$DATA/plugin.sqlite3" "$1" "$PD/data/config.json" "$DATA/config.json" "$ALLCSV108" "$2" "$STEPMAP108")" digest; }   # dg108 KYC SETCSV — lk105's digest
+lkl108() { q105 lk "$DATA/plugin.sqlite3" "$1" "$PD/data/config.json" "$DATA/config.json" "$ALLCSV108" "$2" "$STEPMAP108"; }   # lkl108 KYC SETCSV — lk105's whole line: its counts, unread= and digest= (review 4, S-4)
+dg108() { kv105 "$(lkl108 "$1" "$2")" digest; }   # dg108 KYC SETCSV — lk105's digest
 digest108() { sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; dg108 "$DATA/kyc_config.json" "$SETX108"; }   # digest108 — every ladder key and every key of the script's $X list, in the four places
+dgr108() {   # dgr108 — digest108's reading and what makes it a reading (review 4, S-4): DIGEST:UNREAD:CONTROL from ONE lk reading.
+             # lk drops a place it cannot read out of the digest and names it only in unread=, so two equal digests say "kept"
+             # only where each is 16 characters and unread is - (an absent file is a reading; an undecodable one is not); the
+             # CONTROL, the same reading with an undecodable stand-in for kyc_config.json (0600 in the sandbox's v/, removed at
+             # once), must name k
+  local l f c; sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; l="$(lkl108 "$DATA/kyc_config.json" "$SETX108")"
+  f="$H108/v/dgr-ctl.json"; ( umask 077; printf 'RH108 not json {' > "$f" ); c="$(kv105 "$(lkl108 "$f" "$SETX108")" unread)"; rm -f "$f"
+  echo "$(kv105 "$l" digest):$(kv105 "$l" unread):$c"
+}
 DGK108="$(comm -23 <(csvl108 "$XCSV108") <(csvl108 "$ALLCSV108,$SETCSV108") | head -1)"; DGF108="$H108/v/digest-ctl.json"
 python3 -I - "$DATA/kyc_config.json" "$DGK108" "$DGF108" <<'PY' 2>/dev/null
 import json, os, sys
@@ -309,19 +319,21 @@ rbcopy108() { grep -l '^RB_COPY_AT=[0-9]' "$OUT108"/rollback-state-*.env 2>/dev/
 rbset108() { ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null | wc -l | tr -d ' '; }                         # rollback records, any
 rbx108() {   # rbx108 LABEL — back to 5.18.107 after a deploy of 5.18.108: ROLLBACK typed, under the clock (R7:378–391 one release on; M8
              # §2.2): PASSED, exit 0, $B108 serving, every file 5.18.108 changes $BV108's again, every ladder key and every key of the
-             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it; then
+             # script's $X list as before it (dgr108 at both ends: digest108's reading, 16 characters, no place unread, and its
+             # control — review 4, S-4); rb_pre108 read before the question, LK-RB1 every key as before it; then
              # qcheck106. No wait is judged here (review 1, P123-2): RB107's drain text is registered at count 0, so its absence
              # from the output measures nothing; 8j judges the wait by timing stage B from its header (rb8.bhdr) to the ROLLBACK
              # question in the run's own stream (rbpret108, part 7) — under 125 s; the typed-less-declined difference (SECJ108)
              # is recorded only (review 3, F78-2).
              # RBX108_OUT its output, RBX108_T its tag, RBX108_REC the record it wrote (or none) — call it directly, from a state
              # whose rollback PASSES (rb_pre108's other readings are the cases')
-  local o k0 r0
-  k0="$(digest108)"; r0="$(ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null)"
+  local o k0 k1 d0 d1 r0
+  k0="$(dgr108)"; r0="$(ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null)"
   fresh108; o="$(run108c --answer ROLLBACK --rollback)"; RBX108_OUT="$o"; RBX108_T="$(last108)"
   RBX108_REC="$(ls -1 "$OUT108"/rollback-state-*.env 2>/dev/null | grep -vxF -f <(printf '%s\n' "$r0") | tail -1)"; RBX108_REC="${RBX108_REC:-none}"
-  check "$(fails "$o")$(has "$o" "  $V108 ($MW_RB108$(qtv108 inf108.passed)")|$(rc108)|$(live)|$(installed108 "$B108F")|$( [ "$(digest108)" = "$k0" ] && echo kept)|$( [ "$RBX108_REC" != none ] && echo record)" \
-        "0yes|0|$B108|0|kept|record" "$1 the rollback, ROLLBACK typed, under the clock: PASSED (exit 0) — $B108 serving, every file $V108 changes $BV108's again, every ladder key and every key of the script's LK list as before it (this rehearsal's reading), its record written"
+  k1="$(dgr108)"; d0="${k0%%:*}"; d1="${k1%%:*}"
+  check "$(fails "$o")$(has "$o" "  $V108 ($MW_RB108$(qtv108 inf108.passed)")|$(rc108)|$(live)|$(installed108 "$B108F")|$( [ "$d1" = "$d0" ] && echo kept)|${#d0}:${k0#*:}|${#d1}:${k1#*:}|$( [ "$RBX108_REC" != none ] && echo record)" \
+        "0yes|0|$B108|0|kept|16:-:k|16:-:k|record" "$1 the rollback, ROLLBACK typed, under the clock: PASSED (exit 0) — $B108 serving, every file $V108 changes $BV108's again, every ladder key and every key of the script's LK list as before it (this rehearsal's reading: one lk reading at each end, its digest 16 characters and no place unread — a place lk cannot read drops out of the digest — its control, an undecodable stand-in for kyc_config.json, read unread=k; review 4, S-4), its record written"
   check "$(has "$o" "$(qtv108 inf108.rbhdr)")|$(has "$o" "$(qtv108 inf108.okp)$(qtv108 inf108.lkrb1ok)")" "yes|yes" \
     "$1' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it"
   qcheck106 "$1''"
@@ -420,22 +432,24 @@ v1run108() {
 
 # ── 108-infra e — what the chain leaves behind, before 108 touches a stand-in (R7:410–434's shape; M8 §1.2): 107-10f's leftover
 # reading is cut with 107-10, so it is made here — no trigger of the chain's or 107's armed (LEFT107), no index lock, no
-# weakened copy of 5.18.107's script newer than it; its control a copy planted, counted (1) and removed. LEFT108 is LEFT107's
+# weakened copy left — by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (review 4, S-1), and none of 5.18.107's
+# script newer than it; each its control a copy planted, counted (1) and removed. LEFT108 is LEFT107's
 # reading and 108's own triggers beside it, so it holds every one LEFT107 does (108-10f). The counters of 107's two docker
 # hooks are read here: neither fires under 108 (design §B.6), asserted at 108-10 against these. ──
 LEFT108() {   # LEFT108 — the chain's, 107's and this release's triggers still armed, comma-joined, or none
   local f out="" l7
   l7="$(LEFT107)"; [ "$l7" = none ] || out=",$l7"
-  for f in "$SB/web/.redirect108" "$SB/web/.redirect108lock" "$SB/.rbfail108" "$SB/.rbfail108.seen" "$SB/.dhfail108" "$SB/.sc108touch"; do
+  for f in "$SB/web/.redirect108" "$SB/.rbfail108" "$SB/.rbfail108.seen" "$SB/.dhfail108" "$SB/.sc108touch"; do
     [ -e "$f" ] && out="$out,${f#$SB/}"
   done
   [ -n "${DHB108:-}" ] && [ -e "$DHB108/.rh108-dhfail-blocker" ] && out="$out,dhfail108-blocker"
   echo "${out#,}" | sed 's/^$/none/'
 }
 WC0_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)"
-cp "$DEPLOY107" "$REPO/scripts/.zz108ctl.sh"; WC1_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz108ctl.sh"
-check "$(LEFT108)|$WC0_108:$WC1_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$( [ -f "$SB/boot107.fired" ] && [ -f "$SB/rbfail107.fired" ] && echo counters)" "none|0:1:0|counters" \
-  "108-infra e nothing the chain armed is left armed (107-10f's reading, cut with 107-10, made here): no trigger, no index lock, no weakened copy of 5.18.107's script left in the clone — its control a copy planted and counted (1), then removed; 107's two docker counters read ($BF0_108 and $RF0_108 line(s)) for 108-10"
+WN0_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"   # review 4, S-1: by name, as wleft108 (part 5) reads them — DEPLOY107's mtime is the 107 chain's last typed checkout (107-9a's --redeploy), so a copy 107-1…107-8 left is older than it and -newer cannot see it
+cp "$DEPLOY107" "$REPO/scripts/.zz108ctl.sh"; WC1_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)"; WN1_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz108ctl.sh"
+check "$(LEFT108)|$WN0_108:$(( WN1_108 - WN0_108 )):$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)|$WC0_108:$WC1_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$( [ -f "$SB/boot107.fired" ] && [ -f "$SB/rbfail107.fired" ] && echo counters)" "none|0:1:0|0:1:0|counters" \
+  "108-infra e nothing the chain armed is left armed (107-10f's reading, cut with 107-10, made here): no trigger, no index lock, no weakened copy left in the clone — by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (wleft108's reading, written here because part 5 defines it; review 4, S-1: DEPLOY107's mtime is the 107 chain's last typed checkout, so a copy 107-1…107-8 left is older than it), and none newer than 5.18.107's script — each its control a copy planted and counted (1), then removed; 107's two docker counters read ($BF0_108 and $RF0_108 line(s)) for 108-10"
 
 # ── 108-infra f — the stand-in web server still on the rehearsal's clock (M8 §1.2: 107-infra f's relaunch, carried; design
 # header): one server for the stand-in's port, run with opcache off and the clock's preload, its PHP time and SQLite time
@@ -463,7 +477,7 @@ boot108() {
   case "$o" in booted) echo booted ;; *) echo "notbooted:$(head -c 80 <<<"$o" | tr -c 'A-Za-z0-9 :._-' '_')" ;; esac
 }
 # The triggers' own arming (each a file the stand-in spends; LEFT108 lists any left) and the blocker's removal.
-arm108() { printf 'x\n' > "$SB/web/.redirect108"; chmod 644 "$SB/web/.redirect108"; [ "${1:-}" != lock ] || { printf 'x\n' > "$SB/web/.redirect108lock"; chmod 644 "$SB/web/.redirect108lock"; }; }   # arm108 [lock] — H9
+arm108() { printf 'x\n' > "$SB/web/.redirect108"; chmod 644 "$SB/web/.redirect108"; }   # arm108 — H9 (no lock half in 108: review 4, S-5)
 armrb108() { rm -f "$SB/.rbfail108.seen"; : > "$SB/.rbfail108"; }    # H7: the next rollback's record read wrong once
 armdh108() { : > "$SB/.dhfail108"; }                                   # H8: deploy-hybrid's copy stopped before its record
 armsc108() { : > "$SB/.sc108touch"; }                                  # H10: a _schema_checks row at stamp_copy's touch
@@ -555,9 +569,12 @@ check "$H8A_108|$H8B_108|$H8C_108|$H8D_108|$H8E_108|$(left108)|$(grep -cF -- "--
       "$MOUNT|0|absent|$MOUNT|1|unspent|absent|$MOUNT|1|unspent|$MOUNT|1|spent|blocked|removed|absent|0|1|ordered" \
   "108-infra h H8 in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail108 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB108#$PD/} and is spent — every read answering the mount; the folder removed, none of $V108's files on disk; deploy-hybrid writes its record after the copy's tar, under set -euo pipefail"
 : > "$SB/dhfail108.fired"; : > "$SB/dhfail108.passed"
-# H9 — .redirect108 and .redirect108lock (M8 §2.4; R7:640–663's shape): a probe page, and a 302 on the sign-in page only while
-# the installed manifest says 5.18.108 and the trigger can be spent — after the deploy's copy, since V1 probes later; with
-# the lock beside it, the same spend creates the clone's .git/index.lock. Inserted after .redirect107's line, before
+# H9 — .redirect108 (M8 §2.4; R7:640–663's shape): a probe page, and a 302 on the sign-in page only while the installed
+# manifest says 5.18.108 and the trigger can be spent — after the deploy's copy, since V1 probes later. No .redirect108lock
+# half (review 4, S-5; design §B.6): 106's index lock (106-7e: the put-back's own checkout made to refuse) is needed by no
+# case of 108's — 8n′ and 8o arm H7 — and the stand-in, run as uid 1000, could not create it in the root-owned clone's .git
+# without 106's chmod o+w (v1run106), so its firing could never be shown; the insertion is asserted to name no index lock,
+# and lock106's 'absent' at 108-10f has its own planted control. Inserted after .redirect107's line, before
 # `$page = …`; 107's stays unarmed (its manifest is the baseline now). The script's V1 is that GET, following (inf108.v1get).
 PB0_108="$(pubget page=rh108_probe | grep -c 'rh108-triggers-ready')"
 python3 -I - "$SB/web/public.php" "$V108" "$REPO" <<'PY' || echo "standin:triggers108" >> "$SB/anchor-missing"
@@ -569,18 +586,18 @@ old = "$page = $_GET['page'] ?? '';\n"
 lk = repo + "/.git/index.lock"
 assert s.count(old) == 1 and s.count('redirect108') == 0 and s.count('rh108_probe') == 0 and s.count("'.redirect107'") == 1 and s.count('rh107_probe') == 1, (s.count(old), s.count('redirect108'), s.count("'.redirect107'"))
 new = ("if (($_GET['page'] ?? '') === 'rh108_probe') { echo 'rh108-triggers-ready'; exit; }\n"
-       "if (($_GET['page'] ?? '') === 'customer_login' && !isset($_GET['rh108v1']) && strpos((string)@file_get_contents($root . '/manifest.json'), '\"" + v108 + "\"') !== false && $spend('.redirect108')) { if ($spend('.redirect108lock')) { @touch('" + lk + "'); } header('Location: ?page=customer_login&rh108v1=1', true, 302); exit; }\n")
+       "if (($_GET['page'] ?? '') === 'customer_login' && !isset($_GET['rh108v1']) && strpos((string)@file_get_contents($root . '/manifest.json'), '\"" + v108 + "\"') !== false && $spend('.redirect108')) { header('Location: ?page=customer_login&rh108v1=1', true, 302); exit; }\n")
 s2 = s.replace(old, new + old, 1)
-assert s2.count("'.redirect108'") == 1 and s2.count("'.redirect108lock'") == 1 and s2.count('rh108_probe') == 1 and s2.count(old) == 1 and len(s2) == len(s) + len(new)
-assert s2.count(lk) == s.count(lk) + 1 and s2.index("'.redirect107'") < s2.index("'.redirect108'") < s2.index(old), 'order'
+assert s2.count("'.redirect108'") == 1 and s2.count("'.redirect108lock'") == 0 and s2.count('rh108_probe') == 1 and s2.count(old) == 1 and len(s2) == len(s) + len(new)
+assert s2.count(lk) == s.count(lk) and s2.index("'.redirect107'") < s2.index("'.redirect108'") < s2.index(old), 'order'
 open(p, 'w').write(s2)
 PY
 for i in $(seq 1 60); do grep -q 'rh108-triggers-ready' <<<"$(pubget page=rh108_probe)" && break; sleep 0.1; done   # PHP re-reads the edited file (opcache off)
-LK0_108="$(lock106)"; arm108 lock
-TR108="$(v1read102)|$( [ -e "$SB/web/.redirect108" ] && echo unspent || echo spent)|$( [ -e "$SB/web/.redirect108lock" ] && echo unspent || echo spent)|$(lock106)"
-rm -f "$SB/web/.redirect108" "$SB/web/.redirect108lock"
-check "$PB0_108|$(pubget page=rh108_probe)|$( [ "$(inst_ver)" != "$V108" ] && echo not108)|$LK0_108|$TR108|$(standin_page customer_login)" "0|rh108-triggers-ready|not108|absent|200:0|unspent|unspent|absent|200" \
-  "108-infra h H9 the stand-in carries .redirect108 and .redirect108lock (its probe answers, as it did not before the edit): armed both while $(inst_ver)'s manifest is installed, the sign-in page does not redirect (200:0), neither is spent, no index lock — they fire only once $V108 is installed"
+arm108
+TR108="$(v1read102)|$( [ -e "$SB/web/.redirect108" ] && echo unspent || echo spent)"
+rm -f "$SB/web/.redirect108"
+check "$PB0_108|$(pubget page=rh108_probe)|$( [ "$(inst_ver)" != "$V108" ] && echo not108)|$TR108|$(grep -cF "'.redirect108lock'" "$SB/web/public.php"):$(grep -cF "'.redirect107lock'" "$SB/web/public.php")|$(standin_page customer_login)" "0|rh108-triggers-ready|not108|200:0|unspent|0:1|200" \
+  "108-infra h H9 the stand-in carries .redirect108 (its probe answers, as it did not before the edit): armed while $(inst_ver)'s manifest is installed, the sign-in page does not redirect (200:0) and it is not spent — it fires only once $V108 is installed (8n arms it at its moment); the stand-in holds no .redirect108lock half (0), 107's half still there (1, the reading's control) — review 4, S-5; design §B.6"
 # H10 — .sc108touch (design §B.6; map-cases 4f): at stamp_copy's touch, inside the date folder's RH106_TOUCH branch after H2,
 # one _schema_checks row added through rh108-seed.php's sc_add (the pin's classes, as the store's user, under the clock, its
 # keep in KEEP108), consumed, counted, its answer to a file; then the touch stamps as before. The script's stamp_copy is that
@@ -823,7 +840,7 @@ check "$(grep -oE "$(qtv108 inf108.mig107sha)[0-9a-f]{64}" "$DEPLOY108" | head -
 # trap as the chain set it, or as a development runner restored it); the stand-in uCRM's state back to its base, so a real
 # kit-plan name planted for 3m (design §B.5) never outlives its case; the blocker removed where it is the hook's. ──
 cleanup108() {
-  [ -n "${SB:-}" ] && rm -f "$SB/web/.redirect108" "$SB/web/.redirect108lock" "$SB/.rbfail108" "$SB/.rbfail108.seen" "$SB/.dhfail108" "$SB/.sc108touch"
+  [ -n "${SB:-}" ] && rm -f "$SB/web/.redirect108" "$SB/.rbfail108" "$SB/.rbfail108.seen" "$SB/.dhfail108" "$SB/.sc108touch"
   [ -n "${DHB108:-}" ] && dhunblock108 >/dev/null 2>&1
   [ -n "${U99:-}" ] && [ -f "$U99/base.json" ] && u99_set >/dev/null 2>&1
   return 0

@@ -439,6 +439,21 @@ PLANREQ108="$(q108 planreq108 "$R108/ucrm/run-$T11_108.req" 2>/dev/null)"; PRQM1
 check "$( [ "$(n103 "$(kv107 "$PLANREQ108" n)")" -ge 1 ] && echo read)|$( [ "$PLANREQ108" = "$PRQM108" ] && echo same || echo "differs:$PRQM108")|$(checkgo108 "${MUT108:-}")|$(noteline "${MUT108:-}" SA "$(qtr108 sajg108 '$EXPECTED_VERSION' "$V108")")|$(okline "${MUT108:-}" SA-G1)|$(grep -cFf "$NAMES108" <<<"${MUT108:-}")" \
       "read|same|yesnono0|0|0|samekey|0|no|no|0" \
   "108-pre11e SA adds no uCRM request: the --check's service-plans requests ($PLANREQ108) exactly those of a copy with SA's stage taken out, which is GO too and carries none of SA's lines (the weakening bit)"
+# ── pre11f — A14 reads 5.18.107's copy time (build notes, part 3; review 4, C-pre11-A14). PC11_108 is the copy time the
+# script takes: the latest COPY_AT in $RECS/dnb-5.18.107's state file or beside it — 5.18.107's own record, linked at
+# pre0d — re-read here by the script's rule (COPY_AT= lines, digits only, the largest). A14's ok line on pre11's --check
+# must name it, as utc_of renders it, as the copy the quarantine's --check began after, and A14's "no copy time" note must
+# be absent: the clause is that note's positive control in the same state, the two being the script's two branches. The
+# control on the control: the same --check with DNB_PREV_OUT at an empty folder of this rehearsal's own takes the other
+# branch — GO, the note naming that folder's state file, the ok line without the copy — so the absent note is a reading
+# that bites. The folder is only read, and stays empty. ──
+PC11_108="$(for pf11_108 in "$RECS/dnb-$BV108/state-$BV108.env" "$RECS/dnb-$BV108/state-$BV108.env".prev-*; do [ -f "$pf11_108" ] && sed -n 's/^COPY_AT=//p' "$pf11_108"; done 2>/dev/null | grep -xE '[0-9]+' | sort -n | tail -1)"
+PCU11_108="$(date -u -d "@${PC11_108:-none}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"   # utc_of's form (deploy :2723)
+PE11_108="$R108/case/108-pre11f/prev-empty"; mkdir -p "$PE11_108"
+fresh108; O11F_108="$(run108c --env "DNB_PREV_OUT=$PE11_108" --check)"; a13keep108 "108-pre11f" "$O11F_108" >/dev/null
+check "$( [ "$(n103 "$PC11_108")" -ge 1 ] && [ -n "$PCU11_108" ] && echo read)|$(okline "$O11_108" A14 "$(qtr108 a14prev108 '$BASELINE_VERSION' "$BV108" '$(utc_of "$PREV_COPY")' "$PCU11_108")")|$(noteline "$O11_108" A14 "$(qtr108 a14none108 '$BASELINE_VERSION' "$BV108")")|$( [ -d "$PE11_108" ] && find "$PE11_108" -mindepth 1 2>/dev/null | grep -c .)|$(checkgo108 "$O11F_108")|$(noteline "$O11F_108" A14 "$(qtr108 a14none108 '$BASELINE_VERSION' "$BV108")$PE11_108/state-$BV108.env")|$(okline "$O11F_108" A14)|$(okline "$O11F_108" A14 "$(qtr108 a14prev108 '$BASELINE_VERSION' "$BV108" '$(utc_of "$PREV_COPY")' "$PCU11_108")")" \
+      "read|yes|no|0|yesnono0|0|0|samekey|0|yes|yes|no" \
+  "108-pre11f A14 on pre11's --check reads $BV108's copy time through pre0d's link: its ok line says the quarantine's --check began after $BV108's copy ($PCU11_108 — COPY_AT $PC11_108, the latest in $RECS/dnb-$BV108's state file or beside it), and no 'no copy time' note; the control on the control, the same --check with DNB_PREV_OUT at an empty folder (empty after it): GO, A14's note naming that folder's state file, its ok line without the copy"
 
 # ── pre12 — the snapshot (design §F, S0; M8 §2.5): snap108 — the book with its store row, the data folder and the vault (dsnap104
 # pre108), migration.log and the settings files by sha256, and, new, the stand-in uCRM's base.json and state.json; read back

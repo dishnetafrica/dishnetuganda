@@ -6,11 +6,13 @@ qt108 p6.step0 '                    0. First N-QF13 (scripts/part-e-readings.sh,
 qt108 p6.step0w '  echo "                    0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in"' 1
 qt108 p6.s1 '                    1. The surcharge: the one uCRM surcharge §QF.16 step 1 gives, created on uCRM'\''s screen.' 1
 qt108 p6.s2 '                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new' 1
+qt108 p6.s2c '                    public_prices_cache.json, and max-age=300 in browsers (QD34) — each showing what step 2'\''s' 1
 qt108 p6.s3 '                    3. The monthly billing check (QF-O3): N-QF13 says the surcharge'\''s price is ' 1
 qt108 p6.s4 '                    4. The standard quotation records (QF-CK3): every one in force that carries a kit names both fee' 1
 qt108 p6.s5 '                    5. Switch on (root docs/77 §QF.8.1): quote_fees_enabled, then connection_quote_full_enabled —' 1
 qt108 p6.s6 '                    6. The wording, once both switches read on: QD25'\''s save, scripts/qf-wording-switch-on.sh, its own' 1
 qt108 p6.s7 '                    7. The checks: --after-only again (check it, above) — LK-AO then names the switch-on and the' 1
+qt108 p6.s7c '                    10 minutes after step 2c, lists no inactive or archived plan (its cache; QD34); the first chat,' 1
 qt108 p6.dnbai '                    scripts/dnb-ai-check.sh (read-only, its log in /root/dnb-ai), after the 60-second catalogue' 1
 qt108 p6.then2 '                    Then, only once that line has printed, the second — Part Q'\''s switch, connection_quote_enabled,' 1
 qt108 p6.qon 'if [ "$QF_AO_Q" = "on" ]; then' 1

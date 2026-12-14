@@ -138,3 +138,67 @@ counted n=450 bad=- control=caught on the cut-2 build; the static guard's contro
   and still written to; the tarball held it too, so unpacking would have overwritten the live file. devres108 now skips
   `/tmp/environment-manager-*` in its check and `--exclude`s it on unpacking (shown on snap2: 53,265 members → 53,264,
   the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.
+
+## Review 4 (the built harness, 14 Dec) — applied
+
+`review4-built.json`: nine minor findings in two lenses, coverage (C-…) and soundness (S-…), each with a verifier's
+verdict — six confirmed, three partly (C-pre11-A14, C-4a-QD34, S-5), those three applied in the verifier's corrected
+form. The four C findings and S-2 are fixed in parts 3–8; S-1, S-3, S-4 and S-5 in parts 2, 6 and 8, with design §B.6
+corrected (S-5). Every new registered text is counted on the script with grep -cF (1 each) for 108-0q; every new
+negative reading has its positive control in the same state.
+
+- **C-pre11-A14.** Part 3's "pre11 then asserts A14's reading of the copy time" was not built; it is now **108-pre11f**.
+  The latest COPY_AT in `$RECS/dnb-$BV108`'s state file or beside it (5.18.107's own record, re-read by the script's
+  rule) must be named in A14's ok line on pre11's `--check` as utc_of renders it (`a14prev108`, deploy :13338), and
+  A14's "no copy time" note (`a14none108`, its words up to the path, :13334) must be absent: the clause is the note's
+  positive control in the same state, the two being the script's two branches. The control on the control is one more
+  `--check`, with `DNB_PREV_OUT` at an empty folder under `$R108/case`: GO, the note naming that folder's state file, no
+  clause. The finding's "the link may not take effect" is dropped (pre0d reads the very path PREV_STATE resolves to);
+  what pre11f adds is the script's own reading, so an inherited `DNB_PREV_OUT` or a changed A14 reader now fails it.
+  Left: no case makes the PREV_COPY gate refuse (nor did 106-pre1d) — a further case, beyond this reading.
+- **C-4a-QD34.** QD34's cache clause is read wherever the feed is checked: `p5.sacache` (the SA-CA1 ok line after "(the
+  controls)", deploy :8313) joined to `p5.saokkeep` in 4a''' (map-cases 4a) and, as extra coverage, in 4d4; `p5.saaftc`
+  (the `--after-only` note's tail, :8300) joined to `p5.saafter` in 4i (4d5); and, in 6a, step 2's and step 7's cache
+  sentences (`p6.s2c` :16306, `p6.s7c` :16352), each counted once beside the step lines (ten 1s).
+- **C-5f-applied.** 5f′'s `rb8.applied` (count 0) now carries pre11a's control in the same check: the same reading over
+  `$R107/run-*.txt` finds the text in 5.18.107's own redeploys (dredeploy107, 107 rehearse.sh:1759) — `read107`; its
+  `neg092108` field gets the same control. The label says the script holds neither (108-0q) instead of reporting a
+  finding about the run.
+- **C-4h-afterwait.** 4h's `p5.afterwait` (count 0) carries the same control: 5.18.107's MG-CA1 FAIL line holds the text
+  in 107-5h's deploy (107 rehearse.sh:1703), a run file under `$R107` — `read107`. The label calls the absence the
+  script's static truth, never a finding about D1; 4h's 'MG-CA2' and 'waiting up to' (counts 3 and 1) stay readings of
+  the run.
+- **S-2.** Resolved once at each site of the class, in pre11a's form (pre11a unchanged): 2a's `neg092108`, 4h's
+  `p5.afterwait`, 5f′'s `rb8.applied` and `neg092108`, and 9b″'s `neg092108` are each paired with `read107` over
+  `$R107/run-*.txt` in the same check and labelled as the script's static truth (108-0q), the reading shown to bite on
+  5.18.107's runs. 8i's rb125 stays the one count-0 reading left with a reason (Review 1).
+- **S-1.** 108-10f reads the weakened copies by name with `wleft108` (every scripts/.*.sh but .qpin.sh, its own planted
+  control), expected `0:1`, wleft108 joining part 8's function preflight; 108-infra e makes the same by-name count
+  inline (wleft108 is defined in part 5), expected `0:1:0` (none beside .qpin.sh, its planted control counted once, none
+  after); the `-newer` counts stay only as further fields. Every typed run checks out f8881d4 or 771a3c1, whose trees
+  hold neither deploy script, so Git rewrites both and `-newer` is blind to any copy made before 108-9b's `--redeploy`
+  (steps 7–10's mutants), as to 107-1…107-8's at infra e — review 1's P5-2 mechanism.
+- **S-3.** 7c, 7d and 7e2–7e5 now assert their run's verdict and its agreement through `ao7v108` (part 6): the verdict
+  as verd108 reads it, then the exit status and the FAIL lines against it in 6g's E6G_108 form (PASSED 0/none, NOTYET
+  3/none, FAILED:n 1/n), expected `PASSED|agree` in all six. PASSED is read off the script, not assumed: every reading
+  these cases plant is a note "which holds back nothing" (ME-CA1's unread and no-copy-time notes, deploy :8457, :8499;
+  ME-CA2 FAIL-only; LM-ON :8194 and R19 :15225 only note without COPY_AT; on an unreadable schedule slr_last_run reads
+  0, an R19 note), notyet's one call is ME-CA1's wait (:8467), and 7a and 7e6 read PASSED on the same S1. This
+  supersedes the deferral "verdicts recorded, tightened after the first trial" for these cases (Parts 4–8, above): a
+  trial that reads otherwise is a finding against the case, never an expectation to adjust.
+- **S-4.** rbx108 reads `dgr108` at both ends (part 2): one lk reading gives the digest and lk's `unread=` field, and
+  the reading's control in the same state is the same lk reading with an undecodable stand-in for kyc_config.json (0600
+  in `$H108/v`, removed at once), which must read `unread=k` — expected `16:-:k` before and after the rollback, beside
+  "kept", so a place unread at both readings no longer reads as kept (8j, 8m, 8k; P7-5's flaw, as in rbkmap108). dg108
+  now calls `lkl108`, lk's whole line with the same arguments, so digest108 is unchanged and the two readings cannot
+  drift. Citation corrected: dg108 is rehearse.sh:1055, digest108 :1056 (part2.sh:153–154).
+- **S-5**, in the verifier's first corrected form: the `.redirect108lock` half is removed — arm108's `lock` argument,
+  the stand-in insertion's `$spend('.redirect108lock')` and its `@touch` of the index lock, and LEFT108's and
+  cleanup108's entries — and design §B.6's "(8n)" is corrected. No case of 108's needs the put-back's own checkout to
+  refuse (106-7e's use; 8n′ and 8o arm `.rbfail108`, H7), and the stand-in, run as uid 1000, cannot create the
+  root-owned clone's `.git/index.lock` without 106's `chmod o+w` (v1run106), so its firing could never be shown.
+  108-infra h now asserts the stand-in names no `'.redirect108lock'` (0), 107's half in the same file its control (1),
+  and the insertion asserts the same, with no new index-lock path. 108-10f's `lock106` reading gets a planted control in
+  108's own state: absent, a lock planted and read present by lock106 and by LEFT108 (through LEFT107, `index.lock`),
+  removed by unlock106 — `absent:present:index.lock:absent`. lock106's "present" is also shown on this clone at
+  106-infra k.

@@ -17,11 +17,12 @@ echo; echo "== 108-9. the final --redeploy (NS-G1 GO with '0' present), the PASS
 # What 108-9 and 108-10 call from the earlier parts and the chain beyond part 1's (b) and (c) lists — said here once, before
 # any run. KITN108 is 108-3m's (design §B.5: the standard kit's plan and its 3m′ spelling, read from Git into a 0600 file,
 # never typed); the kits' full set, KITA108, is built below from 108-6's kitpat6_108 (review 3, F78-1).
-# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2).
+# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2); wleft108 is part 5's
+# (4c′, 4e), read again at 108-10f (review 4, S-1).
 for f108 in dredeploy108 aft108 rbno108 rbq108 run_line108c run108c mutant108 anc108 blk108 printed108 jv108 js108 kvs108 qtr108 \
             lkao108 lkx108 kept108 LEFT108 LOGW108 installed108 sget108 fresh108 a13keep108 r18keep108 a13sum108 r18sum108 ledgerx108 \
             ancc108 q108 kv108 owner104 dk104 master106 qcheck106 idle104 nsd107 kept107 nskept107 LEFT107 ancc106 ancc107 sweep106 \
-            sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline stk108 alone108; do
+            sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline stk108 alone108 wleft108; do
   declare -F "$f108" >/dev/null || { echo "refusing: 108-9 needs $f108(), which no earlier part defined"; exit 2; }
 done
 for v108 in QFS108 NSFM108 L2ON108 NAMES108 KITN108 SALES104 PDD104_IN IN_CONTAINER OUT108 STATE108 LKF108 R108 SNAP108 \
@@ -91,9 +92,9 @@ check "$(live)|$(inst_ver)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enable
 # --redeploy writes no switch. A13's and R18's lines kept under the case's name. ──
 dredeploy108 "108-9b"
 a13keep108 "108-9b" "$DRD108" >/dev/null; r18keep108 "108-9b" "$DRD108" >/dev/null
-check "$(noteline "$DRD108" NS-G1 "$(qtr108 nsfnote108 '$c' NS-G1)$(qtr108 nsfon108 '$(ns_say "$f")' "$NSFM108")")|$(grep -cF -- "$(qtv108 neg092108)" <<<"$DRD108")|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$(jv108 connection_quote_full_enabled)|$(js108 connection_quote_full_enabled)|$(nsd107)" \
-      "yes|0|\"0\"|\"0\"|\"0\"|\"0\"|\"1\"|\"1\"|\"1\"" \
-  "108-9b'' NS-G1 GO with '0' present for both of Part QF's switches in kyc_config.json and the store row; K's, Q's and W.1's switches reported on ($NSFM108), never judged; no 'negative control (092)' line (QD5); the --redeploy wrote no switch — Part QF still '0' in both places, K, Q and W.1 '1'"
+check "$(noteline "$DRD108" NS-G1 "$(qtr108 nsfnote108 '$c' NS-G1)$(qtr108 nsfon108 '$(ns_say "$f")' "$NSFM108")")|$(grep -cF -- "$(qtv108 neg092108)" <<<"$DRD108")|$( [ "$(grep -lF -- "$(qtv108 neg092108)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)|$(jv108 quote_fees_enabled)|$(js108 quote_fees_enabled)|$(jv108 connection_quote_full_enabled)|$(js108 connection_quote_full_enabled)|$(nsd107)" \
+      "yes|0|read107|\"0\"|\"0\"|\"0\"|\"0\"|\"1\"|\"1\"|\"1\"" \
+  "108-9b'' NS-G1 GO with '0' present for both of Part QF's switches in kyc_config.json and the store row; K's, Q's and W.1's switches reported on ($NSFM108), never judged; no 'negative control (092)' line — $BV108's, retired (QD5): $V108's script holds none (108-0q), the script's static truth, and the same reading finds it in $BV108's own runs; the --redeploy wrote no switch — Part QF still '0' in both places, K, Q and W.1 '1'"
 
 # ── 9c — master's pass, then the PASSED --after-only: the owner's steps, LK-AO reading both of Part QF's switches off — the
 # REDEPLOY capitals ('MAY', never 'were') and step 0, step 5's two commands (fees, then full: Part Q's switch reads on),
@@ -421,8 +422,11 @@ check "$(grep -c . <<<"$ND7_108")|$(grep -caF 'RH107SECRET-' "$DATA/kyc_config.j
   "108-10e' $V107's numbers and its RH107SECRET- marker in no file of the plugin's data folders or the records but the book — the marker once in kyc_config.json, the settings text kept by design, with none of 107's numbers ($(grep -c . <<<"$ND7_108") other file(s)$( [ -n "$ND7_108" ] && printf ': %s' "$(xargs -r -n1 basename <<<"$ND7_108" | paste -sd, -)")); the marker in the book's store row (the control); $V108's numbers ($PR108<NN>) in no file of them but the book ($(grep -c . <<<"$ND8_108") file(s)$( [ -n "$ND8_108" ] && printf ': %s' "$(xargs -r -n1 basename <<<"$ND8_108" | paste -sd, -)")); each range's reading found live in its own pattern file"
 # 108-10f — the fixtures' leftovers, each asserted gone: every trigger of the chain's, 107's and 108's (LEFT108, which holds
 # every one LEFT107 does — its CONTROL a trigger of each planted (no run between, none can fire), both read, removed); the
-# clone's index lock; the weakened copies — every $REPO/scripts/.NAME.sh newer than this release's script or 5.18.107's
-# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's seed keep, its file keep STK108
+# clone's index lock (its CONTROL one planted, read, removed — review 4, S-5); the weakened copies — every
+# $REPO/scripts/.NAME.sh but the quarantine's .qpin.sh, by name (wleft108; review 4, S-1: every typed run's checkout writes
+# both scripts back, so a copy made before 108-9b's --redeploy is older than either), and every one newer than this
+# release's script or 5.18.107's (107-10f was cut; each reading's CONTROL one planted, counted, removed); the keep folders
+# empty (108's seed keep, its file keep STK108
 # and step 6's STK7_108 — review 1, P8-1 — 107's, its state-file keep and 107-3's NS keep) and nothing kept (kept108 0);
 # every control this section planted gone; NA-CA1's sentinel row gone; 071's
 # ledger checksum as 107-4 read it; migration.log's mode as 108-pre's snapshot; H2 never refused; no planted [master] line of
@@ -434,13 +438,15 @@ WC0_10_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108"
 cp "$DEPLOY108" "$REPO/scripts/.zz108ctl10.sh"; touch "$REPO/scripts/.zz108ctl10.sh"
 WC1_10_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)"; WD1_10_108="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)"
 rm -f "$REPO/scripts/.zz108ctl10.sh"
+WL10_108="$(wleft108)"   # review 4, S-1: the copies by name (part 5's reading, N:1) — the -newer counts above cannot see a copy made before 108-9b's --redeploy, whose checkout wrote both scripts back
+LK0_10_108="$(lock106)"; : > "$REPO/.git/index.lock"; LK1_10_108="$(lock106):$(LEFT108)"; LK2_10_108="$(unlock106)"   # review 4, S-5: the clone's index lock as lock106 and LEFT108 (through LEFT107) read it — its control one planted, read, removed at once
 : > "$SB/.plant092touch107"; : > "$SB/.sc108touch"
 LS7_108="$(LEFT107)"; LS8_108="$(LEFT108)"
 rm -f "$SB/.plant092touch107" "$SB/.sc108touch"
 SUP108="$(for x108 in ${LS7_108//,/ }; do case ",$LS8_108," in *",$x108,"*) ;; *) echo "lost:$x108" ;; esac; done | paste -sd, -)"
-check "$LS7_108|$LS8_108|${SUP108:-holds}|$(LEFT107)|$(LEFT108)|$(lock106)|$WC0_10_108:$WC1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)|$WD0_10_108:$WD1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$(kept108)|$(stk108)|$(ls -A "$STK7_108" 2>/dev/null | grep -c .)|$(kept107)|$(ls -A "$STK107" 2>/dev/null | grep -c .)|$(nskept107)|$(ls "${CR108[@]}" "${CS108[@]}" "${CK108[@]}" 2>/dev/null | grep -c .)|$(ls -d /tmp/tmp.rh108ctl* 2>/dev/null | grep -c .)" \
-      ".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0|0|0" \
-  "108-10f the fixtures' leftovers gone: LEFT108 holds every trigger LEFT107 does (the control: one of 107's and one of 108's planted, both read, removed); no trigger of the chain's, 107's or 108's armed — .redirect108, .rbfail108, .dhfail108, .sc108touch, .noboot107 and .alter092touch107 among them — no index lock; no weakened copy left (the control planted, counted against both scripts, removed); nothing kept in any keep folder (108's three — the seed's, STK108, STK7_108 — and 107's three); every control this section planted gone"
+check "$LS7_108|$LS8_108|${SUP108:-holds}|$(LEFT107)|$(LEFT108)|$LK0_10_108:$LK1_10_108:$LK2_10_108|$WL10_108|$WC0_10_108:$WC1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)|$WD0_10_108:$WD1_10_108:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' -newer "$DEPLOY107" 2>/dev/null | grep -c .)|$(kept108)|$(stk108)|$(ls -A "$STK7_108" 2>/dev/null | grep -c .)|$(kept107)|$(ls -A "$STK107" 2>/dev/null | grep -c .)|$(nskept107)|$(ls "${CR108[@]}" "${CS108[@]}" "${CK108[@]}" 2>/dev/null | grep -c .)|$(ls -d /tmp/tmp.rh108ctl* 2>/dev/null | grep -c .)" \
+      ".plant092touch107|.plant092touch107,.sc108touch|holds|none|none|absent:present:index.lock:absent|0:1|0:1:0|0:1:0|0|0|0|0|0|0|0|0" \
+  "108-10f the fixtures' leftovers gone: LEFT108 holds every trigger LEFT107 does (the control: one of 107's and one of 108's planted, both read, removed); no trigger of the chain's, 107's or 108's armed — .redirect108, .rbfail108, .dhfail108, .sc108touch, .noboot107 and .alter092touch107 among them — no index lock (lock106 and LEFT108 through LEFT107 — the control: one planted, read present by both, removed by unlock106; review 4, S-5); no weakened copy left — by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (wleft108, its planted control counted once; review 4, S-1: 108-9b's --redeploy checkout wrote both scripts back, so a copy steps 7–10 left would be older than either), and none newer than either script (the control planted, counted against both, removed); nothing kept in any keep folder (108's three — the seed's, STK108, STK7_108 — and 107's three); every control this section planted gone"
 KS10_108="$(find "$R108/case" -mindepth 2 -maxdepth 2 -type d -name kept-superseded 2>/dev/null | sed -E 's#^.*/case/([^/]+)/kept-superseded$#\1#' | sort | paste -sd, -)"
 check "$(kv108 "$(ledgerx108)" sentinel)|$(kv108 "$(ledgerx108)" cks071)|$(stat -c %a "$DATA/migration.log")|$(grep -c . "$SB/plant092touch107.refused" 2>/dev/null)|$(n103 "$(grep -c 'RH107SECRET- a thrown error' "$PD/data/plugin.log" 2>/dev/null)")|$(n103 "$(grep -c 'RH108SECRET-' "$PD/data/plugin.log" 2>/dev/null)")|$(env | grep -cE '^(RH108_RANGE|RH107_RANGE|RH106_TOUCH)=')|$(( $(n103 "$(grep -c . "$SB/boot107.fired" 2>/dev/null)") - BF0_108 )):$(( $(n103 "$(grep -c . "$SB/rbfail107.fired" 2>/dev/null)") - RF0_108 ))|$(u99_state_102)|$( [ "$(sha256sum < "$U99/state.json" 2>/dev/null | cut -c1-64)" = "$(snapsha108 "$U99/state.json")" ] && echo state108)|$( [ "$(sha256sum < "$U99/base.json" 2>/dev/null | cut -c1-64)" = "$(snapsha108 "$U99/base.json")" ] && echo base108)|$(cat "$U99/state.json" "$U99/base.json" 2>/dev/null | grep -cFf "$KITN108")" \
       "0|$(kv107 "$LX4_107" cks071)|$(stat -c %a "$SNAP108/$(sha256sum <<<"$DATA/migration.log" | cut -c1-16)" 2>/dev/null)|0|0|0|0|0:0|base|state108|base108|0" \

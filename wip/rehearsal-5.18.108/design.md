@@ -47,13 +47,17 @@ stand.
    those cases, `u99_set` puts the base back at once and again in `cleanup108`. The deploy script's output and logs
    must hold none of `NAMES108`/`KITN108` (grep -F -f, a count of 0). QL's sheets (0600) may carry plan names by
    design: counted at 108-10, never printed.
-6. **Hooks** (M8 §2.4): `.redirect108`/`.redirect108lock` (8n), `.rbfail108` (8n', 8o), `.dhfail108` (5h, on
+6. **Hooks** (M8 §2.4): `.redirect108` (8n), `.rbfail108` (8n', 8o), `.dhfail108` (5h, on
    5.18.91's rc=2 precedent: deploy-hybrid stops before it writes the record), `.sc108touch` (4f, at stamp_copy's
    touch under `RH106_TOUCH`). **No `.boot108`:** 5.18.108 has no first apply (QD5). Each insertion asserted (anchor
    count, order, replacement count, result) and each with its control: armed before a run that must not fire it,
    the counter reads 0; armed at its moment, 1. 107's `.boot107` and `.rbfail107` never fire under 108: their
    counters asserted 0 at 108-10. H2's `.alter092touch107` now lands (092 is on disk under 5.18.107): its 107 control
-   (`nofile`) inverts and is asserted in the new form.
+   (`nofile`) inverts and is asserted in the new form. **No `.redirect108lock`** (review 4, S-5): M8 §2.4 carried
+   107's lock half, but no 108 case makes the put-back's own checkout refuse (106-7e's use of it; 8n' and 8o arm
+   `.rbfail108`), and the stand-in, run as uid 1000, cannot create the root-owned clone's `.git/index.lock` without
+   106's `chmod o+w`, so its firing could never be shown. It is not inserted: 108-infra h asserts the stand-in names
+   none (107's half, still there, the control), and `lock106`'s 'absent' at 108-10f has its own planted control.
 7. **`rh108-seed.php`** is new (rh107-seed refuses 108's range and Part QF's keys). It carries M8's ops
    (`store_keys108`, `setk108`, `ledger092` absent/noledger/someobjects and `_undo`, `cq_add`/`cq_back`,
    `whlog_add`/`whlog_back`, `sc_add`), requires `RH108_RANGE=2567001080` exactly, refuses any key outside Part QF's

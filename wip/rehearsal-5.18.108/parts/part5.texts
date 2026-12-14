@@ -32,6 +32,8 @@ qt108 p5.saok 'SA-CA1 on stage A'\''s own rows of the uCRM service plans (' 1
 qt108 p5.saokn 'each leave out exactly the ${SA_ARCH_N:-?} plan(s) stage A read archived exactly true' 1
 qt108 p5.saokids ' (ids $SA_ARCH)' 1
 qt108 p5.saokkeep ' and keep every other; the planted archived true row left out by both and the planted archived 1 kept by both (the controls)' 1
+qt108 p5.sacache '. The assistant'\''s list follows after its 60-second catalogue cache; the website up to 10 minutes after the copy (public_prices_cache.json; browsers max-age=300; root docs/77 §QF.15.3 QD18, QD34)' 1
+qt108 p5.saaftc ' The website reads the change up to 10 minutes after the copy (public_prices_cache.json; browsers max-age=300; root docs/77 §QF.15.3 QD34)' 1
 qt108 p5.sanone ': $rows, none archived exactly true' 1
 qt108 p5.mgnotwhole 'MG-CA1 092 on a fresh copy after the copy is not whole (' 1
 qt108 p5.nathrew 'NA-CA1 wa_no_ai does not read the way the worker reads it, through the installed NoAiList (' 1

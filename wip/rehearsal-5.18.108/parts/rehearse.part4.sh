@@ -258,9 +258,9 @@ nb108() { if [ "$1" = on ]; then : > "$SB/web/.noboot107"; chmod 644 "$SB/web/.n
 # QD5 retired 5.18.107's writer; the same reading finds it in 5.18.107's own script. ──
 fresh108; O2A108="$(run108c --check)"; T2A108="$(last108)"; a13keep108 "108-2a" "$O2A108" >/dev/null
 AT2A108="$(mgat108 "$O2A108")"
-check "$(checkgo108 "$O2A108")|$(okline "$O2A108" MG-G1 "$MGA108$AT2A108$MGB108")|$( [ "$AT2A108" = "$(iso108 "$(kv108 "$LX0_108" at092)")" ] && echo ledger)|$(okline "$O2A108" QF-G2 "$(qtr108 qfg2108 '$BASELINE_VERSION' "$BV108")")|$(grep -cF -- "$(qtv108 neg092108)" <<<"$O2A108")|$(noteline "$O2A108" LK-G1 "$(pf108 p4.lkdis -)")" \
-      "yesnono0|0|0|samekey|0|yes|ledger|yes|0|yes" \
-  "108-2a 092 present and whole (S0): GO, nothing changed; MG-G1's ok line — its checksum, 5 of 5, its five objects — names the ledger's own applied_at ($AT2A108, this rehearsal's reader's); QF-G2 passes 092 over, no line logged; no 'negative control (092)' line (QD5); LK-G1: file and store disagree on no key"
+check "$(checkgo108 "$O2A108")|$(okline "$O2A108" MG-G1 "$MGA108$AT2A108$MGB108")|$( [ "$AT2A108" = "$(iso108 "$(kv108 "$LX0_108" at092)")" ] && echo ledger)|$(okline "$O2A108" QF-G2 "$(qtr108 qfg2108 '$BASELINE_VERSION' "$BV108")")|$(grep -cF -- "$(qtv108 neg092108)" <<<"$O2A108")|$( [ "$(grep -lF -- "$(qtv108 neg092108)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)|$(noteline "$O2A108" LK-G1 "$(pf108 p4.lkdis -)")" \
+      "yesnono0|0|0|samekey|0|yes|ledger|yes|0|read107|yes" \
+  "108-2a 092 present and whole (S0): GO, nothing changed; MG-G1's ok line — its checksum, 5 of 5, its five objects — names the ledger's own applied_at ($AT2A108, this rehearsal's reader's); QF-G2 passes 092 over, no line logged; no 'negative control (092)' line — $BV108's, retired (QD5): $V108's script holds none (108-0q), the script's static truth, and the same reading finds it in $BV108's own runs; LK-G1: file and store disagree on no key"
 check "$(grep -cF -- "$(qtv108 p4.mgg1w)" "$DEPLOY108")|$(grep -cF -- "$(qtv108 p4.mgca2w)" "$DEPLOY108")|$( [ "$(grep -cF -- "$(qtv108 p4.mgg1w)" "$DEPLOY107")" -ge 1 ] && [ "$(grep -cF -- "$(qtv108 p4.mgca2w)" "$DEPLOY107")" -ge 1 ] && echo read107)|$(states108)" "0|0|read107|0" \
   "108-2a' MG_G1= and MG_CA2_SEEN= are written by no line of $V108's script (QD5) — the same reading finds 5.18.107's writers in its own script — and the --check left no state file"
 # ── 2b — absent (rh108-seed ledger092 absent: the five objects dropped, the two rows deleted, the book kept first), H1 armed

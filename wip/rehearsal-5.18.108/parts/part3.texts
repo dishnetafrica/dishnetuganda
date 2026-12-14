@@ -14,6 +14,8 @@ qt108 mg1a108 'MG-G1 the copy'\''s migration ledger holds 092 whole — its chec
 qt108 mg1b108 ' UTC by the ledger'\''s own record: $EXPECTED_VERSION adds no migration, and no boot applies 092 again' 1
 qt108 qfg2108 '092 already in the copy'\''s ledger since $BASELINE_VERSION'\''s first boot (MG-G1), passed over, no line logged, and whole on the copy (' 1
 qt108 neg092108 'negative control (092)' 0
+qt108 a14prev108 '; it began after $BASELINE_VERSION'\''s copy ($(utc_of "$PREV_COPY"))' 1
+qt108 a14none108 'A14 no copy time of $BASELINE_VERSION'\''s deploy is recorded in ' 1
 qt108 nsok108 ' quote_fees_enabled and connection_quote_full_enabled read off in all four places their readers read — <plugin>/data/config.json, <data>/config.json, <data>/kyc_config.json and the store row — each place'\''s own value against the off values, the rule'\''s controls holding (an in-memory '\''1'\'' reads on in each place, off values read off)' 1
 qt108 nsfnote108 '$c K'\''s, Q'\''s and W.1'\''s switches as found — reported, never judged (root docs/77 §QF.15.3 QD10; LK-B1 and LK-CA1 keep them as found): ' 1
 qt108 nsfon108 '$(ns_say "$f") read on' 1

@@ -446,8 +446,8 @@ echo "  note  RH-NOTE 108-8j: the typed rollback ran ${SECJ108} s — stage B up
 
 # ── 5f — a --redeploy after a typed rollback (S1′) ──
 dredeploy108 "108-5f"; a13keep108 "108-5f" "$DRD108" >/dev/null; r18keep108 "108-5f" "$DRD108" >/dev/null
-check "$(okline "$DRD108" QF-G2 "$(qtr108 qfg2108 '$BASELINE_VERSION' "$BV108")")|$(has "$DRD108" "$(qtv108 rb8.applied)")|$(grep -cF -- "$(qtv108 neg092108)" <<<"$DRD108")|$(sget108 "$STATE108" REDEPLOY)|$(live)" "yes|no|0|1|$P108" \
-  "108-5f' the --redeploy's stage A: QF-G2 passes 092 over (since $BV108's first boot, MG-G1) — $BV108's 'applied by an earlier deploy' and its negative control gone (QD5); REDEPLOY 1 in the state file; $P108 serving — S1′"
+check "$(okline "$DRD108" QF-G2 "$(qtr108 qfg2108 '$BASELINE_VERSION' "$BV108")")|$(has "$DRD108" "$(qtv108 rb8.applied)")|$( [ "$(grep -lF -- "$(qtv108 rb8.applied)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)|$(grep -cF -- "$(qtv108 neg092108)" <<<"$DRD108")|$( [ "$(grep -lF -- "$(qtv108 neg092108)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)|$(sget108 "$STATE108" REDEPLOY)|$(live)" "yes|no|read107|0|read107|1|$P108" \
+  "108-5f' the --redeploy's stage A: QF-G2 passes 092 over (since $BV108's first boot, MG-G1); no '092 already in the copy's ledger, applied by an earlier deploy' and no 'negative control (092)' — $BV108's, retired (QD5): $V108's script holds neither (108-0q), the script's static truth, and the same reading finds each in $BV108's own runs (its redeploys); REDEPLOY 1 in the state file; $P108 serving — S1′"
 
 # ── 6b — the REDEPLOY capitals in the owner's steps (REDEPLOY=1), and the weakened copy that reads another value ──
 master106 "108-6b0"
