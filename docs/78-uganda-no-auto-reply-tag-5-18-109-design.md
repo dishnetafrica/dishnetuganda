@@ -868,6 +868,21 @@ Two read-only agents mapped the installed release (`771a3c1`) for the reader. Th
   - So for such a record the conversion messages can be sent while the write misses.
   - Whether the server holds such a record is UNVERIFIED. N-XT5b prints the stored type for the test client.
 
+**Review 1 of the reader (14 Dec).** Two read-only lenses, privacy/read-only and correctness, each checked by an adversarial verifier (`wip/design-no-auto-reply-tag/review-readings1.json`): 14 findings, 11 confirmed and 3 partly; all applied, none refuted.
+- **The blocker.** `getSource()` takes two arguments, so the first draft stopped at its header line.
+- **The book.** The live book is in WAL mode, so even a read-only connection creates its `-wal` and `-shm`. It is now read as `scripts/bank-recon-r0.php` reads it: only while the plugin has it closed, waiting up to two minutes, opened immutable. Afterwards the file must not have moved and no side file may have appeared.
+- **The rest:**
+  - the webhook's log is read in the webhook's own zone (`dn_tz()` with no settings);
+  - a null `isLead` counts as a lead, as the webhook reads it;
+  - every early 0 is counted, so 250's own 0 and its trunk 0 are told apart;
+  - a lead conversion's lines, and the rewrite five lines on, are found;
+  - a null tag field is not called "sent, empty";
+  - tag 19's name is printed only when it is "No Auto Reply";
+  - PHP notices and errors are counted and placed, never their text;
+  - PHP runs with no error-log file and no opcache;
+  - the reader's sum is printed in fours, so the mask cannot hide it.
+- **The rehearsal** gained the WAL book, eight scenarios (S8 to S15) and weakened copies R8 to R13. Every weakened copy must also reach its last line, so a crash cannot pass as caught.
+
 ## XT.7 What this design does NOT do
 
 - It does not change Part X's table, triggers, the meaning of its screens, or staff entries, except for a number that a staff row and a tag row both hold: its alert goes to the line owner, else central, without Part X's salesperson step, and Part X's note on AI setup says so; its removal message there and the Inbox toggle's answer say that the tag still holds the number (§XT.4.8; XT-O3, put to the owner). Nothing in Part XT lifts a staff row.

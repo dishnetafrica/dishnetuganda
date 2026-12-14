@@ -1,34 +1,42 @@
 <?php
 /**
  * no-ai-tag-readings.php — READ ONLY. Run by scripts/no-ai-tag-readings.sh inside the plugin's container, as the
- * book's owner: php -- <plugin root> <data dir> <client id> <untagged client id|0> <test client id|0> <since minutes|0>
+ * book's owner:
+ *   php -- <plugin root> <data dir> <client id> <untagged client id|0> <test client id|0> <since minutes|0> <wait s>
  *
- * Part XT's readings (root docs/78-uganda-no-auto-reply-tag-5-18-109-design.md §XT.6.1): N-XT1, N-XT2, N-XT2b, N-XT4,
- * N-XT5 and N-XT5b. The facts this reader rests on were mapped from the installed release (771a3c1) and are recorded
- * in root wip/design-no-auto-reply-tag/map-readings.json:
+ * Part XT's readings (root docs/78-uganda-no-auto-reply-tag-5-18-109-design.md §XT.6.1, §XT.6.3): N-XT1, N-XT2,
+ * N-XT2b, N-XT4, N-XT5 and N-XT5b. The facts this reader rests on were mapped from the installed release (771a3c1) and
+ * are recorded in root wip/design-no-auto-reply-tag/map-readings.json; its review is review-readings1.json there.
  *  - uCRM is read with the installed plugin's own client (CrmApiClient: auto mode is ucrm.json's URL + /api/v2.1), by
- *    GET on client-tags and clients/<id> ALONE; a 404 and a lost connection both come back as null, told apart only by
- *    getLastError(), which a fresh clone per request keeps from describing an earlier one; [] and {} decode alike;
+ *    GET on client-tags and clients/<id> ALONE. A 404 and a lost connection both come back as null, told apart only by
+ *    getLastError(); a fresh clone per request keeps that from describing an earlier request. [] and {} decode alike.
+ *    uCRM's error body and the connection's error text are never printed.
  *  - ucrm_clients_cache and kyc_applications are TABLES of the book (SqliteStore), not .json files; the cache is one
- *    row, id 0, holding a JSON list of raw uCRM client records, partial and never pruned. The book is opened with raw
- *    PDO, read-only and query_only — never SqliteStore, which writes on open;
+ *    row, id 0, holding a JSON list of raw uCRM client records, partial and never pruned. The book is in WAL mode, so
+ *    even a read-only connection would create its -wal and -shm. It is read as scripts/bank-recon-r0.php reads it:
+ *    only while the plugin has it closed (no -wal, -shm or -journal), waiting up to <wait s>, immutable and read-only
+ *    with query_only; afterwards the file must not have moved and no side file may have appeared. Never through
+ *    SqliteStore, which writes on open.
  *  - webhook_log.json is a file in the data directory: the newest 300 entries, newest first, at least three a webhook,
- *    written with no lock, times in the install's zone (dn_tz). A missing entry is never proof that nothing came.
+ *    written with no lock, stamped in the zone the webhook itself uses (dn_tz() with no settings: kyc_config.json,
+ *    then the tenant profile). A missing entry is never proof that nothing came.
  *
  * It prints counts, ids, key names, value TYPES, phone FORMS, times and status codes. Never a name, a phone number,
- * an e-mail address, a message text, a record value or uCRM's error body. An empty answer is INCONCLUSIVE, never 0.
- * Exit 0: every reading made. 3: a reading could not be made, or only in part, or is INCONCLUSIVE. 2: bad arguments.
+ * an e-mail address, a message text, a record value, an error text or uCRM's error body. An empty answer is
+ * INCONCLUSIVE, never 0. Exit 0: every reading made. 3: a reading could not be made, or only in part, or is
+ * INCONCLUSIVE, or the reader stopped. 2: bad arguments.
  */
+
 if (PHP_SAPI !== 'cli') { exit(2); }
 $root = rtrim((string)($argv[1] ?? ''), '/');
 $data = rtrim((string)($argv[2] ?? ''), '/');
 $ids = [];
-foreach ([3 => 'client', 4 => 'untagged', 5 => 'test', 6 => 'since'] as $i => $k) {
+foreach ([3 => 'client', 4 => 'untagged', 5 => 'test', 6 => 'since', 7 => 'wait'] as $i => $k) {
     $v = (string)($argv[$i] ?? '');
     if (!preg_match('/^(0|[1-9][0-9]{0,7})$/', $v)) { fwrite(STDERR, "no-ai-tag-readings: argument {$k} is not a number\n"); exit(2); }
     $ids[$k] = (int)$v;
 }
-if ($root === '' || $data === '' || $ids['client'] < 1 || $ids['since'] > 1440
+if ($root === '' || $data === '' || $ids['client'] < 1 || $ids['since'] > 1440 || $ids['wait'] > 600
     || !is_file($root . '/lib/CrmApiClient.php') || !is_file($root . '/lib/PluginConfig.php')) {
     fwrite(STDERR, "no-ai-tag-readings: give the plugin's root, its data directory and the tagged client's id\n");
     exit(2);
@@ -39,12 +47,31 @@ const PHONE_KEYS = ['phone', 'mobile', 'telephone'];   // top level; each contac
 
 $missed = 0;          // a reading that could not be made, or only in part
 $inconclusive = 0;    // a reading made whose answer settles nothing
+$notices = 0;         // PHP notices and warnings: counted and placed, never their text
 function line(string $s = ''): void { echo $s, "\n"; }
 function head(string $s): void { line(); line('== ' . $s . ' =='); }
 function notRead(string $why): void { $GLOBALS['missed']++; line('  NOT READ — ' . $why); }
 function inconclusive(string $why): void { $GLOBALS['inconclusive']++; line('  INCONCLUSIVE — ' . $why); }
-/** Text that may be printed: no control characters, at most $n characters. Only ever used on a key name or a tag name. */
-function safe(string $s, int $n = 40): string { return mb_substr(preg_replace('/[\x00-\x1F\x7F]/u', ' ', $s) ?? '', 0, $n); }
+// A notice's text can carry a value (an array key, a path): it is counted and placed, never printed.
+set_error_handler(static function (int $no, string $s, string $f, int $l): bool {
+    if (!(error_reporting() & $no)) return false;
+    $GLOBALS['notices']++;
+    line('  (a PHP notice or warning at line ' . $l . ' of ' . basename($f) . ' — its text is not printed)');
+    return true;
+});
+set_exception_handler(static function (Throwable $e): void {
+    line(); line('== the reader STOPPED: ' . get_class($e) . ' at line ' . $e->getLine() . ' of ' . basename($e->getFile()) . ' (its text is not printed); nothing was changed — send the log ==');
+    exit(3);
+});
+/** The tag's name, only when it is the one looked for; any other name is withheld (a tag can be named after anyone). */
+function tagName(string $s): string
+{
+    $s = trim($s);
+    return strcasecmp($s, TAG_NAME) === 0 ? '"' . $s . '"' . ($s === TAG_NAME ? '' : ' (the same name in another case)')
+        : 'ANOTHER NAME (not printed, ' . mb_strlen($s) . ' characters)';
+}
+/** A key name as printed: no control characters, at most 30 characters. */
+function keyName($k): string { return mb_substr(preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string)$k) ?? '', 0, 30); }
 /** A JSON value's type, never the value: absent, null, bool, number, string (empty), empty ([] or {}), list(n), object(n). */
 function jtype(array $a, string $k): string
 {
@@ -65,11 +92,11 @@ function isList($v): bool { return is_array($v) && ($v === [] || array_keys($v) 
 function elementKeys(array $list): string
 {
     $k = [];
-    foreach ($list as $e) if (is_array($e)) foreach (array_keys($e) as $n) $k[safe((string)$n, 30)] = true;
+    foreach ($list as $e) if (is_array($e)) foreach (array_keys($e) as $n) $k[keyName($n)] = true;
     ksort($k);
     return $k === [] ? '(no object element)' : implode(', ', array_keys($k));
 }
-/** The tag ids a record's tag list holds: [ids => [id => name-matches], forms => counts]. String tags are the old cache form. */
+/** The tag ids a record's tag list holds: [ids => [id => true], forms => counts]. Text tags are the old cache form. */
 function tagIds($tags): array
 {
     $out = ['ids' => [], 'forms' => []];
@@ -79,7 +106,7 @@ function tagIds($tags): array
             $id = $t['id'] ?? null;
             $f = is_int($id) ? 'object, integer id' : (is_string($id) && ctype_digit($id) ? 'object, id as text' : 'object, no usable id');
             $out['forms'][$f] = ($out['forms'][$f] ?? 0) + 1;
-            if (is_int($id) || (is_string($id) && ctype_digit($id))) $out['ids'][(int)$id] = strcasecmp(trim((string)($t['name'] ?? '')), TAG_NAME) === 0;
+            if (is_int($id) || (is_string($id) && ctype_digit($id))) $out['ids'][(int)$id] = true;
         } else {
             $f = is_string($t) ? 'text (the old cache form)' : 'other';
             $out['forms'][$f] = ($out['forms'][$f] ?? 0) + 1;
@@ -87,12 +114,14 @@ function tagIds($tags): array
     }
     return $out;
 }
+function counts(array $c): string { return implode(' · ', array_map(fn($k, $n) => "$k $n", array_keys($c), $c)); }
 
 require_once $root . '/lib/PluginConfig.php';
 require_once $root . '/lib/CrmApiClient.php';
 $config = PluginConfig::read($root, $data);
 require_once $root . '/lib/timezone.php';
-$zone = dn_tz($config);
+$cfgZone = dn_tz($config);   // what the settings read here say
+$logZone = dn_tz();          // what the webhook itself stamps its log in (public.php's dn_tz_apply(): no settings passed)
 
 /** The plugin's uCRM client, held to GET on client-tags and clients/<id>; anything else is refused and counted. */
 final class GetOnlyCrm
@@ -105,7 +134,8 @@ final class GetOnlyCrm
     private $c;
     public function __construct($c) { $this->c = $c; }
     public function isConfigured(): bool { return $this->c->isConfigured(); }
-    public function source(): string { return method_exists($this->c, 'getSource') ? (string)$this->c->getSource() : 'not told'; }
+    /** 'auto', 'manual' or 'none': where the client's address came from, never the address. */
+    public function source(string $root, array $config): string { return (string)$this->c->getSource($root, $config); }
     /** One GET. null with $why set when nothing usable came back; the seconds it took in $seconds. */
     public function get(string $path): ?array
     {
@@ -117,7 +147,7 @@ final class GetOnlyCrm
         $r = $c->get($path);
         $this->seconds = microtime(true) - $t;
         if ($r === null) {
-            $e = $c->getLastError();   // never printed whole: 'response' carries uCRM's body
+            $e = $c->getLastError();   // never printed: 'response' is uCRM's body, 'curl_error' names the address
             $this->why = isset($e['http_code']) ? 'HTTP ' . (int)$e['http_code'] : (isset($e['curl_error']) ? 'no connection' : 'no answer');
             return null;
         }
@@ -127,7 +157,7 @@ final class GetOnlyCrm
         }
         return $r;
     }
-    public function __call($m, $a) { $this->refused++; throw new LogicException('this reader only reads: ' . $m . ' refused'); }
+    public function __call($m, $a) { $this->refused++; throw new LogicException('this reader only reads'); }
 }
 $crm = new GetOnlyCrm(CrmApiClient::fromUcrm($root, $config));
 $crmOk = $crm->isConfigured();
@@ -135,8 +165,9 @@ $crmOk = $crm->isConfigured();
 head('no-ai-tag-readings — the run');
 line(sprintf('  the tagged client %d · untagged client %s · test client %s · window %s', $ids['client'],
     $ids['untagged'] ?: '-', $ids['test'] ?: '-', $ids['since'] ? $ids['since'] . ' minutes' : '-'));
-line(sprintf('  the tag looked for: id %d, named "%s" · uCRM %s (source: %s) · the install\'s zone %s', TAG_ID, TAG_NAME,
-    $crmOk ? 'configured' : 'NOT configured', $crm->source(), $zone));
+line(sprintf('  the tag looked for: id %d, named "%s" · uCRM %s (source: %s)', TAG_ID, TAG_NAME,
+    $crmOk ? 'configured' : 'NOT configured', $crm->source($root, $config)));
+line('  the webhook log\'s zone: ' . $logZone . ($cfgZone !== $logZone ? ' — NOTE: the settings read here say ' . $cfgZone . '; the log is read in the webhook\'s own zone' : ''));
 
 // ── N-XT1 — the tags uCRM knows ─────────────────────────────────────────────────────────────────────────────────────
 head('N-XT1 — GET client-tags: every tag\'s id; the name only of the tag looked for (the path is UNVERIFIED)');
@@ -147,7 +178,7 @@ else {
         if ($crm->why === 'HTTP 404') inconclusive('uCRM answered 404: this path does not list tags here. Read the tag\'s name on its uCRM page (…/crm/system/other/client-tags/' . TAG_ID . ')');
         else notRead('uCRM: ' . $crm->why);
     } elseif (!isList($tags)) {
-        inconclusive('the answer is not a list: ' . jtype(['x' => $tags], 'x') . ', keys ' . safe(implode(', ', array_keys($tags)), 120));
+        inconclusive('the answer is not a list (' . jtype(['x' => $tags], 'x') . ')');
     } elseif ($tags === []) {
         inconclusive('the answer is an empty list');
     } else {
@@ -162,8 +193,7 @@ else {
         $all = array_values(array_filter(array_map(fn($t) => is_array($t) ? (int)($t['id'] ?? 0) : 0, $tags)));
         sort($all);
         line('  ids: ' . implode(', ', $all));
-        if ($found === null) line('  id ' . TAG_ID . ': NOT in the list');
-        else line(sprintf('  id %d: named "%s" — %s', TAG_ID, safe($found), $found === TAG_NAME ? 'exactly as expected' : (strcasecmp($found, TAG_NAME) === 0 ? 'the same name in another case' : 'ANOTHER NAME')));
+        line('  id ' . TAG_ID . ': ' . ($found === null ? 'NOT in the list' : 'named ' . tagName($found)));
         line('  other tags with that name (any case): ' . ($same === [] ? 'none' : implode(', ', $same)));
         line('  (the other tags\' names are not printed)');
     }
@@ -183,12 +213,19 @@ function readClient(GetOnlyCrm $crm, bool $crmOk, int $id): ?array
     if (isList($c) || (int)($c['id'] ?? 0) !== $id) { inconclusive('the answer is not client ' . $id . '\'s record (' . jtype(['x' => $c], 'x') . ')'); return null; }
     return $c;
 }
+/** §XT.4.2 step 2: a field sent as an empty list, left out, or sent as something else (which step 2 reads as UNKNOWN). */
+function emptyField(array $c, string $k, string $what): void
+{
+    if (!array_key_exists($k, $c)) line('  ' . $what . ': LEFT OUT when empty');
+    elseif ($c[$k] === []) line('  ' . $what . ': SENT, empty');
+    else inconclusive($what . ' SENT as ' . jtype($c, $k) . ' — §XT.4.2 step 2 would read such a client as UNKNOWN');
+}
 
 head('N-XT2 — GET clients/' . $ids['client'] . ': the tagged client\'s field names and types (never a value)');
 $cl = readClient($crm, $crmOk, $ids['client']);
 if ($cl !== null) {
     line(sprintf('  read in %.2f s', $crm->seconds));
-    $keys = array_map(fn($k) => safe((string)$k, 30), array_keys($cl)); sort($keys);
+    $keys = array_map('keyName', array_keys($cl)); sort($keys);
     line('  top-level keys (' . count($keys) . '): ' . implode(', ', $keys));
     foreach (['tags', 'clientTags', 'attributes'] as $k) {
         line(sprintf('  %-10s %s', $k, jtype($cl, $k)));
@@ -198,8 +235,8 @@ if ($cl !== null) {
     line('  tag element forms: ' . ($tg['forms'] === [] ? 'none' : implode('; ', array_map(fn($f, $n) => "$f $n", array_keys($tg['forms']), $tg['forms']))));
     if (isset($tg['ids'][TAG_ID])) {
         $nm = '';
-        foreach ($cl['tags'] as $t) if (is_array($t) && (int)($t['id'] ?? 0) === TAG_ID) $nm = trim((string)($t['name'] ?? ''));
-        line(sprintf('  tag id %d: PRESENT, named "%s"%s', TAG_ID, safe($nm), $tg['ids'][TAG_ID] ? '' : ' — NOT "' . TAG_NAME . '"'));
+        foreach ($cl['tags'] as $t) if (is_array($t) && (int)($t['id'] ?? 0) === TAG_ID) $nm = (string)($t['name'] ?? '');
+        line('  tag id ' . TAG_ID . ': PRESENT, named ' . tagName($nm));
     } else {
         line('  tag id ' . TAG_ID . ': ABSENT from "tags" — is this the tagged client?');
         $inconclusive++;
@@ -227,45 +264,14 @@ else {
     $u = readClient($crm, $crmOk, $ids['untagged']);
     if ($u !== null) {
         line(sprintf('  read in %.2f s', $crm->seconds));
-        $tagged = false;
-        foreach (['tags', 'clientTags', 'attributes'] as $k) {
-            line(sprintf('  %-10s %s', $k, jtype($u, $k)));
-            if ($k === 'tags' && is_array($u[$k] ?? null) && $u[$k] !== []) $tagged = true;
-        }
-        if ($tagged) inconclusive('this client carries a tag, so it cannot show how an EMPTY tag field is sent: name another');
-        else line('  the tag field: ' . (array_key_exists('tags', $u) ? 'SENT, empty' : 'LEFT OUT when empty'));
+        foreach (['tags', 'clientTags', 'attributes'] as $k) line(sprintf('  %-10s %s', $k, jtype($u, $k)));
+        if (is_array($u['tags'] ?? null) && $u['tags'] !== []) inconclusive('this client carries a tag, so it cannot show how an EMPTY tag field is sent: name another');
+        else emptyField($u, 'tags', 'the tag field');
         line('  contacts   ' . jtype($u, 'contacts'));
         if (is_array($u['contacts'] ?? null) && $u['contacts'] !== []) inconclusive('this client has contacts, so it cannot show how an EMPTY contacts list is sent');
-        else line('  contacts: ' . (array_key_exists('contacts', $u) ? 'SENT, empty' : 'LEFT OUT when empty'));
+        else emptyField($u, 'contacts', 'contacts');
         foreach (PHONE_KEYS as $k) line(sprintf('  %-10s %s', $k, jtype($u, $k)));
     }
-}
-
-// ── the book, read-only ─────────────────────────────────────────────────────────────────────────────────────────────
-$pdo = null;
-try {
-    $book = $data . '/plugin.sqlite3';
-    if (!is_file($book)) throw new RuntimeException('no book at the data directory');
-    $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
-    if (defined('PDO::SQLITE_ATTR_OPEN_FLAGS') && defined('PDO::SQLITE_OPEN_READONLY')) $opts[PDO::SQLITE_ATTR_OPEN_FLAGS] = PDO::SQLITE_OPEN_READONLY;
-    $pdo = new PDO('sqlite:' . $book, null, null, $opts);
-    $pdo->exec('PRAGMA query_only = 1');
-    $pdo->exec('PRAGMA busy_timeout = 5000');
-} catch (Throwable $e) {
-    line(); line('  the book could not be opened read-only: ' . get_class($e) . ' — N-XT4 and N-XT5b are NOT READ');
-    $pdo = null;
-}
-function hasTable(?PDO $pdo, string $t): bool
-{
-    if ($pdo === null) return false;
-    $st = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
-    $st->execute([$t]);
-    return $st->fetchColumn() !== false;
-}
-function section(callable $f): void
-{
-    try { $f(); }
-    catch (Throwable $e) { notRead(get_class($e) . ': ' . mb_substr(preg_replace('/[\x00-\x1F\x7F]/', ' ', $e->getMessage()), 0, 160)); }
 }
 
 // ── the phone forms ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -276,20 +282,23 @@ try {
     require_once $root . '/lib/NoAiList.php';
     $tenant = TenantProfile::current($config, $data);
     $dial = $tenant->dialCode();
-    $tenantNote = sprintf('profile %s, dial code %s (%s), %d digits after it', safe($tenant->id(), 20), $dial !== '' ? $dial : 'NONE',
+    $tenantNote = sprintf('profile %s, dial code %s (%s), %d digits after it', keyName($tenant->id()), $dial !== '' ? $dial : 'NONE',
         trim((string)($config['portal_dial_code'] ?? '')) !== '' ? 'portal_dial_code' : (trim((string)($config['contact_country_code'] ?? '')) !== '' ? 'contact_country_code' : 'the profile'),
         $tenant->nsnLength());
 } catch (Throwable $e) { $tenant = null; $tenantNote = 'the install\'s country could not be read (' . get_class($e) . ')'; }
 
 /**
- * One raw phone value's form (never the value): [form, converter verdict, trunk note]. The forms are §XT.6.1's:
+ * One raw phone value's form (never the value): [form, converter verdict, early zeros]. The forms are §XT.6.1's:
  * + or 00 with this install's code; + or 00 with another; 11 or more digits with neither; national; not text.
+ * Early zeros: for the 2nd and 3rd forms, EVERY 0 among the 2nd, 3rd and 4th digits, each beside the 1 to 3 digits
+ * before it (a code such as 250 or 20 has a 0 of its own, so the prefix is what tells it from a trunk 0); for the 1st,
+ * a 0 right after this install's code.
  */
 function phoneForm($raw, ?TenantProfile $tenant, string $dial): array
 {
-    if (!is_string($raw) && !is_int($raw)) return ['not text', '-', null];
+    if (!is_string($raw) && !is_int($raw)) return ['not text', '-', []];
     $s = trim((string)$raw);
-    if ($s === '') return ['empty', '-', null];
+    if ($s === '') return ['empty', '-', []];
     $digits = preg_replace('/\D/', '', $s) ?? '';
     if ($s[0] === '+' || strncmp($digits, '00', 2) === 0) {
         $intl = $s[0] === '+' ? $digits : substr($digits, 2);
@@ -302,17 +311,55 @@ function phoneForm($raw, ?TenantProfile $tenant, string $dial): array
     }
     $verdict = '-';
     if ($tenant !== null) { $v = NoAiList::convert($s, $tenant); $verdict = $v['phone'] !== null ? 'accepted' : 'refused'; }
-    $trunk = null;   // a 0 as the 2nd, 3rd or 4th digit: the 1 to 3 digits before it (a country code's own 0 looks the same)
+    $zeros = [];
     if ($form !== 'national') {
-        if ($own) { if (($intl[strlen($dial)] ?? '') === '0') $trunk = 'this install\'s code, then 0'; }
-        else for ($p = 1; $p <= 3; $p++) if (($intl[$p] ?? '') === '0') { $trunk = substr($intl, 0, $p) . ', then 0 as digit ' . ($p + 1); break; }
+        if ($own) { if (($intl[strlen($dial)] ?? '') === '0') $zeros[] = 'this install\'s code, then 0'; }
+        else for ($p = 1; $p <= 3; $p++) if (($intl[$p] ?? '') === '0') $zeros[] = substr($intl, 0, $p) . ', then 0 as digit ' . ($p + 1);
     }
-    return [$form, $verdict, $trunk];
+    return [$form, $verdict, $zeros];
+}
+
+// ── the book: only while the plugin has it closed, immutable and read-only ─────────────────────────────────────────
+$book = $data . '/plugin.sqlite3';
+function sides(string $db): bool { clearstatcache(); return is_file($db . '-wal') || is_file($db . '-shm') || is_file($db . '-journal'); }
+function fileId(string $f): string { clearstatcache(); $s = @stat($f); return $s ? "{$s['ino']}|{$s['size']}|{$s['mtime']}|{$s['ctime']}" : '-'; }
+$pdo = null; $bookNote = ''; $bookId = ''; $bookOpen = '';
+if (!is_file($book)) $bookNote = 'no book at the data directory';
+elseif (strpbrk($book, '?#%') !== false) $bookNote = 'the book\'s path holds ? # or %, which an SQLite URI cannot carry';
+else {
+    $t0 = microtime(true);
+    while (sides($book) && microtime(true) - $t0 < $ids['wait']) usleep(250000);
+    $waited = microtime(true) - $t0;
+    if (sides($book)) $bookNote = 'the plugin kept the book open for ' . $ids['wait'] . ' s (its -wal or -shm stayed beside it); run again in a few minutes';
+    else {
+        try {
+            $bookId = fileId($book);
+            $pdo = new PDO('sqlite:file:' . $book . '?immutable=1', null, null, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
+            $pdo->exec('PRAGMA query_only = ON');
+            $pdo->exec('PRAGMA temp_store = MEMORY');
+            $pdo->exec('BEGIN');
+            $bookOpen = sprintf('  the book: read immutable and read-only, while the plugin had it closed%s', $waited >= 0.5 ? sprintf(' (after waiting %.0f s)', $waited) : '');
+        } catch (Throwable $e) { $pdo = null; $bookNote = 'the book could not be opened read-only and immutable (' . get_class($e) . ')'; }
+    }
+}
+function hasTable(?PDO $pdo, string $t): bool
+{
+    if ($pdo === null) return false;
+    $st = $pdo->prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+    $st->execute([$t]);
+    return $st->fetchColumn() !== false;
+}
+function section(callable $f): void
+{
+    try { $f(); }
+    catch (Throwable $e) { notRead(get_class($e) . ' at line ' . $e->getLine() . ' (its text is not printed)'); }
 }
 
 head('N-XT4 — phone forms over the plugin\'s client cache (the book\'s ucrm_clients_cache: local and PARTIAL)');
-section(function () use ($pdo, $tenant, $dial, $tenantNote) {
-    if ($pdo === null) { notRead('the book is not open'); return; }
+section(function () use ($pdo, $bookNote, $bookOpen, $tenant, $dial, $tenantNote) {
+    if ($pdo === null) { notRead($bookNote); return; }
+    line($bookOpen);
     if (!hasTable($pdo, 'ucrm_clients_cache')) { inconclusive('the book has no ucrm_clients_cache table'); return; }
     line('  the converter: ' . $tenantNote);
     $odd = (int)$pdo->query('SELECT COUNT(*) FROM [ucrm_clients_cache] WHERE id <> 0')->fetchColumn();
@@ -329,8 +376,8 @@ section(function () use ($pdo, $tenant, $dial, $tenantNote) {
     }
     $groups = ['all records' => fn($r) => true, 'records whose "tags" hold id ' . TAG_ID => fn($r) => array_key_exists(TAG_ID, tagIds($r['tags'] ?? null)['ids'])];
     foreach ($groups as $label => $in) {
-        $n = 0; $notObj = 0; $fill = []; $forms = []; $trunks = []; $num = []; $rec = [];
-        $noContacts = 0; $emptyContacts = 0; $contacts = 0; $noPhone = 0; $phonesList = 0; $phonesOnly = [];
+        $n = 0; $notObj = 0; $fill = []; $forms = []; $zeros = []; $num = []; $rec = [];
+        $noContacts = 0; $emptyContacts = 0; $contacts = 0; $noPhone = 0; $phonesList = 0;
         $tagF = ['absent' => 0, 'empty' => 0, 'filled' => 0, 'not a list' => 0]; $tagForms = []; $other = ['clientTags' => 0, 'attributes' => 0];
         $with19 = [];
         foreach ($recs as $r) {
@@ -342,30 +389,29 @@ section(function () use ($pdo, $tenant, $dial, $tenantNote) {
             elseif (!is_array($r['tags'])) $tagF['not a list']++;
             elseif ($r['tags'] === []) $tagF['empty']++;
             else { $tagF['filled']++; $t = tagIds($r['tags']); foreach ($t['forms'] as $f => $c) $tagForms[$f] = ($tagForms[$f] ?? 0) + $c; if (isset($t['ids'][TAG_ID]) && $cid > 0) $with19[$cid] = true; }
-            $vals = [];   // phonesOf: top level phone, mobile, telephone; then each contact's phone and mobile
+            $vals = []; $extra = [];   // phonesOf: top level phone, mobile, telephone; then each contact's phone and mobile
             foreach (PHONE_KEYS as $k) if (isset($r[$k]) && (is_string($r[$k]) || is_int($r[$k])) && trim((string)$r[$k]) !== '') { $fill['top-level ' . $k] = ($fill['top-level ' . $k] ?? 0) + 1; $vals[] = $r[$k]; }
             if (!array_key_exists('contacts', $r)) $noContacts++;
             elseif (!is_array($r['contacts']) || $r['contacts'] === []) $emptyContacts++;
             else foreach ($r['contacts'] as $ct) {
                 if (!is_array($ct)) continue;
                 $contacts++;
-                if (!isset($ct['phone']) || trim((string)(is_scalar($ct['phone']) ? $ct['phone'] : '')) === '') $noPhone++;
+                if (!isset($ct['phone']) || !is_scalar($ct['phone']) || trim((string)$ct['phone']) === '') $noPhone++;
                 foreach (['phone', 'mobile'] as $k) if (isset($ct[$k]) && (is_string($ct[$k]) || is_int($ct[$k])) && trim((string)$ct[$k]) !== '') { $fill['contact ' . $k] = ($fill['contact ' . $k] ?? 0) + 1; $vals[] = $ct[$k]; }
                 if (isList($ct['phones'] ?? null) && $ct['phones'] !== []) {
                     $phonesList++;
-                    foreach ($ct['phones'] as $p) if (is_array($p) && isset($p['number']) && is_string($p['number']) && trim($p['number']) !== '') $phonesOnly[] = trim($p['number']);
+                    foreach ($ct['phones'] as $p) if (is_array($p) && isset($p['number']) && is_string($p['number']) && trim($p['number']) !== '') $extra[] = trim($p['number']);
                 }
             }
             $seen = [];
             foreach ($vals as $v) {
                 $t = trim((string)$v); if (isset($seen[$t])) continue; $seen[$t] = true;   // array_unique, as phonesOf
-                [$f, $ver, $tr] = phoneForm($v, $tenant, $dial);
+                [$f, $ver, $zs] = phoneForm($v, $tenant, $dial);
                 $forms[$f][$ver] = ($forms[$f][$ver] ?? 0) + 1;
-                if ($tr !== null) $trunks[$f][$tr] = ($trunks[$f][$tr] ?? 0) + 1;
+                foreach ($zs as $z) $zeros[$f][$z] = ($zeros[$f][$z] ?? 0) + 1;
                 if ($ver === 'accepted' && $cid > 0) { $c = NoAiList::convert($t, $tenant)['phone']; $num[$c][$cid] = true; }
             }
-            foreach ($phonesOnly as $p) if (!isset($seen[$p])) { [$f, $ver] = phoneForm($p, $tenant, $dial); $rec[$f . ' · ' . $ver] = ($rec[$f . ' · ' . $ver] ?? 0) + 1; }
-            $phonesOnly = [];
+            foreach ($extra as $p) if (!isset($seen[$p])) { [$f, $ver] = phoneForm($p, $tenant, $dial); $rec[$f . ' · ' . $ver] = ($rec[$f . ' · ' . $ver] ?? 0) + 1; }
         }
         line(); line('  -- ' . $label . ': ' . $n . ($notObj > 0 && $label === 'all records' ? ' (and ' . $notObj . ' elements that are not records)' : ''));
         if ($n === 0) { inconclusive('no record in this group'); continue; }
@@ -375,12 +421,13 @@ section(function () use ($pdo, $tenant, $dial, $tenantNote) {
         line('  contacts: records without the key ' . $noContacts . ' · with it empty or not a list ' . $emptyContacts . ' · contacts ' . $contacts
             . ' · contacts without a phone ' . $noPhone . ' · contacts with a phones[] list ' . $phonesList);
         ksort($fill);
-        line('  values filled, per key: ' . ($fill === [] ? 'none' : implode(' · ', array_map(fn($k, $c) => "$k $c", array_keys($fill), $fill))));
+        line('  values filled, per key: ' . ($fill === [] ? 'none' : counts($fill)));
         line('  forms of the distinct values under those keys (per record) | the converter (NoAiList::convert):');
         if ($forms === []) line('    none');
-        foreach ($forms as $f => $vs) { ksort($vs); line('    ' . $f . ' | ' . implode(' · ', array_map(fn($k, $c) => "$k $c", array_keys($vs), $vs))); }
-        foreach ($trunks as $f => $ts) { ksort($ts); line('    a 0 early, ' . $f . ': ' . implode(' · ', array_map(fn($k, $c) => "$k: $c", array_keys($ts), $ts))); }
-        if ($rec !== []) { ksort($rec); line('  phones[] numbers the five keys do not hold: ' . implode(' · ', array_map(fn($k, $c) => "$k $c", array_keys($rec), $rec))); }
+        foreach ($forms as $f => $vs) { ksort($vs); line('    ' . $f . ' | ' . counts($vs)); }
+        foreach ($zeros as $f => $zs) { ksort($zs); line('    early zeros, ' . $f . ': ' . implode(' · ', array_map(fn($k, $c) => "$k: $c", array_keys($zs), $zs))); }
+        if ($zeros !== []) line('    (one number can count on more than one early-zero line)');
+        if ($rec !== []) { ksort($rec); line('  phones[] numbers the five keys do not hold: ' . counts($rec)); }
         $shared = 0; $sharedClients = [];
         foreach ($num as $c => $cl) if (count($cl) >= 2) { $shared++; foreach ($cl as $id => $_) $sharedClients[$id] = true; }
         line('  converted numbers held by two or more records: ' . $shared . ' (records involved ' . count($sharedClients) . ')');
@@ -391,16 +438,41 @@ section(function () use ($pdo, $tenant, $dial, $tenantNote) {
     }
 });
 
+// N-XT5b's application, read now, while the book is open; printed with the rest of N-XT5b below
+$app = null;   // null: not asked or not read; false: none; array: the first match by id
+if ($ids['test'] > 0 && $pdo !== null) {
+    section(function () use ($pdo, $ids, &$app) {
+        $app = false; $n = 0;
+        if (!hasTable($pdo, 'kyc_applications')) { $app = ['none-table' => true]; return; }
+        foreach ($pdo->query('SELECT id, data FROM [kyc_applications] ORDER BY id ASC') as $row) {   // as the webhook: the first by id, compared as text
+            $n++;
+            $a = json_decode((string)$row['data'], true);
+            if (!is_array($a) || !array_key_exists('crm_client_id', $a) || $a['crm_client_id'] === null || is_array($a['crm_client_id'])) continue;
+            if ((string)$a['crm_client_id'] === (string)$ids['test']) { $app = ['id' => (int)$row['id'], 'type' => jtype($a, 'crm_client_id'), 'lead' => !empty($a['is_lead']), 'n' => $n]; return; }
+        }
+        $app = ['none' => true, 'n' => $n];
+    });
+}
+if ($pdo !== null) {
+    try { $pdo->exec('ROLLBACK'); } catch (Throwable $e) { /* nothing was begun to undo */ }
+    $pdo = null;
+    $after = fileId($book);
+    if (sides($book) || $after !== $bookId) {
+        line(); notRead('the plugin opened or rewrote the book during the reading (' . (sides($book) ? 'a -wal or -shm appeared' : 'the file moved')
+            . '), so the book\'s counts above may be torn: run again in a few minutes. This reader made no file');
+    }
+}
+
 // ── N-XT5 — did a client.edit notice come? ─────────────────────────────────────────────────────────────────────────
 head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.json), for the clients named');
-(function () use ($data, $ids, $zone) {
+(function () use ($data, $ids, $logZone) {
     $p = $data . '/webhook_log.json';
     if (!is_file($p)) { inconclusive('no webhook log file'); return; }
     if (!is_readable($p)) { notRead('the webhook log is not readable'); return; }
     $L = json_decode((string)@file_get_contents($p), true);
     if (!isList($L)) { notRead('the webhook log is not a JSON list'); return; }
     if ($L === []) { inconclusive('the webhook log is empty'); return; }
-    $now = new DateTime('now', new DateTimeZone($zone));
+    $now = new DateTime('now', new DateTimeZone($logZone));
     $since = $ids['since'] > 0 ? (clone $now)->modify('-' . $ids['since'] . ' minutes')->format('Y-m-d H:i:s') : null;
     $old = null; $new = null; $byId = []; $all = 0; $allWin = 0;
     foreach ($L as $e) {
@@ -410,11 +482,12 @@ head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.js
         $old = $old === null || $at < $old ? $at : $old; $new = $new === null || $at > $new ? $at : $new;
         $byId[(int)($e['id'] ?? 0)] = $e;
     }
-    line(sprintf('  %d entries (the log keeps the newest 300, about three a webhook), from %s to %s, the install\'s time (%s); now %s',
-        count($L), $old ?? '-', $new ?? '-', $zone, $now->format('Y-m-d H:i:s')));
+    line(sprintf('  %d entries (the log keeps the newest 300, about three a webhook), from %s to %s, in %s; now %s',
+        count($L), $old ?? '-', $new ?? '-', $logZone, $now->format('Y-m-d H:i:s')));
     if ($since !== null) line('  the window: since ' . $since . ($old !== null && $old > $since ? ' — the log does not reach back that far: the window is PARTIAL' : ''));
     $targets = array_filter(['the tagged client' => $ids['client'], 'the test client' => $ids['test']]);
     $hits = [];
+    $isDispatch = fn(array $e) => preg_match('/^Received UCRM webhook: /', (string)($e['message'] ?? '')) === 1;
     foreach ($byId as $id => $e) {
         $ev = (string)($e['event'] ?? ''); $msg = (string)($e['message'] ?? '');
         if (!in_array($ev, ['client.edit', 'CLIENT_EDIT'], true) || !preg_match('/^Received UCRM webhook: (client\.edit|CLIENT_EDIT)$/', $msg)) continue;
@@ -428,18 +501,23 @@ head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.js
         sort($hs);
         line('  ' . $who . ' (' . $cid . '): ' . count($hs) . ' client.edit notice(s)');
         foreach ($hs as $id) {
-            $e = $byId[$id]; $at = (string)$e['received_at'];
+            $at = (string)$byId[$id]['received_at'];
             $form = 'form not logged';   // the entries a webhook writes before its dispatch line
             for ($k = $id - 1; $k >= $id - 3; $k--) {
                 $ev = (string)($byId[$k]['event'] ?? '');
                 if ($ev === 'normalize') { $form = 'sent as "edit" on entity "client"'; break; }
                 if ($ev === 'passthrough') { $form = 'sent as "client.edit"'; break; }
             }
-            $then = [];   // the handler's next lines, matched by fixed text, never printed
-            for ($k = $id + 1; $k <= $id + 4 && isset($byId[$k]); $k++) {
-                $m = (string)($byId[$k]['message'] ?? ''); $ev = (string)($byId[$k]['event'] ?? '');
+            // the handler's next lines, up to the next webhook's first line, matched by fixed text and never printed
+            $then = []; $conv = false;
+            for ($k = $id + 1; $k <= $id + 10 && isset($byId[$k]); $k++) {
+                $x = $byId[$k]; $m = (string)($x['message'] ?? ''); $ev = (string)($x['event'] ?? '');
+                if (in_array($ev, ['passthrough', 'normalize', '_debug'], true) || $isDispatch($x)) break;
                 if ($ev === 'entity_unverified' && strpos($m, 'client #' . $cid . ' could not be read from uCRM') === 0) { $then[] = 'uCRM could not be re-read: skipped'; break; }
                 if ($m === 'ucrm_clients_cache refreshed for CRM #' . $cid) $then[] = 'the cache was refreshed';
+                if (strpos($m, '🔄 LEAD CONVERTED: CRM #' . $cid . ' ') === 0) { $then[] = 'LEAD CONVERTED'; $conv = true; }
+                if ($conv && preg_match('/ notified of lead conversion for CRM #' . $cid . '$/', $m)) $then[] = 'the agent was messaged';
+                if ($conv && substr($m, -strlen(' notified of activation')) === ' notified of activation') $then[] = 'the customer was messaged';
                 if (strpos($m, 'No local application for CRM #' . $cid . ' ') === 0) { $then[] = 'no KYC application'; break; }
                 if (strpos($m, 'CRM #' . $cid . ' synced to plugin: ') === 0) { $then[] = 'a KYC APPLICATION WAS REWRITTEN'; break; }
             }
@@ -456,32 +534,23 @@ head('N-XT5b — the test client of §XT.6.2: a KYC application, and its phones\
 if ($ids['test'] === 0) line('  not asked (--test-client <id>)');
 else {
     $tc = $ids['test'];
-    section(function () use ($pdo, $tc) {
-        if ($pdo === null) { notRead('the book is not open'); return; }
-        if (!hasTable($pdo, 'kyc_applications')) { line('  the book has no kyc_applications table: no application'); return; }
-        $n = 0; $match = null;
-        foreach ($pdo->query('SELECT id, data FROM [kyc_applications] ORDER BY id ASC') as $row) {   // as the webhook: the first by id, compared as text
-            $n++;
-            $a = json_decode((string)$row['data'], true);
-            if (!is_array($a) || !array_key_exists('crm_client_id', $a) || $a['crm_client_id'] === null) continue;
-            if ((string)$a['crm_client_id'] === (string)$tc) { $match = ['id' => (int)$row['id'], 'a' => $a]; break; }
-        }
-        line('  applications read: ' . $n);
-        if ($match === null) { line('  a KYC application for client ' . $tc . ': NONE — a client.edit stops after refreshing the cache'); $GLOBALS['xt5bApp'] = false; return; }
-        $a = $match['a'];
-        line(sprintf('  a KYC application for client %d: YES, application %d · crm_client_id stored as %s · is_lead %s',
-            $tc, $match['id'], jtype($a, 'crm_client_id'), !empty($a['is_lead']) ? 'yes' : 'no'));
+    if ($app === null) notRead($bookNote !== '' ? $bookNote : 'the applications could not be read');
+    elseif (isset($app['none-table'])) line('  the book has no kyc_applications table: no application');
+    elseif (isset($app['none'])) line('  applications read: ' . $app['n'] . ' · a KYC application for client ' . $tc . ': NONE — a client.edit stops after refreshing the cache');
+    else {
+        line('  applications read: ' . $app['n'] . ' (in id order, up to the first for this client)');
+        line(sprintf('  a KYC application for client %d: YES, application %d · crm_client_id stored as %s · is_lead %s', $tc, $app['id'], $app['type'], $app['lead'] ? 'yes' : 'no'));
         line('  a client.edit on this client REWRITES the application (and appends to its history): not a test client');
-        $GLOBALS['xt5bApp'] = ['lead' => !empty($a['is_lead'])];
-    });
+    }
     $t = readClient($crm, $crmOk, $tc);
     if ($t !== null) {
-        $isLead = array_key_exists('isLead', $t) ? (bool)$t['isLead'] : true;   // the webhook: isLead ?? true
-        line('  uCRM: isLead ' . jtype($t, 'isLead') . (array_key_exists('isLead', $t) ? ' = ' . ($t['isLead'] ? 'true' : 'false') : ' (counts as a lead)')
+        $isLead = (bool)($t['isLead'] ?? true);   // the webhook's own rule: $client['isLead'] ?? true
+        line('  uCRM: isLead ' . jtype($t, 'isLead') . (isset($t['isLead']) ? ' = ' . ($isLead ? 'true' : 'false') : ' (null or absent: counts as a lead)')
             . ' · clientType ' . (is_int($t['clientType'] ?? null) ? $t['clientType'] : jtype($t, 'clientType')));
-        $app = $GLOBALS['xt5bApp'] ?? null;
-        if (is_array($app)) line('  the application\'s is_lead and uCRM\'s isLead ' . ($app['lead'] === $isLead ? 'agree' : 'DISAGREE'));
-        if (is_array($app) && $app['lead'] && !$isLead) line('  WARNING: a client.edit now would send "Lead Converted!" to the agent and "Welcome to DishNet!" to the customer');
+        if (is_array($app) && isset($app['lead'])) {
+            line('  the application\'s is_lead and uCRM\'s isLead ' . ($app['lead'] === $isLead ? 'agree' : 'DISAGREE'));
+            if ($app['lead'] && !$isLead) line('  WARNING: a client.edit now would send "Lead Converted!" to the agent and "Welcome to DishNet!" to the customer');
+        }
         $vals = [];
         foreach (PHONE_KEYS as $k) if (isset($t[$k]) && (is_string($t[$k]) || is_int($t[$k])) && trim((string)$t[$k]) !== '') $vals[] = $t[$k];
         $nc = 0;
@@ -489,7 +558,7 @@ else {
         $fs = [];
         foreach (array_unique(array_map(fn($v) => trim((string)$v), $vals)) as $v) { [$f, $ver] = phoneForm($v, $tenant, $dial); $fs[$f . ' · ' . $ver] = ($fs[$f . ' · ' . $ver] ?? 0) + 1; }
         ksort($fs);
-        line('  contacts ' . $nc . ' · phone forms: ' . ($fs === [] ? 'none' : implode(' · ', array_map(fn($k, $c) => "$k $c", array_keys($fs), $fs))));
+        line('  contacts ' . $nc . ' · phone forms: ' . ($fs === [] ? 'none' : counts($fs)));
         line('  (whether those numbers are staff\'s own is for the owner to check: this reader cannot know)');
     }
 }
@@ -500,7 +569,8 @@ line('  N-XT7: how often master runs is section N-HL12 of scripts/part-e-reading
 
 line();
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
+if ($notices > 0)      line('== done: ' . $notices . ' PHP notice(s) or warning(s), placed above — send the log anyway ==');
 if ($missed > 0)       line('== done: ' . $missed . ' reading(s) NOT READ — send the log anyway ==');
 if ($inconclusive > 0) line('== done: ' . $inconclusive . ' answer(s) INCONCLUSIVE — send the log anyway ==');
-if ($missed === 0 && $inconclusive === 0) line('== done: every reading made ==');
-exit($missed > 0 || $inconclusive > 0 || $crm->refused > 0 ? 3 : 0);
+if ($missed === 0 && $inconclusive === 0 && $notices === 0) line('== done: every reading made ==');
+exit($missed > 0 || $inconclusive > 0 || $notices > 0 || $crm->refused > 0 ? 3 : 0);

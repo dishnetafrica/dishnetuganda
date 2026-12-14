@@ -11,6 +11,8 @@
 #   --untagged-client <id>  N-XT2b: a client that carries no tag and no contact (or, failing one, no tag);
 #   --test-client <id>      N-XT5b: the test client of §XT.6.2 — and N-XT5 then also counts its client.edit entries;
 #   --since <minutes>       N-XT5: also count the entries of the last <minutes> minutes (1 to 1440).
+# The book (the plugin's database) is read only while the plugin has it closed, waiting up to DNB_XT_WAIT seconds
+# (default 120; a rehearsal sets it lower), immutable and read-only: no lock taken and no file made beside it.
 #
 # It runs scripts/no-ai-tag-readings.php inside the plugin's container as the user that owns the book (never as root),
 # with the INSTALLED plugin's own uCRM client and settings. It changes nothing anywhere: uCRM is only read, by GET on
@@ -24,8 +26,9 @@
 # The log: /root/dnb-sales/no-ai-tag-readings-<UTC>.log, mode 600 in a folder of mode 700 (DNB_SALES_LOG_DIR moves it,
 # for a rehearsal). Send back the LOG FILE (cat it), never a copy of the terminal.
 #
-# Exit: 0 every reading read; 3 a reading could not be made or only in part (the others are still printed); 1 this
-# wrapper refused (a wrong argument, no container, no installed plugin, a root-owned book), having changed nothing.
+# Exit: 0 every reading made; 3 a reading could not be made, only in part or INCONCLUSIVE, or the reader stopped (the
+# others are still printed); 1 this wrapper refused (a wrong argument, no container, no installed plugin, a root-owned
+# book), having changed nothing.
 set -uo pipefail
 umask 077
 
@@ -55,6 +58,9 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ -z "$UNTAGGED" ] || [ "$UNTAGGED" != "$CLIENT" ] || refuse "--untagged-client must name a client other than the tagged one"
+WAIT="${DNB_XT_WAIT:-120}"; case "$WAIT" in ''|*[!0-9]*) refuse "DNB_XT_WAIT must be a number of seconds" ;; esac
+[ "${#WAIT}" -le 3 ] && [ "$WAIT" -le 600 ] || refuse "DNB_XT_WAIT must be 600 seconds or fewer"
+WAIT=$((10#$WAIT))
 
 [ -f "$READER" ] || refuse "scripts/no-ai-tag-readings.php is missing beside this script"
 command -v docker >/dev/null 2>&1 || refuse "docker is not available here"
@@ -80,9 +86,12 @@ LOG="$LOG_DIR/no-ai-tag-readings-$(date -u +%Y%m%dT%H%M%SZ).log"
   printf '== no-ai-tag-readings — %s — read only ==\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf '  installed commit %s · the reader %s\n' \
     "$(docker exec "$CONTAINER" cat "$IN_CONTAINER/.deployed-commit" 2>/dev/null </dev/null | tail -n1 | tr -cd '0-9a-f')" \
-    "$(sha256sum "$READER" | cut -c1-12)"
-  docker exec -i -u "$OWNER" -e "DN_DATA_DIR=$PDD" "$CONTAINER" php -d display_errors=stderr -- \
-    "$IN_CONTAINER" "$PDD" "$CLIENT" "${UNTAGGED:-0}" "${TEST:-0}" "${SINCE:-0}" < "$READER" 2>&1
+    "$(sha256sum "$READER" | cut -c1-12 | sed 's/..../& /g; s/ $//')"   # in fours, so the mask can never hide it
+  # log_errors=0 and an empty error_log: nothing is appended to a php.ini error log (the libraries' own error_log()
+  # lines come to stderr, through the mask into this log); opcache off: no cache file is written (scripts/bank-recon-p0.sh).
+  docker exec -i -u "$OWNER" -e "DN_DATA_DIR=$PDD" "$CONTAINER" \
+    php -d display_errors=stderr -d log_errors=0 -d error_log= -d opcache.enable_cli=0 -- \
+    "$IN_CONTAINER" "$PDD" "$CLIENT" "${UNTAGGED:-0}" "${TEST:-0}" "${SINCE:-0}" "$WAIT" < "$READER" 2>&1
   rc=$?
   printf '\n== exit %d ==\n' "$rc"
   exit "$rc"

@@ -1,0 +1,226 @@
+[
+ {
+  "lens": "privacy-readonly",
+  "findings": [
+   {
+    "id": "XTR-1",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 108,
+    "severity": "blocker",
+    "summary": "GetOnlyCrm::source() calls the installed CrmApiClient::getSource() with no arguments. At 771a3c1 it takes two required ones: getSource(string $pluginRoot, array $config), lib/CrmApiClient.php:339. The call throws an uncaught ArgumentCountError the first time it is reached, which is the run header at :138-139.",
+    "scenario": "Any run, with any arguments. Line 136's line prints. Then the sprintf on :138 calls $crm->source(), and PHP prints 'Fatal error: Uncaught ArgumentCountError: Too few arguments to function CrmApiClient::getSource(), 0 passed … exactly 2 expected' to stderr, which goes into the log. The reader exits 255 and the wrapper prints '== exit 255 =='. That code is not among the 0/1/3 the header documents. None of N-XT1, 2, 2b, 4, 5 or 5b is read. Nothing private is printed. The harness's S1 expectation '(source: auto)' (run.sh:91) will catch this on its first run.",
+    "fix": "Give GetOnlyCrm the root and the config, or compute the source outside it: $crm->source() should return (string)$this->c->getSource($root, $config). The map's own note says to print getSource() ('auto'|'manual'|'none'), never the URL."
+   },
+   {
+    "id": "XTR-2",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 251,
+    "severity": "minor",
+    "summary": "The book is opened SQLITE_OPEN_READONLY + query_only, but the production book is in WAL mode. SqliteStore sets PRAGMA journal_mode = WAL (771a3c1 lib/SqliteStore.php:159), and that setting persists in the file header. A read-only connection to a WAL book writes beside it: SQLite 3.22+ creates plugin.sqlite3-wal and plugin.sqlite3-shm when they are absent and the folder is writable, which it is for the owner the reader runs as. When those files exist, it opens -shm read-write. Its close cannot take the write lock that a checkpoint-and-delete needs on its O_RDONLY descriptor, so files it created are very likely left behind. The harness cannot see any of this. build.php:4-6 and :20 deliberately make a rollback-journal book, so the S1 check 'every file … unchanged, none added' (run.sh:163) passes on a case production never has.",
+    "scenario": "The owner runs the script at a moment no plugin process has the book open (between webhooks and the cron). The reader adds two files to the plugin's data directory: plugin.sqlite3-wal (0 bytes) and plugin.sqlite3-shm (32 KiB), owned by the book's owner. The header's 'It changes nothing anywhere' and §XT.6.1's 'it changes nothing' are then false. The rehearsal reported the opposite because its book is not WAL. The project's own read-only tool already handles this case: scripts/bank-recon-r0.sh:17-21 opens the book immutable, only while no -wal/-shm exists, and checks that no side file appeared.",
+    "fix": "Make build.php's book WAL, with every connection closed so no -wal/-shm exists, so that S1 measures the production case. Then choose: adopt bank-recon-r0's method (wait for no -wal/-shm, open immutable, compare before and after), or state in the header and §XT.6.1 that SQLite may add these two side files, and except exactly those two names in the S1 snapshot."
+   },
+   {
+    "id": "XTR-3",
+    "file": "scripts/no-ai-tag-readings.sh",
+    "line": 84,
+    "severity": "minor",
+    "summary": "The reader runs as 'php -d display_errors=stderr' without '-d log_errors=0 -d opcache.enable_cli=0'. This project's read-only tools pass both so that 'nothing is appended to a php.ini error log or a cache file' (scripts/bank-recon-r0.sh:23, scripts/bank-recon-p0.sh:78, docs/68 §5).",
+    "scenario": "The uCRM container's php.ini sets error_log to a file, or sets opcache.file_cache with enable_cli. Every warning or notice the reader raises is then also appended inside the container as the book's owner. So are the installed libs' own error_log() lines: PluginConfig.php:120 when a settings file is unreadable, and ConfigVault.php:186. With an opcache file cache, compiled copies of the required lib files are written too. These are writes outside the run's log, which the run cannot show and the harness cannot detect.",
+    "fix": "Use 'php -d display_errors=stderr -d log_errors=0 -d opcache.enable_cli=0 -- …' as bank-recon-p0.sh:78 does. Every message still reaches the masked log through display_errors=stderr."
+   },
+   {
+    "id": "XTR-4",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 166,
+    "severity": "minor",
+    "summary": "N-XT1 (:166) and N-XT2 (:202) print the name of the tag with id 19 whatever that name is. safe() only strips control characters and cuts the name at 40 characters, and the wrapper's mask misses digits split by spaces. §XT.6.3 withholds the other tags' names because 'a tag can be named after a person'. That reason applies to id 19 as soon as id 19 is not the No Auto Reply tag. That is exactly the case N-XT1 exists to detect, and the reader still prints the name ('ANOTHER NAME').",
+    "scenario": "The owner's id is wrong, or tag 19 was renamed in uCRM, for example to a person's name or a spaced phone number. Line 166 prints 'id 19: named \"<that name>\" — ANOTHER NAME' and line 202 prints it again from the client record. Both lines go to the log the owner sends back. No harness scenario gives tag 19 another name, so nothing tests this path.",
+    "fix": "Print the name only when it equals 'No Auto Reply' ignoring case. Otherwise print 'ANOTHER NAME (not printed, <n> characters)'. N-XT1 and N-XT2 still settle what they must. Add a harness scenario where tag 19 carries a PLANT_ name."
+   },
+   {
+    "id": "XTR-5",
+    "file": "scripts/harness/no-ai-tag-readings/run.sh",
+    "line": 197,
+    "severity": "minor",
+    "summary": "The harness's leak check never sees a client record that carries a tag other than id 19. privacy() is called only on S1, S2 and S3 (:162, :174, :184). In those scenarios the uCRM records carry tag 19 only (clients/101, ucrm.php:104) or no tag (102, 103). The one record with another tag is clients/104, with PLANT_TAG_A (ucrm.php:119). It is read only in S6 (:197-201), and S6 has no privacy() call. S7, S8 and S9 have none either.",
+    "scenario": "A later edit to N-XT2 prints the client's tag names, for example in the ABSENT branch at no-ai-tag-readings.php:204 ('is this the tagged client? its tags: …') or by naming every element in the loop at :201. In S6 that would print PLANT_TAG_A, and in S1 nothing private. The harness still passes. This is the lens's 'tag name of the client's tag' case, and it goes undetected.",
+    "fix": "Give clients/101 a second tag with a PLANT_ name. Call privacy \"$OUT\" in S6, S7, S8 and S9. Add a weakened copy that prints the client's tag names and must be caught."
+   },
+   {
+    "id": "XTR-6",
+    "file": "scripts/harness/no-ai-tag-readings/run.sh",
+    "line": 75,
+    "severity": "minor",
+    "summary": "leaks() does not look for the uCRM address. That is 127.0.0.1 and $PORT from build.php's ucrm.json, and the reader withholds it on purpose, printing only 'no connection' and the HTTP code. Also, no scenario drives clients/<id> to a 404, so the 404 branch of readClient (no-ai-tag-readings.php:179-180) never runs under the leak check. Only client-tags' 404 does, in S2.",
+    "scenario": "Two regressions pass the harness. (1) A copy that adds the cURL error to the reason at no-ai-tag-readings.php:121. That text names the host and port, for example 'Failed to connect to 127.0.0.1 port 2xxxx'. In S3, privacy() finds nothing, because neither string is listed and the 5-digit port escapes the 9-digit mask. S3's count of '  NOT READ — uCRM: no connection' (run.sh:178) still matches as a substring. (2) A copy that prints getLastError()['response'] when a client is not found. No scenario reaches that branch.",
+    "fix": "Add '127.0.0.1' and \":$PORT\" to leaks(). Add a scenario that reads an unknown client id, so the fake answers 404 with PLANT_404BODY, and run privacy() on it."
+   },
+   {
+    "id": "XTR-7",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 479,
+    "severity": "minor",
+    "summary": "N-XT5b claims to reproduce the webhook's lead test but differs from it when isLead is null. The installed handler uses $isNowLead = $client['isLead'] ?? true (771a3c1 webhook.php:2476), so a null counts as a lead. The reader uses array_key_exists then (bool), so a null counts as not a lead. Line 480 then prints '= false' beside the type 'null'.",
+    "scenario": "uCRM returns \"isLead\": null for the test client, and the client's KYC application has is_lead true. The webhook would treat the client as still a lead and send nothing. The reader prints 'DISAGREE' and the WARNING that a client.edit would send 'Lead Converted!' and 'Welcome to DishNet!'. That verdict is false. It errs towards caution, since it would steer the owner off a usable test client.",
+    "fix": "Use the webhook's own rule: $isLead = (bool)($t['isLead'] ?? true). On :480 print '= true' or '= false' from that value, or '(null: counts as a lead)'."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "XTR-1",
+    "verdict": "CONFIRMED",
+    "reason": "At 771a3c1, lib/CrmApiClient.php:339 is `public function getSource(string $pluginRoot, array $config): string`, with no defaults. GetOnlyCrm::source() (scripts/no-ai-tag-readings.php:108) passes `method_exists`, then calls `$this->c->getSource()` with no arguments. The run gets that far: PluginConfig::read, dn_tz(?array), fromUcrm and isConfigured are all called validly, and the head and line 136 both print. Line 138's sprintf evaluates `$crm->source()` before line() runs, so PHP throws ArgumentCountError (strict in 7.1+, whatever strict_types says). Nothing catches it and no lib installs an exception handler (checked: none in PluginConfig, CrmApiClient, timezone, TenantProfile, PhoneNumber or NoAiList). The fatal goes to stderr, then 2>&1 into the mask and the log. PHP exits 255, the wrapper prints `== exit 255 ==` and returns 255 through PIPESTATUS[0]. None of the readings runs. The harness extracts the real 771a3c1 tree, and S1 expects `(source: auto)` (run.sh:91), so its first run will fail here.",
+    "corrected_fix": "Give source() the two arguments, e.g. `public function source(string $root, array $config): string { return (string)$this->c->getSource($root, $config); }`, called as `$crm->source($root, $config)` on line 139. Print only the returned 'auto'|'manual'|'none' (map-readings.json:14, :231)."
+   },
+   {
+    "id": "XTR-2",
+    "verdict": "CONFIRMED",
+    "reason": "771a3c1 lib/SqliteStore.php:159 runs `PRAGMA journal_mode = WAL`, which persists in the file header. The reader opens the book with SQLITE_OPEN_READONLY plus query_only (:250-252). SQLite still opens the WAL with READWRITE|CREATE (sqlite3WalOpen) and the -shm with O_RDWR|O_CREAT (unixOpenSharedMemory, unless `readonly_shm`). At the reader's first query, lockBtree sees header byte 19 = 2, so in a directory the book's owner can write, both files are created. The -shm is then grown to 32 KiB by wal-index recovery under its own shm write lock. On close, sqlite3WalClose must take an EXCLUSIVE lock on the database file before it checkpoints and unlinks. That is an F_WRLCK fcntl, which fails with EBADF on the O_RDONLY descriptor, so the files stay. Between PHP-FPM requests and the ~5-minute tick, the plugin's last connection has normally deleted them, so the reader adds two files to the data folder. That contradicts the wrapper's header (:16 'It changes nothing anywhere') and §XT.6.1. The harness cannot see this: build.php:4-6 says it deliberately builds a rollback-journal book 'so a read-only read creates no file beside it', and S1's snapshot (run.sh:163) passes on a case production never has. The same raw-PDO recipe is in the model (part-e-readings.php) and in map-readings.json:385. bank-recon-r0.sh:17-21 and .php:117/:385 show the project's working method.",
+    "corrected_fix": "Make build.php's book WAL, with every connection closed so no -wal/-shm remains, and make S1 assert that no side file appears. In the reader, adopt bank-recon-r0's method: wait until no -wal/-shm/-journal exists, open `sqlite:file:<book>?immutable=1` read-only, and confirm afterwards that no side file appeared and the file did not move. Read twice and compare if a mid-read rewrite matters. immutable on its own, without the wait, can read a torn book while the plugin writes. Alternatively, state in the header and §XT.6.1 that the two side files may be added, and except exactly those two names in the S1 snapshot."
+   },
+   {
+    "id": "XTR-3",
+    "verdict": "PARTLY",
+    "reason": "The omission is real: no-ai-tag-readings.sh:84 runs `php -d display_errors=stderr --` without log_errors=0 or opcache.enable_cli=0, unlike bank-recon-r0.sh:75 and bank-recon-p0.sh:78. It is narrower than written in two ways. (1) A write needs the uCRM container's php.ini to name an error_log file, or an opcache file cache with enable_cli. Neither is established: docs/07 AP-2 treats a php.ini error_log file only as a possibility. The model part-e-readings.sh:69 has the same omission. (2) The proposed fix does not cover the libs' own lines. PHP's error_log() function writes to the error_log ini destination whatever log_errors says (php_log_err_with_severity does not consult log_errors). So with `-d log_errors=0`, PluginConfig.php:120 (reached when a settings file exists but the book's owner cannot read it, e.g. a root-owned 0600 kyc_config.json, the case its own comment describes) and ConfigVault.php:186 would still append to a php.ini-named file. They would not reach the masked log through display_errors either, because display_errors covers PHP errors, not error_log() calls.",
+    "corrected_fix": "Run `php -d display_errors=stderr -d log_errors=0 -d error_log= -d opcache.enable_cli=0 -- …`. An empty error_log makes the CLI's own logger write error_log() lines to stderr, the precedent docs/07 AP-2 set for ticks. Those lines then pass through the mask into the run's log, and nothing is appended to a file named in php.ini."
+   },
+   {
+    "id": "XTR-4",
+    "verdict": "PARTLY",
+    "reason": "The mechanics are as stated. :166 prints `safe($found)`, up to 40 characters with control characters stripped, whatever id 19 is called. The wrapper masks only unbroken runs of 9 or more digits, so a spaced number passes; S10 proves that. No harness scenario gives tag 19 another name (ucrm.php:22). It is narrower than written in three ways. (1) §XT.6.3 explicitly chose 'N-XT1 prints the name of tag 19 only', so this is a gap in the design's own rule, not code drifting from the design. (2) The second print at :202 happens only when the client record carries id 19, which is the renamed case. In the wrong-id case the tagged client carries No Auto Reply under another id, so N-XT2 takes the ABSENT branch at :204 and does not print it again. N-XT1's `$same` list still names the right id without any name. (3) It needs tag 19 to carry a personal name or a spaced number, which is unlikely given that the owner read tag 19's own uCRM page.",
+    "corrected_fix": "At :166 and :202, print the name only when strcasecmp(trim(name), TAG_NAME) === 0. Otherwise print `ANOTHER NAME (not printed, <n> characters)`. Add a harness scenario where tag 19 is named PLANT_… in both client-tags and clients/101, and run privacy() on it."
+   },
+   {
+    "id": "XTR-5",
+    "verdict": "CONFIRMED",
+    "reason": "privacy() is called only at run.sh:162 (S1), :174 (S2) and :184 (S3). In those runs the uCRM records carry tag 19 alone (clients/101, ucrm.php:28) or no tag (102 and 103, ucrm.php:37 and :40). The one uCRM record with another tag is clients/104 with PLANT_TAG_A at ucrm.php:43, not :119 as the finding says (the file has 48 lines). It is read only in S6 (run.sh:196-201), which calls no privacy() check, and S7-S9 call none either. The cache's PLANT_TAG_A/PLANT_LEGACYTAG (build.php:32/:37) are covered in S1, but only for N-XT4. No weakened copy prints the client's tag names. A regression that prints the client's tags in N-XT2 (:201-204) would therefore pass.",
+    "corrected_fix": "As proposed: give clients/101 a second tag with a PLANT_ name (note this changes S1's expected 'list(1)' and 'object, integer id 1' lines). Call privacy \"$OUT\" in S6-S9. Add a weakened copy that prints the client's tag names, which must be caught. Cite ucrm.php:43."
+   },
+   {
+    "id": "XTR-6",
+    "verdict": "CONFIRMED",
+    "reason": "leaks() (run.sh:74-76) lists only the PLANT_ strings plus 70000020, '700 000 2', 0700, PLANT@, 12345, 2540700 and '0.0.0.9' (the webhook-log ip). It lists neither 127.0.0.1 nor the port, although privacy()'s label claims 'no address'. Take a copy that appends curl_error at :121. PHP's message reads 'Failed to connect to 127.0.0.1 port 2xxxx …'. That line still contains '  NOT READ — uCRM: no connection', so S3's grep -c still counts 3, and privacy() finds nothing. No scenario reads a client id other than 101-104 (S4's '101 102' is refused before any read), so readClient's 404 branch (:179-180) never runs. A copy that prints getLastError()['response'] there, which would show PLANT_404BODY, would pass. S2 covers only the client-tags 404.",
+    "corrected_fix": "Add '127.0.0.1' and \"port $PORT\" to leaks(). The proposed \":$PORT\" does not match cURL's wording, 'port N', though '127.0.0.1' alone would catch that case. Add a scenario that reads an unknown client (e.g. --untagged-client 105, so the fake answers 404 with PLANT_404BODY) and run privacy() on it, plus a weakened copy that prints the error body in that branch."
+   },
+   {
+    "id": "XTR-7",
+    "verdict": "CONFIRMED",
+    "reason": "771a3c1 webhook.php:2476 has `$isNowLead = $client['isLead'] ?? true;`, and :2477 sets `$converted = $wasLead && !$isNowLead`, so a null isLead counts as a lead. map-readings.json:218/:336/:390 records this and requires N-XT5b to reproduce it exactly. The reader's :479 uses `array_key_exists(...) ? (bool)$t['isLead'] : true`, so null becomes false. Take an application with is_lead true and uCRM answering isLead null. The webhook would not convert and would send nothing, but the reader prints DISAGREE (:483) and the false WARNING (:484). :480 prints 'isLead null = false'. The reverse also misreports: an application with is_lead false plus a null isLead reads 'agree', while the webhook takes the revert branch. That rewrite is already flagged by :474, so it is harmless. Only null differs: for every other value `??` and the cast agree. uCRM's schema makes a null isLead improbable, and the error leans towards caution.",
+    "corrected_fix": "`$isLead = (bool)($t['isLead'] ?? true);`. On :480 print the type, then '= true' or '= false' from $isLead, adding '(null or absent: counts as a lead)' when the key is missing or null."
+   }
+  ]
+ },
+ {
+  "lens": "correctness",
+  "findings": [
+   {
+    "id": "F1",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 108,
+    "severity": "blocker",
+    "summary": "GetOnlyCrm::source() calls the installed CrmApiClient::getSource() with no arguments. At 771a3c1 its signature is getSource(string $pluginRoot, array $config) (lib/CrmApiClient.php:339), so the call throws ArgumentCountError on every run. The call sits at top level, inside the sprintf of reader line 138-139, with no try around it.",
+    "scenario": "Any run, on production or in the harness: the reader prints the 'the run' heading and the arguments line, then dies with 'PHP Fatal error: Uncaught ArgumentCountError: Too few arguments to function CrmApiClient::getSource(), 0 passed … exactly 2 expected'. PHP exits 255. Not one reading is made, and the wrapper ends with '== exit 255 ==', a code it does not document. In the rehearsal, every expected line of S1–S3 and S6–S9 is missing. Every weakened copy R1–R7 depends on the reader getting past this line, so each is reported NOT caught. (The map's note that getSource() 'tells auto|manual|none' left out its two parameters.)",
+    "fix": "Pass the plugin root and the config into GetOnlyCrm, or compute the source before wrapping, e.g. $source = $client->getSource($root, $config), and print that. Keep the method_exists guard only as a fallback."
+   },
+   {
+    "id": "F2",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 308,
+    "severity": "major",
+    "summary": "The trunk-0 scan stops at the first 0 in digit positions 2–4 (the `break`). §XT.6.1 requires each such 0 to be counted beside its 1–3 digit prefix, and says the prefix is what separates a code's own 0 (250, 20) from a trunk 0. Because of the break, a trunk 0 after a code that contains a 0 is never reported under its own prefix.",
+    "scenario": "The cache holds '+250 0788 …' (Rwanda, with a trunk 0) and '+250 788 …' (correct). The intl digits are '2500788…' and '250788…'. Both hit the 0 at position 3 first and break, so both print as '25, then 0 as digit 3: 2'. The line '250, then 0 as digit 4' never appears. Egypt behaves the same way: '+20 0 10…' and '+20 10…' both print as '2, then 0 as digit 2'. N-XT4 therefore cannot size the foreign trunk-0 form for these codes, though that size is what it is meant to settle for XT-D2.",
+    "fix": "Remove the break and record every p in 1..3 where $intl[$p] === '0', each under substr($intl, 0, $p). Add a 250-with-trunk-0 number and a 250-without to build.php, with expected lines for both, so the rule is pinned."
+   },
+   {
+    "id": "F3",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 439,
+    "severity": "minor",
+    "summary": "The outcome scan after a client.edit dispatch looks at only ids +1 to +4, and it never matches the lead-conversion lines. In 771a3c1 a conversion with both phones known logs these lines after the dispatch: cache refreshed (:2424), '🔄 LEAD CONVERTED: CRM #…' (:2486), 'Agent … notified …' (:2505), 'Customer … notified of activation' (:2519), and only then 'CRM #… synced to plugin:' (:2546), at id+5.",
+    "scenario": "XT-S1 is run on a client that does have a lead application, and uCRM returns isLead false. The webhook sends 'Lead Converted!' and 'Welcome to DishNet!' and rewrites the application. N-XT5 prints that entry as '… · the cache was refreshed' only. It does not say that an application was rewritten or that messages went out, though that is exactly what §XT.6.2 warns about.",
+    "fix": "Scan forward until the next dispatch, passthrough, normalize or _debug entry, not a fixed +4. Also match the fixed prefix '🔄 LEAD CONVERTED: CRM #<id> ' and the two 'notified' lines, and report 'LEAD CONVERTED — messages were sent' without printing any text."
+   },
+   {
+    "id": "F4",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 479,
+    "severity": "minor",
+    "summary": "N-XT5b decides isLead with array_key_exists. The webhook uses `$client['isLead'] ?? true` (webhook.php:2476 at 771a3c1), and that also treats a PRESENT null as a lead. The reader casts null to false, so it disagrees with the handler it models.",
+    "scenario": "uCRM returns \"isLead\": null for the test client, and its application has is_lead true. The webhook would not convert: null ?? true is true, so nothing is sent. The reader prints 'isLead null = false', 'the application's is_lead and uCRM's isLead DISAGREE' and the WARNING that 'Lead Converted!' and 'Welcome to DishNet!' would be sent. That is a false verdict on the test client.",
+    "fix": "$isLead = (bool)($t['isLead'] ?? true); and print null as '(counts as a lead)', the same as absent."
+   },
+   {
+    "id": "F5",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 236,
+    "severity": "minor",
+    "summary": "N-XT2b's conclusion lines treat any present, non-empty-array value as 'SENT, empty'. $tagged (line 233) and the contacts check (line 238) are set only for a non-empty array, so a null or a scalar falls through to 'SENT, empty' (lines 236 and 239).",
+    "scenario": "uCRM sends \"tags\": null, or \"contacts\": null, for the untagged client. The type line says 'null', but the conclusion says 'the tag field: SENT, empty' or 'contacts: SENT, empty'. The owner reads that an empty list is sent, so §XT.4.2 step 2 would be judged unchanged, though a list-expecting parser would receive null.",
+    "fix": "Print 'SENT, empty' only when the value === []. For null or another type, print 'SENT as <jtype>' and count it INCONCLUSIVE for step 2."
+   },
+   {
+    "id": "F6",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 95,
+    "severity": "minor",
+    "summary": "The N-XT5 window and the '(in the window)' marks use dn_tz($config), where $config is PluginConfig::read: data/config.json, then <data>/config.json, then kyc_config.json. The webhook stamps received_at under public.php:30's dn_tz_apply() with no config, which reads only kyc_config.json from disk and then the tenant profile. The two zones differ whenever 'timezone' is in a config.json but not in kyc_config.json. The harness encodes exactly that case: build.php:17 puts timezone and tenant_profile in config.json only. The installed webhook would then have stamped Africa/Juba time (south-sudan profile), not Kampala.",
+    "scenario": "An install has timezone Africa/Kampala in config.json and none in kyc_config.json. The webhook writes times one hour behind the reader's 'now', so `--since 30` marks entries as in or out of the window wrongly, and PARTIAL is misjudged. The harness cannot catch this, because its fixture writes the log in the reader's zone, not the webhook's.",
+    "fix": "For the log, use the webhook's own derivation: dn_tz() with no config, under the same DN_DATA_DIR. If it differs from dn_tz($config), print both. In build.php, write the settings into kyc_config.json, as the web process reads them."
+   },
+   {
+    "id": "F7",
+    "file": "scripts/harness/no-ai-tag-readings/run.sh",
+    "line": 75,
+    "severity": "minor",
+    "summary": "leaks() scans the whole OUT, which includes the wrapper's closing line 'The log: …/no-ai-tag-readings-YYYYMMDDTHHMMSSZ.log'. Two of its needles, '0700' and '12345', can occur in that UTC timestamp. Separately, the S1 header check at :89 expects the reader's 12-hex sha prefix verbatim, but the wrapper masks any run of 9 or more digits, and the sha is printed ungrouped.",
+    "scenario": "If the harness runs S1–S3 between 07:00:00 and 07:00:59 UTC, at hh:07:00, at 12:34:5x or at 01:23:45, the log name contains '0700' or '12345'. privacy() then reports a leak and the scenario FAILS spuriously; for R1 and R2 a leak is counted as 'caught' whether or not the weakened copy leaked. For roughly 3% of reader versions, the 12-hex prefix holds 9 or more consecutive decimal digits. The mask turns it into <digits>, and the S1 check at :89 fails for that version every time.",
+    "fix": "Run leaks() on OUT without its last line (or on the log text alone), and replace short needles such as '0700' and '12345' with ones a timestamp cannot contain. Print the reader's sha in groups of four, as part-e does for hashes, and match that in the harness."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "F1",
+    "verdict": "CONFIRMED",
+    "reason": "At 771a3c1, lib/CrmApiClient.php:339 is `public function getSource(string $pluginRoot, array $config): string`. Reader line 108 calls `$this->c->getSource()` with no arguments. Since the method exists, `method_exists` is true and `__call` never runs, so PHP throws ArgumentCountError. The call is evaluated inside the sprintf at lines 138-139. That is top-level code with no try/catch and no error handler: the reader has printed the 'the run' heading and the arguments line (136-137), then dies with exit 255. The wrapper prints '== exit 255 ==' and returns 255, which its header (exit 0/1/3) does not document. No reading is made, on production or in the harness.\n\nOne detail of the scenario is wrong. R1, R2 and R3 would be reported NOT caught: no leak, and the snapshot is unchanged. R4, R5, R6 and R7, however, would be reported CAUGHT, and wrongly. Each tests only that a string is absent (`grep -qF … && c=no || c=yes`), and a crashed reader prints none of those strings. So the crash shows up as false passes there, not only as failures. Those four checks have no positive control.",
+    "corrected_fix": "Compute the source with its real arguments: `$source = (CrmApiClient::fromUcrm($root, $config))->getSource($root, $config);`, or give GetOnlyCrm `$root` and `$config` and call `getSource($root, $config)`. getSource only reads ucrm.json and the config; it makes no request. In the harness, pair each absence check in R4–R7 with a positive control on the same run, for example that '== done:' and the section heading being weakened are present, so a crashed reader cannot pass as 'caught'."
+   },
+   {
+    "id": "F2",
+    "verdict": "CONFIRMED",
+    "reason": "Line 308 loops p = 1..3 and breaks at the first '0'. For '+250 0788…', intl is '2500788…': p=2 is '0', so the key is '25, then 0 as digit 3' and the loop breaks. '+250 788…' gives the same key, and p=3 is never examined. Egypt behaves the same way: '20010…' and '2010…' both stop at p=1. §XT.6.1 (N-XT4) asks for each 0 in the 2nd, 3rd or 4th digit to be printed beside the 1–3 digits before it, explicitly because 'a code such as 250 or 20 has a 0 of its own, so the prefix is what tells the two apart'. With the break, the trunk 0 after a code that contains a 0 is never counted, so that part of the foreign trunk-0 form (XT-D2) cannot be sized. The harness only uses 254, which contains no 0, so it cannot see this.",
+    "corrected_fix": "Drop the `break` and record every p in 1..3 where `$intl[$p] === '0'`, each under `substr($intl, 0, $p) . ', then 0 as digit ' . ($p + 1)`. Print a note that one number can count under more than one line. Add 250-with-trunk-0 and 250-without fixtures in build.php, and expect '250, then 0 as digit 4: 1' and '25, then 0 as digit 3: 2'."
+   },
+   {
+    "id": "F3",
+    "verdict": "CONFIRMED",
+    "reason": "Verified in 771a3c1's webhook.php, in order after the dispatch line:\n- :2424 'ucrm_clients_cache refreshed …';\n- :2486 '🔄 LEAD CONVERTED: CRM #<id> …';\n- :2505 'Agent … notified …', only when a retailer with a phone is found;\n- :2519 'Customer … notified of activation', only when there is a customer phone;\n- :2546 'CRM #<id> synced to plugin: …'.\n\nOnly whLog writes webhook_log.json, and its ids are maxId+1, so the lines are consecutive. When both messages are sent, 'synced' falls at id+5. The loop at :439 stops at id+4, so the entry reads only 'the cache was refreshed', exactly as written.\n\nNarrower than the summary implies: with one message or none, 'synced' is at id+3 or id+4, and 'A KYC APPLICATION WAS REWRITTEN' is reported. But the conversion itself (the LEAD CONVERTED and 'notified' lines) is never reported in any case. A concurrent webhook interleaving its entries can shift the offsets further. This matters most for the owner's own tagged client, which unlike the XT-S1 test client may have a lead application.",
+    "corrected_fix": "Scan forward from id+1 until the next entry whose event is 'passthrough', 'normalize' or '_debug', or whose message starts with 'Received UCRM webhook:'. Cap the scan at about 10 entries. Match by fixed prefix only: 'ucrm_clients_cache refreshed for CRM #<id>'; '🔄 LEAD CONVERTED: CRM #<id> ' → 'LEAD CONVERTED'; a message ending ' notified of lead conversion for CRM #<id>' → 'the agent was messaged'; a message ending ' notified of activation' → 'the customer was messaged'. These two are not id-anchored, so accept them only after a LEAD CONVERTED line in the same scan. Never print the text."
+   },
+   {
+    "id": "F4",
+    "verdict": "CONFIRMED",
+    "reason": "The reader decides at line 479: `array_key_exists('isLead', $t) ? (bool)$t['isLead'] : true`. The webhook decides at webhook.php:2476 (771a3c1): `$isNowLead = $client['isLead'] ?? true` with `$converted = $wasLead && !$isNowLead`. They differ only for a present null: the webhook gets true (no conversion, nothing sent), and the reader gets false. With an application whose is_lead is truthy, the reader prints 'isLead null = false', then 'DISAGREE', then the WARNING, which is a false verdict. Other values (0, 'false', a missing key) agree between the two. The trigger requires uCRM to send isLead as null, which is unverified and unlikely for a boolean field, but the divergence is real.",
+    "corrected_fix": "`$isLead = (bool)($t['isLead'] ?? true);` and print a present null as 'null (counts as a lead)', the same as absent. The (bool) cast matches the webhook's `!$isNowLead` for every other value."
+   },
+   {
+    "id": "F5",
+    "verdict": "CONFIRMED",
+    "reason": "`$tagged` (line 233) and the contacts INCONCLUSIVE test (line 238) both require a non-empty array. A null, a scalar, or a non-empty string falls through to the `array_key_exists` branch and prints 'SENT, empty' (lines 236 and 239). This is a false verdict for the question N-XT2b exists to settle. §XT.4.2 step 2(b)/(c) requires the tag field and contacts to be present AND a list, so a null makes every such client UNKNOWN, with the same consequence as an omitted field. Yet the conclusion line tells the owner the field is sent empty and nothing is counted INCONCLUSIVE. The type line above it does say 'null', but the conclusion contradicts it.",
+    "corrected_fix": "Print 'SENT, empty' only when the value `=== []`; 'LEFT OUT when empty' when the key is absent. For any other non-list or non-array value, print 'SENT as <jtype>' and call inconclusive(), saying that step 2 would treat it as UNKNOWN. Apply the same rule to the contacts line."
+   },
+   {
+    "id": "F6",
+    "verdict": "PARTLY",
+    "reason": "The code divergence is real. Line 95's `dn_tz($config)` returns `$config['timezone']` whenever PluginConfig::read finds one in data/config.json, <data>/config.json or kyc_config.json. The webhook stamps received_at under public.php:30's `dn_tz_apply()` with no config. That reads only kyc_config.json (dn_tz_fromDisk), then TenantProfile::current(kyc_config) with no data dir, else Africa/Juba. So the two zones differ exactly when 'timezone' sits in a config.json but not in kyc_config.json.\n\nIt is narrower than stated for the production host. 'timezone' is not a manifest key, so uCRM does not write it to data/config.json. The documented way to set it is tools/set_config.php, which uses PluginConfig::saveOverrides and writes kyc_config.json, and docs/44 and docs/46 record Kampala 'from the timezone setting'. Both paths then agree. When no timezone is set anywhere, dn_tz($config) falls through to the same disk path as the web, so they also agree.\n\nThe harness point stands as unrepresentative, not as a false result. build.php:17 writes timezone and tenant_profile only to config.json, and a real webhook in that sandbox would stamp Africa/Juba. But build.php writes the log in Kampala directly and never runs the webhook, so the harness cannot detect the divergence either way.",
+    "corrected_fix": "For the log, use the webhook's own derivation: `dn_tz()` with no config, which reads DN_DATA_DIR and is already set by the wrapper (the model's part-e-readings.php:976 does this). Print both zones when `dn_tz()` differs from `dn_tz($config)`. In build.php, write timezone and tenant_profile into kyc_config.json, as set_config does. Optionally add a scenario with a conflicting timezone in config.json to pin the rule."
+   },
+   {
+    "id": "F7",
+    "verdict": "CONFIRMED",
+    "reason": "Both parts hold.\n\nFirst, the timestamp collision:\n- run_wrap captures the wrapper's last line, 'The log: …/no-ai-tag-readings-%Y%m%dT%H%M%SZ.log …', in OUT. It is printed outside the mask at wrapper line 91.\n- leaks() at run.sh:75 greps all of OUT for '0700' and '12345'.\n- The hhmmss part contains '0700' for 07:00:00–07:00:59 and at every hh:07:00. It contains '12345' at 12:34:50–59 and at 01:23:45. The date part cannot produce either string.\n- At those times privacy() fails S1, S2 and S3 spuriously, and R1 and R2 count as 'caught' whatever the weakened copy did.\n\nSecond, the masked hash:\n- The wrapper prints `sha256sum | cut -c1-12` inside the pipe through `mask`, which replaces any run of 9 or more decimal digits.\n- run.sh:89 expects the unmasked 12 hex characters.\n- The chance that 12 hex characters hold a run of 9 or more decimal digits is about 0.625^9 × (1 + 3 × 0.375) ≈ 3.1%. For such a reader version the S1 check fails on every run.",
+    "corrected_fix": "Run leaks() and privacy() on OUT with its final 'The log:' line removed (or on $LOGT, which holds everything before it). Replace '0700' and '12345' with needles a timestamp cannot contain, for example the fictitious numbers with their spacing or a longer digit run. Print the reader's sha in groups of four, for example `sed 's/..../& /g'`, as part-e does. Make run.sh:89 apply the same grouping, or apply the wrapper's mask to its expected value."
+   }
+  ]
+ }
+]
