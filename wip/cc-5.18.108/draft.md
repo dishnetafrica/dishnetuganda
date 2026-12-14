@@ -1,4 +1,4 @@
-## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `f8881d4`, one commit on 5.18.107 (`771a3c1`), re-cut once on 13 Dec for test fixes only (the first cut was `ba8f787`); local, not pushed. `scripts/deploy-5.18.108.sh` (`4a95858`) is pinned to it. The release suite's pass E3 on the first cut is classified, and none of its 30 failures is a runtime defect. Still to come: the two passes on `f8881d4`, the harness's development trials and its design review, the rehearsal's record run, the push, the `--check` and the deploy.
+## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `f8881d4`, one commit on 5.18.107 (`771a3c1`), re-cut once on 13 Dec for test fixes only (the first cut was `ba8f787`); local, not pushed. `scripts/deploy-5.18.108.sh` (`4a95858`) is pinned to it. The release suite's pass E3 on the first cut is classified, and none of its 30 failures is a runtime defect. The rehearsal's harness ran clean in three development trials (5.18.108's own sections 522 passed, 0 failed). Still to come: the two passes on `f8881d4`, the rehearsal's record run, the push, the `--check` and the deploy.
 
 **Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
 assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
@@ -208,7 +208,7 @@ exactly as before (§QF.13.1).
     - Read-only agents drafted part 1, `rh108q.py`, `rh108-seed.php` and parts 2–8.
     - Each part's questions were settled in the build notes before it was integrated.
     - `callcheck108.py` checks that every harness call is defined and every quoted text is registered.
-  - **Reviewed three times, each finding sent to a refuter.**
+  - **Reviewed five times, each finding sent to a refuter** (reviews 4 and 5 below, under the trials).
     - **Review 1** (before any trial, 13 Dec): 20 findings, 18 confirmed (2 blockers, 3 majors, 13 minors), 1 partly
       and 1 refuted.
       - They were fixed by 59 anchored edits, applied all or nothing, and three follow-ups.
@@ -237,9 +237,25 @@ exactly as before (§QF.13.1).
         became 53,264; the control without the pattern lists the log.
       - devsnap108 leaves such files out of a new snapshot.
   - **Development trials** of the harness, from snap2:
-{{TRIALS}}
+    - Each ran alone, by devres108, from snap2 (5.18.107's chain run alone), on the committed script `4a95858`. Each
+      RESULT counts the snapshot's 3 FAILs (known limit 10) beside 5.18.108's own sections.
+    - **The PERSONA measuring run** (05:38–05:41 UTC; MEASURE ONLY, never a record): 52 ok, 0 FAIL.
+    - **Trial 1** (06:04–09:00 UTC, the harness before review 4): 4,072 passed, 3 failed; **5.18.108's own sections 521
+      passed, 0 failed.** Its own runs settled review 4's one watch item: 7c, 7d and 7e2–7e5 read PASSED, exit 0.
+    - **Trial 2** (09:01–11:57 UTC, review 4's fixes): 4,073 passed, 3 failed; **own 522 passed, 0 failed** (108-pre11f,
+      A14's copy time, the one new check).
+    - **Trial 3** (11:58–14:49 UTC, review 5's fixes too): 4,073 passed, 3 failed; **own 522 passed, 0 failed.** The
+      harness committed for the record (`2ac121d`: 4,845 lines, sha256 `c472af91…`, 456 registered texts) is byte for
+      byte trial 3's.
   - **The design review of the built harness:**
-{{REVIEW}}
+    - **Review 4** (the built harness, during trial 1; two lenses, coverage and soundness, each sent to a refuter): 9
+      minor findings, 6 confirmed and 3 partly. Checks that could not fail (absences of count-0 texts with no positive
+      control; leftover counts blind to older copies; a hook never armed at its moment) and readings the design names but
+      the harness did not take (A14's copy time, QD34's cache clause, three `--after-only` verdicts, unread places in a
+      digest). Fixed by 70 anchored edits from two read-only agents on disjoint findings, each checked adversarially (68
+      ok, 2 corrected), applied all or nothing (`1e0d15d`).
+    - **Review 5** (those 70 edits): 7 minor findings, 1 confirmed, 5 partly and 1 refuted; 14 anchored edits
+      (`cca3deb`). Trial 3 exercised every reading reviews 4 and 5 added.
   - **The record run,** from scratch, alone:
 {{RECORD}}
 - **Pushed:**
