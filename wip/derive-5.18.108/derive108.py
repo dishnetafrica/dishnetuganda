@@ -15,7 +15,7 @@
 # The parts, in the order they run (each a module of this folder with apply(doc, ctx)); root docs/77 §QF.15.3's decisions in
 # brackets; each part's own header says what it does:
 #   partA   identity: the pin, the baseline (771a3c1, live), the PREV chain (5.18.97 kept in reach, QD2), the sha256 lists
-#           and their counts (8 from the kept list, 28 from the pinned, 2 in neither; kept 495), COPY_MARK moved to
+#           and their counts (10 from the kept list, 29 from the pinned, 2 in neither; kept 492), COPY_MARK moved to
 #           workers/AiReplyWorker.php (QD1), QC-RB1's words and control
 #   partB   the carried checks re-asserted from Git: no migration (092 carried), master, the event processor's lists, the
 #           no-AI probe kept as a regression check, QF_HOOKS, the text pins in files 5.18.108 changes, T1, T4, Q-G1/Q-CA1;

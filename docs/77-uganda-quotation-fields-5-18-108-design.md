@@ -2321,6 +2321,17 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
   test files added to LEAVES), each asserted. The script differs from cut 1's only in those counts, the pin and the
   sha256 lists. **Derived twice on `f8881d4`, byte for byte the same: sha256 `3aeea3a7dee0b6e6…`, 16,463 lines, 349
   edits.** The rehearsal measures PERSONA on cut 2.
+- **PERSONA measured, and the committed script (14 Dec).** The rehearsal's measuring mode (`REHEARSE_MEASURE108`, from a
+  development snapshot of 5.18.107's chain run alone; MEASURE ONLY, never a record) built production's state on cut 2
+  with K, Q and W.1 on in the files and the store row and stopped after its note: 52 ok, 0 FAIL. Both signatures read
+  `cases=12 same=12 differs=- control=same base-ignores=no` — 5.18.105's carried value — measured on `f8881d4` on PHP
+  8.3.6, because the rehearsal's container has no PHP 8.1 (the stand-in docker runs the host's php; production runs
+  8.1.34). `persona108.py` wrote them into partT by asserted edits after a dry run. `control=same` is required (the
+  control's prompt must not change either); `base-ignores=no` is the comparison's own proof that it sees a one-field
+  difference (QD23). **Derived twice without `DERIVE_ALLOW_EXPECTED`, byte for byte the same: sha256
+  `3aeea3a7dee0b6e6…`, 16,463 lines, 349 edits** — the interim build's bytes, because the measured value equals the
+  carried one and the script's comment already says it is measured; only the driver's status moved from expected to
+  measured. That is `scripts/deploy-5.18.108.sh`.
 - **The result on cut 1, interim** (`DERIVE_ALLOW_EXPECTED=1`), derived twice, byte for byte the same: sha256
   `c461ee9c71121484…`, 16,459 lines, 349 edits (after the fix check `15391b8e430e4541…`, 16,456 lines; before it
   `9b552e539220b0e4…`, 16,448 lines); partZ's Z1–Z24 and its 56 weakened copies, keepcheck108's K1–K7 with

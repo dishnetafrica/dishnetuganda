@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# seq108.sh (v3) — DEVELOPMENT ONLY. One after another, each ALONE (known limit 6):
+# seq108.sh (v4) — DEVELOPMENT ONLY. One after another, each ALONE (known limit 6):
 #  1. the snapshot (snap2, chain2 of 13–14 Dec: 3,551 ok, 3 FAIL, the three of known limit 10) must be whole;
 #  2. prepare the trial in the checkout the snapshot names — /home/user/t108 on its local branch wt-rh108 (devres108
 #     refuses another worktree, a detached head or an untracked harness): its HEAD is v2's LOCAL TRIAL commit, so it is
 #     reset to the development branch's tip only when HEAD is such a commit whose parent the tip contains; then the
 #     harness is assembled from the tip's parts and committed there (LOCAL, never pushed); clean and on its branch;
-#  3. the PERSONA measuring run from the snapshot (devres108 of that commit; REHEARSE_MEASURE108 = the cut-2 interim
-#     build; never a record), into measure2.log (measure1.log is v2's: devres108 refused at once, a container file in
-#     the snapshot's /tmp list — fixed in devres108);
+#  3. TRIAL $TRIAL of the whole harness from the snapshot (devres108 of that commit, 108-0 to 108-10; never a record),
+#     on the committed scripts/deploy-5.18.108.sh — v3 measured PERSONA (measure2.log: 52 ok, 0 FAIL) before it was
+#     derived;
 #  4. the release suite's passes E4 and E5 on cut 2 (suite_pass.sh).
 # v2 waited 30 minutes for nothing: its `pgrep -f devsnap108` matched a watcher whose grep filter held that word. Every
 # pattern here is written so it cannot match its own text ([x] classes), and watchers must not name these programs.
@@ -25,7 +25,8 @@ say() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$ST"; }
 trap 'say "SIGTERM received and ignored (a recycled pid?)"' TERM
 busy() { pgrep -f 'scripts/harness/[^ ]+/rehearse[.]sh|tests/run[.]sh|php test_[a-z0-9_]+[.]php|devsna[p]108|devre[s]108' >/dev/null; }
 quiet_wait() { local n=0; while :; do if busy; then n=0; else n=$((n + 1)); [ "$n" -ge 2 ] && break; fi; sleep 60; done; say "$1 quiet"; }
-say "seq108 v3 start (pid $$)"
+TRIAL="${TRIAL:-1}"
+say "seq108 v4 start (pid $$), trial $TRIAL"
 # 1 — the snapshot
 SNAPOK=no; [ -s "$SNAP/files.tar" ] && [ -s "$SNAP/vars.sh" ] && SNAPOK=yes; say "snap2 whole: $SNAPOK ($(du -sh "$SNAP" 2>/dev/null | cut -f1))"
 quiet_wait "before the trial checkout"
@@ -47,19 +48,19 @@ if [ "$SNAPOK" = yes ]; then
     say "trial checkout NOT PREPARED: $(git -C "$WT" symbolic-ref --short HEAD 2>&1) $(git -C "$WT" status --porcelain | wc -l) dirty"
   fi
 fi
-# 3 — the measuring run (never a record)
-if [ "$PREP" = yes ] && [ -s "$INTERIM" ]; then
-  K=$SP/b108rh/measure2.keep; rm -rf "${K:?}"; mkdir -p "$K"
-  say "measuring run start"
-  ( cd "$WT" && SNAP108="$SNAP" DR108_KEEP="$K" REHEARSE_MEASURE108="$INTERIM" \
+# 3 — the trial (never a record)
+if [ "$PREP" = yes ] && [ -s "$WT/scripts/deploy-5.18.108.sh" ]; then
+  K=$SP/b108rh/trial$TRIAL.keep; rm -rf "${K:?}"; mkdir -p "$K"
+  say "trial $TRIAL start"
+  ( cd "$WT" && SNAP108="$SNAP" DR108_KEEP="$K" \
       bash -c ". $WT/wip/rehearsal-5.18.108/dev/devres108.sh" "$WT/scripts/harness/deploy-5.18.108/rehearse.sh" ) \
-      > $SP/b108rh/measure2.log 2>&1 < /dev/null
+      > $SP/b108rh/trial$TRIAL.log 2>&1 < /dev/null
   RC=$?
-  say "measuring run end rc=$RC ok=$(grep -c '^  ok ' $SP/b108rh/measure2.log) FAIL=$(grep -c '^  FAIL' $SP/b108rh/measure2.log) persona-note=$(grep -c 'RH-NOTE PERSONA' $SP/b108rh/measure2.log) measure-only=$(grep -c '^MEASURE ONLY' $SP/b108rh/measure2.log)"
+  say "trial $TRIAL end rc=$RC ok=$(grep -c '^  ok ' $SP/b108rh/trial$TRIAL.log) FAIL=$(grep -c '^  FAIL' $SP/b108rh/trial$TRIAL.log) last: $(tail -n1 $SP/b108rh/trial$TRIAL.log | cut -c1-100)"
 else
-  say "measuring run skipped (snapshot $SNAPOK, checkout $PREP)"
+  say "trial $TRIAL skipped (snapshot $SNAPOK, checkout $PREP)"
 fi
-quiet_wait "after the measuring run"
+quiet_wait "after trial $TRIAL"
 # 4 — the release suite on cut 2, each pass alone
 for P in E4 E5; do
   quiet_wait "before $P"
