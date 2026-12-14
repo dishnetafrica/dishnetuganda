@@ -241,3 +241,9 @@ confirmed, five partly, one refuted. Applied, 14 anchored edits all-or-nothing:
 
 These readings were not exercised by trial 2 (D-1, V-2 at S0/3h/3j′ run before the point trial 2 had reached when
 they were made; D-2's form runs in 8j/8m/8k): trial 3 runs them.
+
+- **Trial 3** (14 Dec 11:58–14:49 UTC, alone, from snap2, the harness of `7ab14af`'s parts — reviews 4 and 5 applied):
+  **RESULT 4,073 passed, 3 failed; 5.18.108's own sections 522 passed, 0 failed**, the three the snapshot's (known
+  limit 10). Review 5's readings held where they run: 108-1-0's `-:k` at S0, 3h* and 3j′* "no place unread", 6a's two
+  cache lines in place, and dgr108's removal read inside rbx108 at 8j, 8m and 8k. These parts are the record run's
+  harness, assembled whole into `scripts/harness/deploy-5.18.108/`.
