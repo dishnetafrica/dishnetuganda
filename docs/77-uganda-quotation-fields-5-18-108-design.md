@@ -2140,6 +2140,18 @@ weakened copy named beside it.
   - The delta grows from 49 files (38 changed, 11 added; 495 kept) to **52 (41 changed, 11 added; 492 kept)**: two of
     the three were in 5.18.107's kept list, one in its delta. The runtime files are unchanged (20 changed, 3 added).
     The derivation's expectations moved with it (§QF.15.7); the work record is regenerated against `f8881d4`.
+- **Cut 3, `3767406`** (14 Dec): cut 2 with three lines of one test fixture added, nothing else — one commit on
+  `771a3c1` still, its message unchanged. Cut 2 changed the three files above but did not declare them in
+  `tests/fixtures/r108_revert.php`'s `R108_DECLARED` (5.18.108's list of every file it changes, through which each older
+  boundary takes 5.18.108 out before judging the tree). So every boundary that walks `tests/` read them as undeclared:
+  suite pass E4 on cut 2 found it in `test_log_mask` (D1, "the 49 declared entries (91 files)" where E3 on cut 1 read
+  89; D4), and section YB would have refused all three. Each of the three hunks already carries the marker "5.18.108
+  (root docs/77 §…", so declaring them is the whole fix. `R108_DECLARED` now holds 52 entries, exactly Git's delta
+  `771a3c1..3767406` (none undeclared, none extra). The delta's counts are unchanged (52: 41 changed, 11 added; the
+  runtime files 20 changed, 3 added); the tree outside `tests/` is cut 2's, byte for byte, so PERSONA's measurement on
+  `f8881d4` stands (partT's own rule). **The gap that let it through:** cut 2 was checked by running the three
+  corrected files alone (§QF.15.7), not the boundaries that read the declared list; cut 3 is checked by every runner that
+  reads a revert layer (eleven) and the three files, alone (§QF.14.1).
 
 #### QF.14.1 The release suite
 
