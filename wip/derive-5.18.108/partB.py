@@ -63,8 +63,9 @@ EP_CALL_LINES = [
 # Values measured on the release commit, never read off Git (QD23; 5.18.107's §T.15 M0): each with its source. They
 # stand for the pin only while MEASURED_ON's tree, outside tests/ (T1's and T4's own files and the fixtures counted in),
 # is the pin's; otherwise each reads "expected" and the driver refuses to write the committed script.
-MEASURED_ON = "ba8f7876e6075efa62a4b2717c11288040154582"   # release/5.18.108's first cut
-_PROV = ("wip/derive-5.18.108/measure108.sh on ba8f787 (the first cut), PHP 8.3.6 CLI, 11 Dec — the deploy script's own "
+MEASURED_ON = "37674067984649cbadd906f8f27d03886e3ce207"   # release/5.18.108's cut 3 (the same values as on cut 1, ba8f787)
+_PROV = ("wip/derive-5.18.108/measure108.sh on 3767406 (cut 3; its one fixture change put the runtime tree off cut 1's), "
+         "PHP 8.3.6 CLI, 14 Dec, the same values as on ba8f787 (cut 1, 11 Dec) — the deploy script's own "
          "EP_PHP, t1_run's and t4_run's commands; its control, 771a3c1, gave the values 5.18.107 measured on it on 27 Nov")
 MEASURED = {
     "UG_PIN_SIGNATURE": (UG, "measured", "A6's EP_PHP as Uganda (five events): " + _PROV),
