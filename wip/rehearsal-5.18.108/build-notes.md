@@ -122,3 +122,19 @@ reading of RB107's drain text is the registry's static truth (counted 0 in the s
 the wait is measured once, in 8j, from the stage-B header to the prompt; 8m and 8k are not timed (a further declined
 rollback each, beyond a minimal fix). After the fixes: callcheck108 0 findings; 4,785 lines; 450 registered texts
 counted n=450 bad=- control=caught on the cut-2 build; the static guard's control reads all twelve as designed.
+
+## Development runs (13–14 Dec) — not a record
+
+- **chain2** (5.18.107's whole chain, alone, into snap2; 13 Dec 16:33 – 14 Dec 05:03 UTC): **3,551 ok, 3 FAIL** — the
+  three of known limit 10 (98-0, 99-0, 100-0), before 5.18.107's sections. Every chain1 failure that overlapped the
+  suite passed (`dev/chain1-failures.md`): known limit 6.
+- **Reviews 2 and 3** (`review2-measure.json`, `review3-fixdiff.json`): the measuring path's checkout, head and
+  untracked harness (seq108 v2, devres108's PID remap); wleft108 spares `.qpin.sh`; KITA108 controlled itself.
+- **seq108 v2 waited 30 minutes for nothing** after the chain ended: its `pgrep -f devsnap108` matched a watcher whose
+  grep filter held that word. v3 writes every pattern so it cannot match its own text (`devsna[p]108`), and a watcher
+  must not name the programs the sequencer waits on.
+- **devres108 refused snap2 at once (rc 2, nothing changed):** the snapshot's list of new `/tmp` entries held
+  `environment-manager-<n>.diag.log`, the container's own log, created beside the chain (a restart notice at 05:02)
+  and still written to; the tarball held it too, so unpacking would have overwritten the live file. devres108 now skips
+  `/tmp/environment-manager-*` in its check and `--exclude`s it on unpacking (shown on snap2: 53,265 members → 53,264,
+  the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.

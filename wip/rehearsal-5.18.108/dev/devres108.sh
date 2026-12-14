@@ -8,8 +8,12 @@
 [ -n "${DR108_KEEP:-}" ] && [ -d "$DR108_KEEP" ] && [ -z "$(ls -A "$DR108_KEEP" 2>/dev/null)" ] || { echo "devres108: DR108_KEEP must name an empty folder (the run's evidence is kept there)"; exit 2; }
 case "$0" in /*/scripts/harness/deploy-5.18.108/rehearse.sh) ;; *) echo "devres108: \$0 must be 5.18.108's rehearsal by its absolute path ($0)"; exit 2 ;; esac
 DR108_SB="$(sed -n 's/^SB=//p' "$SNAP108/where")"
-for DR108_P in "$DR108_SB" $(cat "$SNAP108/tmp.new"); do [ ! -e "$DR108_P" ] || { echo "devres108: $DR108_P exists — remove the earlier trial's sandbox first"; exit 2; }; done
-tar --numeric-owner -xpPf "$SNAP108/files.tar" || { echo "devres108: the snapshot could not be unpacked"; exit 2; }
+# The container's own environment-manager-*.diag.log files are not the chain's: one created beside a chain lands in
+# tmp.new (snap2, 14 Dec, a container restart notice at 05:02) and is still written to. It is never checked and never
+# unpacked over the live file.
+for DR108_P in "$DR108_SB" $(cat "$SNAP108/tmp.new"); do case "$DR108_P" in /tmp/environment-manager-*) continue ;; esac
+  [ ! -e "$DR108_P" ] || { echo "devres108: $DR108_P exists — remove the earlier trial's sandbox first"; exit 2; }; done
+tar --numeric-owner -xpPf "$SNAP108/files.tar" --exclude='environment-manager-*' || { echo "devres108: the snapshot could not be unpacked"; exit 2; }
 # ── the quarantine's identities, re-recorded for the unpacked inodes (Q_DATA_KEY, Q_KEY_BEFORE, Q_ENTS_AFTER, Q_KEPT_CTIME);
 #    the record reads the last occurrence of a key, so the new values are appended; Q_ENTS_AFTER keeps its names and maps
 #    each name's inode to the unpacked one, so an entry made or removed since the move still reads as it did ──

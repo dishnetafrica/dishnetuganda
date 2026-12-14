@@ -60,7 +60,7 @@ for DS108_P in $(cat "$SNAP108/servers"); do kill -9 "$DS108_P" 2>/dev/null; don
 ls -A /tmp | sort > "$SNAP108/tmp.after"
 # not the chain's: this session's own files and the release suite's (it may run beside a development chain) — skipped by name
 comm -13 "$SNAP108/tmp.before" "$SNAP108/tmp.after" | grep -v '^$' \
-  | grep -vE '^(claude-|cc-socks$|code-sign$|codesign-|dn-test-vaults\.|dn_fu_|dn_intake_|bk-tb2-|php[A-Za-z0-9]{6}$)' | sed 's#^#/tmp/#' > "$SNAP108/tmp.new"
+  | grep -vE '^(claude-|environment-manager-|cc-socks$|code-sign$|codesign-|dn-test-vaults\.|dn_fu_|dn_intake_|bk-tb2-|php[A-Za-z0-9]{6}$)' | sed 's#^#/tmp/#' > "$SNAP108/tmp.new"
 tar --numeric-owner -cpPf "$SNAP108/files.tar" "$SB" $(cat "$SNAP108/tmp.new")
 echo "SB=$SB" > "$SNAP108/where"
 echo "devsnap108: chain $(cat "$SNAP108/chain.start") → $(cat "$SNAP108/chain.end"), $(cat "$SNAP108/chain.counts"); $(wc -l < "$SNAP108/servers") server(s); files.tar $(du -h "$SNAP108/files.tar" | cut -f1); new /tmp entries $(wc -l < "$SNAP108/tmp.new")"
