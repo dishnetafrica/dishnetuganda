@@ -247,3 +247,23 @@ they were made; D-2's form runs in 8j/8m/8k): trial 3 runs them.
   limit 10). Review 5's readings held where they run: 108-1-0's `-:k` at S0, 3h* and 3j′* "no place unread", 6a's two
   cache lines in place, and dgr108's removal read inside rbx108 at 8j, 8m and 8k. These parts are the record run's
   harness, assembled whole into `scripts/harness/deploy-5.18.108/`.
+
+## Trial 4 and the record run — sequencing (14 Dec)
+
+Trial 4 runs the cut-3 deploy script (`309111b`, sha256 `e0851a10…`) on the harness of `2ac121d`, which is unchanged.
+Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form, the comment naming it, and
+`r108_revert.php`'s sha256.
+
+- **Trial 4 was skipped at 20:10 UTC (seq108 v7).** Since `2ac121d` the harness is committed in the branch. The
+  sequencer's preparation still made a local trial commit, so `git commit` found nothing to commit, the `&&` chain
+  failed, and the checkout read as *not prepared*. The trial never started; nothing was restored and nothing ran.
+- **record108 v2 passed its wait at once.** Its pattern `' seq108 done$'` matched its own start line, *"…waiting for
+  seq108 done"*. It was refused only because the checkout was not prepared, so it did not start beside E5. Stopped by
+  hand.
+- **Fixed in `b808b30`:**
+  - seq108 v5 resets a LOCAL TRIAL commit, or fast-forwards a HEAD the tip contains. It commits only if the assembly
+    changed the checkout. `PASSES=` runs no suite pass.
+  - record108 waits for a timestamp followed by exactly `seq108 done`, and its own start line no longer contains it.
+  - `post108.sh` waits for v7's last line after E6, then runs trial 4 alone. It starts the record run (HARNESS_COMMIT
+    `309111b`) only if trial 4's own sections show no FAIL line and its RESULT's failures all come before them.
+  - Its verdict was checked on trial 3's log (clean) and on five altered copies (each refused).
