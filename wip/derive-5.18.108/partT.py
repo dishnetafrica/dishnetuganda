@@ -70,8 +70,8 @@ P7_COMMIT = "994d660"   # 5.18.104's release commit (LM's control): P7's delta i
 # pin's.
 PERSONA = {"PERSONA_SIGNATURE": "cases=12 same=12 differs=- control=same base-ignores=no",
            "PERSONA_RB_SIGNATURE": "cases=12 same=12 differs=- control=same base-ignores=no"}
-PERSONA_MEASURED_ON = ""
-PERSONA_MEASURED_PHP = ""
+PERSONA_MEASURED_ON = "f8881d4560327891419e345b480bd15cc57b7210"
+PERSONA_MEASURED_PHP = "8.3.6 — no PHP 8.1 in the rehearsal's container (/usr/bin/php8.3 only; the stand-in docker runs the host's php); production runs 8.1.34"
 PERSONA_PROV = ("root docs/77 §QF.15.3 QD23: A10's, R16's and RB's comparison (PERSONA_PHP) of 771a3c1's prompts with the "
                 "pin's, in the rehearsal on the release commit with K and Q on in the files and the store row (QD31), on PHP "
                 "8.1 where the rehearsal can run it, else 8.3 with the reason recorded; production runs PHP 8.1.34")
