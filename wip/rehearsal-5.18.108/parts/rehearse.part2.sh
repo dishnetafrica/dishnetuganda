@@ -159,7 +159,7 @@ dgr108() {   # dgr108 — digest108's reading and what makes it a reading (revie
              # CONTROL, the same reading with an undecodable stand-in for kyc_config.json (0600 in the sandbox's v/, removed at
              # once), must name k
   local l f c; sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; l="$(lkl108 "$DATA/kyc_config.json" "$SETX108")"
-  f="$H108/v/dgr-ctl.json"; ( umask 077; printf 'RH108 not json {' > "$f" ); c="$(kv105 "$(lkl108 "$f" "$SETX108")" unread)"; rm -f "$f"
+  f="$H108/v/dgr-ctl.json"; ( umask 077; printf 'RH108 not json {' > "$f" ); c="$(kv105 "$(lkl108 "$f" "$SETX108")" unread)"; rm -f "$f"; [ -e "$f" ] && c="$c+left"   # its removal read (review 5, D-2)
   echo "$(kv105 "$l" digest):$(kv105 "$l" unread):$c"
 }
 DGK108="$(comm -23 <(csvl108 "$XCSV108") <(csvl108 "$ALLCSV108,$SETCSV108") | head -1)"; DGF108="$H108/v/digest-ctl.json"

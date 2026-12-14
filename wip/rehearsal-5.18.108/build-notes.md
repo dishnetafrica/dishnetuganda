@@ -152,8 +152,10 @@ counted n=450 bad=- control=caught on the cut-2 build; the static guard's contro
 `review4-built.json`: nine minor findings in two lenses, coverage (C-…) and soundness (S-…), each with a verifier's
 verdict — six confirmed, three partly (C-pre11-A14, C-4a-QD34, S-5), those three applied in the verifier's corrected
 form. The four C findings and S-2 are fixed in parts 3–8; S-1, S-3, S-4 and S-5 in parts 2, 6 and 8, with design §B.6
-corrected (S-5). Every new registered text is counted on the script with grep -cF (1 each) for 108-0q; every new
-negative reading has its positive control in the same state.
+corrected (S-5). Every new registered text is counted on the script with grep -cF (1 each) for 108-0q; every negative reading this
+review adds has its positive control in the same state. The count-0 absences at 2a, 4h, 5f′ and 9b″ are not new: they
+are the script's static truth (108-0q), each now paired in the same check with read107 over 5.18.107's own runs — a
+control of the reading's form, not of the same state (review 5, V-4).
 
 - **C-pre11-A14.** Part 3's "pre11 then asserts A14's reading of the copy time" was not built; it is now **108-pre11f**.
   The latest COPY_AT in `$RECS/dnb-$BV108`'s state file or beside it (5.18.107's own record, re-read by the script's
@@ -210,3 +212,25 @@ negative reading has its positive control in the same state.
   108's own state: absent, a lock planted and read present by lock106 and by LEFT108 (through LEFT107, `index.lock`),
   removed by unlock106 — `absent:present:index.lock:absent`. lock106's "present" is also shown on this clone at
   106-infra k.
+
+## Review 5 (review 4's fix diff, 14 Dec) — applied
+
+`review5-fixdiff.json`: seven minor findings on `1e0d15d`, correctness (D-…) and soundness (V-…), each verified — one
+confirmed, five partly, one refuted. Applied, 14 anchored edits all-or-nothing:
+
+- **D-1.** 6a placed nothing: it counted the two QD34 cache lines anywhere. It now reads them in place, with ord6_108,
+  step 2 < its cache line < step 3, and step 7 < its cache line, each expected `ordered`.
+- **D-2.** dgr108's control file is planted and removed in `$H108/v`; the removal is now part of the reading (`+left`
+  if it stays, so `16:-:k` fails). The sandbox's own removal at exit already covered an interrupted run.
+- **D-3.** The read107 labels claimed a particular 5.18.107 run; the reading finds the text in some run file under
+  `$R107`. Reworded to say exactly that, with the run that printed it in brackets as a pointer, not a reading.
+- **V-2.** S-4's flaw was left at three more digest readings: S0's DG0_108 (108-1-0, whose `read` field a sha16 of an
+  empty map would also pass), 3h* and 3j′*. Each now carries dgr108's `unread` and control, expected `-:k`. 3z needs
+  none: snapeq108 and data94 in the same check read every place against S0. digest108 already checkpoints the WAL as
+  dgr108 does, and data94 is a logical dump, so the added reading moves nothing another field reads.
+- **V-4.** The Review 4 preamble's "every new negative reading" is reworded: the count-0 absences paired with read107 are
+  the script's static truth with a control of the reading's form, not of the same state.
+- **V-1** (optional, no behaviour change) not taken; **V-3** refuted — map-cases is a record and is not edited.
+
+These readings were not exercised by trial 2 (D-1, V-2 at S0/3h/3j′ run before the point trial 2 had reached when
+they were made; D-2's form runs in 8j/8m/8k): trial 3 runs them.

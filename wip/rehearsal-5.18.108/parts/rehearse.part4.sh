@@ -99,10 +99,10 @@ line108() {   # line108 LINE — a command line as a summary printed it, run as 
 }
 
 # ── 108-1-0 the entry: S0, as 108-pre's snapshot left it — read once here; each later "as at S0" is against these ──
-D0_108="$(data94)"; B0_108="$(bookdig108)"; L0_108="$(logsha108)"; LX0_108="$(ledgerx108)"; DG0_108="$(digest108)"; OK0_108="$(kv108 "$(log108)" ok)"
-check "$(live)|$(inst_ver)|$(installed108 "$B108F")|$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)|$(snapeq108)|$(kv108 "$LX0_108" mig092)|$(kv108 "$LX0_108" sc092)|$(kv108 "$LX0_108" obj092)|$(kept108)|$(kept107)|$(nskept107)|$(stk108)|$(LEFT108)|$(u99_state_102)|$( [ "${#B0_108}" = 16 ] && [ "${#L0_108}" = 16 ] && [ "${#DG0_108}" = 16 ] && echo read)" \
-      "$P107|$BV108|0|$PIN092SHA108|same|1|5/5|5|0|0|0|0|none|base|read" \
-  "108-1-0 the entry, S0 (108-pre's end): $P107 ($BV108) serving, every file $V108 changes $BV108's, 092 on disk at the pin's sha256 and whole in the book (its ledger row, its _schema_checks row 5/5, its five objects), the snapshot's files as taken, nothing kept in any keep folder, no trigger armed, the stand-in uCRM at its base; the book's digest, migration.log's and every ladder and \$X key's read"
+D0_108="$(data94)"; B0_108="$(bookdig108)"; L0_108="$(logsha108)"; LX0_108="$(ledgerx108)"; DG0_108="$(digest108)"; DGR0_108="$(dgr108)"; OK0_108="$(kv108 "$(log108)" ok)"
+check "$(live)|$(inst_ver)|$(installed108 "$B108F")|$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)|$(snapeq108)|$(kv108 "$LX0_108" mig092)|$(kv108 "$LX0_108" sc092)|$(kv108 "$LX0_108" obj092)|$(kept108)|$(kept107)|$(nskept107)|$(stk108)|$(LEFT108)|$(u99_state_102)|$( [ "${#B0_108}" = 16 ] && [ "${#L0_108}" = 16 ] && [ "${#DG0_108}" = 16 ] && echo read)|${DGR0_108#*:}" \
+      "$P107|$BV108|0|$PIN092SHA108|same|1|5/5|5|0|0|0|0|none|base|read|-:k" \
+  "108-1-0 the entry, S0 (108-pre's end): $P107 ($BV108) serving, every file $V108 changes $BV108's, 092 on disk at the pin's sha256 and whole in the book (its ledger row, its _schema_checks row 5/5, its five objects), the snapshot's files as taken, nothing kept in any keep folder, no trigger armed, the stand-in uCRM at its base; the book's digest, migration.log's and every ladder and \$X key's read — no place unread (dgr108: unread -, its undecodable control k; review 5, V-2)"
 # The words and the commands pb_para prints, from the registered texts (each the script's own line, counted at 108-0q): the
 # K/Q wording by the tools reading (pb_para's ws), the reading as said (pb_word), "cannot be read" (stage A: no LK reading
 # yet), the container, and the six commands — owner_cmds' two offs and two repairs, QF_RESTORE_CMD and PUTBACK_CMD — as their
@@ -446,8 +446,8 @@ fresh108; O3H108="$(run108c --check)"; a13keep108 "108-3h" "$O3H108" >/dev/null
 check "$(checkgo108 "$O3H108")|$(okline "$O3H108" NS-G1 "$(qtv108 nsok108)")|$(noteline "$O3H108" NS-G1 "$(qtr108 nsfnote108 '$c' NS-G1)$(qtr108 nsfon108 '$(ns_say "$f")' "$(nsm108 $(for k108 in $NSFK108; do [ "$k108" = quoted_no_prices_enabled ] || echo "$k108"; done))")")" \
       "yesnono0|0|0|samekey|0|yes|yes" "108-3h K off is the owner's, never judged: GO, NS-G1 ok on Part QF's two switches, and the note of K's, Q's and W.1's switches as found lists Q's and W.1's alone"
 OK3HB108="$(run_line108c "" "$KON107")"
-check "$(rc108)|$(has "$OK3HB108" '  quoted_no_prices_enabled = 1')|$(jv108 quoted_no_prices_enabled)|$(kvs108 sjv quoted_no_prices_enabled)|$(digest108)|$(data94)" "0|yes|\"1\"|\"1\"|$DG0_108|$D0_108" \
-  "108-3h* K on again by its printed line: '1' in both places; every ladder and \$X key's value in the four places and the data as at S0"
+check "$(rc108)|$(has "$OK3HB108" '  quoted_no_prices_enabled = 1')|$(jv108 quoted_no_prices_enabled)|$(kvs108 sjv quoted_no_prices_enabled)|$(digest108)|$(data94)|$(r="$(dgr108)"; echo "${r#*:}")" "0|yes|\"1\"|\"1\"|$DG0_108|$D0_108|-:k" \
+  "108-3h* K on again by its printed line: '1' in both places; every ladder and \$X key's value in the four places and the data as at S0, no place unread (dgr108)"
 echo "  note  RH-NOTE 108-3h: after K off and on by $BV108's own set_config, the snapshot's files read $(snapeq108) and the book's digest $( [ "$(bookdig108)" = "$B0_108" ] && echo "as at S0" || echo "moved") — the values are S0's (above); the bytes are the writer's, and 108-3z's reset108 returns S0 byte for byte"
 # ── NS-B1 at the DEPLOY hold (I4: ns_check NS-B1 in qf_keep_and_baseline, before LK-B1's comparison and its 6 s pause) ──
 LKB1P108="$(sed -E 's/\$\{d:-.*$//' <<<"$(qtv108 p4.lkb1line)")"   # LK-B1's refusal, up to its list of keys
@@ -475,8 +475,8 @@ check "$HOLDSAW108|$HOLDRC108|$(grep -cxF '  quoted_no_prices_enabled = 0' "$R10
   "108-3j' K off by its printed line at the DEPLOY hold ('  quoted_no_prices_enabled = 0'): NS-B1 ok on Part QF's two switches, read again after DEPLOY, never judging K; LK-B1 then refuses the ladder key that changed, in the file and the store row — nothing copied, exit 1, $P107 serving"
 tidy108 "108-3jp"
 OK3J108="$(run_line108c "" "$KON107")"
-check "$(rc108)|$(has "$OK3J108" '  quoted_no_prices_enabled = 1')|$(jv108 quoted_no_prices_enabled)|$(kvs108 sjv quoted_no_prices_enabled)|$(digest108)|$(data94)|$(states108)|$(backups108)" "0|yes|\"1\"|\"1\"|$DG0_108|$D0_108|0|0" \
-  "108-3j'* K on again by its printed line; every key's value and the data as at S0; the refused deploy's records in its case folder"
+check "$(rc108)|$(has "$OK3J108" '  quoted_no_prices_enabled = 1')|$(jv108 quoted_no_prices_enabled)|$(kvs108 sjv quoted_no_prices_enabled)|$(digest108)|$(data94)|$(states108)|$(backups108)|$(r="$(dgr108)"; echo "${r#*:}")" "0|yes|\"1\"|\"1\"|$DG0_108|$D0_108|0|0|-:k" \
+  "108-3j'* K on again by its printed line; every key's value and the data as at S0, no place unread (dgr108); the refused deploy's records in its case folder"
 # ── SA, SA-G1 (QD18) — the rows QL-G1's own raw read of service-plans?limit=500 keeps (no request of SA's own), on the stand-in
 # uCRM's state (u99_set, its base back after each case); the kits' plans from the pin's catalogue. The one real name a case
 # needs — the plan the pin's standard kit names — is read here from Git into a 0600 KITN108 (design §B.5), never typed, with
