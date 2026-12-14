@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# seq108.sh (v4) — DEVELOPMENT ONLY. One after another, each ALONE (known limit 6):
+# seq108.sh (v5) — DEVELOPMENT ONLY. One after another, each ALONE (known limit 6):
 #  1. the snapshot (snap2, chain2 of 13–14 Dec: 3,551 ok, 3 FAIL, the three of known limit 10) must be whole;
 #  2. prepare the trial in the checkout the snapshot names — /home/user/t108 on its local branch wt-rh108 (devres108
-#     refuses another worktree, a detached head or an untracked harness): its HEAD is v2's LOCAL TRIAL commit, so it is
-#     reset to the development branch's tip only when HEAD is such a commit whose parent the tip contains; then the
-#     harness is assembled from the tip's parts and committed there (LOCAL, never pushed); clean and on its branch;
+#     refuses another worktree, a detached head or an untracked harness): a LOCAL TRIAL commit whose parent the tip
+#     contains is reset to the development branch's tip, a HEAD the tip contains is fast-forwarded to it; then the harness
+#     is assembled from the tip's parts and, only if that changes the checkout, committed there (LOCAL, never pushed);
+#     clean and on its branch;
 #  3. TRIAL $TRIAL of the whole harness from the snapshot (devres108 of that commit, 108-0 to 108-10; never a record),
 #     on the committed scripts/deploy-5.18.108.sh — v3 measured PERSONA (measure2.log: 52 ok, 0 FAIL) before it was
 #     derived;
-#  4. the release suite's passes, named by PASSES (default E4 E5), on the suite worktree's commit (suite_pass.sh).
+#  4. the release suite's passes, named by PASSES (default E4 E5; PASSES= runs none), on the suite worktree's commit.
 # v2 waited 30 minutes for nothing: its `pgrep -f devsnap108` matched a watcher whose grep filter held that word. Every
 # pattern here is written so it cannot match its own text ([x] classes), and watchers must not name these programs.
 # Writes only under the scratchpad and to wt-rh108's local trial commit. Every step's start, end and verdict go to $ST.
@@ -26,7 +27,7 @@ trap 'say "SIGTERM received and ignored (a recycled pid?)"' TERM
 busy() { pgrep -f 'scripts/harness/[^ ]+/rehearse[.]sh|tests/run[.]sh|php test_[a-z0-9_]+[.]php|devsna[p]108|devre[s]108' >/dev/null; }
 quiet_wait() { local n=0; while :; do if busy; then n=0; else n=$((n + 1)); [ "$n" -ge 2 ] && break; fi; sleep 60; done; say "$1 quiet"; }
 TRIAL="${TRIAL:-1}"
-say "seq108 v4 start (pid $$), trial $TRIAL"
+say "seq108 v5 start (pid $$), trial $TRIAL, passes [${PASSES-E4 E5}]"
 # 1 — the snapshot
 SNAPOK=no; [ -s "$SNAP/files.tar" ] && [ -s "$SNAP/vars.sh" ] && SNAPOK=yes; say "snap2 whole: $SNAPOK ($(du -sh "$SNAP" 2>/dev/null | cut -f1))"
 quiet_wait "before the trial checkout"
@@ -34,14 +35,21 @@ quiet_wait "before the trial checkout"
 PREP=no
 if [ "$SNAPOK" = yes ]; then
   TIP="$(git -C "$DEV" rev-parse "$DEVBRANCH")"
+  # HEAD is either a LOCAL TRIAL commit on an ancestor of the tip (reset to the tip) or itself an ancestor of the tip
+  # (fast-forward). Since 2ac121d the harness is committed in the branch, so the assembly usually changes nothing and no
+  # local commit is made (v7 failed there: "nothing to commit" read as not prepared — 14 Dec 20:10).
   if [ "$(git -C "$WT" symbolic-ref --short HEAD 2>/dev/null)" = wt-rh108 ] && [ -z "$(git -C "$WT" status --porcelain)" ] \
-     && git -C "$WT" log -1 --format=%s HEAD | grep -q '^LOCAL TRIAL ONLY (never pushed)' \
-     && git -C "$WT" merge-base --is-ancestor HEAD^ "$TIP" \
-     && say "trial checkout: wt-rh108 $(git -C "$WT" rev-parse --short HEAD) (a LOCAL TRIAL commit on $(git -C "$WT" rev-parse --short HEAD^)) reset to ${TIP:0:7}" \
-     && git -C "$WT" reset -q --hard "$TIP" \
+     && { { git -C "$WT" log -1 --format=%s HEAD | grep -q '^LOCAL TRIAL ONLY (never pushed)' \
+            && git -C "$WT" merge-base --is-ancestor HEAD^ "$TIP" \
+            && say "trial checkout: wt-rh108 $(git -C "$WT" rev-parse --short HEAD) (a LOCAL TRIAL commit on $(git -C "$WT" rev-parse --short HEAD^)) reset to ${TIP:0:7}" \
+            && git -C "$WT" reset -q --hard "$TIP"; } \
+          || { git -C "$WT" merge-base --is-ancestor HEAD "$TIP" \
+            && say "trial checkout: wt-rh108 $(git -C "$WT" rev-parse --short HEAD) fast-forwarded to ${TIP:0:7}" \
+            && git -C "$WT" merge -q --ff-only "$TIP"; }; } \
      && ( cd "$WT" && DNB_DEV_DST="$WT" python3 -I wip/rehearsal-5.18.108/assemble108.py rehearse.part8.sh >> "$ST" 2>&1 ) \
-     && git -C "$WT" add scripts/harness/deploy-5.18.108 \
-     && git -C "$WT" commit -q -m "LOCAL TRIAL ONLY (never pushed): 5.18.108's rehearsal assembled from the parts of ${TIP:0:7}, for a devres108 trial" \
+     && { [ -z "$(git -C "$WT" status --porcelain)" ] \
+          || { git -C "$WT" add scripts/harness/deploy-5.18.108 \
+               && git -C "$WT" commit -q -m "LOCAL TRIAL ONLY (never pushed): 5.18.108's rehearsal assembled from the parts of ${TIP:0:7}, for a devres108 trial"; }; } \
      && [ -z "$(git -C "$WT" status --porcelain)" ] && [ "$(git -C "$WT" symbolic-ref --short HEAD)" = wt-rh108 ]; then
     PREP=yes; say "trial checkout: $WT on wt-rh108 at $(git -C "$WT" rev-parse --short HEAD) (parts of ${TIP:0:7}), clean"
   else
@@ -62,7 +70,7 @@ else
 fi
 quiet_wait "after trial $TRIAL"
 # 4 — the release suite on cut 2, each pass alone
-for P in ${PASSES:-E4 E5}; do   # PASSES names the suite passes (E5 E6 on cut 3: E4 is cut 2's, kept)
+for P in ${PASSES-E4 E5}; do   # PASSES names the suite passes (E5 E6 on cut 3: E4 is cut 2's, kept); PASSES= runs none
   quiet_wait "before $P"
   say "$P start on $(git -C /home/user/r108-suite rev-parse --short=7 HEAD)"
   bash $SP/qfb/suite_pass.sh "$P"
