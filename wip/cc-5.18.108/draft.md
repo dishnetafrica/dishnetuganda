@@ -1,0 +1,250 @@
+## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `f8881d4`, one commit on 5.18.107 (`771a3c1`), re-cut once on 13 Dec for test fixes only (the first cut was `ba8f787`); local, not pushed. `scripts/deploy-5.18.108.sh` (`4a95858`) is pinned to it. The release suite's pass E3 on the first cut is classified, and none of its 30 failures is a runtime defect. Still to come: the two passes on `f8881d4`, the harness's development trials and its design review, the rehearsal's record run, the push, the `--check` and the deploy.
+
+**Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
+assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
+
+- the package lines: kit, plan, installation, the one-time fee, the mount and the monthly fee;
+- One-time, First month, the monthly amount after it, and Total;
+- the tax sentence, the payment lines and "Reply YES";
+
+for both kits, each with its plan. The design found pre-existing defects (§QF.1, §QF.10.4):
+
+- the live 5.18.107 block's totals leave out the one-time fee;
+- its default tax line puts the regulator's fee inside the kit price, which is false since QF-O1;
+- the assistant lists both fee products under HARDWARE as one-time (measured live on 11 Dec, N-QF1);
+- the staff summary counts the monthly fee in One-time (D2).
+
+The design is root `docs/77` (Part QF): doc 78 of the drafts at revision 4, reviewed four times (§QF.R). The owner's
+decisions:
+
+- **10 Dec:** D1–D4 and QF-O1–QF-O3 and QF-O9. QF-O4–QF-O8 and QF-O10 keep their defaults.
+- **11 Dec**, after the readings: QF-O12–QF-O16 (§QF.11).
+- **11 Dec:** *"QF alone first"*. 5.18.108 is Part QF only; Parts H, S, N, L, E and V/U move to 5.18.109 (§QF.12).
+
+The build record is §QF.13. The release is §QF.14, the deploy script §QF.15, and the owner's steps §QF.16.
+
+### Release notes (Uganda only; root `docs/77` §QF.1, §QF.12, §QF.13, the release's `SAFETY.md`)
+
+Every runtime change sits behind Uganda's tenant test or a switch that only Uganda's tools set, so South Sudan runs
+exactly as before (§QF.13.1).
+
+- **The fee products** (`quote_fees_enabled`, off).
+  - The catalogue names the two fee products on both kits, one one-time and one monthly (`assets/shop/catalogue.json`).
+  - `lib/FeeProducts.php` splits the uCRM rows named like them out of hardware. Each gets a status: ok, missing,
+    duplicate, unpriced or unfit. Unfit means taxable, a tax id, or an invoice label unlike the name.
+  - The prompt lists them under FEES, never under HARDWARE as one-time (`lib/DishNetAiBrain.php`,
+    `lib/BrainContext.php`).
+  - The same switch gates:
+    - the guard's new sums;
+    - the staff summary's split;
+    - the feed's inactive-plan skip;
+    - `KitTaxNote::FEE_NOTE`, used when `ai_fact_kit_taxes` is unset.
+- **The full layout** (`connection_quote_full_enabled`, off). It needs Q and `quote_fees_enabled` on, and
+  `set_config` refuses the other order (§QF.8.1).
+  - `lib/ConnectionQuote.php` writes six lines per option, in the staff summary's order. The plan line and the
+    monthly fee's line say "per month".
+  - Then come:
+    - One-time, "First month: … (then … per month)" and Total;
+    - the tax line `QuoteTaxLine::TEXT`;
+    - the payment lines, after a fixed lead-in;
+    - "Reply YES 1 / YES 2".
+
+    The website chat has its own closing.
+  - One-time now includes the one-time fee. The monthly amount includes the monthly fee, on both kits.
+  - Any fee in doubt is a fee refusal: the colleague line, a hand-over and one daily staff alert. It never falls back
+    to the model's own price list (§QF.3.6, R5).
+- **YES and payment.** These need both switches on, and work on WhatsApp only. The settings are
+  `connection_quote_yes_hours` (72), `connection_quote_yes_reply` and `connection_quote_yes_reply_unsure`.
+  - The placed quotation is recorded in the reply's metadata (`cq`).
+  - Within the window, the message is read before the model is asked. A YES is read by `lib/QuoteYes.php`; a plain
+    statement that the customer has paid, by `lib/PaymentClaim.php`.
+  - Either gets a fixed reply and a hand-over on its own key (`escalate:conv:<id>:yes|paid:<row>`). The alert names
+    the option and both fees, and the chat shows "Needs Reply".
+  - A question about paying is never taken as a claim. No code records or matches a payment.
+  - On any doubt or read error, the model answers, with one log line.
+- **The staff summary** (`webhook.php`, under `quote_fees_enabled`).
+  - The monthly fee leaves One-time and joins "then … per month".
+  - When any part is unknown, no "then" is printed (R4).
+  - Where an inactive plan shares a name with an active one, "then" reads the active one (§QF.5).
+- **The follow-up scan** (under `connection_quote_full_enabled`) reads only the model's own words, with the operator
+  texts stripped (`lib/FollowUpPolicy.php`).
+  - The word "UCC" in our own tax line no longer closes a follow-up as "escalated" (§QF.7.3).
+  - The cost was measured on 11 Dec: 314 of 321 escalated closes in 30 days were for that word (N-QF11).
+  - A paraphrase in the model's own words still closes one (§QF.10.4).
+- **Archived plans, live at the copy, with no switch.** On Uganda, a uCRM service plan marked `archived` exactly
+  `true` leaves the assistant's plan list and the public price feed. The staff forms already leave it out (§QF.12).
+  - Only plans already archived today are affected at the deploy. N-QF13 reads them before the deploy.
+  - The deploy stops if an archived plan is one that Part Q's catalogue names (QD18).
+- **No migration**, and no setting is written by the release. Both switches read off when absent. With both off,
+  5.18.108 behaves exactly as 5.18.107, except the archived-plan skip (`SAFETY.md`, rule 4).
+- **Not in this release:**
+  - Parts H, S, N, L, E and V/U (5.18.109).
+  - The plan operation and the monthly surcharge in uCRM. These are the owner's own acts, in the switch-on session
+    (QF-O15, QF-O16, §QF.16). No script in this repository writes uCRM.
+  - The switch-on wording. It is two scripts of their own, `scripts/qf-wording-switch-on.sh` and
+    `scripts/qf-wording-restore.sh` (QD25, `3302c88`). Rehearsed on the first cut: 34 passed, 0 failed, and 15
+    weakened copies each caught.
+  - N-QF13 in `scripts/part-e-readings.php`, and QF-CK1–QF-CK3 in `scripts/lib/ai_check.php`. Both run from the
+    development branch (§QF.13.1).
+  - The website chat has no YES check, and the external brain gets no FEES list (`SAFETY.md`, *Known limits*).
+- **Files:** 52 differ from `771a3c1`: 41 changed and 11 added; 3,666 lines added and 67 removed
+  (`git diff --name-status` and `--stat 771a3c1 f8881d4`).
+  - Runtime: 20 changed and 3 added (`lib/FeeProducts.php`, `lib/QuoteYes.php`, `lib/PaymentClaim.php`). Plus
+    `SAFETY.md` and `manifest.json`, whose version line goes 5.18.107 → 5.18.108.
+  - Tests: 19 changed and 8 added. They include the 5.18.108 boundary, `tests/fixtures/r108_revert.php`, judged by
+    section YB.
+  - The deploy script checks the 492 files of 5.18.107 that the release must not touch (`PREV_KEPT_N=492`). The figure
+    was 495 at the first cut (§QF.14).
+  - The work record `wip/release-5.18.108.patch` is `git diff 771a3c1 f8881d4`, byte for byte (the same sha256).
+- **Every new switch is off.** The owner's steps are §QF.16.
+  - **Before the deploy:** N-QF13.
+  - **After a PASSED `--after-only`, in one session** (numbered as §QF.16 numbers them, and as the deploy prints them):
+    0. N-QF13 again.
+    1. The monthly surcharge in uCRM.
+    2. The plans: the old ones renamed, the new ones created at once under the exact names, and only then the old ones
+       archived (a, b and c, kept to minutes).
+    3. The billing check, on a test client holding only staff contacts. Its service is ended and deleted before
+       uCRM's next invoicing run.
+    4. The standard quotation records checked for both fees.
+    5. `quote_fees_enabled`, then `connection_quote_full_enabled`.
+    6. The wording.
+    7. The checks.
+  - **A Part QF fault after the switch-on** is remedied by switching off `connection_quote_full_enabled` alone (QD32).
+
+### Tests, the script, the rehearsal
+
+- **The release's sections.**
+  - The new sections of `tests/test_quote_followup.php` are QB, QG, QY, QV, QT and YB. There is also section QF of
+    `tests/test_quote_summary.php` (§QF.13.2).
+  - 73 weakened copies, each caught: QB 14, QG 8, QY 39, QV 1, QT 2, and the summary's 9 (§QF.13.3).
+  - The older boundaries are re-pointed on purpose, never weakened. One older test, M02, is re-dated for the
+    calendar, not for this release.
+- **Two build reviews (11 Dec)**, each finding sent to a verifier that tried to refute it.
+  - **The first:** R-1 and R-2 confirmed and fixed, and one finding refuted (§QF.13.4).
+  - **The second:** 23 findings, 21 confirmed and 2 refuted. Every confirmed one is taken (§QF.13.6).
+- **The two cuts** (§QF.14).
+  - **Cut 1:** `ba8f787`, 11 Dec.
+  - **Cut 2:** `f8881d4`, 13 Dec. It is cut 1 with three test files corrected and nothing else, still one commit on
+    `771a3c1` with its message unchanged.
+  - Suite pass E3 found the three. Each was a test that 5.18.108's own change left stale, never a runtime defect:
+    - `tests/test_quote_tax_line.php` required `set_config`'s help for `ai_fact_prices` to recommend the quotations'
+      sentence. That help was reworded on purpose (M-QF4): the old one named "UCC", an escalation word. The test now
+      requires the switch-on sentence, and the UCC wording gone.
+    - `tests/voice_media/mutants_K.php` (V34a, V34b) anchored on a line that no longer exists: it was found 0 times,
+      because `Handover::escalate` now passes the turn's key. Re-pointed; what each copy weakens is unchanged.
+    - `tests/voice_ack/mutants_F.php` (V34w-b) anchored on a line found twice, because `escalateYes()` calls
+      `Handover::escalate` with the same arguments. The anchor now runs to `escalate()`'s own last line.
+  - The delta went from 49 files (38 changed, 11 added; 495 kept) to 52 (41 changed, 11 added; 492 kept). The runtime
+    files are unchanged.
+- **Suite pass E3 on cut 1** (13 Dec 06:41:53 – 12:04:44 UTC, a Sunday): 317 files, 24,240 passed, 30 failed
+  (§QF.14.1).
+  - The pass ran beside the rehearsal's chain1. That breaks the rule that a suite pass runs alone (known limit 6).
+  - Each of the 30 is classified. The uncertain ones were re-run alone on cut 1 and on `771a3c1` in the same hour
+    (12:05–12:40 UTC). Two read-only readers checked each, the second set to refute the first, and every verdict was
+    upheld:
+    - **7, the container-only checks:** `test_install_authorisation` ×2, `test_mail_quote`,
+      `test_migration_integrity` and `test_secure_file` ×3.
+    - **4, 5.18.108's stale tests:** the three files above, corrected in cut 2. Afterwards `test_quote_tax_line` and
+      `test_voice_media` each pass alone (29/0, 255/0). In `test_voice_ack`, V34w-b passes; its only failures are the
+      six date-aged lines below (336 ok, 6 failed).
+    - **12, the clock:**
+      - `test_pilot_safety` ×8 (*"NOT RUN: it is Sunday between 07:00 and 19:00 UTC"*);
+      - `test_sales_followup_tool` CK12 and `test_wa_send_budget` HK11 ×3. The send window is shut all of Kampala's
+        Sunday.
+
+      Each fails the same way on `771a3c1`.
+    - **6, date-aged:** `test_voice_ack` L05, O05 and P04. Their fixed fixture dates fall foul of a prune that runs on
+      the real clock. `771a3c1` fails exactly these six in the same hour (336 ok, 6 failed). They are 5.18.107's
+      tests: named here, not fixed in this release.
+    - **1, load:** `test_pdf_link_token`. It passes alone (73/0).
+  - **None is a runtime defect of 5.18.108.** The records are `wip/suite-5.18.108/E3-rerun7-summary.txt` and
+    `E3-classification.json`.
+- **The two passes on cut 2**, each to run alone and outside the Kampala Sunday (from 13 Dec 21:00 UTC). Not begun yet:
+  they follow the harness's trial 1.
+{{E4}}
+{{E5}}
+- **`scripts/deploy-5.18.108.sh`** (`4a95858`).
+  - It is derived by 349 asserted edits on 5.18.107's script (`abf0a25`, 16,306 lines). It has 16,463 lines, sha256
+    `3aeea3a7dee0b6e6…` (§QF.15.1, §QF.15.7).
+  - **Its design** is §QF.15, decisions QD1–QD31. The design review of 11 Dec had two lenses, each finding sent to a
+    refuter: 22 findings, 13 confirmed, 9 partly confirmed, none refuted. All were taken, adding QD32–QD34
+    (§QF.15.6).
+  - **The work list** was a map made by six read-only readers: 14 parts and a completeness critic, about 170 changes
+    and 75 questions.
+  - **The derivation review** had two lenses, each finding sent to a refuter: 9 findings, none refuted, 4 confirmed and
+    5 partly.
+    - A fix check then found 8 small new defects.
+    - Two more came from the rehearsal's design: QF-N5 counts only master's own lines (QD19), and QD6's note names its
+      own reading.
+    - Every finding was fixed in the derivation's parts, never in the script.
+  - **On cut 2,** the driver refused first, as it must: *"Git reports 11 added and 41 changed, not 11 and 38"*. Three
+    parts' expectations then moved, each asserted.
+  - partZ's Z1–Z24 hold with their 56 weakened copies, and keepcheck108's K1–K7 with their 135 weakened copies and
+    19 pass controls. The folder check and `bash -n` hold too.
+  - **PERSONA measured (QD23, 14 Dec).**
+    - It was measured by the rehearsal's measuring mode, `REHEARSE_MEASURE108`. That mode is never a record. It started
+      from a development snapshot of 5.18.107's chain, run alone.
+    - The run built production's state on cut 2, with K, Q and W.1 on in the files and the store row: 52 ok, 0 FAIL.
+    - Both signatures read `cases=12 same=12 differs=- control=same base-ignores=no`. That is 5.18.105's carried
+      value.
+    - It was measured on `f8881d4` on PHP 8.3.6, because the rehearsal's container has no PHP 8.1: the stand-in
+      docker runs the host's php. Production runs 8.1.34.
+    - `persona108.py` wrote the values into partT by asserted edits, after a dry run.
+  - **Derived twice without `DERIVE_ALLOW_EXPECTED`, byte for byte the same.** They are the same bytes as cut 2's
+    interim build (also derived twice), because the measured value equals the carried one and the script's comment
+    already called it measured; only the driver's status moved from expected to measured.
+  - **What it never does** (§QF.15.4): it writes no setting, runs no switch and changes nothing in uCRM, and its
+    rollback writes nothing. The rollback goes to `771a3c1` with no drain (QD15).
+- **The rehearsal** (QD31; `wip/rehearsal-5.18.108/design.md`), to live at `scripts/harness/deploy-5.18.108/`.
+  - **Chained on 5.18.107's.** It cuts 5.18.107's `rehearse.sh` at its 107-10 heading and sources that part. A record
+    run therefore replays the whole chain, from the quarantine through 5.18.93 … 5.18.107, then 108-pre to 108-10.
+  - **It models production as it is now:**
+    - `771a3c1` live, with 092 applied (88 ledger rows);
+    - K, Q and W.1 on;
+    - the settings text v10;
+    - the interim tax sentences;
+    - archived plans in the fake uCRM, flagged both `true` and `1`.
+  - **Built in parts** from two maps, of the mechanics and of the cases.
+    - Read-only agents drafted part 1, `rh108q.py`, `rh108-seed.php` and parts 2–8.
+    - Each part's questions were settled in the build notes before it was integrated.
+    - `callcheck108.py` checks that every harness call is defined and every quoted text is registered.
+  - **Reviewed three times, each finding sent to a refuter.**
+    - **Review 1** (before any trial, 13 Dec): 20 findings, 18 confirmed (2 blockers, 3 majors, 13 minors), 1 partly
+      and 1 refuted.
+      - They were fixed by 59 anchored edits, applied all or nothing, and three follow-ups.
+      - After the fixes: callcheck108 found 0; the harness is 4,785 lines; its 450 registered texts were counted
+        against the cut-2 build.
+    - **Review 2** (the measuring path): 9 findings, 5 confirmed and 4 partly. They covered the measuring path's
+      checkout, head and untracked harness, devres108's PID remap, and seq108 v2.
+    - **Review 3** (the fix edits): 5 findings, 3 confirmed and 2 partly. `wleft108` now spares `.qpin.sh`, and
+      `KITA108` controls itself.
+  - **Development runs, not a record.**
+    - **chain1** was started on 13 Dec beside suite pass E3. A container restart ended it at about 16:30 UTC, with 19
+      FAIL lines. Three are known limit 10's (98-0, 99-0, 100-0); every other one is known limit 6. No snapshot was
+      taken.
+    - **chain2** ran alone, from 13 Dec 16:33 to 14 Dec 05:03 UTC, into snap2: **3,551 ok, 3 FAIL**.
+      - The three FAILs are known limit 10's: 98-0, 99-0 and 100-0, all before 5.18.107's sections.
+      - Every chain1 failure from the overlap with the suite passed.
+  - **Two fixes on 14 Dec, from the development runs** (`f156e4d`):
+    - **seq108 v2 waited 30 minutes for nothing** after the chain ended. Its `pgrep -f devsnap108` matched a watcher
+      whose filter held that word.
+      - v3 writes every pattern so that it cannot match its own text (`devsna[p]108`).
+      - A watcher must not name the programs the sequencer waits on.
+    - **devres108 refused snap2 at once** (rc 2, nothing changed).
+      - The snapshot held the container's own log, `environment-manager-<n>.diag.log`, which was still being
+        written. Unpacking would have overwritten the live file.
+      - devres108 now skips that log in its check and excludes it when unpacking. Shown on snap2: 53,265 members
+        became 53,264; the control without the pattern lists the log.
+      - devsnap108 leaves such files out of a new snapshot.
+  - **Development trials** of the harness, from snap2:
+{{TRIALS}}
+  - **The design review of the built harness:**
+{{REVIEW}}
+  - **The record run,** from scratch, alone:
+{{RECORD}}
+- **Pushed:**
+{{PUSH}}
+- **`--check`:**
+{{CHECK}}
+- **The deploy:**
+{{DEPLOY}}
