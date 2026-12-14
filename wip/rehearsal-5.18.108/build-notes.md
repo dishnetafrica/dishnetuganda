@@ -139,6 +139,14 @@ counted n=450 bad=- control=caught on the cut-2 build; the static guard's contro
   `/tmp/environment-manager-*` in its check and `--exclude`s it on unpacking (shown on snap2: 53,265 members → 53,264,
   the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.
 
+- **Trial 1** (14 Dec 06:04–09:00 UTC, alone, devres108 from snap2 on the committed script `4a95858`, the harness of
+  `4a95858`'s parts — before review 4's fixes): **RESULT 4,072 passed, 3 failed; 5.18.108's own sections 521 passed,
+  0 failed.** The three are the snapshot's (known limit 10, FAIL_PRE108=3, attributed at 108-cut and 108-10j). 108-10i:
+  every asserted edit, anchor, plant, registered text and rendering found, no bounded wait timed out; 108-10j's end
+  state as designed; 108-10k the script as rehearsed reads as 108-0s read it. Review 4's watch item measured on its own
+  runs: 7c (run 1150), 7d (1151) and 7e2–7e5 (1154–1157) each read PASSED, exit 0, no FAIL line — the `PASSED|agree`
+  that ao7v108 now asserts.
+
 ## Review 4 (the built harness, 14 Dec) — applied
 
 `review4-built.json`: nine minor findings in two lenses, coverage (C-…) and soundness (S-…), each with a verifier's
