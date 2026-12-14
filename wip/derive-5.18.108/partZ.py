@@ -49,7 +49,8 @@
 #       the rollback command.
 #   Z23 nothing private written in (QD24, §QF.16, the header's log rule): no name of the pin's catalogue more often than
 #       5.18.107's script carried it (its fees and its kits' plans: never), no §QF.16 amount, no number of four or more
-#       digits, e-mail address or capitalised word that 5.18.107's script did not carry (beyond NEW_WORDS, measured), no
+#       digits, e-mail address or capitalised word that 5.18.107's script did not carry (beyond NEW_WORDS, measured; and
+#       beyond the pin's own short commit id, which Git gives and which can be all digits — cut 3's `3767406` is), no
 #       credential assigned, never the merchant id's key; the owner's steps carry no run of four digits and no UGX. Every
 #       name and amount is read from Git (the pin's catalogue; root docs/77 at the development HEAD), never typed here,
 #       and no message shows one.
@@ -481,7 +482,7 @@ def rules(t, base):
     for k, (rx, n) in enumerate(base["amounts"], 1):
         if len(rx.findall(t)) > n:
             B("Z23", f"an amount of root docs/77 §QF.16 (#{k}) is in the text {len(rx.findall(t))} times, more than 5.18.107's {n}")
-    nn = set(NUM.findall(t)) - base["nums"]
+    nn = set(NUM.findall(t)) - base["nums"] - base["gitids"]   # the pin's short id is Git's, never a price or a phone
     if nn:
         B("Z23", f"{len(nn)} number(s) of four or more digits that 5.18.107's script did not carry — a price, an amount, a "
                  "phone number or a merchant id (none shown here)")
@@ -652,7 +653,8 @@ def _base(ctx):
     return {"names": sorted(names.items()), "amounts": amounts, "nums": nums, "mails": set(MAIL.findall(src)),
             "words": set(WORD.findall(src)) | set(NEW_WORDS), "fee": fees[0], "amount": am[0],
             "four": sorted(n for n in nums if re.fullmatch(r"\d{4}", n))[0],
-            "newnum": next(str(k) for k in range(10000, 100000) if str(k) not in nums)}
+            "newnum": next(str(k) for k in range(10000, 100000) if str(k) not in nums),
+            "gitids": {ctx["pin_full"][:7]}}
 
 
 def _private_controls(base):
