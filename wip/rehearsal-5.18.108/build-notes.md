@@ -213,6 +213,13 @@ control of the reading's form, not of the same state (review 5, V-4).
   removed by unlock106 — `absent:present:index.lock:absent`. lock106's "present" is also shown on this clone at
   106-infra k.
 
+- **Trial 2** (14 Dec 09:01–11:57 UTC, alone, from snap2, the harness of `131d773`'s parts — review 4's fixes, before
+  review 5's): **RESULT 4,073 passed, 3 failed; 5.18.108's own sections 522 passed, 0 failed** — trial 1's 521 and the
+  new 108-pre11f (A14 read 5.18.107's copy time, 2027-01-29T13:21:35Z on the clock, and the empty-folder control took
+  the other branch). Every review 4 reading held where it runs: infra e and 10f by name, the H9 rework, 4a‴/4d4/4i's
+  cache clause, 4h/2a/5f′/9b″'s read107 controls, 7c/7d/7e2–7e5's `PASSED|agree`, 6a's two cache lines, and rbx108's
+  `16:-:k` at 8j, 8m and 8k. The three are the snapshot's (known limit 10).
+
 ## Review 5 (review 4's fix diff, 14 Dec) — applied
 
 `review5-fixdiff.json`: seven minor findings on `1e0d15d`, correctness (D-…) and soundness (V-…), each verified — one
