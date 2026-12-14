@@ -8,7 +8,7 @@
 #  3. TRIAL $TRIAL of the whole harness from the snapshot (devres108 of that commit, 108-0 to 108-10; never a record),
 #     on the committed scripts/deploy-5.18.108.sh — v3 measured PERSONA (measure2.log: 52 ok, 0 FAIL) before it was
 #     derived;
-#  4. the release suite's passes E4 and E5 on cut 2 (suite_pass.sh).
+#  4. the release suite's passes, named by PASSES (default E4 E5), on the suite worktree's commit (suite_pass.sh).
 # v2 waited 30 minutes for nothing: its `pgrep -f devsnap108` matched a watcher whose grep filter held that word. Every
 # pattern here is written so it cannot match its own text ([x] classes), and watchers must not name these programs.
 # Writes only under the scratchpad and to wt-rh108's local trial commit. Every step's start, end and verdict go to $ST.
@@ -62,7 +62,7 @@ else
 fi
 quiet_wait "after trial $TRIAL"
 # 4 — the release suite on cut 2, each pass alone
-for P in E4 E5; do
+for P in ${PASSES:-E4 E5}; do   # PASSES names the suite passes (E5 E6 on cut 3: E4 is cut 2's, kept)
   quiet_wait "before $P"
   say "$P start on $(git -C /home/user/r108-suite rev-parse --short=7 HEAD)"
   bash $SP/qfb/suite_pass.sh "$P"
