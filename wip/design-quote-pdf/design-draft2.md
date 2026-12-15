@@ -4,7 +4,7 @@
 - Facts were mapped read-only from release 5.18.108 (`3767406`) by two agents (`wip/design-quote-pdf/map1.json`).
   `R/` is `dishnet-hybrid-sudan/` there.
 - Draft 1 was reviewed through two lenses, correctness and safety/completeness, each sent to a refuter
-  (`review1.json`). The review raised 30 findings: 25 confirmed in full, 5 partly, none refuted. All are taken (§QP.8).
+  (`review1.json`). The review raised 30 findings: 23 confirmed in full, 7 partly, none refuted. All are taken (§QP.8).
 - **Proposed for 5.18.110, after 5.18.109.** It builds on three parts of 5.18.109:
   - Part L: the lead sync's provenance and its welcome skip;
   - Part N: the name question;
