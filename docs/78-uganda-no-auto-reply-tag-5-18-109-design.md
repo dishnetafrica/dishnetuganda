@@ -844,7 +844,7 @@ Nothing reads the tag today, so the assistant's behaviour does not change.
 
 ### XT.6.3 Corrections found while writing the reader (14 Dec)
 
-Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written but not yet rehearsed, and not handed over.**
+Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written and rehearsed (15 Dec, below). It is not yet handed over: a third review comes first.**
 
 - **The cache and the applications are tables.**
   - `ucrm_clients_cache` and `kyc_applications` are tables of `plugin.sqlite3`, laid out by `SqliteStore` (`R/lib/SqliteStore.php:120-124`, `:388-396`):
@@ -890,6 +890,11 @@ Two read-only agents mapped the installed release (`771a3c1`) for the reader. Th
 - **The outcome scan also reports a failed cache refresh.**
 - **The sandbox matches the server.** Its `ucrm.json` names no data folder, as on the server, so the wrapper's own branch is the one rehearsed. S16 rehearses the other branch.
 - **The harness gained S16 to S18.** S18 pauses a copy between the two readings and changes the book three ways: the plugin opens it, the file is touched, and its rows change. Weakened copies R14 to R16 and X5 must each be caught.
+
+**The rehearsal (15 Dec).** It ran once, alone, after 5.18.108's trial 4, from a fresh worktree of `e07e26b` (`scripts/harness/no-ai-tag-readings/run.sh`; log in the session scratchpad). **189 passed, 0 failed, on the first run.**
+- Every scenario ran: S1 to S18, and S11b.
+- Every weakened copy was caught: R1 to R16 of the reader (R9 in two parts) and X1 to X5 of the wrapper. Each copy also reached its last line, so none passed by crashing.
+- The rehearsal ran on PHP 8.3.6; the server's container runs PHP 8.1.34. Review 3 checks the reader for anything newer than 8.1, among other things.
 
 ## XT.7 What this design does NOT do
 
