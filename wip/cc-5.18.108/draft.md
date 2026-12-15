@@ -1,4 +1,4 @@
-## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `f8881d4`, one commit on 5.18.107 (`771a3c1`), re-cut once on 13 Dec for test fixes only (the first cut was `ba8f787`); local, not pushed. `scripts/deploy-5.18.108.sh` (`4a95858`) is pinned to it. The release suite's pass E3 on the first cut is classified, and none of its 30 failures is a runtime defect. The rehearsal's harness ran clean in three development trials (5.18.108's own sections 522 passed, 0 failed). Still to come: the two passes on `f8881d4`, the rehearsal's record run, the push, the `--check` and the deploy.
+## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). It is local and not pushed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and pass E5 on cut 3 failed only the known 13. The rehearsal's harness ran clean in three development trials (5.18.108's own sections 522 passed, 0 failed). Still to come: pass E6 and trial 4 on cut 3, the rehearsal's record run, the push, the `--check` and the deploy.
 
 **Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
 assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
@@ -87,15 +87,16 @@ exactly as before (§QF.13.1).
   - N-QF13 in `scripts/part-e-readings.php`, and QF-CK1–QF-CK3 in `scripts/lib/ai_check.php`. Both run from the
     development branch (§QF.13.1).
   - The website chat has no YES check, and the external brain gets no FEES list (`SAFETY.md`, *Known limits*).
-- **Files:** 52 differ from `771a3c1`: 41 changed and 11 added; 3,666 lines added and 67 removed
-  (`git diff --name-status` and `--stat 771a3c1 f8881d4`).
+- **Files:** 52 differ from `771a3c1`: 41 changed and 11 added; 3,671 lines added and 67 removed
+  (`git diff --name-status` and `--stat 771a3c1 3767406`).
   - Runtime: 20 changed and 3 added (`lib/FeeProducts.php`, `lib/QuoteYes.php`, `lib/PaymentClaim.php`). Plus
     `SAFETY.md` and `manifest.json`, whose version line goes 5.18.107 → 5.18.108.
   - Tests: 19 changed and 8 added. They include the 5.18.108 boundary, `tests/fixtures/r108_revert.php`, judged by
     section YB.
   - The deploy script checks the 492 files of 5.18.107 that the release must not touch (`PREV_KEPT_N=492`). The figure
     was 495 at the first cut (§QF.14).
-  - The work record `wip/release-5.18.108.patch` is `git diff 771a3c1 f8881d4`, byte for byte (the same sha256).
+  - The work record `wip/release-5.18.108.patch` is `git diff 771a3c1 3767406`, byte for byte (sha256
+    `5617cec7a8fe3d02…`).
 - **Every new switch is off.** The owner's steps are §QF.16.
   - **Before the deploy:** N-QF13.
   - **After a PASSED `--after-only`, in one session** (numbered as §QF.16 numbers them, and as the deploy prints them):
@@ -122,7 +123,7 @@ exactly as before (§QF.13.1).
 - **Two build reviews (11 Dec)**, each finding sent to a verifier that tried to refute it.
   - **The first:** R-1 and R-2 confirmed and fixed, and one finding refuted (§QF.13.4).
   - **The second:** 23 findings, 21 confirmed and 2 refuted. Every confirmed one is taken (§QF.13.6).
-- **The two cuts** (§QF.14).
+- **The three cuts** (§QF.14).
   - **Cut 1:** `ba8f787`, 11 Dec.
   - **Cut 2:** `f8881d4`, 13 Dec. It is cut 1 with three test files corrected and nothing else, still one commit on
     `771a3c1` with its message unchanged.
@@ -136,6 +137,14 @@ exactly as before (§QF.13.1).
       `Handover::escalate` with the same arguments. The anchor now runs to `escalate()`'s own last line.
   - The delta went from 49 files (38 changed, 11 added; 495 kept) to 52 (41 changed, 11 added; 492 kept). The runtime
     files are unchanged.
+  - **Cut 3:** `3767406`, 14 Dec. It is cut 2 with three entries added to `tests/fixtures/r108_revert.php`, and nothing
+    else.
+    - Cut 2 had changed the three test files without declaring them in its own boundary's list, `R108_DECLARED`.
+    - Pass E4 on cut 2 found it: `test_log_mask` D1 walked 91 files where it should walk 89, and D4 failed with it.
+    - The delta's counts are unchanged, and the tree outside `tests/` is cut 2's byte for byte.
+    - Cut 3's own check ran every runner that reads a revert layer (eleven), and the three files, each alone: 7,433
+      passed and 6 failed, the six date-aged lines only. D1 reads 89 files again, and section YB exactly 52 declared
+      entries (§QF.14, §QF.14.1).
 - **Suite pass E3 on cut 1** (13 Dec 06:41:53 – 12:04:44 UTC, a Sunday): 317 files, 24,240 passed, 30 failed
   (§QF.14.1).
   - The pass ran beside the rehearsal's chain1. That breaks the rule that a suite pass runs alone (known limit 6).
@@ -159,13 +168,31 @@ exactly as before (§QF.13.1).
     - **1, load:** `test_pdf_link_token`. It passes alone (73/0).
   - **None is a runtime defect of 5.18.108.** The records are `wip/suite-5.18.108/E3-rerun7-summary.txt` and
     `E3-classification.json`.
-- **The two passes on cut 2**, each to run alone and outside the Kampala Sunday (from 13 Dec 21:00 UTC). Not begun yet:
-  they follow the harness's trial 1.
-{{E4}}
-{{E5}}
-- **`scripts/deploy-5.18.108.sh`** (`4a95858`).
+- **Pass E4 on cut 2** (14 Dec 14:51 UTC, alone). It was stopped at 16:14 UTC at file 166 of 317, with 10,982 ok and 4
+  FAIL.
+  - Two FAILs are `test_install_authorisation`'s, container-only.
+  - The other two are `test_log_mask` D1 and D4: cut 2's undeclared tests, fixed by cut 3.
+  - It was stopped rather than run on, because every later boundary that walks `tests/` would have failed for the same
+    cause.
+- **Pass E5 on cut 3** ran 14 Dec 20:12 to 15 Dec 02:09 UTC, alone, on a weekday: 317 files, 24,282 passed and 13
+  failed (§QF.14.1).
+  - **The 13, all known:**
+    - the seven container-only checks, exactly as E3 had them;
+    - the six date-aged `test_voice_ack` lines.
+  - **Nothing else:** no clock-dependent failure and no load failure. D1 reads 89 files, and section YB exactly the 52
+    declared entries.
+  - `test_customer_pwa` again left its `php -S` server running, a test leak; it was stopped by its pid.
+{{E6}}
+- **`scripts/deploy-5.18.108.sh`** (`309111b`).
   - It is derived by 349 asserted edits on 5.18.107's script (`abf0a25`, 16,306 lines). It has 16,463 lines, sha256
-    `3aeea3a7dee0b6e6…` (§QF.15.1, §QF.15.7).
+    `e0851a10aeb3714d…`, and was derived twice on cut 3, byte for byte the same (§QF.15.1, §QF.15.7).
+  - It differs from cut 2's script (`4a95858`, `3aeea3a7…`) in 4 lines only:
+    - the pin, and its full form;
+    - the comment naming the pin;
+    - `r108_revert.php`'s sha256.
+  - Two things in the derivation changed for cut 3, each recorded:
+    - Z23 no longer reads the pin's all-digit short id as a new number.
+    - partB's measured values were re-measured on cut 3, and came out identical to cut 1's.
   - **Its design** is §QF.15, decisions QD1–QD31. The design review of 11 Dec had two lenses, each finding sent to a
     refuter: 22 findings, 13 confirmed, 9 partly confirmed, none refuted. All were taken, adding QD32–QD34
     (§QF.15.6).
@@ -247,6 +274,7 @@ exactly as before (§QF.13.1).
     - **Trial 3** (11:58–14:49 UTC, review 5's fixes too): 4,073 passed, 3 failed; **own 522 passed, 0 failed.** The
       harness committed for the record (`2ac121d`: 4,845 lines, sha256 `c472af91…`, 456 registered texts) is byte for
       byte trial 3's.
+{{TRIAL4}}
   - **The design review of the built harness:**
     - **Review 4** (the built harness, during trial 1; two lenses, coverage and soundness, each sent to a refuter): 9
       minor findings, 6 confirmed and 3 partly. Checks that could not fail (absences of count-0 texts with no positive
