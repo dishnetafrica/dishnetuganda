@@ -267,3 +267,18 @@ Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form,
   - `post108.sh` waits for v7's last line after E6, then runs trial 4 alone. It starts the record run (HARNESS_COMMIT
     `309111b`) only if trial 4's own sections show no FAIL line and its RESULT's failures all come before them.
   - Its verdict was checked on trial 3's log (clean) and on five altered copies (each refused).
+
+- **Trial 4** started 15 Dec 08:30 UTC, after E6, from snap2, on the cut-3 script. The checkout was fast-forwarded to
+  `77d36a7`; the parts assembled to the committed harness, so no local commit was made.
+  - **108-0a failed:** `got '|base107|measured', want 'full|base107|measured'`. The check reads whether the pin's
+    short id resolves to its full form in the clone, before 108-infra fetches the release branch.
+  - **Why, and why it is a trial artifact.**
+    - In a devres108 trial the clone is snap2's (14 Dec 05:04), fast-forwarded only on `wt-rh108`. Cut 3 (`3767406`,
+      14 Dec ~16:15) is on `release/5.18.108` and postdates the snapshot. Cut 2 predated it, which is why trials 1–3
+      passed this check.
+    - 108-infra a then fetches the release branch and finds the pin, so the rest of the trial runs on cut 3.
+    - A record run clones the checkout at the chain's start, every branch included, so its clone holds cut 3 from
+      the beginning.
+  - **Consequence.** `post108` refuses the record run on any FAIL line, by design. If 108-0a is trial 4's only failure,
+    the record run is started by hand, once `after108`'s Part XT rehearsal has finished: `record108.sh` with
+    HARNESS_COMMIT `309111b`, alone.
