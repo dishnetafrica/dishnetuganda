@@ -1,0 +1,416 @@
+[
+ {
+  "label": "map:ucrm-quote-pdf",
+  "result": {
+   "facts": [
+    {
+     "topic": "1. Staff quote creation: the sites",
+     "fact": "There are exactly five quote-create sites (docs/71 §F counts them, test_quote_company I1): (1) KYC new customer, handleNew → postQuote; (2) the KYC retry, KycCrmSync::afterCreate; (3) existing customer, handleExisting; (4) Send Quotation, lead quote and LTE, all through QuotationService::createCrmQuote; (5) the admin debug retry_quote. 5.18.102 adds the Orders card's 'Make the quotation' (post action kyc_make_quote). It and the gated retry_quote both call KycService::makeQuotation, which calls postQuote. Nothing else creates a uCRM quote. In particular the AI/WhatsApp path has no code that creates one.",
+     "cite": "docs/71-kyc-quote-from-ucrm-2026-10-27.md:223-235; R/lib/KycService.php:2127-2226 (makeQuotation), :2593-2661 (postQuote); R/includes/post/post_sync.php:976-1079; R/includes/api/api_cron_debug.php:1037-1090",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: the two request shapes",
+     "fact": "The KYC paths send POST clients/{crmClientId}/quotes with {notes, adminNotes, items}. They use the admin-token client (crm_auth_token, crm_base_url) when one is set, else the plugin's own key. QuotationService::createCrmQuote sends POST billing/quotes with {clientId, invoiceMaturityDays, notes, adminNotes, invoiceItems}. So the two paths use different endpoints and different item keys. The billing/quotes + invoiceItems shape is proven only against the test fakes (tests/fixtures/fake_ucrm_quote_org.php:217, fake_ucrm_staff_jobs.php:198), never against the real uCRM. Neither payload names an organizationId or a quote template.",
+     "cite": "R/lib/KycService.php:2622-2627, :429; R/lib/QuotationService.php:750-756, :777; R/lib/UcrmQuoteLines.php:164-172 (quoteClient)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: it needs a uCRM client id",
+     "fact": "Every path needs an existing uCRM client id. makeQuotation throws without crm_client_id. sendLeadQuote creates a uCRM quote only when the staff box is ticked AND the lead already has crm_client_id > 0; otherwise it sends a plugin-only text proforma. sendManualQuote does the same (create_crm_quote && crmClientId > 0). No path creates a uCRM quote for a phone-only prospect.",
+     "cite": "R/lib/KycService.php:2130-2132; R/lib/QuotationService.php:194-209, :414-426",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: the organization check",
+     "fact": "On Uganda (QuoteOrganization::setting on: the key ucrm_quote_organization_id, else profiles/uganda.json quoting.ucrm_organization_id = 1), each path first reads the client's organizationId, using GETs only. A client filed under another organization, an unreadable client, a bad setting or a refused key gets refusal R1–R7, and nothing is created or sent. The check runs in createCrmQuote, in postQuote and in handleExisting.",
+     "cite": "R/lib/QuoteOrganization.php:4-27, :39-47 (R1–R7), :84-121 (setting), :129ff (checkClient); R/lib/QuotationService.php:740-743; R/lib/KycService.php:2603-2617, :228-232",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: what the lines are",
+     "fact": "On Uganda the lines come only from uCRM, through UcrmQuoteLines. The plan line is a uCRM PRODUCT whose name is spelled like a uCRM service plan. Its admin-made link names both the product and the service plan, the product's price must equal the plan's single period-1 price, and the unit is 'month'. No quote line ever carries a servicePlanId. Kits are their linked products. The installation is its linked product, quantity 1, only when the form says DishNet installs. Each line is {productId, label, price, quantity, unit}. A product is refused when its price is 0, has more than 2 decimals, it is taxable or has a taxId, or its invoice label differs from its name. A plan whose product price differs from its service-plan price is refused (price_differs).",
+     "cite": "R/lib/UcrmQuoteLines.php:9-55, :316-361, :393-418, :538-620, :1297-1328",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: the entry rule",
+     "fact": "resolve() (link mode) prices only a sale whose entry is 'web', meaning the KYC web form of 5.18.102 or later. Every other entry (the retailer app, the mobile API, anything else) comes back unpriced with ENTRY_REASON. A new AI/system entry point would therefore be refused by today's resolver unless a new entry is designed. Direct mode (5.18.103, entry 'web-direct') prices by uCRM ids instead: resolveDirect / offered().",
+     "cite": "R/lib/UcrmQuoteLines.php:79-87, :553-559, :859-933, :942ff",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: the two 5.18.108 fees",
+     "fact": "In 3767406 the staff KYC resolver adds NO Regulatory Fee line and NO Support Charges line: resolve() builds plan + kit(s) + installation only. FeeProducts (quote_fees_enabled) is read only by the AI's context, ConnectionQuote, the public price feed, the follow-up scan and the quote.add summary. In direct mode staff may pick any counted product as a hardware line, so a fee product can be quoted there if it passes badProduct. Under quote_fees_enabled the summary recognises a monthly fee line by the catalogue's name, never by the uCRM unit. The text after a YES tells the salesperson to 'make the uCRM quotation with the Regulatory Fee and Support Charges', by hand.",
+     "cite": "R/lib/UcrmQuoteLines.php:571-617, :1146-1156; git grep 'FeeProducts::' 3767406; R/webhook.php:3027-3053, :3131-3162; docs/77-uganda-quotation-fields-5-18-108-design.md:917-923",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: who may trigger it",
+     "fact": "KYC submit (kyc_submit): any logged-in user ($auth->requireLogin). Send Quotation for a lead or a manual quote: any logged-in user, on both the web form and the API (send_lead_quote / send_manual_quote), with the own-leads visibility rule on Uganda. 'Make the quotation' on the Orders card: admin only. The account is re-read fresh by id, plus CSRF, a same-site check and an own-page check, and the request may carry only app_id. retry_quote: admin only. There is no capability for an automated or system actor: makeQuotation takes an admin's account record, and createCrmQuote takes a $retailer.",
+     "cite": "R/includes/post/post_kyc.php:6-13; R/includes/post/post_leads.php:6-19, :131-133, :220-222; R/api/index.php:1696-1741; R/includes/post/post_sync.php:976-1031; R/includes/api/api_cron_debug.php:15-24",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: idempotency",
+     "fact": "The KYC form carries a submission_key: a repeat returns the stored application. makeQuotation takes a claim (quote_make_claim_ts) inside withLock, then runs R-M4's guard: it reads billing/quotes?clientId=<id> and refuses ('found') when a quotation already exists, or ('unreadable') when the list cannot be read. createCrmQuote (Send Quotation, lead, LTE) has NO idempotency key. Its local reference is LEAD-/MAN-YYYYMM-NNN, counted from quotes_log.",
+     "cite": "R/lib/KycService.php:161-174, :2097-2160, :2349-2373; R/lib/QuotationService.php:1600-1614",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. Staff quote creation: refusals, and what follows",
+     "fact": "Refusals: a line priced 0 or empty is named and nothing is sent. A failed POST answers F7a, F7k or F7u (F7u: 'may have been made, check uCRM'). The KYC records are P1, P2 and P3 (unpriced, retry refused, over the auto-quote limit). After each Uganda POST the created quote is read back and compared with what was sent (quote_mismatch). After creating a quote, the plugin calls uCRM's own PATCH billing/quotes/{id}/send, which makes uCRM e-mail it, unless kyc_quote_send_via_crm is off. QuotationService e-mails it itself instead when email_settings.json has quote_email_via_plugin.",
+     "cite": "R/lib/QuotationService.php:178-182, :377-382, :792-808, :827-857; R/lib/KycService.php:91-117, :2375ff; docs/71-kyc-quote-from-ucrm-2026-10-27.md:295-316",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. docs/71: the intent",
+     "fact": "docs/71 explains why 5.18.102 exists. A plugin-made quotation carried internal notes, the wrong 'Prepared by', plugin-priced custom lines and no installation line. The decisions: D1 keep the auto-quote and fix it; D4 no auto-quote for an unmatched item; D5 the cash equals the quote total; D14 items are linked to uCRM by an admin and never matched by spelling. The operator's rule of 20 Oct carries through: 'uCRM Products are the true price list'. §F.1 line 237: 'Every check runs before the quote is created: uCRM's quote.add webhook messages the customer at once.'",
+     "cite": "docs/71-kyc-quote-from-ucrm-2026-10-27.md:8-26, :28-56, :237",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. quote.add webhook: the summary goes to the customer",
+     "fact": "webhook.php's quote.add handler is at :2920-3421 in 3767406 (:2864- in 771a3c1). It runs for every quotation uCRM creates, draft or open. It reads the quote and the client from uCRM, takes the client's first contact phone, and sends the e-mail copy (whQuotationEmail). A KYC application with kyc_messages_like_crm off is deferred to cron Flow A. Otherwise, when there is a phone and the amount is above 0, it builds '📄 Quotation & Order Summary' (Dear <uCRM name>, the order number, each line, One-time, First month and 'then', Total, the tax line, PaymentOptions, '✅ Reply *YES* to proceed.', the contacts, the sign-off). It moves a draft to Open, answers uCRM with 200, and takes the QuoteWaLedger claim (Uganda QUOTE_ONCE, or kycLikeCrm). It waits 5 s and fetches the PDF from $apiBase/quotes/{id}/pdf, up to 3 tries. It sends the TEXT (ops_quote_created) and then the PDF as a WhatsApp DOCUMENT (ops_quote_pdf), both from the support line. If no PDF arrives it sends the text only and queues the PDF in pdf_pending. A quote at 0 sends the customer nothing and alerts the admin. The 'staff order summary' is therefore what the CUSTOMER receives.",
+     "cite": "R/webhook.php:2920-3421 (e-mail :2964, KYC defer :2976-3007, summary :3099-3184, approve :3212-3220, claim :3236-3279, PDF :3285-3375, send :3350-3358, fallback :3378-3404, $0 :3407-3416)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. quote.add: 5.18.107 vs 5.18.108",
+     "fact": "Among the uCRM-side files mapped here, only webhook.php changed between 771a3c1 and 3767406. The change is the monthly-fee recognition in the summary (quote_fees_enabled) and whQuoteFees plus the active-plan 'then' rule, at hunks @@-377, -2968, -2980 and -3047. The client.add handler, cron_quote_wa.php, QuotationService, KycService, UcrmQuoteLines, UcrmLeadSync, QuotePdfSource, QuotePdfToken, api_public_files and NotificationService are byte-identical. Line numbers shift by +56 in webhook.php: client.add is at 863 in 107 and 919 in 108.",
+     "cite": "git diff --stat 771a3c1 3767406 (the listed files); git diff 771a3c1 3767406 -- R/webhook.php",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. cron_quote_wa also sends every uCRM quote",
+     "fact": "cron_quote_wa.php runs every 300 s and stops only when quote_wa_cron_enabled === false. Flow A (KYC wa_quote_pending): waits 3 minutes, approves a draft to Open, fetches the PDF and sends the text proforma plus the PDF document. Flow B: polls billing/quotes since last_checked and, for EVERY draft or open quote the plugin did not make, resolves the client's first contact phone and sends text plus PDF. A pdf_pending queue retries the webhook's missing PDFs for up to 1 h. Both flows take the QuoteWaLedger claim. Any quotation created in uCRM, by staff or by a future AI path, is therefore sent to the client on WhatsApp by whichever sender claims first.",
+     "cite": "R/cron/master.php:175-178; R/cron_quote_wa.php:1-21, :50, :95-260 (claim :196), :266-390 (claim :338), :392-450",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. How the PDF is obtained",
+     "fact": "The PDF comes from uCRM's API, rendered by uCRM with its own template. cron: GET /api/v2.1/quotes/{id}/pdf, then v1.0, then getRawContent quotes/{id}/pdf. webhook: $apiBase/quotes/{id}/pdf. uCRM renders no PDF for a DRAFT quote (404), which is why each sender approves it to Open first. The plugin's own wkhtmltopdf PDF (PluginQuotePdf) is only the fallback on the E-MAIL path, through QuotePdfSource::fetch. The WhatsApp paths never use it: without a PDF they send text only. The stored copy is data/quote_pdfs/quote_<id>_<ref>.pdf (cron) or DishNet-Quote-<num>.pdf (webhook), each with a .meta file.",
+     "cite": "R/cron_quote_wa.php:712-807; R/webhook.php:3290-3345; R/lib/QuotePdfSource.php:3-14, :72-121; R/lib/PluginQuotePdf.php:1-6; callers R/lib/QuotationService.php:1392, R/webhook.php:267, R/tools/quote_email_send.php:147",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. Does uCRM serve the PDF on this install?",
+     "fact": "The records conflict. docs/UGANDA-EMAIL-OWNERSHIP.md (9 Sep) says uCRM serves no quotation PDF over its API on this install. QuotePdfSource's comment says that was a misreading: getRawContent returns base64, the checks compared it with '%PDF', and uCRM was serving the document correctly the whole time. The WhatsApp paths check length (>500 / >100 bytes), so that misreading did not touch them. Whether the live uCRM serves an approved quote's PDF today is not established from code.",
+     "cite": "R/docs/UGANDA-EMAIL-OWNERSHIP.md:201-205, :232; R/lib/QuotePdfSource.php:28-41",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "2. On WhatsApp: the file, not a link",
+     "fact": "The customer receives the PDF as a WhatsApp document. NotificationService::sendDocument hands Evolution's sendDocument a public URL on the plugin, ?page=api&action=serve_quote_pdf&file=…&token=…, and Evolution fetches it server-side. The customer never sees the URL. The setting wa_send_pdf=false skips every document send.",
+     "cite": "R/lib/NotificationService.php:159, :1659-1712, :2017-2026; R/lib/QuotePdfToken.php:6-9",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. serve_quote_pdf and the token tests",
+     "fact": "serve_quote_pdf is public and pre-auth, guarded by the token alone. It serves only *.pdf files in data/quote_pdfs, never the .meta files. The token is HMAC-SHA256(file name . UTC day, quote_pdf_secret), accepted for today and yesterday (24–48 h), and the .meta file is never consulted for authorisation. test_quote_pdf_token guards five things: one construction (no generator computes the HMAC itself), the link dying, .meta not used for authorisation, PDFs only, and a retry re-signing a stale link. It exercises the endpoint over HTTP. test_pdf_link_token guards the RECEIPT and delivery-note links (PdfLinkToken, their own pdf_link_secret, the weak 'dishnet' default dead), not quotation links.",
+     "cite": "R/includes/api/api_public_files.php:54-87; R/lib/QuotePdfToken.php:4-46; R/tests/test_quote_pdf_token.php:4-19; R/tests/test_pdf_link_token.php:4-19",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. The one-sender ledger: a quote can reach WhatsApp without its PDF",
+     "fact": "QuoteWaLedger is INSERT OR IGNORE, one row per quote id: the first claimer sends. The plugin screens (Send Quotation, lead quote, sendKycQuoteWhatsApp) claim right after the POST. When a screen wins, it sends QuotationService::buildProformaMessage as TEXT ONLY, with no PDF. The webhook's claim is then refused, and it exits before fetching any PDF. Flow B skips the quote, because quotes_log marks it sent_via_wa. So on Uganda, a quote made from Send Quotation may reach WhatsApp with no PDF and without the summary's YES and payment lines. Which sender wins at runtime is UNVERIFIED (docs/77:126). KYC quotes do get their PDF, through cron Flow A or, with kyc_messages_like_crm on, the webhook.",
+     "cite": "R/lib/QuoteWaLedger.php:20-43; R/lib/QuotationService.php:119-121, :220-235, :437-439, :1565-1576; R/webhook.php:3264-3279; R/cron_quote_wa.php:286-291, :846-866; docs/77-uganda-quotation-fields-5-18-108-design.md:121-129",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. AI lead → uCRM client: UcrmLeadSync (Phase 2)",
+     "fact": "UcrmLeadSync creates a uCRM LEAD with POST clients {clientType 1, isLead true, firstName/lastName, organizationId, note, contacts[{name, phone, email?}], companyName?, street1, countryId?}. The names come from the lead's customer_name through splitName; with no name, the phone number becomes firstName. street1 is the typed location. organizationId is ucrm_lead_organization_id, else the quoting organization (1) once uCRM lists it. A PATCH with gpsLat/gpsLon follows. The trigger: AiReplyWorker emits crm.lead.sync after a lead capture, and UcrmLeadWorker drains it off the reply path. It is behind ai_crm_lead_sync, default off. The class header says 'Not a quotation… That is Phase 3 and it has its own approval gate.' The records say production has had it OFF since 7 Oct.",
+     "cite": "R/lib/UcrmLeadSync.php:6-60, :83-86, :161-200, :318-345, :378-395, :397ff; R/workers/AiReplyWorker.php:466-476; R/workers/UcrmLeadWorker.php:19-70; R/cron/event_processor.php:64; docs/25-ai-lead-into-ucrm.md:4, :30-31, :179-183; docs/76-uganda-quotation-quoted-no-ai-week-5-18-107-design.md:298; docs/07-change-control.md:6491, :6645-6647",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Duplicates by phone",
+     "fact": "UcrmLeadSync, in order: (1) the lead already has crm_client_id → PATCH only. (2) Otherwise it searches clients?phone=<last 9 digits>, then clients?search=, and confirms that a contact's last 9 digits are equal; exactly one hit → link and write the id back. (3) More than one → flag ambiguous_phone and create nothing. A lookup error is kept apart from an empty result. (4) Otherwise POST once, under withLock, re-reading the lead. It compares the last 9 digits ONLY. CustomerIdentity, which identifies a WhatsApp number to the AI, also requires the country codes to agree and collects every candidate. LeadMatcher deduplicates plugin leads by the last 9 digits, skipping won/lost/dead leads. The KYC form's duplicate-phone block (client_search_index) requires staff confirmation.",
+     "cite": "R/lib/UcrmLeadSync.php:93-200, :211-258; R/lib/CustomerIdentity.php:21-40; R/lib/LeadMatcher.php:12-31; R/lib/KycService.php:590-700",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. KYC client create (staff)",
+     "fact": "handleNew sends POST clients with {clientType 1, isLead, firstName, lastName, street1/2, city, username (generated), contacts, attributes, note}. Its literal organizationId 2 is replaced by UcrmClientTarget::forInstall with the quoting organization. Before the POST it writes a sign-up mark (markSignup), so the client.add welcome can tell a KYC customer apart.",
+     "cite": "R/lib/KycService.php:60-80, :801-853",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. client.add webhook: the welcome WhatsApp",
+     "fact": "client.add (webhook.php:919-1043) runs these steps. (1) It upserts ClientSearchIndex. (2) It sends the admin 'Possible Duplicate Client' when another index row shares the last 9 digits. (3) It sends '🎉 Welcome to DishNet! … Your account has been created. Our team will be in touch to complete your connection.' to the client's first contact phone, unless a KYC application or the KYC sign-up mark exists, or kyc_messages_like_crm is on; it is deduplicated only by the event uuid. (4) With identity_enabled, it reserves a DishNet e-mail identity. The handler never checks isLead: the only isLead reads in webhook.php are in client.edit, at :2531-2532, and those are for KYC applications. A lead created by UcrmLeadSync or by any new AI path would therefore get the welcome, as long as uCRM raises client.add for a lead client.",
+     "cite": "R/webhook.php:919-1043 (index :928, duplicate alert :937-969, welcome :972-1018, identity :1024-1040), :2531-2532",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Does uCRM raise client.add for a lead?",
+     "fact": "Whether uCRM 4.5.33 fires client.add (and quote.add) for an isLead client cannot be established from the repository. docs/25 claims 'nothing sent to a customer' for the lead sync, but the handler would send the welcome if the event arrives.",
+     "cite": "R/webhook.php:919-1018; docs/25-ai-lead-into-ucrm.md:179-180",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "3. The name the AI holds",
+     "fact": "AiLeadService's lead fields include customer_name, company and email, captured from the model's lead line. The lead falls back to the phone number when no name is given. Part N's code-added question ('may I have your full name and email address?', captureContact, lead_ask) is NOT in 3767406; it appears only as a forward reference. docs/77 says that after a YES 'the salesperson asks for the name and e-mail that the uCRM quotation needs.'",
+     "cite": "R/lib/AiLeadService.php:43, :301; R/lib/BrainContext.php:105; docs/77-uganda-quotation-fields-5-18-108-design.md:969",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. Quotation numbering",
+     "fact": "uCRM assigns the quotation number. The plugin takes resp['number'], else one GET billing/quotes/{id}, and stores it as quote_ref. The PDF prints it as the payment reference. The KYC placeholder 'PENDING' never reaches uCRM. The plugin's LEAD-/MAN-YYYYMM-NNN references live only in its own log. The number format and sequence per organization are uCRM settings and are UNVERIFIED.",
+     "cite": "R/lib/KycService.php:2637-2645; R/lib/QuotationService.php:784-789, :1600-1614; docs/71-kyc-quote-from-ucrm-2026-10-27.md:238-239; R/ucrm_pdf_templates/quotation_uganda/template.html.twig:61, :193",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. Organization, and which template uCRM renders",
+     "fact": "No plugin quote names an organization or a template. The only templateId hits in the plugin are uCRM document templates (KycCrmSync.php:284, KycService.php:1041). uCRM gives a quote its client's organization and that organization's default quote template. The 20 Oct decision was 'always company 1'. The operator's screenshot showed organization 1's quote template as V5, the operator's template 1006. The wrong quotes had come from clients filed under the second organization.",
+     "cite": "docs/07-change-control.md:13180-13206; R/lib/QuoteOrganization.php:4-27",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. How the repository's template is loaded",
+     "fact": "R/ucrm_pdf_templates/quotation_uganda/ (template.html.twig, template.css) lives in the repository only. Staff load it by hand: a ZIP (template.html.twig then template.css), uploaded in uCRM's quote templates and set as the organization's quote template. The plugin deploy does not change it. docs/42 records the ZIP hashes for the 5.18.48 and 5.18.49 versions. The repository copy last changed in 5.18.94 (f4b4c96). docs/07 says the copy is kept 'as the operator loaded it on 12 Oct'. An earlier record says one quote rendered with template 1005 ('v4'). Whether organization 1's live template (V5/1006) is the repository copy is not established, and neither is how the owner's attached template-v6.zip relates to it.",
+     "cite": "docs/42-kit-taxes-line-2026-09-27.md:140-172, :447-466; docs/07-change-control.md:11475-11476, :5983; R/docs/UGANDA-EMAIL-OWNERSHIP.md:207; git log 3767406 -- R/ucrm_pdf_templates/quotation_uganda/",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "4. What the template prints",
+     "fact": "The template prints client.name and client.companyName, the client's phones and e-mail, quote.number (also as the payment reference), quote.createdDate and quote.notes (the NOTES box appears only when notes are set). For each item it prints label, type, unit, quantity, price and total, then the totals and taxes and the organization's fields. 'Prepared by' is the client's custom attribute salesPerson, else a hard-coded default person's name. It states validity as 7 days. tools/pdf_template_doctor.php pulls the real PDF and reads its text, to prove which template is in use.",
+     "cite": "R/ucrm_pdf_templates/quotation_uganda/template.html.twig:19-22, :61, :76-77, :90, :193, :205, :211-216, :309; R/tools/pdf_template_doctor.php:5-19",
+     "status": "MEASURED"
+    }
+   ],
+   "gaps": [
+    "No code path creates a uCRM quotation for a WhatsApp prospect. Every creator needs an existing crm_client_id. The only AI→uCRM client writer (UcrmLeadSync, isLead) is behind ai_crm_lead_sync, which is documented OFF since 7 Oct, and its own header defers quotations to an unbuilt 'Phase 3' with its own approval gate.",
+    "No actor or capability exists for a system-made quote. makeQuotation requires an admin account record (MAKE_QUOTE_VIA = orders_card | retry_quote), and createCrmQuote takes a staff $retailer. A new entry point and its authority would have to be designed.",
+    "Link-mode UcrmQuoteLines::resolve refuses every entry but 'web' (ENTRY_REASON). An AI entry is unpriced unless a new entry is designed, or direct mode (5.18.103) is used, which prices by uCRM ids.",
+    "The 5.18.108 fees: no staff path adds the Regulatory Fee or Support Charges lines automatically. ConnectionQuote/FeeProducts know the fee products' ids and prices, but nothing posts them to uCRM.",
+    "UNVERIFIED: whether uCRM 4.5.33 raises client.add and quote.add for an isLead client.",
+    "UNVERIFIED: whether the real uCRM accepts POST billing/quotes with invoiceItems (proved only against the test fakes). The KYC paths use POST clients/{id}/quotes with items.",
+    "UNVERIFIED: whether this install's uCRM serves an approved quote's PDF today. docs/UGANDA-EMAIL-OWNERSHIP.md says none is served; QuotePdfSource says that was a base64 misreading.",
+    "UNVERIFIED: which template organization 1 renders with today (V5/1006 on 20 Oct), whether it equals R/ucrm_pdf_templates/quotation_uganda (last changed in 5.18.94), and how the owner's attached template-v6.zip relates. The zip was not opened (read-only task).",
+    "UNVERIFIED production values: ai_crm_lead_sync, quote_wa_cron_enabled, wa_send_pdf, kyc_messages_like_crm, kyc_quote_send_via_crm, quote_fees_enabled, connection_quote_full_enabled, the uCRM catalogue (direct-mode) switch, identity_enabled, crm_auth_token present, the uCRM quote numbering settings.",
+    "UNVERIFIED at runtime: which sender wins the QuoteWaLedger race (a plugin screen's text-only proforma, or the webhook's summary with its PDF). docs/77 §QF.2.1 also leaves it UNVERIFIED.",
+    "UNVERIFIED: whether, after the owner's QF.11 uCRM operation, each plan's product price equals its service-plan price. Link and direct mode both refuse price_differs, and docs/77 says the 10 Dec staff pair would have been refused."
+   ],
+   "risks": [
+    "The welcome would be sent to a lead. The client.add handler has no isLead check, so a lead client created from the AI flow would receive 'Welcome to DishNet! … Your account has been created', provided uCRM raises the event for leads. With identity_enabled it would also reserve a DishNet e-mail identity for that lead, and a phone match in the index would alert the admin about a duplicate client (R/webhook.php:937-1040).",
+    "Creating a quote is the same as sending it. Every quotation uCRM creates goes, within seconds or minutes, to the client's FIRST contact phone: by the quote.add webhook (the long 'Quotation & Order Summary' text, ending 'Reply YES to proceed', plus the PDF) or by cron Flow B. It is also e-mailed (whQuotationEmail, and uCRM's own /send), and a draft is moved to Open automatically. So every check must run before the POST (docs/71:237); nothing can be withdrawn afterwards.",
+    "Duplicated or missing content. If a new AI path claims the ledger and sends its own text, today's code sends no PDF from any sender. If it does not claim, the customer gets the webhook's summary text as well as the AI's block, with a second YES prompt that 5.18.108's QuoteYes window does not cover (it is tied to the AI block's cq record).",
+    "The printed name. With no name given, UcrmLeadSync files the lead with the phone number as firstName, which the PDF then prints as client.name. 'Prepared by' falls back to a hard-coded person when the salesPerson attribute is absent. Asking for the name first is therefore load-bearing.",
+    "Phone matching. UcrmLeadSync links by the last 9 digits only, without CustomerIdentity's country-code rule, so it could attach a prospect to another country's client sharing 9 digits. A match to a client filed under an organization other than 1 is refused by QuoteOrganization, and no quote follows.",
+    "No idempotency for a retried automated create. createCrmQuote has no key. A worker retry after an uncertain POST (F7u) could make a second uCRM quotation, and each one is WhatsApped and e-mailed at once. makeQuotation's R-M4 guard (read billing/quotes?clientId first) is the existing pattern.",
+    "The public token URL. serve_quote_pdf is public and its token is valid up to about 48 h. PDFs are kept permanently in data/quote_pdfs and carry the customer's name and the amounts.",
+    "Price agreement. A plan whose uCRM product and service-plan prices differ, or a taxable product, or one with a taxId, is refused by the resolver. A refusal at that point must not leave a half-made uCRM record (a lead client created, then no quotation)."
+   ]
+  }
+ },
+ {
+  "label": "map:whatsapp-ai",
+  "result": {
+   "facts": [
+    {
+     "topic": "1. WhatsApp file send — the shared PDF path",
+     "fact": "Every customer PDF the plugin sends today (invoices, quotations, receipts) goes through NotificationService::sendDocument(sender, phone, publicUrl, filename, caption, event, class = CLASS_TRANSACTIONAL). It hands Evolution a PUBLIC URL, and Evolution fetches the file itself, server-side. Evolution is tried first. WASender is used only when Evolution is not set up on this install. The function returns void, so callers read the outcome from lastSendResult().",
+     "cite": "R/lib/NotificationService.php:1659-1781 (Evolution first :1709-1716), :2017-2040 (sendMediaViaEvolution), :2206 (lastSendResult)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — Evolution call",
+     "fact": "EvolutionApiService::sendDocument() calls sendMedia(channel, phone, 'document', media, caption, fileName, class). That POSTs /message/sendMedia/{instance} with {number, mediatype, media, caption, fileName}, where media is a public URL or base64. Before sending, sendMedia runs the opt-out check, then the AutomationPolicy check. The policy check applies only to the classes 'reply' and 'proactive'. Default timeout is 20 s, connect 8 s. On Uganda (requestUg) a write is retried only when the connection never opened (NOT_SENT). A write that got no answer is returned as MAYBE_SENT and is never re-sent.",
+     "cite": "R/lib/EvolutionApiService.php:655-699, :99-108, :231, :286-296, :48-49, :110-116, :846-900 (requestUg), :918-923",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — callers",
+     "fact": "Existing PDF senders:\n- invoice: cron_invoice_notify.php:209, sender 'accounts', serve_temp_pdf link;\n- quotations: cron_quote_wa.php Flow A :222 and Flow B :358, and the pdf_pending queue :428, all on SUPPORT;\n- receipts: cron_quote_wa.php Flow C :661;\n- uCRM quote.add webhook: text sendVia('support') at webhook.php:3350, then PDF sendDocument('support') at :3356, with a text-only fallback at :3382;\n- Inbox staff button wa_send_quote_pdf: api_whatsapp.php:644-821, 'support', event ops_quote_pdf_manual, CC to the admin phone;\n- customer app invoice: api_customer_app.php:4346, 'accounts';\n- DeliveryPdfService.php:292 and cron_maintenance.php:825.",
+     "cite": "as listed (all in 3767406)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — which number",
+     "fact": "NotificationService has only two senders: SUPPORT ('support') and ACCOUNTS ('accounts'). evoChannelFor() maps accounts to the 'account' instance and everything else to 'support'. wa_force_accounts sends everything to 'account'. There is NO sales sender. So every uCRM quotation text and PDF today leaves from the support number, never from the sales number the AI chat runs on. QuotationService::sendWA's comment reads 'use SUPPORT channel (sales number)'. Whether the live support instance is in fact the sales handset is UNVERIFIED. docs/77 records the same: both go from the support line.",
+     "cite": "R/lib/NotificationService.php:58-59, :1925-1932; R/lib/QuotationService.php:1578-1582; root docs/77-uganda-quotation-fields-5-18-108-design.md:128 (working branch 744d0e5)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — class at Evolution",
+     "fact": "NotificationService runs the opt-out check itself, against the caller's class (default TRANSACTIONAL) and the sender name used as the channel ('support' or 'accounts'). It then passes CLASS_STAFF to Evolution. So Evolution's AutomationPolicy is never asked about these PDF sends. Inside NotificationService, the channel-specific opt-out lookup uses 'support', not the sales channel.",
+     "cite": "R/lib/NotificationService.php:1667-1670, :2028, :2156-2168, :1984-1985; R/lib/ContactOptOut.php:110-133",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — sending on the conversation's own number",
+     "fact": "NotificationService::sendOnChannel(channel, phone, text, event, media{type,url,filename}, class) is the only NotificationService path that can send on 'sales' or a registry channel. It does:\n- send on that channel's instance, or nothing;\n- opt-out check against that channel;\n- the wa_send_pdf switch, dry run, rate limit, Message Log and echo claim.\n\nIt has no failure queue, no WASender fallback and no conversation-store copy. It also writes no WaSendBudget record. InboxReplyRoute::send uses it in 'channel' mode for Inbox documents (api_whatsapp.php:342-361).",
+     "cite": "R/lib/NotificationService.php:2234-2331; R/lib/InboxReplyRoute.php:29-99",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — the AI's own document send",
+     "fact": "AiReplyWorker::maybeSendDocument() sends only a file from the operator's media library (MediaLibrary::findDocument), sent once per conversation, after the reply text, in the code section that must not throw. How it sends:\n- the file goes inline as base64 (MediaLibrary::payload), up to MAX_DOC_BYTES of 10 MB;\n- it calls evo->sendMedia(conversation channel, 'document', CLASS_REPLY), so AutomationPolicy and an 'all' opt-out apply;\n- the row is stored in wa_messages with media_type 'document' and media_url 'dishnet:photo:doc:<name>'.\n\nA failure leaves only a log line: no retry, no queue. It is byte-identical in 5.18.107.",
+     "cite": "R/workers/AiReplyWorker.php:1463-1505, :417-419, :32; R/lib/MediaLibrary.php:47-51, :130-136",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — links and their lifetimes",
+     "fact": "Quotation PDFs:\n- stored permanently in data/quote_pdfs;\n- served by serve_quote_pdf, signed with QuotePdfToken (HMAC of file name + UTC day, own secret quote_pdf_secret);\n- accepted today and yesterday, so a link lives 24–48 h; served with public max-age 86400.\n\nInvoice and Inbox quotation PDFs:\n- written to temp_pdf with a random .meta token;\n- serve_temp_pdf refuses them after 600 s.\n\nA queued retry re-signs only quotation links (QuotePdfToken::refreshUrl); any other URL is re-sent as it was.",
+     "cite": "R/cron_quote_wa.php:712-810; R/lib/QuotePdfToken.php:1-80; R/includes/api/api_public_files.php:15-36, :54-83; R/cron_invoice_notify.php:180-207; R/lib/NotificationService.php:2645-2656, :2775-2786",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — link instead of the file?",
+     "fact": "No customer-facing 'link page instead of the PDF' pattern exists for documents. The signed URL is only the address Evolution fetches from ('The customer never sees the URL'). The only secure link customers receive is the Customer Installation Authorisation acceptance page. That is a credential, which is why it is withheld from every stored copy (Inbox, failure queue, log) by NotificationService::storable(). It is not a PDF delivery mechanism.",
+     "cite": "R/lib/QuotePdfToken.php:6-10; R/lib/NotificationService.php:2189-2203; root docs/63-customer-installation-authorisation-build-2026-10-05.md:22, docs/64-…:120 (working branch)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — ledger and budget",
+     "fact": "There is no table or setting called wa_send_budget; only a test file has that name. The send ledger is table wa_auto_sends (migration 089), in lib/WaSendBudget.php, switched on by wa_send_ledger = 'on' plus the Uganda gate. NotificationService::sendDocument and sendVia record into it after the send, as kind 'other' for quotation, invoice and receipt PDFs. Those records are never deferred or refused.\n\nThe kinds that claim before sending (quote, enquiry, staff_list, offer, voice_ack) go through claim():\n- 'quote' is the quote-chase follow-up (cron/followup_send.php:280-306);\n- proactive defaults: daily cap 60, hourly 15, gap 60–180 s, window 08–20 Africa/Kampala;\n- one quote/enquiry/offer/reminder/winback per person per Kampala day.\n\nAI replies are not counted (D12). sendOnChannel and the AI's own media sends write no ledger row.",
+     "cite": "R/lib/WaSendBudget.php:10-30, :38-79, :197-340, :690-712; R/lib/NotificationService.php:1748-1757",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. WhatsApp file send — failures",
+     "fact": "A failed sendDocument goes to notification_queue (vars _type=document, url, filename; on WASender the retry text is the caption). The Uganda retry (retryOneUg) claims the row, re-sends it as a document with a re-signed quotation link, and stops on an error, marking it MAYBE_SENT.\n\nThe wa_send_pdf=false switch stops every document send (sendDocument and sendOnChannel). The in-process rate limit is 10 sends per 5 s. cron_quote_wa logs SENT or NOT SENT from lastSendResult() (qwa_said).",
+     "cite": "R/lib/NotificationService.php:1674-1681, :1776-1781, :2264-2268, :2509-2540, :2754-2800, :62-63, :156-159; R/cron_quote_wa.php:908-918",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — order of steps (5.18.108)",
+     "fact": "AiReplyWorker::handle() runs these steps in order:\n1. Payload check, then the burst merge.\n2. A colleague's number: not answered.\n3. The no-AI list (noAiHolds, :247).\n4. DishNet's own numbers, when the registry is on.\n5. replyRoleOrRefuse (the reply must leave on the instance the message arrived on), then the AutomationPolicy refusal.\n6. Human pause, or answered meanwhile.\n7. Voice checks, then the typing indicator.\n8. buildContext; Part K's quotedLookup is read here (:726).\n9. quotationYesTurn (:334): the deterministic step BEFORE the model.\n10. askBrain only when that returns null (:335).\n11. sendText on the arrival channel, CLASS_REPLY (:350).\n12. Bookkeeping, which never throws: store the reply row with replyMeta (:404-416); photo, doc, flyer (:417-427); AiLeadService capture, then emit crm.lead.sync (:431-475); Part K alert; escalateYes (:495); escalate (:500-508).\n\nAgainst 5.18.107: steps 9 and the YES hand-over are new, and the rest of the flow is the same.",
+     "cite": "R/workers/AiReplyWorker.php:205-523",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — the YES and payment check",
+     "fact": "quotationYesTurn() checks PaymentClaim::claim(message) first, then QuoteYes::words(message). It answers only when ALL of these hold:\n- Uganda, a typed turn, conversation id above 0;\n- a fresh config read with connection_quote_enabled and connection_quote_full_enabled on;\n- no live uCRM quotation (Part K);\n- the newest assistant row carrying cq is younger than connection_quote_yes_hours (default 72, range 1–168);\n- QuoteInPlay::sentAfter is false;\n- no person from our side since (HumanTakeover::since);\n- no wa.escalation since;\n- for a YES only, the newest model reply asked no question (yesModelAsked).\n\nA hit returns fixed text plus cq_yes, and the model is never called. A YES that names an option gets QF_YES_REPLY: 'A colleague will prepare your quotation for Option {n} ({kit} with {plan}) and send it to you on WhatsApp shortly.' Any read error returns null, and the model answers. QuoteYes accepts English only: the whole text, at most 40 characters after normalising, no '?'. All of this is new in 5.18.108 (QuoteYes.php and PaymentClaim.php do not exist in 771a3c1).",
+     "cite": "R/workers/AiReplyWorker.php:2600-2676, :2681-2741; R/lib/QuoteYes.php:16-89",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — what the cq record holds",
+     "fact": "cq = {v: 1, yes: true, opts: [{n, option ('standard'|'mini'), kit: product NAME, plan: plan NAME}]}. Its own comment says 'product names only, never an amount'. It holds no price, no fee, no installation or mount, no uCRM product or plan id, and no customer name. It is written into wa_messages.metadata of the reply row only when:\n- the full layout is on;\n- the block was placed (not the colleague line);\n- the body still carries ConnectionQuote::YES_CLOSING;\n- the turn does not escalate.\n\nA YES or payment row carries cq_yes {of: the cq row id, kind yes|paid, option}. The amounts and ids (kit, install, mount and plan rows with id/name/price, fees_once, fees_month, one_time, monthly, total) exist only in memory, in ConnectionQuote::build()'s options during that turn, and are never persisted.",
+     "cite": "R/workers/AiReplyWorker.php:1001-1006, :2562-2567, :2815-2833; R/lib/ConnectionQuote.php:135-227, :386-405",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — the hand-over",
+     "fact": "escalateYes() calls Handover::escalate with its own alert key, escalate:conv:<id>:yes|paid:<cq row id>. Handover::escalate does four things:\n- sets wa_conversations.state = 'needs_human';\n- emits wa.escalation;\n- sends AlertService::handover: 30-minute cooldown per conversation, the line owner too;\n- sends the optional ai_handover_message once, unless the customer was already answered.\n\nThe reason text tells the salesperson to 'make the uCRM quotation with the Regulatory Fee and Support Charges'. Handover's $alertKey parameter is new in 5.18.108.",
+     "cite": "R/workers/AiReplyWorker.php:2757-2795; R/lib/Handover.php:19-81",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — conversation state",
+     "fact": "wa_conversations (migration 017) holds: phone, channel (UNIQUE per phone and channel), display_name, crm_client_id, crm_client_name, status, category, timestamps, counts, tags, source. ConversationService::ensureTables adds: lead_id (the linked leads.json row), state (bot_active | human_active | needs_human), last_human_reply_at, crm_link_method, crm_link_at, identity_epoch, identity_key. Migration 046 adds collected_name and collected_issue, written only by the legacy WASender ticket flow (WaAutoReplyService); its cron is disabled in cron/master.php. display_name is the WhatsApp push name, set only when empty.",
+     "cite": "R/migrations/017_wa_conversation_store.sql:20-42; R/lib/ConversationService.php:70-100, :238-248; R/migrations/046_wa_autoreply_state.sql:14-18; R/lib/WaAutoReplyService.php:243-380; R/cron/master.php:224-229",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — names: what is collected today",
+     "fact": "- The model never sees push_name: BrainContext lists it in NEVER_PRESENT.\n- customer.name reaches the model only for a matched uCRM customer.\n- The prospect prompt says, when the customer gives a detail such as their name, to 'use the name from then on'. Nothing tells the assistant to ASK for the name.\n- A name is recorded only if the model writes customer_name in its <<LEAD {...}>> line (ai_lead_capture on).\n- AiLeadService keeps it only when the lead passes its floor: a requirement plus a location, pin, customer type or quote request. A new lead's customer_name defaults to the phone, and the lead is linked via wa_conversations.lead_id.\n- UcrmLeadSync (ai_crm_lead_sync on, run from the crm.lead.sync queue) creates or links a uCRM client with isLead = true. It splits customer_name into firstName/lastName, or files the client under the phone when no name was given. It refuses when more than one uCRM client holds the phone.",
+     "cite": "R/lib/BrainContext.php:65, :123, :173; R/lib/DishNetAiBrain.php:489-491, :1370-1395; R/lib/AiLeadService.php:42-47, :61-85, :301, :396-403; R/lib/UcrmLeadSync.php:23-40, :83-86, :318-391",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. AI turn — lead_ask, KYC and the QUOTE marker",
+     "fact": "- lead_ask is read by yesModelAsked, but nothing in 3767406 writes it. Part N, which adds it, moved to 5.18.109.\n- There is no KYC registration flow on WhatsApp. KYC is a staff tab (roles sales, field agents, admin), and the AI worker, evo_webhook.php and DishNetAiBrain contain no 'kyc'.\n- The <<QUOTE>> marker hands the chat over because 'Quoting is a staff action today'.",
+     "cite": "R/workers/AiReplyWorker.php:2728; R/lib/BrainContext.php:105; R/public.php:2254; R/lib/DishNetAiBrain.php:2133-2139",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — the no-AI list",
+     "fact": "The send-time check is NoAiList::listedId(phone) (table wa_no_ai, migration 092; Uganda-gated by its callers). Callers:\n- AiReplyWorker::noAiHolds (:2060) and the dead-event handler;\n- evo_webhook.php:403-411;\n- cron/followup_send.php:183, QuoteChase.php:413, WinBack.php:107-110, MediaWorker.php:391.\n\nNoAiGuard is only the session-token and evidence guard for EDITING the list (Inbox toggle, AI setup screen). Its owner's rule: invoices, receipts, reminders and anything staff send or trigger still go. The quote.add webhook and cron_quote_wa do NOT consult NoAiList.",
+     "cite": "R/lib/NoAiList.php:4-12, :89-120; R/lib/NoAiGuard.php:1-80; R/includes/api/api_whatsapp.php:51-78; R/workers/AiReplyWorker.php:2041-2110",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — opt-outs",
+     "fact": "ContactOptOut has two scopes, proactive and all. The classes are reply, transactional, proactive and staff:\n- a 'proactive' opt-out blocks only CLASS_PROACTIVE;\n- an 'all' opt-out blocks everything except CLASS_STAFF;\n- a row applies to one channel or to '*';\n- an unreadable table counts as not blocked, and that is logged.\n\nEvolutionApiService checks at every send, with default class PROACTIVE. NotificationService checks too: default TRANSACTIONAL, the channel is the sender name, and a refusal is logged as '<event>_suppressed_optout'. An AI reply that an opt-out suppressed is final on Uganda: handed over, never retried.",
+     "cite": "R/lib/ContactOptOut.php:11-42, :88-133; R/lib/EvolutionApiService.php:99-108, :633-640; R/lib/NotificationService.php:2156-2168; R/workers/AiReplyWorker.php:355-370",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — sales and support numbers",
+     "fact": "wa_channels (migration 087) gives each channel:\n- a role: sales | support | account;\n- an owner_type: department | staff | partner;\n- ai_enabled, and a status (anything but active is refused).\n\nThe registry applies only with multi_number_channels_enabled on, on Uganda. Off, the channel is the role. With it on:\n- an AI reply must leave on the instance the message came in on;\n- AutomationPolicy refuses reply and proactive sends with: unknown_channel, channel_<status>, channel_assistant_disabled, channel_unverified, instance_changed, internal_numbers_incomplete, no_instance;\n- OwnedNumberHold holds automatic follow-ups on a salesperson's own number.",
+     "cite": "R/migrations/087_wa_channels.sql:1-30; R/lib/ChannelRegistry.php:16, :36; R/lib/EvolutionApiService.php:179-209, :231-296, :330+; R/lib/AutomationPolicy.php:176-214; R/lib/OwnedNumberHold.php:4-20; R/cron/followup_send.php:294",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — quiet hours and daily budgets",
+     "fact": "Three different send windows exist:\n- InvoiceReminders::quiet(): notify_quiet_from_hour, default 21, to notify_quiet_until_hour, default 8. It is used by the invoice scan on Uganda.\n- FollowUpPolicy: quiet hours, Sunday, and a daily cap per channel.\n- WaSendBudget's proactive window and caps: hours 8–20 Africa/Kampala, daily 60, hourly 15.\n\nAI replies have no quiet hours.",
+     "cite": "R/lib/InvoiceReminders.php:28-39; R/cron_invoice_notify.php:66-73; R/lib/FollowUpPolicy.php:400-411; R/lib/WaSendBudget.php:52-59, :159-162, :260-330",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — one send per event",
+     "fact": "Three mechanisms exist, and they fail in different directions:\n- notification_dedup via NotificationService::dedupMark(key): INSERT OR IGNORE, and it fails OPEN (an error allows the send).\n- Webhook whEventOnce, key 'EVT:<uuid>:<message>' (Uganda EVENT_ONCE). CustomerEmailDispatcher::claimOnce/releaseClaim use the same table.\n- For quotations the one-per-quote guard is QuoteWaLedger (table wa_sent_quotes, PRIMARY KEY quote_id, INSERT OR IGNORE). It is claimed by: quote.add, webhook.php:3254 for KYC and :3268 otherwise, where a claim error sends nothing; cron_quote_wa Flow A :196 and Flow B :338; QuotationService::claimQuoteWa, where a claim error sends anyway.",
+     "cite": "R/lib/NotificationService.php:3297-3309; R/webhook.php:712-720, :3250-3283; R/lib/QuoteWaLedger.php:19-49; R/cron_quote_wa.php:196, :338; R/lib/QuotationService.php:1556-1576",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — the South Sudan tenant test",
+     "fact": "StaffJobsGate::applies(config, dataDir) is TenantProfile::current(config, dir)->id() === 'uganda'. It is memoised, and any throwable means false, i.e. South Sudan. It must be given the data directory, because currency_code is a vault key. NotifyGate::applies(fix, …) and AiReplyWorker::voiceUg() both resolve to it. WaSendBudget::on, InboxReplyRoute and QuoteOrganization are Uganda-only through it.",
+     "cite": "R/lib/StaffJobsGate.php:9-35; R/lib/NotifyGate.php:54-62; R/workers/AiReplyWorker.php:2018-2029",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. Guards — what counts as a sent quotation",
+     "fact": "QuoteInPlay and Part K learn that a quotation was sent only from a stored outbound wa_messages TEXT row that has:\n- an event in QuoteSendEvidence::EVENTS: ops_quote_created, ops_quote_wa, ops_quote_text, quote_kyc, quote_lead, quote_manual;\n- a marker with the number: '📋 *Ref:* ', '🆔 *Order:* ' or '📄 *Quote #'.\n\n'sendDocument never writes wa_messages, so a PDF is never evidence.' sendVia stores that text in the (phone, 'support'|'accounts') conversation, not the sales chat, and sentChannel() assumes account|support.",
+     "cite": "R/lib/QuoteSendEvidence.php:10-40, :286-289; R/lib/QuoteInPlay.php:112-135; R/lib/NotificationService.php:2459-2485",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. Existing uCRM-quote builders — none on the AI path",
+     "fact": "Nothing on the AI path creates a uCRM quote. A search of workers/ and the AI libraries (DishNetAiBrain, ConnectionQuote, AiLeadService, Handover, QuoteYes, BrainContext, UcrmLeadSync, DishNetTools, QuoteInPlay, QuoteTracker) for createCrmQuote, billing/quotes, /quotes, QuotationService, KycService, UcrmQuoteLines and standardFrom finds only one thing: ConnectionQuote reading the installation product id via UcrmCatalogue/UcrmQuoteLinks. docs/77 confirms 'Nothing here creates a uCRM quotation.' The AI-lead plan's Phase 3 (quotation) is 'not started'.",
+     "cite": "R/lib/ConnectionQuote.php:100-121; root docs/77:93 (working branch); docs/25-ai-lead-into-ucrm.md:4, :179; R/lib/UcrmLeadSync.php:23",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. Existing uCRM-quote builders — staff paths",
+     "fact": "QuotationService::createCrmQuote(crmClientId, items, ref, retailer, note, where):\n- needs an existing uCRM client;\n- on Uganda refuses a client filed under another company (QuoteOrganization);\n- POSTs billing/quotes with clientId, invoiceMaturityDays, notes and adminNotes;\n- then has uCRM e-mail it (PATCH /send) unless quote_email_via_plugin is on.\n\nsendLeadQuote creates a uCRM quote only when the lead already has a crm_client_id and the caller asks for one. KYC creates quotes at KycService.php:429 and :2622 (POST clients/{id}/quotes). Line pricing comes from uCRM through UcrmQuoteLines (admin-made links, 'No name is matched', D14). 'Standard quotations' (UcrmCatalogue plus UcrmQuoteLines::standardFrom) are staff bundles priced live, used by the KYC form, Send Quotation and the catalogue screen, never by the AI.",
+     "cite": "R/lib/QuotationService.php:155-288, :736-825; R/lib/KycService.php:429, :2622; R/lib/UcrmQuoteLines.php:8-56, :1085-1128; root docs/71-kyc-quote-from-ucrm-2026-10-27.md §D, §F, §R",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. What any uCRM quote triggers automatically",
+     "fact": "Any quote created in uCRM fires quote.add, as long as the client has a contact phone and the amount is above 0. The webhook then:\n- auto-approves a draft (status 1);\n- claims QuoteWaLedger on Uganda;\n- waits 5 s, fetches /quotes/{id}/pdf (3 tries);\n- sends the staff summary text (ops_quote_created, ending 'Reply YES'), then the PDF (ops_quote_pdf), both from 'support';\n- on failure, sends the text only and queues the PDF in quote_wa_state.pdf_pending.\n\nquote.add is one of the events WebhookRegistrar requires. Separately, cron_quote_wa Flow B (every 5 min) polls billing/quotes created since last_checked and sends any quote that is not claimed and is not a plugin quote, from SUPPORT, to the client's first contact phone, auto-approving drafts. docs/71: 'quote.add has already messaged the customer, so this check detects; it cannot prevent.'",
+     "cite": "R/webhook.php:2920-3421 (approve :3213-3220, claim :3250-3283, sends :3350-3360); R/lib/WebhookRegistrar.php:50-55; R/cron_quote_wa.php:266-382, :846-867; root docs/71 §F.1, §F.6",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. The quotation PDF and the template",
+     "fact": "cron_quote_wa fetches /api/v2.1/quotes/{id}/pdf, then v1.0, then getRawContent. QuotePdfSource (used only by the e-mail paths) approves a draft, polls, and otherwise draws the plugin's own PluginQuotePdf. Its comments contradict each other on whether this uCRM serves the PDF: :6-7 says it serves none, :30-40 says uCRM was serving it correctly all along. The repo copy of the template is R/ucrm_pdf_templates/quotation_uganda/template.html.twig plus template.css; QuoteSendEvidence cites the template's 7-day validity at :205.",
+     "cite": "R/cron_quote_wa.php:712-810; R/lib/QuotePdfSource.php:1-125; R/lib/QuoteSendEvidence.php:37",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "Version differences 5.18.107 (771a3c1) vs 5.18.108 (3767406)",
+     "fact": "New in 5.18.108:\n- lib/QuoteYes.php, lib/PaymentClaim.php, lib/FeeProducts.php;\n- quotationYesTurn, the cq and cq_yes metadata, replyMeta's array form, escalateYes, Handover's $alertKey;\n- webhook whQuoteFees and the monthly-fee split in the quote.add summary.\n\nUnchanged between the two (git diff --stat empty): NotificationService, EvolutionApiService, cron_quote_wa, WaSendBudget, QuotationService, AiLeadService, UcrmLeadSync, evo_webhook, and maybeSendDocument.",
+     "cite": "git diff 771a3c1 3767406 (AiReplyWorker.php +361/-4; others unchanged)",
+     "status": "MEASURED"
+    }
+   ],
+   "gaps": [
+    "Not established from code: whether uCRM serves the quotation PDF rendered with the business template for an Open quote on the live install. QuotePdfSource's own comments contradict each other (:6-7 vs :30-40). Whether the repo template is the one active in uCRM is also UNVERIFIED.",
+    "Not established from code: whether the quote.add webhook is registered and delivering on the live install. WebhookRegistrar requires it, but registration is runtime state.",
+    "Not established from code: which handset evo_instance_support and evo_instance_sales name in production. One code comment equates SUPPORT with the sales number (QuotationService.php:1580).",
+    "Not established from code: the production values of ai_lead_capture, ai_crm_lead_sync, ai_qualification, multi_number_channels_enabled, wa_send_ledger, wa_send_pdf, quote_email_via_plugin, connection_quote_full_enabled and quote_fees_enabled. Every path above depends on them.",
+    "Evolution's own size or type limits for a URL-fetched document are not in the code. The only limits found are the plugin's: MediaLibrary 10 MB for base64 library documents, the 20 s Evolution timeout, and the rate limit of 10 sends per 5 s.",
+    "There is no deterministic name-capture step anywhere. A name exists only if the model writes customer_name in <<LEAD>> and the lead passes AiLeadService's floor. wa_conversations has no prospect-name column the AI writes (collected_name belongs to the disabled WASender flow).",
+    "cq persists option, kit name and plan name only. To build a uCRM quote later, the lines (ids, prices, fees, installation, mount) would have to be re-resolved from uCRM at that time. Nothing stores what the customer was shown.",
+    "Root docs 71 and 77 are not in commit 3767406's tree. They were read from the working branch (HEAD 744d0e5).",
+    "The uploaded template-v6.zip was not opened (this task was read-only on the repository). It has not been compared with R/ucrm_pdf_templates/quotation_uganda/."
+   ],
+   "risks": [
+    "Double send: any uCRM quote created for a WhatsApp customer fires quote.add, which at once sends the staff summary and the PDF from the support number. It is also eligible for cron_quote_wa Flow B within 5 minutes. A new automatic path must take the QuoteWaLedger claim before quote.add does, or deliberately let quote.add be the sender. It must also record the quote so _qwa_isPluginQuote and Flow B skip it.",
+    "Wrong number and chat: every existing uCRM-quote sender uses the support line. The AI chat and the YES are on the sales number, and the fixed YES reply promises the quotation 'on WhatsApp'. sendOnChannel can send on the conversation's own channel, but it has no failure queue, no WaSendBudget record and no conversation-store copy. QuoteSendEvidence::sentChannel also assumes account|support.",
+    "A PDF is never quotation evidence. Part K, QuoteInPlay and the YES window see only a stored outbound text with a quote event and marker. A PDF-only send would leave the YES check and the price block live, so a text with a marker under an EVENTS event key must accompany it.",
+    "D14 conflict: ConnectionQuote finds the kit, mount and plan by catalogue NAME (only the installation goes by link). Plugin-made uCRM quotes on Uganda must be priced through UcrmQuoteLines' admin links, where no name is matched. Building a uCRM quote from cq's names could yield lines that differ from the link-resolved ones, or that the staff resolver would refuse.",
+    "Guards that the existing PDF path skips: NotificationService sends media to Evolution as CLASS_STAFF, so AutomationPolicy (channel active, assistant on, verified number) is never asked. quote.add and cron_quote_wa do not consult the NoAiList. The opt-out lookup runs against 'support', so an opt-out recorded only on the sales channel would not stop the support-line PDF.",
+    "A uCRM quote needs a clientId. A WhatsApp prospect becomes a uCRM client only through UcrmLeadSync: switch-gated, asynchronous via the crm.lead.sync queue, refused when more than one client holds the phone, and filed under the phone when no name was given. createCrmQuote also refuses a client under another company and triggers uCRM's /send e-mail unless plugin e-mail is on.",
+    "Auto-approval: quote.add, cron_quote_wa and QuotePdfSource all move a draft quote to Open (status 1). An automatically created quote becomes Open immediately, with no staff review step.",
+    "Fail-direction mismatch: dedupMark and QuotationService::claimQuoteWa fail OPEN (send on error), while quote.add's ledger claim fails CLOSED. A new sender must pick a direction deliberately.",
+    "temp_pdf links die after 600 s, and QuotePdfToken::refreshUrl re-signs only serve_quote_pdf links. A queued retry of a temp_pdf document would fetch a dead link. serve_quote_pdf links are cacheable publicly for 86400 s.",
+    "Turn interplay: after a YES, the hand-over sets needs_human and the human pause. Condition 5 (a person since) and condition 6 (an escalation since) then suppress further YES turns. A name reply is not YES grammar and goes to the model. Any 'ask the name, then build the quote' step therefore needs its own explicit conversation state, and must respect HumanTakeover and the pause."
+   ]
+  }
+ }
+]
