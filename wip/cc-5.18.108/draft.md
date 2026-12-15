@@ -275,7 +275,12 @@ exactly as before (§QF.13.1).
     - **Trial 3** (11:58–14:49 UTC, review 5's fixes too): 4,073 passed, 3 failed; **own 522 passed, 0 failed.** The
       harness committed for the record (`2ac121d`: 4,845 lines, sha256 `c472af91…`, 456 registered texts) is byte for
       byte trial 3's.
-{{TRIAL4}}
+    - **Trial 4** (15 Dec 08:30–11:55 UTC, after E6, on the cut-3 script `309111b`; the harness byte for byte `2ac121d`'s):
+      4,072 passed, 4 failed; **own 521 passed, 1 failed: 108-0a**, an artifact of a development trial. The trial's
+      clone is snap2's, which predates cut 3, so the pin's short id did not resolve to its full form before 108-infra
+      fetched the release branch. A record run clones the checkout at the chain's start, every branch included, so its
+      clone holds cut 3 from the beginning. Every other check of trial 3's passed again. `post108` refused the record
+      run on the FAIL line, as designed, so the record run is started by hand.
   - **The design review of the built harness:**
     - **Review 4** (the built harness, during trial 1; two lenses, coverage and soundness, each sent to a refuter): 9
       minor findings, 6 confirmed and 3 partly. Checks that could not fail (absences of count-0 texts with no positive

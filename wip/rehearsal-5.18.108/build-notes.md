@@ -282,3 +282,12 @@ Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form,
   - **Consequence.** `post108` refuses the record run on any FAIL line, by design. If 108-0a is trial 4's only failure,
     the record run is started by hand, once `after108`'s Part XT rehearsal has finished: `record108.sh` with
     HARNESS_COMMIT `309111b`, alone.
+  - **Result** (08:30:13–11:55:06 UTC): 4,072 passed, 4 failed. Three are the snapshot's (known limit 10: 98-0, 99-0
+    and 100-0); the fourth is 108-0a. **5.18.108's own sections: 521 passed, 1 failed.** These are trial 3's 522
+    checks, and 108-0a is the only one to read differently. Every reading reviews 4 and 5 added passed again, now on
+    the cut-3 script.
+  - `post108` refused the record run at 11:56:06 UTC, as designed (*"108-0 sections 1, FAIL lines 1, failed '4',
+    before '3'"*).
+  - **Checked before the record run:** the chain's first rehearsal makes its clone with `git clone --no-hardlinks` of
+    this checkout, which copies every local branch. `release/5.18.108` here is `37674067…`, a commit object. So the
+    record run's clone holds the pin before 108-0 reads it.
