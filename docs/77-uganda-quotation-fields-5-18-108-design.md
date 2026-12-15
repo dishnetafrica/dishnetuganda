@@ -2203,6 +2203,14 @@ stand-in Evolution server leaves its state file in `/tmp` (keyed by port, never 
 - **Cut 3 reads as declared.** `test_log_mask` D1 reads exactly 49 declared entries (89 files). Section YB reads exactly the 52 declared entries against `771a3c1`. `test_quote_from_ucrm` ran its full mutant set for about 2 h 20 min; that is its usual length, not a hang.
 - **The same test leak as E4.** `test_customer_pwa` again left its `php -S` server running after removing its folder. It was stopped by its pid while E5 ran on; the test had ended hours before. Recorded as above.
 
+**Pass E6, on cut 3** ran 15 Dec 02:10:53 to 08:28:04 UTC, alone, on a weekday, and the tree was clean before and after.
+- **The count.** 317 files, 24,282 passed and 13 failed: **E5's exact 13, line for line** (a `diff` of the two FAIL
+  lists is empty).
+- **Cut 3 reads as declared again.** D1 reads 49 declared entries (89 files), and YB01 the 52.
+- **The same leak.** `test_customer_pwa` left its server again, stopped by its pid.
+- **The result.** E5 and E6 are the two clean passes on cut 3 that this section requires. Every failure in each is
+  on the known lists, and none is 5.18.108's.
+
 ### QF.15 `scripts/deploy-5.18.108.sh` — the design (11 Dec, before any derivation)
 
 #### QF.15.1 How it is made

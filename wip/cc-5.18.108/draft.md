@@ -182,7 +182,8 @@ exactly as before (§QF.13.1).
   - **Nothing else:** no clock-dependent failure and no load failure. D1 reads 89 files, and section YB exactly the 52
     declared entries.
   - `test_customer_pwa` again left its `php -S` server running, a test leak; it was stopped by its pid.
-{{E6}}
+- **Pass E6 on cut 3** ran 15 Dec 02:10 to 08:28 UTC, alone: 317 files, 24,282 passed and 13 failed. These are
+  **E5's 13, line for line**. With E5, this makes the two clean passes on cut 3.
 - **`scripts/deploy-5.18.108.sh`** (`309111b`).
   - It is derived by 349 asserted edits on 5.18.107's script (`abf0a25`, 16,306 lines). It has 16,463 lines, sha256
     `e0851a10aeb3714d…`, and was derived twice on cut 3, byte for byte the same (§QF.15.1, §QF.15.7).
