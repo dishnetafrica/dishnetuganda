@@ -2193,6 +2193,16 @@ exactly the 52 declared entries; `test_quote_company` 300/0, `test_quote_followu
 stand-in Evolution server leaves its state file in `/tmp` (keyed by port, never removed): a test leak, removed by name.
 **The two passes this section requires now run on cut 3, each alone, outside the Kampala Sunday.**
 
+**Pass E5, on cut 3 `3767406`** ran 14 Dec 20:12:02 to 15 Dec 02:09:53 UTC. It ran alone, on a Monday night in Kampala, and the tree was clean before and after.
+- **The count.** 317 files, 24,282 checks passed and 13 failed. That counts `ok` and `FAIL` lines, as E3 was counted.
+- **The 13 failures are all known, and none is 5.18.108's:**
+  - the seven container-only checks, exactly as E3 had them: `test_install_authorisation` ×2, `test_mail_quote`, `test_migration_integrity` and `test_secure_file` ×3;
+  - the six date-aged lines in `test_voice_ack`: L05, O05 and P04, two each.
+- **Nothing in the time class failed.** The Sunday-only failures of E3 did not occur.
+- **What did not recur.** Neither cut-1 failure recurred: the four stale lines and `test_pdf_link_token`'s load case.
+- **Cut 3 reads as declared.** `test_log_mask` D1 reads exactly 49 declared entries (89 files). Section YB reads exactly the 52 declared entries against `771a3c1`. `test_quote_from_ucrm` ran its full mutant set for about 2 h 20 min; that is its usual length, not a hang.
+- **The same test leak as E4.** `test_customer_pwa` again left its `php -S` server running after removing its folder. It was stopped by its pid while E5 ran on; the test had ended hours before. Recorded as above.
+
 ### QF.15 `scripts/deploy-5.18.108.sh` — the design (11 Dec, before any derivation)
 
 #### QF.15.1 How it is made
