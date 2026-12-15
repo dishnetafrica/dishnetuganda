@@ -1,0 +1,246 @@
+[
+ {
+  "items": [
+   {
+    "id": "C-R8",
+    "verdict": "CLOSED",
+    "note": "Every part of the fix is now in the draft. Direct mode must be on and the catalogue gate open, or the attempt hands over (design-draft3.md:170-171). QP-D10 (:241) and the §QP.5 prerequisites (:269) say the same, and N-QP4 reads 'the catalogue: direct mode and the gate' (:256). The fee-line recognition by label under quote_fees_enabled is stated at :177-178, and it matches R/webhook.php:3029-3056 @3767406 (qfFees keyed on ShopCatalogue::nameKey)."
+   },
+   {
+    "id": "C-R9",
+    "verdict": "CLOSED",
+    "note": "Step 5 now reads 'It refuses (hand over) on any hit or any read error, checked at its start and again immediately before each uCRM write' (design-draft3.md:180-181). The checks it covers are listed at :182-189: the switches and prerequisites, holds, opt-out, a person or an escalation, AutomationPolicy, forPhoneAlways and QpQuoteGuard."
+   },
+   {
+    "id": "C-R10",
+    "verdict": "CLOSED",
+    "note": "The step refuses on any quotation since the cq row, on any Open or unexpired one, 'or if they cannot be read'. It names its home: 'a new check, QpQuoteGuard, outside KycService' (design-draft3.md:188-189)."
+   },
+   {
+    "id": "C-R11",
+    "verdict": "OPEN",
+    "note": "Taken:\n- the payment lines stay, and the repetition is accepted (design-draft3.md:209-210, QP-D11 :242);\n- a record keyed on the client id is written before the POST (:192);\n- an unrecognised QP quotation gets the ordinary summary (:211).\n\nRemaining: the recognition rule contradicts itself. :206-208 says quote.add recognises a QP quotation 'in one of two ways': by the client id against an open attempt record, OR by the adminNotes text. :212-213 then says a staff quotation for the same client while an attempt is open 'is matched only by the text, so it is never taken for a QP quotation'. Under the OR rule, that staff quotation matches the first way, and loses its YES line. The rule is not deterministic as written.",
+    "fix": "State the order. The adminNotes text decides whenever the fetched quotation carries it. The client-id record is used only when quote.add has no adminNotes to read (for example the webhook-entity fallback of whVerified), or drop the record. Say what that fallback does with a staff quotation made during an open attempt."
+   },
+   {
+    "id": "C-R12",
+    "verdict": "CLOSED",
+    "note": "salesPerson is no longer on the quotation POST (design-draft3.md:193-196). For a new lead it is a best-effort patchSalesPerson PATCH after the create and before the quotation (:165-166). QP-D9 says a matched existing client keeps theirs, because of the EFRIS TIN risk (:240). Both match docs/71 §I (docs/71-kyc-quote-from-ucrm-2026-10-27.md:370-384)."
+   },
+   {
+    "id": "C-R13",
+    "verdict": "CLOSED",
+    "note": "Every part of the fix is present:\n- the local actor is the fixed system actor 'assistant' (design-draft3.md:199);\n- a lead-organization setting that names another organization refuses before any write (:155-156);\n- the credential follows the KYC rule, and uCRM's history names that credential's user (:193-194; QP.1 :49-50 matches R/lib/KycService.php:2581-2632);\n- N-QP4 reads whether crm_auth_token is set (:256);\n- N-QP9 reads whether that credential may POST clients/{id}/quotes (:261)."
+   },
+   {
+    "id": "C-R14",
+    "verdict": "CLOSED",
+    "note": "The test is added: an old cq row and a new one both read through yesNewestCq, and a row with v ≠ 1 still reads as an error (design-draft3.md:174-175). That matches yesNewestCq's shape check (R/workers/AiReplyWorker.php:2690-2694 @3767406)."
+   },
+   {
+    "id": "S-R1",
+    "verdict": "CLOSED",
+    "note": "Both missing items are closed. (1) On the matched path the only accepted reply is OK: 'Any other answer hands over; no name is changed in uCRM' (design-draft3.md:124-125; QP.9 :337). (2) QP-D14 puts the unverified, typed name written into a lasting uCRM lead to the owner (:245). Minor residual: QP-D14's 'the lead's note says the name was typed on WhatsApp' is not in step 3. UcrmLeadSync::note writes only 'Created by the WhatsApp assistant.' (R/lib/UcrmLeadSync.php:347-349 @3767406)."
+   },
+   {
+    "id": "S-R3",
+    "verdict": "CLOSED",
+    "note": "Every missing part is now present:\n- (b) an exception or a dead-lettered job hands over with its own key, and nothing is retried after a POST was sent (design-draft3.md:202);\n- (d) the customer texts: the re-ask (:137), the second failure (:138), the OK acknowledgement (:140), and the refusal after OK (:203-204). For the time-out there is an explicit decision: the customer is told nothing more (:145-146);\n- (e) a code rollback to 5.18.109 first switches QP off and runs the sweep (:277)."
+   },
+   {
+    "id": "S-R4",
+    "verdict": "CLOSED",
+    "note": "Every missing part is now present:\n- the duplicate-client alert still runs, as a staff alert (design-draft3.md:163-164). It is an admin-only sendAdmin (R/webhook.php:937-969 @3767406);\n- the QP mark is read fail-closed 'whatever ai_crm_lead_sync says' (:160-162, §QP.7 :297-298);\n- the non-existent 'Part L's lead skip' switch is gone from the §QP.5 prerequisites (:265-270).\n\nThe lead writer's own dependency on ai_crm_lead_sync is still open, under N4."
+   },
+   {
+    "id": "S-R7",
+    "verdict": "CLOSED",
+    "note": "The unit is stated: 'The caps count these claims, so they bound every lead made' (design-draft3.md:117-118). The throwaway-number exhaustion is put to the owner, with its outcome, in QP-D6 (:237)."
+   },
+   {
+    "id": "S-R8",
+    "verdict": "CLOSED",
+    "note": "The job now calls QuoteInPlay::forPhoneAlways at its start and before each write (design-draft3.md:187). Live or unknown refuses, under the 'any hit or any read error' rule (:180). The YES does the same (:113-116)."
+   },
+   {
+    "id": "S-R10",
+    "verdict": "OPEN",
+    "note": "Taken:\n- the salesPerson mechanism is fixed (see C-R12);\n- the credential has its readings (N-QP4 :256, N-QP9 :261);\n- QP-D12 decides the chase and the owner, 'owned by the line owner' (design-draft3.md:243).\n\nRemaining: how the tracker classes and attributes these quotations is still not stated. QP writes no quotes-log row. So QuoteSendEvidence::madeBy classes a QP quotation as 'ucrm', as if a person had typed it in uCRM (R/lib/QuoteSendEvidence.php:303-313 @3767406). The owner then falls to the existing rules (:229-257). Those give the line owner only through the 'channel' rule, when the sales line is staff-owned (:243-247). Otherwise the owner is the plugin lead's assignee (:248-251), or none. Nothing in the draft makes 'owned by the line owner' happen.",
+    "fix": "State QP's madeBy class: a new value, or 'ucrm', accepted. State which owner rule yields the line owner, or add one keyed on the QP attempt record."
+   },
+   {
+    "id": "S-R11",
+    "verdict": "OPEN",
+    "note": "Taken: stock is in QP-D13 (design-draft3.md:244). A matched client with an e-mail is mailed, as every quotation is, and that is accepted (:218-219).\n\nRemaining: the claim 'A QP lead has no e-mail, so whQuotationEmail sends nothing' (:218) is not established. Step 3 makes the lead from the conversation's plugin lead row, under UcrmLeadSync's lock, with Part L's provenance (:158-159), which implies UcrmLeadSync's create branch. UcrmLeadSync::payload copies the plugin lead's e-mail into the contact (R/lib/UcrmLeadSync.php:333-335 @3767406). AiLeadService stores an e-mail (R/lib/AiLeadService.php:43, :290-292), and Part N asks for one (§QP.7 :292). A lead whose row holds an e-mail would be mailed, and P7 may copy the agent (R/webhook.php:284-291).",
+    "fix": "Either specify that the QP lead's payload carries the phone only, with no e-mail, location or other row fields (a QP-specific payload), or accept that a lead with a captured e-mail is mailed. Say so in step 6."
+   },
+   {
+    "id": "S-R13",
+    "verdict": "CLOSED",
+    "note": "N-QP4 now lists quote_fees_enabled, connection_quote_enabled, connection_quote_full_enabled, ai_lead_capture, whether crm_auth_token is set, and 'the customer quotation e-mail switch' (design-draft3.md:256). That switch is CustomerEmailDispatcher::enabled('quotation'), R/webhook.php:253. It also adds ai_crm_lead_sync, lead_contact_enabled, wa_send_pdf, quote_wa_cron_enabled, and direct mode and the gate."
+   },
+   {
+    "id": "S-R15",
+    "verdict": "OPEN",
+    "note": "The list is now given (design-draft3.md:89-91): replyMeta writes; yesNewestCq reads; FollowUpPolicy reads only own_len; BrainContext passes no metadata. The conclusion holds: no path passes metadata to the model.\n\nRemaining: the enumeration is incomplete, and 'cq's readers are all in AiReplyWorker' is false.\n- R/includes/api/api_whatsapp.php:282, :307 @3767406 returns whole wa_messages rows, metadata and cq included, to the staff inbox.\n- The model-history readers read whole rows (SELECT * in ConversationService.php:655, :859) and pass the body only: AiReplyWorker.php:670-693, WaAutoReplyService.php:1169-1175, web_chat.php:314-318.\n- yesModelAsked reads own_len and lead_ask from the cq row onward (AiReplyWorker.php:2718-2727).\n- cron/followup_run.php:129-130 reads through threadText.\nThe decisive proof that history carries body only, AiReplyWorker.php:690-693, is not cited.",
+    "fix": "Replace 'all in AiReplyWorker' with the full list above, each with file:line and whether it passes body only (model) or the whole row (the staff inbox, not the model). Re-map it on 5.18.109."
+   },
+   {
+    "id": "N1",
+    "verdict": "CLOSED",
+    "note": "salesPerson is removed from the POST, which carries only notes and adminNotes (design-draft3.md:193-196). New leads get one patchSalesPerson PATCH after the create and before the quotation (:165-166). QP-D9 says a matched existing client keeps theirs, citing the EFRIS TIN risk (:240; docs/71-kyc-quote-from-ucrm-2026-10-27.md:382-384)."
+   },
+   {
+    "id": "N2",
+    "verdict": "CLOSED",
+    "note": "forPhone is no longer called. A new read, QuoteInPlay::forPhoneAlways, 'shares forPhone's rules without its switch, and keeps UNKNOWN on a read error' (design-draft3.md:115-116). It is used at the YES (:113) and in the job (:187). QP.1 records that forPhone answers none while quoted_no_prices_enabled is off (:92-93)."
+   },
+   {
+    "id": "N3",
+    "verdict": "CLOSED",
+    "note": "Of the fix's two options, the draft takes the KYC rule. The POST uses 'the same credential rule as the KYC paths. uCRM's history then names that credential's user' (design-draft3.md:193-194). QP.1 states the rule (:49-50). N-QP4 reads whether crm_auth_token is set (:256), and N-QP9 reads whether that credential may POST, without posting (:261)."
+   },
+   {
+    "id": "N4",
+    "verdict": "OPEN",
+    "note": "Taken:\n- the welcome skip is re-gated to read the QP mark fail-closed, whatever ai_crm_lead_sync says (design-draft3.md:160-162, :297-298);\n- the plugin lead row is named: the conversation's AiLeadService row, created if missing (:158);\n- the lock is attributed to 5.18.108 (:159, :298).\n\nRemaining:\n- The writer is not named. QP.1 itself says UcrmLeadSync answers 'disabled' while ai_crm_lead_sync is off (:73; R/lib/UcrmLeadSync.php:83-86, :95 @3767406). Yet ai_crm_lead_sync is not a §QP.5 prerequisite (:265-270). Nothing says QP's create bypasses enabled().\n- 'records Part L's provenance' (:159, :297) is still gated by lead_contact_enabled inside the sync (77-draft:642-645). lead_contact_enabled is neither required nor re-gated.\n- If the create goes through payload(), it takes the name from the row's customer_name (UcrmLeadSync.php:322-324). Part L never overwrites a name a salesperson typed (77-draft:709-711). So 'the name is the confirmed name' (:157) is not ensured.",
+    "fix": "Name the create path:\n- either UcrmLeadSync::syncLead, with ai_crm_lead_sync and lead_contact_enabled as §QP.5 prerequisites, stating what that turns on for every AI lead;\n- or a QP-only create that shares postClient under the same lock, bypasses enabled(), and writes provenance whatever lead_contact_enabled says.\nIn both cases, say how the confirmed name, and only the phone, reach the POST."
+   },
+   {
+    "id": "N5",
+    "verdict": "CLOSED",
+    "note": "§QP.5 no longer claims set_config guards keys it does not manage: 'It manages only its own keys' (design-draft3.md:271-272). wa_send_pdf, quote_wa_cron_enabled (unset counts as on), direct mode, the gate and the assignments are re-read by the job at its start and before each write, which refuses if any is off (:266-270, :273-274; step 5 :182). That is the fix's option (b). The non-existent 'Part L's lead skip' key is dropped. Its replacement, the QP mark read whatever ai_crm_lead_sync says, removes the need for a switch there. The lead writer's switch is open under N4."
+   },
+   {
+    "id": "N6",
+    "verdict": "OPEN",
+    "note": "Taken: a pre-POST attempt record keyed on the uCRM client id, with a 10-minute expiry (design-draft3.md:192), plus a second key, the fixed adminNotes text (:208). The record-arrives-late race is gone by construction.\n\nRemaining: the false-positive rule contradicts the recognition rule. :206-208 recognises a quotation by client id against an open record OR by the text. :212-213 says a staff quotation for the same client during an open attempt 'is matched only by the text, so it is never taken for a QP quotation'. Under the OR rule, it is taken for one, and its YES line is removed. 'That race has a test' (:213) then tests a rule the draft does not specify.",
+    "fix": "Same as C-R11. Make the text decisive whenever quote.add has the fetched quotation's adminNotes. Use the client-id record only when it does not, or drop the record. State the outcome for a staff quotation in that fallback, and test both."
+   },
+   {
+    "id": "N7",
+    "verdict": "CLOSED",
+    "note": "Three branches 'are changed to treat cq_qp exactly as cq_yes: the YES reason, a QP key, yesNotify. Each is tested.' They are the opt-out, the policy-refused (silent or handing over) and the uncertain branches (design-draft3.md:119-121; §QP.6 :285). That covers R/workers/AiReplyWorker.php:354, :359-363, :378-381 and refusedByPolicy :1798-1811 @3767406."
+   },
+   {
+    "id": "N8",
+    "verdict": "CLOSED",
+    "note": "Step 1 now gives the outcome per hit in a table (design-draft3.md:107-113):\n- held: nothing, the worker has already stopped (R/workers/AiReplyWorker.php:243-247);\n- Part K on with a live or unknown quotation: Part K's answer;\n- caps, an open attempt, an opt-out, or a live quotation whatever Part K's switch: 5.18.108's reply and hand-over.\n\nFor an opt-out, 5.18.108's reply is suppressed at the send and handed over (:359-363), which is 5.18.108's path."
+   },
+   {
+    "id": "N9",
+    "verdict": "OPEN",
+    "note": "Taken: the reword. Part N asks after lead_ask_after messages (default 4), and under O12 (a) its answer hands over (design-draft3.md:292-293). 'In force' is defined as condition 6 (:295-296; :144).\n\nRemaining: the two consequences contradict each other.\n- Condition 6 checks a wa.escalation only since the cq row (R/workers/AiReplyWorker.php:2701-2707 @3767406).\n- In 5.18.109 the AI does not pause for needs_human (77-draft:602). So the text quotation, and its cq row, can follow Part N's hand-over.\n- That is exactly the 'name Part N captured before the quotation' case of :294.\n- There, condition 6 does not fire and QP starts, although under O12 (a) a salesperson has already been handed the chat to make a quotation (77-draft:603).\n\nSo 'QP does not start' (:296) holds only for a Part N hand-over after the cq row.",
+    "fix": "Either stop QP on any Part N hand-over in the conversation, not only since the cq row (for example lead_ask_at set and a wa.escalation after it), or state that QP runs after a pre-quotation Part N hand-over and how the salesperson's quotation is not duplicated. QpQuoteGuard sees only quotations already in uCRM."
+   },
+   {
+    "id": "N10",
+    "verdict": "CLOSED",
+    "note": "The matched-client reply is now 'Reply OK to confirm.' and nothing else. 'Any other answer hands over; no name is changed in uCRM' (design-draft3.md:124-125; QP.9 :337)."
+   },
+   {
+    "id": "N11",
+    "verdict": "CLOSED",
+    "note": "The sales-chat line now reads 'Your quotation {number} is on its way to you as a PDF from our support line.' It is sent once the POST is confirmed, and the 'on its way' wording is explained (design-draft3.md:214-215). Step 7's alert reads 'made by the assistant: follow up' (:221)."
+   },
+   {
+    "id": "N12",
+    "verdict": "CLOSED",
+    "note": "QP.1 now quotes docs/71's own scope: 'Send Quotation, lead and existing-customer (KYC handleExisting) quotations (docs/71:386-387)' (design-draft3.md:66-67). That matches docs/71-kyc-quote-from-ucrm-2026-10-27.md:386-387."
+   },
+   {
+    "id": "N13",
+    "verdict": "CLOSED",
+    "note": "Both imprecisions are corrected. (1) The summary ends with the payment lines, then 'Reply *YES* to proceed', the contacts and the sign-off (design-draft3.md:28-29). (2) 'With wa_send_pdf off, every PDF send is dropped, and a PDF that was fetched is not queued either' (:38)."
+   },
+   {
+    "id": "N14",
+    "verdict": "OPEN",
+    "note": "Taken: items (a)–(e) are now covered:\n- (a) whQuotationEmail at design-draft3.md:218-219;\n- (b) direct mode at :170-171, :269;\n- (c) crm_auth_token, ai_lead_capture and the customer e-mail switch in N-QP4 :256;\n- (d) the duplicate alert at :163-164;\n- (e) the payment lines at :209-210.\n\nRemaining: the header misstates again.\n- 'The check of draft 2 found 13 of the 30 fully taken and 17 partly' (:10) is wrong. verify2.json has 14 TAKEN (C-R1–C-R7, C-R15, S-R2, S-R5, S-R6, S-R9, S-R12, S-R14) and 16 PARTLY.\n- 'Draft 3 answers every item (§QP.9)' (:13) overstates. §QP.9 maps every id, but C-R11/N6, N4, N9, S-R10, S-R11 and S-R15 remain open.",
+    "fix": "Correct the count to 14 taken and 16 partly. Word line 13 as 'maps every item' until the open ones are closed, or list them."
+   }
+  ]
+ },
+ {
+  "items": [
+   {
+    "id": "F1",
+    "verdict": "WRONG",
+    "note": "design-draft3.md:10 says draft 2's check found '13 of the 30 fully taken and 17 partly'. verify2.json's first block has 14 TAKEN and 16 PARTLY. The 14 are C-R1–C-R7, C-R15, S-R2, S-R5, S-R6, S-R9, S-R12 and S-R14. Draft 3's own QP.9 table (:317-334) lists exactly 16 V(...) entries.",
+    "fix": "Read '14 of the 30 fully taken and 16 partly'."
+   },
+   {
+    "id": "F2",
+    "verdict": "WRONG",
+    "note": "QP.6 (design-draft3.md:283) says 'quote.add gains QP's recognition (step 6) and the QP mark's welcome skip (step 3)'. The welcome and the e-mail identity reservation are in the client.add handler (R/webhook.php:919-1043 @3767406; welcome :1000-1009, reservation :1024-1040), not in quote.add (:2920-3421). Step 3 (:160-162) and QP.7 (:297-298) correctly put the skip in client.add, so QP.6 contradicts them.",
+    "fix": "Read: 'quote.add gains QP's recognition (step 6); client.add gains the QP mark's welcome and reservation skip (step 3).'"
+   },
+   {
+    "id": "F3",
+    "verdict": "WRONG",
+    "note": "Step 6 contradicts itself. The recognition rule (design-draft3.md:206-208) accepts a QP quotation 'in one of two ways': by the client id against an open attempt record, OR by the fixed adminNotes text. Then :212-213 says a staff quotation made for the same client while an attempt is open 'is matched only by the text, so it is never taken for a QP quotation'. Under the stated either-way rule, that staff quotation does match, by client id. It would then lose 'Reply YES to proceed'.",
+    "fix": "State one rule. For example: when the fetched quotation carries adminNotes, the text alone decides. The client-id match is used only when adminNotes is absent, and in that case the staff-quotation race cannot be excluded, so say what is accepted. Make the race test assert the chosen rule."
+   },
+   {
+    "id": "F4",
+    "verdict": "OPEN",
+    "note": "The timing is fine. quote.add fetches the quotation at R/webhook.php:2933 (whFetchFirst on quotes/{id}, then billing/quotes/{id}) and builds the summary only from :3010, with the YES line at :3176. Recognition can therefore sit between the two. What is not established is that uCRM's GET returns adminNotes at all. quote.add reads none today. The only reader in the code, QuoteAgentCopy, treats it as possibly missing ('Where the entity carries adminNotes (null = not carried)', R/lib/QuoteAgentCopy.php:255-258, :378). No QP.4 reading checks it (design-draft3.md:251-261). If it is absent, only the client-id path remains, and F3's staff-quotation race is not excluded.",
+    "fix": "Add a read-only reading: does GET quotes/{id} on the live uCRM return adminNotes, for an existing quotation the owner names? Say which recognition applies when it does not."
+   },
+   {
+    "id": "F5",
+    "verdict": "WRONG",
+    "note": "YES table row (design-draft3.md:110): 'Part K on, with a live or unknown quotation → Part K's own answer'. That is right for a live quotation only. For UNKNOWN, Part K adds nothing. quotedAnswer is 'unknown', so condition 3 returns null (R/workers/AiReplyWorker.php:2650). The turn then goes to the model with no Part K block: \"'unknown' and null add nothing, and the turn is today's\" (:721-728; quotedLive :2289-2292; QuoteInPlay.php:42 'the reply path behaves as today'). So an UNKNOWN YES gets the model's ordinary answer, with no fixed reply and no hand-over.",
+    "fix": "Split the row. Live with Part K on: Part K's answer. Unknown with Part K on: the model's ordinary answer, as in 5.18.108, and QP does not start."
+   },
+   {
+    "id": "F6",
+    "verdict": "WRONG",
+    "note": "QP.1 (design-draft3.md:85-86) says the opt-out, policy-refused and uncertain branches 'also hand over'. Step 1 (:126) says that when the reply was not delivered, 'the changed branches above hand over'. The silent policy refusal does not hand over. With cq_yes it sends one alert through yesNotify: no needs_human, no wa.escalation (R/workers/AiReplyWorker.php:1798-1802, :2794-2804). Treating cq_qp 'exactly as cq_yes' (:119-121) therefore gives an alert only on that branch.",
+    "fix": "Say: on a silent policy refusal, the attempt is closed with one alert on the QP key and no hand-over, as 5.18.108 does. Or, if a hand-over is wanted there, say that it departs from 5.18.108's yesNotify."
+   },
+   {
+    "id": "F7",
+    "verdict": "OPEN",
+    "note": "The attempt is claimed at the YES, before the send (design-draft3.md:117). It 'stays open only when that reply was delivered', and that rule is enforced only through the three changed branches (:126). A definite send failure takes a fourth path: it throws for an EventBus retry (R/workers/AiReplyWorker.php:371-386), and so does a may-have-been-sent failure when noResendAfterDoubt() is false. On the retry the YES turn finds 'a QP attempt is already open', so the customer gets 5.18.108's reply and a hand-over instead of the name question. The stale attempt then ends on that hand-over with a second, QP-keyed hand-over. The claim also counts against the caps. If the event dead-letters, onDead hands over generically (:1736-1759).",
+    "fix": "Release or close the claim when the turn throws before a confirmed send, so the retry finds no open attempt. Add a test for the throw-then-retry path and the dead-letter path."
+   },
+   {
+    "id": "F8",
+    "verdict": "OPEN",
+    "note": "Step 2's precedence (design-draft3.md:128-129) sends a stop phrase, PaymentClaim, QuoteYes or a '?' 'to its own handling' and closes the attempt with a hand-over. Handover::escalate writes a wa.escalation event (R/lib/Handover.php:33-37). Condition 6, verified at R/workers/AiReplyWorker.php:2629, :2664 and :2701-2708, refuses the YES or payment turn after any wa.escalation at or after the cq row. If the closing hand-over is written first, the same message's payment claim loses its fixed QF_PAID_REPLY (:2666-2667), and its YES loses 5.18.108's reply: the model answers both. If the YES turn runs first, it hits 'attempt open' and hands over, then the close hands over again. The order is not stated. Also unstated: whether the closing hand-over passes alreadyAnswered, since Handover may otherwise also send the ai_handover_message holding line (Handover.php:58-60).",
+    "fix": "Specify the order: the message's own handling first, then the close, with alreadyAnswered true. Or exclude QP's own closing key from condition 6. Test PaymentClaim and QuoteYes inside an open attempt."
+   },
+   {
+    "id": "F9",
+    "verdict": "OPEN",
+    "note": "QP.7 (design-draft3.md:295-296) is right that Part N's hand-over goes through escalate() and writes a wa.escalation (Handover.php:33-37), and that condition 6 exists. But condition 6 counts only escalations at or after the cq row (AiReplyWorker.php:2701-2708). 'Stops the YES turn after one, so QP does not start' therefore holds only when Part N's hand-over came after the quotation. In the case the bullet above names, a name captured before the quotation (:294), Part N's hand-over came first. Under O12 (a), that hand-over gives the chat to a salesperson to send a written quotation (77-draft:597-603, :2847). QP then still runs and makes a second, automatic quotation. QpQuoteGuard sees only a quotation already made, and condition 5 only a colleague who has written. Part N's hand-over is also model-driven (<<ESCALATE>>/<<QUOTE>>, 77-draft:597-598), so it is not guaranteed. Finally, 'QP still asks for confirmation' (:294) has no flow: step 1 asks a new prospect for the name afresh and never offers a candidate.",
+    "fix": "Reword to 'a hand-over since the cq row'. Decide whether an earlier Part N hand-over, or a lead with Part N's lead_ask_at set, keeps QP from starting, or accept the double quotation as an owner decision. Replace 'asks for confirmation' with 'asks for the name again; Part N's name is not used'."
+   },
+   {
+    "id": "F10",
+    "verdict": "OPEN",
+    "note": "Step 3 (design-draft3.md:158-159) says the lead row is the conversation's ('AiLeadService, created if missing') and that the lead is made under withLock('leads.json') with Part L's provenance. No writer is named, and both existing ones are gated off.\n(a) AiLeadService::capture answers 'disabled' with ai_lead_capture off (R/lib/AiLeadService.php:61-64, :130). It creates a row only past whyNotQualified: a requirement plus a location, a customer type or quote_requested (:71-85, :149-152). QP.5 (:265-270) requires neither; N-QP4 only reads ai_lead_capture.\n(b) The uCRM create under that lock is UcrmLeadSync::syncLead's (R/lib/UcrmLeadSync.php:164-188). It answers 'disabled' with ai_crm_lead_sync off (:83-86, :95).\n(c) Part L's provenance is written only by that sync, with lead_contact_enabled on (77-draft:642-645).\n(d) If syncLead is the writer, its own lookup matches any contact's last 9 digits, with a search fallback, and may answer 'linked' (:116-137, :211-258). That would bind the quotation to a client step 3 never vetted.",
+    "fix": "Name the writer. Either QP calls syncLead, and ai_crm_lead_sync and lead_contact_enabled become prerequisites, with what that does to every AI lead. Or QP has its own create under the same lock that writes the provenance fields itself and creates the plugin lead row past capture()'s gates. In either case the job refuses unless the result is 'created'."
+   },
+   {
+    "id": "F11",
+    "verdict": "OPEN",
+    "note": "Reading the QP mark in client.add is feasible: the handler holds the uCRM client (R/webhook.php:925) and its first contact phone (:933-935) before the welcome (:975-1016). But 'written before the POST' (design-draft3.md:160) is not enough. The create runs inside the withLock callback, in one SQLite transaction (UcrmLeadSync.php:167-188), and client.add can arrive before that commits. That is why Part L writes its mark outside withLock, committed, with its own writer that refreshes the time (77-draft:812-826). The draft does not say QP does the same. Extending the skip with ai_crm_lead_sync off also carries Part L's other effects to QP leads, unstated:\n- the skip's conditions: isLead, not a KYC client, no username, a mark under 24 h (77-draft:827-833);\n- an unreadable book now drops the welcome for every person-made isLead client while QP is on;\n- a skipped lead that later converts gets no mailbox (77-draft:842-847).",
+    "fix": "Say that the QP mark is written and committed before withLock is taken, by Part L's own mark writer. List the skip's conditions as they apply to QP leads. Carry Part L's reservation-on-conversion dependency, tied to N-QP4's identity_enabled reading."
+   },
+   {
+    "id": "F12",
+    "verdict": "OPEN",
+    "note": "QP-D12 (design-draft3.md:243) says the quotation is 'owned by the line owner'. QuoteTracker sets the owner by its rules 1–7 (QuoteSendEvidence::owner), over the KYC application, the quotes/lead log, the lead, the channel spoken on, the conversation's lead and the client's application (R/lib/QuoteTracker.php:288-303). Nothing in QP names which rule gives the line owner, or which fact QP writes so that one does.",
+    "fix": "Name the rule that gives the line owner for a QP quotation (for example, the conversation's lead assigned to the line owner, or the sales channel's owner), and test it. Otherwise make the owner 'as the tracker decides' an explicit owner decision."
+   },
+   {
+    "id": "F13",
+    "verdict": "OPEN",
+    "note": "The credential wording (design-draft3.md:193-194) follows the KYC rule correctly: the admin token from kyc_config.json's crm_auth_token when it is set, else the plugin key (R/lib/KycService.php:2581-2601). Three gaps remain:\n- With the token set, uCRM's history names a real admin as the maker of an assistant quotation, while step 5 says 'no person is named' (:199) of the local record only. QP.3 has no row for this.\n- What uCRM's history names under the plugin's app key is not established.\n- N-QP9 (:261) infers the permission from the last KYC quotation's outcome, which says nothing if crm_auth_token has been set or cleared since.",
+    "fix": "Add a QP.3 row: uCRM's history will name the admin token's user, or the plugin key, for every QP quotation. Tie N-QP9 to the credential in force now, for example by recording which credential the last KYC quotation used."
+   }
+  ]
+ }
+]
