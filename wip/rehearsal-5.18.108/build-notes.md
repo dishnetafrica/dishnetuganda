@@ -291,3 +291,20 @@ Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form,
   - **Checked before the record run:** the chain's first rehearsal makes its clone with `git clone --no-hardlinks` of
     this checkout, which copies every local branch. `release/5.18.108` here is `37674067…`, a commit object. So the
     record run's clone holds the pin before 108-0 reads it.
+
+- **The record run, attempt 1 (record108 v4, 15 Dec 12:00 UTC on `e07e26b`), was killed** when the session restarted;
+  its log stops at 12:38:37 in 97-pre, at 513 ok and 0 FAIL. The machine rebooted; `/tmp` kept its files.
+- **Attempt 2 (v5, 18 Dec 01:46 on `3553c49`) was stopped by hand at 02:23**, at 733 ok and 1 FAIL: 97-3, *"the deploy
+  left the quarantine as it was, no copy of the code on the host or in /tmp, and never called Evolution"*, read
+  `…3000` against `…3010`. Its `left_tmp97` counted 0 against a start count of 1.
+  - **Cause, traced:** 5.18.97's harness makes `/tmp/dnb-5.18.97-cih-rhcontrol` at line 442 and removes it at line 447.
+    Attempt 1's last check is line 429's, so it was killed between the two and left the folder behind. Attempt 2's
+    start count (line 169) counted it, line 447 removed it, and 97-3 read one fewer.
+  - **My error:** after the reboot I removed only attempt 1's `/tmp/tmp.*` folders, not everything it left in `/tmp`.
+  - Attempt 2's own leftovers (its sandbox, eleven `tmp.*` files and one `dnb-5.18.97-code-*` folder) were removed.
+    Then `/tmp` held nothing of the chain's own names (`dnb*`, `rh*`, `dn-master-lock-*`, `dn_autopull_*`). The
+    release suites' `dn_*` folders stay: no harness of the chain names them, and attempt 2 passed its clean sections
+    with them present.
+  - **A rule for any later restart:** before a record run, `/tmp` must hold nothing the chain names, checked by
+    name, not by age.
+- The trial-4 log and both attempts' logs hold no "command not found", "unbound variable" or "syntax error" line.

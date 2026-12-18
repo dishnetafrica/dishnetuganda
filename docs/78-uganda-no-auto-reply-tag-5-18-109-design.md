@@ -844,7 +844,7 @@ Nothing reads the tag today, so the assistant's behaviour does not change.
 
 ### XT.6.3 Corrections found while writing the reader (14 Dec)
 
-Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written. Its first rehearsal (15 Dec) missed S18, which never ran; review 3 found that, and its fixes are rehearsed after 5.18.108's record run. It is not handed over.**
+Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written and rehearsed. Its first rehearsal (15 Dec) missed S18, which never ran; review 3 found that, and the fixed harness passed on 18 Dec (below).**
 
 - **The cache and the applications are tables.**
   - `ucrm_clients_cache` and `kyc_applications` are tables of `plugin.sqlite3`, laid out by `SqliteStore` (`R/lib/SqliteStore.php:120-124`, `:388-396`):
@@ -913,7 +913,13 @@ Both lenses found no privacy leak and no PHP feature newer than 8.1 (the server'
 - **The reader:** the converter's failure is counted once and printed first in N-XT4, and no verdict and no 0 is printed without the converter. With `--since`, each client's window count is printed beside its total, and none in the window is INCONCLUSIVE.
 - **The wrapper's header** names three options and every exit.
 
-**The rehearsal of these fixes runs alone, after 5.18.108's record run.** Until it passes, the readings are not handed over.
+**The rehearsal of the fixes (18 Dec, 02:24 UTC).** Run by hand, alone, from a clean worktree of `062d707`, between two 5.18.108 record runs: **268 passed, 0 failed, no "command not found" line, and no line in the log but checks, headers and the summary.**
+- The count adds up: the blocks declare 240 assertions, each of the 27 blocks closes with one more, and one final check covers missing commands.
+- S18 ran all three cases. R14 to R16 were each caught by the harm they do, with S18 as their positive control.
+- S19 to S24, R17 to R22 and X6 each passed or were caught.
+- **The guards were proved on the harness itself**, with two broken copies run alone:
+  - with S18 calling a helper that does not exist (the 15 Dec defect), the run FAILED twice: "S18: 4 assertion(s) made, 12 declared", and the missing-command check;
+  - with one check dropped from S2, it FAILED once: "S2: 4 assertion(s) made, 5 declared".
 
 ## XT.7 What this design does NOT do
 
