@@ -308,3 +308,13 @@ Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form,
   - **A rule for any later restart:** before a record run, `/tmp` must hold nothing the chain names, checked by
     name, not by age.
 - The trial-4 log and both attempts' logs hold no "command not found", "unbound variable" or "syntax error" line.
+- **Attempt 3 (v6, 18 Dec 02:28 on `af6118f`) was killed by a container reboot at 03:37:45**, in 99-1, at 1,231 ok and only
+  98-0 and 99-0 failed. Measured from the container's own diagnostics: every session ends with SIGTERM, three of them at
+  exactly 12.5 hours, and two reboots killed runs. A run from scratch needs about 18 hours, so **amendment R2** (design §E,
+  `c1e16ea`) makes the record two parts: chain2 (from scratch, alone, 3,551 ok, 3 known FAIL) and 5.18.108's sections from
+  its snapshot, declared before they start. `devres108` now refreshes every branch into the snapshot's clone.
+- **Part 2, attempt 1 (trial r2):** 108-0a passed, as a fresh clone would make it. It started half an hour late: my own
+  watcher's filter held the word the runner's quiet check looks for, so the runner waited on it (watchers must write such
+  words in bracket form — the standing rule, broken by me once). Result: **4,067 passed, 9 failed** — the chain's three and
+  six of 5.18.108's own, all in 108-8 and all from 108-8o's `--check` beginning in its rollback's copy second (A14 refused
+  the redeploy after it, rightly). Every case after step 8 passed. Fixed in the harness (`eeefafa`).

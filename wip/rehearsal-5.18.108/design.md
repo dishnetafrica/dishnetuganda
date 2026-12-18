@@ -152,7 +152,13 @@ The measuring run, every development trial from the snapshot, and any run of an 
 - **What the two parts cannot show that one run would:** one process across the boundary. `devres108` restores the
   sandbox from the snapshot and starts its four servers again. Every case of 5.18.108 begins after that boundary, so
   every case's own state is built as in a run from scratch.
-- A run from scratch stays the rule wherever it can finish. A development trial that finds a defect in the script sends it back to the derivation;
+- A run from scratch stays the rule wherever it can finish.
+- **Part 2, attempt 1 (trial r2, 18 Dec 04:13–06:2x UTC, on `c1e16ea`): 4,067 passed, 9 failed** — the chain's three and six
+  of 5.18.108's own, all in 108-8 and all from one cause. 108-8o's quarantine `--check` began in the same clock second as
+  its rollback's copy (18:00:11), so the `--redeploy` after it refused at A14 — rightly, since their order cannot be told
+  — and 8o-RD′, 8j, 8j′ (twice) and 8i followed from that refusal. Every case after step 8 passed. **The harness was at
+  fault, not the script:** it assumed a second between the two. Fixed in `eeefafa` (part 1, b2): one real second before
+  every `--check` from 5.18.108's sections on. Part 2 runs again on that harness, declared before it starts. A development trial that finds a defect in the script sends it back to the derivation;
 the derivation's reviews (partZ, keepcheck108) are re-run on the result.
 
 ## F. The run sequence (the cases of map-cases.md, in the order their states allow)
