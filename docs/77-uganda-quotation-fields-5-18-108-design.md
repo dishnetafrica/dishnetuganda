@@ -2446,6 +2446,9 @@ killed or stopped (the build notes).
     of all taxes."; the assistant's three tax settings, "Kit prices are inclusive of all taxes. Each kit also has a
     one-time Regulatory Fee." Both are designed for 5.18.109, with the strip lists that keep the old sentences out of
     the follow-up scan.
+- **The second `--after-only`, 18 Dec 20:18:45 UTC: PASSED, 158 ok, 0 failed, 27 notes**, after the owner set
+  products 6 and 7 to 329,000 and 249,000. QC-ON3: both standard quotations usable; the forms offer 5 plans again
+  (20 not offered: 17 `bad`, 3 `plan_no_product`), as on 30 Nov. R19 and ME-CA1 pass.
 - **§QF.16 is suspended.** As written it creates the new plans (QF-O15) and quotes Support Charges (QF-O14). Its
   redesign, with the wording, is 5.18.109's. A PASSED `--after-only` still prints §QF.16's steps by number: they are
   not to be followed.
