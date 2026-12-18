@@ -85,7 +85,7 @@ exactly as before (§QF.13.1).
     `scripts/qf-wording-restore.sh` (QD25, `3302c88`). Rehearsed on the first cut: 34 passed, 0 failed, and 15
     weakened copies each caught.
   - N-QF13 in `scripts/part-e-readings.php`, and QF-CK1–QF-CK3 in `scripts/lib/ai_check.php`. Both run from the
-    development branch (§QF.13.1).
+    development branch (§QF.13.1, §QF.13.6).
   - The website chat has no YES check, and the external brain gets no FEES list (`SAFETY.md`, *Known limits*).
 - **Files:** 52 differ from `771a3c1`: 41 changed and 11 added; 3,671 lines added and 67 removed
   (`git diff --name-status` and `--stat 771a3c1 3767406`).
@@ -207,8 +207,9 @@ exactly as before (§QF.13.1).
     - Every finding was fixed in the derivation's parts, never in the script.
   - **On cut 2,** the driver refused first, as it must: *"Git reports 11 added and 41 changed, not 11 and 38"*. Three
     parts' expectations then moved, each asserted.
-  - partZ's Z1–Z24 hold with their 56 weakened copies, and keepcheck108's K1–K7 with their 135 weakened copies and
-    19 pass controls. The folder check and `bash -n` hold too.
+  - Every derivation, cut 3's two included, passed partZ's Z1–Z24, which run inside it with their weakened copies (56,
+    counted on cut 1) and stop it on any failure; and keepcheck108's K1–K7 with their 135 weakened copies and 19 pass
+    controls. The folder check with its three weakened copies, and `bash -n`, hold too.
   - **PERSONA measured (QD23, 14 Dec).**
     - It was measured by the rehearsal's measuring mode, `REHEARSE_MEASURE108`. That mode is never a record. It started
       from a development snapshot of 5.18.107's chain, run alone.
@@ -218,12 +219,12 @@ exactly as before (§QF.13.1).
     - It was measured on `f8881d4` on PHP 8.3.6, because the rehearsal's container has no PHP 8.1: the stand-in
       docker runs the host's php. Production runs 8.1.34.
     - `persona108.py` wrote the values into partT by asserted edits, after a dry run.
-  - **Derived twice without `DERIVE_ALLOW_EXPECTED`, byte for byte the same.** They are the same bytes as cut 2's
-    interim build (also derived twice), because the measured value equals the carried one and the script's comment
+  - **On cut 2 (`4a95858`), derived twice without `DERIVE_ALLOW_EXPECTED`, byte for byte the same (sha256
+    `3aeea3a7…`).** Those are the bytes of cut 2's interim build (also derived twice), because the measured value equals the carried one and the script's comment
     already called it measured; only the driver's status moved from expected to measured.
   - **What it never does** (§QF.15.4): it writes no setting, runs no switch and changes nothing in uCRM, and its
     rollback writes nothing. The rollback goes to `771a3c1` with no drain (QD15).
-- **The rehearsal** (QD31; `wip/rehearsal-5.18.108/design.md`), to live at `scripts/harness/deploy-5.18.108/`.
+- **The rehearsal** (QD31; `wip/rehearsal-5.18.108/design.md`), at `scripts/harness/deploy-5.18.108/` (committed since `2ac121d`).
   - **Chained on 5.18.107's.** It cuts 5.18.107's `rehearse.sh` at its 107-10 heading and sources that part. A record
     run therefore replays the whole chain, from the quarantine through 5.18.93 … 5.18.107, then 108-pre to 108-10.
   - **It models production as it is now:**
@@ -265,16 +266,18 @@ exactly as before (§QF.13.1).
         became 53,264; the control without the pattern lists the log.
       - devsnap108 leaves such files out of a new snapshot.
   - **Development trials** of the harness, from snap2:
-    - Each ran alone, by devres108, from snap2 (5.18.107's chain run alone), on the committed script `4a95858`. Each
-      RESULT counts the snapshot's 3 FAILs (known limit 10) beside 5.18.108's own sections.
+    - Each ran alone, by devres108, from snap2 (5.18.107's chain run alone). The measuring run took cut 2's interim
+      build (sha256 `3aeea3a7…`, the bytes later committed as `4a95858`); trials 1–3 ran the committed script
+      `4a95858`; trial 4 ran the cut-3 script `309111b`. Each RESULT counts the snapshot's 3 FAILs (known limit 10) beside 5.18.108's own sections.
     - **The PERSONA measuring run** (05:38–05:41 UTC; MEASURE ONLY, never a record): 52 ok, 0 FAIL.
     - **Trial 1** (06:04–09:00 UTC, the harness before review 4): 4,072 passed, 3 failed; **5.18.108's own sections 521
       passed, 0 failed.** Its own runs settled review 4's one watch item: 7c, 7d and 7e2–7e5 read PASSED, exit 0.
     - **Trial 2** (09:01–11:57 UTC, review 4's fixes): 4,073 passed, 3 failed; **own 522 passed, 0 failed** (108-pre11f,
       A14's copy time, the one new check).
     - **Trial 3** (11:58–14:49 UTC, review 5's fixes too): 4,073 passed, 3 failed; **own 522 passed, 0 failed.** The
-      harness committed for the record (`2ac121d`: 4,845 lines, sha256 `c472af91…`, 456 registered texts) is byte for
-      byte trial 3's.
+      harness committed for the record run as first planned (`2ac121d`: 4,845 lines, sha256 `c472af91…`, 456 registered
+      texts) is byte for byte trial 3's. Trial 4, the three attempts from scratch and trial r2 ran it; the record's
+      part 2 ran `eeefafa`'s (4,853 lines, `35a5b59f…`).
     - **Trial 4** (15 Dec 08:30–11:55 UTC, after E6, on the cut-3 script `309111b`; the harness byte for byte `2ac121d`'s):
       4,072 passed, 4 failed; **own 521 passed, 1 failed: 108-0a**, an artifact of a development trial. The trial's
       clone is snap2's, which predates cut 3, so the pin's short id did not resolve to its full form before 108-infra
@@ -304,7 +307,7 @@ exactly as before (§QF.13.1).
       not one older deploy script, not the plugin tree.
     - **Part 2, attempt 1** (trial r2, 18 Dec 04:13–06:28 UTC, on `c1e16ea`): 4,067 passed, 9 failed. Three are the
       chain's; six are 108-8's, all from one harness race. 108-8o's quarantine `--check` began in the same clock second
-      as its rollback's copy (18:00:11), so A14 refused the `--redeploy` after it — rightly, since their order cannot
+      as its rollback's copy (18:00:11 on the rehearsal's clock, 2 Feb 2027), so A14 refused the `--redeploy` after it — rightly, since their order cannot
       be told — and five more checks followed from that refusal. Every case after step 8 passed. The harness now
       waits one real second before every `--check` from 5.18.108's sections on (`eeefafa`).
     - **Part 2, attempt 2: the record** (trial r3, 18 Dec 06:30:44–08:48:00 UTC, on `a5913ab`; the harness 4,853
