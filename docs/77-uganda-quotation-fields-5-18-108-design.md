@@ -2440,6 +2440,12 @@ killed or stopped (the build notes).
     `R/lib/QuotationService.php:543` (the app and KYC quotes), `R/lib/PluginQuotePdf.php:494` and, switched on,
     `R/lib/ConnectionQuote.php:308`: a release changes it. The uCRM PDF template's clause 2 is the owner's, in uCRM. The
     assistant's three tax settings hold QF-O12's interim sentence, which names URA and is changed by settings alone.
+  - **The Regulatory Fee stays a plain one-time line** (owner, 18 Dec: *"Plain fee line"*, over folding it into the
+    kit price). The owner asked for simple wording that does not spell things out. The proposal keeps it short, names
+    no tax office and still names the fee the customer pays: under every quotation's Total, "All prices are inclusive
+    of all taxes."; the assistant's three tax settings, "Kit prices are inclusive of all taxes. Each kit also has a
+    one-time Regulatory Fee." Both are designed for 5.18.109, with the strip lists that keep the old sentences out of
+    the follow-up scan.
 - **§QF.16 is suspended.** As written it creates the new plans (QF-O15) and quotes Support Charges (QF-O14). Its
   redesign, with the wording, is 5.18.109's. A PASSED `--after-only` still prints §QF.16's steps by number: they are
   not to be followed.

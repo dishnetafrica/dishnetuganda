@@ -377,5 +377,9 @@ exactly as before (§QF.13.1).
     WhatsApp summary, the app and KYC quotes' summary and the plugin's quote PDF, so only a release changes it; the uCRM
     PDF template's clause 2 is the owner's to edit in uCRM. The assistant's three tax settings hold QF-O12's interim
     sentence ("Kit prices include URA taxes. …", read 18 Dec 19:21), which settings change without a release.
+  - The Regulatory Fee stays a plain one-time line (*"Plain fee line"*, over folding it into the kit price). Proposed
+    wording, short and naming no tax office: under every quotation's Total "All prices are inclusive of all taxes.";
+    the assistant "Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee." Designed for
+    5.18.109 (docs/77 §QF.15.9).
   - The switch-on of §QF.16 is suspended: as written it would create the new plans and quote Support Charges. Its
     redesign, with the new wording, is for 5.18.109.
