@@ -17518,7 +17518,7 @@ deploy's paste begins partway through stage A; this records what it holds.
 - The repository's `dishnet-mail/traefik-mail.yml` now mirrors the live file byte for byte (`3681d1dc36de`; it had
   still said 8090). Way back: `scripts/mail-edge-limit-rollback.sh` (typed ROLLBACK), not run.
 
-## 11–18 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). Pushed 18 Dec on the owner's word. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and passes E5 and E6 on cut 3 each failed only the known 13, line for line the same. The rehearsal's record is in two parts (amendment R2: a run from scratch cannot finish in this container): chain2, 5.18.107's whole chain from scratch, then 5.18.108's sections from its end state on 18 Dec — 4,073 passed, 3 failed, the chain's three known ones; 5.18.108's own 522 passed, 0 failed. Still to come, each on the owner's word: the push, N-QF13, the `--check` and the deploy.
+## 11–18 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). Pushed 18 Dec on the owner's word, and deployed the same evening (copy 19:33:49 UTC): PASSED, 239 ok, 0 failed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and passes E5 and E6 on cut 3 each failed only the known 13, line for line the same. The rehearsal's record is in two parts (amendment R2: a run from scratch cannot finish in this container): chain2, 5.18.107's whole chain from scratch, then 5.18.108's sections from its end state on 18 Dec — 4,073 passed, 3 failed, the chain's three known ones; 5.18.108's own 522 passed, 0 failed. Still to come, each on the owner's word: the `--after-only` (from 19:53:49 UTC), the quarantine's `--check`, and only after a PASSED `--after-only` the switch-on (§QF.16).
 
 **Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
 assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
@@ -17853,4 +17853,18 @@ exactly as before (§QF.13.1).
     Z1/Z2 hold. The notes are the carried ones: Q-G5 and QL-N2/Q-N3 (no recent uCRM quote to read back), QF-G2's 071
     checksum history, QC-N5's stock titles.
 - **The deploy:**
-  - Not yet. After a `--check` that reads GO, on the owner's word, one command at a time.
+  - 18 Dec, on the owner's word, one command (backup `backup-20261218T192824Z`): DEPLOY typed, the copy at **19:33:49
+    UTC**, the container serves `3767406`. **PASSED — 239 ok, 0 failed, 94 notes**; uCRM asked 58 GETs and nothing
+    else; nothing called or sent on Evolution, WhatsApp or Splynx. Among them: R1 the 52 files as `3767406` has them (11
+    new) and the manifest 5.18.108; Q-CA1 the 492 kept files still 5.18.107's; R5 the 716 files of earlier releases in
+    place; R14 Domain B's 363 files unchanged; R7 no migration (the ledger's last row 092, the file's size unchanged);
+    NS-B1 Part QF's two switches off in all four places, LK-B1/LK-CA1 every ladder key as found (K, Q and W.1 on);
+    SA-CA1 no plan archived exactly true, so none leaves the list; V1–V13 the public pages, V4 no fatal or parse error;
+    R23, BA2 and CA2 cash in hand the same to the last digit in all 8 cells; R13 the event queue lost nothing (6,960, all
+    done); Z1 the vault unchanged, Z2 no residue. The rollback was not run.
+  - Not yet conclusive, by design: R19 (the quarantine holds, but master had not yet run the retry job two minutes after
+    the copy) and ME-CA1 (not every follow-up job had started and returned since the copy); both are the
+    `--after-only`'s, from 19:53:49 UTC. ME-CA2's two jobs that load changed code, ai_reply and inbound_mail, started
+    after the copy and returned (68 ms, 213 ms). LM-CA2 could not read the PHP log, as at stage A.
+- **The `--after-only`:**
+  - Not yet. From 19:53:49 UTC, its own command, alone; then the quarantine's `--check`, alone.
