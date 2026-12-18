@@ -17518,7 +17518,7 @@ deploy's paste begins partway through stage A; this records what it holds.
 - The repository's `dishnet-mail/traefik-mail.yml` now mirrors the live file byte for byte (`3681d1dc36de`; it had
   still said 8090). Way back: `scripts/mail-edge-limit-rollback.sh` (typed ROLLBACK), not run.
 
-## 11–18 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). Pushed 18 Dec on the owner's word, and deployed the same evening (copy 19:33:49 UTC): PASSED, 239 ok, 0 failed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and passes E5 and E6 on cut 3 each failed only the known 13, line for line the same. The rehearsal's record is in two parts (amendment R2: a run from scratch cannot finish in this container): chain2, 5.18.107's whole chain from scratch, then 5.18.108's sections from its end state on 18 Dec — 4,073 passed, 3 failed, the chain's three known ones; 5.18.108's own 522 passed, 0 failed. Still to come, each on the owner's word: the `--after-only` (from 19:53:49 UTC), the quarantine's `--check`, and only after a PASSED `--after-only` the switch-on (§QF.16).
+## 11–18 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). Pushed 18 Dec on the owner's word, and deployed the same evening (copy 19:33:49 UTC): PASSED, 239 ok, 0 failed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and passes E5 and E6 on cut 3 each failed only the known 13, line for line the same. The rehearsal's record is in two parts (amendment R2: a run from scratch cannot finish in this container): chain2, 5.18.107's whole chain from scratch, then 5.18.108's sections from its end state on 18 Dec — 4,073 passed, 3 failed, the chain's three known ones; 5.18.108's own 522 passed, 0 failed. The `--after-only` (19:54 UTC) failed one check, QC-ON3, on uCRM data that predates the release (two standard quotations unusable since products 6 and 7 were repriced apart from their plans); the release is proven not to be its cause. The owner then decided: quote the plans as uCRM bills them (329,000 / 249,000), no Support Charges, and new tax wording, which supersede QF-O13, QF-O14 and QF-O15 and suspend the switch-on (§QF.16) for a redesign in 5.18.109. Still to come: the owner's product prices in uCRM, the `--after-only` again, the quarantine's `--check`.
 
 **Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
 assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
@@ -17851,7 +17851,8 @@ exactly as before (§QF.13.1).
     quarantine's `--check` of 30 Nov 19:17 PASSED, after 5.18.107's copy; MG-G1 092 whole; NS-G1 Part QF's two
     switches off in all four places (K, Q and W.1 on, reported); SA-G1 no plan archived exactly true; LM-G1/LM-G2,
     Z1/Z2 hold. The notes are the carried ones: Q-G5 and QL-N2/Q-N3 (no recent uCRM quote to read back), QF-G2's 071
-    checksum history, QC-N5's stock titles.
+    checksum history, QC-N5's stock titles. One note was not raised at the time: QC-N2 read the uCRM catalogue's two
+    standard quotations **2 defined, 0 usable** (see the `--after-only`).
 - **The deploy:**
   - 18 Dec, on the owner's word, one command (backup `backup-20261218T192824Z`): DEPLOY typed, the copy at **19:33:49
     UTC**, the container serves `3767406`. **PASSED — 239 ok, 0 failed, 94 notes**; uCRM asked 58 GETs and nothing
@@ -17867,4 +17868,34 @@ exactly as before (§QF.13.1).
     `--after-only`'s, from 19:53:49 UTC. ME-CA2's two jobs that load changed code, ai_reply and inbound_mail, started
     after the copy and returned (68 ms, 213 ms). LM-CA2 could not read the PHP log, as at stage A.
 - **The `--after-only`:**
-  - Not yet. From 19:53:49 UTC, its own command, alone; then the quarantine's `--check`, alone.
+  - 18 Dec 19:54:17 UTC: **1 FAILED — 157 ok, 27 notes**; uCRM asked 32 GETs and nothing else. R19 the quarantine holds
+    (master ran the retry job at 19:45:06 UTC, after the copy); ME-CA1 PASS (the four follow-up jobs ran at 19:55:07 UTC);
+    R1, Q-CA1, R5 and R14 the installed files as pinned; R7 no migration; the seven ladder steps that are on each PASS
+    (QF-ON0–QF-ON4, VA-ON1, VN-ON1, VN-ON2); Part QF's two switches off; Z1/Z2 hold.
+  - **The failure is QC-ON3** (5.18.103's check of the uCRM catalogue's standard quotations): 2 of 2 cannot be used now.
+    **It is not 5.18.108's.** The code that decides it is byte-identical in `771a3c1` and `3767406` (UcrmQuoteLines,
+    UcrmCatalogue, UcrmQuoteLinks, CrmApiClient, QuoteOrganization); the two changed files it reaches change nothing on
+    its path (PublicPriceFeed: `build()` only; ShopCatalogue: the same 20 accessory keys, measured); the deploy scripts'
+    probe is byte-identical. Both releases' code gave byte-identical results over generated catalogues (2,000 here; over
+    7,000 more by two independent read-only reviewers), and deliberately broken copies do change the result. It was so
+    before the deploy: the 19:26 `--check` read QC-N2 "2 defined, 0 usable".
+  - **The cause is uCRM's data.** Products 6 and 7 (Residential, Residential Lite) were repriced to 285,185 and 203,704
+    between 1 and 10 Dec while their service plans stayed at 329,000 and 249,000 (N-QF2, N-QF13). The staff forms then
+    refuse both plans (`price_differs`) and both products as hardware spelled like a plan (`like_plan`): plans offered
+    5 → 3, and both standard quotations, which name those plans, unusable. A replica reproduces every 18 Dec count from
+    that one cause. Which plan each standard names is on the server's sheet only (inferred: Standard with Residential,
+    Mini with Lite).
+- **The owner's decisions (18 Dec, after the `--after-only`):**
+  - New customers are quoted the plan price uCRM bills: Residential 329,000, Lite 249,000. **Supersedes QF-O13 and
+    QF-O15:** no new plans. The owner sets products 6 and 7 to those prices in uCRM; then the `--after-only` again.
+  - *"If we are doing billed charges no need to put support charges"*: Support Charges is not quoted. **Supersedes
+    QF-O14.** Part QF's two switches therefore stay off: its full layout puts Support Charges on both kits
+    (`assets/shop/catalogue.json`), and the assistant's product list does not skip an archived product, so archiving it in
+    uCRM would not take it out of the replies.
+  - Remove "URA taxes and UCC charges are already in them" and design better wording. That sentence is
+    `QuoteTaxLine::TEXT` (5.18.49, the owner's 27 Sep wording), a constant printed under the Total of every uCRM quote's
+    WhatsApp summary, the app and KYC quotes' summary and the plugin's quote PDF, so only a release changes it; the uCRM
+    PDF template's clause 2 is the owner's to edit in uCRM. The assistant's three tax settings hold QF-O12's interim
+    sentence ("Kit prices include URA taxes. …", read 18 Dec 19:21), which settings change without a release.
+  - The switch-on of §QF.16 is suspended: as written it would create the new plans and quote Support Charges. Its
+    redesign, with the new wording, is for 5.18.109.

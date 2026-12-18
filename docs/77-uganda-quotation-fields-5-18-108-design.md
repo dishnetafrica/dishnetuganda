@@ -2407,7 +2407,47 @@ killed or stopped (the build notes).
   failed.** Its first attempt (trial r2) failed six checks of 108-8 on one harness race, fixed in `eeefafa`; the script
   was not at fault.
 
+#### QF.15.9 After the deploy: the `--after-only` and the owner's decisions (18 Dec)
+
+- **Deployed 18 Dec, copy 19:33:49 UTC: PASSED, 239 ok, 0 failed.** The `--after-only` at 19:54:17 UTC: **157 ok, 1
+  FAILED, 27 notes.** R19 (the quarantine) and ME-CA1 (the follow-up jobs) passed; the seven ladder steps that are on
+  each PASS. The record is root `docs/07-change-control.md`, 5.18.108's entry.
+- **The failure, QC-ON3:** both of the uCRM catalogue's standard quotations unusable. **Not the release's, proved:** the
+  deciding code (`R/lib/UcrmQuoteLines.php`, `UcrmCatalogue.php`, `UcrmQuoteLinks.php`, `CrmApiClient.php`,
+  `QuoteOrganization.php`) is byte-identical in `771a3c1` and `3767406`; `PublicPriceFeed` changed only `build()`, and
+  `ShopCatalogue::accessoryNameKeys()` gives the same 20 keys under each release's own code and catalogue; the deploy
+  scripts' probe is byte-identical; both releases' code gave byte-identical `offered()` and `standardFrom()` output over
+  generated catalogues, and broken copies change it (controls). The 19:26 `--check`, before the copy, already read
+  QC-N2 "2 defined, 0 usable".
+- **The cause, uCRM's data:** products 6 and 7 repriced to 285,185 and 203,704 between 1 and 10 Dec, their service plans
+  left at 329,000 and 249,000 (§QF.11 N-QF2; N-QF13). `planRules` refuses both plans (`price_differs`,
+  `R/lib/UcrmQuoteLines.php:402-407`), and both products fall to the hardware loop and are refused as spelled like a plan
+  (`like_plan`). Plans offered 5 → 3; the 18 Dec counts (8 plans, 56 products; 3 plans and 33 hardware offered; 17 bad,
+  2 `like_plan`, 3 `plan_no_product`, 2 `price_differs`) are reproduced from that cause alone.
+- **The owner's decisions, 18 Dec:**
+  - **The price as billed.** New customers are quoted the plans uCRM bills, Residential 329,000 and Lite 249,000.
+    **Supersedes QF-O13 and QF-O15:** no new plans, no rename, no archive. The owner sets products 6 and 7 to the plans'
+    prices in uCRM, which should bring both plans and both standard quotations back without a re-save (their stored
+    service-plan and product ids are unchanged), unless a hardware item in one also fails: `standardFrom()` stops at
+    the plan, so that would not show until then. The `--after-only` then reads QC-ON3 again.
+  - **No Support Charges** (*"if we are doing billed charges no need to put support charges"*). **Supersedes QF-O14.**
+    `quote_fees_enabled` and `connection_quote_full_enabled` stay off: the full layout carries Support Charges on both
+    kits (`assets/shop/catalogue.json`'s `fees`). Off, the pre-existing defect of §QF.10.4 stays: the assistant lists
+    the Support Charges product under HARDWARE as a one-time item, and its product list skips no archived product
+    (`R/lib/DishNetTools.php:413-418`), so archiving the product in uCRM does not remove it from the replies.
+  - **New tax wording**, without "URA taxes and UCC charges". The sentence is `QuoteTaxLine::TEXT`
+    (`R/lib/QuoteTaxLine.php:27`), printed under the Total by `R/webhook.php:3173` (a uCRM quote's WhatsApp summary),
+    `R/lib/QuotationService.php:543` (the app and KYC quotes), `R/lib/PluginQuotePdf.php:494` and, switched on,
+    `R/lib/ConnectionQuote.php:308`: a release changes it. The uCRM PDF template's clause 2 is the owner's, in uCRM. The
+    assistant's three tax settings hold QF-O12's interim sentence, which names URA and is changed by settings alone.
+- **§QF.16 is suspended.** As written it creates the new plans (QF-O15) and quotes Support Charges (QF-O14). Its
+  redesign, with the wording, is 5.18.109's. A PASSED `--after-only` still prints §QF.16's steps by number: they are
+  not to be followed.
+
 ### QF.16 The owner's steps, before and after the deploy (12 Dec; revised after the design review)
+
+> **Suspended 18 Dec (§QF.15.9).** The owner chose the plan prices as billed and no Support Charges, which supersede
+> QF-O13, QF-O14 and QF-O15. The steps below are kept as the record; they are not to be followed.
 
 This replaces §QF.9's "After the deploy: one switch-on step" with the plan operation of QF-O15 and QF-O16 (§QF.11)
 and §QF.12's amendments. §QF.9's steps 0–10 before the release are done or settled by the 11 Dec readings (§QF.11):
