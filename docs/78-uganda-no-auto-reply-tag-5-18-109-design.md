@@ -801,6 +801,11 @@ These were put to the owner after draft 4, each with a recommended default, and 
 
 The `<client id>` is the number in the tagged client's uCRM page address. **Send back the log file (cat it), never a copy of the terminal.**
 
+**18 Dec: no client carries the tag yet** (the owner). Adding the tag fires `client.edit`, and for a client with a KYC application that can send messages (§XT.6.2). So the readings run in three steps, each its own command:
+1. **Read only, nothing tagged.** The owner picks one client, best a staff or test record, and runs the script with that id twice: `<id> --test-client <id>`. N-XT1 reads the tags. N-XT2 shows that client's record with the tag ABSENT, which is expected here. N-XT4 reads the cache. N-XT5b says whether the plugin holds a KYC application for the client, and prints a WARNING if a `client.edit` on it would send "Lead Converted!" and "Welcome to DishNet!".
+2. **Only if step 1 shows no application, or no WARNING,** the owner adds the tag to that client in uCRM and notes the time.
+3. **Read only again,** within half an hour: `<id> --since 30 --test-client <id>`. N-XT2 then shows the tag field as uCRM sends it on a tagged client, and N-XT5 shows whether the tagging fired `client.edit`.
+
 | | Reading | What it prints | Settles |
 |---|---|---|---|
 | **N-XT1** | `GET client-tags`. **The path is UNVERIFIED.** A 404 is reported as such, and the owner then reads the name on the uCRM page | Every tag's id and name, and whether id 19 is named "No Auto Reply" | The tag id and its name |
