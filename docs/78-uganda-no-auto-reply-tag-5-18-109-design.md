@@ -844,7 +844,7 @@ Nothing reads the tag today, so the assistant's behaviour does not change.
 
 ### XT.6.3 Corrections found while writing the reader (14 Dec)
 
-Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written and rehearsed (15 Dec, below). It is not yet handed over: a third review comes first.**
+Two read-only agents mapped the installed release (`771a3c1`) for the reader. The map is `wip/design-no-auto-reply-tag/map-readings.json`. It changes four things above. The reader is `scripts/no-ai-tag-readings.{sh,php}`, with its rehearsal in `scripts/harness/no-ai-tag-readings/`. **It is written. Its first rehearsal (15 Dec) missed S18, which never ran; review 3 found that, and its fixes are rehearsed after 5.18.108's record run. It is not handed over.**
 
 - **The cache and the applications are tables.**
   - `ucrm_clients_cache` and `kyc_applications` are tables of `plugin.sqlite3`, laid out by `SqliteStore` (`R/lib/SqliteStore.php:120-124`, `:388-396`):
@@ -891,10 +891,29 @@ Two read-only agents mapped the installed release (`771a3c1`) for the reader. Th
 - **The sandbox matches the server.** Its `ucrm.json` names no data folder, as on the server, so the wrapper's own branch is the one rehearsed. S16 rehearses the other branch.
 - **The harness gained S16 to S18.** S18 pauses a copy between the two readings and changes the book three ways: the plugin opens it, the file is touched, and its rows change. Weakened copies R14 to R16 and X5 must each be caught.
 
-**The rehearsal (15 Dec).** It ran once, alone, after 5.18.108's trial 4, from a fresh worktree of `e07e26b` (`scripts/harness/no-ai-tag-readings/run.sh`; log in the session scratchpad). **189 passed, 0 failed, on the first run.**
-- Every scenario ran: S1 to S18, and S11b.
-- Every weakened copy was caught: R1 to R16 of the reader (R9 in two parts) and X1 to X5 of the wrapper. Each copy also reached its last line, so none passed by crashing.
-- The rehearsal ran on PHP 8.3.6; the server's container runs PHP 8.1.34. Review 3 checks the reader for anything newer than 8.1, among other things.
+**The rehearsal (15 Dec), and what was wrong with its record.** It ran once, alone, after 5.18.108's trial 4, from a fresh worktree of `e07e26b`: 189 passed, 0 failed.
+- **The record first said every scenario ran, S1 to S18. That was wrong.** S18 never ran. Both of its blocks called `mkcopy` nine lines before the function was defined, so bash printed `mkcopy: command not found` twice and every check of S18 was skipped in silence. The summary still read ALL PASSED. I read only the ok and FAIL lines and missed those two lines.
+- R14 to R16 were reported caught by checks that could not fail: each copy deletes, or makes unreachable, the very text its check then looked for.
+- So the review-2 guard, two readings that must agree, had no execution evidence at all.
+
+**Review 3 (15 Dec)** read the reader, the wrapper and the harness through two read-only lenses: privacy and read-only; correctness, PHP 8.1 and the harness's power. Their adversarial verifiers did not run (the usage limit stopped both), so I checked each finding against the code by hand (`wip/design-no-auto-reply-tag/review-readings3.json`). **9 findings, 6 distinct, all confirmed:**
+- **S18 never ran** (major; both lenses found it, each with the arithmetic: 189 is every block but S18).
+- **R14 to R16 could not fail** (major).
+- No scenario raised a PHP notice, stopped the reader or wrote to its stderr, so "counted, never their text" and the stderr route through the mask were unrehearsed; the `cache refresh failed` branch had no fixture.
+- When the install's country could not be read, N-XT4 printed a shared-number count of 0 and nothing counted the failure.
+- With `--since`, a client's count covered the whole log, so an older notice could read as the answer for the window.
+- The wrapper's header said "Two options" over three, and did not name exits 2 and 255.
+
+Both lenses found no privacy leak and no PHP feature newer than 8.1 (the server's container runs 8.1.34; the rehearsal runs 8.3.6).
+
+**Applied (18 Dec).**
+- **The harness cannot skip in silence any more.** Every helper is defined before the first scenario, and the run refuses to start if one is missing. Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness cannot find is recorded and FAILS at the end.
+- **S18 now runs.** Its copies print a pause marker on stderr, and the change is made only once the log shows it, so it falls between the two readings. R14 to R16 are judged by the harm: counts printed from a book that moved.
+- **New scenarios:** S19, a PHP warning, counted and placed, never its text; S20, the reader stopping, placed, never its text; S21, the reader's stderr through the mask and into the log; S22, the country unreadable; S23, `--since` with none of a client's notices in the window; S24, both refresh failures labelled. **New weakened copies:** R17 to R22 and X6.
+- **The reader:** the converter's failure is counted once and printed first in N-XT4, and no verdict and no 0 is printed without the converter. With `--since`, each client's window count is printed beside its total, and none in the window is INCONCLUSIVE.
+- **The wrapper's header** names three options and every exit.
+
+**The rehearsal of these fixes runs alone, after 5.18.108's record run.** Until it passes, the readings are not handed over.
 
 ## XT.7 What this design does NOT do
 

@@ -83,6 +83,13 @@ $e('client.edit', '🔄 LEAD CONVERTED: CRM #101 (PLANT_FIRSTNAME PLANT_LASTNAME
 $e('client.edit', 'Agent PLANT_AGENT notified of lead conversion for CRM #101', [], '-2 hours');
 $e('client.edit', 'Customer PLANT_CUSTOMER notified of activation', [], '-2 hours');
 $e('client.edit', 'CRM #101 synced to plugin: Lead → Regular Customer PLANT_SUMMARY', ['changes' => ['PLANT_CHANGE']], '-2 hours');
+// 108: a cache refresh that failed, then a saved cache whose customer index failed — webhook.php:2414-2429 at 771a3c1
+// logs "cache refresh failed: <the exception's text>" for either (review 3, XT3-3)
+$edit(108, '-90 minutes', 'normalize');
+$e('client.edit', 'cache refresh failed: PLANT_REFRESHERR 0700000212', [], '-90 minutes');
+$edit(108, '-80 minutes', 'normalize');
+$e('client.edit', 'ucrm_clients_cache refreshed for CRM #108', [], '-80 minutes');
+$e('client.edit', 'cache refresh failed: PLANT_INDEXERR', [], '-80 minutes');
 $edit(103, '-20 minutes', 'passthrough');
 $e('client.edit', 'ucrm_clients_cache refreshed for CRM #103', [], '-20 minutes');
 $e('client.edit', 'CRM #103 synced to plugin: Phone → +256 700 000 203 PLANT_SYNCED', ['changes' => ['PLANT_CHANGE']], '-20 minutes');

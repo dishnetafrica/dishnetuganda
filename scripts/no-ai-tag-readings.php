@@ -286,7 +286,10 @@ try {
     $tenantNote = sprintf('profile %s, dial code %s (%s), %d digits after it', keyName($tenant->id()), $dial !== '' ? $dial : 'NONE',
         trim((string)($config['portal_dial_code'] ?? '')) !== '' ? 'portal_dial_code' : (trim((string)($config['contact_country_code'] ?? '')) !== '' ? 'contact_country_code' : 'the profile'),
         $tenant->nsnLength());
-} catch (Throwable $e) { $tenant = null; $tenantNote = 'the install\'s country could not be read (' . get_class($e) . ')'; }
+} catch (Throwable $e) {   // counted once, and no verdict or shared number is printed without it (review 3, R-1)
+    $tenant = null; $missed++;
+    $tenantNote = 'NOT READ — the install\'s country could not be read (' . get_class($e) . '), so the converter cannot run: no verdict and no shared number below';
+}
 
 /**
  * One raw phone value's form (never the value): [form, converter verdict, early zeros]. The forms are §XT.6.1's:
@@ -397,10 +400,10 @@ function section(callable $f): void
 
 head('N-XT4 — phone forms over the plugin\'s client cache (the book\'s ucrm_clients_cache: local and PARTIAL)');
 section(function () use ($bookRead, $bookNote, $bookOpen, $tenant, $dial, $tenantNote) {
+    line('  the converter: ' . $tenantNote);   // first, so that a converter NOT READ is placed even when the book is not read
     if ($bookRead === null) { notRead($bookNote); return; }
     line($bookOpen);
     if ($bookRead['cache'] === null) { inconclusive('the book has no ucrm_clients_cache table'); return; }
-    line('  the converter: ' . $tenantNote);
     $odd = $bookRead['odd'];
     $raw = $bookRead['cache'];
     if ($odd > 0) line('  NOTE: ' . $odd . ' row(s) other than row 0 (a first-boot import not yet saved): not counted');
@@ -461,7 +464,7 @@ section(function () use ($bookRead, $bookNote, $bookOpen, $tenant, $dial, $tenan
             . ' · contacts without a phone ' . $noPhone . ' · contacts with a phones[] list ' . $phonesList);
         ksort($fill);
         line('  values filled, per key: ' . ($fill === [] ? 'none' : counts($fill)));
-        line('  forms of the distinct values under those keys (per record) | the converter (NoAiList::convert):');
+        line('  forms of the distinct values under those keys (per record) | the converter (NoAiList::convert)' . ($tenant === null ? ' — NOT READ, shown as -' : '') . ':');
         if ($forms === []) line('    none');
         foreach ($forms as $f => $vs) { ksort($vs); line('    ' . $f . ' | ' . counts($vs)); }
         foreach ($zeros as $f => $zs) { ksort($zs); line('    early zeros, ' . $f . ': ' . implode(' · ', array_map(fn($k, $c) => "$k: $c", array_keys($zs), $zs))); }
@@ -469,7 +472,7 @@ section(function () use ($bookRead, $bookNote, $bookOpen, $tenant, $dial, $tenan
         if ($rec !== []) { ksort($rec); line('  phones[] numbers the five keys do not hold: ' . counts($rec)); }
         $shared = 0; $sharedClients = [];
         foreach ($num as $c => $cl) if (count($cl) >= 2) { $shared++; foreach ($cl as $id => $_) $sharedClients[$id] = true; }
-        line('  converted numbers held by two or more records: ' . $shared . ' (records involved ' . count($sharedClients) . ')');
+        line('  converted numbers held by two or more records: ' . ($tenant === null ? 'NOT READ (the converter could not run)' : $shared . ' (records involved ' . count($sharedClients) . ')'));
         if ($label === 'all records') {
             ksort($with19);
             line('  client ids whose cached record holds tag id ' . TAG_ID . ' (the cache is partial): ' . ($with19 === [] ? 'none' : implode(', ', array_keys($with19))));
@@ -513,7 +516,9 @@ head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.js
     foreach ($targets as $who => $cid) {
         $hs = $hits[$who] ?? [];
         sort($hs);
-        line('  ' . $who . ' (' . $cid . '): ' . count($hs) . ' client.edit notice(s)');
+        // with --since, the window's own count beside the total: XT-S1 asks whether a notice came IN the window (review 3, XT3-5)
+        $win = $since === null ? null : count(array_filter($hs, fn($id) => (string)$byId[$id]['received_at'] >= $since));
+        line('  ' . $who . ' (' . $cid . '): ' . count($hs) . ' client.edit notice(s)' . ($win === null ? '' : ' (in the window ' . $win . ')'));
         foreach ($hs as $id) {
             $at = (string)$byId[$id]['received_at'];
             $form = 'form not logged';   // the entries a webhook writes before its dispatch line
@@ -540,6 +545,8 @@ head('N-XT5 — client.edit entries in the plugin\'s webhook log (webhook_log.js
         }
         if ($hs === []) {
             inconclusive('none for ' . $who . '. If the tag was added before ' . ($old ?? '-') . ', this log cannot tell; if after, it suggests no notice came — but the log can lose an entry (no lock), so read uCRM\'s System → Webhooks → Request log for that minute too');
+        } elseif ($win === 0) {
+            inconclusive('none for ' . $who . ' in the window (' . count($hs) . ' older). If the change was made in the window, it suggests no notice came — but the log can lose an entry (no lock), so read uCRM\'s System → Webhooks → Request log for that minute too');
         }
     }
 })();
@@ -583,7 +590,7 @@ else {
         $fs = [];
         foreach (array_unique(array_map(fn($v) => trim((string)$v), $vals)) as $v) { [$f, $ver] = phoneForm($v, $tenant, $dial); $fs[$f . ' · ' . $ver] = ($fs[$f . ' · ' . $ver] ?? 0) + 1; }
         ksort($fs);
-        line('  contacts ' . $nc . ' · phone forms: ' . ($fs === [] ? 'none' : counts($fs)));
+        line('  contacts ' . $nc . ' · phone forms: ' . ($fs === [] ? 'none' : counts($fs)) . ($tenant === null && $fs !== [] ? ' (the converter could not run: shown as -)' : ''));
         line('  (whether those numbers are staff\'s own is for the owner to check: this reader cannot know)');
     }
 }

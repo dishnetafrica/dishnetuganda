@@ -23,10 +23,22 @@
 #   S15 the settings' zone differs from the webhook's: the log read in the webhook's
 #   S16 ucrm.json names the data folder (the sandbox otherwise has no pluginDataDir, as the server)
 #   S17 a book whose applications cannot be read: N-XT4 and N-XT5b NOT READ, no verdict invented
-#   S18 the book changes between the two readings (a copy paused there): (a) the plugin opens it, (b) the file is
-#       touched, (c) its rows change while the file's id is not compared — each NOT READ, nothing derived from it
+#   S18 the book changes between the two readings (a copy paused there, the change made once it says it is paused):
+#       (a) the plugin opens it, (b) the file is touched, (c) its rows change while the file's id is not compared —
+#       each NOT READ, nothing derived from it. These are R14–R16's positive controls.
+#   S19 a PHP warning (a tag whose name is a list): counted and placed, never its text; exit 3
+#   S20 the reader stops on an uncaught error (a copy that throws): placed, never its text; exit 3
+#   S21 the reader's stderr: through the mask, and into the log
+#   S22 the install's country cannot be read: the converter NOT READ, counted once, no verdict and no 0 invented
+#   S23 --since, and none of a client's notices in the window: its window count, INCONCLUSIVE
+#   S24 a cache refresh that failed, and a saved cache whose customer index failed: both labelled
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R16) and of the wrapper (X1–X5).
+# nothing): of the reader (R1–R22) and of the wrapper (X1–X6).
+#
+# Every block declares how many assertions it makes, and a block that makes another number FAILS: review 3 found that
+# S18 had called mkcopy before its definition, so all twelve of its checks were skipped in silence and the run still
+# read "ALL PASSED". A command the harness cannot find is recorded and FAILS at the end, and every helper must be
+# defined before the first scenario.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRCREPO="$(cd "$HERE/../../.." && pwd)"
@@ -41,6 +53,9 @@ SB="$(mktemp -d /tmp/naxt-XXXXXX)"; chmod 755 "$SB"
 UPID=""; HPID=""
 cleanup() { [ -n "$HPID" ] && touch "$SB/release" 2>/dev/null; [ -n "$UPID" ] && kill "$UPID" 2>/dev/null; wait 2>/dev/null; rm -rf "${SB:?}"; }
 trap cleanup EXIT
+: > "$SB/cnf"
+# bash calls this for a command it cannot find, in a separate environment: so it writes to a file, read at the end
+command_not_found_handle() { printf '%s\n' "$1" >> "$SB/cnf"; printf 'harness: command not found: %s\n' "$1" >&2; return 127; }
 PASS=0; FAIL=0
 ok()    { PASS=$((PASS + 1)); echo "  ok   $1"; }
 bad()   { FAIL=$((FAIL + 1)); echo "  FAIL $1"; [ -n "${2:-}" ] && printf '%s\n' "$2" | sed 's/^/       /' | head -30; return 0; }
@@ -48,11 +63,21 @@ check() { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "got [$1], wanted [$2]
 has()   { if grep -qF -- "$2" <<< "$1"; then ok "$3"; else bad "$3" "not found: $2"; fi; }
 hasnt() { if grep -qF -- "$2" <<< "$1"; then bad "$3" "found: $2"; else ok "$3"; fi; }
 hasre() { if grep -qE -- "$2" <<< "$1"; then ok "$3"; else bad "$3" "no match: $2"; fi; }
+# a block: its id, what it shows, and how many assertions it makes. The previous block is closed first.
+SCEN=""; SCEN_WANT=0; SCEN_AT=0
+scen() { scen_close; SCEN="$1"; SCEN_WANT="$3"; SCEN_AT=$((PASS + FAIL)); echo "-- $1 $2"; }
+scen_close() {
+  [ -n "$SCEN" ] || return 0
+  local id="$SCEN" n=$((PASS + FAIL - SCEN_AT)); SCEN=""
+  if [ "$n" = "$SCEN_WANT" ]; then ok "$id: all $n of its assertions made"
+  else bad "$id: $n assertion(s) made, $SCEN_WANT declared — part of the block was skipped, or it changed without its count"; fi
+}
 
 # ── the sandbox ──────────────────────────────────────────────────────────────────────────────────────────────────────
 mkdir -p "$SB/plugins" "$SB/bin" "$SB/logs" "$SB/ucrm-state"
 git -C "$SRCREPO" archive "$COMMIT" "$PLUGIN" | tar -x -C "$SB/plugins" || { echo "archive failed"; exit 2; }
 P="$SB/plugins/$PLUGIN"; D="$SB/plugins/.$PLUGIN-data"
+PROFILE="$P/profiles/uganda.json"; PMODE="$(stat -c %a "$PROFILE")" || { echo "no profiles/uganda.json in the archive"; exit 2; }
 PORT=$(( 20000 + RANDOM % 20000 ))
 : > "$SB/ucrm.log"; chmod 666 "$SB/ucrm.log"
 start_ucrm() { UCRM_LOG="$SB/ucrm.log" UCRM_STATE="$SB/ucrm-state" php -S "127.0.0.1:$PORT" "$HERE/ucrm.php" >/dev/null 2>&1 & UPID=$!
@@ -60,8 +85,6 @@ start_ucrm() { UCRM_LOG="$SB/ucrm.log" UCRM_STATE="$SB/ucrm-state" php -S "127.0
 stop_ucrm() { [ -n "$UPID" ] && { kill "$UPID" 2>/dev/null; wait "$UPID" 2>/dev/null; }; UPID=""; }
 build() { php -d log_errors=0 "$HERE/build.php" "$P" "$D" "http://127.0.0.1:$PORT" "${1:-}" >/dev/null || { echo "build.php failed"; exit 2; }
           chown -R 1000:1000 "$D"; chmod 755 "$SB/plugins"; }
-start_ucrm
-build
 # a plugin process of uid 1000 holding the book open (its -wal and -shm then exist), until told to let go
 hold() { rm -f "$SB/release"; setpriv --reuid=1000 --regid=1000 --clear-groups php -r '$p = new PDO("sqlite:" . $argv[1]); $p->query("SELECT COUNT(*) FROM kyc_applications")->fetchColumn(); $n = 0; while (!is_file($argv[2]) && $n++ < 3000) usleep(100000); $p = null;' "$D/plugin.sqlite3" "$SB/release" & HPID=$!
          for _ in $(seq 50); do [ -f "$D/plugin.sqlite3-shm" ] && break; sleep 0.1; done; }
@@ -78,6 +101,7 @@ if [ -n "\$user" ]; then exec setpriv --reuid="\${user%%:*}" --regid="\${user##*
 SH
 chmod 755 "$SB/bin/docker"
 
+# ── the helpers: every one defined here, before the first scenario ──────────────────────────────────────────────────
 snap() { (cd "$SB/plugins" && find . -type f -print0 | sort -z | xargs -0 sha256sum); }
 run_wrap() {  # $1 = the wrapper (it reads the reader beside it); the rest = its arguments
   local w="$1"; shift; rm -f "$SB/logs/"*
@@ -86,15 +110,64 @@ run_wrap() {  # $1 = the wrapper (it reads the reader beside it); the rest = its
 }
 leaks() {  # $1 = text: every planted string, fictitious phone digits, key or address it holds (the cat line excluded)
   local t; t="$(grep -v '^The log: ' <<< "$1")"; local leaked=""
-  for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/ucrm.php" | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
+  for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/ucrm.php" "$HERE/run.sh" | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
   for s in 70000020 70000021 '700 000 2' 98761 'PLANT@' 2540700 '0.0.0.9' 127.0.0.1 "port $PORT" "$PORT"; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
   printf '%s' "${leaked:- none}"
 }
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no phone digits, no key, no address"; }
 ended() { grep -qE '^== done: ' <<< "$OUT"; }   # the reader reached its last line
+mkcopy() {  # $1 = id, $2 = which file (php|sh), then anchor/replacement pairs, each anchor exactly once; sets W
+  local d="$SB/w-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$WRAP" "$READ" "$d/"; local f="$d/no-ai-tag-readings.$2" id="$1"; shift 2
+  python3 -I -c 'import sys
+s = open(sys.argv[1]).read(); p = sys.argv[2:]
+assert p and len(p) % 2 == 0, "pairs"
+for a, b in zip(p[0::2], p[1::2]):
+    assert s.count(a) == 1, ("anchor", a[:60], s.count(a))
+    s = s.replace(a, b)
+open(sys.argv[1], "w").write(s)' "$f" "$@" || { bad "$id: the copy could not be made"; return 1; }
+  W="$d/no-ai-tag-readings.sh"
+}
+caught() {  # $1 id, $2 yes|no, $3 what; a copy that did not reach its last line proves nothing
+  if ! ended; then bad "$1 not staged (the copy did not reach its last line)"; elif [ "$2" = yes ]; then ok "$1 caught ($3)"; else bad "$1 NOT caught ($3)"; fi
+}
+leaked() { [ "$(leaks "$OUT")" != " none" ] && echo yes || echo no; }
+# S18 and R14–R16: a copy that says it is paused between its two readings (on stderr, so the log shows it at once),
+# then sleeps; the change is made only once the log shows the pause, so it falls between the two readings
+PAUSE_A="\$r2 = readBookOnce(\$book, \$ids['test'] > 0);"
+PAUSE_B="fwrite(STDERR, \"S18-PAUSE\\n\"); usleep(6000000); \$r2 = readBookOnce(\$book, \$ids['test'] > 0);"
+NOID_A="(fileId(\$book) !== \$before ?"; NOID_B="(false ?"
+MOVED_A="\$moved = sides(\$book) ? 'a -wal or -shm appeared' : (fileId(\$book) !== \$before ? 'the file moved' : (\$r1['digest'] !== \$r2['digest'] ? 'the two readings differ' : ''));"
+pause_run() {  # $1 = hold | touch | write, made while the copy in $W pauses; sets OUT and RC; the book rebuilt after
+  rm -f "$SB/logs/"*
+  ( run_wrap "$W" 101 --test-client 103; printf '%s' "$OUT" > "$SB/s18.out"; echo "$RC" > "$SB/s18.rc" ) & local bg=$!
+  local n=0; until grep -qs 'S18-PAUSE' "$SB/logs/"no-ai-tag-readings-*.log || [ "$n" -ge 200 ]; do sleep 0.1; n=$((n + 1)); done
+  case "$1" in
+    hold)  hold ;;
+    touch) touch -d '+5 seconds' "$D/plugin.sqlite3" ;;
+    write) local m; m="$(stat -c %y "$D/plugin.sqlite3")"
+           setpriv --reuid=1000 --regid=1000 --clear-groups php -r '$p = new PDO("sqlite:" . $argv[1]); $p->prepare("UPDATE kyc_applications SET data = ? WHERE id = 7")->execute([json_encode(["crm_client_id" => 103, "is_lead" => false])]); $p = null;' "$D/plugin.sqlite3"
+           touch -d "$m" "$D/plugin.sqlite3" ;;
+  esac
+  wait "$bg"; [ "$1" = hold ] && unhold; OUT="$(cat "$SB/s18.out")"; RC="$(cat "$SB/s18.rc")"; build
+}
+moved() {  # $1 = label, $2 = the reason expected: 4 assertions
+  check "$RC" 3 "$1: exit 3"
+  check "$(grep -c "  NOT READ — the plugin opened or rewrote the book during the reading ($2); run again in a few minutes. This reader made no file" <<< "$OUT")" 2 "$1: N-XT4 and N-XT5b NOT READ ($2)"
+  hasnt "$OUT" "YES, application" "$1: no application verdict from a moved book"; hasnt "$OUT" "-- all records:" "$1: no count from a moved book"
+}
+THROW_A="/** The tag's name, only when it is the one looked for"
+THROW_B="throw new RuntimeException('PLANT_THROW 0700000299');
+/** The tag's name, only when it is the one looked for"
+for f in ok bad check has hasnt hasre scen scen_close start_ucrm stop_ucrm build hold unhold snap run_wrap leaks privacy ended \
+         mkcopy caught leaked pause_run moved; do
+  declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
+done
+
+start_ucrm
+build
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-echo "-- S1 the run, every option"
+scen S1 "the run, every option" 87
 check "$(ls "$D" | grep -c 'plugin.sqlite3-')" 0 "the book is closed before the run: no -wal or -shm"
 B="$(snap)"; : > "$SB/ucrm.log"
 run_wrap "$WRAP" 101 --untagged-client 102 --test-client 103 --since 30
@@ -163,14 +236,14 @@ has "$OUT" "    + or 00, this install's code | accepted 2" "N-XT4: the tagged gr
 has "$OUT" "  converted numbers held by two or more records: 0 (records involved 0)" "N-XT4: no shared number inside the tagged group"
 hasnt "$OUT" "the plugin opened or rewrote the book during the reading" "N-XT4: the book did not move between the readings"
 # N-XT5
-hasre "$OUT" '^  24 entries \(the log keeps the newest 300, about three a webhook\), from [0-9-]{10} [0-9:]{8} to [0-9-]{10} [0-9:]{8}, in Africa/Kampala; now ' "N-XT5: the log's span, in the webhook's zone"
+hasre "$OUT" '^  33 entries \(the log keeps the newest 300, about three a webhook\), from [0-9-]{10} [0-9:]{8} to [0-9-]{10} [0-9:]{8}, in Africa/Kampala; now ' "N-XT5: the log's span, in the webhook's zone"
 hasre "$OUT" '^  the window: since [0-9-]{10} [0-9:]{8}$' "N-XT5: the window, covered"
-has "$OUT" "  client.edit notices in the log, any client: 4 (in the window 2)" "N-XT5: every client.edit, and the window's"
-has "$OUT" "  the tagged client (101): 3 client.edit notice(s)" "N-XT5: the tagged client's three"
+has "$OUT" "  client.edit notices in the log, any client: 6 (in the window 2)" "N-XT5: every client.edit, and the window's"
+has "$OUT" "  the tagged client (101): 3 client.edit notice(s) (in the window 1)" "N-XT5: the tagged client's three, one in the window"
 hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} · sent as "edit" on entity "client" · the cache was refreshed; no KYC application$' "N-XT5: the oldest, normalized, no application"
 hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} · sent as "edit" on entity "client" · the cache was refreshed; LEAD CONVERTED; the agent was messaged; the customer was messaged; a KYC APPLICATION WAS REWRITTEN$' "N-XT5: a conversion: both messages and the rewrite, five lines on"
 hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} \(in the window\) · sent as "edit" on entity "client" · uCRM could not be re-read: skipped$' "N-XT5: the newest, unverified"
-has "$OUT" "  the test client (103): 1 client.edit notice(s)" "N-XT5: the test client's one"
+has "$OUT" "  the test client (103): 1 client.edit notice(s) (in the window 1)" "N-XT5: the test client's one, in the window"
 hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} \(in the window\) · sent as "client.edit" · the cache was refreshed; a KYC APPLICATION WAS REWRITTEN$' "N-XT5: the passthrough form, the rewrite"
 # N-XT5b
 has "$OUT" "  applications read: 3 (in id order, up to the first for this client)" "N-XT5b: read in id order up to the match"
@@ -190,15 +263,15 @@ check "$(grep -cv '^GET /api/v2.1/\(client-tags\|clients/10[123]\) key=PLANT_APP
 check "$(grep -c . "$SB/ucrm.log")" 4 "S1: four requests"
 has "$(cat "$SB/docker.log")" "php -d display_errors=stderr -d log_errors=0 -d error_log= -d opcache.enable_cli=0 --" "S1: PHP runs with no error log file and no opcache"
 
-# ── S2–S15 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-echo "-- S2 client-tags answers 404"
+# ── S2–S17 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+scen S2 "client-tags answers 404" 5
 touch "$SB/ucrm-state/tags404"; run_wrap "$WRAP" 101; rm -f "$SB/ucrm-state/tags404"
 check "$RC" 3 "S2: exit 3"
 has "$OUT" "  INCONCLUSIVE — uCRM answered 404: this path does not list tags here. Read the tag's name on its uCRM page (…/crm/system/other/client-tags/19)" "S2: the 404 said, the page named"
 has "$OUT" "== done: 1 answer(s) INCONCLUSIVE — send the log anyway ==" "S2: one INCONCLUSIVE"
 has "$OUT" '  tag id 19: PRESENT, named "No Auto Reply"' "S2: the other readings still made"
 privacy "$OUT" "S2"
-echo "-- S3 uCRM does not answer"
+scen S3 "uCRM does not answer" 8
 stop_ucrm; B="$(snap)"; run_wrap "$WRAP" 101 --test-client 103
 check "$RC" 3 "S3: exit 3"
 check "$(grep -cx '  NOT READ — uCRM: no connection' <<< "$OUT")" 3 "S3: N-XT1, N-XT2 and N-XT5b's uCRM half NOT READ, as no connection, and nothing more"
@@ -209,7 +282,7 @@ has "$OUT" "== done: 3 reading(s) NOT READ — send the log anyway ==" "S3: thre
 check "$(snap)" "$B" "S3: nothing changed"
 privacy "$OUT" "S3"
 start_ucrm
-echo "-- S4 wrong arguments"
+scen S4 "wrong arguments" 15
 for a in "" "0" "abc" "012" "123456789" "101 --since 2000" "101 --since 0" "101 --foo" "101 --untagged-client 101" "101 --test-client" "101 --test-client 5 --test-client 6" "101 102"; do
   # shellcheck disable=SC2086
   run_wrap "$WRAP" $a
@@ -218,37 +291,37 @@ done
 has "$OUT" "Nothing was changed." "S4: says nothing was changed"
 XT_WAIT=abc run_wrap "$WRAP" 101; check "$RC:$(grep -c 'DNB_XT_WAIT must be a number' <<< "$OUT")" "1:1" "S4: a wait that is not a number refused"
 XT_WAIT=601 run_wrap "$WRAP" 101; check "$RC:$(grep -c 'DNB_XT_WAIT must be 600 seconds or fewer' <<< "$OUT")" "1:1" "S4: a wait over 600 s refused"
-echo "-- S5 a root-owned book"
+scen S5 "a root-owned book" 2
 chown 0:0 "$D/plugin.sqlite3"; run_wrap "$WRAP" 101; chown 1000:1000 "$D/plugin.sqlite3"
 check "$RC" 1 "S5: exit 1"; has "$OUT" "the book is root's — this script never runs the reader as root" "S5: says why"
-echo "-- S6 a client without the tag"
+scen S6 "a client without the tag" 5
 run_wrap "$WRAP" 104
 check "$RC" 3 "S6: exit 3"
 has "$OUT" '  tag id 19: ABSENT from "tags" — is this the tagged client?' "S6: ABSENT said"
 has "$OUT" "  INCONCLUSIVE — none for the tagged client. If the tag was added before " "S6: no notice for 104: INCONCLUSIVE with the log's reach"
 has "$OUT" "== done: 2 answer(s) INCONCLUSIVE — send the log anyway ==" "S6: two INCONCLUSIVE"
 privacy "$OUT" "S6"
-echo "-- S7 an empty cache and no webhook log"
+scen S7 "an empty cache and no webhook log" 5
 build empty-cache; rm -f "$D/webhook_log.json"; run_wrap "$WRAP" 101; build
 check "$RC" 3 "S7: exit 3"
 has "$OUT" "  INCONCLUSIVE — the cache is an empty list" "S7: the empty cache INCONCLUSIVE, never 0"
 has "$OUT" "  INCONCLUSIVE — no webhook log file" "S7: no log INCONCLUSIVE"
 hasnt "$OUT" "-- all records: 0" "S7: never a count of 0"
 privacy "$OUT" "S7"
-echo "-- S8 clients/<id> answers 200 with no body"
+scen S8 "clients/<id> answers 200 with no body" 3
 touch "$SB/ucrm-state/empty101"; run_wrap "$WRAP" 101; rm -f "$SB/ucrm-state/empty101"
 check "$RC" 3 "S8: exit 3"; has "$OUT" "  NOT READ — uCRM: an empty body" "S8: an empty body said"
 privacy "$OUT" "S8"
-echo "-- S9 a window the log does not cover"
+scen S9 "a window the log does not cover" 2
 run_wrap "$WRAP" 101 --since 1440
 hasre "$OUT" '^  the window: since [0-9-]{10} [0-9:]{8} — the log does not reach back that far: the window is PARTIAL$' "S9: the window PARTIAL"
 privacy "$OUT" "S9"
-echo "-- S10 the wrapper's mask, through a stand-in reader"
+scen S10 "the wrapper's mask, through a stand-in reader" 2
 mkdir -p "$SB/s10"; cp "$WRAP" "$SB/s10/"; printf '<?php echo "a run 1234567890 and 98765432 and +256 700 000 201\\n";\n' > "$SB/s10/no-ai-tag-readings.php"
 run_wrap "$SB/s10/no-ai-tag-readings.sh" 101
 has "$OUT" "a run <digits> and 98765432 and +256 700 000 201" "S10: a run of 9 or more digits masked, 8 kept, a spaced number passes (the reader must never print one)"
 hasnt "$LOGT" "1234567890" "S10: the log masked too"
-echo "-- S11 the plugin keeps the book open for the whole wait"
+scen S11 "the plugin keeps the book open for the whole wait" 6
 hold; B="$(snap)"; XT_WAIT=2 run_wrap "$WRAP" 101 --test-client 103; unhold
 check "$RC" 3 "S11: exit 3"
 check "$(grep -c "  NOT READ — the plugin kept the book open for 2 s (its -wal or -shm stayed beside it); run again in a few minutes" <<< "$OUT")" 2 "S11: N-XT4 and N-XT5b's application NOT READ, the reason given"
@@ -256,24 +329,24 @@ has "$OUT" "  the tagged client (101): 3 client.edit notice(s)" "S11: the webhoo
 has "$OUT" '  tag id 19: PRESENT, named "No Auto Reply"' "S11: uCRM still read"
 check "$(ls "$D" | grep -c 'plugin.sqlite3-')" 0 "S11: the plugin's own -wal/-shm gone with it; the reader made none"
 privacy "$OUT" "S11"
-echo "-- S11b the plugin closes the book during the wait"
+scen S11b "the plugin closes the book during the wait" 4
 hold; ( XT_WAIT=20 run_wrap "$WRAP" 101; printf '%s' "$OUT" > "$SB/s11b.out"; echo "$RC" > "$SB/s11b.rc" ) & BG=$!
 sleep 2; unhold; wait "$BG"; OUT="$(cat "$SB/s11b.out")"; RC="$(cat "$SB/s11b.rc")"
 check "$RC" 0 "S11b: exit 0"
 hasre "$OUT" '^  the book: read twice, immutable and read-only, while the plugin had it closed; the two readings agree \(after waiting [0-9]+ s\)$' "S11b: read after waiting, said so"
 has "$OUT" "  -- all records: 7 (and 1 elements that are not records)" "S11b: the cache read"
 check "$(ls "$D" | grep -c 'plugin.sqlite3-')" 0 "S11b: no side file left"
-echo "-- S12 tag 19 carries another name"
+scen S12 "tag 19 carries another name" 3
 touch "$SB/ucrm-state/rename19"; run_wrap "$WRAP" 101; rm -f "$SB/ucrm-state/rename19"
 has "$OUT" "  id 19: named ANOTHER NAME (not printed, 15 characters)" "S12: N-XT1 withholds another name"
 has "$OUT" "  tag id 19: PRESENT, named ANOTHER NAME (not printed, 15 characters)" "S12: N-XT2 withholds it too"
 privacy "$OUT" "S12"
-echo "-- S13 an unknown client"
+scen S13 "an unknown client" 3
 run_wrap "$WRAP" 101 --untagged-client 105
 check "$RC" 3 "S13: exit 3"
 has "$OUT" "  NOT READ — uCRM answered 404: no client 105 — check the number in the client's page address" "S13: the 404 said"
 privacy "$OUT" "S13"
-echo "-- S14 null fields"
+scen S14 "null fields" 7
 touch "$SB/ucrm-state/nulls"; run_wrap "$WRAP" 101 --untagged-client 102 --test-client 103; rm -f "$SB/ucrm-state/nulls"
 check "$RC" 3 "S14: exit 3"
 has "$OUT" "  INCONCLUSIVE — the tag field SENT as null — §XT.4.2 step 2 would read such a client as UNKNOWN" "S14: a null tag field is not 'sent, empty'"
@@ -282,19 +355,18 @@ has "$OUT" "  uCRM: isLead null (null or absent: counts as a lead) · clientType
 has "$OUT" "  the application's is_lead and uCRM's isLead agree" "S14: they agree"
 hasnt "$OUT" "WARNING: a client.edit now would send" "S14: no warning"
 privacy "$OUT" "S14"
-echo "-- S15 the settings' zone differs from the webhook's"
+scen S15 "the settings' zone differs from the webhook's" 2
 cp "$D/kyc_config.json" "$SB/kyc.keep"
 php -r '$f=$argv[1]; $j=json_decode(file_get_contents($f),true); unset($j["timezone"]); file_put_contents($f, json_encode($j));' "$D/kyc_config.json"
 printf '{"timezone":"Africa/Juba"}' > "$D/config.json"; chown 1000:1000 "$D/config.json" "$D/kyc_config.json"
 run_wrap "$WRAP" 101; cp "$SB/kyc.keep" "$D/kyc_config.json"; rm -f "$D/config.json"; chown 1000:1000 "$D/kyc_config.json"
 has "$OUT" "  the webhook log's zone: Africa/Kampala — NOTE: the settings read here say Africa/Juba; the log is read in the webhook's own zone" "S15: both zones, the log read in the webhook's"
 hasre "$OUT" ", in Africa/Kampala; now " "S15: N-XT5 in the webhook's zone"
-
-echo "-- S16 ucrm.json names the data folder"
+scen S16 "ucrm.json names the data folder" 2
 build datadir-key; run_wrap "$WRAP" 101 --test-client 103; build
 check "$RC" 0 "S16: exit 0 through the first branch too"
 has "$OUT" "  a KYC application for client 103: YES, application 7" "S16: the book read"
-echo "-- S17 a book whose applications cannot be read"
+scen S17 "a book whose applications cannot be read" 6
 build kyc-no-data; run_wrap "$WRAP" 101 --test-client 103; build
 check "$RC" 3 "S17: exit 3"
 hasre "$OUT" '^  NOT READ — the book could not be read \(PDOException at line [0-9]+, its text not printed\); run again in a few minutes$' "S17: the book NOT READ, its error placed, never its text"
@@ -302,26 +374,9 @@ check "$(grep -c '  NOT READ — the book could not be read' <<< "$OUT")" 2 "S17
 hasnt "$OUT" "YES, application" "S17: no application invented"
 hasnt "$OUT" "agree" "S17: no agreement line from a reading not made"
 privacy "$OUT" "S17"
-echo "-- S18 the book changes between the two readings"
-PAUSE_A="\$r2 = readBookOnce(\$book, \$ids['test'] > 0);"; PAUSE_B="usleep(4000000); \$r2 = readBookOnce(\$book, \$ids['test'] > 0);"
-NOID_A="(fileId(\$book) !== \$before ?"; NOID_B="(false ?"
-pause_run() {  # $1 = what happens during the pause (hold | touch | write); the copy in $W; sets OUT and RC
-  ( run_wrap "$W" 101 --test-client 103; printf '%s' "$OUT" > "$SB/s18.out"; echo "$RC" > "$SB/s18.rc" ) & local bg=$!
-  sleep 2
-  case "$1" in
-    hold)  hold ;;
-    touch) touch -d '+5 seconds' "$D/plugin.sqlite3" ;;
-    write) local m; m="$(stat -c %y "$D/plugin.sqlite3")"
-           setpriv --reuid=1000 --regid=1000 --clear-groups php -r '$p = new PDO("sqlite:" . $argv[1]); $p->prepare("UPDATE kyc_applications SET data = ? WHERE id = 7")->execute([json_encode(["crm_client_id" => 103, "is_lead" => false])]); $p = null;' "$D/plugin.sqlite3"
-           touch -d "$m" "$D/plugin.sqlite3" ;;
-  esac
-  wait "$bg"; [ "$1" = hold ] && unhold; OUT="$(cat "$SB/s18.out")"; RC="$(cat "$SB/s18.rc")"; build
-}
-moved() {  # $1 = label, $2 = the reason expected
-  check "$RC" 3 "$1: exit 3"
-  check "$(grep -c "  NOT READ — the plugin opened or rewrote the book during the reading ($2); run again in a few minutes. This reader made no file" <<< "$OUT")" 2 "$1: N-XT4 and N-XT5b NOT READ ($2)"
-  hasnt "$OUT" "YES, application" "$1: no application verdict from a moved book"; hasnt "$OUT" "-- all records:" "$1: no count from a moved book"
-}
+
+# ── S18–S24 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+scen S18 "the book changes between the two readings" 12
 if mkcopy S18p php "$PAUSE_A" "$PAUSE_B"; then
   pause_run hold;  moved "S18a" "a -wal or -shm appeared"
   pause_run touch; moved "S18b" "the file moved"
@@ -329,24 +384,56 @@ fi
 if mkcopy S18q php "$PAUSE_A" "$PAUSE_B" "$NOID_A" "$NOID_B"; then
   pause_run write; moved "S18c" "the two readings differ"
 fi
+scen S19 "a PHP warning: a tag whose name is a list" 7
+touch "$SB/ucrm-state/listname"; run_wrap "$WRAP" 101; rm -f "$SB/ucrm-state/listname"
+check "$RC" 3 "S19: exit 3"
+hasre "$OUT" '^  \(a PHP notice or warning at line [0-9]+ of .+ — its text is not printed\)$' "S19: the warning placed, its text not printed"
+has "$OUT" "== done: 1 PHP notice(s) or warning(s), placed above — send the log anyway ==" "S19: counted once, and the run says so"
+hasnt "$OUT" "Array to string" "S19: PHP's own text never printed"
+hasnt "$OUT" "Warning:" "S19: no PHP warning line"
+has "$OUT" "  ids: 5, 19, 20, 84" "S19: the other readings still made"
+privacy "$OUT" "S19"
+scen S20 "the reader stops on an uncaught error" 4
+if mkcopy S20t php "$THROW_A" "$THROW_B"; then
+  run_wrap "$W" 101
+  check "$RC" 3 "S20: exit 3"
+  hasre "$OUT" '^== the reader STOPPED: RuntimeException at line [0-9]+ of .+ \(its text is not printed\); nothing was changed — send the log ==$' "S20: stopped, placed, its text not printed"
+  has "$OUT" "== exit 3 ==" "S20: the wrapper's exit line"
+  privacy "$OUT" "S20"
+fi
+scen S21 "the reader's stderr, through a stand-in reader" 3
+mkdir -p "$SB/s21"; cp "$WRAP" "$SB/s21/"; printf '<?php fwrite(STDERR, "err 1234567890\\n"); echo "out\\n";\n' > "$SB/s21/no-ai-tag-readings.php"
+run_wrap "$SB/s21/no-ai-tag-readings.sh" 101
+has "$OUT" "err <digits>" "S21: the reader's stderr reaches the terminal masked"
+hasnt "$OUT" "1234567890" "S21: never unmasked"
+has "$LOGT" "err <digits>" "S21: and reaches the log, masked"
+scen S22 "the install's country cannot be read" 8
+chmod 000 "$PROFILE"; run_wrap "$WRAP" 101 --test-client 103; chmod "$PMODE" "$PROFILE"
+check "$RC" 3 "S22: exit 3"
+has "$OUT" "  the converter: NOT READ — the install's country could not be read (RuntimeException), so the converter cannot run: no verdict and no shared number below" "S22: the converter NOT READ, the reason placed"
+check "$(grep -c '  converted numbers held by two or more records: NOT READ (the converter could not run)' <<< "$OUT")" 2 "S22: no shared-number count, in either group"
+hasnt "$OUT" "converted numbers held by two or more records: 0" "S22: never 0"
+has "$OUT" " | the converter (NoAiList::convert) — NOT READ, shown as -:" "S22: the forms' verdicts marked NOT READ"
+has "$OUT" "(the converter could not run: shown as -)" "S22: N-XT5b's forms likewise"
+has "$OUT" "== done: 1 reading(s) NOT READ — send the log anyway ==" "S22: counted once"
+privacy "$OUT" "S22"
+scen S23 "--since, and none of a client's notices in the window" 6
+run_wrap "$WRAP" 101 --test-client 103 --since 1
+check "$RC" 3 "S23: exit 3"
+has "$OUT" "  the tagged client (101): 3 client.edit notice(s) (in the window 0)" "S23: the tagged client's count in the window"
+has "$OUT" "  INCONCLUSIVE — none for the tagged client in the window (3 older)." "S23: none in the window: INCONCLUSIVE, never a notice"
+has "$OUT" "  the test client (103): 1 client.edit notice(s) (in the window 0)" "S23: the test client's likewise"
+has "$OUT" "== done: 2 answer(s) INCONCLUSIVE — send the log anyway ==" "S23: both counted"
+hasnt "$OUT" "(in the window) ·" "S23: no entry marked in the window"
+scen S24 "a cache refresh that failed, and a saved cache whose customer index failed" 4
+run_wrap "$WRAP" 108
+has "$OUT" "  the tagged client (108): 2 client.edit notice(s)" "S24: the two notices"
+hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} · sent as "edit" on entity "client" · the cache refresh FAILED$' "S24: a refresh that failed"
+hasre "$OUT" '^    [0-9-]{10} [0-9:]{8} · sent as "edit" on entity "client" · the cache was refreshed; the customer index refresh FAILED \(the cache was saved\)$' "S24: the cache saved, the index failed"
+privacy "$OUT" "S24"
 
 # ── weakened copies ──────────────────────────────────────────────────────────────────────────────────────────────────
-mkcopy() {  # $1 = id, $2 = which file (php|sh), then anchor/replacement pairs, each anchor exactly once
-  local d="$SB/w-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$WRAP" "$READ" "$d/"; local f="$d/no-ai-tag-readings.$2"; shift 2
-  python3 -I -c 'import sys
-s = open(sys.argv[1]).read(); p = sys.argv[2:]
-assert p and len(p) % 2 == 0, "pairs"
-for a, b in zip(p[0::2], p[1::2]):
-    assert s.count(a) == 1, ("anchor", a[:60], s.count(a))
-    s = s.replace(a, b)
-open(sys.argv[1], "w").write(s)' "$f" "$@" || { bad "the copy could not be made"; return 1; }
-  W="$d/no-ai-tag-readings.sh"
-}
-caught() {  # $1 id, $2 yes|no, $3 what; a copy that did not reach its last line proves nothing
-  if ! ended; then bad "$1 not staged (the copy did not reach its last line)"; elif [ "$2" = yes ]; then ok "$1 caught ($3)"; else bad "$1 NOT caught ($3)"; fi
-}
-leaked() { [ "$(leaks "$OUT")" != " none" ] && echo yes || echo no; }
-echo "-- weakened copies of the reader, each must be caught"
+scen R "weakened copies of the reader, each must be caught" 23
 if mkcopy R1 php "return trim(\$v) === '' ? 'string (empty)' : 'string';" "return 'string ' . \$v;"; then
   run_wrap "$W" 101 --test-client 103; caught R1 "$(leaked)" "a type that prints the value leaks"
 fi
@@ -391,17 +478,46 @@ fi
 if mkcopy R13 php "\$k <= \$id + 10 && isset(\$byId[\$k])" "\$k <= \$id + 4 && isset(\$byId[\$k])"; then
   run_wrap "$W" 101; grep -qF "the customer was messaged; a KYC APPLICATION WAS REWRITTEN" <<< "$OUT" && c=no || c=yes; caught R13 "$c" "a conversion's rewrite five lines on missed"
 fi
-MOVED_A="\$moved = sides(\$book) ? 'a -wal or -shm appeared' : (fileId(\$book) !== \$before ? 'the file moved' : (\$r1['digest'] !== \$r2['digest'] ? 'the two readings differ' : ''));"
+# R14–R16 are judged by the harm, under S18's own changes: a count made from a book that moved (review 3, XT3-2: a
+# check for the very text the copy deletes could not fail)
 if mkcopy R14 php "$PAUSE_A" "$PAUSE_B" "$MOVED_A" "\$moved = '';"; then
-  pause_run hold; grep -qF "a -wal or -shm appeared" <<< "$OUT" && c=no || c=yes; caught R14 "$c" "the check after the readings removed (the plugin opened the book)"
+  pause_run hold; grep -qF -- "-- all records:" <<< "$OUT" && c=yes || c=no; caught R14 "$c" "the check after the readings removed: counts from a book the plugin opened"
 fi
 if mkcopy R15 php "$PAUSE_A" "$PAUSE_B" "$NOID_A" "$NOID_B"; then
-  pause_run touch; grep -qF "(the file moved)" <<< "$OUT" && c=no || c=yes; caught R15 "$c" "the file's id not compared (the file touched)"
+  pause_run touch; grep -qF -- "-- all records:" <<< "$OUT" && c=yes || c=no; caught R15 "$c" "the file's id not compared: counts from a touched book"
 fi
 if mkcopy R16 php "$PAUSE_A" "$PAUSE_B" "$NOID_A" "$NOID_B" "(\$r1['digest'] !== \$r2['digest'] ?" "(false ?"; then
-  pause_run write; grep -qF "(the two readings differ)" <<< "$OUT" && c=no || c=yes; caught R16 "$c" "the two readings not compared (the rows changed)"
+  pause_run write; grep -qF -- "-- all records:" <<< "$OUT" && c=yes || c=no; caught R16 "$c" "the two readings not compared: counts from a book whose rows changed"
 fi
-echo "-- weakened copies of the wrapper, each must be caught"
+if mkcopy R17 php "    return true;
+});
+set_exception_handler(" "    return false;
+});
+set_exception_handler("; then
+  touch "$SB/ucrm-state/listname"; run_wrap "$W" 101; rm -f "$SB/ucrm-state/listname"
+  grep -qF "Array to string conversion" <<< "$OUT" && c=yes || c=no; caught R17 "$c" "the warning handed back to PHP, which prints its text"
+fi
+if mkcopy R18 php "' — its text is not printed)');" "' — ' . \$s . ')');"; then
+  touch "$SB/ucrm-state/listname"; run_wrap "$W" 101; rm -f "$SB/ucrm-state/listname"
+  grep -qF "Array to string conversion" <<< "$OUT" && c=yes || c=no; caught R18 "$c" "the warning's text printed"
+fi
+if mkcopy R19 php "$THROW_A" "$THROW_B" "' (its text is not printed); nothing was changed — send the log =='" "' ' . \$e->getMessage() . '; nothing was changed — send the log =='"; then
+  run_wrap "$W" 101   # a stopped reader never reaches "== done:", so this one is judged on its STOPPED line
+  if grep -qF "== the reader STOPPED" <<< "$OUT" && [ "$(leaked)" = yes ]; then ok "R19 caught (the error's text printed when the reader stops)"
+  else bad "R19 NOT caught, or not staged (the error's text printed when the reader stops)"; fi
+fi
+if mkcopy R20 php "} elseif (\$win === 0) {" "} elseif (false) {"; then
+  run_wrap "$W" 101 --test-client 103 --since 1; grep -qF "none for the tagged client in the window" <<< "$OUT" && c=no || c=yes; caught R20 "$c" "a window holding none of the client's notices not said"
+fi
+if mkcopy R21 php "\$tenant = null; \$missed++;" "\$tenant = null;"; then
+  chmod 000 "$PROFILE"; run_wrap "$W" 101 --test-client 103; chmod "$PMODE" "$PROFILE"
+  grep -qF "== done: every reading made ==" <<< "$OUT" && c=yes || c=no; caught R21 "$c" "the converter's failure not counted"
+fi
+if mkcopy R22 php "(\$tenant === null ? 'NOT READ (the converter could not run)' : \$shared" "(false ? '' : \$shared"; then
+  chmod 000 "$PROFILE"; run_wrap "$W" 101 --test-client 103; chmod "$PMODE" "$PROFILE"
+  grep -qF "converted numbers held by two or more records: 0" <<< "$OUT" && c=yes || c=no; caught R22 "$c" "a shared-number count of 0 printed with no converter"
+fi
+scen X "weakened copies of the wrapper, each must be caught" 6
 if mkcopy X1 sh '( umask 077; : > "$LOG" ) && chmod 600 "$LOG"' ': > "$LOG" && chmod 644 "$LOG"'; then
   run_wrap "$W" 101; [ "$(stat -c %a "$LOGF" 2>/dev/null)" = 600 ] && c=no || c=yes; caught X1 "$c" "the log not mode 600"
 fi
@@ -418,12 +534,19 @@ if mkcopy X4 sh '} | mask | tee -a "$LOG"' '} | tee -a "$LOG"'; then
   run_wrap "$W" 101; grep -qF 1234567890 <<< "$OUT" && c=yes || c=no
   if [ "$c" = yes ]; then ok "X4 caught (the mask removed)"; else bad "X4 NOT caught (the mask removed)"; fi
 fi
-
 if mkcopy X5 sh 'PDD="$PLUGINS_IN/.$PLUGIN-data"' 'PDD="$IN_CONTAINER/data"'; then
   run_wrap "$W" 101; [ "$RC" = 0 ] && c=no || c=yes
   if [ "$c" = yes ]; then ok "X5 caught (the data folder looked for in the wrong place)"; else bad "X5 NOT caught (the data folder looked for in the wrong place)"; fi
 fi
+if mkcopy X6 sh '"${SINCE:-0}" "$WAIT" < "$READER" 2>&1' '"${SINCE:-0}" "$WAIT" < "$READER"'; then
+  cp "$SB/s21/no-ai-tag-readings.php" "$SB/w-X6/no-ai-tag-readings.php"
+  run_wrap "$W" 101; { grep -qF 1234567890 <<< "$OUT" || ! grep -qF "err <digits>" <<< "$LOGT"; } && c=yes || c=no
+  if [ "$c" = yes ]; then ok "X6 caught (the reader's stderr kept out of the mask and the log)"; else bad "X6 NOT caught (the reader's stderr kept out of the mask and the log)"; fi
+fi
+scen_close
 
+echo "-- the harness itself"
+check "$(sort -u "$SB/cnf" | tr '\n' ' ')" "" "no command the harness called was missing"
 echo; echo "passed $PASS, failed $FAIL"
 [ "$FAIL" = 0 ] && echo "ALL PASSED" || echo "FAILURES — see above"
 [ "$FAIL" = 0 ]

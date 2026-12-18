@@ -4,7 +4,8 @@
  * path and key to $UCRM_LOG and answers GET client-tags and GET clients/<id> for clients 101 to 104. Files in
  * $UCRM_STATE change an answer: tags404 (client-tags answers 404), empty101 (clients/101 answers 200 with no body),
  * rename19 (tag 19 carries another name, everywhere), nulls (clients/102's tags and contacts and clients/103's isLead
- * are null). Any other client id answers 404 with a planted body.
+ * are null), listname (in client-tags, tag 5's name is a list: the reader's (string) cast raises a PHP warning). Any
+ * other client id answers 404 with a planted body.
  * Every name, number and text is fictitious; PLANT_* strings and the numbers must never reach the reader's output.
  */
 $log = getenv('UCRM_LOG') ?: '/dev/null';
@@ -23,7 +24,8 @@ $base = fn(int $id) => ['id' => $id, 'firstName' => 'PLANT_FIRST' . $id, 'lastNa
 switch ($path) {
     case 'client-tags':
         if ($st !== '' && is_file($st . '/tags404')) { http_response_code(404); echo '{"code":404,"message":"PLANT_404BODY"}'; break; }
-        echo json_encode([$tag(5, 'PLANT_TAG_A'), $tag(19, $n19), $tag(20, 'no auto reply'), $tag(84, 'PLANT_TAG_B')]);
+        $t5 = $is('listname') ? ['id' => 5, 'name' => ['PLANT_LISTNAME'], 'colorBackground' => '#cccccc', 'colorText' => '#000000'] : $tag(5, 'PLANT_TAG_A');
+        echo json_encode([$t5, $tag(19, $n19), $tag(20, 'no auto reply'), $tag(84, 'PLANT_TAG_B')]);
         break;
     case 'clients/101':
         if ($st !== '' && is_file($st . '/empty101')) break;

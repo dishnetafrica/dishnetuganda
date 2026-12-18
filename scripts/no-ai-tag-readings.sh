@@ -7,7 +7,7 @@
 #   cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/no-ai-tag-readings.sh <client id>
 #
 # <client id> is the number at the end of the tagged client's uCRM page address (…/crm/client/<client id>).
-# Two options, each only when the owner names a client for it:
+# Three options, each once: the first two name a client, the third a window:
 #   --untagged-client <id>  N-XT2b: a client that carries no tag and no contact (or, failing one, no tag);
 #   --test-client <id>      N-XT5b: the test client of §XT.6.2 — and N-XT5 then also counts its client.edit entries;
 #   --since <minutes>       N-XT5: also count the entries of the last <minutes> minutes (1 to 1440).
@@ -28,7 +28,8 @@
 #
 # Exit: 0 every reading made; 3 a reading could not be made, only in part or INCONCLUSIVE, or the reader stopped (the
 # others are still printed); 1 this wrapper refused (a wrong argument, no container, no installed plugin, a root-owned
-# book), having changed nothing.
+# book), having changed nothing; 2 the reader refused its arguments (they are checked here first, so it should not
+# happen); 255 PHP itself stopped on a fatal error (its place, and PHP's line, are in the log).
 set -uo pipefail
 umask 077
 
