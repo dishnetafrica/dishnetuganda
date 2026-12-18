@@ -324,6 +324,13 @@ exactly as before (§QF.13.1).
     leave out and none of Part Q's. K, Q and W.1 on; the settings text v10; both fee products present and passing. One
     reading NOT READ: uCRM's surcharge list answered something that is not a list (exit 3). That list matters only for
     the switch-on's plan step (§QF.16 step 0), so it is looked into before then, not before the deploy.
-  - The `--check`: not yet.
+  - **The `--check`** (18 Dec 19:23 UTC, the server's checkout at `3d13cf8`, installing `3767406`): **GO — 81 ok, 0 failed,
+    68 notes**; uCRM asked 43 GETs and nothing else; nothing changed. Among them: A0 the delta exactly 5.18.108's 52
+    files, each the reviewed one by sha256; BR1 and Q-G1 the installed plugin 5.18.107 byte for byte (1,846 files); A2
+    PHP 8.1.34 accepts every changed file; A10 the pin builds 5.18.107's prompt for all twelve conversations; A14 the
+    quarantine's `--check` of 30 Nov 19:17 PASSED, after 5.18.107's copy; MG-G1 092 whole; NS-G1 Part QF's two
+    switches off in all four places (K, Q and W.1 on, reported); SA-G1 no plan archived exactly true; LM-G1/LM-G2,
+    Z1/Z2 hold. The notes are the carried ones: Q-G5 and QL-N2/Q-N3 (no recent uCRM quote to read back), QF-G2's 071
+    checksum history, QC-N5's stock titles.
 - **The deploy:**
 {{DEPLOY}}
