@@ -100,6 +100,9 @@ devres_forward() {
   [ "$R" = "$wt" ] || { echo "devres108: the chain's checkout $R is not this worktree $wt"; exit 2; }
   br="$(git -C "$R" symbolic-ref --short HEAD 2>/dev/null)" || { echo "devres108: $R is not on a branch"; exit 2; }
   [ -z "$(git -C "$R" status --porcelain)" ] || { echo "devres108: $R is not clean"; exit 2; }
+  # every branch of the checkout, as a fresh clone of it holds them (18 Dec): snap2's clone predates cut 3, so without
+  # this 108-0a read the pin's short id unresolved before 108-infra fetched the release branch (trial 4, 15 Dec)
+  git -C "$REPO" fetch -q "$R" '+refs/heads/*:refs/remotes/origin/*' || { echo "devres108: the clone's branches could not be refreshed from $R"; exit 2; }
   git -C "$REPO" fetch -q "$R" "$br" && git -C "$REPO" merge -q --ff-only FETCH_HEAD || { echo "devres108: the clone could not be fast-forwarded to $br"; exit 2; }
   local h; h="$(git -C "$REPO" rev-parse --short HEAD)"; [ "${#h}" -le 7 ] || git -C "$REPO" config core.abbrev 7
   echo "  devres108: the clone at $(git -C "$REPO" rev-parse --short HEAD) ($br)"

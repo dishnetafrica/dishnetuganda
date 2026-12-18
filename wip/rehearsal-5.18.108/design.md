@@ -133,7 +133,26 @@ stand.
 ## E. What is not a record
 
 The measuring run, every development trial from the snapshot, and any run of an interim build. Only §D.5's run is
-5.18.108's rehearsal record. A development trial that finds a defect in the script sends it back to the derivation;
+5.18.108's rehearsal record.
+
+**Amendment R2 (18 Dec): the record in two parts, because a run from scratch cannot finish here.**
+- **Measured:** 5.18.107's record run took 14 h 28 min (28–29 Nov), and 5.18.108's own sections add about 3 h 25 min (trial
+  4), so a record from scratch needs about 18 hours. This container's session ends at a hard 12.5 hours (three ends at
+  45,045 s, 45,057 s and 45,046 s), and it was also rebooted twice at other times, each killing the run in progress:
+  15 Dec 12:38 (attempt 1, in 97-pre) and 18 Dec 03:37 (attempt 3, in 99-1). A session end without a reboot left
+  background runs alive (chain2 and pass E6 each ran through one); a reboot never does.
+- **Part 1 is chain2:** 5.18.107's whole chain from scratch, alone, on `6cbd536` (13 Dec 16:33 – 14 Dec 05:03 UTC): 3,551
+  ok and the three FAILs of known limit 10. Between `6cbd536` and the record's commit, no file the chain reads changed:
+  not one harness of 5.18.93 to 5.18.107, not one of their deploy scripts, not the plugin tree. Only 5.18.108's own
+  script and harness were added, and Part XT's readings, which the chain never reads.
+- **Part 2 is 108-pre to 108-10 from snap2 (chain2's end state)**, on the committed final script and harness, alone,
+  through `seq108`'s trial mode. It is named the record's second part before it starts, and its result is recorded
+  whatever it is. `devres108` first refreshes every branch of the clone from the checkout, as a fresh clone holds them;
+  without that, 108-0a read the pin's short id as unresolved (trial 4).
+- **What the two parts cannot show that one run would:** one process across the boundary. `devres108` restores the
+  sandbox from the snapshot and starts its four servers again. Every case of 5.18.108 begins after that boundary, so
+  every case's own state is built as in a run from scratch.
+- A run from scratch stays the rule wherever it can finish. A development trial that finds a defect in the script sends it back to the derivation;
 the derivation's reviews (partZ, keepcheck108) are re-run on the result.
 
 ## F. The run sequence (the cases of map-cases.md, in the order their states allow)
