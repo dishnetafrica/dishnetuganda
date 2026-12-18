@@ -1,4 +1,4 @@
-## 11–14 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). It is local and not pushed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and pass E5 on cut 3 failed only the known 13. The rehearsal's harness ran clean in three development trials (5.18.108's own sections 522 passed, 0 failed). Still to come: pass E6 and trial 4 on cut 3, the rehearsal's record run, the push, the `--check` and the deploy.
+## 11–18 Dec — 5.18.108: on Uganda, the assistant's quotation carries every field of the staff order summary (Part QF): both fees, One-time, First month and the monthly amount after it, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fee leaves One-time; an archived plan leaves the assistant's list and the price feed (live at the copy, no switch). Every new switch is off, there is no migration, and South Sudan is unchanged. `release/5.18.108` = `3767406`, one commit on 5.18.107 (`771a3c1`), re-cut twice for test fixes only: cut 1 `ba8f787` (11 Dec), cut 2 `f8881d4` (13 Dec), cut 3 `3767406` (14 Dec). It is local and not pushed. `scripts/deploy-5.18.108.sh` (`309111b`) is pinned to it. None of the release suite's failures is a runtime defect: pass E3 on cut 1 is classified, and passes E5 and E6 on cut 3 each failed only the known 13, line for line the same. The rehearsal's record is in two parts (amendment R2: a run from scratch cannot finish in this container): chain2, 5.18.107's whole chain from scratch, then 5.18.108's sections from its end state on 18 Dec — 4,073 passed, 3 failed, the chain's three known ones; 5.18.108's own 522 passed, 0 failed. Still to come, each on the owner's word: the push, N-QF13, the `--check` and the deploy.
 
 **Request.** The owner's request of 10 Dec, paraphrased with no customer data (root `docs/77` §QF, *Asked for*): the
 assistant's WhatsApp quotation must carry every field of the staff order summary that uCRM's `quote.add` sends:
@@ -280,7 +280,7 @@ exactly as before (§QF.13.1).
       clone is snap2's, which predates cut 3, so the pin's short id did not resolve to its full form before 108-infra
       fetched the release branch. A record run clones the checkout at the chain's start, every branch included, so its
       clone holds cut 3 from the beginning. Every other check of trial 3's passed again. `post108` refused the record
-      run on the FAIL line, as designed, so the record run is started by hand.
+      run on the FAIL line, as designed, and the record run was started by hand.
   - **The design review of the built harness:**
     - **Review 4** (the built harness, during trial 1; two lenses, coverage and soundness, each sent to a refuter): 9
       minor findings, 6 confirmed and 3 partly. Checks that could not fail (absences of count-0 texts with no positive
@@ -290,8 +290,28 @@ exactly as before (§QF.13.1).
       ok, 2 corrected), applied all or nothing (`1e0d15d`).
     - **Review 5** (those 70 edits): 7 minor findings, 1 confirmed, 5 partly and 1 refuted; 14 anchored edits
       (`cca3deb`). Trial 3 exercised every reading reviews 4 and 5 added.
-  - **The record run,** from scratch, alone:
-{{RECORD}}
+  - **The record, in two parts** (amendment R2, `wip/rehearsal-5.18.108/design.md` §E, `c1e16ea`):
+    - **Three attempts from scratch did not finish.**
+      - Attempt 1 (15 Dec 12:00 UTC, `e07e26b`) was killed by a container reboot at 12:38, in 97-pre (513 ok, 0 FAIL).
+      - Attempt 2 (18 Dec 01:46, `3553c49`) was stopped by hand at 02:23. Its 97-3 failed on attempt 1's leftover
+        control folder in `/tmp`, which my clean-up after the reboot had missed.
+      - Attempt 3 (02:28, `af6118f`) was killed by a container reboot at 03:37:45, in 99-1 (1,231 ok; only 98-0 and
+        99-0 failed, as known).
+    - **Why two parts.** 5.18.107's record took 14 h 28 min, and 5.18.108's sections add about 3½ hours. This container
+      ends a session at a hard 12.5 hours, and it was rebooted at other times; each reboot killed the run in progress.
+    - **Part 1 is chain2:** 5.18.107's whole chain, from scratch and alone, on `6cbd536` (13 Dec 16:33 – 14 Dec 05:03
+      UTC): 3,551 ok and 3 FAIL, known limit 10's. No file the chain reads has changed since: not one older harness,
+      not one older deploy script, not the plugin tree.
+    - **Part 2, attempt 1** (trial r2, 18 Dec 04:13–06:28 UTC, on `c1e16ea`): 4,067 passed, 9 failed. Three are the
+      chain's; six are 108-8's, all from one harness race. 108-8o's quarantine `--check` began in the same clock second
+      as its rollback's copy (18:00:11), so A14 refused the `--redeploy` after it — rightly, since their order cannot
+      be told — and five more checks followed from that refusal. Every case after step 8 passed. The harness now
+      waits one real second before every `--check` from 5.18.108's sections on (`eeefafa`).
+    - **Part 2, attempt 2: the record** (trial r3, 18 Dec 06:30:44–08:48:00 UTC, on `a5913ab`; the harness 4,853
+      lines, sha256 `35a5b59f…`; the script `309111b`'s, sha256 `e0851a10…`). It was declared as the record's second
+      part before it started. **4,073 passed, 3 failed — the chain's three, all before 5.18.108's own sections;
+      5.18.108's own 522 passed, 0 failed.** The end state: 5.18.108 serving, K, Q and W.1 on, Part QF off, the three
+      tax texts interim. No line of its log reads "command not found", "unbound variable" or "syntax error".
 - **Pushed:**
 {{PUSH}}
 - **`--check`:**

@@ -158,7 +158,10 @@ The measuring run, every development trial from the snapshot, and any run of an 
   its rollback's copy (18:00:11), so the `--redeploy` after it refused at A14 — rightly, since their order cannot be told
   — and 8o-RD′, 8j, 8j′ (twice) and 8i followed from that refusal. Every case after step 8 passed. **The harness was at
   fault, not the script:** it assumed a second between the two. Fixed in `eeefafa` (part 1, b2): one real second before
-  every `--check` from 5.18.108's sections on. Part 2 runs again on that harness, declared before it starts. A development trial that finds a defect in the script sends it back to the derivation;
+  every `--check` from 5.18.108's sections on. Part 2 runs again on that harness, declared before it starts.
+- **Part 2, attempt 2 — the record's second part** (trial r3, 18 Dec 06:30:44–08:48:00 UTC, on `a5913ab`, the harness of
+  `eeefafa`: 4,853 lines, sha256 `35a5b59f…`): **4,073 passed, 3 failed** — the chain's three, all before 5.18.108's own
+  sections; **5.18.108's own 522 passed, 0 failed.** With part 1 (chain2), that is 5.18.108's rehearsal record. A development trial that finds a defect in the script sends it back to the derivation;
 the derivation's reviews (partZ, keepcheck108) are re-run on the result.
 
 ## F. The run sequence (the cases of map-cases.md, in the order their states allow)

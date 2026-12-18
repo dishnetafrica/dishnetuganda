@@ -318,3 +318,6 @@ Trial 3 ran the cut-2 script. The two differ in 4 lines: the pin, its full form,
   words in bracket form — the standing rule, broken by me once). Result: **4,067 passed, 9 failed** — the chain's three and
   six of 5.18.108's own, all in 108-8 and all from 108-8o's `--check` beginning in its rollback's copy second (A14 refused
   the redeploy after it, rightly). Every case after step 8 passed. Fixed in the harness (`eeefafa`).
+- **Part 2, attempt 2 (trial r3, 18 Dec 06:30:44–08:48:00 UTC, on `a5913ab`) — THE RECORD's second part, declared before it
+  started: 4,073 passed, 3 failed** (the chain's three, before 5.18.108's own sections); **own 522 passed, 0 failed**.
+  108-8o-RD and 8j passed with the one-second wait; 108-10j read the end state as designed; the log holds no shell error.

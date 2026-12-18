@@ -2395,6 +2395,18 @@ verifier that tried to refute it. 22 findings: 13 confirmed, 9 partly confirmed,
   its 135 weakened copies and 19 pass controls, the folder check and `bash -n` all hold. Its two PERSONA values are
   5.18.105's, standing in until the rehearsal measures them (QD23).
 
+#### QF.15.8 The rehearsal's record (18 Dec)
+
+**In two parts** (amendment R2, `wip/rehearsal-5.18.108/design.md` §E), because a run from scratch needs about 18 hours
+and this container ends a session at a hard 12.5 hours and was rebooted at other times; three attempts from scratch were
+killed or stopped (the build notes).
+- **Part 1, chain2:** 5.18.107's whole chain, from scratch and alone (13–14 Dec, `6cbd536`): 3,551 ok, 3 FAIL — known limit
+  10's. No file the chain reads has changed since.
+- **Part 2:** 5.18.108's own sections from chain2's end state, declared before it started (trial r3, 18 Dec 06:30–08:48
+  UTC, `a5913ab`, the script `309111b`): **4,073 passed, 3 failed — the chain's three; 5.18.108's own 522 passed, 0
+  failed.** Its first attempt (trial r2) failed six checks of 108-8 on one harness race, fixed in `eeefafa`; the script
+  was not at fault.
+
 ### QF.16 The owner's steps, before and after the deploy (12 Dec; revised after the design review)
 
 This replaces §QF.9's "After the deploy: one switch-on step" with the plan operation of QF-O15 and QF-O16 (§QF.11)
