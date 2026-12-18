@@ -17839,6 +17839,11 @@ exactly as before (§QF.13.1).
   - 18 Dec 10:37:49 UTC, on the owner's word (*"Push the release"*): `release/5.18.108` → GitHub, a new branch; the
     remote reads `37674067984649cbadd906f8f27d03886e3ce207`, cut 3.
 - **`--check`:**
-  - Not yet. After the push: the owner's readings (N-QF13), then the `--check`, each its own command.
+  - **N-QF13** (`scripts/part-e-readings.sh`, read only, 18 Dec 19:20 UTC, installed `771a3c1`): 8 service plans, each
+    carrying `archived` as a boolean, every one `false`: **archived exactly true 0**, so the deploy has no archived plan to
+    leave out and none of Part Q's. K, Q and W.1 on; the settings text v10; both fee products present and passing. One
+    reading NOT READ: uCRM's surcharge list answered something that is not a list (exit 3). That list matters only for
+    the switch-on's plan step (§QF.16 step 0), so it is looked into before then, not before the deploy.
+  - The `--check`: not yet.
 - **The deploy:**
   - Not yet. After a `--check` that reads GO, on the owner's word, one command at a time.
