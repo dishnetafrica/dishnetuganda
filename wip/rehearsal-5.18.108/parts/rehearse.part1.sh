@@ -401,6 +401,14 @@ for f108 in sv107e sv107 q107 kv107 jv107 nsd107 printed107 hasid107 clkfwd107 m
             ref105 jf105 sv105 sqx standin_page u99_set u99_state_102; do
   declare -F "$f108" >/dev/null || { echo "refusing: the rehearsals this one runs did not define $f108()"; exit 2; }
 done
+# (b2) the quarantine's --check one real second on (18 Dec, the record's part 2, trial r2): A14 takes a --check as begun
+# after a copy only by the second, and refuses one begun in the copy's own second, rightly — their order cannot be told.
+# On an idle machine 108-8o's --check began in its rollback's copy second (both 18:00:11 on the clock), the --redeploy
+# after it refused at A14, and 8j onwards followed from that. The clock is real time plus an offset (rh104-clock.c), so
+# one real second first puts every --check from here on in a later second than any copy already made. Defined here,
+# after the chain: the sections it already ran are untouched.
+eval "qcheck106_now108() $(declare -f qcheck106 | tail -n +2)"
+qcheck106() { sleep 1; qcheck106_now108 "$@"; }
 # (c) non-empty: M8 §1.3's 107 variables (NSK107, LX4_107 and MS0_107 assigned mid-line, so read here only) and R7's own
 # list (R7:201–205); and 107's phone list, which 108-infra extends
 for v108 in P107 P107F V107 B107 B107F BV107 REL107 DEPLOY107 OUT107 STATE107 LKF107 R107 H107 ONP107 L2ON107 ADDED107 CHANGED107 \
