@@ -554,6 +554,13 @@ all"*.
 |---|---|---|
 | **FW-O8** | The fee fact as approved ends "Its amount is in our price list." No price list a customer can see shows the fee (B3). Drop that sentence, so the fact reads "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price."? | **Dropped** — *"Drop that sentence"* (102 bytes, `94834703c405`). The model already holds the amount in its data and quotes it from there |
 
+### The owner's answers to the readings, 19 December 2026
+
+| | Question | The owner's answer |
+|---|---|---|
+| **FW-R1** | The Regulatory Fee: invoices and quotations rarely carry it (N-FW2 45 of 47, N-FW6 85 of 114). How is it charged? | *"On top, always"*. Every kit buyer pays it on top; those without it are staff leaving it off. **FW-D4, FW-O7 and FW-O8 stand.** The kit invoices without a fee line are a billing question for the owner, outside this design |
+| **FW-R2** | Support Charges: no service carries it monthly, and 1 invoice of 90 days has it (N-FW1). Is it still billed to anyone? | *"Some pay it monthly"*. **This does not match uCRM** (no monthly surcharge, one invoice in 90 days), so how they pay it is asked next. FW-D2 stays open until then |
+
 ---
 
 ## FW.5 Readings needed before building (read only, run by the owner)

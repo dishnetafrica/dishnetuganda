@@ -33,3 +33,12 @@ Review 2 then found the fee fact's last sentence untrue (no customer-visible pri
 puts the shortened fact to the owner as FW-O8 (94834703c405); nothing is pinned until the owner answers.
 - FW-O8 (19 Dec) — *"Drop that sentence"*: the fee fact reads "The Regulatory Fee is a one-time registration fee for each
   Starlink kit, paid on top of the kit price." (102 bytes, 94834703c405).
+
+## 19 December 2026 — the owner's answers to the readings' result (docs/80 §FW.5.2)
+
+Asked after the readings ran on the server (07:12 UTC), in two questions:
+- the Regulatory Fee (45 of 47 kit invoices of 60 days and 85 of 114 kit quotations since 19 Nov carry no fee line, while
+  the assistant has said since 11 Dec that it is charged on top) — *"On top, always"*: every kit buyer pays it on top of
+  the kit price; the invoices and quotations without it are staff leaving it off; the approved wording stays;
+- Support Charges (no service carries it monthly; 1 invoice of 90 days has the product, 3 more a line named like
+  "support") — *"Some pay it monthly"*. This does not match what uCRM shows, so how it is billed is asked next.
