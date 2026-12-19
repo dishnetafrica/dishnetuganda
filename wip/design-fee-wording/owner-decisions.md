@@ -31,3 +31,5 @@ Asked in two questions (the exact words of docs/80 draft 2 §FW.4 FW-O7, then th
 
 Review 2 then found the fee fact's last sentence untrue (no customer-visible price list shows the fee). docs/80 draft 3
 puts the shortened fact to the owner as FW-O8 (94834703c405); nothing is pinned until the owner answers.
+- FW-O8 (19 Dec) — *"Drop that sentence"*: the fee fact reads "The Regulatory Fee is a one-time registration fee for each
+  Starlink kit, paid on top of the kit price." (102 bytes, 94834703c405).

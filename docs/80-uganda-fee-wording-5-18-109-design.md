@@ -4,8 +4,7 @@
 findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; §FW.8). It rests on the owner's decisions
 of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
 passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
-- **Still open, and the owner's:** FW-O8, one correction to the approved fee fact that review 2 found (§FW.4), and the
-  readings of §FW.5, which come before the build. N-FW1 and N-FW2 can each send the design back to the owner.
+- **Still open:** the readings of §FW.5, which come before the build. The owner decided FW-O8 on 19 Dec (§FW.4). N-FW1 and N-FW2 can each send the design back to the owner.
 - Proposed for **5.18.109**. The owner: *"5.18.109 ok continue"*. The record already places Parts H, S, N, L, E and V/U
   there (`docs/07-change-control.md:17432`, `:17542`), and Part XT (`docs/78-uganda-no-auto-reply-tag-5-18-109-design.md`).
   §FW.3.9 gives the rules where Part FW meets them.
@@ -325,8 +324,8 @@ Part QF's two switches keep their names and their order. What they switch on cha
     digit, scan clean; measured.) Without it, the model answers "what is this fee?" from general knowledge, and the
     likely answer names the tax office the owner removes. The owner approved a version ending "Its amount is in our price
     list." on 19 Dec. Review 2 found that untrue: no price list a customer can see shows the fee (the website's kit cards
-    show only kits, and the shop skips fees; B3). The model already holds the amount in its data. The shortened text is
-    FW-O8, for the owner to confirm.
+    show only kits, and the shop skips fees; B3). The model already holds the amount in its data. The owner decided the
+    shortened text the same day (FW-O8: *"Drop that sentence"*).
   - Kept: the row saying invoices carry an official URA EFRIS fiscal code. It states a fact about invoices, not a price
     (FW-O5).
 - **Plan prices.** RULE_NEVER_CALCULATE_TAX says the listed prices are inclusive, and the prompt's TAX rule now defers to
@@ -547,11 +546,11 @@ all"*.
 | **FW-O6** | The website: "Total today" leaves the Regulatory Fee out (`prices.js`), and its notes say "VAT inclusive" | **Later, as a website change**, not in this release |
 | **FW-O7** | The exact words | **Approved as written** for the quotation line ("All prices are inclusive of all taxes.", `2811e092abdf`) and the assistant's sentence ("Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.", `f2c14af15851`). The fee fact is FW-O8 |
 
-### Still open
+### The owner's answer, 19 December 2026: DECIDED
 
-| | Question | Recommended |
+| | Question | Decided |
 |---|---|---|
-| **FW-O8** | The fee fact as approved ends "Its amount is in our price list." No price list a customer can see shows the fee (B3). Drop that sentence, so the fact reads "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price."? | **Drop it** (102 bytes, `94834703c405`). The model already holds the amount in its data and quotes it from there |
+| **FW-O8** | The fee fact as approved ends "Its amount is in our price list." No price list a customer can see shows the fee (B3). Drop that sentence, so the fact reads "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price."? | **Dropped** — *"Drop that sentence"* (102 bytes, `94834703c405`). The model already holds the amount in its data and quotes it from there |
 
 ---
 
@@ -626,7 +625,7 @@ stops the build exactly as a contradicting count does**: a reading that could no
 
 ## FW.7 Order of work
 
-1. The owner answers FW-O8, and runs N-FW1…N-FW7 once they are written and rehearsed.
+1. The owner runs N-FW1…N-FW7 once they are written and rehearsed (FW-O8 is decided).
 2. If N-FW1 or N-FW2 contradicts the design, or any reading is INDETERMINATE, it goes back to the owner.
 3. The design is revised if needed and reviewed again. Then it is built inside 5.18.109, after Part H's guard change.
 4. The owner's "now" acts (§FW.3.10 steps 1–3) can happen at any time after step 2 of this list.
