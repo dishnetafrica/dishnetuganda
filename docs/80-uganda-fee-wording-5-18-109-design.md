@@ -1,6 +1,11 @@
 # Part FW: plain quotation wording, the Regulatory Fee as one plain line, no Support Charges (design, draft 3, 19 December 2026)
 
-**Status:** DESIGN ONLY. Nothing is built, and nothing changes on the server or in uCRM. Draft 3 takes review 2 (21
+**Status, 19 December 2026 (later):** BUILT in the 5.18.109 build (milestone M5, §FW.9), not deployed. Three owner
+decisions came after this design and change it where §FW.9 says: A-19 (O-8, the release's scope), O-9 (the fee's amount in
+the three tax texts now, done on the server) and O-10 (Part FW's sentence carries the amount). The text below is the design
+as reviewed; §FW.9 is what was built.
+
+**Status (draft 3):** DESIGN ONLY. Nothing is built, and nothing changes on the server or in uCRM. Draft 3 takes review 2 (21
 findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; §FW.8). It rests on the owner's decisions
 of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
 passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
@@ -145,6 +150,9 @@ The old wording also causes two problems the owner did not ask about, and the de
   - So **no switch state and no rollback ever needs it restored** (C2, O2, O6). The interim sentence's restore problem
     goes away.
 - **It is written right after the deploy, whatever the switches read** (FW-O3): §FW.3.10's first step after the copy.
+  **Changed by O-10 (19 Dec, §FW.9):** the script writes the sentence with the fee's amount, "… a one-time Regulatory Fee
+  of UGX <amount>, paid on top of the kit price.", the amount read from uCRM's product when it runs. The code defaults keep
+  the sentence above, with no amount.
   URA then leaves the assistant's words from the first session.
 - **A new script writes it**, `scripts/fw-wording.sh`, with the modes `--status`, apply and `--restore`, on the 11 Dec
   pattern (Research M7):
@@ -350,6 +358,10 @@ Part QF's two switches keep their names and their order. What they switch on cha
   - N-QF10 stays, as the evidence that the quoted price is the billed one;
   - N-FW1 to N-FW7 are added (§FW.5).
 
+**As built (§FW.9.3):** each reader names the sentence with the amount (O-10) and O-9's sentence by pattern and a round
+trip, never by a hash; part-e-readings' N-QF1 and N-QF5 treat Support Charges as withheld on a 5.18.109 plugin; N-FW1 to
+N-FW7 stay in their own reader (`scripts/fee-wording-readings.sh`) and are not copied into part-e-readings.
+
 ### FW.3.8 Tests
 
 Every pin the research and review 1 found is re-pointed, never deleted. Each changed behaviour gets a test that fails
@@ -475,7 +487,8 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
    taxes" and names neither URA nor UCC.
 
 **After the deploy, in the first session:**
-4. **The wording:** `scripts/fw-wording.sh`, typed YES. All three settings get the FW sentence in one write. This step
+4. **The wording:** `scripts/fw-wording.sh`, typed YES. All three settings get the FW sentence in one write (with the
+   fee's amount read from uCRM, O-10, §FW.9). This step
    does not depend on the switches.
 5. **The Knowledge Base, first part:** TBC_REGULATORY, RULE_NEVER_CALCULATE_TAX and FEE_REGULATORY, through
    `seed_knowledge.php --refresh-seeded --only=TBC_REGULATORY,RULE_NEVER_CALCULATE_TAX,FEE_REGULATORY`, `--dry-run`
@@ -785,3 +798,37 @@ full and 12 in part; each part-fix is closed by a review 2 finding below.
 | B10 (O1 residue): the owner's words read in the harsher sense | Taken: both readings stated; the wording meets the first |
 | B11: two totals from the assistant before the switch-on | Taken: TOTAL_TO_GET_CONNECTED written at the switch-on; recorded in §FW.6 |
 | C4, C7, C8 (review 1, partly) | Closed by A1, A5 and A6/A7 above |
+
+---
+
+## FW.9 Built: milestone M5 of the 5.18.109 build (19 December 2026)
+
+### FW.9.1 Three owner decisions after the design (`wip/build-5.18.109/owner-decisions.md`, PLAN.md A-19)
+
+| | Question | Decided |
+|---|---|---|
+| **O-8** | Build Part FW first and release it with what is built? | *"Ship FW first (Recommended)"*. **A-19:** the release is Parts E, V and U (each switched off) with FW and O15. Parts H, S, N, L and XT move to the next release. Migration 093 stays. §FW.3.9's rules for Parts H, S, N, L and XT apply when those parts ship |
+| **O-9** | Put the fee's amount into the three tax texts now, before the release? | *"Yes, add the amount now"*. Done on the server on 19 Dec at 15:39:50 UTC (`scripts/fee-amount-now.sh`): the interim sentence with the amount read from uCRM, the same text in all three. On 5.18.109 that script and its restore refuse, pointing to `fw-wording.sh` |
+| **O-10** | After the deploy: Part FW's sentence without the amount, or with it? | *"FW words with the amount (Recommended)"*. `fw-wording.sh` writes "Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX <amount>, paid on top of the kit price.", the amount read from uCRM's product named exactly "Regulatory Fee". The code defaults keep FW-O7's sentence without an amount |
+
+### FW.9.2 The plugin (build branch `wip/5.18.109-next`)
+
+The design of §FW.3.1–§FW.3.6 and §FW.3.8, with one change of detail. `FollowUpPolicy::threadText()` takes a fourth
+parameter, `$uganda`, which its two callers pass from the tenant profile; the strip lives in its own function, which never
+calls `threadText()` again (a weakened copy that forced the gate open recursed until the process was killed). Every
+changed hunk carries its 5.18.109 marker, and the release layer (`tests/fixtures/r109_revert.php`) declares every file.
+
+### FW.9.3 The staff tools (repository root)
+
+- `scripts/fw-wording.sh` and `.php`: as §FW.3.2, with O-10's amount and the states O-9 left (its harness 73/0, with S13:
+  the readers' copies of the two amount patterns are fee-amount.php's and fw-wording.php's exactly).
+- `scripts/lib/ai_check.php`: each tax text named (FW's sentence, with or without the amount; O-9's; the interim), the
+  quotation tax line, whether the three are one sentence, a quotation record carrying a withheld name, the withheld names in
+  the lists, and the plans O15 leaves out.
+- `scripts/part-e-readings.php`: N-QF6's labels; both N-QF13 surcharge readings retired, and their two GET paths taken out
+  of its allow-list; N-QF1 and N-QF5 read Support Charges as withheld on a 5.18.109 plugin.
+- `scripts/fee-wording-readings.php`: N-FW4 names O-9's sentence and FW's with the amount; its harness 304/0.
+- Retired, each refusing with a pointer to `fw-wording.sh`: `tax-wording-now.sh`, `tax-wording-restore.sh`,
+  `qf-wording-switch-on.sh`, `qf-wording-restore.sh`; and, on 5.18.109, `fee-amount-now.sh` and `fee-amount-restore.sh`.
+
+The checks M5 ran are in `wip/build-5.18.109/MILESTONES.md`.
