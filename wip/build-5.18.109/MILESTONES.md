@@ -110,3 +110,40 @@ The restart-safe series `m5-wip.mbox` holds the seven commits (`5567ced`'s messa
 
 **Next:** the cases owed before the cut (task #39; drafted on `wip/5.18.109-y12`, with three fixes to Part E where its
 code departed from root docs/81: D1, D2, D3), then the release cut of E, V, U and FW.
+
+## #39 — the cases owed before the cut: §Y.12 and VU-30 (`be1dcda`, `dfcaea8`, `e13b216`, `f77eac4`), 19 Dec
+
+**Part E's owed cases** (root docs/81 §Y.12): EX18–EX28, EX27b and EX40–EX44 for the alert routing (owner, central
+number, quote owner), Part K on and off, the burst, form 2, `registry_unreadable`, A5's dead path, the watchdog and E3's
+per-sender vectors, with copies MEX24–MEX46. **Part U's VU-30** (§R.4): US13–US14, with copies MUS15–MUS16. Mapping
+them found three places where Part E's code departed from §Y, each fixed to match it: **D1** (§Y.3 A4) the two rows that
+release and retry mark the chat before they throw; **D2** (§Y.7) with a live quotation every alert copy names its
+reference; **D3** (§Y.7) the central number is compared in international form, so one handset saved two ways gets one
+alert. EX42 reads the alert's real ledger row and probes a row of that shape in a fresh book, because the ledger is
+append-only (migration 089); EX27b calls A5 directly, because D1 makes the failing attempt mark the chat itself.
+
+| Runner | What ran | Result |
+|---|---|---|
+| `test_quote_followup.php` | sections EX and US, and the new copies MEX24–MEX46, MUS15–MUS16 | EX and US pass; all 25 new copies caught (MEX38 re-pointed to EX27b) |
+| `test_quote_followup.php` | every section, with the MEX, MUS, MVB, XBM, UB, QN, NM and ZBM copies (on `dfcaea8`) | **1,836 passed, 1 failed; 145 copies caught.** The one failure, L05, is below |
+| `test_master_104.php` | in full, with its copies, after `e13b216` | 60 passed, 0 failed; 13 copies caught. L05 then 3 passed, 0 failed |
+| `test_quote_followup.php` | section ZB after `f77eac4`; then ZB, YB, N, FX and U with the ZBM, QN, UB and XBM copies | 21 passed, 0 failed (80 declared entries); then **200 passed, 0 failed, 32 copies caught** |
+| 43 runners that name `AlertService`, `AiReplyWorker` or the existing-customer path | each in full, 900 s each | **2,771 checks ok.** One non-zero exit: `test_wa_send_budget`, HK11 (3 lines), below |
+
+**L05 / D03 (fixed, test only, `e13b216`).** L05 runs `test_master_104.php` sections B and D. D03 compares
+`cron_status --all` on the judged tree with 221c9dc's, over one data dir, and masked only the header's `(Ns ago,`. Each
+row's "last run" column is the same clock, so a second run landing in the next second read `61s` against `60s`. A scratch
+probe showed it: runs 1.2 s apart differ only in that column, and with no gap they match. With the widened mask they
+match, and a planted change to the `at` column, the state or `every` is still caught. Present since 5.18.104 (`994d660`).
+The layer declares the file (`f77eac4`); without that, ZB01, ZB04 and ZB07 fail, which is the control.
+
+**`test_wa_send_budget` HK11 (not changed; the clock).** The sweep ran at 00:11 on Sunday in Kampala. HK11's daily list
+claim answered `window` (the send budget's 08:00–20:00 Kampala, never Sunday, on the real clock), so its two controls and
+HK12's L-ON reading fail. **Identical on `3767406` and on `8730577`, run beside it at the same hour**; the same runner
+passed in M5's sweep by day. The release suite must run it inside the send window.
+
+`wip/5.18.109-next` and `release/5.18.109` are fast-forwarded to `f77eac4`, locally; `wip/release-5.18.109.patch` is
+`git diff 3767406 release/5.18.109` again (80 files). The restart-safe series is `y12-wip.mbox` (four commits after
+`8730577`).
+
+**Next:** the release cut of E, V, U and FW.

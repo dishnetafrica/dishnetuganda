@@ -3832,6 +3832,9 @@ Two cases rest on decompositions the code forces, and say so: the ledger is appe
 is changed and no row under 400 days old is deleted), so EX42 reads the alert's real row and probes the spacing of a row
 of that shape planted at a fixed time in a fresh book; and since D1 marks the failing attempt itself, EX27b calls A5
 directly on an unmarked chat to prove A5's own mark.
+The full run found one test defect that is not Part E's, fixed in the test (`e13b216`): `test_master_104.php` D03 masked
+only the header's `(Ns ago,` and not each row's "last run" column, the same clock, so a run landing a second later failed
+it (L05). The layer declares the file (`f77eac4`). Results are in `wip/build-5.18.109/MILESTONES.md`, entry #39.
 
 ### Y.13 Build order and migration
 

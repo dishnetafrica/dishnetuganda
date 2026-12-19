@@ -1,7 +1,7 @@
 From be1dcda799595e61723e658f665bdb42528867d7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 20:27:07 +0000
-Subject: [PATCH 1/3] 5.18.109 #39 (part, UNTESTED): Part E's owed cases and
+Subject: [PATCH 1/4] 5.18.109 #39 (part, UNTESTED): Part E's owed cases and
  VU-30, with three fixes to Part E
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -887,7 +887,7 @@ index 33016dc..9632e65 100644
 From dfcaea8891c5b4be951a841d8eff64be6cd17a12 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 20:43:19 +0000
-Subject: [PATCH 2/3] 5.18.109 #39: EX42 on the append-only ledger (the alert's
+Subject: [PATCH 2/4] 5.18.109 #39: EX42 on the append-only ledger (the alert's
  real row read; a row of its shape planted at a fixed Monday 10:00 in a fresh
  book); EX27b (A5 itself on an unmarked chat, MEX38's case now that D1 marks
  the failing attempt)
@@ -1010,7 +1010,7 @@ index 5956b06..d5ce76f 100644
 From e13b2169eec51f29d79e63a31128f0fd0c0190e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 20:57:28 +0000
-Subject: [PATCH 3/3] 5.18.109 (tests): D03 masks each row's "last run" column
+Subject: [PATCH 3/4] 5.18.109 (tests): D03 masks each row's "last run" column
  as well as the header's
 
 test_master_104.php D03 compares cron_status --all on the judged tree with
@@ -1046,6 +1046,42 @@ index 69a5ffd..f7d494b 100644
              $ctx->eq($clock($out), $clock($old), 'D03 ' . ($args ? '--all' : 'plain') . ': byte for byte 221c9dc\'s output (the "ago" figure masked)');
          }
      });
+-- 
+2.43.0
+
+
+From f77eac482a0a6aeac4d76be4c2dcf61a64efb0c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 21:22:31 +0000
+Subject: [PATCH 4/4] =?UTF-8?q?5.18.109=20#39:=20the=20layer=20declares=20?=
+ =?UTF-8?q?tests/test=5Fmaster=5F104.php=20(=C2=A7Y.12,=20D03's=20mask)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Section ZB requires every file 5.18.109 moves to be declared. Without the
+entry ZB01, ZB04 (twice) and ZB07 fail on the tree. With it: ZB 21/0
+(80 entries); ZB, YB, N, FX and U with the ZBM, QN, UB and XBM copies
+200 passed, 0 failed, 32 copies caught.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NLLxemD2KphmijUXwa8jRp
+---
+ dishnet-hybrid-sudan/tests/fixtures/r109_revert.php | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
+index 686c8da..26c904b 100644
+--- a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
++++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
+@@ -65,6 +65,7 @@ const R109_DECLARED = [
+     'tests/test_bot_stays_awake.php'        => ['changed', '§Y.3 A3 Part E\'s fixed reply is a fifth send that claims its echo the same way'],
+     'tests/test_wa_send_budget.php'         => ['changed', '§Y.3 A2 HK07 classes Part E\'s send site, existingCustomerTurn, as a reply'],
+     'tests/test_pilot_safety.php'           => ['changed', '§Y.3 A4 a weakened copy\'s anchor takes one more line of handle(), since Part E reads policyRefused too'],
++    'tests/test_master_104.php'             => ['changed', '§Y.12 D03 masks each row\'s "last run" column as well as the header\'s: both are the clock'],
+     // ── M3: Part V, win-back finds ended services (§Z.1) ─────────────────────────────────────────────────────────────────
+     'lib/WinBack.php'                       => ['changed', '§Z.1.2 the switch, status 2 checked on each row, paging, the strict read, archived, one message per client'],
+     'tests/fixtures/notify_reminders_side.php' => ['changed', '§Z.1.4 WinBack is given the configuration and the data folder, so the switch is read'],
 -- 
 2.43.0
 
