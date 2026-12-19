@@ -190,7 +190,7 @@ M2.
 
 ---
 - **A-19 (owner, 19 Dec, O-8): Part FW ships first.** After M3, the next milestone is FW (§FW of root `docs/80`, with
-  O15 only if it is FW's), then the release of what is built: Parts E, V and U (switches off) and FW. Parts H, S, N, L and
+  O15 beside its withhold, A-3 and docs/81 §R.2), then the release of what is built: Parts E, V and U (switches off) and FW. Parts H, S, N, L and
   XT, and M4/M6/M7/M8/M10, move to the next release, whose number is assigned when it is cut. The release layer
   (`r109_revert.php`) keeps its base 3767406; what the moved parts declare is removed from it before the cut, never left
   declared and absent. The interim of O-9 (`scripts/fee-amount-now.sh`) leaves the three tax texts holding a sentence with

@@ -23,3 +23,10 @@ TOTAL (TOTAL_TO_GET_CONNECTED, B11).
 |---|---|---|
 | O-8 | How should Part FW be scheduled (planned as M5, with the release waiting for every part)? | **"Ship FW first (Recommended)".** FW is built right after M3; 5.18.109 is cut with Parts E, V, U (all off) and FW. H, S, N, L and XT move to the next release. |
 | O-9 | Until that release, should the quotation's closing sentence state the Regulatory Fee's amount (a settings change on the server; the TOTAL line still leaves the fee out; a typed amount does not follow uCRM)? | **"Yes, add the amount now (Recommended)".** The amount is read from uCRM's "Regulatory Fee" product when the command runs, never typed. All three tax texts get the same sentence, as on 11 Dec, because `KitTaxNote::apply` skips the kit note only when the exact sentence is already in the reply (`R/lib/KitTaxNote.php:82`): changing the closing sentence alone would print the old one under it. |
+
+**O-9's result, 19 Dec 15:39:50 UTC** (`scripts/fee-amount-now.sh`, the owner's log, installed `3767406`): before, all
+three texts held the interim sentence of 11 Dec, file and store row the same; uCRM listed 56 products, exactly one named
+"Regulatory Fee" (product id 59, UGX 437,036); answered YES; after, all three hold the sentence with the amount UGX
+437,036, read back from the file and the store row. The assistant names the fee with its amount from its next reply; its
+totals still leave the fee out until Part FW's switch-on. The way back is `scripts/fee-amount-restore.sh`, its own
+command; it comes before any rollback of 5.18.108.
