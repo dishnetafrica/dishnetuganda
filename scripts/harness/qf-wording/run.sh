@@ -7,12 +7,16 @@
 # after a rollback. SCRIPTS_DIR (default REPO/scripts) holds the two wrappers and qf-wording.php under test — a weakened
 # copy's folder is passed here. Prints one line per assertion and "N passed, M failed"; exit 0 only when none failed.
 set -uo pipefail
-REPO="$1"; PIN="$2"; SD="${3:-$1/scripts}"
+REPO="$1"; PIN="$2"; SD="${3:-}"   # 5.18.109 (FW-21): the wrappers from their record commit when no copy is given
 P=dishnet-hybrid-sudan; B107=771a3c12fd92cf195ed51b480becd8e21b9939ed
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/bin" "$W/t108" "$W/t107" "$W/sd"
 git -C "$REPO" archive "$PIN" "$P" | tar -x -C "$W/t108" || { echo "git archive $PIN failed"; exit 2; }
 git -C "$REPO" archive "$B107" "$P" | tar -x -C "$W/t107" || { echo "git archive $B107 failed"; exit 2; }
+if [ -z "$SD" ]; then   # retired at HEAD by 5.18.109 (root docs/80 §FW.3.2): the last working ones, 3302c88's
+  SD="$W/rec"; mkdir -p "$SD"
+  for f in qf-wording-switch-on.sh qf-wording-restore.sh qf-wording.php; do git -C "$REPO" show "3302c88:scripts/$f" > "$SD/$f" || { echo "git show 3302c88:$f failed"; exit 2; }; done
+fi
 cp "$SD/qf-wording-switch-on.sh" "$SD/qf-wording-restore.sh" "$SD/qf-wording.php" "$W/sd/"
 # the fake docker: "exec [-i] [-u U] [-e K=V]... CONTAINER CMD..." runs CMD here with the -e variables; stat of the book
 # answers a non-root owner (the scripts refuse a root-owned book)

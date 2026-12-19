@@ -952,7 +952,7 @@ if [ -z "$MEASURE108" ]; then
 fi
 cp "$SRC108" "$DEPLOY108"
 WD108="scripts/tax-wording-now.sh scripts/tax-wording-restore.sh scripts/tax-wording.php scripts/qf-wording-switch-on.sh scripts/qf-wording-restore.sh scripts/qf-wording.php"
-for f108 in $WD108; do cp "$R/$f108" "$REPO/$f108"; done
+for f108 in $WD108; do git -C "$R" show "3302c88:$f108" > "$REPO/$f108"; done   # 5.18.109 (FW-21): the record commit's, retired at HEAD
 cmp -s "$R/$F107_108" "$REPO/$F107_108" || cp -p "$R/$F107_108" "$REPO/$F107_108"   # only if it differs, its time kept: 108-infra e reads -newer than it
 sv108() { sed -nE "s/^$2=\"([^\"]*)\".*/\1/p; t; s/^$2=([^ \";]+).*/\1/p" "${1:-$DEPLOY108}" | head -1; }   # sv108 FILE NAME — a value the script states ("" for DEPLOY108)
 P108="$(sv108 "" EXPECTED_PLUGIN_COMMIT)"; P108F="$(sv108 "" EXPECTED_PLUGIN_COMMIT_FULL)"; V108="$(sv108 "" EXPECTED_VERSION)"
@@ -2027,7 +2027,7 @@ m = re.findall(r"^const TW_NEW\s*=\s*\"([^\"\\\\]*)\";$", open(sys.argv[1], enco
 print(hashlib.sha256(m[0].encode("utf-8")).hexdigest()[:12] if len(m) == 1 else "unread:%d" % len(m))' "$REPO/scripts/tax-wording.php" 2>/dev/null)"
 TWSAV108='== saved: the assistant uses the new sentence from its next reply =='; TWDONE108='All three already carry the new sentence: nothing to do.'
 TW0_108="$(jv108 ai_fact_kit_taxes)|$(jv108 ai_fact_prices)|$(jv108 connection_quote_tax_line)"
-check "$(for f108 in scripts/tax-wording-now.sh scripts/tax-wording.php; do git -C "$H108_ROOT" show "HEAD:$f108" 2>/dev/null | cmp -s - "$REPO/$f108" && echo same; done | paste -sd, -)|$(grep -c . <<<"$TWPAT108")|$(pgrep -f -- "$TWPAT108" | grep -c .)|$( [ "$(pgrep -f -- "$PGC108" | grep -c .)" -ge 1 ] && echo read)|$(grep -cF -- "$TWSAV108" "$TWN108")$(grep -cF -- "$TWDONE108" "$TWN108")|$( [ -e "$KEPT108" ] && echo kept || echo none)|$TW0_108|${#QFS108}|$( [ "$TWS108" = "$QFS108" ] && echo interim)" \
+check "$(for f108 in scripts/tax-wording-now.sh scripts/tax-wording.php; do git -C "$H108_ROOT" show "3302c88:$f108" 2>/dev/null | cmp -s - "$REPO/$f108" && echo same; done | paste -sd, -)|$(grep -c . <<<"$TWPAT108")|$(pgrep -f -- "$TWPAT108" | grep -c .)|$( [ "$(pgrep -f -- "$PGC108" | grep -c .)" -ge 1 ] && echo read)|$(grep -cF -- "$TWSAV108" "$TWN108")$(grep -cF -- "$TWDONE108" "$TWN108")|$( [ -e "$KEPT108" ] && echo kept || echo none)|$TW0_108|${#QFS108}|$( [ "$TWS108" = "$QFS108" ] && echo interim)" \
       "same,same|1|0|read|11|none|absent|absent|absent|12|interim" \
   "108-pre7-0 before the owner's command: the clone's tax-wording-now.sh and tax-wording.php the committed ones; no deploy script runs by the tool's own pattern (this rehearsal's own process found by the same reading); no kept copy yet; the three tax keys unset in kyc_config.json; the interim sentence's sha256 prefix the script's QF_INTERIM_SHA and the tool's own TW_NEW alike"
 OTW7_108="$(run_line108c "YES" "cd $REPO && bash scripts/tax-wording-now.sh")"; RTW7_108="$(rc108)"

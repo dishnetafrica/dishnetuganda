@@ -186,7 +186,7 @@ run_one "$NOW" YES
 has "$OUT" "REFUSED — a setting holds a text this script did not write" "S7 another text: refused"
 hasnt "$OUT$LOGT" "PLANT_OWNTEXT" "S7 another text is never printed"
 
-scen S8 "another commit, a root-owned book, no terminal: refused" 3
+scen S8 "another commit, a root-owned book, no terminal, 5.18.109 installed: refused" 5
 fresh; printf '771a3c1\n' > "$P/.deployed-commit"
 run_one "$NOW" YES
 has "$OUT" "REFUSED — the installed plugin is not 5.18.108" "S8 another commit: refused"
@@ -196,6 +196,13 @@ has "$OUT" "REFUSED — the book is root's" "S8 a root-owned book: refused"
 fresh
 run_one "$NOW" -
 has "$OUT" "REFUSED — it asks you to type YES: run it in a terminal" "S8 no terminal: refused"
+fresh; cp -p "$P/manifest.json" "$SB/manifest.keep"
+php -r '$f=$argv[1]."/manifest.json"; $m=json_decode(file_get_contents($f),true); $m["information"]["version"]="5.18.109"; file_put_contents($f,json_encode($m));' "$P"
+run_one "$NOW" YES
+if [ "$RC" = 1 ] && grep -qF "fee-amount-now: RETIRED on 5.18.109 (root docs/80 §FW.3.2): the wording is scripts/fw-wording.sh" <<< "$OUT" && [ "$(texts | grep -c "file=$INTERIM")" = 3 ]; then ok "S8 5.18.109 installed: fee-amount-now refuses first, with the pointer, nothing changed"; else bad "S8 5.18.109: fee-amount-now" "$OUT"; fi
+run_one "$RES" RESTORE
+if [ "$RC" = 1 ] && grep -qF "fee-amount-restore: RETIRED on 5.18.109" <<< "$OUT" && [ -z "$LOGF" ]; then ok "S8 5.18.109 installed: fee-amount-restore refuses first, writes no log"; else bad "S8 5.18.109: fee-amount-restore" "$OUT"; fi
+cp -p "$SB/manifest.keep" "$P/manifest.json"
 
 scen S9 "restore" 8
 fresh

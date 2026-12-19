@@ -48,6 +48,13 @@ refuse() { printf 'fee-amount-now: REFUSED — %s. Nothing was changed.\n' "$*" 
 [ -f "$PHPF" ] || refuse "scripts/fee-amount.php is missing beside this script"
 command -v docker >/dev/null 2>&1 || refuse "docker is not available here"
 docker exec "$CONTAINER" test -f "$IN_CONTAINER/lib/PluginConfig.php" </dev/null 2>/dev/null || refuse "no installed plugin at $IN_CONTAINER in the '$CONTAINER' container"
+# 5.18.109 (root docs/80 §FW.3.2, FW-20): on 5.18.109 or later the three settings are fw-wording.sh's — this script would
+# put the URA wording back without Part FW's sentence. It keeps working on 5.18.108 (3767406), where it was designed.
+FAV="$(docker exec "$CONTAINER" php -r '$m=@json_decode((string)@file_get_contents($argv[1]),true); echo (string)($m["information"]["version"]??"");' "$IN_CONTAINER/manifest.json" 2>/dev/null </dev/null || true)"
+if [ -n "$FAV" ] && [ "$(printf '%s\n%s\n' 5.18.109 "$FAV" | sort -V | head -n1)" = "5.18.109" ]; then
+  printf 'fee-amount-now: RETIRED on 5.18.109 (root docs/80 §FW.3.2): the wording is scripts/fw-wording.sh (--status, --restore). Nothing was changed.\n' >&2
+  exit 1
+fi
 PDD="$(docker exec "$CONTAINER" php -r '$u=@json_decode((string)@file_get_contents($argv[1]),true); echo rtrim((string)($u["pluginDataDir"]??""),"/");' "$IN_CONTAINER/ucrm.json" 2>/dev/null </dev/null || true)"
 if [ -z "$PDD" ] && docker exec "$CONTAINER" test -f "$PLUGINS_IN/.$PLUGIN-data/plugin.sqlite3" </dev/null 2>/dev/null; then PDD="$PLUGINS_IN/.$PLUGIN-data"; fi
 [ -n "$PDD" ] && [ "${PDD%/}" != "$IN_CONTAINER/data" ] || refuse "the plugin's data directory could not be found beside the plugin"

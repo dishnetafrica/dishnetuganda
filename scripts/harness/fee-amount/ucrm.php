@@ -5,6 +5,7 @@
  *   rf-none    no product is named "Regulatory Fee"      rf-two    two are (one with extra spaces and capitals)
  *   rf-frac    its price is 437036.5                     rf-zero   its price is 0
  *   rf-string  its price is the string "437036"          rf-price2 its price is 450000
+ *   rf-price3  its price is 460000 (the fw-wording harness's refreshed price)
  *   prod500    products answers HTTP 500                 repeat    every page is page 1 (the offset is ignored)
  *   many       250 products (two pages), the fee on the second
  * Every name and number is fictitious; PLANT_* strings must never be printed.
@@ -32,6 +33,7 @@ if ($is('rf-frac')) $rows[2]['price'] = 437036.5;
 if ($is('rf-zero')) $rows[2]['price'] = 0;
 if ($is('rf-string')) $rows[2]['price'] = '437036';
 if ($is('rf-price2')) $rows[2]['price'] = 450000;
+if ($is('rf-price3')) $rows[2]['price'] = 460000;
 if ($is('rf-two')) $rows[] = ['id' => 44, 'name' => '  regulatory   FEE ', 'price' => 400000, 'unit' => 'Time'];
 if ($is('many')) {
     $fee = $rows[2]; unset($rows[2]); $rows = array_values($rows);

@@ -29,6 +29,8 @@
 # The log: /root/dnb-sales/qf-wording-switch-on-<UTC>.log, mode 600. Send back the LOG FILE (cat it), not the terminal.
 # DNB_TTY_IN / DNB_TTY_OUT / DNB_SALES_LOG_DIR exist for the rehearsal only; never set them on the server.
 # Exit: 0 saved (or already saved); 1 refused or failed (it says whether anything changed); 2 not confirmed.
+# 5.18.109 (root docs/80 §FW.3.2, FW-19): RETIRED — kept as the record above; it refuses first, writes no log, reads nothing.
+printf 'RETIRED in 5.18.109 (root docs/80 §FW.3.2) — the switch-on wording of 5.18.108 (FEE_NOTE) is retired, and Part FW writes its own sentence; use scripts/fw-wording.sh --status. Nothing was changed.\n' >&2; exit 1
 set -uo pipefail
 umask 077
 

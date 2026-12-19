@@ -13,6 +13,8 @@
 #
 # The log: /root/dnb-sales/tax-wording-restore-<UTC>.log, mode 600. Send back the LOG FILE (cat it), not the terminal.
 # Exit: 0 restored; 1 refused or failed (it says whether anything changed).
+# 5.18.109 (root docs/80 §FW.3.2, FW-19): RETIRED — kept as the record above; it refuses first, writes no log, reads nothing.
+printf 'RETIRED in 5.18.109 (root docs/80 §FW.3.2) — it would put the UCC texts of before 11 Dec back into the three settings; use scripts/fw-wording.sh --status. Nothing was changed.\n' >&2; exit 1
 set -uo pipefail
 umask 077
 

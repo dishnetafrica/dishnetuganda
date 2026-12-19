@@ -24,6 +24,8 @@
 # The log: /root/dnb-sales/qf-wording-restore-<UTC>.log, mode 600. Send back the LOG FILE (cat it), not the terminal.
 # DNB_TTY_IN / DNB_TTY_OUT / DNB_SALES_LOG_DIR exist for the rehearsal only; never set them on the server.
 # Exit: 0 restored; 1 refused or failed (it says whether anything changed); 2 not confirmed (nothing changed).
+# 5.18.109 (root docs/80 §FW.3.2, FW-19): RETIRED — kept as the record above; it refuses first, writes no log, reads nothing.
+printf 'RETIRED in 5.18.109 (root docs/80 §FW.3.2) — it would put the switch-on texts of 5.18.108 back over the sentence of Part FW; use scripts/fw-wording.sh --status. Nothing was changed.\n' >&2; exit 1
 set -uo pipefail
 umask 077
 
