@@ -82,8 +82,12 @@ function pages(GetOnlyCrm $crm, string $path, int $size = 500, int $maxPages = 4
             $why = isset($e['http_code']) ? 'HTTP ' . (int)$e['http_code'] : (isset($e['curl_error']) ? 'no connection' : 'no answer');
             return [$i === 0 ? null : $all, 'uCRM stopped answering on page ' . ($i + 1) . ' (' . $why . ')'];
         }
-        if (array_keys($rows) !== range(0, count($rows) - 1)) return [$i === 0 ? null : $all, 'uCRM answered something that is not a list on page ' . ($i + 1)];
-        if ($rows === []) return [$all, ''];
+        // An empty page ends the list. It was tested after the list check, where range(0, -1) is [0, -1], so an empty
+        // list read as "not a list" (root docs/80 §FW.5): an empty page 1 is a reading of no rows, said so ([] and {}
+        // decode alike); an empty page after a full one is the list's end. A body that is not JSON has its own reason.
+        if ($rows === []) return [$all, $i === 0 ? 'uCRM answered an empty list on page 1 ([] and {} decode alike): read as no rows' : ''];
+        if (array_key_exists('raw', $rows) && count($rows) === 1 && !is_array($rows['raw'])) return [$i === 0 ? null : $all, 'uCRM answered something that is not JSON on page ' . ($i + 1)];
+        if (array_keys($rows) !== range(0, count($rows) - 1)) return [$i === 0 ? null : $all, 'uCRM answered a JSON object, not a list, on page ' . ($i + 1)];
         $first = (int)($rows[0]['id'] ?? 0);
         if ($first > 0 && isset($seen[$first])) return [$all, 'uCRM repeated page 1: the offset is not honoured, so only the first ' . count($all) . ' rows were counted'];
         foreach ($rows as $r) { if (is_array($r)) { $all[] = $r; $id = (int)($r['id'] ?? 0); if ($id > 0) $seen[$id] = true; } }
