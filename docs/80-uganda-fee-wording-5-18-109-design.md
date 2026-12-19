@@ -5,6 +5,7 @@ findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; �
 of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
 passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
 - **Still open:** the readings of §FW.5, which come before the build. The owner decided FW-O8 on 19 Dec (§FW.4). N-FW1 and N-FW2 can each send the design back to the owner.
+  Their command is written, rehearsed and reviewed (§FW.5.1, 19 Dec), and handed to the owner; the result is awaited.
 - Proposed for **5.18.109**. The owner: *"5.18.109 ok continue"*. The record already places Parts H, S, N, L, E and V/U
   there (`docs/07-change-control.md:17432`, `:17542`), and Part XT (`docs/78-uganda-no-auto-reply-tag-5-18-109-design.md`).
   §FW.3.9 gives the rules where Part FW meets them.
@@ -591,6 +592,65 @@ stops the build exactly as a contradicting count does**: a reading that could no
   Charges, and whether the uCRM catalogue's direct mode is on. Yes or no each.
 - **No reading for the tools API** (C8): §FW.3.3 applies the withhold there, whoever calls it.
 
+### FW.5.1 The command (written, rehearsed and reviewed 19 Dec)
+
+One read-only command, run as root on the host:
+
+    cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/fee-wording-readings.sh
+
+`--since YYYY-MM-DD` sets N-FW6's window (from 00:00 Kampala, at most 90 days back); without it, the last 30 days. The
+log is `/root/dnb-sales/fee-wording-readings-<UTC>.log`, mode 600; the owner sends it back with `cat`, never a copy of
+the terminal. The wrapper (`scripts/fee-wording-readings.sh`) runs the reader (`scripts/fee-wording-readings.php`) in
+the plugin's container as the book's owner, never as root, with the installed plugin's own uCRM client and settings.
+
+**How it reads:**
+- **uCRM** by GET alone, on products, surcharges, `clients/services`, each service's `service-surcharges`, invoices and
+  quotations, with no query but `limit`, `offset` and `createdDateFrom`. Each request uses a fresh client, so its error
+  is its own. An empty answer, a JSON object and a body that is not JSON are each reported as such. `createdDateFrom` is
+  not trusted: rows are filtered by their own `createdDate`.
+- **The book** is read from a `VACUUM INTO` copy made on a read-only connection, in a mode-700 folder in the container's
+  `/tmp`. The copy is integrity-checked, read immutable, and removed when the reader ends. The wrapper also sweeps for
+  copies before the reader, after it, and on exit, Ctrl-C included. A sweep that cannot run, or a folder it cannot
+  remove, prints NOT CLEAN and exits 3. Like any reader of a WAL book, the read-only connection may leave
+  `plugin.sqlite3-wal` and `-shm` beside the book, which the plugin then uses as its own. It never writes the book.
+- **The kept pre-11 Dec values** are on the host. The wrapper hands the reader only each value's length and sha256: no
+  text, and nothing on a command line.
+- **N-FW5** rebuilds each gate-6 closing's thread from the rows stored by the closing (`created_at`), newest 60 in
+  `getMessages`' order, with every body whole as the gate read it. It counts a thread only if it finds the recorded word
+  first again. It then applies §FW.3.5's strip, to outbound rows only, and re-scans with the installed
+  `EmailReplyPolicy::scanForEscalation`.
+- **Denominators:** a reading that read nothing is INCONCLUSIVE, and a list read in part says so on its line for the
+  owner. N-FW1 says "NOT settled" unless every service not ended, every service's surcharges, the invoices and uCRM's
+  products were all read whole. A surcharge on a service whose id uCRM's surcharge list does not name counts as one that
+  "cannot be identified".
+- **Output:** counts, product and surcharge ids, status codes, dates, byte lengths, and sha256 prefixes in groups of
+  four. No name, phone number, typed label, message, amount, or client or service id. At the end, one line per reading
+  "for the owner". Exit 0: every reading made. Exit 3: something not read, read in part, INCONCLUSIVE, stopped or NOT
+  CLEAN.
+
+**Found while writing it:**
+- `scripts/part-e-readings.php`'s `pages()` tested an empty page after the list check, where `range(0, -1)` is `[0, -1]`.
+  So an empty list read as "not a list", most likely the cause of 18 Dec's N-QF13 NOT READ. A full page followed by an
+  empty one also read as PARTIAL. Fixed: an empty first page is its own INCONCLUSIVE, under the reading that asks.
+  `scripts/harness/part-e-pages/test.php` holds 12 cases; the original fails 6 of them.
+- §FW.3.5's longer legacy forms contain the shorter ones: the 5.18.48 note contains the 94-byte note, and the 27 Sep
+  TEXT contains the 79-byte TEXT. Either form of a pair strips the same "ucc". The list stays as §FW.3.5 writes it.
+
+**Evidence:**
+- **Rehearsal** (`scripts/harness/fee-wording-readings/run.sh`, alone, as root): a sandbox of 3767406 with a book built by
+  the plugin's own migrations, a fake uCRM and a fake docker. It runs 29 scenarios and 39 weakened copies (28 of the
+  reader, 11 of the wrapper), each caught, and passes 287 ok, 0 failed, twice.
+- **Reviews:** two rounds, each with two independent lenses, and every finding adversarially verified. Round 1 found 15:
+  1 major (N-FW1 could say "billed to no service" with a surcharge it could not identify) and 14 minor. Round 2 found 6
+  minor. All were taken.
+
+**Known limits:**
+- Invoice and quotation status codes are printed as codes, because the repository contradicts itself on what they mean
+  (research U7).
+- Whether a surcharge line on an invoice carries `serviceSurchargeId` is unverified. Support Charges is matched by
+  product id or exact name, and anything else named like "support" is printed as something to look at.
+- The server runs PHP 8.1.34 and SQLite 3.48.0; the rehearsal ran under 8.3.6 and 3.45.1.
+
 ---
 
 ## FW.6 What this design does NOT do, and its known limits
@@ -625,7 +685,7 @@ stops the build exactly as a contradicting count does**: a reading that could no
 
 ## FW.7 Order of work
 
-1. The owner runs N-FW1…N-FW7 once they are written and rehearsed (FW-O8 is decided).
+1. The owner runs N-FW1…N-FW7 (§FW.5.1: written, rehearsed and reviewed 19 Dec, and handed over the same day).
 2. If N-FW1 or N-FW2 contradicts the design, or any reading is INDETERMINATE, it goes back to the owner.
 3. The design is revised if needed and reviewed again. Then it is built inside 5.18.109, after Part H's guard change.
 4. The owner's "now" acts (§FW.3.10 steps 1–3) can happen at any time after step 2 of this list.

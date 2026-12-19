@@ -418,6 +418,7 @@ if ($fw1['svc'] !== null && $fw1['inv'] !== null) {
     if (!$fw1['svc']['complete']) $why[] = 'the services were read only in part';
     if ($fw1['svc']['unjudged'] > 0) $why[] = $fw1['svc']['unjudged'] . ' surcharge(s) on services could not be identified';
     if (!$fw1['inv']['complete']) $why[] = 'the invoices were read only in part';
+    if ($products === null || $products === [] || $part['products']) $why[] = 'uCRM products were not read whole: a Support Charges line is found by its exact name only';
     $look = ($fw1['svc']['like'] || $fw1['inv']['like']) ? 'named like "support" to look at: ' . $fw1['svc']['like'] . ' service(s), ' . $fw1['inv']['like'] . ' invoice(s)' : '';
     $res = $billed ? 'Support Charges IS billed: ' . $fw1['svc']['sc'] . ' service(s), ' . $fw1['inv']['sc'] . ' invoice(s) of 90 days'
         : ($why === [] ? 'Support Charges is billed to no service and on no invoice of 90 days' : 'NOT settled — none found in what was read, but ' . implode('; ', $why));
@@ -464,7 +465,7 @@ section(function () use ($crmOk, $invoices, $window, $kitCount, $now, $products,
     if (count($in) === 0) { inconclusive('no invoice in the window'); forOwner('N-FW2: INCONCLUSIVE (no invoice of 60 days)'); return; }
     $r = $kitCount($in, 'invoices');
     if ($r === null) { forOwner('N-FW2: INCONCLUSIVE (no kit invoice of 60 days)'); return; }
-    forOwner('N-FW2: ' . ($part['invoices'] || $bad > 0 ? '(the invoices read only in part) ' : '') . 'kit invoices of 60 days without the Regulatory Fee: ' . $r['without'] . ' of ' . $r['kit'] . ($r['fewer'] ? '; with fewer fees than kits: ' . $r['fewer'] : '')
+    forOwner('N-FW2: ' . ($part['invoices'] || $bad > 0 ? '(the invoices read only in part) ' : '') . ($products === null || $products === [] || $part['products'] ? '(uCRM products not read whole: kits and the fee found by name only) ' : '') . 'kit invoices of 60 days without the Regulatory Fee: ' . $r['without'] . ' of ' . $r['kit'] . ($r['fewer'] ? '; with fewer fees than kits: ' . $r['fewer'] : '')
         . ($r['without'] ? ' — the interim sentence already says the fee is charged on top: for the owner AT ONCE' : ''));
 });
 
@@ -678,7 +679,7 @@ section(function () use ($crmOk, $quotes, $window, $kitCount, $sinceTs, $sinceAr
     if (count($in) === 0) { inconclusive('no quotation in the window'); forOwner('N-FW6: INCONCLUSIVE (no quotation since ' . $sinceArg . ')'); return; }
     $r = $kitCount($in, 'quotations');
     if ($r === null) { forOwner('N-FW6: INCONCLUSIVE (no kit quotation since ' . $sinceArg . ')'); return; }
-    forOwner('N-FW6: ' . ($part['quotes'] || $bad > 0 ? '(the quotations read only in part) ' : '') . 'kit quotations since ' . $sinceArg . ' without the Regulatory Fee line: ' . $r['without'] . ' of ' . $r['kit']);
+    forOwner('N-FW6: ' . ($part['quotes'] || $bad > 0 ? '(the quotations read only in part) ' : '') . ($products === null || $products === [] || $part['products'] ? '(uCRM products not read whole: kits and the fee found by name only) ' : '') . 'kit quotations since ' . $sinceArg . ' without the Regulatory Fee line: ' . $r['without'] . ' of ' . $r['kit']);
 });
 
 // ── N-FW7 ─────────────────────────────────────────────────────────────────────────────────────────────────────────

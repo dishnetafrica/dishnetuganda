@@ -31,7 +31,9 @@
 # and the kept file with it, for a rehearsal). Send back the LOG FILE (cat it), never a copy of the terminal.
 #
 # Exit: 0 every reading made (the results for the owner are at its end); 3 a reading could not be made, only in part,
-# or INCONCLUSIVE, or the reader stopped (the others are still printed); 1 this wrapper refused (a wrong argument, no
+# or INCONCLUSIVE, or the reader stopped (the others are still printed), or the copy of the book could not be shown
+# removed from the container's /tmp (NOT CLEAN, printed after the reader's own last line, which may say every reading
+# made); 1 this wrapper refused (a wrong argument, no
 # container, no installed plugin, a root-owned book), having changed nothing; 2 the reader refused its arguments (they
 # are checked here first, so it should not happen); 255 PHP itself stopped on a fatal error.
 set -uo pipefail

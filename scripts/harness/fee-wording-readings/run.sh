@@ -30,8 +30,10 @@
 #   S25 Ctrl-C on the wrapper while a reader holds a copy: the wrapper's trap sweeps it
 #   S26 the container cannot be asked whether a copy is left: NOT CLEAN, exit 3
 #   S27 a settings file the book's owner cannot read: N-FW4 NOT READ, never "absent"
+#   S28 uCRM's products unreadable, the rest read: N-FW1 NOT settled; N-FW2 and N-FW6 say kits were found by name only
+#   S29 a copy folder the book's owner cannot remove (root's): could NOT be removed, NOT CLEAN, exit 3
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R26, in block R) and of the wrapper (X1–X10, in block X). The sandbox's plugin tree belongs
+# nothing): of the reader (R1–R27, in block R) and of the wrapper (X1–X11, in block X). The sandbox's plugin tree belongs
 # to uid 1000, the reader's user, so a write into it, or into the vault beside it, would show in S1's snapshot.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
@@ -489,8 +491,29 @@ has "$OUT" "  PARTIAL — the quoting-organization gate is read without .dishnet
 check "$RC" 3 "S27: exit 3"
 privacy "$OUT" "S27"
 
+# ── S28: uCRM's products unreadable ──────────────────────────────────────────────────────────────────────────────────
+scen S28 "uCRM's products unreadable, the rest read" 7
+state prod500; run_wrap "$WRAP"; state
+has "$OUT" "  NOT READ — uCRM products: uCRM gave no usable answer on page 1 (HTTP 500)" "S28: products NOT READ"
+has "$OUT" "  RESULT: NOT settled — none found in what was read, but uCRM products were not read whole: a Support Charges line is found by its exact name only" "S28: N-FW1 NOT settled"
+has "$OUT" "  N-FW1: NOT settled — none found in what was read, but uCRM products were not read whole" "S28: N-FW1's owner line"
+has "$OUT" "  N-FW2: (uCRM products not read whole: kits and the fee found by name only) kit invoices of 60 days without the Regulatory Fee: 2 of 3" "S28: N-FW2 says kits were found by name only"
+has "$OUT" "  N-FW6: (uCRM products not read whole: kits and the fee found by name only) kit quotations since $D30 without the Regulatory Fee line: 2 of 3" "S28: N-FW6 says so too"
+check "$RC" 3 "S28: exit 3"
+privacy "$OUT" "S28"
+
+# ── S29: a copy folder the book's owner cannot remove ────────────────────────────────────────────────────────────────
+scen S29 "a copy folder the book's owner cannot remove" 4
+mkdir -m 700 "$SB/ctmp/fw-readings-root00000001"; : > "$SB/ctmp/fw-readings-root00000001/copy.sqlite3"   # root's, in a sticky folder
+run_wrap "$WRAP"
+has "$OUT" "  NOTE: 1 copy folder(s) left by an earlier run could NOT be removed" "S29: before"
+has "$OUT" "== NOT CLEAN: a copy of the book may remain in the container's $SB/ctmp (1 folder(s) could not be removed) — send the log ==" "S29: after"
+check "$RC" 3 "S29: exit 3"
+check "$(leftover)" 1 "S29: the folder is indeed still there"
+rm -rf "${SB:?}/ctmp/fw-readings-root00000001"
+
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader: each must be caught" 27
+scen R "weakened copies of the reader: each must be caught" 28
 mkcopy R1 php "        if (\$rows === []) return [\$all, '', false];
         if (!isList(\$rows))" "        if (array_keys(\$rows) !== range(0, count(\$rows) - 1)) return [\$i === 0 ? null : \$all, 'not a list', true];
         if (\$rows === []) return [\$all, '', false];
@@ -569,9 +592,13 @@ kept null null
 mkcopy R26 php "    if (\$compared === 0 && \$nomatch === []) {" "    if (false) {" && run_wrap "$W"
 caught R26 "$(ny 'INCONCLUSIVE — no kept value to compare')" "nothing compared read as a match"
 kept_default
+state prod500
+mkcopy R27 php "    if (\$products === null || \$products === [] || \$part['products']) \$why[] =" "    if (false) \$why[] =" && run_wrap "$W"
+caught R27 "$(ny 'but uCRM products were not read whole')" "products unreadable, N-FW1 settled all the same"
+state
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────
-scen X "weakened copies of the wrapper: each must be caught" 10
+scen X "weakened copies of the wrapper: each must be caught" 11
 mkcopy X1 sh '( umask 077; : > "$LOG" ) && chmod 600 "$LOG"' '( umask 022; : > "$LOG" ) && chmod 644 "$LOG"' && run_wrap "$W"
 caught X1 "$([ "$(stat -c %a "$LOGF")" != 600 ] && echo yes || echo no)" "the log readable by others"
 standin; mkcopy X2 sh '} | mask | tee -a "$LOG"' '} | tee -a "$LOG"' && cp "$SB/w-standin/fee-wording-readings.php" "$SB/w-X2/" && run_wrap "$W"
@@ -604,6 +631,10 @@ if grep -qs TRAPMARK <<< "$TRAPLOG" && [ "$(leftover)" != 0 ]; then ok "X9 caugh
 rm -rf "${SB:?}/ctmp/fw-readings-trap00000001"
 mkcopy X10 sh "case \"\$r\" in *[!0-9\\ ]*|'') echo '?' ;; *) echo \"\$r\" ;; esac" "echo \"0 0\"" && : > "$SB/dockerfail-sh" && run_wrap "$W"; rm -f "$SB/dockerfail-sh"
 caught X10 "$(ny 'NOT CLEAN: a copy of the book may remain')" "a check that could not run taken for nothing left"
+mkdir -m 700 "$SB/ctmp/fw-readings-root00000001"; : > "$SB/ctmp/fw-readings-root00000001/copy.sqlite3"
+mkcopy X11 sh '[ -e "$d" ] && k=$((k+1)); ' '' && run_wrap "$W"
+rm -rf "${SB:?}/ctmp/fw-readings-root00000001"
+caught X11 "$(ny 'NOT CLEAN: a copy of the book may remain')" "a folder still there after the sweep not counted"
 scen_close
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@
  * URI and key to $UCRM_LOG and answers GET products, surcharges, clients/services, clients/services/<id>/service-
  * surcharges, invoices and quotes, honouring limit and offset (createdDateFrom is ignored: the reader filters itself).
  * Files in $UCRM_STATE change an answer:
+ *   prod500              products answers HTTP 500 (the rest is read)
  *   surobject / surraw   surcharges answers a JSON object / a body that is not JSON (default: an empty list)
  *   surlist              surcharges lists Support Charges (id 4) and another (id 9)
  *   svc202               service 48202 carries surcharge 9 under a typed label
@@ -41,6 +42,7 @@ $inv = function (int $id, float $daysAgo, int $status, array $items) use ($date,
 };
 switch (true) {
     case $path === 'products':
+        if ($is('prod500')) { http_response_code(500); echo '{"code":500,"message":"PLANT_500BODY"}'; break; }
         echo $page([['id' => 1, 'name' => 'Starlink Mini Kit', 'price' => 2549117], ['id' => 2, 'name' => 'Starlink Standard Kit', 'price' => 1744223],
             ['id' => 30, 'name' => 'Regulatory Fee', 'price' => 4370361], ['id' => 31, 'name' => 'Support Charges', 'price' => 5017771],
             ['id' => 5, 'name' => 'Travel Kit | Mini', 'price' => 3117771], ['id' => 6, 'name' => 'PLANT_PRODUCT', 'price' => 3117771],

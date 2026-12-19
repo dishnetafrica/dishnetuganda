@@ -88,7 +88,7 @@ function pages(GetOnlyCrm $crm, string $path, int $size = 500, int $maxPages = 4
         // page 1 is a reading of no rows that settles nothing ([] and {} decode alike): INCONCLUSIVE, said here and
         // counted for the run's end — never PARTIAL, and never a clean 0. A body that is not JSON has its own reason.
         if ($rows === []) {
-            if ($i === 0) { $GLOBALS['emptyLists'] = ($GLOBALS['emptyLists'] ?? 0) + 1; line('  INCONCLUSIVE — uCRM answered an empty list for ' . strtok($path, '?') . ' ([] and {} decode alike): read as no rows'); }
+            if ($i === 0) { $GLOBALS['emptyLists'] = ($GLOBALS['emptyLists'] ?? 0) + 1; line('  INCONCLUSIVE — uCRM answered an empty list for ' . $path . ' ([] and {} decode alike): read as no rows'); }
             return [$all, ''];
         }
         if (array_key_exists('raw', $rows) && count($rows) === 1 && !is_array($rows['raw'])) return [$i === 0 ? null : $all, 'uCRM answered something that is not JSON on page ' . ($i + 1)];
@@ -185,9 +185,10 @@ if ($services === null) {
 
 $is2 = fn($s) => is_array($s) && is_numeric($s['status'] ?? null) && (int)$s['status'] === 2;
 $asked = null; $askedNote = '';
-if ($services !== null) [$asked, $askedNote] = pages($crm, 'clients/services?statuses[]=2');
 
 head('N-V1 — ended services (code 2) by the date their service ended (activeTo), last 30 days');
+// read here, under the first reading that uses it, so an empty answer's INCONCLUSIVE line (pages()) is printed in place
+if ($services !== null) [$asked, $askedNote] = pages($crm, 'clients/services?statuses[]=2');
 if ($services === null) {
     line('  NOT READ (no service list)');
 } else {
@@ -218,7 +219,8 @@ if ($services === null) {
     $not2  = count(array_filter($asked, fn($s) => !$is2($s)));
     $full2 = count(array_filter($services, $is2));
     line(sprintf('  asked for 2: %d rows, %d of them NOT at status 2; the full list holds %d at status 2.', count($asked), $not2, $full2));
-    if ($not2 > 0)                    line('  The filter is NOT applied: every row must be checked by its own status.');
+    if (count($asked) === 0)          line('  INCONCLUSIVE — an empty answer ([] and {} decode alike): it shows nothing about the filter (counted at N-V1)');
+    elseif ($not2 > 0)                line('  The filter is NOT applied: every row must be checked by its own status.');
     elseif (count($asked) === $full2) line('  The filter IS applied, and both lists agree.');
     else                              line('  The filter IS applied, but the full list holds a different number at status 2 (it leaves some out by default).');
 }
