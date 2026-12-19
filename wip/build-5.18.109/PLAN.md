@@ -152,7 +152,7 @@ changes.
   - log_mask G18, G19 and E2 are among L's suites.
 - **A-16 (RV-16):** see "BP-3 does not exist" above.
 
-**Owner questions now:** O-1, O-2, O-3 and O-7 change code in M7 and M9, so they are asked first. O-4, O-5, O-6 and
+**Owner questions now:** O-1, O-2, O-3 and O-7 change code in M7 and M9, so they are asked first. **Answered 19 Dec** (`owner-decisions.md`): O-3 "Yes, save the lead" (QF's order, A-6's first order); O-2 "No, in both cases" (item 7c); O-1 "Wait for the 72 hours"; O-7 "No Hi on that reply". Each answer is the recommended one. O-4, O-5, O-6 and
 O-9 are about the order of the steps after the deploy, and are asked with the deploy script. O-8 and O-11 have a
 recommended "no change" or an owner action. O-10 and A-10 go with XT's readings.
 
