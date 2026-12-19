@@ -1,0 +1,654 @@
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
+index dc0fec6..96d701b 100644
+--- a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
++++ b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
+@@ -1,5 +1,7 @@
+ <?php
+ declare(strict_types=1);
++// 5.18.109 (root docs/81 §R): the 5.18.109 layer, which r108_less_build() applies first
++require_once __DIR__ . '/r109_revert.php';
+ /**
+  * TEST ONLY — 5.18.108 (root docs/77 §QF.12): the 5.18.108 layer, tests/fixtures/r107_revert.php's mechanism one release on.
+  *
+@@ -268,7 +270,9 @@ function r108_less_key(string $real): string
+ function r108_less_build(string $root, string $tmp): array
+ {
+     static $cache = [];
+-    $real = realpath($root);
++    // 5.18.109 (root docs/81 §R): 5.18.109 taken out first, against 3767406, so this layer meets 5.18.108's tree exactly
++    // as before (r109_less throws, as this does, when Git cannot supply its base or the root holds no plugin)
++    $real = realpath(r109_less($root, $tmp));
+     if ($real === false || !is_file($real . '/manifest.json')) throw new \RuntimeException('r108_less: ' . $root . ' holds no plugin');
+     $key = r108_less_key($real);
+     if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
+new file mode 100644
+index 0000000..570169b
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
+@@ -0,0 +1,280 @@
++<?php
++declare(strict_types=1);
++/**
++ * TEST ONLY — 5.18.109 (root docs/81 §R): the 5.18.109 layer, tests/fixtures/r108_revert.php's mechanism one release on.
++ *
++ * Every older boundary judges the tree against an older commit; to them a 5.18.109 hunk is an unmarked change and a
++ * 5.18.109 file is undeclared. So 5.18.109 is taken out first, against 3767406 (5.18.108's release commit, from this
++ * checkout's Git, never from a working tree), and the 5.18.108 layer then takes 5.18.108 out of what is left:
++ * r108_less_build() reads r109_less() of the judged root (tests/fixtures/r108_revert.php), so every older boundary meets
++ * 3767406's tree exactly as it did. 5.18.109's own hunks are judged once, by its own boundary (section ZB).
++ *
++ * 5.18.109 carries several parts, each designed in its own root document: Part XT (root docs/78), Part FW (root docs/80)
++ * and Parts H, S, N, L, E, V and U (root docs/81). The marker names any of the three.
++ *
++ *   R109_DECLARED        every file 5.18.109 changes or adds, each with its kind and its reason. R109_HELD: what 5.18.109
++ *                        leaves byte for byte.
++ *   R109_MARK            the marker, "5.18.109 … root docs/78 §", "… root docs/80 §" or "… root docs/81 §" within one line.
++ *   r109_hunks()         a hunk is 5.18.109's when the marker stands in its own added lines or in the 30 lines above it,
++ *                        or when it only closes a block. r109_revert_file(): the same way. A hunk that rewrites a line
++ *                        carrying 5.18.108's marker drops or rewords that marker (section ZB refuses R108_MARK in added
++ *                        lines), and a hunk that only deletes lines carries a 5.18.109 marker comment where they were.
++ *   r109_revert_tree()   the judged tree with 5.18.109's new files removed, its marked hunks put back to 3767406's lines and
++ *                        manifest.json's version put back from 5.18.109 to 5.18.108 (only where that line occurs exactly
++ *                        once); the count of unmarked hunks it left.
++ *   r109_less()          that tree for a judged root, cached per process by the sha256 of every R109_DECLARED file in it
++ *                        (and of the older layers' declared files), re-checked at every call. A checkout whose Git cannot
++ *                        supply 3767406 (at 5.18.108) is a failure of the test that asks — r109_less() throws — never a skip.
++ *
++ * Every person, number and message in these tests is fictitious.
++ */
++
++const R109_BASE      = '3767406';
++const R109_BASE_FULL = '37674067984649cbadd906f8f27d03886e3ce207';
++/** The marker, as a pattern over one line. */
++const R109_MARK = '#5\.18\.109[^\n]{0,40}root docs/(?:78|80|81) §#u';
++/** What a release does not ship and a weakened copy does not carry (QF_N_SKIP, tests/quote_followup/declared.php). */
++const R109_SKIP = ['docs', 'prototype', 'dishnet-mikrotik-control-plane', 'data', '.git', 'scripts'];
++
++/** Every file 5.18.109 changes or adds: path => [kind, reason]. Filled as the build proceeds (root docs/81 §R). */
++const R109_DECLARED = [
++    // ── M0: the layer (no runtime change) ─────────────────────────────────────────────────────────────────────────────
++    'tests/fixtures/r109_revert.php'        => ['new', '§R this layer'],
++    'tests/fixtures/r108_revert.php'        => ['changed', '§R r108_less_build() reads r109_less() first'],
++    'tests/quote_followup/YB_boundary.php'  => ['changed', '§R section YB judges r109_less() of the root against 771a3c1'],
++    'tests/quote_followup/ZB_boundary.php'  => ['new', '§R section ZB, 5.18.109\'s own boundary against 3767406'],
++    'tests/quote_followup/mutants_ZB.php'   => ['new', '§R the weakened copies of the layer, each caught by section ZB'],
++    'tests/quote_followup/_lib.php'         => ['changed', '§R a copy planted for the 5.18.109 layer is asserted outside its markers\' windows (r109_outside)'],
++    'tests/log_mask/_lib.php'               => ['changed', '§R a copy\'s unmarked file is asserted outside the 5.18.109 markers\' windows too'],
++    'tests/test_quote_from_ucrm.php'        => ['changed', '§R r109_outside, as quote_followup reads it'],
++    'tests/test_catalogue_direct.php'       => ['changed', '§R r109_outside, as quote_followup reads it'],
++];
++
++/** Every setting an added 5.18.109 line reads that 3767406 never read (judged by section ZB). Filled as the build proceeds. */
++const R109_SETTINGS = [];
++
++/** What 5.18.109 leaves byte for byte (root docs/81 §R). */
++const R109_HELD = [
++    'lib/WaSendBudget.php', 'lib/StaffJobsGate.php', 'lib/TenantProfile.php', 'lib/PaymentOptions.php', 'lib/QuoteYes.php',
++    'lib/PaymentClaim.php', 'lib/HumanTakeover.php', 'lib/EvoWebhookGuard.php', 'lib/EmailReplyPolicy.php',
++    'lib/ConversationService.php', 'migrations/',
++];
++
++/** Is $rel declared — by its own entry, or under a declared new directory? The entry's path, or null. */
++function r109_declared_entry(string $rel): ?string
++{
++    if (isset(R109_DECLARED[$rel])) return $rel;
++    foreach (R109_DECLARED as $path => $row) {
++        if (substr($path, -1) === '/' && strpos($rel, $path) === 0) return $path;
++    }
++    return null;
++}
++
++/** A plugin tree's files, rel => absolute, the skipped top-level directories left out. */
++function r109_walk(string $tree): array
++{
++    $out = [];
++    if (!is_dir($tree)) return $out;
++    $it = new \RecursiveIteratorIterator(new \RecursiveCallbackFilterIterator(
++        new \RecursiveDirectoryIterator($tree, \FilesystemIterator::SKIP_DOTS),
++        function ($f) use ($tree) { return !in_array(explode('/', substr($f->getPathname(), strlen($tree) + 1))[0], R109_SKIP, true); }));
++    foreach ($it as $f) if ($f->isFile()) $out[substr($f->getPathname(), strlen($tree) + 1)] = $f->getPathname();
++    ksort($out);
++    return $out;
++}
++
++/**
++ * 3767406's plugin tree, from this checkout's Git, into $dir (made once per process; '' picks a folder under the
++ * process's temporary folder): [dir|null, reason]. Its manifest must read 5.18.108. Never from a working tree. A checkout
++ * that cannot supply it is a failure of the test that asks, never a skip.
++ */
++function r109_base(string $dir = ''): array
++{
++    static $got = null;
++    if ($got !== null && is_dir((string)$got[0])) return $got;
++    if ($dir === '') {   // a folder of its own, removed when the process ends (a caller's folder is the caller's to remove)
++        $dir = rtrim(sys_get_temp_dir(), '/') . '/r109-base-' . getmypid() . '-' . bin2hex(random_bytes(3));
++        register_shutdown_function(function () use ($dir) { exec('rm -rf ' . escapeshellarg($dir) . ' ' . escapeshellarg($dir . '.tar')); });
++    }
++    @mkdir($dir, 0700, true);
++    $checkout = dirname(__DIR__, 2);
++    $top = trim((string)shell_exec('git -C ' . escapeshellarg($checkout) . ' rev-parse --show-toplevel 2>/dev/null'));
++    $o = [];
++    exec('git -C ' . escapeshellarg($top !== '' ? $top : $checkout) . ' archive -o ' . escapeshellarg($dir . '.tar') . ' '
++        . escapeshellarg(R109_BASE_FULL . ':dishnet-hybrid-sudan') . ' 2>&1 && tar -xf ' . escapeshellarg($dir . '.tar') . ' -C ' . escapeshellarg($dir) . ' 2>&1', $o, $rc);
++    @unlink($dir . '.tar');
++    $ver = (string)(json_decode((string)@file_get_contents($dir . '/manifest.json'), true)['information']['version'] ?? '');
++    $got = ($rc === 0 && $ver === '5.18.108') ? [$dir, ''] : [null, 'git could not supply ' . R109_BASE . ' (5.18.108): rc ' . $rc . ' ' . trim(implode(' ', $o)) . ' version ' . $ver];
++    return $got;
++}
++
++/**
++ * The hunks of $new against $old (diff -U0), each [oldStart, oldLen, newStart, newLen, added lines, removed lines,
++ * marked]. marked: R109_MARK in its own added lines, in the 30 lines above it, or a hunk that only closes a block —
++ * qf_n_hunks' rule (tests/quote_followup/declared.php), with 5.18.109's marker.
++ */
++function r109_hunks(string $oldFile, string $newFile): array
++{
++    $nl = explode("\n", (string)@file_get_contents($newFile));
++    $d = [];
++    exec('diff -U0 ' . escapeshellarg(is_file($oldFile) ? $oldFile : '/dev/null') . ' ' . escapeshellarg($newFile), $d);
++    $out = []; $i = -1;
++    foreach ($d as $l) {
++        if (preg_match('/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/', $l, $h)) {
++            $out[++$i] = [(int)$h[1], ($h[2] ?? '') === '' ? 1 : (int)$h[2], (int)$h[3], ($h[4] ?? '') === '' ? 1 : (int)$h[4], [], [], false];
++            continue;
++        }
++        if ($i < 0 || strpos($l, '+++ ') === 0 || strpos($l, '--- ') === 0) continue;
++        if ($l !== '' && $l[0] === '+') $out[$i][4][] = substr($l, 1);
++        if ($l !== '' && $l[0] === '-') $out[$i][5][] = substr($l, 1);
++    }
++    foreach ($out as $k => [$os, $ol, $ns, $len, $plus]) {
++        $at = $len === 0 ? $ns : $ns - 1;
++        $span = implode("\n", array_slice($nl, max(0, $at - 30), $at - max(0, $at - 30)));
++        $closer = $plus !== [] && array_filter($plus, function ($x) { return !preg_match('/^\s*(?:<\?php\s+(?:endif|else|endforeach);\s*\?>|[})\];,]+)\s*$/', $x); }) === [];
++        $out[$k][6] = preg_match(R109_MARK, implode("\n", $plus)) === 1 || preg_match(R109_MARK, $span) === 1 || $closer;
++    }
++    return $out;
++}
++
++/** $newFile's text with its marked hunks put back to $oldFile's lines; [text, unmarked hunk count]. */
++function r109_revert_file(string $oldFile, string $newFile): array
++{
++    $old = explode("\n", (string)@file_get_contents($oldFile));
++    $new = explode("\n", (string)@file_get_contents($newFile));
++    $unmarked = 0;
++    foreach (array_reverse(r109_hunks($oldFile, $newFile)) as [$os, $ol, $ns, $nl, , , $marked]) {
++        if (!$marked) { $unmarked++; continue; }
++        array_splice($new, $nl === 0 ? $ns : $ns - 1, $nl, array_slice($old, $ol === 0 ? $os : $os - 1, $ol));
++    }
++    return [implode("\n", $new), $unmarked];
++}
++
++/**
++ * The judged tree with exactly 5.18.109's declared files and hunks taken out, built in $dest (the skipped directories left
++ * out): every declared new file removed; every declared changed file's marked hunks put back to $base's lines (an unmarked
++ * hunk stays, so the tree then differs from 3767406 there); manifest.json's version line put back. For the real tree the
++ * result is 3767406's, file for file. Returns the count of unmarked hunks left in declared files.
++ */
++function r109_revert_tree(string $tree, string $base, string $dest): int
++{
++    @mkdir($dest, 0700, true);
++    foreach (scandir($tree) ?: [] as $e) {
++        if ($e === '.' || $e === '..' || in_array($e, R109_SKIP, true)) continue;
++        exec('cp -R ' . escapeshellarg($tree . '/' . $e) . ' ' . escapeshellarg($dest . '/') . ' 2>/dev/null');
++    }
++    foreach (R109_DECLARED as $path => [$kind]) {
++        if ($kind === 'new' && substr($path, -1) === '/' && !is_dir($base . '/' . $path)) exec('rm -rf ' . escapeshellarg($dest . '/' . rtrim($path, '/')));
++    }
++    $left = 0;
++    foreach (r109_walk($dest) as $rel => $abs) {
++        $entry = r109_declared_entry($rel);
++        if ($entry === null) continue;
++        if (R109_DECLARED[$entry][0] === 'new') { if (!is_file($base . '/' . $rel)) @unlink($abs); continue; }
++        if (!is_file($base . '/' . $rel)) continue;
++        if ($rel === 'manifest.json') {
++            $s = (string)file_get_contents($abs);
++            if (substr_count($s, '    "version": "5.18.109",') === 1) file_put_contents($abs, str_replace('    "version": "5.18.109",', '    "version": "5.18.108",', $s));
++            continue;
++        }
++        [$text, $n] = r109_revert_file($base . '/' . $rel, $abs);
++        $left += $n;
++        file_put_contents($abs, $text);
++    }
++    return $left;
++}
++
++/** The cache key of r109_less(): the root's real path plus the sha256 of every R109_DECLARED file in it. */
++function r109_less_key(string $real): string
++{
++    $h = hash_init('sha256');
++    hash_update($h, $real . "\0");
++    // also every file the older layers read after this one (R108_DECLARED to R105_DECLARED, when loaded), so a change to one
++    // of them rebuilds this copy and, through its new folder, every older tree built from it — r106_less_key()'s rule
++    $lists = R109_DECLARED + (defined('R108_DECLARED') ? constant('R108_DECLARED') : []) + (defined('R107_DECLARED') ? constant('R107_DECLARED') : [])
++        + (defined('R106_DECLARED') ? constant('R106_DECLARED') : []) + (defined('R105_DECLARED') ? constant('R105_DECLARED') : []);
++    foreach ($lists as $path => $row) {
++        $files = [];
++        if (substr($path, -1) === '/') {
++            $dir = $real . '/' . rtrim($path, '/');
++            if (is_dir($dir)) {
++                foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $f) {
++                    if ($f->isFile()) $files[substr($f->getPathname(), strlen($real) + 1)] = $f->getPathname();
++                }
++                ksort($files);
++            }
++        } elseif (is_file($real . '/' . $path)) {
++            $files[$path] = $real . '/' . $path;
++        }
++        foreach ($files as $rel => $abs) hash_update($h, $rel . "\0" . hash_file('sha256', $abs) . "\0");
++    }
++    return hash_final($h);
++}
++
++/**
++ * The judged tree with 5.18.109 taken out, and the count of unmarked 5.18.109 hunks left: [dir, left]. Built under $tmp,
++ * only from $root, and cached per process by r109_less_key() — re-checked at every call, rebuilt on any difference.
++ * Throws when 3767406 cannot be had from Git, or when $root holds no plugin: a failure, never a skip.
++ */
++function r109_less_build(string $root, string $tmp): array
++{
++    static $cache = [];
++    $real = realpath($root);
++    if ($real === false || !is_file($real . '/manifest.json')) throw new \RuntimeException('r109_less: ' . $root . ' holds no plugin');
++    $key = r109_less_key($real);
++    if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
++    [$base, $why] = r109_base(rtrim($tmp, '/') . '/r109-base');
++    if ($base === null) throw new \RuntimeException('r109_less: ' . $why);
++    $dest = rtrim($tmp, '/') . '/r109-less-' . substr($key, 0, 12) . '-' . bin2hex(random_bytes(3));
++    $left = r109_revert_tree($real, $base, $dest);
++    if (r109_less_key($real) !== $key) throw new \RuntimeException('r109_less: ' . $root . ' changed while 5.18.109 was taken out of it');
++    $cache[$key] = [$dest, $left];
++    return $cache[$key];
++}
++
++/** The judged tree $root with 5.18.109 taken out against 3767406: its folder (root docs/81 §R; root docs/76 §I rule 6). */
++function r109_less(string $root, string $tmp): string
++{
++    return r109_less_build($root, $tmp)[0];
++}
++
++/** The count of unmarked 5.18.109 hunks r109_less() left in $root's declared files (0 for the real tree). */
++function r109_less_left(string $root, string $tmp): int
++{
++    return r109_less_build($root, $tmp)[1];
++}
++
++/**
++ * A weakened copy's own check, r108_planted_outside()'s rule one release on (root docs/81 §R; root docs/76 §I rule 6): the edit it plants stands in a hunk
++ * the 5.18.109 layer leaves in place — unmarked, and at least $min lines below every 5.18.109 marker above it (the layer's
++ * own rule: a marker in the hunk's added lines or in the 30 lines above it; one below cannot mark it). '' when it does,
++ * else why not. r108_planted_outside() keeps the reason QN8 needed it.
++ */
++function r109_planted_outside(string $tree, string $rel, int $min = 31): string
++{
++    [$base, $why] = r109_base();
++    if ($base === null) return $why;
++    $new = $tree . '/' . $rel;
++    $old = $base . '/' . $rel;
++    if (!is_file($new) || !is_file($old)) return $rel . ' is not in both the copy and ' . R109_BASE;
++    $marks = [];
++    foreach (explode("\n", (string)file_get_contents($new)) as $i => $l) if (preg_match(R109_MARK, $l) === 1) $marks[] = $i + 1;
++    $unmarked = [];
++    foreach (r109_hunks($old, $new) as [$os, $ol, $ns, $nl, , , $marked]) {
++        if (!$marked) $unmarked[] = [$ns, $nl === 0 ? $ns : $ns + $nl - 1];
++    }
++    if ($unmarked === []) return 'no unmarked hunk in ' . $rel . ': the 5.18.109 layer would put the planted edit back without a word';
++    foreach ($unmarked as [$a, $b]) foreach ($marks as $m) {
++        if ($m > $b) continue;
++        $d = $m < $a ? $a - $m : 0;
++        if ($d < $min) return $rel . ' +' . $a . '…' . $b . ' stands ' . $d . ' line(s) below the 5.18.109 marker at line ' . $m . ' (at least ' . $min . ' asked)';
++    }
++    return '';
++}
++
++/** $rel in r109_less()'s tree for $root: its path, or null where 5.18.109 taken out leaves no such file. */
++function r109_file(string $root, string $tmp, string $rel): ?string
++{
++    $p = r109_less($root, $tmp) . '/' . $rel;
++    return is_file($p) ? $p : null;
++}
+diff --git a/dishnet-hybrid-sudan/tests/log_mask/_lib.php b/dishnet-hybrid-sudan/tests/log_mask/_lib.php
+index 903475f..529f65d 100644
+--- a/dishnet-hybrid-sudan/tests/log_mask/_lib.php
++++ b/dishnet-hybrid-sudan/tests/log_mask/_lib.php
+@@ -376,6 +376,13 @@ function lm_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
+             if ($bad !== '') break;
+             $why = r105_planted_outside($copy, $rel);
+             if ($why !== '') $bad = 'not planted: ' . $why;
++            // 5.18.109 (root docs/81 §R): and outside every 5.18.109 marker's window, since the chain of layers takes 5.18.109
++            // out first and would put a copy planted within 30 lines below one of its markers back without a word
++            if ($bad === '') {
++                require_once dirname(__DIR__) . '/fixtures/r109_revert.php';
++                $why = r109_planted_outside($copy, $rel);
++                if ($why !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $why;
++            }
+         }
+         foreach (array_merge(array_column($edits, 0), (array)($m['base'] ?? [])) as $rel) {
+             if ($bad === '' && substr($rel, -4) === '.php') {
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
+index f31ba0e..c72d7b6 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
+@@ -10,7 +10,9 @@ $QF_SECTIONS['YB'] = ['title' => 'The 5.18.108 boundary, against 771a3c1 from Gi
+     $ctx->t($B !== null, 'YB00 control: Git supplies ' . R108_BASE . ' (5.18.107) — without it nothing below is measured: a failure, never a skip', (string)$why);
+     if ($B === null) return;
+     $base = r108_walk($B);
+-    $T = $ctx->root;
++    // 5.18.109 (root docs/81 §R): the judged root with 5.18.109 taken out against 3767406 (r109_less), so YB judges
++    // 5.18.108's own hunks exactly as before; 5.18.109's are section ZB's
++    $T = r109_less($ctx->root, $ctx->dir('r109'));
+     $tree = r108_walk($T);
+     $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
+             'YB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php
+new file mode 100644
+index 0000000..063fb07
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php
+@@ -0,0 +1,212 @@
++<?php
++declare(strict_types=1);
++/*
++ * Section ZB — 5.18.109's own boundary, against 3767406 from Git (root docs/81 §R): tests/fixtures/r109_revert.php's
++ * R109_DECLARED, R109_HELD and R109_SETTINGS judged as section YB judges R108's, with two additions: a 5.18.109 hunk may
++ * not carry 5.18.108's or 5.18.107's marker in its added lines (a line moved or rewritten under 5.18.109 drops or rewords
++ * an older marker), and the layer's own check, r109_planted_outside(), is shown to refuse a copy planted inside a 5.18.109
++ * marker's window (ZB06). The controls scale with what is declared, so the layer passes before any part is built. TEST ONLY.
++ */
++$QF_SECTIONS['ZB'] = ['title' => 'The 5.18.109 boundary, against 3767406 from Git (root docs/81 §R)', 'run' => function (QfCtx $ctx) {
++    require_once dirname(__DIR__) . '/fixtures/r106_revert.php';   // the chain of layers, r109 at its head
++    [$B, $why] = r109_base($ctx->dir('r109-base'));
++    $ctx->t($B !== null, 'ZB00 control: Git supplies ' . R109_BASE . ' (5.18.108) — without it nothing below is measured: a failure, never a skip', (string)$why);
++    if ($B === null) return;
++    $base = r109_walk($B);
++    $T = $ctx->root;
++    $tree = r109_walk($T);
++    $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php'], $base['tests/fixtures/r108_revert.php']),
++            'ZB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files), and ' . R109_BASE . ' is the release that has the 5.18.108 layer');
++    $changed = []; $added = []; $removed = [];
++    foreach ($tree as $rel => $p) {
++        if (!isset($base[$rel])) { $added[] = $rel; continue; }
++        if (hash_file('sha256', $p) !== hash_file('sha256', $base[$rel])) $changed[] = $rel;
++    }
++    foreach ($base as $rel => $p) if (!isset($tree[$rel])) $removed[] = $rel;
++
++    $ctx->run('ZB01 exactly the declared files change or are added, none is removed; each new one is new, each changed one existed and changed', function () use ($ctx, $changed, $added, $removed, $base) {
++        $moved = array_merge($changed, $added);
++        $undeclared = array_values(array_filter($moved, function ($r) { return r109_declared_entry($r) === null; }));
++        $kind = [];
++        foreach ($moved as $r) {
++            $e = r109_declared_entry($r);
++            if ($e === null) continue;
++            if (R109_DECLARED[$e][0] === 'new' && isset($base[$r])) $kind[] = $r . ' (declared new, but ' . R109_BASE . ' has it)';
++            if (R109_DECLARED[$e][0] === 'changed' && !isset($base[$r])) $kind[] = $r . ' (declared changed, but ' . R109_BASE . ' has none)';
++        }
++        $still = [];
++        foreach (R109_DECLARED as $p => $row) {
++            if (!in_array($row[0], ['new', 'changed'], true) || trim((string)($row[1] ?? '')) === '') $kind[] = $p . ' (no kind or no reason)';
++            if (substr($p, -1) !== '/' && !in_array($p, $moved, true)) $still[] = $p;
++        }
++        $ctx->eq([$undeclared, $removed, $kind, $still], [[], [], [], []],
++                 'ZB01 against ' . R109_BASE . ' the tree changes or adds exactly the ' . count(R109_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
++        $ctx->t(count($moved) >= 1 && isset(R109_DECLARED['tests/fixtures/r109_revert.php']), 'ZB01 control: the tree differs from ' . R109_BASE . ' (' . count($moved) . ' files), the layer itself among them');
++    });
++
++    $ctx->run('ZB02 every hunk of every declared changed file carries the 5.18.109 marker, none 5.18.108\'s or 5.18.107\'s in its added lines; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed, $T) {
++        $bad = []; $old = []; $n = 0; $files = 0;
++        foreach ($changed as $rel) {
++            $e = r109_declared_entry($rel);
++            if ($rel === 'manifest.json' || $e === null || R109_DECLARED[$e][0] !== 'changed') continue;
++            $files++;
++            foreach (r109_hunks($B . '/' . $rel, $T . '/' . $rel) as [$os, $ol, $ns, $nl, $plus, , $marked]) {
++                $n++;
++                if (!$marked) $bad[] = $rel . ' +' . $ns . ',' . $nl . ' (no 5.18.109 marker in it or the 30 lines above; a pure deletion carries one where the lines were)';
++                if (preg_match(R108_MARK, implode("\n", $plus)) === 1) $old[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.108\'s marker in its added lines)';
++                if (preg_match(R107_MARK, implode("\n", $plus)) === 1) $old[] = $rel . ' +' . $ns . ',' . $nl . ' (carries 5.18.107\'s marker in its added lines)';
++            }
++        }
++        $ctx->eq($bad, [], 'ZB02 every hunk is 5.18.109\'s by its marker');
++        $ctx->eq($old, [], 'ZB02 no hunk carries 5.18.108\'s or 5.18.107\'s marker in its added lines (a moved or rewritten line drops or rewords it)');
++        $ctx->t($files >= 1 && $n >= $files, 'ZB02 control: the hunks of the ' . $files . ' declared changed file(s) were read (' . $n . ')');
++        if (isset(R109_DECLARED['manifest.json'])) {
++            $mh = array_map(function ($h) { return [$h[4], $h[5]]; }, r109_hunks($B . '/manifest.json', $T . '/manifest.json'));
++            $ctx->eq($mh, [[['    "version": "5.18.109",'], ['    "version": "5.18.108",']]], 'ZB02 manifest.json: one hunk, its version line, 5.18.108 → 5.18.109');
++        }
++        // the control on the control: a pure deletion with no marker, and a hunk marked only with 5.18.108's marker, are both
++        // found by the rule above, on files written here
++        $o = $ctx->tmp . '/zb02_old.php'; $w = $ctx->tmp . '/zb02_new.php';
++        $lines = []; for ($i = 1; $i <= 80; $i++) $lines[] = '$x' . $i . ' = ' . $i . ';';
++        file_put_contents($o, implode("\n", $lines) . "\n");
++        $del = $lines; array_splice($del, 60, 1);
++        file_put_contents($w, implode("\n", $del) . "\n");
++        $h1 = r109_hunks($o, $w);
++        $mov = $lines; $mov[60] = '$x61 = 61;   // 5.18.108 (root docs/77 §QF.7.1): moved';
++        file_put_contents($w, implode("\n", $mov) . "\n");
++        $h2 = r109_hunks($o, $w);
++        $ok = $lines; array_splice($ok, 60, 1, ['// 5.18.109 (root docs/81 §R): $x61 removed']);
++        file_put_contents($w, implode("\n", $ok) . "\n");
++        $h3 = r109_hunks($o, $w);
++        $ctx->eq([count($h1), $h1[0][6] ?? null, $h1[0][4] ?? null, count($h2), $h2[0][6] ?? null, preg_match(R108_MARK, implode("\n", $h2[0][4] ?? [])), count($h3), $h3[0][6] ?? null],
++                 [1, false, [], 1, false, 1, 1, true],
++                 'ZB02 control on the control: an unmarked pure deletion and a hunk carrying only 5.18.108\'s marker are each unmarked; a deletion with a 5.18.109 marker comment where the line was is marked');
++    });
++
++    $ctx->run('ZB03 what 5.18.109 holds is ' . R109_BASE . '\'s byte for byte', function () use ($ctx, $base, $tree) {
++        $bad = []; $n = 0;
++        foreach (R109_HELD as $h) {
++            $rels = substr($h, -1) === '/'
++                // a held directory holds every file under it that 5.18.109 does not declare
++                ? array_values(array_unique(array_filter(array_merge(array_keys($base), array_keys($tree)), function ($r) use ($h) { return strpos($r, $h) === 0 && r109_declared_entry($r) === null; })))
++                : [$h];
++            foreach ($rels as $r) {
++                $n++;
++                if (!isset($base[$r], $tree[$r]) || hash_file('sha256', $base[$r]) !== hash_file('sha256', $tree[$r])) $bad[] = $r;
++            }
++        }
++        $ctx->eq($bad, [], 'ZB03 every held file is ' . R109_BASE . '\'s');
++        $ctx->t($n > 50 && isset($base['migrations/092_wa_no_ai.sql']), 'ZB03 control: ' . $n . ' files compared (the migrations among them, 092 the last of ' . R109_BASE . ')');
++    });
++
++    $ctx->run('ZB04 the layer takes exactly 5.18.109 out: r109_less() of this tree is ' . R109_BASE . '\'s, file for file, no unmarked hunk left', function () use ($ctx, $base, $T, $changed, $added) {
++        try { [$L, $left] = r109_less_build($ctx->root, $ctx->dir('r109')); } catch (\RuntimeException $e) { $ctx->t(false, 'ZB04 the layer was built', $e->getMessage()); return; }
++        $lw = r109_walk($L);
++        $diff = [];
++        foreach ($base as $r => $p) if (!isset($lw[$r]) || hash_file('sha256', $lw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
++        foreach ($lw as $r => $p) if (!isset($base[$r])) $diff[] = $r . ' (not in ' . R109_BASE . ')';
++        $ctx->eq([$diff, $left], [[], 0], 'ZB04 the judged tree with 5.18.109 taken out is ' . R109_BASE . '\'s, and no unmarked 5.18.109 hunk was left');
++        $moved = array_merge($changed, $added);
++        $differs = array_values(array_filter($moved, function ($r) use ($T, $L) { return !is_file($L . '/' . $r) || hash_file('sha256', $T . '/' . $r) !== hash_file('sha256', $L . '/' . $r); }));
++        $ctx->t(count($lw) === count($base) && count($differs) === count($moved) && $moved !== [],
++                'ZB04 control: the layer changed or removed every one of the ' . count($moved) . ' files 5.18.109 moves, and kept every file of ' . R109_BASE . ' (' . count($lw) . ')');
++    });
++
++    $ctx->run('ZB05 5.18.109\'s added runtime lines: php -l, the PHP 7.4 rules (QFU_I_RULES), and no setting 3767406 does not already read beyond R109_SETTINGS', function () use ($ctx, $B, $changed, $added, $base, $T) {
++        require_once dirname(__DIR__) . '/quote_from_ucrm/I_boundary.php';   // QFU_I_RULES
++        $keyRe = '/\$(?:config|cfg|fc|lc|qc|fresh|this->config|this->cfgForContacts)\[\s*\'([a-z0-9_]+)\'\s*\]/';
++        $runtime = array_values(array_filter(array_merge($changed, $added), function ($r) { return substr($r, -4) === '.php' && strpos($r, 'tests/') !== 0; }));
++        $declRuntime = count(array_filter(array_keys(R109_DECLARED), function ($p) { return substr($p, -4) === '.php' && strpos($p, 'tests/') !== 0; }));
++        $lint = []; $bad = []; $lines = 0; $keys = [];
++        foreach ($runtime as $rel) {
++            $lo = []; exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($T . '/' . $rel) . ' 2>&1', $lo, $lrc);
++            if ($lrc !== 0) $lint[] = $rel;
++            $cb = $ctx->tmp . '/zb05_base.php'; $cn = $ctx->tmp . '/zb05_new.php';
++            file_put_contents($cb, isset($base[$rel]) ? qf_n_code((string)file_get_contents($B . '/' . $rel)) : '');
++            file_put_contents($cn, qf_n_code((string)file_get_contents($T . '/' . $rel)));
++            $d = []; exec('diff ' . escapeshellarg($cb) . ' ' . escapeshellarg($cn), $d);
++            foreach ($d as $l) {
++                if (strpos($l, '> ') !== 0) continue;
++                $l = substr($l, 2); $lines++;
++                foreach (QFU_I_RULES as $what => $re) {
++                    if (preg_match($re, $l) && !($what === 'a named argument' && preg_match('/\?\s*[^:]*:/', $l))) { $bad[] = "{$rel}: {$what}: " . mb_substr(trim($l), 0, 120); break; }
++                }
++            }
++            $rb = $ctx->tmp . '/zb05_rbase.php';
++            file_put_contents($rb, isset($base[$rel]) ? (string)file_get_contents($B . '/' . $rel) : '');
++            $rd = []; exec('diff ' . escapeshellarg($rb) . ' ' . escapeshellarg($T . '/' . $rel), $rd);
++            foreach ($rd as $l) if (strpos($l, '> ') === 0 && preg_match_all($keyRe, $l, $km)) foreach ($km[1] as $k) $keys[$k] = $rel;
++        }
++        $known = [];
++        foreach (r109_walk($B) as $rel => $abs) {
++            if (substr($rel, -4) !== '.php' || strpos($rel, 'tests/') === 0) continue;
++            if (preg_match_all($keyRe, (string)file_get_contents($abs), $km)) foreach ($km[1] as $k) $known[$k] = true;
++        }
++        $newKeys = array_values(array_filter(array_keys($keys), function ($k) use ($known) { return !isset($known[$k]) && !in_array($k, R109_SETTINGS, true); }));
++        $ctx->eq($lint, [], 'ZB05 php -l on the ' . count($runtime) . ' runtime file(s)');
++        $ctx->eq($bad, [], 'ZB05 no added code line breaks a PHP 7.4 rule (QFU_I_RULES)');
++        $ctx->eq($newKeys, [], 'ZB05 every setting an added line reads, 3767406 already reads or R109_SETTINGS declares (' . implode(', ', array_keys($keys)) . ')');
++        $ctx->t(count($runtime) === $declRuntime && ($runtime === [] || $lines >= 1) && isset($known['followup_max_age_hours'], $known['followup_enabled'], $known['quote_fees_enabled']),
++                'ZB05 control: the ' . count($runtime) . ' declared runtime file(s) were read (' . $lines . ' added code lines), and 3767406\'s reads were found');
++        $raw = "<?php\n\$a = str_contains(\$b, 'x'); \$c = \$config['followup_brand_new_key'];\n";
++        $probe = qf_n_code($raw);
++        $hit = array_keys(array_filter(QFU_I_RULES, function ($re) use ($probe) { return preg_match($re, $probe) === 1; }));
++        $ctx->eq([$hit, preg_match_all($keyRe, $raw, $pm) ? $pm[1] : [], isset($known['followup_brand_new_key'])], [['str_contains('], ['followup_brand_new_key'], false],
++                 'ZB05 control on the control: a planted str_contains( and a new key are found, and the new key is not among 3767406\'s');
++    });
++
++    $ctx->run('ZB06 the layer\'s own check: r109_planted_outside() refuses a copy planted inside a 5.18.109 marker\'s window and accepts one 31 lines or more below it', function () use ($ctx, $T) {
++        // a copy of tests/fixtures/r108_revert.php, which 5.18.109 marks near its top (the require) and in r108_less_build()
++        $rel = 'tests/fixtures/r108_revert.php';
++        $src = explode("\n", (string)file_get_contents($T . '/' . $rel));
++        $marks = [];
++        foreach ($src as $i => $l) if (preg_match(R109_MARK, $l) === 1) $marks[] = $i + 1;
++        $ctx->t(count($marks) >= 2, 'ZB06 control: the judged file carries 5.18.109 markers (' . implode(', ', $marks) . ')');
++        if ($marks === []) return;
++        $plant = function (int $line) use ($ctx, $src, $rel): string {
++            $copy = $ctx->dir('zb06-' . $line);
++            @mkdir(dirname($copy . '/' . $rel), 0700, true);
++            $s = $src;
++            array_splice($s, $line - 1, 0, ['$zb06Planted = ' . $line . ';']);
++            file_put_contents($copy . '/' . $rel, implode("\n", $s));
++            return r109_planted_outside($copy, $rel);
++        };
++        $m = $marks[count($marks) - 1];
++        $inside = $plant($m + 5);
++        $far = 0;
++        foreach (range($m + 40, count($src) - 5) as $cand) {   // the first line 31+ below every marker above it and not next to one below
++            $near = array_filter($marks, function ($k) use ($cand) { return abs($k - $cand) < 35; });
++            if ($near === []) { $far = $cand; break; }
++        }
++        $outside = $far > 0 ? $plant($far) : 'no line far enough from every marker';
++        // inside the window the planted hunk is itself marked, so the copy holds no unmarked hunk: the layer would put the
++        // planted edit back without a word, and the check says so
++        $ctx->eq([$inside !== '' && strpos($inside, 'would put the planted edit back') !== false, $outside], [true, ''],
++                 'ZB06 a line planted 5 below the marker at ' . $m . ' is refused (' . $inside . '); one at ' . $far . ' is accepted');
++    });
++
++    $ctx->run('ZB07 the chain is load-bearing: the 5.18.108 layer applied to this root itself, without 5.18.109 taken out first, does not reach 771a3c1, and YB judging the root itself would read 5.18.109\'s files as undeclared', function () use ($ctx) {
++        [$B8, $why] = r108_base($ctx->dir('r108-base'));
++        if ($B8 === null) { $ctx->t(false, 'ZB07 Git supplies ' . R108_BASE, (string)$why); return; }
++        $direct = $ctx->dir('zb07-direct');
++        r108_revert_tree((string)realpath($ctx->root), $B8, $direct);
++        $bw = r108_walk($B8); $dw = r108_walk($direct);
++        $diff = [];
++        foreach ($bw as $r => $p) if (!isset($dw[$r]) || hash_file('sha256', $dw[$r]) !== hash_file('sha256', $p)) $diff[] = $r;
++        foreach ($dw as $r => $p) if (!isset($bw[$r])) $diff[] = $r;
++        $undeclared = [];
++        foreach (r108_walk($ctx->root) as $r => $p) {
++            if (r108_declared_entry($r) !== null) continue;
++            if (!isset($bw[$r]) || hash_file('sha256', $p) !== hash_file('sha256', $bw[$r])) $undeclared[] = $r;
++        }
++        $chained = r108_less_build($ctx->root, $ctx->dir('r108'));
++        $cw = r108_walk($chained[0]);
++        $cdiff = [];
++        foreach ($bw as $r => $p) if (!isset($cw[$r]) || hash_file('sha256', $cw[$r]) !== hash_file('sha256', $p)) $cdiff[] = $r;
++        foreach ($cw as $r => $p) if (!isset($bw[$r])) $cdiff[] = $r;
++        $ctx->t($diff !== [] && $undeclared !== [] && $cdiff === [] && $chained[1] === 0,
++                'ZB07 without the 5.18.109 layer, ' . count($diff) . ' file(s) differ from ' . R108_BASE . ' and ' . count($undeclared)
++                . ' are undeclared to R108 (' . implode(', ', array_slice($undeclared, 0, 4)) . '); with it (r108_less_build), none',
++                json_encode([array_slice($diff, 0, 6), $cdiff, $chained[1]]));
++    });
++}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/_lib.php b/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
+index 65b8547..0baee8c 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/_lib.php
+@@ -281,6 +281,14 @@ function qf_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
+             $p108 = r108_planted_outside($copy, (string)$m['r108_outside']);
+             if ($p108 !== '') $bad = 'not planted outside every 5.18.108 marker\'s window: ' . $p108;
+         }
++        // 5.18.109 (root docs/81 §R): the same for the 5.18.109 layer ('r109_outside' names its file): every older boundary
++        // judges the tree with 5.18.109 taken out first, so a copy planted within 30 lines below a 5.18.109 marker would be
++        // put back before that boundary reads it
++        if ($bad === '' && isset($m['r109_outside'])) {
++            require_once dirname(__DIR__) . '/fixtures/r109_revert.php';
++            $p109 = r109_planted_outside($copy, (string)$m['r109_outside']);
++            if ($p109 !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $p109;
++        }
+         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
+         $out = [];
+         $want = array_values(array_filter(explode(',', $m['sections'])));
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php
+new file mode 100644
+index 0000000..56355ee
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php
+@@ -0,0 +1,33 @@
++<?php
++declare(strict_types=1);
++/*
++ * The weakened copies of the 5.18.109 layer (root docs/81 §R), each caught by section ZB. A copy is judged by this
++ * checkout's runner and sections with --root=<the copy>, so the layer's own code is never the copy's: a copy weakens what
++ * the layer judges (a hunk, a held file, an added line), and the layer's code is shown load-bearing in-process instead
++ * (ZB02's, ZB05's and ZB06's controls on the controls, ZB07 for the chain). ZBM6 and ZBM7 leave lib/KitTaxNote.php
++ * undeclared (ZB01 fails too); their pattern names the ZB05 rule each one breaks. TEST ONLY.
++ */
++$ZB_KIT_AT = "        \$v = trim((string)(\$config['ai_fact_kit_taxes'] ?? ''));\n";
++$M = array_merge($M, [
++    ['label' => 'ZBM1 an unmarked hunk in a declared changed file (a line added to r108_walk, far from every 5.18.109 marker)',
++     'edits' => [['tests/fixtures/r108_revert.php', "function r108_walk(string \$tree): array\n{\n    \$out = [];\n", "function r108_walk(string \$tree): array\n{\n    \$out = [];\n    \$zbm1 = 1;\n"]],
++     'sections' => 'ZB', 'cases' => 'ZB0[24]', 'pattern' => '/ZB02 every hunk is 5\.18\.109/'],
++    ['label' => 'ZBM2 a 5.18.109 hunk that carries 5.18.108\'s marker in its added lines (beside the r109_less() line, so 5.18.109\'s marker covers it)',
++     'edits' => [['tests/fixtures/r108_revert.php', "    \$real = realpath(r109_less(\$root, \$tmp));\n", "    \$real = realpath(r109_less(\$root, \$tmp));\n    // 5.18.108 (root docs/77 §QF.12): zbm2, an older marker carried into a 5.18.109 hunk\n"]],
++     'sections' => 'ZB', 'cases' => 'ZB02', 'pattern' => '/ZB02 no hunk carries/'],
++    ['label' => 'ZBM3 a pure deletion with no 5.18.109 marker where the line was (r108_walk\'s ksort)',
++     'edits' => [['tests/fixtures/r108_revert.php', "\$out[substr(\$f->getPathname(), strlen(\$tree) + 1)] = \$f->getPathname();\n    ksort(\$out);\n    return \$out;\n", "\$out[substr(\$f->getPathname(), strlen(\$tree) + 1)] = \$f->getPathname();\n    return \$out;\n"]],
++     'sections' => 'ZB', 'cases' => 'ZB0[24]', 'pattern' => '/ZB02 every hunk is 5\.18\.109/'],
++    ['label' => 'ZBM4 an undeclared change to a runtime file',
++     'edits' => [['lib/KitTaxNote.php', $ZB_KIT_AT, "        // 5.18.109 (root docs/81 §R): zbm4, marked but undeclared\n" . $ZB_KIT_AT]],
++     'sections' => 'ZB', 'cases' => 'ZB0[14]', 'pattern' => '/ZB01 against/'],
++    ['label' => 'ZBM5 a held file changed (lib/StaffJobsGate.php), marked',
++     'edits' => [['lib/StaffJobsGate.php', "<?php\n", "<?php\n// 5.18.109 (root docs/81 §R): zbm5, a held file changed\n"]],
++     'sections' => 'ZB', 'cases' => 'ZB03', 'pattern' => '/ZB03 every held file/'],
++    ['label' => 'ZBM6 an added runtime line reads a setting 3767406 never read and R109_SETTINGS does not declare',
++     'edits' => [['lib/KitTaxNote.php', $ZB_KIT_AT, "        \$zbm6 = \$config['zb_brand_new_key'] ?? null;   // 5.18.109 (root docs/81 §R): zbm6\n" . $ZB_KIT_AT]],
++     'sections' => 'ZB', 'cases' => 'ZB05', 'pattern' => '/ZB05 every setting/'],
++    ['label' => 'ZBM7 an added runtime line calls a PHP 8 function (str_contains)',
++     'edits' => [['lib/KitTaxNote.php', $ZB_KIT_AT, "        \$zbm7 = str_contains('a', 'b');   // 5.18.109 (root docs/81 §R): zbm7\n" . $ZB_KIT_AT]],
++     'sections' => 'ZB', 'cases' => 'ZB05', 'pattern' => '/ZB05 no added code line/'],
++]);
+diff --git a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php b/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
+index 196470b..4b4b1fa 100644
+--- a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
++++ b/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
+@@ -85,6 +85,13 @@ if ($withMutants && !isset($opt['root'])) {
+             $p105 = r105_planted_outside($copy, (string)$m['r105_outside']);
+             if ($p105 !== '') $bad = 'not planted outside every 5.18.105 marker\'s window: ' . $p105;
+         }
++        // 5.18.109 (root docs/81 §R): the same for the 5.18.109 layer ('r109_outside' names its file), as
++        // tests/quote_followup/_lib.php reads it
++        if ($bad === '' && isset($m['r109_outside'])) {
++            require_once __DIR__ . '/fixtures/r109_revert.php';
++            $p109 = r109_planted_outside($copy, (string)$m['r109_outside']);
++            if ($p109 !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $p109;
++        }
+         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
+         $out = [];
+         exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
+diff --git a/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php b/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php
+index 9662098..1c6acfa 100644
+--- a/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php
++++ b/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php
+@@ -92,6 +92,13 @@ if ($withMutants && !isset($opt['root'])) {
+             $p105 = r105_planted_outside($copy, (string)$m['r105_outside']);
+             if ($p105 !== '') $bad = 'not planted outside every 5.18.105 marker\'s window: ' . $p105;
+         }
++        // 5.18.109 (root docs/81 §R): the same for the 5.18.109 layer ('r109_outside' names its file), as
++        // tests/quote_followup/_lib.php reads it
++        if ($bad === '' && isset($m['r109_outside'])) {
++            require_once __DIR__ . '/fixtures/r109_revert.php';
++            $p109 = r109_planted_outside($copy, (string)$m['r109_outside']);
++            if ($p109 !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $p109;
++        }
+         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
+         $out = [];
+         exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
