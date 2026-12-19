@@ -189,6 +189,18 @@ recommended "no change" or an owner action. O-10 and A-10 go with XT's readings.
 M2.
 
 ---
+- **A-19 (owner, 19 Dec, O-8): Part FW ships first.** After M3, the next milestone is FW (§FW of root `docs/80`, with
+  O15 only if it is FW's), then the release of what is built: Parts E, V and U (switches off) and FW. Parts H, S, N, L and
+  XT, and M4/M6/M7/M8/M10, move to the next release, whose number is assigned when it is cut. The release layer
+  (`r109_revert.php`) keeps its base 3767406; what the moved parts declare is removed from it before the cut, never left
+  declared and absent. The interim of O-9 (`scripts/fee-amount-now.sh`) leaves the three tax texts holding a sentence with
+  the fee's amount: FW's wording step and the release's checks must accept that state as well as QF-O12's interim.
+  Migration 093 (M1) stays in the release, its table and column unused until Parts H and N ship: removing a built,
+  checked migration is riskier than an empty table.
+  Two consequences in root docs/80: §FW.3.4 places FW's guard change after Part H's `permittedPrices()`; with H moved
+  out, FW edits the guard as 5.18.108 has it, and H later moves FW's sums with its own. §FW.3.2's wording step writes a
+  sentence with no amount, which would undo O-9's interim: it is run in the switch-on session, with the switches, so the
+  full layout's priced line arrives together with it.
 
 ## 1. Scope
 

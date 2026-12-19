@@ -56,6 +56,202 @@ index 8854d78..37699fc 100644
      /** @return array{sent:bool,reason:string} */
      private function sendTo(string $to, string $key, string $text, int $cooldownMin): array
      {
+diff --git a/dishnet-hybrid-sudan/lib/BrainContext.php b/dishnet-hybrid-sudan/lib/BrainContext.php
+index bf32fdf..b1916d7 100644
+--- a/dishnet-hybrid-sudan/lib/BrainContext.php
++++ b/dishnet-hybrid-sudan/lib/BrainContext.php
+@@ -53,6 +53,9 @@ require_once __DIR__ . '/ConversationService.php';
+  */
+ final class BrainContext
+ {
++    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the six values customer.standing may carry; anything else is dropped. */
++    public const STANDINGS = ['existing', 'former', 'lead', 'registered', 'other', 'unknown'];
++
+     /**
+      * The contract. Seventeen top-level keys, and the only seventeen. (Fourteen until 5.18.104 (root docs/73 §H.3.12) added
+      * 'voice'; fifteen until 5.18.107 (root docs/76 §E.2.1) added 'quotation', and sixteen until it (§D.4) added 'turn'.)
+@@ -62,7 +65,8 @@ final class BrainContext
+      */
+     public const CONTRACT = [
+         'identity_state' => ['*'],
+-        'customer'       => ['name', 'is_lead', 'has_service'],
++        // 5.18.109 (root docs/81 §Z.2.2, Part U): 'standing', one of STANDINGS, only when the caller computed it
++        'customer'       => ['name', 'is_lead', 'has_service', 'standing'],
+         'channel'        => ['*'],
+         'transport'      => ['*'],
+         'medium'         => ['*'],
+@@ -180,6 +184,9 @@ final class BrainContext
+             if (array_key_exists('has_service', $in['customer'])) {
+                 $out['customer']['has_service'] = (bool)$in['customer']['has_service'];
+             }
++            // 5.18.109 (root docs/81 §Z.2.2, Part U): the customer's standing, only when the caller computed one of the six
++            $standing = $in['customer']['standing'] ?? null;
++            if (is_string($standing) && in_array($standing, self::STANDINGS, true)) $out['customer']['standing'] = $standing;
+         }
+ 
+         // Batch 0 (docs/55 defect c): the pin this turn carried. Only numeric coordinates travel, with the
+diff --git a/dishnet-hybrid-sudan/lib/CustomerStanding.php b/dishnet-hybrid-sudan/lib/CustomerStanding.php
+new file mode 100644
+index 0000000..02696ac
+--- /dev/null
++++ b/dishnet-hybrid-sudan/lib/CustomerStanding.php
+@@ -0,0 +1,67 @@
++<?php
++declare(strict_types=1);
++/**
++ * CustomerStanding — 5.18.109 (root docs/81 §Z.2, Part U), Uganda only: one standing per turn for an identified customer,
++ * read from their uCRM services, never from clientType.
++ *
++ *   existing    a service at a live status (ExistingCustomer::LIVE_STATUSES: 1 active, 3 suspended)
++ *   former      services read, none live, every one at 2 (ended) or 5 (obsolete, a superseded service)
++ *   lead        services read and none; uCRM's own lead flag true
++ *   registered  services read and none; that flag false or unreadable
++ *   other       services read, none live, at least one at another code (prepared, quoted, deferred …)
++ *   unknown     the services were not read: a failed or malformed answer, or the accounts number
++ *
++ * The worker computes it (AiReplyWorker::buildContext, and its recompute after Part E's check); BrainContext carries it
++ * as customer.standing; the brain reads it for the posture, the one DATA line and the support number's status words.
++ * Nothing here calls uCRM, logs, or reads clientType.
++ */
++require_once __DIR__ . '/StaffJobsGate.php';
++require_once __DIR__ . '/ExistingCustomer.php';
++
++final class CustomerStanding
++{
++    /** The six values (root docs/81 §Z.2.2's table); BrainContext::STANDINGS is the contract's copy, asserted equal. */
++    const VALUES = ['existing', 'former', 'lead', 'registered', 'other', 'unknown'];
++    /** The codes a former customer's services may carry: 2 ended, 5 obsolete. */
++    const ENDED = [2, 5];
++
++    /** customer_standing_enabled, on Uganda (StaffJobsGate); absent, unreadable or another tenant: off. */
++    public static function on(array $config, ?string $dataDir): bool
++    {
++        if (!filter_var(is_scalar($config['customer_standing_enabled'] ?? null) ? (string)$config['customer_standing_enabled'] : '', FILTER_VALIDATE_BOOLEAN)) {
++            return false;
++        }
++        try {
++            return \StaffJobsGate::applies($config, ($dataDir !== null && $dataDir !== '') ? $dataDir : null);
++        } catch (\Throwable $e) {
++            return false;
++        }
++    }
++
++    /**
++     * uCRM's own lead flag for an identified customer (root docs/81 §G.2 item 2, NL-Y2): `_raw.isLead` from the client
++     * record, or `_raw.is_lead` on the index-row fallback. null when neither can be read. Never `is_lead`, which folds in
++     * clientType.
++     */
++    public static function leadFlag($customer): ?bool
++    {
++        $raw = (is_array($customer) && is_array($customer['_raw'] ?? null)) ? $customer['_raw'] : [];
++        if (array_key_exists('isLead', $raw) && $raw['isLead'] !== null) return !empty($raw['isLead']);
++        if (array_key_exists('is_lead', $raw) && $raw['is_lead'] !== null && $raw['is_lead'] !== '') return (int)$raw['is_lead'] === 1;
++        return null;
++    }
++
++    /** The standing for $rows (null: not read) and the lead flag. */
++    public static function of(?array $rows, ?bool $lead): string
++    {
++        if ($rows === null) return 'unknown';
++        $other = false;
++        foreach ($rows as $r) {
++            $s = is_array($r) ? ($r['status'] ?? null) : null;
++            if (in_array($s, \ExistingCustomer::LIVE_STATUSES, true)) return 'existing';
++            if (!in_array($s, self::ENDED, true)) $other = true;
++        }
++        if ($rows === []) return $lead === true ? 'lead' : 'registered';
++        return $other ? 'other' : 'former';
++    }
++}
+diff --git a/dishnet-hybrid-sudan/lib/DishNetAiBrain.php b/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+index 346fcda..659b0e1 100644
+--- a/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
++++ b/dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+@@ -42,6 +42,21 @@ class DishNetAiBrain
+     /** Hard ceiling on a WhatsApp reply. Long walls of text do not get read. */
+     const MAX_REPLY_CHARS = 1200;
+ 
++    /**
++     * 5.18.109 (root docs/81 §Z.2.2, Part U): the one CUSTOMER line for each standing (BrainContext::STANDINGS). With a
++     * standing present it replaces both the Status line and the Service line.
++     */
++    public const STANDING_LINES = [
++        'existing'   => 'Existing customer — has a live service with us',
++        'former'     => 'Former customer — their service has ended',
++        'lead'       => 'Prospect in our billing system — no service yet',
++        'registered' => 'In our billing system — no service yet',
++        'other'      => 'In our billing system',
++        'unknown'    => 'In our billing system',
++    ];
++    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the support number's words for a service's status, only with a standing present. */
++    public const STATUS_WORDS = [1 => 'active', 2 => 'ended', 3 => 'suspended'];
++
+     /**
+      * 5.18.107 (root docs/76 §W.2): absolute rule 8, printed only when a caller has called setTopicRule(true) — that is,
+      * where TopicRule::applies (Uganda). No config key turns it on. Its on-topic sentence cites rules 1, 1b and 2 by
+@@ -219,7 +234,16 @@ class DishNetAiBrain
+         // every message; this is the posture that was missing on sales.
+         if (!empty($ctx['customer']) && $channel === 'sales') {
+             $cust = (array)$ctx['customer'];
+-            if (array_key_exists('has_service', $cust) && !$cust['has_service']) {
++            // 5.18.109 (root docs/81 §Z.2.2, Part U): a standing, when present, chooses the posture — existing and unknown,
++            // service mode; lead, registered and other, the sign-up posture; former, its own (U1). Absent: today's rule.
++            $standing = self::standingOf($cust);
++            if ($standing === 'former') {
++                $p .= "\nTHIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED. They may be coming back.\n";
++                $p .= "- Welcome them, answer as you would a new connection, and " . $this->markerHint(self::MARKER_ESCALATE)
++                    . " when they want to reconnect.\n";
++                $p .= "- Do not assume a quotation was sent.\n";
++            } elseif ($standing !== '' ? in_array($standing, ['lead', 'registered', 'other'], true)
++                                         : (array_key_exists('has_service', $cust) && !$cust['has_service'])) {
+                 // In billing, nothing active: a colleague has just opened the
+                 // account mid-conversation, probably with a quotation. Service
+                 // mode here told the model not to sell to someone in the
+@@ -1674,10 +1698,14 @@ class DishNetAiBrain
+         if (is_array($cust) && $cust) {
+             $d .= "\nCUSTOMER:\n";
+             $d .= '- Name: ' . ($cust['name'] ?? 'unknown') . "\n";
+-            if (array_key_exists('is_lead', $cust)) {
++            // 5.18.109 (root docs/81 §Z.2.2, Part U): with a standing, its one line replaces the Status and Service lines
++            $standing = self::standingOf($cust);
++            if ($standing !== '') {
++                $d .= '- Status: ' . self::STANDING_LINES[$standing] . "\n";
++            } elseif (array_key_exists('is_lead', $cust)) {
+                 $d .= '- Status: ' . (!empty($cust['is_lead']) ? 'Prospect, not yet a customer' : 'Existing customer') . "\n";
+             }
+-            if (array_key_exists('has_service', $cust)) {
++            if ($standing === '' && array_key_exists('has_service', $cust)) {
+                 $d .= '- Service: ' . (!empty($cust['has_service']) ? 'has a live service with us' : 'none active yet — sign-up in progress') . "\n";
+             }
+         } else {
+@@ -1894,9 +1922,12 @@ class DishNetAiBrain
+         $services = $ctx['services'] ?? null;
+         if (is_array($services) && $services) {
+             $d .= "\nTHEIR SERVICES:\n";
++            // 5.18.109 (root docs/81 §Z.2.2, VU-35): with a standing present (Part U on), 1, 2 and 3 read as words
++            $words = self::standingOf(is_array($ctx['customer'] ?? null) ? $ctx['customer'] : []) !== '';
+             foreach ($services as $s) {
+                 $d .= '- ' . ($s['name'] ?? ($s['plan_name'] ?? 'Service'));
+-                if (!empty($s['status']))    $d .= ' — status ' . $s['status'];
++                if ($words && is_int($s['status'] ?? null) && isset(self::STATUS_WORDS[$s['status']])) $d .= ' — ' . self::STATUS_WORDS[$s['status']];
++                elseif (!empty($s['status']))    $d .= ' — status ' . $s['status'];
+                 if (!empty($s['active_to'])) $d .= ', active until ' . $s['active_to'];
+                 $d .= "\n";
+             }
+@@ -2225,6 +2256,13 @@ class DishNetAiBrain
+         );
+     }
+ 
++    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the customer's standing when it is one of the six, else ''. */
++    private static function standingOf(array $cust): string
++    {
++        $s = $cust['standing'] ?? null;
++        return (is_string($s) && isset(self::STANDING_LINES[$s])) ? $s : '';
++    }
++
+     private function markerHint(string $marker): string
+     {
+         return 'emit <<' . $marker . ' reason>>';
 diff --git a/dishnet-hybrid-sudan/lib/DishNetTools.php b/dishnet-hybrid-sudan/lib/DishNetTools.php
 index 210acad..f405961 100644
 --- a/dishnet-hybrid-sudan/lib/DishNetTools.php
@@ -426,6 +622,159 @@ index 0000000..01e3e9a
 +        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
 +    }
 +}
+diff --git a/dishnet-hybrid-sudan/lib/WinBack.php b/dishnet-hybrid-sudan/lib/WinBack.php
+index 9989f90..0671d73 100644
+--- a/dishnet-hybrid-sudan/lib/WinBack.php
++++ b/dishnet-hybrid-sudan/lib/WinBack.php
+@@ -10,9 +10,17 @@
+  *     window. The guard is now WB<service id> in notification_dedup, the atomic table the other senders use, claimed
+  *     after every check, just before the send. The old file is still read — flattened, whatever its nesting — so a
+  *     service it names is not written to again.
++ *
++ * 5.18.109 (root docs/81 §Z.1, Part V): behind winback_ended_enabled (off: no uCRM request at all), ended means uCRM's
++ * status 2 checked on each row, the client's other services are read strictly, an archived client is skipped, and one
++ * message goes per client.
+  */
+ final class WinBack
+ {
++    /** 5.18.109 (root docs/81 §Z.1.2): the ended list is read in pages of this size, at most this many pages */
++    const PAGE = 500;
++    const MAX_PAGES = 40;
++
+     /** @var object CrmApiClient */ private $crm;
+     /** @var object NotificationService */ private $notify;
+     /** @var object SqliteStore */ private $store;
+@@ -35,31 +43,80 @@ final class WinBack
+     {
+         require_once __DIR__ . '/ContactOptOut.php';
+         $out = ['sent' => 0, 'skipped' => 0];
++        // 5.18.109 (root docs/81 §Z.1.2, Part V): the switch, winback_ended_enabled, read from the configuration this run was
++        // given. Off (absent, or a caller that passes none) → no uCRM request and nothing sent; the result keeps its shape.
++        if (!self::truthy($this->config['winback_ended_enabled'] ?? null)) {
++            ($this->log)('  Win-back off (winback_ended_enabled is not on)');
++            return $out;
++        }
++        require_once __DIR__ . '/DishNetTools.php';
+         $old = self::oldKeys((array)($this->store->load('winback_log.json') ?: []));
+-        $ended = $this->crm->get('clients/services?statuses[]=3&limit=500') ?? [];
+-        if (empty($ended)) $ended = $this->crm->get('clients/services?statuses[]=5&limit=500') ?? [];
+-        $from = $today->modify('-10 days')->format('Y-m-d');
+-        $to   = $today->modify('-7 days')->format('Y-m-d');
++        $from  = $today->modify('-10 days')->format('Y-m-d');
++        $to    = $today->modify('-7 days')->format('Y-m-d');
++        $c = ['read' => 0, 'kept' => 0, 'window' => 0, 'customer' => 0, 'unread' => 0, 'archived' => 0, 'other' => 0];
++
++        // 1. ended means status 2, read in pages and checked on each row, so the result is right whether or not uCRM applies
++        //    the filter; codes 3 and 5 are never asked for
++        $ended = []; $first = null;
++        for ($page = 0; $page < self::MAX_PAGES; $page++) {
++            $rows = $this->crm->get('clients/services?statuses[]=2&limit=' . self::PAGE . '&offset=' . ($page * self::PAGE));
++            if (!is_array($rows) || $rows === []) break;
++            $sig = md5((string)json_encode($rows[0]));
++            if ($page > 0 && $sig === $first) { ($this->log)('  Win-back: uCRM gave the first page again; paging stopped'); break; }
++            if ($page === 0) $first = $sig;
++            foreach ($rows as $r) {
++                $c['read']++;
++                if (is_array($r) && ($r['status'] ?? null) === 2) { $ended[] = $r; $c['kept']++; } else { $c['other']++; }
++            }
++            if (count($rows) < self::PAGE) break;
++            if ($page === self::MAX_PAGES - 1) ($this->log)('  Win-back: ' . self::MAX_PAGES . ' pages read; paging stopped');
++        }
+ 
+-        foreach ((array)$ended as $svc) {
+-            $svcId    = (int)($svc['id'] ?? 0);
++        // 5.18.109 (root docs/81 §Z.1.2) 4. one message per client: its ended services in the window, the latest named
++        $byClient = [];
++        foreach ($ended as $svc) {
+             $clientId = (int)($svc['clientId'] ?? 0);
+-            $svcName  = (string)($svc['name'] ?? $svc['servicePlanName'] ?? 'Internet Service');
+             $activeTo = substr((string)($svc['activeTo'] ?? ''), 0, 10);
+-            if (!$svcId || !$clientId || $activeTo === '' || $activeTo < $from || $activeTo > $to) continue;
++            if ((int)($svc['id'] ?? 0) <= 0 || $clientId <= 0 || $activeTo === '') continue;
++            $byClient[$clientId][] = $svc;
++        }
++        foreach ($byClient as $clientId => $rows) {
++            $inWindow = array_values(array_filter($rows, function ($s) use ($from, $to) {
++                $a = substr((string)($s['activeTo'] ?? ''), 0, 10);
++                return $a >= $from && $a <= $to;
++            }));
++            if ($inWindow === []) continue;
++            usort($inWindow, function ($a, $b) { return strcmp(substr((string)($b['activeTo'] ?? ''), 0, 10), substr((string)($a['activeTo'] ?? ''), 0, 10)) ?: ((int)$b['id'] <=> (int)$a['id']); });
++            $c['window']++;
++            $svc      = $inWindow[0];
++            $svcId    = (int)$svc['id'];
++            $svcName  = (string)($svc['name'] ?? $svc['servicePlanName'] ?? 'Internet Service');
++            $activeTo = substr((string)$svc['activeTo'], 0, 10);
+             $key = "WB{$svcId}";
+             if (isset($old[$key]) || $this->notify->dedupCheck($key)) continue;     // sent before, by this run or the old task
+ 
+-            $hasActive = false;
+-            foreach ((array)($this->crm->get("clients/{$clientId}/services") ?? []) as $os) {
+-                if ((int)($os['id'] ?? 0) !== $svcId && (int)($os['status'] ?? 0) === 1) { $hasActive = true; break; }
++            // 5.18.109 (root docs/81 §Z.1.2) 2. the client's other services, read strictly with this run's own client: a
++            // failed read skips, unclaimed
++            $own = \DishNetTools::strictServiceRows($this->crm->get("clients/{$clientId}/services"));
++            if ($own === null) {
++                $out['skipped']++; $c['unread']++;
++                ($this->log)("  Win-back skipped: client #{$clientId} — its services could not be read; a later run tries again");
++                continue;
+             }
+-            if ($hasActive) { $out['skipped']++; continue; }                          // still a customer: nothing to win back
++            // 5.18.109 (root docs/81 §Z.1.2) 3. still a customer: any other service whose status is not 2 (ended) or 5 (obsolete)
++            $still = false;
++            foreach ($own as $os) {
++                if ((int)$os['id'] !== $svcId && !in_array((int)$os['status'], [2, 5], true)) { $still = true; break; }
++            }
++            if ($still) { $out['skipped']++; $c['customer']++; continue; }
+ 
+             $client = $this->crm->get("clients/{$clientId}");
+             if (!is_array($client)) continue;
++            // 5.18.109 (root docs/81 §Z.1.2) 3b. an archived client is skipped and not claimed (V3); unarchiving it lets a
++            // later run inside the window send
++            if (($client['isArchived'] ?? null) === true) { $out['skipped']++; $c['archived']++; continue; }
+             $phone = '';
+-            foreach ((array)($client['contacts'] ?? []) as $c) { if (!empty($c['phone'])) { $phone = (string)$c['phone']; break; } }
++            foreach ((array)($client['contacts'] ?? []) as $ct) { if (!empty($ct['phone'])) { $phone = (string)$ct['phone']; break; } }
+             if ($phone === '') continue;
+             $name = trim(($client['firstName'] ?? '') . ' ' . ($client['lastName'] ?? '')) ?: ((string)($client['companyName'] ?? '') ?: 'Customer');
+             // 5.18.107 (root docs/76 §X.3, §X.5, O13): no win-back to a number on the assistant-off list — counted as skipped,
+@@ -74,11 +131,23 @@ final class WinBack
+             }
+ 
+             if (!$this->notify->dedupMark($key)) continue;                          // claimed just before the send
++            // 5.18.109 (root docs/81 §Z.1.2) the client's other status-2 services that ended within the last 10 days are claimed
++            // too, so one that enters the window on a later run finds its claim taken and sends nothing
++            $tenAgo = $today->modify('-10 days')->format('Y-m-d');
++            foreach (array_merge($rows, $own) as $o) {
++                $oid = (int)($o['id'] ?? 0);
++                $oto = substr((string)($o['activeTo'] ?? ''), 0, 10);
++                if ($oid > 0 && $oid !== $svcId && (int)($o['status'] ?? 0) === 2 && $oto !== '' && $oto >= $tenAgo) $this->notify->dedupMark("WB{$oid}");
++            }
+             $this->notify->winBackFollowup($phone, $name, $svcName, $activeTo, \ContactOptOut::CLASS_PROACTIVE);
+             ($this->log)("  Win-back sent: client #{$clientId} — service ended {$activeTo}");
+             $out['sent']++;
+             usleep(500000);
+         }
++        // 5.18.109 (root docs/81 §Z.1.2) 7. one line of counts, with no phone and no name
++        ($this->log)(sprintf('  Win-back counts: %d read, %d at status 2, %d client(s) in the window, %d still customers, %d could not be read, %d archived, %d sent',
++            $c['read'], $c['kept'], $c['window'], $c['customer'], $c['unread'], $c['archived'], $out['sent']));
++        if ($c['other'] > 0) ($this->log)("  Win-back: {$c['other']} row(s) asked for at status 2 carried another status — uCRM ignores the filter");
+         return $out;
+     }
+ 
+@@ -96,6 +165,12 @@ final class WinBack
+         return $out;
+     }
+ 
++    /** 5.18.109 (root docs/81 §Z.1.2): 1, true, on, yes; anything else, absent included, is off */
++    private static function truthy($v): bool
++    {
++        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
++    }
++
+     /**
+      * 5.18.107 (root docs/76 §X.3, §X.5, O13): why the assistant-off list holds this uCRM contact phone — 'listed',
+      * 'unconvertible' (the list's converter refuses it while the list holds any row), 'unreadable' — or '' when it does not.
 diff --git a/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql b/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql
 new file mode 100644
 index 0000000..69c3cf0
@@ -492,6 +841,19 @@ index 0000000..69c3cf0
 +   (SELECT count(*) FROM sqlite_master
 +     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv', 'wph_phone_erase_only'))
 + + (SELECT count(*) FROM pragma_table_info('wa_conversations') WHERE name = 'lead_ask_at');
+diff --git a/dishnet-hybrid-sudan/tests/fixtures/notify_reminders_side.php b/dishnet-hybrid-sudan/tests/fixtures/notify_reminders_side.php
+index 634e6d0..7c91255 100644
+--- a/dishnet-hybrid-sudan/tests/fixtures/notify_reminders_side.php
++++ b/dishnet-hybrid-sudan/tests/fixtures/notify_reminders_side.php
+@@ -28,6 +28,7 @@ $today  = new DateTimeImmutable($day . ' 00:00:00', dn_tz_obj());
+ $lines  = [];
+ $log    = function (string $m) use (&$lines) { $lines[] = $m; };
+ $out    = ['reminders' => (new InvoiceReminders($crm, $notify, $config, $log))->run($today)];
+-if ($withWinback) $out['winback'] = (new WinBack($crm, $notify, $store, $log))->run($today);
++// 5.18.109 (root docs/81 §Z.1.2): the configuration and data folder, so Part V's switch is read
++if ($withWinback) $out['winback'] = (new WinBack($crm, $notify, $store, $log, $config, $dataDir))->run($today);
+ $out['log'] = $lines;
+ echo json_encode($out);
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 index dc0fec6..96d701b 100644
 --- a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
@@ -517,10 +879,10 @@ index dc0fec6..96d701b 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
 new file mode 100644
-index 0000000..6a560c3
+index 0000000..03c0856
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,316 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -580,14 +942,27 @@ index 0000000..6a560c3
 +    'lib/ExistingCustomer.php'              => ['new', '§Y.3, §Y.5, §Y.6 who counts, the settings, the claim and its arming forms, the mark'],
 +    'lib/DishNetTools.php'                  => ['changed', '§Y.3 C5 liveServices() and strictServiceRows()'],
 +    'lib/AlertService.php'                  => ['changed', '§Y.7 existingCustomer(): Part E\'s alert, routed as handover()\'s keyed branch'],
-+    'workers/AiReplyWorker.php'             => ['changed', '§Y.3 the own-claim look-up, the typing guard, the kept services list, the check before Part QF\'s YES check, A5'],
-+    'tools/set_config.php'                  => ['changed', '§Y.6 the five keys and their refusals'],
-+    'tools/sales_followup.php'              => ['changed', '§Y.6 show reports Part E\'s switch and scope'],
++    'workers/AiReplyWorker.php'             => ['changed', '§Y.3 the own-claim look-up, the typing guard, the kept services list, the check before Part QF\'s YES check, A5; §Z.2.2 Part U\'s strict read, standing, kept input and recompute'],
++    'tools/set_config.php'                  => ['changed', '§Y.6 the five keys and their refusals; §Z.1.2, §Z.2.2 Parts V\'s and U\'s switches'],
++    'tools/sales_followup.php'              => ['changed', '§Y.6 show reports Part E\'s switch and scope, and (§Z.1.2, §Z.2.2) Parts V\'s and U\'s switches'],
 +    'tests/quote_followup/EX_existing.php'  => ['new', '§Y.12 section EX, Part E'],
 +    'tests/quote_followup/mutants_EX.php'   => ['new', '§Y.12 the weakened copies of Part E, each caught by section EX'],
 +    'tests/test_bot_stays_awake.php'        => ['changed', '§Y.3 A3 Part E\'s fixed reply is a fifth send that claims its echo the same way'],
 +    'tests/test_wa_send_budget.php'         => ['changed', '§Y.3 A2 HK07 classes Part E\'s send site, existingCustomerTurn, as a reply'],
 +    'tests/test_pilot_safety.php'           => ['changed', '§Y.3 A4 a weakened copy\'s anchor takes one more line of handle(), since Part E reads policyRefused too'],
++    // ── M3: Part V, win-back finds ended services (§Z.1) ─────────────────────────────────────────────────────────────────
++    'lib/WinBack.php'                       => ['changed', '§Z.1.2 the switch, status 2 checked on each row, paging, the strict read, archived, one message per client'],
++    'tests/fixtures/notify_reminders_side.php' => ['changed', '§Z.1.4 WinBack is given the configuration and the data folder, so the switch is read'],
++    'tests/test_reminders_one_path.php'     => ['changed', '§Z.1.4 the harness switches Part V on; its ended services move from status 3 to 2'],
++    'tests/quote_followup/X_noai.php'       => ['changed', '§Z.1.4 NA17: the switch on, status 2 rows; its third run (no configuration) re-pointed: win-back is off'],
++    'tests/quote_followup/VB_winback.php'   => ['new', '§Z.1.4 section VB, Part V'],
++    'tests/quote_followup/mutants_VB.php'   => ['new', '§Z.1.4 the weakened copies of Part V, each caught by section VB'],
++    // ── M3: Part U, a customer's standing in the prompt (§Z.2) ──────────────────────────────────────────────────────────
++    'lib/CustomerStanding.php'              => ['new', '§Z.2.2 the six standings, the switch, uCRM\'s own lead flag'],
++    'lib/BrainContext.php'                  => ['changed', '§Z.2.2 customer.standing, one of STANDINGS, in the contract'],
++    'lib/DishNetAiBrain.php'                => ['changed', '§Z.2.2 the posture (former, U1), the one CUSTOMER line, the support number\'s status words'],
++    'tests/quote_followup/US_standing.php'  => ['new', '§Z.2.3 section US, Part U'],
++    'tests/quote_followup/mutants_US.php'   => ['new', '§Z.2.3 the weakened copies of Part U, each caught by section US'],
 +];
 +
 +/** Every setting an added 5.18.109 line reads that 3767406 never read (judged by section ZB). Filled as the build proceeds. */
@@ -595,6 +970,8 @@ index 0000000..6a560c3
 +    // M2, Part E (§Y.6)
 +    'existing_customer_enabled', 'existing_customer_scope', 'existing_customer_reply_text', 'existing_customer_reply_hours',
 +    'existing_customer_alert_cooldown_hours',
++    // M3, Parts V and U (§Z.1.2, §Z.2.2)
++    'winback_ended_enabled', 'customer_standing_enabled',
 +];
 +
 +/** What 5.18.109 leaves byte for byte (root docs/81 §R). */
@@ -1399,6 +1776,646 @@ index 0000000..82ea677
 +                 'PH03 a new conversation starts with no mark (conversation ' . $conv . ')');
 +    });
 +}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/US_standing.php b/dishnet-hybrid-sudan/tests/quote_followup/US_standing.php
+new file mode 100644
+index 0000000..ed69c78
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/US_standing.php
+@@ -0,0 +1,326 @@
++<?php
++declare(strict_types=1);
++/**
++ * Section US of tests/test_quote_followup.php — 5.18.109's Part U, a customer's standing in the prompt (root docs/81 §Z.2;
++ * the cases of §Z.2.3, VU-10, VU-23, VU-30, VU-35). TEST ONLY.
++ *
++ * The classifier (lib/CustomerStanding.php), the contract (BrainContext), the brain's three sites (the posture, the one
++ * CUSTOMER line, the support number's status words) and — through the real AI reply worker in this process, its model
++ * replaced by one that records the context and the prompt it was given — the strict read on the sales and support lines,
++ * the accounts number's `unknown`, the outage, and the recompute after Part E's own read. The golden prompts with the
++ * switch off are section G of tests/test_sales_numbers.php, unchanged.
++ *
++ * Every person and number is fictitious: the customers are 2567000123xx.
++ */
++
++const US_SIGNUP   = 'THIS PERSON IS IN OUR BILLING SYSTEM BUT HAS NO ACTIVE SERVICE YET';
++const US_FORMER   = 'THIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED.';
++const US_EXISTING = 'THIS IS AN EXISTING DISHNET CUSTOMER (matched in our billing system).';
++
++/**
++ * A uCRM client that answers from memory and records each path in $log. $answers: the services answers, one per read,
++ * the last repeated ('fail' answers null, 'malformed' a row with no status). $client: merged into the client record
++ * (clientType 2, isLead false by default); null answers the client read with null (identity keeps the index row).
++ */
++function us_crm(array $answers, ?array $client, \ArrayObject $log)
++{
++    return new class('http://127.0.0.1:9', 'us-key', $answers, $client, $log) extends CrmApiClient {
++        private $ans; private $cl; private $log; private $n = 0;
++        public function __construct(string $u, string $k, array $ans, ?array $cl, \ArrayObject $log) { parent::__construct($u, $k); $this->ans = $ans; $this->cl = $cl; $this->log = $log; }
++        public function withTimeouts(int $connectSeconds, int $totalSeconds): self { $this->log->append('timeouts:' . $connectSeconds . ',' . $totalSeconds); return $this; }
++        public function get(string $path): ?array
++        {
++            $this->log->append($path);
++            if (preg_match('#^clients/\d+/services#', $path)) {
++                $a = $this->ans[min($this->n++, count($this->ans) - 1)];
++                return $a === 'fail' ? null : ($a === 'malformed' ? [['id' => 1, 'servicePlanName' => 'Standard (test)']] : $a);
++            }
++            if (preg_match('#^clients/(\d+)$#', $path, $m)) {
++                return $this->cl === null ? null : $this->cl + ['id' => (int)$m[1], 'firstName' => 'Test', 'lastName' => 'Customer', 'clientType' => 2, 'isLead' => false];
++            }
++            return [];
++        }
++    };
++}
++
++/**
++ * One run of the real worker on book $b, uCRM from us_crm. [run summary, output, the contexts the model was given, the
++ * prompts built from them, the uCRM paths asked].
++ */
++function us_work(QfCtx $ctx, array $b, array $cfg, array $answers, ?array $client = []): array
++{
++    qx_boot($ctx);
++    require_once $ctx->tree() . '/lib/ExistingCustomer.php';
++    require_once $ctx->tree() . '/lib/CustomerStanding.php';
++    $log = new \ArrayObject();
++    putenv('DN_DATA_DIR=' . $b['data']);
++    $out = '';
++    try {
++        $w = new AiReplyWorker($b['store'], $cfg, 30, 10);
++        $brain = new class($cfg) extends DishNetAiBrain {
++            public $ctxs = []; public $prompts = [];
++            public function isConfigured(): bool { return true; }
++            public function reply(array $context): array { $this->ctxs[] = $context; $this->prompts[] = $this->promptPreview($context); return ['reply' => 'The assistant answered (test).']; }
++            public function getLastUsage(): array { return []; }
++        };
++        $rb = new \ReflectionProperty(AiReplyWorker::class, 'brain'); $rb->setAccessible(true); $rb->setValue($w, $brain);
++        $tools = new DishNetTools($b['store'], $cfg, $ctx->tree());
++        $rc = new \ReflectionProperty(DishNetTools::class, 'crm'); $rc->setAccessible(true); $rc->setValue($tools, us_crm($answers, $client, $log));
++        $rt = new \ReflectionProperty(AiReplyWorker::class, 'tools'); $rt->setAccessible(true); $rt->setValue($w, $tools);
++        ob_start();
++        try { $r = $w->run(); } finally { $out = (string)ob_get_clean(); }
++    } finally {
++        putenv('DN_DATA_DIR');
++    }
++    return [$r, $out, $brain->ctxs, $brain->prompts, $log->getArrayCopy()];
++}
++
++/** A book with Part U on (Part E off unless $extra says so), a client 7 for $phone in the index, and one inbound turn. */
++function us_turn(QfCtx $ctx, string $evo, string $tag, string $phone, string $chan = 'sales', array $extra = [], array $index = []): array
++{
++    $b = $ctx->book($extra + ['evo_api_url' => $evo, 'evo_api_key' => 'fake-key-us', 'customer_standing_enabled' => '1'] + QF_UG, $tag);
++    qf_set_files($b, qx_wcfg($b));
++    require_once $ctx->tree() . '/lib/ClientSearchIndex.php';
++    ClientSearchIndex::upsertMany($b['pdo'], [ClientSearchIndex::rowFor($index + ['id' => 7, 'firstName' => 'Test', 'lastName' => 'Customer 7', 'contacts' => [['phone' => $phone]]])]);
++    $conv = qf_conv($b['pdo'], $phone, $chan, null, 'new');
++    qx_inbound($b, $conv, $phone, 'Hello, a question please (test)', gmdate('Y-m-d H:i:s', time() - 60), $chan);
++    return [$b, $conv];
++}
++
++/** The services reads among the paths, and the short (3, 5) ones. */
++function us_reads(array $paths): array
++{
++    return [count(array_filter($paths, function ($p) { return (bool)preg_match('#^clients/\d+/services#', $p); })),
++            count(array_filter($paths, function ($p) { return $p === 'timeouts:3,5'; }))];
++}
++
++/** The CUSTOMER block's lines of a prompt. */
++function us_customer_lines(string $prompt): array
++{
++    $i = strpos($prompt, "\nCUSTOMER:\n");
++    if ($i === false) return [];
++    $rest = substr($prompt, $i + strlen("\nCUSTOMER:\n"));
++    $out = [];
++    foreach (explode("\n", $rest) as $l) { if (strpos($l, '- ') !== 0) break; $out[] = $l; }
++    return $out;
++}
++
++$QF_SECTIONS['US'] = ['title' => 'Part U: a customer\'s standing in the prompt (root docs/81 §Z.2)', 'run' => function (QfCtx $ctx) {
++    qx_boot($ctx);
++    $tree = $ctx->tree();
++    foreach (['ExistingCustomer', 'CustomerStanding', 'BrainContext', 'ShopBotPayload'] as $l) require_once $tree . '/lib/' . $l . '.php';
++    $evo = qf_fake_evo();
++    $ctx->t($evo !== '', 'US00 control: the fake Evolution answers');
++    if ($evo === '') return;
++    $LIVE = [['id' => 101, 'status' => 1, 'servicePlanName' => 'Standard (test)']];
++    $SUSP = [['id' => 102, 'status' => 3, 'servicePlanName' => 'Standard (test)']];
++    $END  = [['id' => 103, 'status' => 2, 'servicePlanName' => 'Standard (test)']];
++    $OBS  = [['id' => 104, 'status' => 5, 'servicePlanName' => 'Old (test)']];
++    $ZERO = [['id' => 105, 'status' => 0, 'servicePlanName' => 'Being set up (test)']];
++    $cfgOf = function (array $b, array $extra = []) { return qx_wcfg($b, $extra + ['customer_standing_enabled' => '1']); };
++
++    $ctx->run('US01 the classifier: each kind of client gives its standing; uCRM\'s own lead flag, never clientType', function () use ($ctx, $LIVE, $SUSP, $END, $OBS, $ZERO) {
++        $of = function ($rows, $lead) { return CustomerStanding::of($rows, $lead); };
++        $ctx->eq([$of($LIVE, false), $of($SUSP, false), $of($LIVE, true), $of(array_merge($END, $LIVE), null)],
++                 ['existing', 'existing', 'existing', 'existing'], 'US01 a live service (1 or 3), a lead\'s included: existing');
++        $ctx->eq([$of($END, false), $of(array_merge($END, $OBS), true), $of($OBS, null)], ['former', 'former', 'former'],
++                 'US01 every service at 2 or 5: former (5, obsolete, is not "still a customer")');
++        $ctx->eq([$of([], true), $of([], false), $of([], null)], ['lead', 'registered', 'registered'], 'US01 no service: lead on uCRM\'s flag, otherwise registered');
++        $ctx->eq([$of($ZERO, false), $of(array_merge($END, $ZERO), false)], ['other', 'other'], 'US01 a service at another code and none live: other');
++        $ctx->eq($of(null, true), 'unknown', 'US01 not read: unknown');
++        $lf = function (array $raw) { return CustomerStanding::leadFlag(['is_lead' => true, '_raw' => $raw]); };
++        $ctx->eq([$lf(['isLead' => true]), $lf(['isLead' => false, 'clientType' => 1]), $lf(['is_lead' => 1]), $lf(['is_lead' => 0]), $lf(['is_lead' => null]), $lf(['clientType' => 1]), $lf([])],
++                 [true, false, true, false, null, null, null], 'US01 the lead flag: isLead, or the index row\'s is_lead; clientType 1 and the folded is_lead are never read');
++        $ctx->eq(CustomerStanding::VALUES, BrainContext::STANDINGS, 'US01 the classifier\'s six values are the contract\'s');
++    });
++
++    $ctx->run('US02 the contract: customer gains exactly the leaf standing; only the six values travel; absent unless computed; the external payload never carries it', function () use ($ctx) {
++        $ctx->eq(BrainContext::CONTRACT['customer'], ['name', 'is_lead', 'has_service', 'standing'], 'US02 CONTRACT[customer]');
++        $build = function (array $cust) { return BrainContext::build('identified', ['customer' => $cust + ['name' => 'Test Customer'], 'channel' => 'sales', 'message' => 'hi']); };
++        $got = [];
++        foreach (BrainContext::STANDINGS as $s) $got[$s] = $build(['standing' => $s])['customer']['standing'] ?? null;
++        $ctx->eq($got, array_combine(BrainContext::STANDINGS, BrainContext::STANDINGS), 'US02 each of the six travels as itself');
++        $ctx->eq([array_key_exists('standing', $build(['standing' => 'customer'])['customer']), array_key_exists('standing', $build(['standing' => 1])['customer']),
++                  array_keys($build(['is_lead' => true])['customer'])], [false, false, ['name', 'is_lead']], 'US02 any other value is dropped; absent when the caller computed none');
++        $ctx->eq(array_keys(DishNetAiBrain::STANDING_LINES), BrainContext::STANDINGS, 'US02 the brain has one line for each of the six');
++        $pl = ShopBotPayload::project(['identity_state' => 'identified', 'channel' => 'sales', 'message' => 'hi',
++                                       'customer' => ['name' => 'Test Customer', 'is_lead' => false, 'standing' => 'former', '_raw' => ['isLead' => false]]]);
++        $ctx->eq(array_keys((array)($pl['customer'] ?? [])), ['name', 'is_lead'], 'US02 the external brain\'s payload carries no standing (and no has_service it was not given)');
++    });
++
++    $ctx->run('US03 the brain: one CUSTOMER line per standing in place of Status and Service; the posture follows it; with no standing, today\'s lines', function () use ($ctx) {
++        $brain = new DishNetAiBrain(['openai_api_key' => 'x', 'ai_provider' => 'openai']);
++        $p = function (array $cust, string $chan = 'sales') use ($brain) {
++            return $brain->promptPreview(['channel' => $chan, 'message' => 'hi', 'identity_state' => 'identified', 'customer' => $cust + ['name' => 'Test Customer']]);
++        };
++        foreach (DishNetAiBrain::STANDING_LINES as $s => $line) {
++            $pr = $p(['is_lead' => true, 'has_service' => false, 'standing' => $s]);
++            $ctx->eq(us_customer_lines($pr), ['- Name: Test Customer', '- Status: ' . $line], "US03 {$s}: the one line, no Status-from-is_lead and no Service line");
++        }
++        $posture = function (string $pr) {
++            return [strpos($pr, US_EXISTING) !== false, strpos($pr, US_SIGNUP) !== false, strpos($pr, US_FORMER) !== false];
++        };
++        $want = ['existing' => [true, false, false], 'unknown' => [true, false, false], 'lead' => [false, true, false], 'registered' => [false, true, false],
++                 'other' => [false, true, false], 'former' => [false, false, true]];
++        $got = [];
++        foreach (array_keys($want) as $s) $got[$s] = $posture($p(['is_lead' => false, 'has_service' => true, 'standing' => $s]));
++        $ctx->eq($got, $want, 'US03 the posture: existing and unknown service mode; lead, registered and other the sign-up posture; former its own');
++        $fp = $p(['is_lead' => true, 'has_service' => false, 'standing' => 'former']);
++        $ctx->t(strpos($fp, 'sign-up in progress') === false && strpos($fp, 'Do not assume a quotation was sent.') !== false
++                && strpos($fp, 'emit <<ESCALATE reason>> when they want to reconnect') !== false,
++                'US03 former: welcomed, escalated on reconnecting, no quotation assumed, and no sign-up text anywhere');
++        $up = $p(['is_lead' => true, 'standing' => 'unknown']);
++        $ctx->t(strpos($up, 'sign-up in progress') === false, 'US03 unknown: no sign-up text anywhere');
++        $ctx->eq([us_customer_lines($p(['is_lead' => true, 'has_service' => false])), us_customer_lines($p(['is_lead' => false]))],
++                 [['- Name: Test Customer', '- Status: Prospect, not yet a customer', '- Service: none active yet — sign-up in progress'], ['- Name: Test Customer', '- Status: Existing customer']],
++                 'US03 control: with no standing, today\'s Status and Service lines');
++        $ctx->eq($posture($p(['is_lead' => false, 'has_service' => false])), [false, true, false], 'US03 control: with no standing, has_service false is the sign-up posture, as today');
++        $sup = function (bool $standing) use ($brain) {
++            $c = ['name' => 'Test Customer', 'is_lead' => false] + ($standing ? ['standing' => 'existing'] : []);
++            return $brain->promptPreview(['channel' => 'support', 'message' => 'hi', 'identity_state' => 'identified', 'customer' => $c,
++                'services' => [['name' => 'A (test)', 'status' => 1], ['name' => 'B (test)', 'status' => 2], ['name' => 'C (test)', 'status' => 3], ['name' => 'D (test)', 'status' => 7]]]);
++        };
++        $ctx->t(strpos($sup(true), "- A (test) — active\n- B (test) — ended\n- C (test) — suspended\n- D (test) — status 7\n") !== false,
++                'US03 support with a standing: active, ended, suspended; another code keeps "status N"', $sup(true));
++        $ctx->t(strpos($sup(false), "- A (test) — status 1\n- B (test) — status 2\n- C (test) — status 3\n") !== false,
++                'US03 support with no standing (Part U off): "status N", as today');
++    });
++
++    $ctx->run('US04 the switch off: no standing, today\'s read and today\'s lines — a failed read is still "no service" and the sign-up posture', function () use ($ctx, $evo) {
++        qf_http('POST', $evo . '/__test/reset');
++        [$b] = us_turn($ctx, $evo, 'us04', '256700012304', 'sales', ['customer_standing_enabled' => '0']);
++        [, $out, $cx, $pr, $paths] = us_work($ctx, $b, qx_wcfg($b, ['customer_standing_enabled' => '0']), ['fail']);
++        $ctx->eq([count($cx), array_keys((array)($cx[0]['customer'] ?? [])), $cx[0]['customer']['has_service'] ?? null, us_reads($paths)],
++                 [1, ['name', 'is_lead', 'has_service'], false, [1, 0]], 'US04 one model call; customer has no standing; the failed read reads as no service (today)', $out);
++        $ctx->t(strpos($pr[0] ?? '', US_SIGNUP) !== false && in_array('- Service: none active yet — sign-up in progress', us_customer_lines($pr[0] ?? ''), true),
++                'US04 today\'s sign-up posture and Service line');
++    });
++
++    $ctx->run('US05 the sales line, Part U on: each kind (a)–(f), other and 2+5 gives its standing, its one line and its posture', function () use ($ctx, $evo, $cfgOf, $LIVE, $END, $OBS, $ZERO) {
++        $kinds = [
++            'a' => [$LIVE, ['clientType' => 2, 'isLead' => false], 'existing'],
++            'b' => [$LIVE, ['clientType' => 1, 'isLead' => false], 'existing'],
++            'c' => [$END,  ['clientType' => 1, 'isLead' => false], 'former'],
++            'd' => [$END,  ['clientType' => 2, 'isLead' => false], 'former'],
++            'e' => [[],    ['clientType' => 1, 'isLead' => true],  'lead'],
++            'f' => [[],    ['clientType' => 1, 'isLead' => false], 'registered'],
++            'o' => [$ZERO, ['clientType' => 2, 'isLead' => false], 'other'],
++            'x' => [array_merge($END, $OBS), ['clientType' => 1, 'isLead' => false], 'former'],
++            'l' => [$LIVE, ['clientType' => 1, 'isLead' => true],  'existing'],
++        ];
++        $posture = ['existing' => US_EXISTING, 'former' => US_FORMER, 'lead' => US_SIGNUP, 'registered' => US_SIGNUP, 'other' => US_SIGNUP];
++        $i = 10;
++        foreach ($kinds as $k => [$svc, $client, $want]) {
++            qf_http('POST', $evo . '/__test/reset');
++            [$b] = us_turn($ctx, $evo, 'us05' . $k, '2567000123' . ($i++));
++            [, $out, $cx, $pr, $paths] = us_work($ctx, $b, $cfgOf($b), [$svc], $client);
++            $p = (string)($pr[0] ?? '');
++            $ctx->eq([$cx[0]['customer']['standing'] ?? null, us_customer_lines($p), us_reads($paths)],
++                     [$want, ['- Name: Test Customer', '- Status: ' . DishNetAiBrain::STANDING_LINES[$want]], [1, 0]],
++                     "US05 ({$k}) {$want}: the standing, the one line, one services read with the default timeouts", $out);
++            $ctx->t(strpos($p, $posture[$want]) !== false && ($want === 'existing' || strpos($p, US_EXISTING) === false),
++                    "US05 ({$k}) {$want}: its posture" . ($want === 'other' ? ', and no "EXISTING DISHNET CUSTOMER" text' : ''));
++        }
++    });
++
++    $ctx->run('US06 the outage: the services read fails, or answers a row with no status → unknown and service mode, has_service left out, no sign-up text', function () use ($ctx, $evo, $cfgOf) {
++        foreach (['fail', 'malformed'] as $j => $how) {
++            qf_http('POST', $evo . '/__test/reset');
++            [$b] = us_turn($ctx, $evo, 'us06' . $j, '25670001232' . $j);
++            [, $out, $cx, $pr] = us_work($ctx, $b, $cfgOf($b), [$how], ['clientType' => 1, 'isLead' => true]);
++            $p = (string)($pr[0] ?? '');
++            $ctx->eq([$cx[0]['customer']['standing'] ?? null, array_key_exists('has_service', (array)($cx[0]['customer'] ?? [])), us_customer_lines($p)],
++                     ['unknown', false, ['- Name: Test Customer', '- Status: In our billing system']], "US06 {$how}: unknown, has_service absent, the one line", $out);
++            $ctx->t(strpos($p, US_EXISTING) !== false && strpos($p, 'sign-up in progress') === false, "US06 {$how}: service mode, no sign-up text anywhere");
++            $pl = ShopBotPayload::project($cx[0]);
++            $ctx->t(!array_key_exists('has_service', (array)($pl['customer'] ?? [])) && !array_key_exists('standing', (array)($pl['customer'] ?? [])),
++                    "US06 {$how}: the external brain's payload carries neither has_service nor standing");
++        }
++    });
++
++    $ctx->run('US07 the support number: the standing on the legacy context, the one line, and the status words', function () use ($ctx, $evo, $cfgOf, $LIVE, $END) {
++        qf_http('POST', $evo . '/__test/reset');
++        [$b] = us_turn($ctx, $evo, 'us07', '256700012330', 'support');
++        [, $out, $cx, $pr] = us_work($ctx, $b, $cfgOf($b), [array_merge($LIVE, $END)], ['clientType' => 1, 'isLead' => false]);
++        $p = (string)($pr[0] ?? '');
++        $ctx->eq([$cx[0]['customer']['standing'] ?? null, us_customer_lines($p)], ['existing', ['- Name: Test Customer', '- Status: ' . DishNetAiBrain::STANDING_LINES['existing']]],
++                 'US07 existing, its one line', $out);
++        $ctx->t(strpos($p, "- Standard (test) — active\n- Standard (test) — ended\n") !== false, 'US07 the services read "active" and "ended"', $p);
++    });
++
++    $ctx->run('US08 the accounts number reads no services: unknown (Part E off), with no services request', function () use ($ctx, $evo, $cfgOf, $LIVE) {
++        qf_http('POST', $evo . '/__test/reset');
++        [$b] = us_turn($ctx, $evo, 'us08', '256700012340', 'account');
++        [, $out, $cx, $pr, $paths] = us_work($ctx, $b, $cfgOf($b), [$LIVE], ['clientType' => 1, 'isLead' => true]);
++        $ctx->eq([$cx[0]['customer']['standing'] ?? null, us_customer_lines((string)($pr[0] ?? '')), us_reads($paths)],
++                 ['unknown', ['- Name: Test Customer', '- Status: In our billing system'], [0, 0]], 'US08 unknown, its one line, no services read', $out);
++    });
++
++    $ctx->run('US09 the recompute: Part U\'s read fails, Part E\'s own read then shows code 2 only → former and its posture; the context is the one a direct read builds', function () use ($ctx, $evo, $cfgOf, $END) {
++        $E = ['existing_customer_enabled' => '1', 'existing_customer_scope' => 'all'];
++        qf_http('POST', $evo . '/__test/reset');
++        [$b] = us_turn($ctx, $evo, 'us09', '256700012350', 'sales', $E);
++        [, $out, $cx, $pr, $paths] = us_work($ctx, $b, $cfgOf($b, $E), ['fail', $END], ['clientType' => 1, 'isLead' => false]);
++        $p = (string)($pr[0] ?? '');
++        $ctx->eq([$cx[0]['customer']['standing'] ?? null, $cx[0]['customer']['has_service'] ?? null, us_reads($paths)], ['former', false, [2, 1]],
++                 'US09 former, has_service false; Part U\'s read and Part E\'s short one', $out);
++        $ctx->t(strpos($p, US_FORMER) !== false && strpos($p, 'sign-up in progress') === false, 'US09 the former posture, not unknown\'s service mode');
++        qf_http('POST', $evo . '/__test/reset');
++        [$b2] = us_turn($ctx, $evo, 'us09b', '256700012351', 'sales', $E);
++        [, $out2, $cx2, , $paths2] = us_work($ctx, $b2, $cfgOf($b2, $E), [$END], ['clientType' => 1, 'isLead' => false]);
++        $ctx->eq([$cx[0], us_reads($paths2)], [$cx2[0] ?? null, [1, 0]],
++                 'US09 the recomputed context equals the one a successful strict read builds (every other leaf kept); there, Part E reads nothing more', $out2);
++    });
++
++    $ctx->run('US10 Part E with Part U on: U\'s strict list decides even when empty (no second read); the accounts number takes Part E\'s rows', function () use ($ctx, $evo, $cfgOf, $LIVE) {
++        $E = ['existing_customer_enabled' => '1', 'existing_customer_scope' => 'all'];
++        qf_http('POST', $evo . '/__test/reset');
++        [$b] = us_turn($ctx, $evo, 'us10', '256700012360', 'sales', $E);
++        [, $out, $cx, , $paths] = us_work($ctx, $b, $cfgOf($b, $E), [[]], ['clientType' => 1, 'isLead' => true]);
++        $ctx->eq([$cx[0]['customer']['standing'] ?? null, us_reads($paths)], ['lead', [1, 0]], 'US10 an empty strict list: lead, and Part E makes no second read', $out);
++        foreach ([['lead', true], ['registered', false]] as $k => [$want, $flag]) {
++            qf_http('POST', $evo . '/__test/reset');
++            [$bA] = us_turn($ctx, $evo, 'us10a' . $k, '25670001236' . (1 + $k), 'account', $E);
++            [, $outA, $cxA, , $pathsA] = us_work($ctx, $bA, $cfgOf($bA, $E), [[]], ['clientType' => 1, 'isLead' => $flag]);
++            $ctx->eq([$cxA[0]['customer']['standing'] ?? null, us_reads($pathsA)], [$want, [1, 1]], "US10 accounts, Part E's read shows nothing: {$want}", $outA);
++        }
++        qf_http('POST', $evo . '/__test/reset');
++        [$bL] = us_turn($ctx, $evo, 'us10l', '256700012363', 'sales', $E);
++        [, $outL, $cxL] = us_work($ctx, $bL, $cfgOf($bL, $E), [$LIVE], ['clientType' => 1, 'isLead' => false]);
++        $ctx->eq(count($cxL), 0, 'US10 a live service with Part E on: the model is never asked (Part E\'s fixed reply)', $outL);
++    });
++
++    $ctx->run('US11 the index-row fallback: uCRM\'s client read fails; the index row\'s is_lead decides lead or registered', function () use ($ctx, $evo, $cfgOf) {
++        foreach ([['lead', true], ['registered', false], ['registered', null]] as $k => [$want, $flag]) {
++            qf_http('POST', $evo . '/__test/reset');
++            [$b] = us_turn($ctx, $evo, 'us11' . $k, '25670001237' . $k, 'sales', [], $flag === null ? [] : ['isLead' => $flag]);
++            [, $out, $cx] = us_work($ctx, $b, $cfgOf($b), [[]], null);
++            $ctx->eq($cx[0]['customer']['standing'] ?? null, $want, 'US11 index is_lead ' . var_export($flag, true) . ": {$want}", $out);
++        }
++    });
++
++    $ctx->run('US12 Part QF\'s YES turn with Part U on (VU-10, VU-31): a former customer\'s "YES 1" after the assistant\'s quotation gets Part QF\'s YES reply, no model call, also when the recompute runs; control: Part U off, the same', function () use ($ctx, $evo, $END) {
++        $E = ['existing_customer_enabled' => '1', 'existing_customer_scope' => 'all'];
++        $old = function (int $mins): string { return gmdate('Y-m-d H:i:s', time() - 60 * $mins); };
++        foreach ([['on', ['customer_standing_enabled' => '1'], ['fail', $END], [2, 1]], ['off', ['customer_standing_enabled' => '0'], [$END], [1, 0]]] as $k => [$tag, $sw, $answers, $reads]) {
++            qf_http('POST', $evo . '/__test/reset');
++            $qf = $sw + $E + ['connection_quote_enabled' => '1', 'quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1'];
++            $b = $ctx->book($qf + ['evo_api_url' => $evo, 'evo_api_key' => 'fake-key-us'] + QF_UG, 'us12' . $tag);
++            qf_set_files($b, qx_wcfg($b));
++            $phone = '25670001238' . $k;
++            require_once $ctx->tree() . '/lib/ClientSearchIndex.php';
++            ClientSearchIndex::upsertMany($b['pdo'], [ClientSearchIndex::rowFor(['id' => 7, 'firstName' => 'Test', 'lastName' => 'Customer 7', 'contacts' => [['phone' => $phone]]])]);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            ex_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'agent_name' => 'DishNet AI',
++                'body' => "Option 1 — the Standard kit (test)\nReply YES 1 to go ahead.",
++                'metadata' => json_encode(['channel' => 'sales', 'own_len' => 0, 'cq' => ['v' => 1, 'yes' => true,
++                    'opts' => [['option' => 'standard', 'n' => 1, 'kit' => 'Standard (test)', 'plan' => 'Residential (test)']]]]),
++                'created_at' => $old(20), 'sent_at' => $old(20)]);
++            qx_inbound($b, $conv, $phone, 'YES 1', $old(1));
++            [, $out, $cx, , $paths] = us_work($ctx, $b, qx_wcfg($b, $qf), $answers, ['clientType' => 1, 'isLead' => false]);
++            $yes = (int)$b['pdo']->query("SELECT COUNT(*) FROM wa_messages WHERE conversation_id = {$conv} AND metadata LIKE '%cq_yes%'")->fetchColumn();
++            $ctx->eq([count($cx), $yes, count(ex_rows($b, $conv)), us_reads($paths)], [0, 1, 0, $reads],
++                     "US12 Part U {$tag}: Part QF's YES reply (a cq_yes row), no model call, nothing of Part E" . ($tag === 'on' ? '; Part E read the services after Part U\'s read failed' : ''), $out);
++        }
++    });
++}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/VB_winback.php b/dishnet-hybrid-sudan/tests/quote_followup/VB_winback.php
+new file mode 100644
+index 0000000..8d6712a
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/VB_winback.php
+@@ -0,0 +1,264 @@
++<?php
++declare(strict_types=1);
++/**
++ * Section VB of tests/test_quote_followup.php — 5.18.109's Part V, win-back finds ended services (root docs/81 §Z.1; the
++ * cases of §Z.1.4). TEST ONLY.
++ *
++ * Driven through the real lib/WinBack.php from the copy, in this process, with a uCRM client and a sender of its own that
++ * record every request and every send (as NA17 does). The switch, winback_ended_enabled, is read from the configuration
++ * the run is given; ended means status 2, checked on each row; the client's other services are read strictly; an archived
++ * client is skipped; one message goes per client, the latest service named, and the client's other recently ended
++ * services are claimed with it. South Sudan's copy (cron_maintenance.php) is not changed: its cases are section 8 of
++ * tests/test_reminders_one_path.php, unchanged.
++ *
++ * Every person and number is fictitious: the customers are 2567000122xx.
++ */
++
++/** The run's day, fixed: the window is 2026-12-09 to 2026-12-12 (7 to 10 days before). */
++const VB_DAY = '2026-12-19 10:00:00';
++
++/** A day $n days before VB_DAY (after it, when $n is negative), as uCRM writes activeTo. */
++function vb_ago(int $n): string
++{
++    return (new \DateTimeImmutable(VB_DAY))->modify(($n >= 0 ? '-' : '+') . abs($n) . ' days')->format('Y-m-d') . 'T00:00:00+0300';
++}
++
++/** A service row. */
++function vb_svc(int $id, int $client, int $status, string $activeTo, string $name = 'Home 50'): array
++{
++    return ['id' => $id, 'clientId' => $client, 'name' => $name, 'status' => $status, 'activeTo' => $activeTo];
++}
++
++/**
++ * The uCRM client: $services every service, $o options — 'filter' (uCRM applies statuses[]; default true), 'archived'
++ * (client ids), 'fail' (client ids whose services read answers null), 'malformed' (client ids whose services read
++ * answers a row with no status), 'pages' (a callable(offset, limit): rows, in place of the list). Records every path.
++ */
++function vb_crm(array $services, array $o = []): object
++{
++    return new class($services, $o) {
++        public $paths = []; public $services; public $o;
++        public function __construct(array $s, array $o) { $this->services = $s; $this->o = $o; }
++        public function get(string $path)
++        {
++            $this->paths[] = $path;
++            if (strpos($path, 'clients/services?') === 0) {
++                parse_str(substr($path, strlen('clients/services?')), $q);
++                $off = (int)($q['offset'] ?? 0); $lim = (int)($q['limit'] ?? 100);
++                if (isset($this->o['pages'])) return ($this->o['pages'])($off, $lim);
++                $want = array_map('intval', (array)($q['statuses'] ?? []));
++                $rows = array_values(array_filter($this->services, function ($s) use ($want) {
++                    return ($this->o['filter'] ?? true) === false || $want === [] || in_array($s['status'], $want, true);
++                }));
++                return array_slice($rows, $off, $lim);
++            }
++            if (preg_match('#^clients/(\d+)/services$#', $path, $m)) {
++                $id = (int)$m[1];
++                if (in_array($id, (array)($this->o['fail'] ?? []), true)) return null;
++                if (in_array($id, (array)($this->o['malformed'] ?? []), true)) return [['id' => 1, 'clientId' => $id]];
++                return array_values(array_filter($this->services, function ($s) use ($id) { return $s['clientId'] === $id; }));
++            }
++            if (preg_match('#^clients/(\d+)$#', $path, $m)) {
++                $id = (int)$m[1];
++                return ['id' => $id, 'firstName' => 'Test', 'lastName' => 'Client' . $id,
++                        'isArchived' => in_array($id, (array)($this->o['archived'] ?? []), true),
++                        'contacts' => [['phone' => '+256 700 012 2' . str_pad((string)($id % 100), 2, '0', STR_PAD_LEFT)]]];
++            }
++            return null;
++        }
++    };
++}
++
++/** The sender: claims in memory, every send recorded. */
++function vb_notify(): object
++{
++    return new class {
++        public $marks = []; public $sent = [];
++        public function dedupCheck(string $k): bool { return isset($this->marks[$k]); }
++        public function dedupMark(string $k): bool { if (isset($this->marks[$k])) return false; $this->marks[$k] = true; return true; }
++        public function winBackFollowup($phone, $name, $svc, $to, $class) { $this->sent[] = ['phone' => (string)$phone, 'svc' => (string)$svc, 'to' => (string)$to]; }
++    };
++}
++
++/** One run on book $b: [result, log lines]. $day defaults to VB_DAY. */
++function vb_run(array $b, object $crm, object $notify, string $day = VB_DAY, ?array $cfg = null): array
++{
++    $lines = [];
++    $r = (new WinBack($crm, $notify, $b['store'], function (string $m) use (&$lines) { $lines[] = $m; }, $cfg ?? $b['cfg'], $b['data']))
++        ->run(new \DateTimeImmutable($day));
++    return [$r, $lines];
++}
++
++/** The paths that asked for the ended list. */
++function vb_list_paths(object $crm): array
++{
++    return array_values(array_filter($crm->paths, function ($p) { return strpos($p, 'clients/services?') === 0; }));
++}
++
++$QF_SECTIONS['VB'] = ['title' => 'Part V: win-back finds ended services (root docs/81 §Z.1)', 'run' => function (QfCtx $ctx) {
++    qx_boot($ctx);
++    $tree = $ctx->tree();
++    foreach (['NoAiList', 'WinBack'] as $l) require_once $tree . '/lib/' . $l . '.php';
++    $book = function (string $tag, array $extra = ['winback_ended_enabled' => '1']) use ($ctx): array {
++        return $ctx->book($extra + QF_UG, $tag);
++    };
++
++    $ctx->run('VB01 the switch: off (absent, "0", or no configuration at all) → no uCRM request, nothing sent, "Win-back off"; on → the message (the control)', function () use ($ctx, $book) {
++        $svc = [vb_svc(2201, 1, 2, vb_ago(8))];
++        foreach (['absent' => [], 'zero' => ['winback_ended_enabled' => '0']] as $how => $extra) {
++            $b = $book('vb01-' . $how, $extra);
++            $crm = vb_crm($svc); $n = vb_notify();
++            [$r, $lines] = vb_run($b, $crm, $n);
++            $ctx->eq([$crm->paths, $n->sent, $n->marks, $r], [[], [], [], ['sent' => 0, 'skipped' => 0]], "VB01 switch {$how}: no uCRM request, nothing sent or claimed");
++            $ctx->t(in_array('  Win-back off (winback_ended_enabled is not on)', $lines, true), "VB01 switch {$how}: one line says win-back is off", implode("\n", $lines));
++        }
++        $b = $book('vb01-none');
++        $crm = vb_crm($svc); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n, VB_DAY, []);
++        $ctx->eq([$crm->paths, $n->sent, $r], [[], [], ['sent' => 0, 'skipped' => 0]], 'VB01 a caller that passes no configuration: off');
++        $b = $book('vb01-on');
++        $crm = vb_crm($svc); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'svc'), array_keys($n->marks), $r], [['Home 50'], ['WB2201'], ['sent' => 1, 'skipped' => 0]], 'VB01 control: switched on, the same estate gets its message');
++    });
++
++    $ctx->run('VB02 ended means status 2: a code-2 service in the window gets one message; a code-3 (suspended) one gets none; only statuses[]=2 is ever asked for', function () use ($ctx, $book) {
++        $b = $book('vb02');
++        $crm = vb_crm([vb_svc(2211, 11, 2, vb_ago(8)), vb_svc(2212, 12, 3, vb_ago(8))]); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'phone'), array_keys($n->marks), $r], [['+256 700 012 211'], ['WB2211'], ['sent' => 1, 'skipped' => 0]],
++                 'VB02 the code-2 customer gets the message; the suspended customer does not');
++        $lists = vb_list_paths($crm);
++        $ctx->eq([count($lists), (bool)preg_match('#^clients/services\?statuses\[\]=2&limit=500&offset=0$#', (string)($lists[0] ?? ''))], [1, true],
++                 'VB02 one request, for status 2 only, paged from offset 0', implode(' | ', $lists));
++        $ctx->t(!preg_grep('#statuses\[\]=[^2]#', $crm->paths), 'VB02 codes 3 and 5 are never asked for', implode(' | ', $crm->paths));
++    });
++
++    $ctx->run('VB03 a uCRM that ignores the filter and returns codes 1, 2 and 3 → only the code-2 row is used, and one warn line says so', function () use ($ctx, $book) {
++        $b = $book('vb03');
++        $crm = vb_crm([vb_svc(2221, 21, 1, vb_ago(8)), vb_svc(2222, 22, 2, vb_ago(8)), vb_svc(2223, 23, 3, vb_ago(8))], ['filter' => false]); $n = vb_notify();
++        [$r, $lines] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'phone'), array_keys($n->marks), $r], [['+256 700 012 222'], ['WB2222'], ['sent' => 1, 'skipped' => 0]],
++                 'VB03 only the code-2 customer is sent the message; the live and the suspended ones are not');
++        $ctx->t(in_array('  Win-back: 2 row(s) asked for at status 2 carried another status — uCRM ignores the filter', $lines, true),
++                'VB03 the warn line names the count', implode("\n", $lines));
++    });
++
++    $ctx->run('VB04 paging: 501 ended services → two pages, the 501st (on page two) reached; a full last page stops at 40 pages, with a line', function () use ($ctx, $book) {
++        $b = $book('vb04');
++        $svc = [];
++        for ($i = 0; $i < 500; $i++) $svc[] = vb_svc(30000 + $i, 1000 + $i, 2, vb_ago(40));   // ended long ago: outside the window
++        $svc[] = vb_svc(2241, 41, 2, vb_ago(9));                                                  // the 501st, in the window
++        $crm = vb_crm($svc); $n = vb_notify();
++        [$r, $lines] = vb_run($b, $crm, $n);
++        $lists = vb_list_paths($crm);
++        $ctx->eq([count($lists), (bool)preg_match('#offset=500$#', (string)($lists[1] ?? ''))], [2, true], 'VB04 two pages are read, the second from offset 500', implode(' | ', $lists));
++        $ctx->eq([array_keys($n->marks), $r], [['WB2241'], ['sent' => 1, 'skipped' => 0]], 'VB04 the service on the second page gets its message');
++        $ctx->t(in_array('  Win-back counts: 501 read, 501 at status 2, 1 client(s) in the window, 0 still customers, 0 could not be read, 0 archived, 1 sent', $lines, true),
++                'VB04 the counts line', implode("\n", $lines));
++        $b2 = $book('vb04b');
++        $crm2 = vb_crm([], ['pages' => function (int $off, int $lim) {
++            $rows = [];
++            for ($i = 0; $i < $lim; $i++) $rows[] = vb_svc(100000 + $off + $i, 50000 + $off + $i, 2, vb_ago(40));
++            return $rows;
++        }]);
++        [$r2, $l2] = vb_run($b2, $crm2, vb_notify());
++        $ctx->eq([count(vb_list_paths($crm2)), $r2], [40, ['sent' => 0, 'skipped' => 0]], 'VB04 a list that never ends is read for 40 pages and no more');
++        $ctx->t(in_array('  Win-back: 40 pages read; paging stopped', $l2, true), 'VB04 and a line says paging stopped', implode("\n", array_slice($l2, 0, 5)));
++    });
++
++    $ctx->run('VB05 a uCRM that gives the first page again at every offset → paging stops at the second request, with a line; the message still goes once', function () use ($ctx, $book) {
++        $b = $book('vb05');
++        $page = [];
++        for ($i = 0; $i < 499; $i++) $page[] = vb_svc(40000 + $i, 2000 + $i, 2, vb_ago(40));
++        $page[] = vb_svc(2251, 51, 2, vb_ago(8));
++        $crm = vb_crm([], ['pages' => function (int $off, int $lim) use ($page) { return $page; }]); $n = vb_notify();
++        [$r, $lines] = vb_run($b, $crm, $n);
++        $ctx->eq([count(vb_list_paths($crm)), array_keys($n->marks), $r], [2, ['WB2251'], ['sent' => 1, 'skipped' => 0]],
++                 'VB05 two requests, then it stops; the one customer in the window gets one message');
++        $ctx->t(in_array('  Win-back: uCRM gave the first page again; paging stopped', $lines, true), 'VB05 a line says the page repeated', implode("\n", $lines));
++    });
++
++    $ctx->run('VB06 still a customer: another service at 1, at 3 or at 0 → skipped, not claimed, counted; at 2 alone → the message (the control)', function () use ($ctx, $book) {
++        $b = $book('vb06');
++        $crm = vb_crm([vb_svc(2261, 61, 2, vb_ago(8)), vb_svc(2262, 61, 1, vb_ago(-300)),
++                       vb_svc(2263, 62, 2, vb_ago(8)), vb_svc(2264, 62, 3, vb_ago(-300)),
++                       vb_svc(2265, 63, 2, vb_ago(8)), vb_svc(2266, 63, 0, ''),
++                       vb_svc(2267, 64, 2, vb_ago(8)), vb_svc(2268, 64, 2, vb_ago(200))]); $n = vb_notify();
++        [$r, $lines] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'phone'), array_keys($n->marks), $r], [['+256 700 012 264'], ['WB2267'], ['sent' => 1, 'skipped' => 3]],
++                 'VB06 the clients with a live, a suspended or a prepared service are skipped and unclaimed; the one with only ended services is sent');
++        $ctx->t(in_array('  Win-back counts: 5 read, 5 at status 2, 4 client(s) in the window, 3 still customers, 0 could not be read, 0 archived, 1 sent', $lines, true),
++                'VB06 counted as still customers', implode("\n", $lines));
++    });
++
++    $ctx->run('VB07 the client\'s services cannot be read (no answer, or a row with no status) → skipped, not claimed, counted; the next run, with the read working, sends', function () use ($ctx, $book) {
++        $b = $book('vb07');
++        $svc = [vb_svc(2271, 71, 2, vb_ago(8)), vb_svc(2272, 72, 2, vb_ago(8))];
++        $crm = vb_crm($svc, ['fail' => [71], 'malformed' => [72]]); $n = vb_notify();
++        [$r, $lines] = vb_run($b, $crm, $n);
++        $ctx->eq([$n->sent, $n->marks, $r], [[], [], ['sent' => 0, 'skipped' => 2]], 'VB07 neither is sent nor claimed; both counted as skipped');
++        $ctx->t(in_array('  Win-back counts: 2 read, 2 at status 2, 2 client(s) in the window, 0 still customers, 2 could not be read, 0 archived, 0 sent', $lines, true),
++                'VB07 counted as could not be read', implode("\n", $lines));
++        $ctx->t(count(preg_grep('/^  Win-back skipped: client #7[12] — its services could not be read; a later run tries again$/', $lines)) === 2,
++                'VB07 one line each, naming the client by id only', implode("\n", $lines));
++        [$r2] = vb_run($b, vb_crm($svc), $n, (new \DateTimeImmutable(VB_DAY))->modify('+1 day')->format('Y-m-d H:i:s'));
++        $ctx->eq([count($n->sent), array_keys($n->marks), $r2], [2, ['WB2271', 'WB2272'], ['sent' => 2, 'skipped' => 0]], 'VB07 the next day, inside the window, both are sent');
++    });
++
++    $ctx->run('VB08 two ended services in the window for one client → one message, the latest named, both claimed', function () use ($ctx, $book) {
++        $b = $book('vb08');
++        $crm = vb_crm([vb_svc(2281, 81, 2, vb_ago(10), 'Home 20'), vb_svc(2282, 81, 2, vb_ago(7), 'Home 50')]); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n);
++        $marks = array_keys($n->marks); sort($marks);
++        $ctx->eq([count($n->sent), $n->sent[0]['svc'] ?? '', substr($n->sent[0]['to'] ?? '', 0, 10), $marks, $r],
++                 [1, 'Home 50', substr(vb_ago(7), 0, 10), ['WB2281', 'WB2282'], ['sent' => 1, 'skipped' => 0]], 'VB08 one message naming the later service; both claimed');
++        [$r2] = vb_run($b, $crm, $n);
++        $ctx->eq([count($n->sent), $r2], [1, ['sent' => 0, 'skipped' => 0]], 'VB08 the same day again: nothing');
++    });
++
++    $ctx->run('VB09 two services that ended one day apart → one message on the first day, nothing the next (the later one is claimed with the first)', function () use ($ctx, $book) {
++        $b = $book('vb09');
++        $crm = vb_crm([vb_svc(2291, 91, 2, vb_ago(7)), vb_svc(2292, 91, 2, vb_ago(6))]); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n);
++        $marks = array_keys($n->marks); sort($marks);
++        $ctx->eq([count($n->sent), $marks, $r], [1, ['WB2291', 'WB2292'], ['sent' => 1, 'skipped' => 0]], 'VB09 the first day: one message; the service that ended a day later is claimed too');
++        [$r2] = vb_run($b, $crm, $n, (new \DateTimeImmutable(VB_DAY))->modify('+1 day')->format('Y-m-d H:i:s'));
++        $ctx->eq([count($n->sent), $r2], [1, ['sent' => 0, 'skipped' => 0]], 'VB09 the next day, with the later service in the window: nothing');
++        $b2 = $book('vb09b');
++        $n2 = vb_notify();
++        vb_run($b2, vb_crm([vb_svc(2293, 93, 2, vb_ago(7)), vb_svc(2294, 93, 2, vb_ago(12))]), $n2);
++        $ctx->eq(array_keys($n2->marks), ['WB2293'], 'VB09 control: a service that ended more than 10 days ago is not claimed with it');
++    });
++
++    $ctx->run('VB10 code 5 (obsolete) is not "still a customer": a client with one service at 2 and one at 5 gets the message, naming the code-2 service', function () use ($ctx, $book) {
++        $b = $book('vb10');
++        $crm = vb_crm([vb_svc(2201, 1, 5, vb_ago(400), 'Old plan'), vb_svc(2202, 1, 2, vb_ago(8), 'Home 50')]); $n = vb_notify();
++        [$r] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'svc'), array_keys($n->marks), $r], [['Home 50'], ['WB2202'], ['sent' => 1, 'skipped' => 0]], 'VB10 the message names the ended service');
++    });
++
++    $ctx->run('VB11 an archived client → skipped, not claimed, counted as archived; unarchived before a later run inside the window → the message (V3)', function () use ($ctx, $book) {
++        $b = $book('vb11');
++        $svc = [vb_svc(2211, 11, 2, vb_ago(8))];
++        $n = vb_notify();
++        [$r, $lines] = vb_run($b, vb_crm($svc, ['archived' => [11]]), $n);
++        $ctx->eq([$n->sent, $n->marks, $r], [[], [], ['sent' => 0, 'skipped' => 1]], 'VB11 archived: nothing sent, nothing claimed, counted as skipped');
++        $ctx->t(in_array('  Win-back counts: 1 read, 1 at status 2, 1 client(s) in the window, 0 still customers, 0 could not be read, 1 archived, 0 sent', $lines, true),
++                'VB11 counted as archived', implode("\n", $lines));
++        [$r2] = vb_run($b, vb_crm($svc), $n, (new \DateTimeImmutable(VB_DAY))->modify('+1 day')->format('Y-m-d H:i:s'));
++        $ctx->eq([count($n->sent), array_keys($n->marks), $r2], [1, ['WB2211'], ['sent' => 1, 'skipped' => 0]], 'VB11 unarchived, the next day inside the window: the message');
++    });
++
++    $ctx->run('VB12 the log carries no phone and no name; the assistant-off hold still holds (5.18.107, unchanged)', function () use ($ctx, $book) {
++        $b = $book('vb12');
++        $crm = vb_crm([vb_svc(2221, 21, 2, vb_ago(8)), vb_svc(2222, 22, 2, vb_ago(8))]); $n = vb_notify();
++        $r = (new NoAiList($b['pdo'], $b['cfg'], $b['data']))->add('+256 700 012 221', '', 'Test Admin');
++        $ctx->t(!empty($r['ok']), 'VB12 control: the number is on the assistant-off list', json_encode($r));
++        [$res, $lines] = vb_run($b, $crm, $n);
++        $ctx->eq([array_column($n->sent, 'phone'), array_keys($n->marks), $res], [['+256 700 012 222'], ['WB2222'], ['sent' => 1, 'skipped' => 1]],
++                 'VB12 the listed customer is held and unclaimed; the other is sent');
++        $all = implode("\n", $lines);
++        $ctx->t(strpos($all, '700') === false && strpos($all, 'Client2') === false && strpos($all, 'Test') === false, 'VB12 no number and no name in the log', $all);
++    });
++}];
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/X_noai.php b/dishnet-hybrid-sudan/tests/quote_followup/X_noai.php
+index 60e23b0..5e05aec 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/X_noai.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/X_noai.php
+@@ -439,7 +439,8 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
+     });
+ 
+     $ctx->run('NA17 the win-back (O13): a listed customer is skipped and WB<id> left unmarked, also when uCRM holds the number in local form; an unlisted local-form contact still gets it (the control); unreadable or unconvertible numbers are held', function () use ($ctx, $evo) {
+-        $b = nx_book($ctx, $evo, 'na17');
++        // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose: Part V's switch on, and the ended rows at status 2
++        $b = nx_book($ctx, $evo, 'na17', ['winback_ended_enabled' => '1']);
+         $ended = gmdate('Y-m-d', time() - 8 * 86400);
+         $crm = new class($ended) {
+             private $d;
+@@ -447,8 +448,8 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
+             public function get(string $path)
+             {
+                 if (strpos($path, 'clients/services?') === 0) {
+-                    return [['id' => 71, 'clientId' => 1, 'name' => 'Kit plan', 'activeTo' => $this->d], ['id' => 72, 'clientId' => 2, 'name' => 'Kit plan', 'activeTo' => $this->d],
+-                            ['id' => 73, 'clientId' => 3, 'name' => 'Kit plan', 'activeTo' => $this->d]];
++                    return [['id' => 71, 'clientId' => 1, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d], ['id' => 72, 'clientId' => 2, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d],
++                            ['id' => 73, 'clientId' => 3, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d]];
+                 }
+                 if (preg_match('#^clients/(\d+)/services$#', $path)) return [];
+                 $phones = [1 => '0700 010 917', 2 => '0700 010 927', 3 => 'not a number'];
+@@ -485,8 +486,10 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
+             public function dedupMark(string $k): bool { return true; }
+             public function winBackFollowup($phone, $name, $svc, $to, $class) { $this->sent[] = (string)$phone; }
+         };
+-        (new WinBack($crm, $n3, $b3['store'], function (string $m) {}))->run(new \DateTimeImmutable('now'));
+-        $ctx->eq($n3->sent, ['0700 010 917', '0700 010 927', 'not a number'], 'NA17 an empty list, and a caller that passes no tenant: nothing changes (5.18.106\'s sends)');
++        // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose: a caller that passes no configuration has Part V's switch off,
++        // so win-back reads nothing and sends nothing
++        $r3 = (new WinBack($crm, $n3, $b3['store'], function (string $m) {}))->run(new \DateTimeImmutable('now'));
++        $ctx->eq([$n3->sent, $r3], [[], ['sent' => 0, 'skipped' => 0]], 'NA17 a caller that passes no configuration: win-back is off, nothing read or sent');
+     });
+ 
+     $ctx->run('NA18 South Sudan unchanged: a number on the list is answered by the worker, handed over by the media worker and followed up by the scan, as before', function () use ($ctx, $evo) {
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
 index f31ba0e..c72d7b6 100644
 --- a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
@@ -1657,10 +2674,10 @@ index 65b8547..0baee8c 100644
          $want = array_values(array_filter(explode(',', $m['sections'])));
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
 new file mode 100644
-index 0000000..43a0f5e
+index 0000000..63ef3b9
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,91 @@
 +<?php
 +declare(strict_types=1);
 +/*
@@ -1687,7 +2704,8 @@ index 0000000..43a0f5e
 +                  "                \$read = ['data' => [['id' => 1, 'status' => 1]]];\n"]],
 +     'sections' => 'EX', 'cases' => 'EX03'],
 +    ['label' => 'MEX6 a well-formed context list read again',
-+     'edits' => [['workers/AiReplyWorker.php', "        if (!\\ExistingCustomer::wellFormed(\$rows)) {\n", "        if (true) {\n"]],
++     // 5.18.109 (root docs/81 §Z.2.2): re-anchored on purpose — Part U added its strict-list clause to this line
++     'edits' => [['workers/AiReplyWorker.php', "        if (!(\$this->usStrict && is_array(\$rows)) && !\\ExistingCustomer::wellFormed(\$rows)) {\n", "        if (true) {\n"]],
 +     'sections' => 'EX', 'cases' => 'EX01'],
 +    ['label' => 'MEX7 the repeat rule removed (form 1 never arms)',
 +     'edits' => [['lib/ExistingCustomer.php', "        return is_array(\$row) && (int)(\$row['client_id'] ?? 0) === \$clientId && \$clientId > 0\n",
@@ -1786,6 +2804,121 @@ index 0000000..3df9850
 +     'edits' => [['migrations/093_price_hi_lead_ask.sql', "SELECT '093_price_hi_lead_ask.sql', 6,", "SELECT '093_price_hi_lead_ask.sql', 5,"],
 +                 ['migrations/093_price_hi_lead_ask.sql', "     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv', 'wph_phone_erase_only'))", "     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv'))"]],
 +     'sections' => 'PH', 'cases' => 'PH02', 'pattern' => '/PH02 the self-check/'],
++]);
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_US.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_US.php
+new file mode 100644
+index 0000000..fbe58d1
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_US.php
+@@ -0,0 +1,58 @@
++<?php
++declare(strict_types=1);
++/*
++ * Weakened copies for section US of tests/test_quote_followup.php — 5.18.109's Part U, a customer's standing in the prompt
++ * (root docs/81 §Z.2.3, VU-35). One anchored edit per copy (MUS4 two), each anchor found exactly once. Appended to $M by
++ * the runner. TEST ONLY.
++ */
++$M = array_merge($M, [
++    ['label' => 'MUS1 clientType read again (the lead flag folds in clientType 1)',
++     'edits' => [['lib/CustomerStanding.php', "        if (array_key_exists('isLead', \$raw) && \$raw['isLead'] !== null) return !empty(\$raw['isLead']);",
++                  "        if (array_key_exists('isLead', \$raw) && \$raw['isLead'] !== null) return !empty(\$raw['isLead']) || (int)(\$raw['clientType'] ?? 2) === 1;"]],
++     'sections' => 'US', 'cases' => 'US0[15]'],
++    ['label' => 'MUS2 a failed read treated as "none" (the standing from an empty list)',
++     'edits' => [['workers/AiReplyWorker.php', "        \$rows = !empty(\$svc['ok']) && is_array(\$svc['data'] ?? null) ? \$svc['data'] : null;",
++                  "        \$rows = !empty(\$svc['ok']) && is_array(\$svc['data'] ?? null) ? \$svc['data'] : [];"]],
++     'sections' => 'US', 'cases' => 'US06'],
++    ['label' => 'MUS3 the lenient read on the sales line (a failed read is an empty list)',
++     'edits' => [['workers/AiReplyWorker.php', "                    // 5.18.109 (root docs/81 §Z.2.2): with Part U on, the strict read — an error, never [], when it fails\n                    \$svc = \$usOn ? \$this->tools->liveServices(\$clientId, false) : \$this->tools->getCustomerServices(\$clientId);",
++                  "                    // 5.18.109 (root docs/81 §Z.2.2): with Part U on, the strict read — an error, never [], when it fails\n                    \$svc = \$this->tools->getCustomerServices(\$clientId);"]],
++     'sections' => 'US', 'cases' => 'US06'],
++    ['label' => 'MUS4 former given the sign-up posture',
++     'edits' => [['lib/DishNetAiBrain.php', "            if (\$standing === 'former') {", "            if (false) {"],
++                 ['lib/DishNetAiBrain.php', "in_array(\$standing, ['lead', 'registered', 'other'], true)", "in_array(\$standing, ['lead', 'registered', 'other', 'former'], true)"]],
++     'sections' => 'US', 'cases' => 'US0[359]'],
++    ['label' => 'MUS5 the Service line kept beside the standing',
++     'edits' => [['lib/DishNetAiBrain.php', "            if (\$standing === '' && array_key_exists('has_service', \$cust)) {", "            if (array_key_exists('has_service', \$cust)) {"]],
++     'sections' => 'US', 'cases' => 'US03'],
++    ['label' => 'MUS6 the accounts number given lead (no services read, taken as none)',
++     'edits' => [['workers/AiReplyWorker.php', "                if (\$usOn && is_array(\$ctx['customer'])) \$ctx['customer']['standing'] = 'unknown';",
++                  "                if (\$usOn && is_array(\$ctx['customer'])) \$ctx['customer']['standing'] = \\CustomerStanding::of([], \\CustomerStanding::leadFlag(\$ctx['customer']));"]],
++     'sections' => 'US', 'cases' => 'US08'],
++    ['label' => 'MUS7 the switch ignored',
++     'edits' => [['lib/CustomerStanding.php', "        if (!filter_var(is_scalar(\$config['customer_standing_enabled'] ?? null)", "        if (false && !filter_var(is_scalar(\$config['customer_standing_enabled'] ?? null)"]],
++     'sections' => 'US', 'cases' => 'US04'],
++    ['label' => 'MUS8 the leaf leaked into ShopBotPayload',
++     'edits' => [['lib/ShopBotPayload.php', "                \$out['customer']['has_service'] = (bool)\$c['has_service'];\n            }\n",
++                  "                \$out['customer']['has_service'] = (bool)\$c['has_service'];\n            }\n            if (isset(\$c['standing'])) \$out['customer']['standing'] = \$c['standing'];\n"]],
++     'sections' => 'US', 'cases' => 'US0[26]'],
++    ['label' => 'MUS9 the support status words unconditional (Part U off changes the prompt)',
++     'edits' => [['lib/DishNetAiBrain.php', "            \$words = self::standingOf(is_array(\$ctx['customer'] ?? null) ? \$ctx['customer'] : []) !== '';", "            \$words = true;"]],
++     'sections' => 'US', 'cases' => 'US03', 'pattern' => '/US03 support with no standing/'],
++    ['label' => 'MUS10 the recompute removed',
++     'edits' => [['workers/AiReplyWorker.php', "        \$context = \$this->usRecompute(\$role, \$context);\n", '']],
++     'sections' => 'US', 'cases' => 'US(09|10)'],
++    ['label' => 'MUS11 Part U\'s empty strict list no longer decides for Part E (a second read)',
++     'edits' => [['workers/AiReplyWorker.php', "        if (!(\$this->usStrict && is_array(\$rows)) && !\\ExistingCustomer::wellFormed(\$rows)) {", "        if (!\\ExistingCustomer::wellFormed(\$rows)) {"]],
++     'sections' => 'US', 'cases' => 'US10', 'pattern' => '/US10 an empty strict list/'],
++    ['label' => 'MUS12 any standing value let through the contract',
++     'edits' => [['lib/BrainContext.php', "            if (is_string(\$standing) && in_array(\$standing, self::STANDINGS, true)) \$out['customer']['standing'] = \$standing;",
++                  "            if (is_string(\$standing)) \$out['customer']['standing'] = \$standing;"]],
++     'sections' => 'US', 'cases' => 'US02'],
++    ['label' => 'MUS13 other given service mode',
++     'edits' => [['lib/DishNetAiBrain.php', "in_array(\$standing, ['lead', 'registered', 'other'], true)", "in_array(\$standing, ['lead', 'registered'], true)"]],
++     'sections' => 'US', 'cases' => 'US0[35]'],
++    ['label' => 'MUS14 the recompute patches the sales context instead of building it again (has_service left stale)',
++     'edits' => [['workers/AiReplyWorker.php', "            \$in['customer']['has_service'] = \\ExistingCustomer::liveCount(\$rows) > 0;\n", '']],
++     'sections' => 'US', 'cases' => 'US09'],
++]);
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_VB.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_VB.php
+new file mode 100644
+index 0000000..a693b5a
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_VB.php
+@@ -0,0 +1,45 @@
++<?php
++declare(strict_types=1);
++/*
++ * Weakened copies for section VB of tests/test_quote_followup.php — 5.18.109's Part V, win-back finds ended services
++ * (root docs/81 §Z.1.4). One anchored edit per copy, each anchor found exactly once. Appended to $M by the runner. TEST ONLY.
++ */
++$M = array_merge($M, [
++    ['label' => 'MVB1 the switch ignored',
++     'edits' => [['lib/WinBack.php', "        if (!self::truthy(\$this->config['winback_ended_enabled'] ?? null)) {", "        if (false) {"]],
++     'sections' => 'VB', 'cases' => 'VB01'],
++    ['label' => 'MVB2 3 queried as ended',
++     'edits' => [['lib/WinBack.php', "'clients/services?statuses[]=2&limit='", "'clients/services?statuses[]=3&limit='"]],
++     'sections' => 'VB', 'cases' => 'VB0[12]'],
++    ['label' => 'MVB3 the row check removed (every row uCRM returns counts as ended)',
++     'edits' => [['lib/WinBack.php', "if (is_array(\$r) && (\$r['status'] ?? null) === 2) {", "if (is_array(\$r)) {"]],
++     'sections' => 'VB', 'cases' => 'VB03'],
++    ['label' => 'MVB4 other non-ended codes ignored (only a live service counts as still a customer)',
++     'edits' => [['lib/WinBack.php', "!in_array((int)\$os['status'], [2, 5], true)", "in_array((int)\$os['status'], [1, 3], true)"]],
++     'sections' => 'VB', 'cases' => 'VB06'],
++    ['label' => 'MVB5 code 5 counted as still a customer',
++     'edits' => [['lib/WinBack.php', "!in_array((int)\$os['status'], [2, 5], true)", "!in_array((int)\$os['status'], [2], true)"]],
++     'sections' => 'VB', 'cases' => 'VB10'],
++    ['label' => 'MVB6 a failed read treated as "no other service"',
++     'edits' => [['lib/WinBack.php', "            \$own = \\DishNetTools::strictServiceRows(\$this->crm->get(\"clients/{\$clientId}/services\"));",
++                                     "            \$own = \\DishNetTools::strictServiceRows(\$this->crm->get(\"clients/{\$clientId}/services\")) ?? [];"]],
++     'sections' => 'VB', 'cases' => 'VB07'],
++    ['label' => 'MVB7 the archived check removed',
++     'edits' => [['lib/WinBack.php', "            if ((\$client['isArchived'] ?? null) === true) {", "            if (false) {"]],
++     'sections' => 'VB', 'cases' => 'VB11'],
++    ['label' => 'MVB8 a claim per service only (the client\'s other ended services not claimed with the first)',
++     'edits' => [['lib/WinBack.php', " && \$oto >= \$tenAgo) \$this->notify->dedupMark(\"WB{\$oid}\");", " && \$oto >= \$tenAgo) { /* weakened: not claimed */ }"]],
++     'sections' => 'VB', 'cases' => 'VB0[89]'],
++    ['label' => 'MVB9 the claim limited to today\'s window',
++     'edits' => [['lib/WinBack.php', " && \$oto >= \$tenAgo) \$this->notify->dedupMark(\"WB{\$oid}\");", " && \$oto >= \$from && \$oto <= \$to) \$this->notify->dedupMark(\"WB{\$oid}\");"]],
++     'sections' => 'VB', 'cases' => 'VB09'],
++    ['label' => 'MVB10 paging removed (one page only)',
++     'edits' => [['lib/WinBack.php', "        for (\$page = 0; \$page < self::MAX_PAGES; \$page++) {", "        for (\$page = 0; \$page < 1; \$page++) {"]],
++     'sections' => 'VB', 'cases' => 'VB0[45]'],
++    ['label' => 'MVB11 the repeated-page stop removed',
++     'edits' => [['lib/WinBack.php', "            if (\$page > 0 && \$sig === \$first) { (\$this->log)('  Win-back: uCRM gave the first page again; paging stopped'); break; }\n", '']],
++     'sections' => 'VB', 'cases' => 'VB05'],
++    ['label' => 'MVB12 the earliest service named, not the latest',
++     'edits' => [['lib/WinBack.php', "            \$svc      = \$inWindow[0];", "            \$svc      = \$inWindow[count(\$inWindow) - 1];"]],
++     'sections' => 'VB', 'cases' => 'VB08'],
 +]);
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php
 new file mode 100644
@@ -1912,6 +3045,29 @@ index 9662098..1c6acfa 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
+diff --git a/dishnet-hybrid-sudan/tests/test_reminders_one_path.php b/dishnet-hybrid-sudan/tests/test_reminders_one_path.php
+index 9b8655c..a8751d8 100644
+--- a/dishnet-hybrid-sudan/tests/test_reminders_one_path.php
++++ b/dishnet-hybrid-sudan/tests/test_reminders_one_path.php
+@@ -154,12 +154,14 @@ $pageLimitRun = function (string $pluginRoot) use ($inv, $on, $clients, $runSide
+     return ['r' => $r, 'pluginlog' => $new];
+ };
+ $winbackRun = function (string $pluginRoot) use ($clients, $on, $runSide): array {
+-    $h = NotifyHarness::start($pluginRoot, 'uganda', ['timezone' => nh_zone('uganda')], 'rem');
++    // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose, never weakened: Part V's switch on, and ended services at uCRM's
++    // status 2, which is the status win-back now reads (3 is suspended, a live customer)
++    $h = NotifyHarness::start($pluginRoot, 'uganda', ['timezone' => nh_zone('uganda'), 'winback_ended_enabled' => '1'], 'rem');
+     $ended = $on(DAY, -8) . 'T00:00:00+0300';
+     $h->seedCrm(['clients' => $clients, 'services' => [
+-        '601' => ['id' => 601, 'clientId' => 7,  'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
+-        '602' => ['id' => 602, 'clientId' => 10, 'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
+-        '603' => ['id' => 603, 'clientId' => 8,  'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
++        '601' => ['id' => 601, 'clientId' => 7,  'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
++        '602' => ['id' => 602, 'clientId' => 10, 'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
++        '603' => ['id' => 603, 'clientId' => 8,  'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
+     ]]);
+     require_once $pluginRoot . '/lib/ContactOptOut.php';
+     $opt = (new ContactOptOut($h->pdo()))->add('256700000010', ['scope' => 'proactive', 'reason' => 'STOP', 'source' => 'keyword']);
 diff --git a/dishnet-hybrid-sudan/tests/test_wa_send_budget.php b/dishnet-hybrid-sudan/tests/test_wa_send_budget.php
 index 690870b..9c9a816 100644
 --- a/dishnet-hybrid-sudan/tests/test_wa_send_budget.php
@@ -1928,10 +3084,10 @@ index 690870b..9c9a816 100644
              'lib/WhatsAppChannel.php' => ['send' => 'never reached'],
              'cron/job_assignment_notify.php' => ['(top)' => 'never reached'],
 diff --git a/dishnet-hybrid-sudan/tools/sales_followup.php b/dishnet-hybrid-sudan/tools/sales_followup.php
-index 79824ee..a1268f5 100644
+index 79824ee..f6ae158 100644
 --- a/dishnet-hybrid-sudan/tools/sales_followup.php
 +++ b/dishnet-hybrid-sudan/tools/sales_followup.php
-@@ -860,6 +860,10 @@ function sf_show(\PDO $ro, string $root, string $dataDir, array $config, int $no
+@@ -860,6 +860,14 @@ function sf_show(\PDO $ro, string $root, string $dataDir, array $config, int $no
      $sfQuoted = QuoteInPlay::on($config, $dataDir);
      sf_out('  5.18.107 K, no prices to a quoted customer (quoted_no_prices_enabled): ' . ($sfQuoted ? 'on' : 'off')
           . ($sfQuoted && !SalesFollowupLadder::isOn($config, 'tracking') ? '  (WARNING: it needs 3 tracking, which is off)' : ''));
@@ -1939,14 +3095,18 @@ index 79824ee..a1268f5 100644
 +    require_once $root . '/lib/ExistingCustomer.php';
 +    sf_out('  5.18.109 E, one fixed reply to an existing customer (existing_customer_enabled): '
 +         . (ExistingCustomer::on($config, $dataDir) ? 'on' : 'off') . '; scope ' . ExistingCustomer::scope($config));
++    // 5.18.109 (root docs/81 §Z.1.2, §Z.2.2): Parts V and U
++    $sfSw = function (string $k) use ($config): string { return filter_var(is_scalar($config[$k] ?? null) ? (string)$config[$k] : '', FILTER_VALIDATE_BOOLEAN) ? 'on' : 'off'; };
++    sf_out('  5.18.109 V, win-back after an ended service (winback_ended_enabled): ' . $sfSw('winback_ended_enabled'));
++    sf_out('  5.18.109 U, a customer\'s standing in the prompt (customer_standing_enabled): ' . $sfSw('customer_standing_enabled'));
      sf_out('keys:');
      foreach (array_merge(SalesFollowupLadder::allKeys(), SalesFollowupLadder::settingKeys()) as $k) {
          if (!sf_set_now($config, $k)) continue;
 diff --git a/dishnet-hybrid-sudan/tools/set_config.php b/dishnet-hybrid-sudan/tools/set_config.php
-index 6b58181..90ede73 100644
+index 6b58181..497accf 100644
 --- a/dishnet-hybrid-sudan/tools/set_config.php
 +++ b/dishnet-hybrid-sudan/tools/set_config.php
-@@ -171,6 +171,21 @@ $FLAGS = [
+@@ -171,6 +171,28 @@ $FLAGS = [
        . '(no digit, no escalation word)'],
      'connection_quote_yes_reply_unsure' => ['text',
          'Uganda: the answer to a YES that names no option; blank = the built-in text (no digit, no escalation word)'],
@@ -1965,10 +3125,17 @@ index 6b58181..90ede73 100644
 +        'Uganda: after the fixed reply, how many hours nothing automatic follows for that chat (whole hours, 1 to 168; default 12)'],
 +    'existing_customer_alert_cooldown_hours' => ['number',
 +        'Uganda: how often staff are told again about the same chat inside that time (whole hours, 1 to 168; default 3)'],
++    // 5.18.109 (root docs/81 §Z.1.2, §Z.2.2): Parts V and U, Uganda only, each off until switched on
++    'winback_ended_enabled' => ['bool',
++        'Uganda: the "we miss you" message 7 to 10 days after a service ended (uCRM status 2), once per client. Absent means OFF: '
++      . 'no win-back is read or sent'],
++    'customer_standing_enabled' => ['bool',
++        'Uganda: the assistant is told an identified customer\'s standing (active, suspended, former, a lead, no service, '
++      . 'unknown) from a strict read of their uCRM services. Absent means OFF'],
  
      // On every quotation the team sends. QuotationService compiles South Sudan
      // defaults for all three, so an unset key is not a blank — it is Juba's
-@@ -600,6 +615,33 @@ if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_y
+@@ -600,6 +622,33 @@ if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_y
      }
  }
  
@@ -2003,10 +3170,10 @@ index 6b58181..90ede73 100644
  if (!$clear) {
      // 5.18.108 (root docs/77 §QF.6.6): a digit in a YES reply makes the assistant use the built-in text instead
 diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-index e19916c..2562890 100644
+index e19916c..4748a38 100644
 --- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
 +++ b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
-@@ -174,6 +174,10 @@ class AiReplyWorker extends WorkerBase
+@@ -174,6 +174,16 @@ class AiReplyWorker extends WorkerBase
      private $quotedAnswer = null;
      /** @var array|null 5.18.108 (root docs/77 §QF.6.1): the full layout's options placed this turn — n, option, kit, plan names */
      private $qfOpts = null;
@@ -2014,18 +3181,25 @@ index e19916c..2562890 100644
 +    private $ecRows = null;
 +    /** 5.18.109 (root docs/81 §Y.7): this turn's role, for Part E's alert text */
 +    private string $ecRole = '';
++    /** @var array|null 5.18.109 (root docs/81 §Z.2.2, VU-30): the sales BrainContext::build input [state, in], kept for Part U's recompute */
++    private $usInput = null;
++    /** @var bool 5.18.109 (root docs/81 §Z.2.2): Part U read the services strictly this turn, so its list decides for Part E, empty or not */
++    private bool $usStrict = false;
++    /** @var array|null 5.18.109 (root docs/81 §Z.2.2): the rows Part E's own read returned this turn, for Part U's recompute */
++    private $ecRead = null;
      /** 5.18.107 (root docs/76 §E.2.3-§E.2.5): what this turn's Part K step decided, for the alert after the send; null: no step ran. */
      private ?array $quotedTurnState = null;
      /** 5.18.107 (root docs/76 §E.4): the alert's recipient, resolved once a turn; {salesperson} reads the same answer. */
-@@ -216,6 +220,7 @@ class AiReplyWorker extends WorkerBase
+@@ -216,6 +226,8 @@ class AiReplyWorker extends WorkerBase
          // 5.18.107 (root docs/76 §D.4): and so does Part Q's
          $this->quoteRows = null; $this->quoteOffer = false; $this->quoteFigures = [];
          $this->qfOpts = null;   // 5.18.108 (root docs/77 §QF.6.1): and Part QF's options of the block placed this turn
 +        $this->ecRows = null; $this->ecRole = '';   // 5.18.109 (root docs/81 §Y.3): and Part E's kept services list and role
++        $this->usInput = null; $this->usStrict = false; $this->ecRead = null;   // 5.18.109 (root docs/81 §Z.2.2): and Part U's
          $p       = $event['_payload'] ?? [];
          $channel = (string)($p['channel'] ?? '');
          $phone   = (string)($p['customer_phone'] ?? '');
-@@ -258,6 +263,10 @@ class AiReplyWorker extends WorkerBase
+@@ -258,6 +270,10 @@ class AiReplyWorker extends WorkerBase
              }
          }
  
@@ -2036,7 +3210,7 @@ index e19916c..2562890 100644
          // 5.18.86 (docs/65 §I, §J): which number this is, and whether a reply may leave on it. With the channel registry
          // off — the default, and every install but Uganda — the channel IS the role, exactly as before, and nothing here
          // runs. With it on, the channel id resolves through wa_channels to the role the brain plays and to the instance a
-@@ -310,7 +319,8 @@ class AiReplyWorker extends WorkerBase
+@@ -310,7 +326,8 @@ class AiReplyWorker extends WorkerBase
              (string)($p['origin'] ?? '') === 'voice' ? ' origin=voice' : ''));
  
          // Let the customer see something is happening while the model thinks.
@@ -2046,7 +3220,7 @@ index e19916c..2562890 100644
  
          // 5.18.107 (root docs/76 §W.1 step 3): the newest message gathers the burst, immediately before the context is built
          // — the claim behind ai_burst_merge_enabled, the collection whenever the Uganda gate holds. The turn's message
-@@ -328,6 +338,11 @@ class AiReplyWorker extends WorkerBase
+@@ -328,6 +345,14 @@ class AiReplyWorker extends WorkerBase
                  'a voice note arrived while the assistant answered voice notes; that is off now — read its transcript in the Inbox', false);
              return;
          }
@@ -2054,27 +3228,68 @@ index e19916c..2562890 100644
 +        // existing customer gets one fixed reply and staff are told, or, inside the window, nothing. False: the turn is the
 +        // assistant's, exactly as before. Throws ExistingCustomerSendFailed when its send certainly did not go.
 +        if ($this->existingCustomerTurn($event, $role, $channel, $phone, $convId, $context)) return;
++        // 5.18.109 (root docs/81 §Z.2.2, VU-10): Part U's recompute — when Part E's own read succeeded after Part U's failed,
++        // or on the accounts number, the standing comes from its rows. No request; nothing of Part QF's is touched.
++        $context = $this->usRecompute($role, $context);
 +
          // 5.18.108 (root docs/77 §QF.6.2, §QF.12): Part QF's payment and YES check — after buildContext (Part K's answer is
          // read there) and the voice turn's re-check, before the model is asked. A hit is fixed text whose hand-over follows
          // the send on its own key; the model is never called. Any doubt or read error: no hit, and the turn is today's.
-@@ -608,6 +623,7 @@ class AiReplyWorker extends WorkerBase
+@@ -596,6 +621,8 @@ class AiReplyWorker extends WorkerBase
+ 
+         // Batch 0 (docs/55 defect c): remembered for the guard's audit, outside the brain's context.
+         $this->turnIds = ['conversation_id' => $convId, 'customer_id' => $clientId];
++        // 5.18.109 (root docs/81 §Z.2.2, VU-39): Part U's switch, read once per turn, for an identified customer only
++        $usOn = $identified && $this->usOn();
+ 
+         switch ($channel) {
+             case EvolutionApiService::CHANNEL_SALES:
+@@ -606,8 +633,11 @@ class AiReplyWorker extends WorkerBase
+                 // One read of their own services says which; a failed read
+                 // leaves the key out and the prompt keeps its old posture.
                  if ($identified && empty($ctx['identity_ambiguous']) && is_array($ctx['customer'])) {
-                     $svc = $this->tools->getCustomerServices($clientId);
+-                    $svc = $this->tools->getCustomerServices($clientId);
++                    // 5.18.109 (root docs/81 §Z.2.2): with Part U on, the strict read — an error, never [], when it fails
++                    $svc = $usOn ? $this->tools->liveServices($clientId, false) : $this->tools->getCustomerServices($clientId);
++                    if ($usOn) $this->usStand($ctx, $svc, $convId);
                      if ($svc['ok']) {
 +                        $this->ecRows = $svc['data'];   // 5.18.109 (root docs/81 §Y.3 C5): kept for Part E
                          $live = 0;
                          foreach ((array)$svc['data'] as $s) {
                              // 1 active, 3 suspended: a service that exists and bills.
-@@ -624,6 +640,7 @@ class AiReplyWorker extends WorkerBase
+@@ -622,8 +652,11 @@ class AiReplyWorker extends WorkerBase
+ 
+             case EvolutionApiService::CHANNEL_SUPPORT:
                  if ($identified) {
-                     $svc = $this->tools->getCustomerServices($clientId);
+-                    $svc = $this->tools->getCustomerServices($clientId);
++                    // 5.18.109 (root docs/81 §Z.2.2): with Part U on, the strict read, and the customer's standing
++                    $svc = $usOn ? $this->tools->liveServices($clientId, false) : $this->tools->getCustomerServices($clientId);
++                    if ($usOn) $this->usStand($ctx, $svc, $convId);
                      if ($svc['ok']) $ctx['services'] = $svc['data'];
 +                    if ($svc['ok']) $this->ecRows = $svc['data'];   // 5.18.109 (root docs/81 §Y.3 C5): kept for Part E
                  }
                  // A number that sells needs the price list. With
                  // ai_sales_on_all_numbers the prompt tells this number to
-@@ -1749,6 +1766,8 @@ class AiReplyWorker extends WorkerBase
+@@ -647,6 +680,9 @@ class AiReplyWorker extends WorkerBase
+                     $acct = $this->tools->getAccount($clientId);
+                     if ($acct['ok']) $ctx['account'] = $acct['data'];
+                 }
++                // 5.18.109 (root docs/81 §Z.2.2): Part U — the accounts number reads no services, so its standing is unknown
++                // until Part E's own read says otherwise (the recompute)
++                if ($usOn && is_array($ctx['customer'])) $ctx['customer']['standing'] = 'unknown';
+                 if ($this->sellsOnAllNumbers()) $this->loadCatalogue($ctx, $convId);
+                 break;
+         }
+@@ -734,7 +770,7 @@ class AiReplyWorker extends WorkerBase
+         if ($channel === EvolutionApiService::CHANNEL_SALES) {
+             require_once dirname(__DIR__) . '/lib/BrainContext.php';
+             $products = self::salesCatalogue((array)($ctx['products'] ?? []), (array)$this->config);
+-            return \BrainContext::build(
++            return $this->usBuild($usOn,   // 5.18.109 (root docs/81 §Z.2.2, VU-30): BrainContext::build, its input kept for U
+                 \ConversationService::identityState($identityKey),
+                 [
+                     'customer'  => $ctx['customer'] ?? null,
+@@ -1749,6 +1785,8 @@ class AiReplyWorker extends WorkerBase
          // 5.18.107 (root docs/76 §X.5): on Uganda the list is read again before any hand-over. Listed, or still unreadable:
          // no hand-over, one central alert and one line without the phone. Only a readable list without the number goes on.
          if ($this->noAiDead($channel, $phone, $convId)) return;
@@ -2083,7 +3298,7 @@ index e19916c..2562890 100644
          $attempts = (int)($event['attempts'] ?? 0) + 1;
          // 5.18.86 (docs/65 §I): the holding line is a send like any other. With the registry on it goes only where the
          // reply could have gone — the number the message arrived on, still that channel's; otherwise the person is told
-@@ -2831,4 +2850,302 @@ class AiReplyWorker extends WorkerBase
+@@ -2831,4 +2869,359 @@ class AiReplyWorker extends WorkerBase
          }
          return $m;
      }
@@ -2173,13 +3388,15 @@ index e19916c..2562890 100644
 +        $this->ecRole = $role;
 +        // C5: a well-formed non-empty list from buildContext decides; otherwise Part E reads the services itself, briefly
 +        $rows = $this->ecRows;
-+        if (!\ExistingCustomer::wellFormed($rows)) {
++        // 5.18.109 (root docs/81 §Z.2.2): Part U's strict list decides even when empty, so no second request is made
++        if (!($this->usStrict && is_array($rows)) && !\ExistingCustomer::wellFormed($rows)) {
 +            $read = $this->tools->liveServices($clientId, true);
 +            if (empty($read['ok']) || !is_array($read['data'] ?? null)) {
 +                $this->log('info', "conv {$convId}: existing-customer check could not read services — the assistant answers");
 +                return false;
 +            }
 +            $rows = $read['data'];
++            $this->ecRead = $rows;   // 5.18.109 (root docs/81 §Z.2.2): for Part U's recompute
 +        }
 +        $odd = \ExistingCustomer::unexpected($rows);
 +        if ($odd > 0) $this->log('warn', "conv {$convId}: existing-customer check saw {$odd} service(s) with an unexpected status code");
@@ -2384,5 +3601,60 @@ index e19916c..2562890 100644
 +            $this->log('warn', "conv {$convId}: existing-customer alert failed — " . get_class($e));
 +            return [];
 +        }
++    }
++
++    // ── 5.18.109 (root docs/81 §Z.2, Part U): a customer's standing in the prompt ─────────────────────────────────────────
++
++    /** Part U's switch, customer_standing_enabled, on Uganda. */
++    private function usOn(): bool
++    {
++        if (!class_exists('CustomerStanding')) require_once dirname(__DIR__) . '/lib/CustomerStanding.php';
++        return \CustomerStanding::on((array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
++    }
++
++    /**
++     * 5.18.109 (root docs/81 §Z.2.2): the standing from Part U's strict read, on the customer of $ctx. A failed or malformed
++     * read is `unknown`, and has_service is left out, so the sales posture is service mode, as the comment above it meant.
++     * `other` gets one warn line, with no client data.
++     */
++    private function usStand(array &$ctx, array $svc, int $convId): void
++    {
++        $rows = !empty($svc['ok']) && is_array($svc['data'] ?? null) ? $svc['data'] : null;
++        $this->usStrict = $rows !== null;
++        $ctx['customer']['standing'] = \CustomerStanding::of($rows, \CustomerStanding::leadFlag($ctx['customer']));
++        if ($ctx['customer']['standing'] === 'other') {
++            $this->log('warn', "conv {$convId}: customer standing — a service at a status code other than 1, 2, 3 or 5");
++        }
++    }
++
++    /** 5.18.109 (root docs/81 §Z.2.2, VU-30): BrainContext::build, its input kept when Part U is on, for the recompute. */
++    private function usBuild(bool $keep, string $state, array $in): array
++    {
++        if ($keep) $this->usInput = [$state, $in];
++        return \BrainContext::build($state, $in);
++    }
++
++    /**
++     * 5.18.109 (root docs/81 §Z.2.2, VU-10, VU-30): Part U's recompute, after Part E's check and before Part QF's YES check.
++     * Only when the standing is `unknown` and Part E's own read returned rows this turn. On the sales lines the kept input
++     * gets the standing and has_service and is built again through BrainContext::build, so the contract still governs and
++     * every other leaf (the fees among them) is what it was; on support and accounts the legacy customer gets the standing.
++     * It makes no request and never touches quotedAnswer, quoteRows, quoteFigures, qfOpts or the message.
++     */
++    private function usRecompute(string $role, array $context): array
++    {
++        $rows = $this->ecRead;
++        if (!is_array($rows) || !is_array($context['customer'] ?? null) || ($context['customer']['standing'] ?? null) !== 'unknown') return $context;
++        if (!class_exists('CustomerStanding')) require_once dirname(__DIR__) . '/lib/CustomerStanding.php';
++        if ($role === EvolutionApiService::CHANNEL_SALES) {
++            if (!is_array($this->usInput) || !is_array($this->usInput[1]['customer'] ?? null)) return $context;
++            [$state, $in] = $this->usInput;
++            $in['customer']['standing']    = \CustomerStanding::of($rows, \CustomerStanding::leadFlag($in['customer']));
++            $in['customer']['has_service'] = \ExistingCustomer::liveCount($rows) > 0;
++            $this->usInput = [$state, $in];
++            return \BrainContext::build($state, $in);
++        }
++        $context['customer']['standing'] = \CustomerStanding::of($rows, \CustomerStanding::leadFlag($context['customer']));
++        return $context;
 +    }
  }

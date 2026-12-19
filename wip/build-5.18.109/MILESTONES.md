@@ -45,3 +45,31 @@ Not yet covered by section EX, to add with the parts that touch the same paths: 
 per-sender cases. They are listed in docs/81 §Y.12 and stay owed before the cut.
 
 `release/5.18.109` is fast-forwarded to M2 (`91fa7bd`).
+
+## M3 — Parts V and U (`51d0897`, `71d1546`, `73e609f`, `162f47f`), 19 Dec
+
+**Part V** (root docs/81 §Z.1): `lib/WinBack.php` behind `winback_ended_enabled` (off: no uCRM request); ended means
+status 2, checked on each row; the list read in pages of 500, at most 40, a repeated first page stops it; the client's
+other services read strictly (a failed read skips, unclaimed); still a customer when another service is not 2 or 5; an
+archived client skipped, unclaimed; one message per client, the latest named, the client's other status-2 services ended
+within 10 days claimed with it; one counts line, no phone, no name. **Part U** (§Z.2): `lib/CustomerStanding.php` (new),
+`customer.standing` in `BrainContext::CONTRACT`, the brain's posture (former: U1), one CUSTOMER line and the support
+status words, each only with a standing present; the worker's strict read on sales and support, `unknown` on accounts, the
+kept sales input, Part E taking U's strict list as decisive, and the recompute after Part E's check.
+
+| Runner | What ran | Result |
+|---|---|---|
+| `test_quote_followup.php` | section VB, copies MVB1–MVB12 | 36 passed; all 12 caught |
+| `test_quote_followup.php` | section US, copies MUS1–MUS14 | 65 passed; all 14 caught (US12 added after: in the full run below) |
+| `test_quote_followup.php` | every section, with MVB, MUS, MEX, NM, XBM, UB, QN and ZBM copies | **1,678 passed, 1 failed**; 126 copies caught. The failure was MEX6's copy, whose anchor Part U changed (Part E's C5 line); re-anchored on purpose (`162f47f`), then EX01 with MEX6: 6 passed, caught |
+| `test_reminders_one_path.php` | in full | 94 passed, 0 failed (its win-back harness switches Part V on, status 2; section 13's two copies still caught) |
+| 78 runners that load WinBack, the worker, the brain, BrainContext, CustomerStanding, DishNetTools, ExistingCustomer, ShopBotPayload, `set_config` or `sales_followup` | each in full, 900 s each | 0 failed except `test_install_authorisation` (2, identical on `3767406`); `test_quote_company_mutants` reached 900 s in its copies with no failure, as at M2 |
+
+Re-pointed on purpose: the reminders harness (switch on, status 2), NA17 (switch on, status 2 rows; its no-configuration
+run is now "off"), MEX6. Not changed, unlike §Z.1.4's list: `tests/fixtures/fake_ucrm_notify.php` (section VB pages with
+its own fake, which honours limit and offset). Owed before the cut (task #39): VU-30's fee-total case for the recompute.
+Moved with Parts N and L (A-19): §Z.2.3's exit (b) cases.
+
+`release/5.18.109` is fast-forwarded to M3 (`162f47f`).
+
+**Next, by the owner's O-8 (A-19): Part FW**, then the release of E, V, U and FW.
