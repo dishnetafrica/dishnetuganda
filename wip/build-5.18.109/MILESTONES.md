@@ -29,3 +29,19 @@ own sections and of the boundary sections that judge the tree through the chain 
 | `test_migration_integrity.php` | full | 27 passed, 1 failed: "while the run that trimmed it is still recorded". **The same failure on `3767406`** |
 
 `release/5.18.109` is fast-forwarded to M1 (`91e6143`).
+
+## M2 — Part E, an existing customer gets one fixed reply, then staff (`91fa7bd`), 19 Dec
+
+| Runner | What ran | Result |
+|---|---|---|
+| `test_quote_followup.php` | section EX, its weakened copies MEX1–MEX23 | 40 passed, 0 failed; all 23 copies caught (MEX9 re-anchored to a lintable plant; EX15 plants a v1 `cq` record Part QF recognises, so QF58's control shows Part QF's YES reply with Part E off) |
+| `test_quote_followup.php` | all sections, with MEX, ZBM, QN, UB and XBM copies | 1,509 passed, 0 failed before the two fixes above; then EX 42/42 with MEX9 and MEX17 |
+| `test_quote_followup.php` | ZB, YB, N, FX and U, with ZBM, QN, UB and XBM copies, after the three test re-points | 200 passed, 0 failed; 32 copies caught |
+| 72 runners that load the worker, AlertService, DishNetTools, `set_config` or `sales_followup` | each in full, 900 s each | 7,685 checks ok. `test_catalogue_direct` and `test_quote_company_mutants` reached 900 s in their copies with no failure |
+| the same, failures | compared with `3767406` | `test_install_authorisation` (2, an e-mail subject wrapped) and `test_voice_ack` (6, the dated prune) fail **identically on `3767406`**. Three were Part E's and are fixed, each re-pointed on purpose: `test_bot_stays_awake` (a fifth echo claim), `test_wa_send_budget` HK07 (a new send site, a reply), `test_pilot_safety` (a copy's anchor no longer unique). After the fixes: 59, 244 and 185 passed, 0 failed |
+
+Not yet covered by section EX, to add with the parts that touch the same paths: §Y.12's alert routing cases
+(owner/central/quote owner), the burst cases, form 2, the A5 dead path, `registry_unreadable`, the watchdog and E3's
+per-sender cases. They are listed in docs/81 §Y.12 and stay owed before the cut.
+
+`release/5.18.109` is fast-forwarded to M2 (`91fa7bd`).

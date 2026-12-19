@@ -517,10 +517,10 @@ index dc0fec6..96d701b 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
 new file mode 100644
-index 0000000..6c2d2ed
+index 0000000..6a560c3
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,301 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -585,6 +585,9 @@ index 0000000..6c2d2ed
 +    'tools/sales_followup.php'              => ['changed', '§Y.6 show reports Part E\'s switch and scope'],
 +    'tests/quote_followup/EX_existing.php'  => ['new', '§Y.12 section EX, Part E'],
 +    'tests/quote_followup/mutants_EX.php'   => ['new', '§Y.12 the weakened copies of Part E, each caught by section EX'],
++    'tests/test_bot_stays_awake.php'        => ['changed', '§Y.3 A3 Part E\'s fixed reply is a fifth send that claims its echo the same way'],
++    'tests/test_wa_send_budget.php'         => ['changed', '§Y.3 A2 HK07 classes Part E\'s send site, existingCustomerTurn, as a reply'],
++    'tests/test_pilot_safety.php'           => ['changed', '§Y.3 A4 a weakened copy\'s anchor takes one more line of handle(), since Part E reads policyRefused too'],
 +];
 +
 +/** Every setting an added 5.18.109 line reads that 3767406 never read (judged by section ZB). Filled as the build proceeds. */
@@ -1841,6 +1844,22 @@ index f3445fb..d6c6fe7 100644
  $mlog = (string)@file_get_contents($TPL['dir'] . '/migration.log');
  t('088: migration.log holds OK: 088_bank_statements.sql (27 stmts,', strpos($mlog, 'OK: 088_bank_statements.sql (27 stmts,') !== false, true);
  $bad088 = array_values(array_filter(explode("\n", $mlog), function ($l) { return strpos($l, '088_') !== false && strpos($l, 'OK: ') === false; }));
+diff --git a/dishnet-hybrid-sudan/tests/test_bot_stays_awake.php b/dishnet-hybrid-sudan/tests/test_bot_stays_awake.php
+index abf35b7..59f7bba 100644
+--- a/dishnet-hybrid-sudan/tests/test_bot_stays_awake.php
++++ b/dishnet-hybrid-sudan/tests/test_bot_stays_awake.php
+@@ -223,8 +223,9 @@ $echo = $svc->storeMessage($cid5, ['direction' => 'out', 'role' => 'agent', 'bod
+     'agent_name' => 'Team', 'wa_message_id' => $mediaId]);
+ is_($echo === null, 'and even a store of the echo dedupes to null');
+ is_(($state($cid5)['state'] ?? '') !== 'human_active', 'the AI keeps the conversation');
+-is_(substr_count($wsrc, '$this->claimOwnEcho($send, $channel,') === 4,
+-    'reply, photo, document and flyer all claim their echo the same way',
++// 5.18.109 (root docs/81 §Y.3 A3), re-pointed on purpose, never weakened: Part E's fixed reply claims its echo the same way
++is_(substr_count($wsrc, '$this->claimOwnEcho($send, $channel,') === 5,
++    'reply, photo, document, flyer and Part E\'s fixed reply all claim their echo the same way',
+     'count: ' . substr_count($wsrc, '$this->claimOwnEcho($send, $channel,'));
+ 
+ // ═══════════════════════════════════════════════════════════════════════════
 diff --git a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php b/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
 index 196470b..4b4b1fa 100644
 --- a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
@@ -1859,6 +1878,22 @@ index 196470b..4b4b1fa 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
+diff --git a/dishnet-hybrid-sudan/tests/test_pilot_safety.php b/dishnet-hybrid-sudan/tests/test_pilot_safety.php
+index c5886bb..c66cbcc 100644
+--- a/dishnet-hybrid-sudan/tests/test_pilot_safety.php
++++ b/dishnet-hybrid-sudan/tests/test_pilot_safety.php
+@@ -1559,8 +1559,10 @@ $mutants = [
+     ['the worker asks nothing before the model', 'workers/AiReplyWorker.php',
+      "            if (\$this->refusedByPolicy(\$this->evo->automationPolicy()->refusal(\$channel, \$phone), \$convId, \$channel, \$phone)) return;", "", 'refusals',
+      function (array $x) { return ($x['unverified']['brain'] ?? 0) !== 0; }],
++    // 5.18.109 (root docs/81 §Y.3 A4): Part E's own branch reads policyRefused too, so the anchor takes handle()'s next line
+     ['the worker retries a send the policy refused', 'workers/AiReplyWorker.php',
+-     "        if (\\EvolutionApiService::policyRefused(\$send)) {", "        if (false) {", 'refusals',
++     "        if (\\EvolutionApiService::policyRefused(\$send)) {\n            // 5.18.90 (docs/65 §AD): refused at the send itself",
++     "        if (false) {\n            // 5.18.90 (docs/65 §AD): refused at the send itself", 'refusals',
+      function (array $x) { return ($x['t25_worker']['event'] ?? '') !== 'done'; }],
+     ['the watchdog pages about a DishNet number\'s chat', 'cron/wa_watchdog.php',
+      "        if (\$_wd_policy->active()) {", "        if (false) {", 'watchdog',
 diff --git a/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php b/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php
 index 9662098..1c6acfa 100644
 --- a/dishnet-hybrid-sudan/tests/test_quote_from_ucrm.php
@@ -1877,6 +1912,21 @@ index 9662098..1c6acfa 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
+diff --git a/dishnet-hybrid-sudan/tests/test_wa_send_budget.php b/dishnet-hybrid-sudan/tests/test_wa_send_budget.php
+index 690870b..9c9a816 100644
+--- a/dishnet-hybrid-sudan/tests/test_wa_send_budget.php
++++ b/dishnet-hybrid-sudan/tests/test_wa_send_budget.php
+@@ -833,7 +833,9 @@ $SECTIONS['HK'] = ['title' => 'The record-only hooks (§H.2.6)', 'run' => functi
+             'tabs/engage/whatsapp.php' => ['(top)' => 'a person'],
+             // 5.18.104 (root docs/73 §H.3.2 (a)): escalate is now the wrapper over lib/Handover.php, which holds the holding line
+             // (a reply, §H.2.6.6) — so the worker's entry is dropped here, as B1 said this stage would.
+-            'workers/AiReplyWorker.php' => ['handle' => 'a reply', 'maybeSendPhoto' => 'a reply', 'maybeSendDocument' => 'a reply', 'maybeSendFlyer' => 'a reply'],
++            'workers/AiReplyWorker.php' => ['handle' => 'a reply', 'maybeSendPhoto' => 'a reply', 'maybeSendDocument' => 'a reply', 'maybeSendFlyer' => 'a reply',
++                // 5.18.109 (root docs/81 §Y.3 A2): Part E's fixed reply, sent on the turn's own line as CLASS_REPLY
++                'existingCustomerTurn' => 'a reply'],
+             'lib/Handover.php' => ['escalate' => 'a reply'],
+             'lib/WhatsAppChannel.php' => ['send' => 'never reached'],
+             'cron/job_assignment_notify.php' => ['(top)' => 'never reached'],
 diff --git a/dishnet-hybrid-sudan/tools/sales_followup.php b/dishnet-hybrid-sudan/tools/sales_followup.php
 index 79824ee..a1268f5 100644
 --- a/dishnet-hybrid-sudan/tools/sales_followup.php
