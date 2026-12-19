@@ -171,6 +171,15 @@ changes.
   - ZBM4 moves out of `lib/KitTaxNote.php` (R1-15);
   - FW-G1's tag check depends on XT's readings N-XT1, N-XT2/2b and N-XT4 whether or not XT ships, and is otherwise an
     owner attestation (R1-16). This replaces A-9's last bullet and the "if XT slips" clause for FW-G1.
+- **A-18 (19 Dec): what each milestone runs.**
+  - Each milestone runs every section of each runner it touches, without the weakened copies.
+  - It runs, with their weakened copies, its own sections and the boundary sections that judge the tree through the
+    chain of layers: quote_followup XB, U, N, YB and ZB; quote_from_ucrm I; catalogue_direct I; log_mask D and E;
+    voice_ack H.
+  - **Every runner's full weakened-copy run is the release suite's, at the cut**, as 5.18.108's was.
+  - The reason is measured: one background job may run at most two hours, and M0's first full run of
+    `test_quote_from_ucrm.php` alone did not finish in 7,000 s. It had 1,701 checks ok and 0 failed, and 340 of its
+    368 copies caught, all of them, when it was stopped.
 
 **Owner questions now:** O-1, O-2, O-3 and O-7 change code in M7 and M9, so they are asked first. **Answered 19 Dec** (`owner-decisions.md`): O-3 "Yes, save the lead" (QF's order, A-6's first order); O-2 "No, in both cases" (item 7c); O-1 "Wait for the 72 hours"; O-7 "No Hi on that reply". Each answer is the recommended one. O-4, O-5, O-6 and
 O-9 are about the order of the steps after the deploy, and are asked with the deploy script. O-8 and O-11 have a
