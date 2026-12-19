@@ -73,3 +73,34 @@ Moved with Parts N and L (A-19): §Z.2.3's exit (b) cases.
 `release/5.18.109` is fast-forwarded to M3 (`162f47f`).
 
 **Next, by the owner's O-8 (A-19): Part FW**, then the release of E, V, U and FW.
+
+## M5 — Part FW and O15 (`2ccb198` … `8730577`, seven commits), 19 Dec
+
+**Part FW** (root docs/80 §FW.3, built as §FW.9 records): the quotation line "All prices are inclusive of all taxes." and
+one assistant sentence for the three tax settings and the code defaults ("Kit prices are inclusive of all taxes. Each kit
+also has a one-time Regulatory Fee, paid on top of the kit price."; `FEE_NOTE` retired), the kit note's duplicate guard
+(the block's effective tax line, the full-block flag), Support Charges withheld from the copy on Uganda (`withheld` in the
+catalogue; `FeeProducts::withhold` before the split; the feed, the tools API, the import, the staff reports), the
+follow-up scan's strip of the plugin's own old sentences on Uganda (`threadText`'s `$uganda`, `ownRows`), the prompt's two
+declared replacements on Uganda, the Knowledge Base seed (FEE_REGULATORY and three rows reworded), `set_config`'s helps,
+the template's clause 2 and `pdf_template_doctor`'s clause check. **O15**: plans left out by id (`ai_plan_exclude_ids`).
+Every hunk carries its marker; the layer declares every file.
+
+| Runner | What ran | Result |
+|---|---|---|
+| `test_quote_followup.php` | section FW, copies MFW1–9, MFW18–20, MPX1–6 | 55 passed; all 18 copies caught |
+| `test_quote_followup.php` | the strip's copies MFW35a–g with MQF29 and MQF38 | 45 passed; all caught |
+| `test_quote_followup.php` | QB with MQF1–7, 18, 19, 43, 46, 56 | 115 passed; all caught |
+| `test_quote_followup.php` | every section, with the MFW, MPX, MQF, XBM, UB, QN, NM and ZBM copies | **1,813 passed, 0 failed; 160 copies caught** |
+| `test_quote_tax_line.php`, `test_kit_tax_note.php` | in full, with their copies | 36 and 89 passed; 5 and 14 copies caught |
+| `test_sales_numbers.php` | in full | 164 passed, 0 failed after G's anchor fix (`8730577`): 6464204's brain carries "same amount in opposite directions." inside a longer string |
+| `test_total_to_get_connected`, `test_knowledge_seed`, `test_airtel_money`, `test_quote_summary` | in full | 73, 45, 58 and 102 passed, 0 failed |
+| the runners that name a file M5 changed | each in full, 900 s each | PENDING (the sweep is running) |
+
+**The root tools** (§FW.9.3), each with its harness: `fw-wording` 73/0 (S13: the readers' copies of the two amount
+patterns equal FA_RE and FW_RE), `fee-amount` 74/0 (its scripts refuse on 5.18.109), `qf-wording` 34/0,
+`fee-wording-readings` 304/0 (S30, R28, R29; on the 5.18.109 tree only the four expected Knowledge Base lines differ),
+`ai_check` against the four plugin tests that read it (on 5.18.109 and on 5.18.108), and the part-e-readings rehearsal in
+scratch on 5.18.107, 5.18.108 and 5.18.109 (10 weakened copies caught).
+
+The restart-safe series `m5-wip.mbox` holds the seven commits (`5567ced`'s message said eight; it is seven).
