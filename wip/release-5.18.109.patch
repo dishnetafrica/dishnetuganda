@@ -1,3 +1,69 @@
+diff --git a/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql b/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql
+new file mode 100644
+index 0000000..69c3cf0
+--- /dev/null
++++ b/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql
+@@ -0,0 +1,60 @@
++-- 093_price_hi_lead_ask.sql — 5.18.109 (root docs/81 §C.2, §G): Part H's record of a priced turn and Part N's mark on a
++-- conversation. One table, wa_price_hi, written only by Uganda's reply worker and the "Hi" pass (cron/price_hi.php),
++-- and one column, wa_conversations.lead_ask_at, the UTC time Part N asked a phone for its name and email.
++--
++-- Additive and dark: no UPDATE, no DELETE, no backfill. It runs on every install, South Sudan included; an empty table
++-- and an empty column change nothing, and South Sudan never writes either. Created as 089 to 092 are:
++--   - every file is marked applied whatever happened, so the last statement verifies the file itself, and the
++--     verdict is the _schema_checks row, never the log line;
++--   - the self-check INSERT contains neither of the two words the runner swallows errors for, in any case;
++--   - every trigger body is exactly SELECT RAISE(ABORT, '...'); and no other word in a body ends in the three letters
++--     the trigger splitter ends a body at.
++-- The column notes below are stripped before the split (MigrationRunner::stripComments), so they change nothing.
++
++CREATE TABLE IF NOT EXISTS wa_price_hi (
++    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
++    conversation_id    INTEGER NOT NULL,                -- wa_conversations.id of the priced turn
++    channel            TEXT    NOT NULL,                -- the line the reply went out on
++    phone              TEXT,                            -- international digits; NULL once erased (tools/sales_followup.php)
++    inbound_message_id INTEGER NOT NULL,                -- the priced turn's own inbound row
++    anchor_message_id  INTEGER NOT NULL,                -- the reply row that gave prices; one row per reply
++    anchor_at          TEXT    NOT NULL,                -- UTC, the reply row's time
++    due_at             TEXT    NOT NULL,                -- UTC, anchor_at + price_hi_minutes
++    claim_token        TEXT,
++    claimed_at         TEXT,
++    send_started_at    TEXT,
++    outcome            TEXT,                            -- NULL pending | claimed | sent | skipped | failed | uncertain
++    reason             TEXT,                            -- a fixed code, never message text
++    wa_message_id      TEXT,                            -- the "Hi" that was sent, when it was
++    created_at         TEXT    NOT NULL DEFAULT (datetime('now')),
++    settled_at         TEXT,
++    CHECK (conversation_id > 0 AND inbound_message_id > 0 AND anchor_message_id > 0),
++    CHECK (length(trim(channel)) >= 1),
++    CHECK (phone IS NULL OR (length(phone) BETWEEN 10 AND 15 AND phone GLOB '[1-9]*' AND phone NOT GLOB '*[^0-9]*')),
++    CHECK (due_at >= anchor_at),
++    CHECK (outcome IS NULL OR outcome IN ('claimed', 'sent', 'skipped', 'failed', 'uncertain')),
++    CHECK (reason IS NULL OR (length(reason) BETWEEN 1 AND 40 AND reason NOT GLOB '*[^a-z0-9_:]*'))
++);
++CREATE UNIQUE INDEX IF NOT EXISTS idx_wph_anchor ON wa_price_hi(anchor_message_id);
++CREATE INDEX IF NOT EXISTS idx_wph_due ON wa_price_hi(outcome, due_at);
++CREATE INDEX IF NOT EXISTS idx_wph_conv ON wa_price_hi(conversation_id, outcome);
++
++CREATE TRIGGER IF NOT EXISTS wph_phone_erase_only BEFORE UPDATE OF phone ON wa_price_hi WHEN NEW.phone IS NOT NULL
++BEGIN SELECT RAISE(ABORT, 'wa_price_hi: a phone may only be erased'); END;
++
++ALTER TABLE wa_conversations ADD COLUMN lead_ask_at TEXT;
++
++-- The self-check, into _schema_checks, the one table 089 to 093 share. The CREATE below is 089's statement byte for
++-- byte, so 093 verifies itself even where 089's statement failed. Its CHECK (found = expected) refuses a short count, and
++-- that refusal is not swallowed, so migration.log says PARTIAL for 093 and the deploy refuses.
++CREATE TABLE IF NOT EXISTS _schema_checks (
++  migration  TEXT PRIMARY KEY,
++  expected   INTEGER NOT NULL,
++  found      INTEGER NOT NULL,
++  checked_at TEXT NOT NULL DEFAULT (datetime('now')),
++  CHECK (found = expected));
++INSERT INTO _schema_checks (migration, expected, found)
++SELECT '093_price_hi_lead_ask.sql', 6,
++   (SELECT count(*) FROM sqlite_master
++     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv', 'wph_phone_erase_only'))
++ + (SELECT count(*) FROM pragma_table_info('wa_conversations') WHERE name = 'lead_ask_at');
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
 index dc0fec6..96d701b 100644
 --- a/dishnet-hybrid-sudan/tests/fixtures/r108_revert.php
@@ -23,10 +89,10 @@ index dc0fec6..96d701b 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
 new file mode 100644
-index 0000000..570169b
+index 0000000..5c6df31
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,285 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -77,6 +143,11 @@ index 0000000..570169b
 +    'tests/log_mask/_lib.php'               => ['changed', '§R a copy\'s unmarked file is asserted outside the 5.18.109 markers\' windows too'],
 +    'tests/test_quote_from_ucrm.php'        => ['changed', '§R r109_outside, as quote_followup reads it'],
 +    'tests/test_catalogue_direct.php'       => ['changed', '§R r109_outside, as quote_followup reads it'],
++    // ── M1: migration 093 (Part H's record, Part N's mark) ──────────────────────────────────────────────────────────────
++    'migrations/093_price_hi_lead_ask.sql'  => ['new', '§C.2, §G wa_price_hi and wa_conversations.lead_ask_at'],
++    'tests/quote_followup/PH_price_hi.php'  => ['new', '§C section PH, Part H: the record (PH01–PH03)'],
++    'tests/quote_followup/mutants_PH.php'   => ['new', '§C the weakened copies of Part H (MPH1–MPH7), each caught by section PH'],
++    'tests/test_bank_store.php'             => ['changed', '§R.4 R1-8 every migration applied, 093 the last'],
 +];
 +
 +/** Every setting an added 5.18.109 line reads that 3767406 never read (judged by section ZB). Filled as the build proceeds. */
@@ -325,6 +396,86 @@ index 903475f..529f65d 100644
          }
          foreach (array_merge(array_column($edits, 0), (array)($m['base'] ?? [])) as $rel) {
              if ($bad === '' && substr($rel, -4) === '.php') {
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php b/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php
+new file mode 100644
+index 0000000..82ea677
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php
+@@ -0,0 +1,74 @@
++<?php
++declare(strict_types=1);
++/**
++ * Section PH of tests/test_quote_followup.php — 5.18.109's Part H, one "Hi" after a reply that gave prices (root docs/81
++ * §C, §R). M1 holds the record, migration 093: wa_price_hi and wa_conversations.lead_ask_at (Part N's mark, in the same
++ * migration). Later milestones add the worker, the pass and the settings. TEST ONLY.
++ *
++ * Every person and number is fictitious: the customers are 2567000119xx.
++ */
++
++$QF_SECTIONS['PH'] = ['title' => 'Part H: one "Hi" after a reply that gave prices (root docs/81 §C)', 'run' => function (QfCtx $ctx) {
++    $row = function (int $conv, array $o = []): array {
++        return $o + ['conversation_id' => $conv, 'channel' => 'sales', 'phone' => '256700011901', 'inbound_message_id' => 11,
++                     'anchor_message_id' => 12, 'anchor_at' => '2026-12-19 08:00:00', 'due_at' => '2026-12-19 08:04:00'];
++    };
++    $ins = function (\PDO $p, array $r): string {
++        $cols = array_keys($r);
++        try {
++            $st = $p->prepare('INSERT INTO wa_price_hi (' . implode(', ', $cols) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')');
++            $st->execute(array_values($r));
++            return 'ok';
++        } catch (\PDOException $e) { return 'refused'; }
++    };
++    $exec = function (\PDO $p, string $sql): string { try { $p->exec($sql); return 'ok'; } catch (\PDOException $e) { return 'refused'; } };
++
++    $ctx->run('PH01 the record: one row per priced reply; a phone may only be erased; an outcome, a reason and the times are checked', function () use ($ctx, $row, $ins, $exec) {
++        $b = $ctx->book(QF_UG, 'ph01'); $p = $b['pdo'];
++        $conv = qf_conv($p, '256700011901', 'sales');
++        $ctx->eq($ins($p, $row($conv)), 'ok', 'PH01 control: a priced reply\'s row is written');
++        $ctx->eq([$ins($p, $row($conv)), $ins($p, $row($conv, ['anchor_message_id' => 13]))], ['refused', 'ok'],
++                 'PH01 a second row for the same reply is refused; another reply gets its own');
++        $ctx->eq([$exec($p, "UPDATE wa_price_hi SET phone = '256700011999' WHERE anchor_message_id = 12"),
++                  $exec($p, "UPDATE wa_price_hi SET phone = NULL WHERE anchor_message_id = 12"),
++                  (int)$p->query('SELECT COUNT(*) FROM wa_price_hi WHERE phone IS NULL')->fetchColumn()],
++                 ['refused', 'ok', 1], 'PH01 a phone is never changed; it may only be erased (blanked to NULL), as the ledger\'s are');
++        $ctx->eq([$exec($p, "UPDATE wa_price_hi SET outcome = 'done' WHERE anchor_message_id = 13"),
++                  $exec($p, "UPDATE wa_price_hi SET outcome = 'skipped', reason = 'the customer wrote back' WHERE anchor_message_id = 13"),
++                  $exec($p, "UPDATE wa_price_hi SET outcome = 'skipped', reason = 'superseded' WHERE anchor_message_id = 13")],
++                 ['refused', 'refused', 'ok'], 'PH01 an outcome outside the five is refused; a reason is a fixed code, never text');
++        $okO = [];
++        foreach (['claimed', 'sent', 'failed', 'uncertain'] as $i => $o) {
++            $ins($p, $row($conv, ['anchor_message_id' => 20 + $i]));
++            $okO[] = $exec($p, "UPDATE wa_price_hi SET outcome = '{$o}' WHERE anchor_message_id = " . (20 + $i));
++        }
++        $ctx->eq($okO, ['ok', 'ok', 'ok', 'ok'], 'PH01 control: claimed, sent, failed and uncertain are each accepted');
++        $ctx->eq([$ins($p, $row($conv, ['anchor_message_id' => 30, 'due_at' => '2026-12-19 07:59:00'])),
++                  $ins($p, $row($conv, ['anchor_message_id' => 31, 'phone' => '0700011901'])),
++                  $ins($p, $row($conv, ['anchor_message_id' => 32, 'channel' => ' '])),
++                  $ins($p, $row($conv, ['anchor_message_id' => 33, 'inbound_message_id' => 0])),
++                  $ins($p, $row($conv, ['anchor_message_id' => 34, 'phone' => null]))],
++                 ['refused', 'refused', 'refused', 'refused', 'ok'],
++                 'PH01 a due time before the anchor, a national-form phone, a blank channel and a missing inbound row are refused; an erased phone is accepted');
++    });
++
++    $ctx->run('PH02 migration 093 verifies itself: its _schema_checks row reads 6 of 6, and the runner recorded it', function () use ($ctx) {
++        $b = $ctx->book(QF_UG, 'ph02'); $p = $b['pdo'];
++        $ctx->eq([qf_rows($p, "SELECT migration, expected, found FROM _schema_checks WHERE migration = '093_price_hi_lead_ask.sql'"),
++                  (int)$p->query("SELECT COUNT(*) FROM _migrations WHERE filename = '093_price_hi_lead_ask.sql'")->fetchColumn()],
++                 [[['migration' => '093_price_hi_lead_ask.sql', 'expected' => 6, 'found' => 6]], 1], 'PH02 the self-check and the runner\'s record');
++        $names = array_column(qf_rows($p, "SELECT name FROM sqlite_master WHERE tbl_name = 'wa_price_hi' AND name NOT LIKE 'sqlite_%' ORDER BY name"), 'name');
++        $ctx->eq($names, ['idx_wph_anchor', 'idx_wph_conv', 'idx_wph_due', 'wa_price_hi', 'wph_phone_erase_only'], 'PH02 the table, its three indexes and its trigger, and nothing else');
++    });
++
++    $ctx->run('PH03 wa_conversations.lead_ask_at: added empty on Uganda and South Sudan alike; nothing in 5.18.108\'s code writes it', function () use ($ctx) {
++        $ug = $ctx->book(QF_UG, 'ph03u');
++        $ss = $ctx->book(['tenant_profile' => 'south-sudan', 'timezone' => QF_TZ], 'ph03s');
++        $col = function (\PDO $p): array { return array_values(array_filter(qf_rows($p, "SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('wa_conversations')"), function ($r) { return $r['name'] === 'lead_ask_at'; })); };
++        $want = [['name' => 'lead_ask_at', 'type' => 'TEXT', 'notnull' => 0, 'dflt_value' => null]];
++        $ctx->eq([$col($ug['pdo']), $col($ss['pdo'])], [$want, $want], 'PH03 the column is TEXT, nullable, with no default, on both tenants');
++        $conv = qf_conv($ug['pdo'], '256700011903', 'sales');
++        $ctx->eq((int)$ug['pdo']->query("SELECT COUNT(*) FROM wa_conversations WHERE lead_ask_at IS NOT NULL")->fetchColumn(), 0,
++                 'PH03 a new conversation starts with no mark (conversation ' . $conv . ')');
++    });
++}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
 index f31ba0e..c72d7b6 100644
 --- a/dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php
@@ -342,10 +493,10 @@ index f31ba0e..c72d7b6 100644
              'YB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php b/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php
 new file mode 100644
-index 0000000..063fb07
+index 0000000..7b4bbc8
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/ZB_boundary.php
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,216 @@
 +<?php
 +declare(strict_types=1);
 +/*
@@ -390,6 +541,10 @@ index 0000000..063fb07
 +        $ctx->eq([$undeclared, $removed, $kind, $still], [[], [], [], []],
 +                 'ZB01 against ' . R109_BASE . ' the tree changes or adds exactly the ' . count(R109_DECLARED) . ' declared entries (undeclared, removed, wrong kind, declared but unchanged)');
 +        $ctx->t(count($moved) >= 1 && isset(R109_DECLARED['tests/fixtures/r109_revert.php']), 'ZB01 control: the tree differs from ' . R109_BASE . ' (' . count($moved) . ' files), the layer itself among them');
++        // root docs/81 §R.4 R1-15: ZBM4 plants an undeclared change in lib/JobWindow.php; a milestone that declares or holds
++        // that file fails here, at this control, rather than at a weakened copy that is no longer caught
++        $ctx->t(r109_declared_entry('lib/JobWindow.php') === null && !in_array('lib/JobWindow.php', R109_HELD, true) && isset($base['lib/JobWindow.php']),
++                'ZB01 control: lib/JobWindow.php, where ZBM4 plants, exists and is neither declared nor held');
 +    });
 +
 +    $ctx->run('ZB02 every hunk of every declared changed file carries the 5.18.109 marker, none 5.18.108\'s or 5.18.107\'s in its added lines; manifest.json, when declared, changes its version line only', function () use ($ctx, $B, $changed, $T) {
@@ -577,20 +732,58 @@ index 65b8547..0baee8c 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          $want = array_values(array_filter(explode(',', $m['sections'])));
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_PH.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_PH.php
+new file mode 100644
+index 0000000..3df9850
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_PH.php
+@@ -0,0 +1,30 @@
++<?php
++declare(strict_types=1);
++/*
++ * Weakened copies for section PH of tests/test_quote_followup.php — 5.18.109's Part H (root docs/81 §C, §R). M1: migration
++ * 093. One anchored edit per copy, each anchor found exactly once. Appended to $M by the runner. TEST ONLY.
++ */
++$M = array_merge($M, [
++    ['label' => 'MPH1 093 without the phone\'s erase-only trigger',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', "CREATE TRIGGER IF NOT EXISTS wph_phone_erase_only BEFORE UPDATE OF phone ON wa_price_hi WHEN NEW.phone IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'wa_price_hi: a phone may only be erased'); END;\n", '']],
++     'sections' => 'PH', 'cases' => 'PH0[12]'],
++    ['label' => 'MPH2 093 with the anchor not unique (one reply could get two rows)',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', 'CREATE UNIQUE INDEX IF NOT EXISTS idx_wph_anchor', 'CREATE INDEX IF NOT EXISTS idx_wph_anchor']],
++     'sections' => 'PH', 'cases' => 'PH01', 'pattern' => '/PH01 a second row/'],
++    ['label' => 'MPH3 093 with any outcome accepted',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', "    CHECK (outcome IS NULL OR outcome IN ('claimed', 'sent', 'skipped', 'failed', 'uncertain')),\n", '']],
++     'sections' => 'PH', 'cases' => 'PH01', 'pattern' => '/PH01 an outcome outside/'],
++    ['label' => 'MPH4 093 with a reason of any text',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', " AND reason NOT GLOB '*[^a-z0-9_:]*'", '']],
++     'sections' => 'PH', 'cases' => 'PH01', 'pattern' => '/PH01 an outcome outside/'],
++    ['label' => 'MPH5 093 with a due time allowed before the anchor',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', "    CHECK (due_at >= anchor_at),\n", '']],
++     'sections' => 'PH', 'cases' => 'PH01', 'pattern' => '/PH01 a due time before/'],
++    ['label' => 'MPH6 093 without Part N\'s column',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', "ALTER TABLE wa_conversations ADD COLUMN lead_ask_at TEXT;\n", '']],
++     'sections' => 'PH', 'cases' => 'PH0[23]'],
++    ['label' => 'MPH7 093\'s self-check expecting one object fewer (a short count still recorded)',
++     'edits' => [['migrations/093_price_hi_lead_ask.sql', "SELECT '093_price_hi_lead_ask.sql', 6,", "SELECT '093_price_hi_lead_ask.sql', 5,"],
++                 ['migrations/093_price_hi_lead_ask.sql', "     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv', 'wph_phone_erase_only'))", "     WHERE name IN ('wa_price_hi', 'idx_wph_anchor', 'idx_wph_due', 'idx_wph_conv'))"]],
++     'sections' => 'PH', 'cases' => 'PH02', 'pattern' => '/PH02 the self-check/'],
++]);
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php
 new file mode 100644
-index 0000000..56355ee
+index 0000000..03ab44b
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_ZB.php
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,35 @@
 +<?php
 +declare(strict_types=1);
 +/*
 + * The weakened copies of the 5.18.109 layer (root docs/81 §R), each caught by section ZB. A copy is judged by this
 + * checkout's runner and sections with --root=<the copy>, so the layer's own code is never the copy's: a copy weakens what
 + * the layer judges (a hunk, a held file, an added line), and the layer's code is shown load-bearing in-process instead
-+ * (ZB02's, ZB05's and ZB06's controls on the controls, ZB07 for the chain). ZBM6 and ZBM7 leave lib/KitTaxNote.php
-+ * undeclared (ZB01 fails too); their pattern names the ZB05 rule each one breaks. TEST ONLY.
++ * (ZB02's, ZB05's and ZB06's controls on the controls, ZB07 for the chain). ZBM4 plants in lib/JobWindow.php, which no
++ * part changes, and ZB01's control keeps it neither declared nor held (root docs/81 §R.4 R1-15). ZBM6 and ZBM7 plant in
++ * lib/KitTaxNote.php; ZB05 reads added lines of declared files too, so they stay caught once Part FW declares it, and
++ * their pattern names the ZB05 rule each one breaks. TEST ONLY.
 + */
 +$ZB_KIT_AT = "        \$v = trim((string)(\$config['ai_fact_kit_taxes'] ?? ''));\n";
 +$M = array_merge($M, [
@@ -603,8 +796,8 @@ index 0000000..56355ee
 +    ['label' => 'ZBM3 a pure deletion with no 5.18.109 marker where the line was (r108_walk\'s ksort)',
 +     'edits' => [['tests/fixtures/r108_revert.php', "\$out[substr(\$f->getPathname(), strlen(\$tree) + 1)] = \$f->getPathname();\n    ksort(\$out);\n    return \$out;\n", "\$out[substr(\$f->getPathname(), strlen(\$tree) + 1)] = \$f->getPathname();\n    return \$out;\n"]],
 +     'sections' => 'ZB', 'cases' => 'ZB0[24]', 'pattern' => '/ZB02 every hunk is 5\.18\.109/'],
-+    ['label' => 'ZBM4 an undeclared change to a runtime file',
-+     'edits' => [['lib/KitTaxNote.php', $ZB_KIT_AT, "        // 5.18.109 (root docs/81 §R): zbm4, marked but undeclared\n" . $ZB_KIT_AT]],
++    ['label' => 'ZBM4 an undeclared change to a runtime file (lib/JobWindow.php, which no part changes; ZB01\'s control keeps it undeclared)',
++     'edits' => [['lib/JobWindow.php', "final class JobWindow\n{\n", "final class JobWindow\n{\n    // 5.18.109 (root docs/81 §R): zbm4, marked but undeclared\n"]],
 +     'sections' => 'ZB', 'cases' => 'ZB0[14]', 'pattern' => '/ZB01 against/'],
 +    ['label' => 'ZBM5 a held file changed (lib/StaffJobsGate.php), marked',
 +     'edits' => [['lib/StaffJobsGate.php', "<?php\n", "<?php\n// 5.18.109 (root docs/81 §R): zbm5, a held file changed\n"]],
@@ -616,6 +809,22 @@ index 0000000..56355ee
 +     'edits' => [['lib/KitTaxNote.php', $ZB_KIT_AT, "        \$zbm7 = str_contains('a', 'b');   // 5.18.109 (root docs/81 §R): zbm7\n" . $ZB_KIT_AT]],
 +     'sections' => 'ZB', 'cases' => 'ZB05', 'pattern' => '/ZB05 no added code line/'],
 +]);
+diff --git a/dishnet-hybrid-sudan/tests/test_bank_store.php b/dishnet-hybrid-sudan/tests/test_bank_store.php
+index f3445fb..d6c6fe7 100644
+--- a/dishnet-hybrid-sudan/tests/test_bank_store.php
++++ b/dishnet-hybrid-sudan/tests/test_bank_store.php
+@@ -286,8 +286,9 @@ $applied = $tp->query('SELECT filename FROM _migrations ORDER BY filename')->fet
+ // applied, by name, 088 among them and 5.18.104's 091 the last (089-091 are 5.18.104's, held by quote_followup N)
+ $wantMig = array_map('basename', glob($root . '/migrations/*.sql') ?: []); sort($wantMig);
+ // 5.18.107 (root docs/76 §X.1), re-pointed on purpose, never weakened: 5.18.107 adds 092 (wa_no_ai), the last; still every one applied
+-t('SqliteStore::create() applies every migration, 088 among them, 092 last', [$applied, in_array('088_bank_statements.sql', $applied, true), (string)end($applied)],
+-    [$wantMig, true, '092_wa_no_ai.sql']);
++// 5.18.109 (root docs/81 §R.4 R1-8), re-pointed on purpose, never weakened: 5.18.109 adds 093 (wa_price_hi, lead_ask_at), the last
++t('SqliteStore::create() applies every migration, 088 among them, 093 last', [$applied, in_array('088_bank_statements.sql', $applied, true), (string)end($applied)],
++    [$wantMig, true, '093_price_hi_lead_ask.sql']);
+ $mlog = (string)@file_get_contents($TPL['dir'] . '/migration.log');
+ t('088: migration.log holds OK: 088_bank_statements.sql (27 stmts,', strpos($mlog, 'OK: 088_bank_statements.sql (27 stmts,') !== false, true);
+ $bad088 = array_values(array_filter(explode("\n", $mlog), function ($l) { return strpos($l, '088_') !== false && strpos($l, 'OK: ') === false; }));
 diff --git a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php b/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
 index 196470b..4b4b1fa 100644
 --- a/dishnet-hybrid-sudan/tests/test_catalogue_direct.php
