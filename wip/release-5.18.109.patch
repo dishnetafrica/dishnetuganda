@@ -839,10 +839,10 @@ index 903475f..529f65d 100644
              if ($bad === '' && substr($rel, -4) === '.php') {
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php b/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php
 new file mode 100644
-index 0000000..dd6cdd6
+index 0000000..a3a3f85
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php
-@@ -0,0 +1,445 @@
+@@ -0,0 +1,473 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -980,6 +980,15 @@ index 0000000..dd6cdd6
 +    return array_values(array_map(function ($c) { return (string)($c['text'] ?? ''); }, qx_calls($evo, 'text', $number)));
 +}
 +
++/** A message row with its metadata (qf_msg stores none). */
++function ex_msg(\PDO $pdo, int $conv, array $m): void
++{
++    $m += ['direction' => 'out', 'role' => 'agent', 'body' => 'a message (test)', 'agent_name' => null, 'metadata' => null,
++           'sent_at' => gmdate('Y-m-d H:i:s'), 'created_at' => gmdate('Y-m-d H:i:s')];
++    $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, agent_name, metadata, sent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
++        ->execute([$conv, $m['direction'], $m['role'], $m['body'], $m['agent_name'], $m['metadata'], $m['sent_at'], $m['created_at']]);
++}
++
 +/** The event's status. */
 +function ex_event(array $b, int $eid): array
 +{
@@ -993,6 +1002,8 @@ index 0000000..dd6cdd6
 +}
 +
 +$QF_SECTIONS['EX'] = ['title' => 'Part E: an existing customer gets one fixed reply, then staff (root docs/81 §Y)', 'run' => function (QfCtx $ctx) {
++    qx_boot($ctx);
++    require_once $ctx->tree() . '/lib/ExistingCustomer.php';
 +    $evo = qf_fake_evo();
 +    $LIVE  = [['id' => 101, 'status' => 1, 'servicePlanName' => 'Standard (test)']];
 +    $SUSP  = [['id' => 102, 'status' => 3, 'servicePlanName' => 'Standard (test)']];
@@ -1133,7 +1144,7 @@ index 0000000..dd6cdd6
 +            $b = ex_book($ctx, $evo, 'ex08-' . $i); $phone = '25670001203' . $i;
 +            ex_client($ctx, $b, $phone);
 +            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
-+            qf_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'body' => 'A colleague will reply shortly (test).', 'agent_name' => 'DishNet AI',
++            ex_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'body' => 'A colleague will reply shortly (test).', 'agent_name' => 'DishNet AI',
 +                                      'metadata' => $meta, 'created_at' => $old(30), 'sent_at' => $old(30)]);
 +            qx_inbound($b, $conv, $phone, $text, $old(1));
 +            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
@@ -1179,8 +1190,19 @@ index 0000000..dd6cdd6
 +        $cl = ex_claim($b, $conv);
 +        $ctx->eq([$calls, $cl['state'] ?? null, count(ex_rows($b, $conv)), ex_state($b, $conv), (string)(ex_event($b, $eid)['status'] ?? ''), ex_escalations($b)],
 +                 [0, 'doubtful', 0, 'needs_human', 'done', 0], 'EX11 doubtful, kept; nothing stored; the mark; the event done; no hand-over', $out);
++        // the alert goes from the sales line too, so the outage took it as well: the claim records it as not certainly sent
++        $failedAlerts = array_values(array_filter((array)(qf_http('GET', $evo . '/__test/state')[1]['failed_calls'] ?? []), function ($c) { return (string)($c['number'] ?? '') === EX_CENTRAL; }));
++        $ctx->eq([count(ex_alerts($evo, EX_CENTRAL)), count($failedAlerts) >= 1, (bool)($cl['alert'] ?? true), (int)($cl['tries'] ?? -1)], [0, true, false, 0],
++                 'EX11 the doubtful alert was attempted and failed with the line; the claim records it as not sent');
++        // the line recovers; the customer writes again: nothing to them, the doubtful alert again under :try1, recorded sent
++        $b['pdo']->exec("UPDATE wa_conversations SET state = 'new' WHERE id = {$conv}");
++        qx_inbound($b, $conv, $phone, 'Hello? (test)', $old(1));
++        [, $out2, $calls2] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
 +        $al = ex_alerts($evo, EX_CENTRAL);
-+        $ctx->t(count($al) === 1 && strpos($al[0], 'may not have reached them') !== false, 'EX11 the doubtful alert', json_encode($al));
++        $cl2 = ex_claim($b, $conv);
++        $ctx->eq([$calls2, count(qx_calls($evo, 'text', $phone)), count($al), strpos($al[0] ?? '', 'may not have reached them') !== false, (bool)($cl2['alert'] ?? false), (int)($cl2['tries'] ?? 0), ex_state($b, $conv)],
++                 [0, 0, 1, true, true, 1, 'needs_human'], 'EX11 after the outage: nothing to the customer; the doubtful alert again (try 1), now sent; the mark', $out2);
++
 +    });
 +
 +    $ctx->run('EX12 refused by policy, and an opt-out: the claim released, no hand-over, the could-not-be-sent alert, the mark', function () use ($ctx, $evo, $LIVE, $text, $old) {
@@ -1207,7 +1229,7 @@ index 0000000..dd6cdd6
 +        [, $out] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
 +        $ev = ex_event($b, $eid);
 +        $ctx->eq([ex_claim($b, $conv), count(ex_rows($b, $conv)), $ev['status'] ?? null], [null, 0, 'failed'], 'EX13 released; the event failed, to be retried', $out);
-+        $b['pdo']->exec("UPDATE events SET next_attempt_at = NULL, available_at = datetime('now', '-1 minute') WHERE id = {$eid}");
++        $b['pdo']->exec("UPDATE events SET next_retry_at = datetime('now', '-1 minute') WHERE id = {$eid}");
 +        [, $out2, $calls2] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
 +        $ctx->eq([$calls2, count(qx_calls($evo, 'text', $phone)), count(ex_rows($b, $conv)), (string)(ex_event($b, $eid)['status'] ?? '')],
 +                 [0, 1, 1, 'done'], 'EX13 the retry: one fixed reply in all, the event done', $out2);
@@ -1238,13 +1260,14 @@ index 0000000..dd6cdd6
 +    $ctx->run('EX15 QF58: with both QF switches on and a live quotation, an existing customer\'s "YES 1" gets Part E\'s reply, never the YES reply, no yes/paid alert key, no cq_yes row; control: Part E off → the YES reply', function () use ($ctx, $evo, $LIVE, $old) {
 +        foreach (['1', '0'] as $sw) {
 +            qf_http('POST', $evo . '/__test/reset');
-+            $qf = ['quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1', 'existing_customer_enabled' => $sw];
++            $qf = ['connection_quote_enabled' => '1', 'quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1', 'existing_customer_enabled' => $sw];
 +            $b = ex_book($ctx, $evo, 'ex15-' . $sw, $qf); $phone = $sw === '1' ? '256700012100' : '256700012101';
 +            ex_client($ctx, $b, $phone);
 +            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
-+            qf_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'agent_name' => 'DishNet AI',
++            ex_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'agent_name' => 'DishNet AI',
 +                'body' => "Option 1 — the Standard kit (test)\nReply YES 1 to go ahead.",
-+                'metadata' => '{"channel":"sales","own_len":10,"cq":{"n":1,"options":[{"option":1,"kit":"Standard","plan":"Residential"}]}}',
++                'metadata' => json_encode(['channel' => 'sales', 'own_len' => 0, 'cq' => ['v' => 1, 'yes' => true,
++                    'opts' => [['option' => 'standard', 'n' => 1, 'kit' => 'Standard (test)', 'plan' => 'Residential (test)']]]]),
 +                'created_at' => $old(20), 'sent_at' => $old(20)]);
 +            qx_inbound($b, $conv, $phone, 'YES 1', $old(1));
 +            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b, $qf), $LIVE);
@@ -1252,7 +1275,7 @@ index 0000000..dd6cdd6
 +            if ($sw === '1') {
 +                $ctx->eq([$calls, count(ex_rows($b, $conv)), $yes, ex_escalations($b)], [0, 1, 0, 0], 'EX15 Part E on: Part E\'s reply; no cq_yes row; no wa.escalation', $out);
 +            } else {
-+                $ctx->t(count(ex_rows($b, $conv)) === 0 && ($yes === 1 || $calls === 1), 'EX15 control, Part E off: the turn is Part QF\'s or the assistant\'s, never Part E\'s', $out);
++                $ctx->eq([count(ex_rows($b, $conv)), $yes, $calls], [0, 1, 0], 'EX15 control, Part E off: Part QF\'s YES reply (a cq_yes row), no model call, nothing of Part E', $out);
 +            }
 +        }
 +    });
@@ -1272,20 +1295,25 @@ index 0000000..dd6cdd6
 +    });
 +
 +    $ctx->run('EX17 set_config refuses a reply text with an escalation word, one over 300 characters, a scope other than the two, and hours outside 1–168; it saves an accepted text', function () use ($ctx) {
-+        $b = ex_book($ctx, 'http://127.0.0.1:9', 'ex17');
-+        $tool = $ctx->tree() . '/tools/set_config.php';
-+        $run = function (string $k, string $v) use ($b, $tool): array {
-+            $o = []; exec('DN_DATA_DIR=' . escapeshellarg($b['data']) . ' php ' . escapeshellarg($tool) . ' ' . escapeshellarg($k) . ' ' . escapeshellarg($v) . ' 2>&1', $o, $rc);
++        $d = $ctx->dir('ex17');
++        file_put_contents($d . '/kyc_config.json', json_encode(['tenant_profile' => 'uganda', 'currency_code' => 'UGX']));
++        $run = function (string $k, string $v) use ($ctx, $d): array {
++            $o = [];
++            exec('DN_DATA_DIR=' . escapeshellarg($d) . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($ctx->tree() . '/tools/set_config.php')
++                . ' --key ' . escapeshellarg($k) . ' --value ' . escapeshellarg($v) . ' 2>&1', $o, $rc);
 +            return [$rc, implode("\n", $o)];
 +        };
 +        $refused = [];
-+        foreach ([['existing_customer_reply_text', 'We will refund you (test)'], ['existing_customer_reply_text', str_repeat('a', 301)],
++        foreach ([['existing_customer_reply_text', 'Thanks, I will report it to the regulator (test).'], ['existing_customer_reply_text', str_repeat('a', 301)],
 +                  ['existing_customer_scope', 'support'], ['existing_customer_reply_hours', '0'], ['existing_customer_alert_cooldown_hours', '200']] as [$k, $v]) {
 +            [$rc, $o] = $run($k, $v);
-+            $refused[] = $rc !== 0 && strpos($o, 'Nothing was saved') !== false || $rc !== 0 && strpos($o, 'nothing was saved') !== false;
++            $refused[] = $rc === 1 && stripos($o, 'nothing was saved') !== false;
 +        }
 +        [$rcOk] = $run('existing_customer_reply_text', 'Thanks, our team will reply (test)');
-+        $ctx->eq([$refused, $rcOk], [[true, true, true, true, true], 0], 'EX17 five refusals, each saving nothing; an accepted text saved');
++        [$rcH] = $run('existing_customer_reply_hours', '24');
++        $saved = json_decode((string)@file_get_contents($d . '/kyc_config.json'), true);
++        $ctx->eq([$refused, $rcOk, $rcH, $saved['existing_customer_reply_text'] ?? null, $saved['existing_customer_reply_hours'] ?? null],
++                 [[true, true, true, true, true], 0, 0, 'Thanks, our team will reply (test)', '24'], 'EX17 five refusals, each saving nothing; an accepted text and hours saved');
 +    });
 +}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php b/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php
@@ -1626,7 +1654,7 @@ index 65b8547..0baee8c 100644
          $want = array_values(array_filter(explode(',', $m['sections'])));
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
 new file mode 100644
-index 0000000..45a0e34
+index 0000000..43a0f5e
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
 @@ -0,0 +1,90 @@
@@ -1667,7 +1695,7 @@ index 0000000..45a0e34
 +                  "        return is_array(\$row) && \$clientId > 0\n"]],
 +     'sections' => 'EX', 'cases' => 'EX09'],
 +    ['label' => 'MEX9 the holding-line arming removed (form 3)',
-+     'edits' => [['lib/ExistingCustomer.php', "AND (\" . \\VoiceAck::metaHas('metadata', '\"handover\":true') . ' OR '\n", "AND (1 = 0 OR '\n"]],
++     'edits' => [['lib/ExistingCustomer.php', "\\VoiceAck::metaHas('metadata', '\"handover\":true') . ' OR '", "'1 = 0' . ' OR '"]],
 +     'sections' => 'EX', 'cases' => 'EX08', 'pattern' => '/a holding line/'],
 +    ['label' => 'MEX10 the YES or payment reply\'s arming removed (form 3, E-02)',
 +     'edits' => [['lib/ExistingCustomer.php', "                                     . \\VoiceAck::metaHas('metadata', '\"cq_yes\":') . \") AND created_at > ? LIMIT 1\");",
