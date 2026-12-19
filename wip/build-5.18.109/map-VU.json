@@ -1,0 +1,368 @@
+{
+ "part": "Parts V and U (§Z, lines 1836-2293; with their mentions in §K H0b/H0c, §L, §M M0b, §N/§O/§P)",
+ "summary": "I checked every location Parts V and U cite at 3767406, reading the code with git show and git diff 771a3c1 3767406.\n\n**Part V (win-back).** 5.18.108 changed none of its files. lib/WinBack.php, cron/customer_reminders.php, cron/master.php, lib/NotifyGate.php, lib/NotificationService.php, cron_maintenance.php, lib/DishNetTools.php, tests/fixtures/fake_ucrm_notify.php, tests/fixtures/notify_reminders_side.php, tests/test_reminders_one_path.php, tests/quote_followup/X_noai.php and tests/quote_followup/mutants_X.php are byte-identical, so every Part V citation holds at the same line.\n\n**Part U (standing in the prompt).** 5.18.108 changed none of the behaviour Part U relies on:\n- has_service from statuses [1, 3];\n- the BrainContext customer block;\n- the posture block;\n- the DATA Status and Service lines;\n- the support number's raw \"status N\" lines;\n- the override path;\n- the external-brain payload.\n\nThose citations have only moved:\n- worker lines from W:488 on by +31, the reply path by +7;\n- lib/DishNetAiBrain.php by +7, +42 and +59;\n- lib/BrainContext.php by +4;\n- webhook.php's service.end handler by +56.\n\n**Already built:** nothing. There is no liveServices, no strictServiceRows, no ExistingCustomer, neither switch and no standing leaf at 3767406. The only LIVE_STATUSES that exists is KitAttributeIntake's [1, 2, 3], which means something different.\n\n**Where 5.18.108 collides with this part:**\n1. Part QF's quotationYesTurn (W:331-335) now sits between the voice turn's R4 re-check and askBrain. \"Before askBrain (W:328)\" no longer places Part U's recompute; it has to be placed together with Part E's re-map.\n2. The release layer described in §L and §M is stale. tests/fixtures/r108_revert.php already exists for Part QF. R108_MARK matches the very marker the draft prescribes (\"5.18.108 … root docs/77 §\"). YB01-YB05 judge the root against 771a3c1, with lib/DishNetTools.php, cron/master.php and migrations/ held byte for byte. So Parts V and U need a 5.18.109 layer (r109_revert.php, R109_SETTINGS) and their own root docs number in the markers.\n3. The recompute must rebuild only through BrainContext::build from the kept input array. That array now carries products.fees, which QF's guard price sums read (W:1275). Re-running buildContext would also re-run FeeProducts::split, connectionQuoteOffer and quotedLookup.\n\n**Where it meets Part XT (docs/78).** XT rewrites WinBack::noAiHold and its call, citing WinBack lines that Part V's restructure moves. XT's win-back cases assume win-back runs unconditionally, as in 5.18.108. With Part V's switch off, it now makes no request at all. Turning win-back on (H0c) before XT's switch exposes tagged clients.\n\n**Where it meets Part FW (docs/80).** It meets only:\n- tools/set_config.php, in different entries;\n- the release layer and the deploy script's owner-step printing;\n- the A10/R16 prompt check, which needs no Part U replacement as long as every brain change is keyed on customer.standing being present.\n\n**No conflict with:**\n- guardReply's tail, the send path, replyMeta and own_len;\n- FollowUpPolicy::threadText and cron/followup_run.php;\n- PaymentClaim, escalateYes and set_config's QF order checks;\n- web_chat.php, which carries no customer.\n\nThe 5 Dec readings (N-V1–N-V3, N-U1) predate 5.18.108's deploy and must be read again.",
+ "items": [
+  {
+   "id": "VU-01",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.1.1, §Z.1.2, §Z.4 (Part V code citations)",
+   "finding": "No move: every Part V code citation is byte-identical at 3767406 (git diff 771a3c1 3767406 empty for each file). lib/WinBack.php (115 lines): statuses 3/5 at :39-40, window :41-49, claim key :50-51, other-services read :53-57 (:54 `get(...) ?? []`), client record :59, phone :61-63, hold :68-74 (:69 `if ($noAi !== '') {`), claim :76, send :77-80, noAiHold :103-114 (:107 NoAiList, :109 anyActive). cron/customer_reminders.php:62-68 (log :65). cron/master.php:295. lib/NotifyGate.php:33 (also listed in ALL at :46; no applies() caller). lib/NotificationService.php:1116-1134. cron_maintenance.php:1203-1284 (comment :1215). tests/fixtures/fake_ucrm_notify.php:65-75 (filter), :89 (clients/services). lib/DishNetTools.php:33 ($crm), :666-676 (crm()).",
+   "resolution": "None. Keep the citations; mark them verified at 3767406.",
+   "code_771": "lib/WinBack.php:1-115 (same)",
+   "code_3767406": "lib/WinBack.php:1-115 (same)"
+  },
+  {
+   "id": "VU-02",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.1.4 (existing tests that change)",
+   "finding": "No move: Part V's test anchors are identical. tests/fixtures/notify_reminders_side.php:31 (WinBack built with no config). tests/test_reminders_one_path.php: $winbackRun :156-180 (statuses 3 at :160-162, harness config :157), section 5 :318-324 (:321, :323), section-13 copies :412 and :413-416, run loop :418-422. tests/quote_followup/X_noai.php NA17 :441-490 (fake rows without status :450-451, `[]` at :453, strict assert :469, unreadable run :479-480, no-config run :487-489). tests/quote_followup/mutants_X.php NM27 :101-103 and NM28 :104-105 (NM28 anchors WinBack.php:107, which the design does not mention).",
+   "resolution": "None for the lines. Add NM28 (WinBack.php:107 inside noAiHold) to §Z.1.4's anchor list. Part V leaves it alone; Part XT re-anchors it (see VU-11). For NA17, prefer `nx_book($ctx, $evo, 'na17', ['winback_ended_enabled' => '1'])` through nx_book's existing $extra argument (X_noai.php:21-26), rather than changing nx_book for every NA case.",
+   "code_771": "tests/quote_followup/X_noai.php:441-490",
+   "code_3767406": "tests/quote_followup/X_noai.php:441-490"
+  },
+  {
+   "id": "VU-03",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.2.1, §Z.2.2, §Z.4, §Y.3 (W: citations used by Part U)",
+   "finding": "AiReplyWorker lines moved. Before buildContext they shift by +3. From the QuoteYes insertion on they shift by +7, and inside buildContext by +31. W:318-327 (buildContext + voice R4 re-check) → W:321-330. W:328 askBrain → W:335, now preceded by QF's quotationYesTurn at W:331-334. W:512 identify → W:543. W:534 beginTurn → W:565. W:542 linkToCrm → W:573. W:567 turnIds → W:598. W:575-576 comment → W:606-607. W:576-589 has_service from [1,3] → W:607-620. Support services → W:623-627. Accounts → W:644-651. W:703-728 sales BrainContext::build → W:734-759. W:731 legacy return → W:762. W:831-836 external brain → W:862-867. The code at each new location is textually unchanged.",
+   "resolution": "Re-point every W: citation in §Z to the 3767406 numbers.",
+   "code_771": "workers/AiReplyWorker.php:318-328, 512, 534, 542, 567, 575-589, 703-731, 831-836",
+   "code_3767406": "workers/AiReplyWorker.php:321-335, 543, 565, 573, 598, 606-620, 623-627, 734-762, 862-867"
+  },
+  {
+   "id": "VU-04",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.2.1, §Z.2.2 (DishNetAiBrain citations)",
+   "finding": "lib/DishNetAiBrain.php moved, unchanged in text (QF added 6 lines at :67, 1 at :186, then more below). Posture block: :209-241/:213-242 → :216-248/:220-249 (if at :220, has_service test :222, sign-up text :227-238, service mode :240-247). CUSTOMER DATA block: :1631-1643 → :1673-1685 (Status :1635-1636 → :1677-1678; Service :1638-1639 → :1680-1681). Support SERVICES lines :1835-1844 → :1894-1903 ('— status ' at :1899). Support role text :1127 → :1168-1169. nonNegotiable :738-748 → :776-786. The override branch :263-264 → :270-278.",
+   "resolution": "Re-point. The nearest QF markers sit 30 lines or more from Part U's edit sites: :186 above the posture block, and :1832 (the FEES block) above SERVICES. Give each Part U hunk its own 5.18.109 marker.",
+   "code_771": "lib/DishNetAiBrain.php:209-242, 1127, 1631-1643, 738-748, 1835-1844",
+   "code_3767406": "lib/DishNetAiBrain.php:216-249, 1168, 1673-1685, 776-786, 1894-1903"
+  },
+  {
+   "id": "VU-05",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.2.1, §Z.2.2, §Z.4, §Z.1.3",
+   "finding": "lib/BrainContext.php customer block :166-179 → :166-183 (code :170-183). CONTRACT 'customer' stays at :65. QF added fees leaves at :73-76 and a fees build at :232-245. 'turn' is now :106. webhook.php service.end :2372-2397 → :2428-2453, unchanged. Unchanged and at the same lines: lib/ShopBotPayload.php:146-149 (contract :67); lib/DishNetTools.php:594 normaliseCustomer, :163 getCustomerServices, :131-136 index fallback; lib/EfrisInvoiceMapper.php:103-106; lib/InboundMailWorker.php:273; includes/api/api_whatsapp.php:390; lib/CustomerAccountService.php:77; tests/test_brain_context.php:139; tests/test_shopbot_payload.php:155; tests/test_sales_numbers.php section G (:521-551, assert :1276-1290, 24 prompts against 6464204).",
+   "resolution": "Re-point BrainContext and webhook. Write the full path lib/CustomerAccountService.php:77; the design omits lib/.",
+   "code_771": "lib/BrainContext.php:166-179; webhook.php:2372-2397",
+   "code_3767406": "lib/BrainContext.php:170-183; webhook.php:2428-2453"
+  },
+  {
+   "id": "VU-06",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Z.1.2 step 5, §Z.2.2 (settings), §K",
+   "finding": "tools/set_config.php $FLAGS now spans :46-306. QF's five keys sit at :158-173, with markers at :158, :187 and :202. QF's order and refusal checks are at :572-611. tools/sales_followup.php is unchanged: sf_show is :830-866, and Part K's switch line is :856-862.",
+   "resolution": "Add winback_ended_enabled and customer_standing_enabled to $FLAGS in their own block, marked 5.18.109, outside QF's :149-173 group. Report both in sf_show after :862, beside Part E's line.",
+   "code_771": "tools/set_config.php:46-290 ($FLAGS)",
+   "code_3767406": "tools/set_config.php:46-306 ($FLAGS)"
+  },
+  {
+   "id": "VU-10",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§Z.2.2 (the recompute 'before askBrain'), §Y.3 (where), §L N-3 cases (ii)/(ii′)/NL-R8",
+   "finding": "The design places Part E's check, then Part U's recompute, then Part N/L's captureContact, all 'before askBrain (W:328)'. 5.18.108 inserted Part QF's payment/YES turn there. At W:331-335, `$ai = $this->quotationYesTurn(...)` runs right after the voice turn's R4 re-check, and the model is asked only `if ($ai === null)`. A YES or payment hit is fixed text whose hand-over follows the send on its own key. quotationYesTurn reads Part K's $this->quotedAnswer (W:2650), set inside buildContext (W:726), and never the context. So 'before askBrain' no longer says whether the recompute runs before or after the YES turn.",
+   "resolution": "Fix the order jointly with Part E's re-map. Recommended: Part E's check, then Part U's recompute, then Part N/L's capture, all before W:334 quotationYesTurn. The recompute makes no request and only rebuilds $context, so placing it there costs nothing. It must not touch quotedAnswer, quoteRows, quoteFigures, qfOpts or $message. Add a US case: Parts U and QF full layout on, a YES after a cq quotation → QF's fixed reply and escalateYes, with the recompute having no effect.",
+   "code_771": "workers/AiReplyWorker.php:318-328",
+   "code_3767406": "workers/AiReplyWorker.php:321-335"
+  },
+  {
+   "id": "VU-11",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§Z.1.2 steps 3b/4/6/7, §Z.1.4 anchors; docs/78 §XT.4.7 (win-back row and noAiHold)",
+   "finding": "Part XT (root docs/78, 5.18.109) changes the same code:\n- `$noAi = $this->noAiHold($phone)` (:68) becomes `noAiHold($phone, $clientId, $client)`, which holds by held(), by heldClient($clientId), and, with no_ai_tag_enabled on, when the record already fetched at :59 is a complete TAGGED read;\n- its citations (:46, :59-74, :61-63, :103-114, :109) are 3767406 lines that Part V's rewrite of run() moves.\n\nXT's tests assert that with no tag row each site 'equals 5.18.108's'. In 5.18.108, win-back reads statuses 3/5 unconditionally. In 5.18.109 with winback_ended_enabled off, run() makes no uCRM request and sends nothing, so XT's win-back cases would see nothing. NM27 (:69) and NM28 (:107) are both affected.",
+   "resolution": "Build Part V before XT's WinBack change; XT says it re-anchors on the text (docs/78:18). Write one shared final order in both designs:\n- in-window status-2 row → strict read of the client's services → archived check (V3) → noAiHold($phone, $clientId, $client) (XT) → claims → send.\n- Keep `if ($noAi !== '') {` verbatim for NM27; XT re-anchors NM28.\n- XT's win-back cases set winback_ended_enabled on and give their fake rows status 2.\n- Part V's count line includes holds; say whether a tag hold is counted as held or skipped.\n- Add a joint case: a TAGGED former customer with a status-2 service in the window, both switches on → not sent, nothing claimed.",
+   "code_771": "lib/WinBack.php:59-74, 103-114",
+   "code_3767406": "lib/WinBack.php:59-74, 103-114"
+  },
+  {
+   "id": "VU-12",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§L 'the 5.18.108 release layer' (applies to Parts E, V and U)",
+   "finding": "5.18.108's own boundary, section YB (tests/quote_followup/YB_boundary.php), judges the working tree against 771a3c1 directly:\n- YB01: every changed or added file must be in R108_DECLARED. lib/WinBack.php, the new test files and lib/ExistingCustomer.php are not;\n- YB03: R108_HELD keeps lib/DishNetTools.php, cron/master.php and migrations/ byte for byte (tests/fixtures/r108_revert.php). Parts E/V/U change DishNetTools (liveServices $short, strictServiceRows);\n- YB05: every setting an added line reads must be read already at 771a3c1 or listed in R108_SETTINGS. winback_ended_enabled and customer_standing_enabled are not.\n\nAs it stands, 5.18.109's V/U lines fail YB01, YB03 and YB05.",
+   "resolution": "Build a 5.18.109 layer, tests/fixtures/r109_revert.php, as docs/80 §FW.3.8 also requires:\n- R109_DECLARED: WinBack.php, DishNetTools.php, AiReplyWorker.php, DishNetAiBrain.php, BrainContext.php, set_config.php, sales_followup.php, the tests and fixtures;\n- R109_HELD and R109_MARK;\n- R109_SETTINGS including both switches;\n- r108_less_build() reads r109_less() first;\n- YB01-YB05 judge r109_less(root).\n\nThe same applies to every older check §L lists. Note that R107_HELD moved to r107_revert.php:189-195 (cited :186-193).",
+   "code_771": "(none: r108_revert.php did not exist)",
+   "code_3767406": "tests/fixtures/r108_revert.php:27-113; tests/quote_followup/YB_boundary.php:7-120"
+  },
+  {
+   "id": "VU-20",
+   "kind": "stale-claim",
+   "severity": "blocker",
+   "design_ref": "§L release layer ('tests/fixtures/r108_revert.php with R108_DECLARED, R108_HELD and R108_SETTINGS, and a `5.18.108 (root docs/77 §…)` marker on every new hunk'), §M 'Throughout … the 5.18.108 release layer'",
+   "finding": "Cannot be followed as written.\n- tests/fixtures/r108_revert.php already exists: it is Part QF's layer, with 54 declared entries.\n- root docs/77 is now Part QF's design (docs/77-uganda-quotation-fields-5-18-108-design.md).\n- R108_MARK is `#5\\.18\\.108[^\\n]{0,40}root docs/77 §#u`. A V/U hunk carrying the prescribed marker would be attributed to 5.18.108 and reverted by r108_less, and the files would still be undeclared in YB01.",
+   "resolution": "Re-label the whole draft as 5.18.109, cut on 3767406. Publish it under its own root docs number (docs/NN). Mark every V/U hunk `5.18.109 (root docs/NN §Z…)`. Re-word §L and §M to the r109 layer (VU-12). Each part's code comments cite its own doc number.",
+   "code_771": "(n/a)",
+   "code_3767406": "tests/fixtures/r108_revert.php:27-31 (R108_BASE, R108_MARK)"
+  },
+  {
+   "id": "VU-21",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Z scope paragraph ('All of it is read from release/5.18.107 (771a3c1)'), §L ('Every part of 5.18.108 … Parts E, V and U'), header lines 1-62",
+   "finding": "The part is now built in 5.18.109 on 3767406 (5.18.108, deployed 18 Dec), not in 5.18.108 on 771a3c1.",
+   "resolution": "Update the base commit and release number throughout §Z and the V/U lines of §K, §L and §M.",
+   "code_771": "(n/a)",
+   "code_3767406": "(n/a)"
+  },
+  {
+   "id": "VU-22",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Z.1.5 (N-V1–N-V3, 'Read 5 Dec 07:49 UTC'), §Z.2.4 (N-U1, 'Read 5 Dec'), §K H0c ('Read 5 Dec: N-V3 shows none, so it goes on after the deploy'), §Z.3 V1",
+   "finding": "The readings date from 5 Dec, before 5.18.108's deploy (18 Dec). N-V1's 'first run reaches at most two services' described a run on 5 Dec. 5.18.108 left WinBack unchanged, so N-V3 should still be zero. However, a code-3 (suspended) service appearing in uCRM since then would be treated as ended by today's statuses-3 query. V1's branch (on at the deploy, or after it) rests on N-V3.",
+   "resolution": "Re-run N-V1, N-V2, N-V3 and N-U1 (scripts/part-e-readings.php :184-228 and :351) on the 5.18.108 server before the 5.18.109 build and deploy. Re-state V1's branch and §K H0c from the new N-V3.",
+   "code_771": "(n/a)",
+   "code_3767406": "(n/a)"
+  },
+  {
+   "id": "VU-23",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 'The contract … tests/test_brain_context.php:139 changes with this section's reference'",
+   "finding": "test_brain_context.php:139 asserts that the keys of a fixture built without has_service are exactly ['name','is_lead']. tests/test_prospect_sales.php:105 and test_shopbot_payload.php:155 make the same assertion. If standing travels only when the caller set it, none of these changes. No test pins CONTRACT['customer']: test_brain_context.php:90 and KP08 (KP_prompt.php:140) pin only the count of 17, and a new leaf does not change that count. So the contract change would go untested.",
+   "resolution": "Leave :139 unchanged. Add an assertion `CONTRACT['customer'] === ['name','is_lead','has_service','standing']`, plus a value check: only the six values travel, and anything else is dropped. List test_prospect_sales.php :75-102 and :233-244 among the tests that must pass untouched with the switch off.",
+   "code_771": "tests/test_brain_context.php:139",
+   "code_3767406": "tests/test_brain_context.php:139"
+  },
+  {
+   "id": "VU-30",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§Z.2.2 ('On the sales lines it builds the context again through BrainContext::build')",
+   "finding": "Since 5.18.108 the sales context carries products.fees under quote_fees_enabled (BrainContext.php:73-76, :232-245; FeeProducts::split in loadCatalogue W:901-911). QF's guard derives its permitted fee sums from $ctx['products']['fees'] of the context askBrain receives (W:1275-1299). The rebuild must therefore keep the full input array of W:737-759: products via salesCatalogue, message, history, location, voice, line_owner, quotation and turn. Re-running buildContext instead would re-run FeeProducts::split, connectionQuoteOffer (W:731/W:2490, which resets quoteFigures and can raise feeRefusalAlert) and quotedLookup (W:726).",
+   "resolution": "State that the worker keeps the sales BrainContext::build input beside the context, in a per-turn property. Reset it in handle()'s reset block (W:212-218, beside QF's `$this->qfOpts = null;` at :218, on its own marked line). The recompute changes only customer.has_service and customer.standing, then calls BrainContext::build again. On support and accounts it patches the legacy $ctx['customer'] in place. Add a case: Parts U and E on, quote_fees_enabled on, the recompute runs → the guard still permits a fee total.",
+   "code_771": "workers/AiReplyWorker.php:703-728",
+   "code_3767406": "workers/AiReplyWorker.php:734-759, 1275-1299, 901-911"
+  },
+  {
+   "id": "VU-31",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 posture table, U1; docs/77 §QF.6 (QuoteYes, PaymentClaim)",
+   "finding": "Part QF's YES or payment turn (W:334, conditions at W:2633-2678) answers with fixed text and never calls the model. On those turns neither the standing nor the posture applies, whatever the standing is. With the full layout on, a former customer's acceptance of the assistant's quotation is handled by QuoteYes before the model. U1's 'ESCALATE when they want to reconnect' governs only the model's turns. replyMeta writes no cq record when the turn escalates (W:2828), so a `former` reply that both quotes and escalates leaves no YES record, and the customer's next YES goes to the model.",
+   "resolution": "Add one sentence to §Z.2.2. Add a US case: `former`, full layout on, price question → <<QUOTATION>> placed with a cq record; a YES next turn → QuoteYes's fixed reply. Whether Part E's existing customers ever reach QuoteYes is Part E's re-map question.",
+   "code_771": "(n/a)",
+   "code_3767406": "workers/AiReplyWorker.php:331-335, 2633-2678, 2815-2833"
+  },
+  {
+   "id": "VU-32",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 `former` posture (U1), §Z.4",
+   "finding": "QF's archived-plan rule removes plans uCRM marks `archived === true` from the assistant's PLANS on Uganda (FeeProducts.php:62-67), and from the public feed (PublicPriceFeed.php:39). A former customer's old plan may be archived, so the model cannot quote it. The U1 posture's 'answer as you would a new connection … ESCALATE when they want to reconnect' already covers this. The win-back text names the service's own name (WinBack.php:47) and is unaffected.",
+   "resolution": "Record it in §Z.4 as a known limit. No change.",
+   "code_771": "(n/a)",
+   "code_3767406": "lib/FeeProducts.php:62-67"
+  },
+  {
+   "id": "VU-33",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.1.2 step 3b (V3), step 7 (counts)",
+   "finding": "The design says 'isArchived true' and 'an absent flag counts as not archived'. 5.18.108's archived-plan rule reads exactly `=== true` (FeeProducts.php:66-67; PublicPriceFeed.php:39), while ClientSearchIndex reads the flag loosely (:85, :94). The design also does not say whether an archived skip or a could-not-read skip increments run()'s `skipped`, which the caller prints in 'Win-back done — sent=N, skipped=N' (customer_reminders.php:65). NA17's strict `['sent' => 1, 'skipped' => 2]` (:469) has neither case, so it does not settle the question.",
+   "resolution": "Read `($client['isArchived'] ?? null) === true` exactly. Any other value means not archived, matching the QF plan rule. State that archived and could-not-read skips are counted in `skipped` (or not), as well as in their own counts.",
+   "code_771": "lib/WinBack.php:57-60",
+   "code_3767406": "lib/WinBack.php:57-60"
+  },
+  {
+   "id": "VU-34",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.1.2 step 4, step 6; §Z.1.4",
+   "finding": "The old task's file guard (WinBack::oldKeys, :38; `isset($old[$key])`, :51) is relied on by test_reminders_one_path section 5 ('to8', :324): WB603 is named only in winback_log.json. The new per-client claim code must still honour it, and say what happens when one service of a client's group is in the old file.",
+   "resolution": "Add to step 4: a WB<id> in winback_log.json counts as claimed. A group in which any in-window service is claimed or in the old file sends nothing. Section 13's re-pointed copy still drops both the dedup check and the claim.",
+   "code_771": "lib/WinBack.php:38, 51",
+   "code_3767406": "lib/WinBack.php:38, 51"
+  },
+  {
+   "id": "VU-35",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 support service lines; 'Off, the prompt is byte for byte today's'",
+   "finding": "The posture and the DATA line are keyed on customer.standing being present. The design does not say how the brain knows to print active/ended/suspended in place of 'status N' on the support number (DishNetAiBrain.php:1899). The brain does not read the switch. Part FW's deploy check A10/R16 (docs/80 §FW.3.9) compares promptPreview HMACs over twelve fixed conversations (scripts/deploy-5.18.108.sh:2371-2381). Those conversations carry no services and no standing, and the check declares each part's sentence replacements.",
+   "resolution": "Gate the support status words on the same signal: standing present on ctx['customer'], or the worker mapping the status before the brain. Never make them unconditional. State that Part U declares no A10/R16 replacement and leaves the golden section G (24 prompts) unchanged. Add a weakened copy that maps the words unconditionally, caught by a switch-off case with services.",
+   "code_771": "lib/DishNetAiBrain.php:1835-1844",
+   "code_3767406": "lib/DishNetAiBrain.php:1894-1903"
+  },
+  {
+   "id": "VU-36",
+   "kind": "interaction",
+   "severity": "major",
+   "design_ref": "§K H0c (V on after the deploy), §Z.3 V1; docs/78 XT-O12/§XT.4.14; docs/80 FW-G1",
+   "finding": "Today win-back never sends (N-V3). Turning winback_ended_enabled on makes it send to former customers. Until Part XT's no_ai_tag_enabled is on, a client carrying 'No Auto Reply' is held only if staff put its numbers on Part X's list (XT-O12). FW-G1 stops the deploy for tagged clients only at deploy time.",
+   "resolution": "Order H0c after XT's switch-on step, or state the accepted exposure in §K. The 5.18.109 deploy's after-only output prints each part's owner steps (docs/80 §FW.3.9), so §K H0b and H0c must go into that merged list, in that order.",
+   "code_771": "(n/a)",
+   "code_3767406": "(n/a)"
+  },
+  {
+   "id": "VU-37",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.1.2 step 2, §Z.2.2 (`lead`/`registered` = 'services read and none'); docs/78 §XT.4.2 (`[]`/`{}`)",
+   "finding": "Part XT measured that `[]` and `{}` decode alike in CrmApiClient::request (:486-488 at 3767406). strictServiceRows treats an empty array as a real empty list. So a `{}` answer reads as 'no other service' in Part V (the win-back is sent) and as `lead`/`registered` in Part U. The same holds for an empty paged-list page (stop).",
+   "resolution": "State it as an accepted limit (uCRM returns `[]` for an empty list), or record it in §Z.4. No code change is needed unless the owner wants it guarded.",
+   "code_771": "lib/CrmApiClient.php:486-488",
+   "code_3767406": "lib/CrmApiClient.php:486-488"
+  },
+  {
+   "id": "VU-38",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.1.2 switch-off line ('One extra line says Win-back off'), step 7 (counts)",
+   "finding": "cron/customer_reminders.php is in QF_HELD['F'] (tests/quote_followup/declared.php:176) and is R107-declared. The design does not say where the 'Win-back off' line and the counts line are written.",
+   "resolution": "Log both from inside WinBack through $this->log, so the caller stays byte for byte. Its 'Win-back done — sent=N, skipped=N' line (:65) is unchanged.",
+   "code_771": "cron/customer_reminders.php:62-68",
+   "code_3767406": "cron/customer_reminders.php:62-68"
+  },
+  {
+   "id": "VU-39",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 (the switch), §Y.6 ('read every turn')",
+   "finding": "5.18.108 reads its YES switches from a fresh configuration (freshConfig(), W:2643). Part U's switch has no stated read point.",
+   "resolution": "State that customer_standing_enabled is read per turn from the worker's configuration, as Part K's and Part Q's switches are, or from a fresh read. Part E's switch should match.",
+   "code_771": "(n/a)",
+   "code_3767406": "workers/AiReplyWorker.php:2145 (freshConfig), 2643"
+  },
+  {
+   "id": "VU-40",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.1.4 'New cases (VB…)', §Z.2.3 'New cases (US…)', §L new test files",
+   "finding": "No test file or runner section is named for Parts V and U. tests/quote_followup already has section 'U' (U_unjam.php, with UB1-UB7 weakened copies judged by the layered boundary) and section 'WB' (WB_burst.php).",
+   "resolution": "Name the files, for example tests/quote_followup/VB_winback.php with mutants_VB.php, and US_standing.php with mutants_US.php. Choose section ids that collide with neither 'U' nor 'WB'. Declare them in R109_DECLARED.",
+   "code_771": "(n/a)",
+   "code_3767406": "tests/quote_followup/ (sections A…YB)"
+  },
+  {
+   "id": "VU-41",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.2.2 (liveServices serves 'the support prompt'), §Y.3 C5",
+   "finding": "The support DATA block reads getCustomerServices' normalised keys: name, plan_name, status and active_to (DishNetAiBrain.php:1897-1901; DishNetTools.php:165-174). The design says liveServices' rows must have an integer id and status, but not that they keep this shape. Raw uCRM rows (activeTo, servicePlanName) would drop 'active until' and the plan names from the support prompt.",
+   "resolution": "State that liveServices returns getCustomerServices' normalised rows, keeping `_raw`, or that the support branch normalises them before $ctx['services'].",
+   "code_771": "lib/DishNetTools.php:158-180",
+   "code_3767406": "lib/DishNetTools.php:158-180"
+  },
+  {
+   "id": "VU-42",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Z.4 'Other screens keep their own, contradictory status maps'",
+   "finding": "A constant named LIVE_STATUSES already exists at 3767406: KitAttributeIntake::LIVE_STATUSES = [1, 2, 3], commented '1 active, 2 prepared, 3 suspended' (:54-55). Parts V and U must use ExistingCustomer::LIVE_STATUSES [1, 3] (Part E, not yet built). Nothing Part V or U wants is already built.",
+   "resolution": "Add it to §Z.4's list of contradictory status maps. Tests reference ExistingCustomer::LIVE_STATUSES by class.",
+   "code_771": "lib/KitAttributeIntake.php:55",
+   "code_3767406": "lib/KitAttributeIntake.php:55"
+  },
+  {
+   "id": "VU-43",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K, §Z.1.2 step 5, §Z.2.2 settings; docs/80 §FW.3.3/§FW.3.9",
+   "finding": "Part FW also edits tools/set_config.php: the help texts of ai_fact_prices and ai_fact_kit_taxes at :187-207. It edits DishNetAiBrain.php around :1100 and the TAX rule, and the FEES block (:1832-1848). None overlaps Part U's sites (:216-249, :1673-1685, :1894-1903). Both parts declare entries in the shared r109_revert.php.",
+   "resolution": "State that there is no overlap. Keep V/U's $FLAGS entries in their own marked block. Build order between FW and V/U does not matter for these files, but the r109 layer's declared reasons must name each part.",
+   "code_771": "(n/a)",
+   "code_3767406": "tools/set_config.php:187-207; lib/DishNetAiBrain.php:1832-1848"
+  }
+ ],
+ "files": [
+  {
+   "path": "dishnet-hybrid-sudan/lib/WinBack.php",
+   "change": "Part V, inside run() (:34-83):\n- winback_ended_enabled read from $this->config; off → no request, ['sent'=>0,'skipped'=>0], a 'Win-back off' line;\n- statuses[]=2 read in pages (limit=500, offset), with each row's own status checked;\n- the client's services read strictly through DishNetTools::strictServiceRows() on the injected client; a failed read skips without claiming;\n- 'still a customer' = any other service not at 2 or 5;\n- an archived client is skipped when isArchived === true (V3);\n- claims taken per client for every status-2 service ended in the last 10 days, still honouring oldKeys;\n- one counts line.\nKeep :69 for NM27. Coordinate noAiHold with Part XT."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/DishNetTools.php",
+   "change": "Part E's M0, used by V and U: liveServices($clientId, $short) and static strictServiceRows(?array). The file is held byte for byte by R108_HELD, so the r109 layer is needed."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/ExistingCustomer.php",
+   "change": "Part E's (new, M0). Parts V and U use its LIVE_STATUSES [1, 3]."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/workers/AiReplyWorker.php",
+   "change": "Part U in buildContext:\n- the sales branch W:607-620 and support W:623-627 read liveServices($clientId, false) when the switch is on;\n- the standing is computed, keeping _raw.isLead or _raw.is_lead;\n- has_service comes from the strict list;\n- the sales BrainContext::build input (W:734-759) is kept, with customer.standing;\n- the legacy context (W:762) carries the standing.\n\nIn handle(): the recompute after Part E's check and before quotationYesTurn (W:334). The kept input is reset in the per-turn block (W:212-218)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/BrainContext.php",
+   "change": "CONTRACT 'customer' (:65) gains 'standing'. build()'s customer block (:170-183) carries it only when the caller set it, and only one of the six values."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/DishNetAiBrain.php",
+   "change": "Changes:\n- the posture block (:216-249) reads customer.standing first and adds the U1 `former` text; it falls back to has_service;\n- the CUSTOMER DATA lines (:1673-1685): one standing line replaces both Status and Service when a standing is present;\n- the support SERVICES lines (:1894-1903): 1/2/3 read active/ended/suspended, gated as in VU-35."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/set_config.php",
+   "change": "$FLAGS (:46-306) gains winback_ended_enabled and customer_standing_enabled (bool, Uganda, absent = off), in their own block marked 5.18.109."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/sales_followup.php",
+   "change": "sf_show (:830-866) reports both switches beside Part E's switch, after Part K's line (:856-862)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/notify_reminders_side.php",
+   "change": ":31 passes $config and $dataDir to WinBack."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_reminders_one_path.php",
+   "change": "Changes:\n- the harness config (:157) has winback_ended_enabled on;\n- services 601-603 move from status 3 to 2 (:160-162);\n- section 13's second copy (:413-416) is re-pointed to the new claim code;\n- section 13's first copy (:412) is unchanged."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/X_noai.php",
+   "change": "NA17 (:441-490):\n- the fake rows gain status 2 (:450-451);\n- the book has the switch on, through nx_book's $extra;\n- the third run (:487-489) is re-pointed to 'no config: win-back is off'."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/fake_ucrm_notify.php",
+   "change": ":89 clients/services honours limit and offset."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_brain_context.php",
+   "change": "A new assertion on CONTRACT['customer'] and on the standing's allowed values. :139 is unchanged."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/(new VB and US files + mutants)",
+   "change": "Part V's VB cases and weakened copies; Part U's US cases and weakened copies, as listed in §Z.1.4 and §Z.2.3, plus the cases this re-map adds."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r109_revert.php",
+   "change": "Shared 5.18.109 layer:\n- R109_DECLARED entries for every V/U file above;\n- R109_SETTINGS gains winback_ended_enabled and customer_standing_enabled;\n- r108_less_build() reads r109_less(), and YB judges r109_less(root)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/SAFETY.md",
+   "change": "The 5.18.109 VERSION LOG entries for Parts V and U (shared)."
+  }
+ ],
+ "migrations": [
+  "None for Parts V and U (no table or column). 5.18.108 added no migration: 092 remains the last. Part H/N's 093 (wa_price_hi, wa_conversations.lead_ask_at) and Part XT's 094 are other parts'."
+ ],
+ "settings": [
+  "winback_ended_enabled: bool, Uganda only, absent = off. Read inside WinBack::run() from its $config; a caller that passes no config gets off. Added to tools/set_config.php $FLAGS and reported by tools/sales_followup.php show. Goes in R109_SETTINGS.",
+  "customer_standing_enabled: bool, Uganda only, absent = off. Read by the reply worker when building the context; state whether that is the per-turn config or freshConfig() (VU-39). Added to $FLAGS and reported by sales_followup show. Goes in R109_SETTINGS.",
+  "No change to 5.18.108's quote_fees_enabled, connection_quote_full_enabled or connection_quote_yes_*. They need no order rule with these two switches."
+ ],
+ "tests": [
+  "Changed: tests/fixtures/notify_reminders_side.php:31; tests/test_reminders_one_path.php :157, :160-162 and section 13's second copy :413-416; tests/quote_followup/X_noai.php NA17 :441-490; tests/fixtures/fake_ucrm_notify.php:89 (limit/offset).",
+  "Anchors kept: mutants_X.php NM27 (:101-103 → WinBack.php:69 kept verbatim). NM28 (:104-105 → WinBack.php:107) is re-anchored by Part XT if noAiHold changes.",
+  "New VB cases (§Z.1.4):\n- switch off;\n- code 2 in the window → sent; code 3 → not;\n- a fake that ignores the filter → only code-2 rows, plus the warn line;\n- 501 rows → two pages; a repeated first page;\n- another service at 3 or at 0 → skipped as still a customer;\n- the client's services read fails (500) → skipped, not claimed, retried;\n- two ended services → one message;\n- a day apart → one message;\n- services at 2 and 5 → sent;\n- archived → skipped, then sent once unarchived;\n- South Sudan unchanged.\nAdded by this re-map: isArchived exactly true only; an old-file key in a group; skipped counts.",
+  "New VB weakened copies (§Z.1.4): the row check removed, the archived check removed, 3 queried, other non-ended codes ignored, a failed read read as none, a claim per service only, the switch ignored, claims limited to today's window, code 5 counted as still a customer, paging removed.",
+  "New US cases (§Z.2.3): kinds (a)-(f) and `other` on sales, support and accounts; the outage (`unknown`, service mode); the recompute (Part E's read gives `former`; on the accounts number, `registered`/`lead`); index-row fallback flags; Part E on; the support words; the external brain in both outage forms; exit (b) at M2. Weakened copies as listed in §Z.2.3.",
+  "Added by this re-map (QF): Parts U and QF full layout on, a YES after a cq quotation → QF's fixed reply and escalateYes, with the recompute having no effect. `former` + full layout → <<QUOTATION>> placed with a cq record. The recompute with quote_fees_enabled on keeps products.fees, so the guard still permits a fee total.",
+  "Added by this re-map (XT): a joint WinBack case. A TAGGED former customer with a status-2 service in the window, both winback_ended_enabled and no_ai_tag_enabled on → not sent, nothing claimed. XT's win-back cases run with winback_ended_enabled on.",
+  "Added by this re-map (gate): a support turn with services and no standing prints 'status N' byte for byte; a weakened copy that maps the words unconditionally is caught.",
+  "Unchanged and must pass with the switches off: test_sales_numbers.php section G (24 golden prompts); test_brain_context.php :139 and :90; test_prospect_sales.php :75-102, :105, :233-244; test_shopbot_payload.php :155; KP_prompt.php KP08 (:140); QF's QG/QY/QB/QV/QT suites.",
+  "tests/test_brain_context.php: a new assertion that CONTRACT['customer'] === ['name','is_lead','has_service','standing'], and that only the six values travel.",
+  "§L's Part N re-map cases that involve Part U (N-3 (ii), (ii′), NL-R8; exit (b) NL-Y2/NL-Z5) run at M2, with the recompute placed as VU-10 decides.",
+  "Release layer: R109 declared entries, YB01-YB05 re-pointed to r109_less(root), R109_SETTINGS, and an r109_outside check for any weakened copy that a layered boundary judges."
+ ],
+ "open_questions": [
+  "Should win-back to ended customers (H0c, winback_ended_enabled) be switched on only after the 'No Auto Reply' tag switch (Part XT's no_ai_tag_enabled) is on? Recommended yes. Otherwise a tagged former customer whose numbers are not on the assistant-off list could be sent 'We Miss You' (VU-36).",
+  "If the re-read of N-V3 (VU-22) shows win-back messages going since 5 Dec, does V1's other branch still hold? That branch switches win-back on at the 5.18.109 deploy so nothing stops."
+ ]
+}

@@ -1,0 +1,405 @@
+{
+ "part": "Part N — name and email after N messages (draft §G, lines 431-631; with its mentions in §K H2, §L \"N and L\", §M M2, §N, §O O9/O12/O16, §P)",
+ "summary": "I re-mapped Part N from 771a3c1 to 3767406 by reading both trees with git show and the QF diff. Most of what Part N builds on is unchanged and has only moved, because 5.18.108 left AiLeadService, LeadMatcher, DishNetTools, ClientSearchIndex, WaInbound, ShopBotPayload, HumanTakeover, ConversationService, evo_webhook, InboundMailWorker, EmailReplyPolicy and cron/inbound_mail untouched. Nothing of Part N is built at 3767406: there is no lead_ask leaf, no lead_ask_at column, no lead_ask_* setting, no quotation_placed field, no v11 script and no bot_custom_instructions_web. Migration 092 is still the last, so 093 is free.\n\nPart QF did build the reading side of Part N's interface:\n- condition 7 of the YES check already treats a reply row whose metadata carries `lead_ask: true` as asking a question (W:2728);\n- QF66b tests that on a planted row, and the weakened copy MQF42 checks the test catches its removal.\n\nPart N must now supply the writer that QF expects (QF §QF.6.1, §QF.12).\n\nWhat 5.18.108 changes for Part N:\n1. **Order of steps before the model.** QF's YES and payment check now sits between buildContext and askBrain (W:331-335). QF's design puts it after captureContact() and before Part N's strict item-3 re-check, so §G.2's \"one order\" must include it.\n2. **A YES or payment turn's fixed reply** never passes the guard. Item 9 must exclude it, or the name-and-email question would be appended to \"A colleague will prepare your quotation…\".\n3. **replyMeta** (W:2815-2832) is QF's function and must gain `lead_ask`. It returns the old string form while the full layout is off, and it returns early on a YES or payment turn's row.\n4. **The body-suffix fallback** QF reserved for Part N cannot fire as the reader stands. The YES check's question test selects only rows carrying own_len.\n5. **The QUOTATION paragraph** where N-6's email-quotation exclusion goes is now three sentence variants. Four test anchors bind it: CQM9, CQM10, QF31 and QP_PREC. Part FW also edits it.\n6. **The follow-up scan** reads only own_len under the full layout, so §G.4's reason for refusing an escalation word in lead_ask_text holds only with the full layout off. The refusal stays.\n7. **Stale release references:**\n   - §G.3.2 and §G.4 still name 5.18.108 for the v11 script and the rollback;\n   - the \"5.18.108 (root docs/77 §…)\" marker and `tests/fixtures/r108_revert.php` that §L prescribes now belong to Part QF. Part N needs a 5.18.109 layer, and the YB boundary must judge an r109-less root, because R108_HELD holds `migrations/` byte for byte.\n8. **One owner question.** After a YES hand-over (and while a YES window is open), Part N's O12 (a) question can still be appended on a later model turn. That repeats what the salesperson is told to do.\n\nWhere Part N meets the other 5.18.109 parts:\n- **Part FW:** the A10/R16 prompt check applies each part's declared sentence replacements; Part N declares none. FW also edits the same QUOTATION wording, and adds a second strip to threadText.\n- **Part XT:** the tag is held before buildContext, so Part N never runs for a tagged number. XT's migration is 094 only if 093 carries `wa_price_hi` (and `lead_ask_at`).",
+ "items": [
+  {
+   "id": "N-01",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.1 Burst merge (W:315)",
+   "finding": "The burst gather that lets N inbound rows get one reply moved; the line itself is unchanged.",
+   "resolution": "Cite W:318. The count still reads inbound rows only; QF's YES check reads the same gathered message (QF §QF.6.9).",
+   "code_771": "workers/AiReplyWorker.php:315",
+   "code_3767406": "workers/AiReplyWorker.php:318"
+  },
+  {
+   "id": "N-02",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 N-1 (W:701); §L 'the merge in the worker'",
+   "finding": "The leaf assignment `if ($this->quoteOffer) $ctx['turn'] = ['quotation_offer' => true];` is unchanged, before the channel branch. The sales contract passes `'turn' => $ctx['turn'] ?? null` to BrainContext::build; the support and account numbers return $ctx raw.",
+   "resolution": "W:701 becomes W:732 (`$ctx['turn']['quotation_offer'] = true`); the sales pass-through is W:758. Re-point the weakened copy that 'keeps W:701's assignment' to W:732.",
+   "code_771": "workers/AiReplyWorker.php:701, :727",
+   "code_3767406": "workers/AiReplyWorker.php:732, :758"
+  },
+  {
+   "id": "N-03",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 N-1 (lib/BrainContext.php:102, :268-271)",
+   "finding": "CONTRACT['turn'] is still ['quotation_offer'] alone, and build() still carries only a true quotation_offer. Part QF added `fees.*` to CONTRACT['products'] above it, so the lines moved.",
+   "resolution": "CONTRACT['turn'] is at :106 and build()'s leaf at :283-285. The contract becomes ['quotation_offer','lead_ask'], each leaf carried on its own and only as a true boolean.",
+   "code_771": "lib/BrainContext.php:102, :268-271",
+   "code_3767406": "lib/BrainContext.php:106, :283-285"
+  },
+  {
+   "id": "N-04",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§G.2 N-1 (code comment the build replaces)",
+   "finding": "The CONTRACT comment says \"5.18.108's Part N adds lead_ask (docs/77 §G.2)\". At 3767406 that is wrong twice: Part N ships in 5.18.109, and root docs/77 is now Part QF's design.",
+   "resolution": "Reword it in the build to name 5.18.109 and this document's future root number.",
+   "code_3767406": "lib/BrainContext.php:103-105"
+  },
+  {
+   "id": "N-05",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 item 2 (the contract path W:263, :570)",
+   "finding": "replyRoleOrRefuse and the sales branch of buildContext moved; the logic is unchanged.",
+   "resolution": "Cite W:266 and W:601. buildContext starts at W:519; identity is at W:542-553 and linkToCrm at W:571-577.",
+   "code_771": "workers/AiReplyWorker.php:263, :570",
+   "code_3767406": "workers/AiReplyWorker.php:266, :601"
+  },
+  {
+   "id": "N-06",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 item 7 (W:2411); §G.3.5 N-6 (W:2402-2434)",
+   "finding": "Part K's `quotedAnswer !== null` test in the offer flag moved. connectionQuoteOffer gained a 5.18.108 branch: a FEE refusal keeps the flag with no figures and sends the daily fee alert (W:2502-2513). The prompt then offers <<QUOTATION>>, and the marker's rebuild ends as the colleague line plus an escalation. That case is already covered by item 9 (a builder refusal at reply time, and an escalation).",
+   "resolution": "Cite W:2499 for item 7 and W:2490-2522 for the offer flag (the marker's docblock is at W:2526-2537). State that a fee-refused offer turn is item 9's builder-refusal case. QF's own condition 3 reads the same field at W:2650.",
+   "code_771": "workers/AiReplyWorker.php:2402-2434, :2411",
+   "code_3767406": "workers/AiReplyWorker.php:2490-2522, :2499, :2502-2513"
+  },
+  {
+   "id": "N-07",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 item 8 (W:960-962, N-8)",
+   "finding": "The block placement in guardReply's safe path moved. QF added `$ai['cq']` just above it (W:1002-1007): it marks 'the built block, not COLLEAGUE_LINE' too, but only under connection_quote_full_enabled and with qfOpts. So it cannot stand in for item 8 under 5.18.107's layout.",
+   "resolution": "Set the new `$ai['quotation_placed'] = true` inside `if ($quoteBlock !== null)` at W:1010-1012, only when `$quoteBlock !== \\ConnectionQuote::COLLEAGUE_LINE`, beside QF's cq lines and without touching them. Keep it as its own field.",
+   "code_771": "workers/AiReplyWorker.php:960-962",
+   "code_3767406": "workers/AiReplyWorker.php:1002-1012"
+  },
+  {
+   "id": "N-08",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 item 10 and §G.3.5 (W:412-460)",
+   "finding": "The post-send LEAD capture and crm.lead.sync emit moved; they are unchanged.",
+   "resolution": "Cite W:434-482 (the emit is at W:474). The post-send hand-over is at W:498-505 and Part K's post-send alert at W:487.",
+   "code_771": "workers/AiReplyWorker.php:412-460",
+   "code_3767406": "workers/AiReplyWorker.php:434-482"
+  },
+  {
+   "id": "N-09",
+   "kind": "conflict",
+   "severity": "minor",
+   "design_ref": "§G.3.3 (F-7 W:350-354; the may-have-been-sent branch W:356-365)",
+   "finding": "QF inserted YES and payment branches into both send paths. On an opt-out, a cq_yes opt-out branch (W:357-363) now runs before F-7 (W:364-370). Inside `if (!$send['ok'])` (W:371-388), a cq_yes sub-branch (W:376-381) returns before the generic escalate (W:382-384). The `mayHaveBeenSent(...) && $this->noResendAfterDoubt()` line is anchored by the weakened copy at tests/test_notify_evo_retry.php:267.",
+   "resolution": "Write lead_ask_at in its own try/catch, after QF's cq_yes sub-branch and before the generic escalate. The line at W:375 stays byte for byte. Neither opt-out branch writes it. A YES turn never carries the question (N-11), so QF's branches need no change.",
+   "code_771": "workers/AiReplyWorker.php:350-354, :356-365",
+   "code_3767406": "workers/AiReplyWorker.php:357-363, :364-370, :371-388"
+  },
+  {
+   "id": "N-10",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§G.2 'One order' (NL-R8) and N-3/N-4: Part E → Part U's recompute → captureContact() → strict item 3 → askBrain (W:328)",
+   "finding": "At 3767406, QF's payment and YES check runs between the voice re-check and the model: `$ai = $this->quotationYesTurn(...)` at W:334, then `if ($ai === null) $ai = $this->askBrain($context);` at W:335. QF §QF.6.2 and §QF.12 require it after captureContact() and before the strict item-3 re-check (QF58, QF71 and MQF27 were moved to 5.18.109). §G.2's order omits it, and the strict re-check must run only when the YES check answers null. That splits QF's two-line pair. MQF15 (mutants_QF.php:45-47) anchors the exact W:334 line.",
+   "resolution": "Restate the order: Part E → Part U's recompute → captureContact() → QF's YES check (W:334, kept byte for byte) → only if it returns null: strict item 3 (drop lead_ask, rebuild) → askBrain. Carry QF58, QF71 and MQF27, and add a case where a YES turn skips the strict re-check.",
+   "code_771": "workers/AiReplyWorker.php:318-328",
+   "code_3767406": "workers/AiReplyWorker.php:321-335"
+  },
+  {
+   "id": "N-11",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§G.2 item 9 and §G.3.1 (the append after the guard)",
+   "finding": "turn.lead_ask is set in buildContext (items 1-7b), before QF's check. A YES or payment turn returns fixed text with `cq_yes`, `escalate` false and own_len 0, and never passes guardReply or quotedTurn. If the question is appended in handle() before sendText, item 9 as written lets it through. The customer would then get 'Thank you! A colleague will prepare your quotation… may I have your full name and email address?', lead_ask_at would be used up, and escalateYes would follow. replyMeta's cq_yes branch returns early (W:2819-2822), so no lead_ask would be recorded either.",
+   "resolution": "Item 9 adds: the turn is not a QF YES or payment turn (`is_array($ai['cq_yes'] ?? null)`). Add a case where a YES turn at Part N's count with items 1-7b holding gets no question and leaves lead_ask_at empty, plus a weakened copy without the clause.",
+   "code_3767406": "workers/AiReplyWorker.php:334, :2633-2678, :2819-2822"
+  },
+  {
+   "id": "N-12",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§G.3.1/§G.3.3 (what is recorded when the question is appended)",
+   "finding": "QF §QF.6.1 says that on any reply row where Part N appends its question, the worker adds `\"lead_ask\": true` to the same metadata array; condition 7 reads it. The writer belongs in replyMeta (W:2815-2832), which is QF's function. replyMeta returns `json_encode(['channel'=>…])` (the 5.18.107 string) whenever qfFullOn() is false, and returns early for cq_yes. §G only writes the lead_ask_at column.",
+   "resolution": "State both records: the lead_ask_at column (items 5 and 3) and `lead_ask: true` in the row's metadata. Add the field in replyMeta after the own_len and cq lines, only when the question was actually appended (pass e.g. `$ai['lead_ask_appended']`). Decide the form when the full layout is off: either record it only under the full layout, where condition 7 can apply, keeping 5.18.108's string form byte for byte; or switch that row to the array form (which changes 5.18.108's promise). The appended question stays outside own_len, which replyMeta keeps because `strpos($reply, $own) === 0` still holds.",
+   "code_3767406": "workers/AiReplyWorker.php:403-416, :2815-2832"
+  },
+  {
+   "id": "N-13",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§G.3.1 (Part N's question as seen by QF)",
+   "finding": "5.18.108 built the reader: `yesModelAsked()` treats the newest model reply since the quotation as asking a question when its metadata has `lead_ask` (W:2728). QF66b (QY_yes.php:299-309) tests this on a planted row, and MQF42 (mutants_QF.php:111-113) checks the test catches its removal.",
+   "resolution": "Reuse it unchanged. Extend QF66b through the real worker: a quotation, then a later model turn with Part N's question appended. 'Sure' goes to the model with no :yes: alert, and 'YES 1' is then handled. Keep MQF42's anchor line unique.",
+   "code_3767406": "workers/AiReplyWorker.php:2716-2731, :2728"
+  },
+  {
+   "id": "N-14",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§G.3 with QF §QF.6.3 condition 7 and §QF.12 ('The body-suffix fallback for lead_ask_text waits for Part N')",
+   "finding": "QF designed a fallback: a row whose body ends with the configured lead_ask_text, or either O12 default, counts as asking. It is not built. yesModelAsked's SELECT keeps only rows whose metadata has `\"own_len\":` (W:2718-2719), and own_len is written only under the full layout. A row stored with the full layout off (string form, no own_len) is never read. That happens if the switch is turned off and on again inside the 72-hour window. So QF66b's planned third control ('a row in the old string form that ends with the configured lead_ask_text → Sure → the model', QF doc :1559) fails against today's reader.",
+   "resolution": "Decide the fallback's reach. Either widen the SELECT to rows carrying own_len OR whose body ends with lead_ask_text or an O12 default, with that row then counting as asking; or limit the fallback to own_len rows that lack lead_ask, and redefine the control. Build the fallback in yesModelAsked without duplicating MQF42's anchored line. Add a weakened copy for the fallback.",
+   "code_3767406": "workers/AiReplyWorker.php:2716-2731"
+  },
+  {
+   "id": "N-15",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§G.3.5 N-6/NL-R3 (the QUOTATION line excludes 'a quotation to be sent to an email address', with its own precedence sentence, only while lead_ask_enabled is on and only on WhatsApp)",
+   "finding": "5.18.108 rebuilt the QUOTATION paragraph. `$qfSentence` (:650-653) picks 5.18.107's sentence, QF_QUOTATION_WA (with YES, payment and how-to-pay escalations) or QF_QUOTATION_WEB. These tests bind it:\n- CQM9 anchors :645-646;\n- CQM10 anchors :657-659;\n- QF31 requires '…the closing question. When the customer later' to be contiguous with the full layout off, and QP_PREC to occur exactly once;\n- QF31b pins the website prompt to 5.18.107's bytes with both switches off.\nPart FW (docs/80 §FW.3.3) also edits the full layout's QUOTATION wording and channelRules in 5.18.109.",
+   "resolution": "Put the exclusion in the trigger clause (:654-655), outside `$qfSentence`, so one insertion covers the 5.18.107 sentence and QF_QUOTATION_WA. Gate it on lead_ask_enabled and `$transport !== 'web'` (an e-mail draft never gets the offer, :694-699). Keep its precedence sentence different from QP_PREC, and leave CQM9's and CQM10's lines untouched. Coordinate the order of edits with Part FW. Test both layouts.",
+   "code_771": "lib/DishNetAiBrain.php:638-646, :645-646",
+   "code_3767406": "lib/DishNetAiBrain.php:643-660, :650-653, :657-659"
+  },
+  {
+   "id": "N-16",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§G.3.5 ('so 5.18.107's Part Q prompt is unchanged at the deploy'); §L N-6 case ('with lead_ask_enabled off → 5.18.107's Part Q prompt byte for byte')",
+   "finding": "The deployed prompt is 5.18.108's. With connection_quote_full_enabled on, its QUOTATION sentence differs (QF_QUOTATION_WA/WEB), it carries the FEES list and money-rule sentence when the data has fees, and the role line differs.",
+   "resolution": "Say '5.18.108's prompt, byte for byte'. Pin it with lead_ask_enabled off and on, under connection_quote_full_enabled off and on, on WhatsApp and on the website (NL-X8 extended to QF_QUOTATION_WEB).",
+   "code_3767406": "lib/DishNetAiBrain.php:650-653, :1072-1082"
+  },
+  {
+   "id": "N-17",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.2 item 1 and §G.3.2 (DishNetAiBrain :272, :261-272, :645-646, :638-646, :500-506; the both-paths helper §E.2.1)",
+   "finding": "Part QF's insertions shifted DishNetAiBrain's lines; the logic Part N relies on is unchanged:\n- the custom-text append still has no transport check;\n- override mode still returns nonNegotiable;\n- qualification() and leadCapture() are byte-identical apart from position.",
+   "resolution": "Re-cite:\n- the settings text comes last: :279;\n- the custom append and override: :267-279;\n- the precedence sentence: :657-659;\n- the QUOTATION line: :643-660;\n- the prospect rule that hands an emailed quotation to a person: :510-513;\n- the both-paths helper beside quotedRules: :262 and :785, with nonNegotiable at :776-786;\n- item 1's predicate mirrors prospectRules :463-469, qualification :1225-1234 and leadCapture :1370-1373.",
+   "code_771": "lib/DishNetAiBrain.php:261-272, :500-506, :638-646",
+   "code_3767406": "lib/DishNetAiBrain.php:267-279, :510-513, :643-660, :1225-1234, :1370-1373"
+  },
+  {
+   "id": "N-18",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.3.2 NL-Y8/O16 and §G.3.5 NL-X8 (web_chat.php :76, :270, :405)",
+   "finding": "The website chat's settings load (:76) and brain construction (:270) are unchanged. Its offer leaf moved, and QF added a fee split and a fee-refusal flag before it (:379-402). It still sets no lead_ask.",
+   "resolution": "Cite web_chat.php:420 for the offer leaf. :76 and :270 hold.",
+   "code_771": "web_chat.php:405",
+   "code_3767406": "web_chat.php:420"
+  },
+  {
+   "id": "N-19",
+   "kind": "stale-claim",
+   "severity": "major",
+   "design_ref": "§G.3.2 (v11 'refuses unless the installed plugin is 5.18.108'); §G.4 ('The 5.18.108 rollback restores v10 first')",
+   "finding": "5.18.108 is Part QF alone and is deployed; Part N ships in 5.18.109. A v11 script written as specified would refuse on 5.18.109, or run on a 5.18.108 install that has no Part N. Part QF also requires v11 to keep v10's QUOTATIONS deferral to the block (QF doc :1136). The deploy readings still show the saved text as v10 (fb5bf654…; docs/07 :17753, :17844).",
+   "resolution": "Make v11 refuse unless the installed plugin is 5.18.109 and lead_ask_enabled is on. The 5.18.109 rollback (to 3767406) runs the v10-restore first. State that v11 removes only the NAME AND EMAIL paragraph, so the QUOTATIONS deferral stays. The 're-insert gives V10 byte for byte' check proves it. Re-read the sha256 before the build."
+  },
+  {
+   "id": "N-20",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§G.4 lead_ask_text ('It is appended to a stored reply that the follow-up gate scans')",
+   "finding": "Since 5.18.108, cron/followup_run.php:131 and tools/followup_doctor.php:160 build the scan through FollowUpPolicy::threadText (:45-76). Under the full layout it reads only an assistant row's own_len prefix, so the appended question is not scanned. With the full layout off, or off Uganda, the whole body still is. Part FW adds a second, both-modes strip of the plugin's fixed sentences on outbound rows.",
+   "resolution": "Keep the set_config refusal and the stored-value fallback, and give the reason as 'with the full layout off'. Part N need not join FW's strip list: a refused text cannot escalate, and the O12 defaults are pinned clean (NL-X7).",
+   "code_3767406": "lib/FollowUpPolicy.php:45-76; cron/followup_run.php:40-42, :131; tools/followup_doctor.php:160"
+  },
+  {
+   "id": "N-21",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§G.4 ('refused by set_config when scanForEscalation matches … falls back to the built-in text, as H-08 does')",
+   "finding": "Part H's H-08 is not built, but QF built the same pattern. yesReplyText (W:2743-2754) sends the built-in text, with one log line, when the setting holds a digit or an escalation word. set_config refuses a YES reply that scanForEscalation matches (:590-601).",
+   "resolution": "Cite QF's two places as the precedent, or Part H's H-08 if it is built first in 5.18.109. Put lead_ask_text's refusal beside QF's block (:572-601), before `$warn = [];` (:603).",
+   "code_3767406": "workers/AiReplyWorker.php:2743-2754; tools/set_config.php:572-603"
+  },
+  {
+   "id": "N-22",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§G.4 (lead_ask_enabled 'needs' three things; 'the settings tool … report all three'; lead_ask_after)",
+   "finding": "set_config has the lead switches at :47-51 and QF's keys at :158-174. QF also introduced 'Not yet …' refusals for its switches' order (:574-585) and a whole-hours check for a 'number' key (:586-592). §G.4 says 'report', and gives no validation for lead_ask_after.",
+   "resolution": "Add the three keys to $FLAGS. Validate lead_ask_after as a positive whole number, the way connection_quote_yes_hours is validated. Say whether a missing prerequisite (ai_lead_capture, ai_qualification, override mode with custom text) is reported or refused, and test it.",
+   "code_3767406": "tools/set_config.php:47-51, :158-174, :572-603"
+  },
+  {
+   "id": "N-23",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§G.2 item 9 and §G.3.3 (where the post-guard check and the lead_ask_at write sit in handle())",
+   "finding": "tests/test_handover_message.php:134-141 binds to the first `if (!empty($ai['escalate']))` in AiReplyWorker, today only at W:498, and expects the escalate(…, true) within 600 characters. QF's carried MQF50 guards the same window.",
+   "resolution": "Do not spell item 9's escalate test as `if (!empty($ai['escalate']))` anywhere before W:498; use another form or a helper. Place the lead_ask_at write, for example right after storeMessage (W:403-416), never between W:498 and its escalate call.",
+   "code_3767406": "workers/AiReplyWorker.php:498-505"
+  },
+  {
+   "id": "N-24",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§G.2 N-4 (strict item 3 fails → 'drops turn.lead_ask and builds the context again')",
+   "finding": "Since 5.18.108, buildContext also runs:\n- FeeProducts::split inside loadCatalogue (W:897-916);\n- connectionQuoteOffer, whose fee-refusal branch logs and calls feeRefusalAlert (W:2507-2513);\n- Part K's lookup.\nA second buildContext repeats all of these, plus the uCRM identity reads, beginTurn and linkToCrm.",
+   "resolution": "Prefer dropping the leaf from the context already built (`unset($context['turn']['lead_ask'])`, and the leaf array when it is empty) rather than calling buildContext again. Otherwise state the repeated reads and log line; the alert is deduped by its 1440-minute key.",
+   "code_3767406": "workers/AiReplyWorker.php:519-760, :897-916, :2507-2513"
+  },
+  {
+   "id": "N-25",
+   "kind": "interaction",
+   "severity": "major",
+   "design_ref": "§G.2 items 7 and 7b; §G.3.1 and §O O12 (a)",
+   "finding": "After a QF YES or payment hand-over, the customer has been told 'A colleague will prepare your quotation … and send it to you on WhatsApp shortly', and staff are told to make the uCRM quotation. The conversation is then needs_human, which does not pause the assistant. Item 7b blocks only team_message, inbox_reply and handset_media, never `escalated` (HumanTakeover::judge, :124-167). Item 7 reads only Part K's quotedAnswer, which the AI's own quotation never sets. So a later model turn can append 'So we can send you a written quotation, may I have your full name and email address?'. QF §QF.6.9 also accepted the question while the YES window is open. The question then sits next to a quotation that already ends with 'Reply YES'.",
+   "resolution": "Put it to the owner (see the open questions). If the question is to be held, add an item 7c: no reply row of this conversation carries `cq_yes`, read with VoiceAck::metaHas('metadata','\"cq_yes\":'), and optionally no cq row inside connection_quote_yes_hours. Add cases and a weakened copy.",
+   "code_3767406": "lib/HumanTakeover.php:38-43, :124-167; workers/AiReplyWorker.php:2633-2678"
+  },
+  {
+   "id": "N-26",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§G.3.4 (the answer is recorded through <<LEAD>>); §P",
+   "finding": "QF's payment check (PaymentClaim) needs only conditions 1-6, not condition 7. A reply to Part N's question that also states a payment (for example 'I have paid, John, j@x') gets the fixed payment reply and a hand-over, with no model call. So the name and email in it are not captured as a LEAD.",
+   "resolution": "Record it in §P as a known limit. The salesperson asks for the name and email, as QF §QF.6.9 says for the YES turn.",
+   "code_3767406": "workers/AiReplyWorker.php:2641-2669"
+  },
+  {
+   "id": "N-27",
+   "kind": "stale-claim",
+   "severity": "blocker",
+   "design_ref": "§L 'the 5.18.108 release layer' (R4-HS1, R5-HS1) and §M 'Throughout', as they bind every Part N hunk",
+   "finding": "At 3767406 this layer exists for Part QF. tests/fixtures/r108_revert.php defines R108_BASE 771a3c1, R108_MARK '5\\.18\\.108…root docs/77 §', R108_DECLARED, R108_HELD and R108_SETTINGS. YB_boundary.php judges `$ctx->root` directly, and FX XB01-XB05 judge r108_less(); tests/quote_followup/_lib.php has r108_outside.\nFollowing §L as written fails in two ways:\n- a Part N hunk marked '5.18.108 (root docs/77 §…)' would be attributed to 5.18.108 and reverted against 771a3c1;\n- YB would fail on Part N's new migration (R108_HELD holds `migrations/` byte for byte) and on its hunks in the QF-declared files AiReplyWorker.php, BrainContext.php, DishNetAiBrain.php and tools/set_config.php.\nRoot docs/77 is now Part QF's design.",
+   "resolution": "Name a 5.18.109 layer:\n- tests/fixtures/r109_revert.php with base 3767406, its own R109_MARK naming this document's future root number, and R109_DECLARED/HELD/SETTINGS (lead_ask_enabled, lead_ask_after, lead_ask_text, bot_custom_instructions_web);\n- r108_less built on r109_less;\n- YB and FX XB01-XB05 judging the r109-less root;\n- an r109_outside check;\n- manifest.json and SAFETY.md set to 5.18.109.",
+   "code_3767406": "tests/fixtures/r108_revert.php:27-104; tests/quote_followup/YB_boundary.php:7-40"
+  },
+  {
+   "id": "N-28",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "Part FW (docs/80 §FW.3.9, A10/R16 prompt check)",
+   "finding": "The 5.18.109 deploy compares HMACs of promptPreview() over 12 fixed conversations, with every switch as found, after applying each part's declared sentence replacements. Each replacement must occur exactly once in each declared case. Part N's prompt changes depend on turn.lead_ask (needs lead_ask_enabled, off at the deploy), N-6's exclusion (lead_ask_enabled), and bot_custom_instructions_web (absent until v11).",
+   "resolution": "State that Part N declares no replacements, and add a case showing its prompt is 5.18.108's with lead_ask_enabled off and the web addition unset."
+  },
+  {
+   "id": "N-29",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "Part XT (docs/78); §K H2; migration 093",
+   "finding": "XT reads its tag list wherever Part X's list is read, including noAiHolds at W:247. That comes before buildContext, so a tagged number never reaches Part N's leaf, captureContact, QF's check or the question. XT takes migration 094 'if Part H's wa_price_hi is 093' (docs/78:251); 093 also carries Part N's lead_ask_at.",
+   "resolution": "In §K H2, the test number must also not carry the No Auto Reply tag. Keep lead_ask_at in 093 whatever happens to Part H, so XT's 094 stands.",
+   "code_3767406": "workers/AiReplyWorker.php:247"
+  },
+  {
+   "id": "N-30",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K H2; §N ('added for N and L', 'shared with docs/76 §N')",
+   "finding": "5.18.108 added switches whose state changes Part N's outcome: the metadata form and condition 7 (connection_quote_full_enabled), and the QUOTATION wording (both QF switches). Both are off since 18 Dec, and their switch-on moved to Part FW's owner steps. The §N values were read on 5 Dec.",
+   "resolution": "§N:\n- read quote_fees_enabled and connection_quote_full_enabled;\n- re-read the settings text's sha256 (still v10?) and bot_instructions_mode after FW's owner steps (fw-wording.sh writes the three tax keys, not bot_custom_instructions).\n§K H2:\n- note the full layout's state;\n- the check message must not be a YES or payment message inside a YES window;\n- Part N's steps are printed by the 5.18.109 --after-only under Part N's name (FW §FW.3.9)."
+  },
+  {
+   "id": "N-31",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§L re-point 'tests/test_brain_context.php:92 and :94'",
+   "finding": "The file is unchanged by 5.18.108. :92 pins CONTRACT['turn'] to ['quotation_offer']. :94 already feeds `'lead_ask' => true` and asserts that it does not travel.",
+   "resolution": "Re-point :92 and :94 deliberately, as planned; the line numbers are the same.",
+   "code_3767406": "tests/test_brain_context.php:92, :94"
+  },
+  {
+   "id": "N-32",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§G.1-§G.2 citations in unchanged files (WaInbound.php:183-199, ShopBotPayload.php:122-160, DishNetTools.php:129-135, ClientSearchIndex.php:93, AiLeadService.php:149-152/:301/:365-387, LeadMatcher.php:24/:40-46/:45, evo_webhook.php:187-193, ConversationService.php:246-249, cron/inbound_mail.php:67, InboundMailWorker.php:254-258)",
+   "finding": "Every one of these files is byte-identical between 771a3c1 and 3767406 (cmp). HumanTakeover::since (item 7b), also unchanged, is now used the same way by QF (W:2662).",
+   "resolution": "The citations hold as they stand."
+  },
+  {
+   "id": "N-33",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "Header (migration 093 for wa_conversations.lead_ask_at); §L T-A (tests/test_bank_store.php:289-290)",
+   "finding": "migrations/092_wa_no_ai.sql is still the last at 3767406 (5.18.108 added none), and test_bank_store.php:289-290 still pins '092_wa_no_ai.sql'.",
+   "resolution": "093 is free. T-A's re-point stands at the same lines.",
+   "code_3767406": "migrations/092_wa_no_ai.sql; tests/test_bank_store.php:289-290"
+  },
+  {
+   "id": "N-34",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§L 'N and L' re-map cases",
+   "finding": "QF moved the cases that need Part N or Part L to 5.18.109: QF58, QF71 (the YES message creates the number-only lead at Part N's count; the control is one message below), MQF27 (the YES check placed before captureContact) and MQF50. QF66b's two controls through the real path are also pending (QF doc :1556-1559).",
+   "resolution": "List them in §L with Part N's cases. QF71 and MQF27 are joint with Part L, and QF66b's end-to-end case runs with Part N's real append and lead_ask record."
+  }
+ ],
+ "files": [
+  {
+   "path": "dishnet-hybrid-sudan/migrations/093_*.sql (new, shared with Part H's wa_price_hi)",
+   "change": "`ALTER TABLE wa_conversations ADD COLUMN lead_ask_at` (UTC). XT then takes 094."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/workers/AiReplyWorker.php",
+   "change": "buildContext (W:519-760): items 1-7b (shared predicates), with the leaf merged at W:732 (`$ctx['turn']['quotation_offer'] = true` plus `['lead_ask'] = true`).\nhandle(): the order Part E → Part U → captureContact → QF's YES check (W:334, byte for byte) → only when it returns null: the strict item-3 re-check (drop the leaf) → askBrain (W:335). After askBrain and before sendText (W:350): items 8-10, item 9 excluding cq_yes, then the lead_ask_text append.\nguardReply: `$ai['quotation_placed']` inside W:1010-1012.\nreplyMeta (W:2815-2832): `lead_ask: true`.\nyesModelAsked (W:2716-2731): the body-suffix fallback.\nlead_ask_at writes: in the post-send try (after storeMessage W:403-416, never inside W:498-505) and in the may-have-been-sent branch (W:375-385, after QF's cq_yes sub-branch)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/BrainContext.php",
+   "change": "CONTRACT['turn'] (:106) becomes ['quotation_offer','lead_ask']; build() (:283-285) carries each true leaf on its own; the comment at :103-105 is reworded."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/DishNetAiBrain.php",
+   "change": "- the shared item-1 predicate beside prospectRules (:463) / qualification (:1225) / leadCapture (:1370);\n- the 'end without a question of your own' line with its precedence sentence, in a helper called on both paths (:262 and :785);\n- N-6's exclusion in the QUOTATION trigger clause (:654-655), gated on lead_ask_enabled and transport !== 'web';\n- O16 (b): bot_custom_instructions_web appended only on transport 'web' (:267-279)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/set_config.php",
+   "change": "lead_ask_enabled, lead_ask_after and lead_ask_text in $FLAGS (near :47-51 or after :174); lead_ask_after validated as a whole number; lead_ask_text refused by scanForEscalation beside QF's block (:572-601); the three prerequisites reported (or refused) when lead_ask_enabled goes on."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tabs/engage/wa_ai_setup.php",
+   "change": "Shows lead_ask_enabled and its three prerequisites (ai_lead_capture, ai_qualification, prompt not overridden by custom text)."
+  },
+  {
+   "path": "scripts/assistant-text-v11.sh (repository root, new)",
+   "change": "v10 → v11: removes the NAME AND EMAIL paragraph under O16 (b) and moves it into bot_custom_instructions_web. Refuses unless 5.18.109 is installed, lead_ask_enabled is on and the saved text is v10 by sha256. Keeps v10 (0600), checks its result and mirrors both stores."
+  },
+  {
+   "path": "scripts/assistant-text-v10-restore.sh (repository root, new)",
+   "change": "Behind a typed RESTORE: restores v10, empties bot_custom_instructions_web, and refuses unless the saved text matches v11's recorded sha256 or is already v10."
+  },
+  {
+   "path": "scripts/deploy-5.18.109.sh (repository root)",
+   "change": "A4 reports lead_ask's three prerequisites. Part N declares no A10/R16 replacements. Part N's steps are printed after a PASSED --after-only. The rollback runs the v10-restore first."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r109_revert.php (new) and r108_revert.php",
+   "change": "The 5.18.109 layer, with base 3767406, R109_MARK, R109_DECLARED/HELD/SETTINGS; r108_less built on r109_less."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php, FX_defects.php, _lib.php",
+   "change": "YB and XB01-XB05 judge the r109-less root; r109_outside added."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_brain_context.php",
+   "change": ":92 and :94 re-pointed: the second leaf lead_ask, which travels only when true."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/QY_yes.php, mutants_QF.php",
+   "change": "QF66b through the real append and record, with its two controls; QF58, QF71, MQF27 and MQF50 carried; a weakened copy without the lead_ask writer and one without the cq_yes exclusion."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_lead_contact.php (new, shared with Part L)",
+   "change": "Part N's cases (§L 'N and L' plus N-10 to N-26 here)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/manifest.json, SAFETY.md",
+   "change": "Version 5.18.109; the Part N section of the version log."
+  }
+ ],
+ "migrations": [
+  "093 (shared with Part H): ALTER TABLE wa_conversations ADD COLUMN lead_ask_at (UTC); 092_wa_no_ai.sql is still the last at 3767406, and 5.18.108 added none",
+  "Part XT then takes 094 (docs/78:251); keep lead_ask_at in 093 even if Part H moves"
+ ],
+ "settings": [
+  "lead_ask_enabled — off. Needs ai_lead_capture, ai_qualification, and a prompt not in override mode with custom text; shopbot_ai_url must be empty for the question to be asked",
+  "lead_ask_after — 4 (O9); a whole number, validated like connection_quote_yes_hours",
+  "lead_ask_text — O12 (a)'s built-in text. Refused by set_config when scanForEscalation matches; a stored matching value falls back to the built-in text (QF's yesReplyText is the precedent)",
+  "bot_custom_instructions_web — O16 (b). Written only by v11, appended only on transport 'web', emptied by the v10-restore",
+  "Read, not written: ai_lead_capture, ai_qualification, ai_sales_on_all_numbers, bot_instructions_mode, bot_custom_instructions, shopbot_ai_url, lead_contact_enabled (Part L), connection_quote_enabled; connection_quote_full_enabled and quote_fees_enabled (5.18.108: the reply metadata form, condition 7 and the QUOTATION wording)"
+ ],
+ "tests": [
+  "tests/test_brain_context.php :92 and :94 re-pointed (CONTRACT['turn'] gets its second leaf; a true lead_ask travels, a non-true one never does)",
+  "tests/test_lead_contact.php (new, with Part L): §L's 'N and L' cases, plus:\n- the order Part E → Part U → captureContact → YES check → strict item 3 → askBrain;\n- a YES or payment turn at the count gets no question and leaves lead_ask_at empty (N-11);\n- the lead_ask record in the row's metadata under the full layout, and its form with the full layout off (N-12);\n- the context drop without a second buildContext (N-24);\n- N-25's holding rule, if the owner chooses it",
+  "tests/quote_followup/QY_yes.php: QF66b through the real append. 'Sure' goes to the model with no :yes: alert, then 'YES 1' is handled. Control: the same turn without the question is handled. Control: the body-suffix fallback row (N-14)",
+  "Carried from QF to 5.18.109: QF58, QF71 (the YES message creates the number-only lead at lead_ask_after; the control is one message below), MQF27 (the YES check before captureContact), MQF50 (the 600-character window); MQF42 kept, with its anchor unique",
+  "Prompt cases (QG/QP or the new file):\n- N-6's exclusion under 5.18.107's sentence and QF_QUOTATION_WA;\n- none on the website and none in an e-mail draft;\n- CQM9, CQM10 and QF31 unchanged with lead_ask_enabled off;\n- 5.18.108's prompt byte for byte with lead_ask_enabled off, with the full layout off and on;\n- the website byte for byte with lead_ask_enabled on and off (NL-X8) under QF_QUOTATION_WEB",
+  "tests/test_handover_message.php:134-141 still binds to W:498's `if (!empty($ai['escalate']))` (no earlier occurrence added); tests/test_notify_evo_retry.php:267's anchor line unchanged",
+  "The release layer: r109_revert.php; YB_boundary and FX XB01-XB05 judge the r109-less root; r109_outside; version pins",
+  "Weakened copies:\n- appending on the leaf alone;\n- without quotation_placed;\n- keeping W:732's assignment;\n- without the cq_yes exclusion;\n- without the lead_ask writer;\n- without the body-suffix fallback;\n- without the transport gate on N-6's exclusion"
+ ],
+ "open_questions": [
+  "O12 (a) after Part QF: when a customer has replied YES (or claimed a payment) to the assistant's quotation, 5.18.108 answers 'A colleague will prepare your quotation … and send it to you on WhatsApp shortly' and hands the chat to a salesperson. Should Part N still ask on a later assistant reply 'So we can send you a written quotation, may I have your full name and email address?'? Recommended: no, hold the question once a YES or payment hand-over has happened in the conversation, because the salesperson asks for what the uCRM quotation needs. And while the assistant's own quotation is waiting for a YES (connection_quote_yes_hours, default 72), should the question wait too, or be asked as Part QF assumed (§QF.6.9)?"
+ ]
+}

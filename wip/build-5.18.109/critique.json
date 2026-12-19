@@ -1,0 +1,116 @@
+{
+ "findings": [
+  {
+   "id": "RV-1",
+   "severity": "major",
+   "what": "The plan splits Part N (M7) from Part L (M8) and builds N first. N's predicates cannot be finished or tested without L, so M7 cannot be completed in the order given.\n- Item 2's exit (b) depends on `crm_created_by_plugin`, which only L's item 3 writes.\n- Item 3's provisional rule reads `lead_contact_enabled` (\"Part L creates one\"), and its strict re-check runs after `captureContact()`, which is L's item 1.\n- The closed-lead rule in `AiLeadService::linkedIndex` is shared by both parts.\n- The draft's own §M builds N and L as one milestone, M2.\n- N's §L cases need L's code: N-3 (a plugin-created lead), N-4 (`captureContact()` made to throw), and QF71 / MQF27.",
+   "evidence": "- Draft :464 and :467: the one order is Part E → U's recompute → `captureContact()` → strict item 3.\n- Draft :496: exit (b) requires `crm_created_by_plugin`.\n- Draft :522: item 3, \"lead_contact_enabled is on (Part L creates one)\".\n- Draft :716: only L's create branch writes the provenance.\n- Draft :2239: \"exit (b) … is built in M2, which reads the provenance only §H item 3 writes\".\n- Draft :2752: \"M2 — N and L\" is one milestone.\n- Plan §5 M7/M8 and §2.3 (\"N before L, for the count and the predicates\").",
+   "correction": "Build N and L as one milestone, as the draft's M2 does. Alternatively, build L's `captureContact()`, provenance and closed-lead rule first, then N's predicates. Either way, run N-3, N-4, QF71 and MQF27 in that one milestone. That milestone waits on O-2, O-3 and O-7 together."
+  },
+  {
+   "id": "RV-2",
+   "severity": "major",
+   "what": "D-9 does not work as written. It says L drops an empty or phone-equal name in the worker before `BrainContext::build`, \"never in build()\". But `build()` always writes `customer.name` as `self::str($in['customer']['name'] ?? '')`. An omitted name therefore comes back as `''`.\n\nThe CUSTOMER block prints `$cust['name'] ?? 'unknown'`, and `??` does not replace `''`. So the sales line still prints a blank \"Name: \". That fails the draft's own §L case, which requires \"Name: unknown\", not a blank name. The plan repeats the same claim in its §2.1 BrainContext row.",
+   "evidence": "- `lib/BrainContext.php:170-174` at 3767406: `'name' => self::str($in['customer']['name'] ?? '')`, set on every identified customer.\n- `lib/DishNetAiBrain.php:1676`: `'- Name: ' . ($cust['name'] ?? 'unknown')`.\n- Draft :2550: the case requires \"Name: unknown\", not a blank name.\n- Plan D-9, and the §2.1 `lib/BrainContext.php` row (\"so the customer block is U's alone\").",
+   "correction": "Choose one of these:\n- **Gate the fallback in the brain.** The CUSTOMER block prints \"unknown\" for an empty name, Uganda only. Re-check L109-S1's e-mail-drafter case on both tenants.\n- **Pass an explicit flag.** The worker passes a flag that makes `build()` omit an empty name, so the e-mail drafter is unaffected.\n\nRecord the choice in docs/81. Pin it with the sales-line \"Name: unknown\" case and with the e-mail drafter's empty-name case on both tenants."
+  },
+  {
+   "id": "RV-3",
+   "severity": "major",
+   "what": "O15 is dropped. It is the owner's decision to hide the two plans that are not internet plans (\"ICT Consultancy Services\" and \"Monthly AI ShopBot Hosting & API Usage Charges\") from the assistant, while keeping them active in uCRM for billing.\n- The draft's §O records it as decided and \"To be designed in this release\".\n- docs/76 deferred it to this draft.\n- No part, milestone, test or owner question in the plan covers it.\n\n5.18.108's archived-plan rule does not satisfy it, because the owner wants the plans kept active. FW-D1 superseded only QF-O15 (the new plans), not docs/76's O15.",
+   "evidence": "- Draft §O :2828-2833: \"The owner chose to hide them from the assistant, keeping them active in uCRM for billing. To be designed in this release: which plans the assistant offers … with the website chat and the quotation builder reading the same list.\"\n- docs/76:2149: \"designed in 5.18.108 (docs/77), not here\".\n- docs/80:532: FW-D1 \"Supersedes QF-O13 and QF-O15\" (QF's, not docs/76's).\n- Plan §1 to §6 never mention O15.",
+   "correction": "Either design O15 now, or ask the owner whether to defer it again. If it is designed now, it becomes an item in docs/81 and needs:\n- the plan list the assistant, the website chat, the quotation builder and the public feed share, Uganda only;\n- whether it is in force from the copy or behind a switch;\n- its place relative to FW's withhold (both act on `FeeProducts::split` / `getProducts`);\n- tests;\n- a line in the after-copy checks."
+  },
+  {
+   "id": "RV-4",
+   "severity": "major",
+   "what": "The deploy plan keeps none of the first-apply migration checks that 5.18.107 used for 092, and that 5.18.108 retired only because it had no migration. Its stage A rule also contradicts its own rollback.\n- **The rule:** stage A refuses unless \"092 is the last migration applied\".\n- **The rollback:** it states that 093 and 094 stay.\n- **The result:** a redeploy after a rollback would be refused. 5.18.107 handled the same case as \"absent (first deploy) or present whole (a redeploy)\".\n- **What else is missing:**\n  - the pre-copy trial of 093 and 094 through the pin's MigrationRunner on a copy of the book;\n  - a negative control (`neg092`'s pattern: a pre-existing table of another shape gives PARTIAL and no `_schema_checks` row);\n  - the `migration.log` reading (MG-CA2);\n  - the ledger check.",
+   "evidence": "- `scripts/deploy-5.18.107.sh:111-121`: MG-G1 accepts 092 absent or present whole; QF-G2 runs a trial; `neg092`; MG-CA1/MG-CA2.\n- `scripts/deploy-5.18.108.sh:161-162`: those first-apply paths were \"retired\" only because 5.18.108 adds no migration.\n- Plan §6.3 stage A (\"Refuse unless 3767406 is installed and 092 is the last migration applied\").\n- Plan §4.1 and §6.3 (\"093 and 094 stay\").",
+   "correction": "Carry 5.18.107's migration checks forward for 093 and 094:\n- **Stage A** accepts:\n  - 092 last, with 093 and 094 absent (first deploy);\n  - 093 and 094 both present and whole (redeploy after rollback);\n  - 093 present and whole without 094 only if XT does not ship.\n  Anything else is NO-GO, with nothing changed.\n- **Before the copy:** a trial through the pin's runner on a copy of the book, plus one negative control per migration.\n- **After the copy:** MG-CA1/MG-CA2-style checks of the self-rows and the log lines.\n- **The rehearsal** includes rollback → redeploy."
+  },
+  {
+   "id": "RV-5",
+   "severity": "major",
+   "what": "The r109_outside list in M0 leaves out layered weakened copies that plant in files 5.18.109 changes, and it adds copies that are not at risk. The draft's §L rule (R5-HS1) requires every copy a layered boundary judges to be asserted outside the new marker windows.\n- **At risk, not listed:**\n  - XBM1, XBM4 and XBM6 in `lib/DishNetTools.php` (lines 5, 606 and 623). Part E adds `liveServices()` and `strictServiceRows()` to this file.\n  - log_mask D4-w1 and E-w2 in `cron_lead_alerts.php:38`. Part L reworks this file (`withLock`, the O4 skip, the alert clock). A `require_once` with a 5.18.109 marker near lines 33-36 would make the layer swallow the plant.\n- **Runners that cannot check it yet:** the log_mask, quote_from_ucrm and catalogue_direct runners only check `r105_planted_outside`. Adding `r109_outside` to MI5, MI7 and catalogue_direct I:41, as the plan says, needs changes to those runners, which the plan does not list.\n- **Not at risk:** MI5 and MI7 plant at `QuotationService.php:1616`, and no part changes `cron_quote_wa.php`.",
+   "evidence": "- Draft §L :2721-2727: every weakened copy a layered boundary judges (XBM1–7, UB1–7, QN8), plus the line-deleting copies.\n- `tests/quote_followup/mutants_FX.php` XBM1, XBM4, XBM6, with anchors at `lib/DishNetTools.php:5`, `:606`, `:623`.\n- `tests/log_mask/mutants_D.php:33-36` and `mutants_E.php:20-25` plant at `cron_lead_alerts.php:38`, judged through `r106_less` (`tests/log_mask/D_boundary.php:90`), which chains to r107, r108 and r109.\n- `tests/log_mask/_lib.php:375-378`, `tests/test_quote_from_ucrm.php:87-94`, `tests/test_catalogue_direct.php:80-85`.\n- Plan §5 M0 list.",
+   "correction": "Enumerate every copy whose section judges through the chain (XB, U, N, the log_mask D/E sections, catalogue_direct I, quote_from_ucrm I, voice_ack H06) and that plants in an R109_DECLARED file. Give each one an `r109_outside` assertion, starting with XBM1, XBM4, XBM6, D4-w1 and E-w2.\n- Add r109 support to the log_mask `'unmarked'` check and to the two other runners.\n- Keep L's `cron_lead_alerts.php` hunks with no 5.18.109 marker in lines 8-37.\n- Drop or justify the copies that are not at risk."
+  },
+  {
+   "id": "RV-6",
+   "severity": "major",
+   "what": "The plan never says that Part U's recompute must also re-decide N's exit (b) and items 1–7b, and rebuild `turn`.\n- The plan's recompute follows VU-30: it changes only `has_service` and `standing`.\n- U is built in M3 and N in M7, so no milestone extends the recompute.\n- Without this, a turn whose standing changes after Part E's read keeps a stale `lead_ask` leaf and a stale exit (b).\n- NL-R8's rule (\"the recompute never sets the leaf again after the strict check dropped it\") then has no owner.",
+   "evidence": "- Draft :466: \"Part U's recompute (§Z.2.2) also re-decides exit (b) and items 1–7b, and rebuilds `turn`\".\n- Draft :467-469: the one order, NL-R8.\n- Draft §L N-3 cases (ii), (ii′) and NL-R8 (:2502-2504).\n- Plan §2.2 (\"[U] the recompute: no request; rebuilt from the kept input (VU-30)\").\n- Plan §5 M3 and M7.",
+   "correction": "In M7/M8, extend M3's recompute to re-decide exit (b) and items 1–7b from the kept input, and to merge the `turn` leaves. Keep the order recompute → `captureContact()` → YES check → strict item 3. Name this in the §2.1 worker row. Move the N-3 (ii), (ii′) and NL-R8 cases into the N/L milestone."
+  },
+  {
+   "id": "RV-7",
+   "severity": "minor",
+   "what": "BP-1's fix is right: ruling R1 requires exactly the four jobs after `notify_retry`. But D-11 is presented as settled from the code, and it changes Part XT's reviewed design in three ways the plan leaves out.\n- **Budget priority:** `no_ai_tag_retry` before `notify_retry` can use up the cycle. Master then breaks at its deadline check and defers `notify_retry` and R1's four. Master's own comment says the 5.18.104 block is last so that a slow cycle never defers the retries.\n- **XT's own tests:** its case \"the job stands immediately before offers_send\" and its weakened copy \"the job after offers_send\" must be rewritten.\n- **XT's review record:** finding 10 chose the same position.",
+   "evidence": "- `cron/master.php:301` (`notify_retry`), `:304-307` (\"LAST on purpose: a slow cycle defers these, never … the retries before them\"), `:329` (`if (time() > $_m_deadline) break;`).\n- docs/78:366, :638, :696, :990.\n- Plan D-11 and §2.1 `cron/master.php` row.",
+   "correction": "Amend docs/78 §XT.4.4 and §XT.4.12 (test and copy) through B-2's review, not as an engineer decision. State the cost: a run that uses its budget can defer `notify_retry`. Or cap the job's B below the cycle's remainder so the retries keep their priority. Add a case: a slow `no_ai_tag_retry` run still lets `notify_retry` start, or the deferral is stated."
+  },
+  {
+   "id": "RV-8",
+   "severity": "minor",
+   "what": "The plan drops V1's decided conditional branch.\n- **V1:** if N-V3 shows win-back sending, `winback_ended_enabled` goes on at the deploy so nothing stops.\n- **The draft's §K:** \"All switches stay off at the deploy, except `winback_ended_enabled` when H0c says otherwise\".\n- **The plan:** §1 says every switch is off at the deploy, and §6.3 always places H0c sixth, after XT (O-5). O-5 conflicts with V1's decided branch.\n- **If XT slips** (§5 allows a cut without it), O-5's condition can never be met, and nothing says what happens to win-back.",
+   "evidence": "- Draft §Z.3 V1 (:2209).\n- Draft §K :2299-2300 and H0c :2320-2323.\n- Plan §1 (\"Each part has its own switch, off at the deploy\").\n- Plan §6.3 owner-step order.\n- Plan §3.3 O-5.\n- Plan §5 last paragraph.",
+   "correction": "State V1's branch in §1 and §6.3. If the re-read N-V3 shows sends, put to the owner the conflict between switching win-back on at the deploy (V1) and waiting for XT (O-5). Say what O-5 means if XT does not ship."
+  },
+  {
+   "id": "RV-9",
+   "severity": "minor",
+   "what": "BP-5 offers a remedy that FW-G1, as the plan carries it, does not accept, and the count itself is undefined.\n- **The remedy:** BP-5 / O-11 says \"remove the tag, or list the client's number on Part X's list\". FW-G1 stops the deploy when the count of tagged clients is above zero. Listing the number does not change that count, so only removing the tag unblocks the deploy.\n- **The count's source:** the plan does not say where it comes from. The plugin's cache is partial, the tag filter (N-XT4b) was withdrawn, and a zero carries no positive control.",
+   "evidence": "- docs/80:411-412 (\"above zero, the deploy stops until their numbers are on Part X's list\") and :276-278.\n- docs/78 §XT.6.1: N-XT4 reads the cache, \"local and partial\"; \"Withdrawn with XT-D3: N-XT3 … and N-XT4b (a tag filter)\".\n- Plan §2.4 item 9, §3.3 O-11, §6.3 stage A.",
+   "correction": "Define FW-G1's count source. Either a full paged read of uCRM clients, or the cache with the result reported as a lower bound and INDETERMINATE when it reads zero. Give it a positive control. Either make stage A compare the tagged clients' numbers against Part X's list, or state that only removing the tag clears the stop, and drop the \"or list\" option."
+  },
+  {
+   "id": "RV-10",
+   "severity": "minor",
+   "what": "The plan treats Part XT as decided except XT-O3. docs/78 §XT.5 lists twelve more items as \"Still open, each with a recommended default\": XT-O1, O5, O6, O7, O8, O10, O12, O13, O14, O16, O17 and O18.\n- The plan builds their defaults into M10 and §4.2. Examples: the switch refused without an id and a name (XT-O18), the shared-number hold (XT-O5), the phone keys (XT-O6).\n- None of the twelve is on the owner list in §3.3.\n- docs/78's own header says only XT-O3 is open. The two statements disagree, and the plan should not settle that silently.",
+   "evidence": "- docs/78 :756-772 (§XT.5 \"Still open, each with a recommended default\").\n- docs/78 :3-9 (header).\n- `wip/design-no-auto-reply-tag/owner-decisions.md` records only XT-D1 to XT-D4.\n- Plan §1 XT, §3.3 O-10, §4.2 (`no_ai_tag_*` row).",
+   "correction": "Under B-2/B-3, either put the twelve defaults to the owner in one question, or record in docs/78 that the defaults stand as the design (and fix §XT.5's heading). Do this before M10."
+  },
+  {
+   "id": "RV-11",
+   "severity": "minor",
+   "what": "FW must rewrite or delete several 5.18.108-marked lines. The plan addresses this marker problem only for H's moved fee block (BP-8 / D-4), and states that QF's set_config block stays untouched.\n- **The digit warning:** FW extends QF's 5.18.108 digit-warning hunk (set_config :603-609) to cover `connection_quote_tax_line`. That contradicts the plan's \"QF's :572-611 stays untouched\".\n- **FEE_NOTE:** retiring it deletes the 5.18.108-marked const and `note()` branch (KitTaxNote :33-49). A pure deletion has no added lines, so D-1's rule (\"the marker in its own added lines\") cannot be met. ZB02 then counts the hunk as unmarked unless a 5.18.109 marker stands within the 30 lines above.\n- **Other sites:** the same applies to the 5.18.108 help comment at set_config :202 and to QF's prompt sentences.",
+   "evidence": "- `tools/set_config.php:603-609` and `:202`.\n- `lib/KitTaxNote.php:33-49`.\n- docs/80:169-171 (help and digit warning) and :161-164 (FEE_NOTE retired, MQF49 retired).\n- Plan §2.1 `tools/set_config.php` row and D-1.",
+   "correction": "Add a general rule:\n- Every 5.18.109 hunk that rewrites a line marked \"5.18.108 … root docs/77 §\" drops or rewords that marker.\n- Every pure-deletion hunk gets a 5.18.109 marker comment at the deletion point.\n\nAdd a ZB copy with a pure deletion and no marker. Correct the \"untouched\" claim for :603-609."
+  },
+  {
+   "id": "RV-12",
+   "severity": "minor",
+   "what": "D-3 departs from QF's reviewed design, but the plan does not record the departure. The H re-map listed this as an owner/design question; the plan settles it as an engineer decision.\n- **QF's design:** QF34's fee prices and Mf × 1–12 go into `permittedPrices()`, and QF34 asserts that `permittedPrices()` holds them.\n- **D-3:** moves them into a new `feePrices()` that the guard never reads.\n- **QF34:** under D-3 it fails as written.",
+   "evidence": "- docs/77:1089-1091 (\"These additions go into `permittedPrices()` … So do the bare fee prices and Mf × 1 to 12\").\n- docs/77:1516 (QF34).\n- H109-03, open question 3.\n- Plan D-3 and §6.2 H (\"QF34 with the allowlist control\").",
+   "correction": "Record in docs/81 that D-3 supersedes docs/77 §QF.7.1's \"so do the bare fee prices\", with FW §FW.3.4 and H's \"allowlist unchanged\" as the reasons. Rewrite QF34 to assert `feePrices()`. Put this through B-2's review rather than D-3 alone."
+  },
+  {
+   "id": "RV-13",
+   "severity": "minor",
+   "what": "§6.3 leaves out the standing deploy rule that a deploy command and its rollback are never in one copyable block. 5.18.108's script states it and keeps a typed ROLLBACK confirmation. The plan describes the rollback's switch-offs and printed list, but not how the rollback command is handed over.",
+   "evidence": "- `CLAUDE.md` \"Always\": \"Never hand over a deploy command and its rollback in one copyable block\".\n- `scripts/deploy-5.18.108.sh:548-549` (\"the deploy and its rollback are never in one copyable block\").\n- Plan §6.3.",
+   "correction": "Add the rule to §6.3:\n- the rollback is its own command, printed alone with its own log;\n- it keeps the typed ROLLBACK question;\n- the pre-rollback switch-offs are separate commands, each alone;\n- the rehearsal checks that the printed output never puts the two together."
+  },
+  {
+   "id": "RV-14",
+   "severity": "minor",
+   "what": "Three milestone steps depend on code that arrives in a later milestone.\n- **M2, Part E:** E's tests are to \"Run X's and XT's suites with E off and on\" (§6.2), but XT's suites do not exist until M10.\n- **M6, Part H:** O-7 decides whether a turn that appended N's question writes a Hi row. That predicate belongs to H's write, but the plan defers O-7 to M7, and the flag it needs (`lead_ask_appended`) is created in M7.\n- **M3, Part U:** U's N-3 cases need N.",
+   "evidence": "- Plan §6.2 E.\n- Plan §5 M2, M6 and M7 (\"Waits for O-2 and O-7\").\n- Plan §3.3 O-7.\n- Plan §2.4 item 11.",
+   "correction": "Move \"with XT's suites\" to M10. Either hold M6's write predicate until O-7 is answered, or have M7 add the O-7 clause to H's write, named in the §2.1 worker row. Move U's N-3 cases to the N/L milestone."
+  },
+  {
+   "id": "RV-15",
+   "severity": "minor",
+   "what": "The plan's account of what Part L changes with every switch off is incomplete.\n- **Item 2 is missing from §1 and §7:** on Uganda, a lead name equal to the phone counts as empty in `merge()`, whatever the switch says. So existing phone-named leads get renamed from the copy onwards.\n- **The after-copy checks** verify none of L's switch-free behaviours.\n- **log_mask's G18 and G19 drives** run `cron_leads.php` and `cron_lead_alerts.php` on Uganda with AI leads named by their numbers, and pin their log lines. L's `withLock` and alert-clock changes must keep them green, and the plan's L test list does not name them.",
+   "evidence": "- Draft :636-641 (\"keyed on what is stored, whatever the switch says … item 2's…\") and :709-714.\n- Draft §L L-5 (:2528-2530).\n- `tests/log_mask/g19_lead_alerts.php:4-40` (tenant uganda, leads named by numbers).\n- Plan §1 L, §6.3 after-copy list, §7 \"Behaviour at the copy with every switch off\".",
+   "correction": "Add item 2 and item 12's prompt, follow-up and quotation name rules to §1's \"from the copy\" list and to §7. Add one after-copy check of the merge rule on a planted lead. List log_mask G18 and G19 (and E2) among L's suites to run."
+  },
+  {
+   "id": "RV-16",
+   "severity": "minor",
+   "what": "The plan says BP-1 to BP-10 are its new findings, but BP-3 appears nowhere in it. Either a finding was lost in editing, or the numbering is wrong.",
+   "evidence": "Plan header (\"BP-1 to BP-10 are new findings of this plan\"); §2.1 to §7 cite BP-1, 2, 4, 5, 6, 7, 8, 9 and 10 only.",
+   "correction": "Restore BP-3's content, or renumber the findings and update the header."
+  }
+ ]
+}

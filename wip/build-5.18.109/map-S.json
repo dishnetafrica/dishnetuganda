@@ -1,0 +1,289 @@
+{
+ "part": "S",
+ "summary": "Part S (a same-day reminder; draft §F lines 346-430, and its entries in §K H3, §L \"S\", the §L re-points and release layer, §M M3, §N R6-4, §O O3/O14 and §P) is re-mapped from 771a3c1 to 3767406. All of Part S's runtime is still unbuilt at 3767406: no schedule(), and no followup_same_day_enabled or followup_first_hours anywhere.\n\nWhat 5.18.108 changed for this part:\n- Three of Part S's files were touched: lib/FollowUpPolicy.php (+44 lines for threadText at :35-77, +1 in gate 6), cron/followup_run.php (+3 at :40-42, and the thread line is now threadText at :129-131) and tools/followup_doctor.php (+3 at :33-35, and :159-160). So every cited line in them moved:\n  - SCHEDULE :57→:101, dueAt :231→:275, nextDueAfterSend gap :264-265→:308-309, isFollowable's read :404→:449;\n  - the run's evaluate :175→:179 and WAIT :189-192→:193-196;\n  - the doctor :88/:108/:113→:91/:111/:116.\n- Unchanged: followup_scan, followup_send, FollowUpService, FollowUpEvaluator, StaffJobsGate, the training page and every test anchor the part re-points. Their lines are the same.\n\nThe one blocker is the release layer. 5.18.108 already built tests/fixtures/r108_revert.php for Part QF, and its R108_MARK is '5.18.108 … root docs/77 §'. So the draft's prescribed marker \"5.18.108 (root docs/77 §…)\" would make Part S's hunks read as Part QF's. Part S must join the shared 5.18.109 layer (r109_revert.php, already named by Part FW):\n- r108_less built on r109_less;\n- YB re-pointed to r109_less(root);\n- r109_outside on the weakened copies that plant in Part S's files;\n- a root-doc number of its own, since 77 is QF's and 78, 79 and 80 are XT, QP and FW.\n\nMajor findings:\n- **Part XT and UB6.** Part XT's held() change at followup_send.php:177-193 falls in the very window (:178-207) the draft forbids so that UB6 (:208) keeps being caught. XBM5 (:413) and UB7 (FollowUpService:200) also need placement rules.\n- **Part S depends on Part FW.** Gate 6 closes most enquiry follow-ups on the plugin's own \"UCC\" sentences: N-FW5 counts 318 escalated closings by the gate in 30 days, 308 of which FW's strip would let through. So Part S's reach and capacity depend on Part FW's FW-O2 strip.\n- **The AI quotation is not excluded.** Part QF's quotation (the cq row, with a 72-hour YES window) is not a QuoteInPlay quotation, so the same-day reminder reaches a customer holding a \"Reply YES\" quotation. This is an owner question. QF64 already keeps the YES working after a follow-up row.\n\nMinor findings:\n- A YES or payment hand-over (needs_human) gets an approval-only same-day draft, which the draft must state.\n- set_config needs Part S's keys, following QF's validation pattern.\n- O3's daily-limit readings N-HL8 and N-HL9 were never recorded.\n- §K H3's conditions and order.\n- Part XT's effect on who the reminder reaches.\n- The rollback note.\n- Stale wording: \"5.18.107's\" prompt, \"nine calls\" (there are seven), and \"the shape the owner chooses\" (O3 already chose replace).\n\nPart S adds no migration.",
+ "items": [
+  {
+   "id": "S-01",
+   "kind": "conflict",
+   "severity": "blocker",
+   "design_ref": "§L 'the 5.18.108 release layer' (R4-HS1, R5-HS1; lines 2710-2740), §M 'Throughout' (2746-2747), the header (11-16, 'root docs/77')",
+   "finding": "The draft plans a new release layer and puts a '5.18.108 (root docs/77 §…)' marker on every hunk. The layer it plans is tests/fixtures/r108_revert.php with R108_DECLARED, R108_HELD and R108_SETTINGS, r107_less() built on r108_less(), FX XB re-pointed to the r108-less root, and an r108_outside check.\n\nAt 3767406 all of this already exists for Part QF:\n- r108_revert.php: R108_MARK = '#5\\.18\\.108[^\\n]{0,40}root docs/77 §#u' at :30, R108_DECLARED at :35-96, R108_SETTINGS at :99-104, R108_HELD at :107-110, r108_less_build at :268, r108_planted_outside at :303.\n- R108_DECLARED already names lib/FollowUpPolicy.php, cron/followup_run.php, tools/followup_doctor.php and tools/set_config.php.\n- r107_less_build reads r108_less (r107_revert.php:352-357).\n- XB judges r108_less (FX_defects.php:419).\n- r108_outside is at quote_followup/_lib.php:277-283.\n\nWhat breaks if built as written:\n- A Part S hunk with the draft's marker matches R108_MARK, so the 5.18.108 layer would revert it as Part QF's.\n- YB, 5.18.108's own boundary (YB_boundary.php:7-40), judges $ctx->root directly against 771a3c1. YB01 would read every Part S file it does not declare (followup_scan, followup_send, FollowUpService, FollowUpEvaluator, the training page, the new test) as undeclared.\n- Root docs/77 is now Part QF's design. 78, 79 and 80 are XT, QP and FW.",
+   "resolution": "Part S joins the shared 5.18.109 layer that Part FW already names (docs/80 §FW.3.8, tests/fixtures/r109_revert.php):\n- R109_BASE is 3767406.\n- R109_MARK is '5.18.109 … root docs/NN §', accepting each 5.18.109 part's root doc: 78 (XT), 80 (FW) and this draft's own new number, never 77.\n- R109_DECLARED gets an entry for every Part S file in the file list.\n- R109_SETTINGS gets followup_same_day_enabled and followup_first_hours.\n- R109_HELD covers lib/StaffJobsGate.php, lib/WaSendBudget.php and cron/master.php, for Part S's share.\n- r108_less_build reads r109_less(root) first, and r108_less_key hashes R109_DECLARED, as r107 does at :352-357.\n- YB is re-pointed to r109_less(root).\n- A 5.18.109 boundary section and an r109_outside check sit beside _lib.php:277-283.\n- The release also carries manifest 5.18.108 → 5.18.109, SAFETY.md and the version pins (R108_DECLARED :74-83 lists them).\n\nEvery Part S hunk carries '5.18.109 (root docs/NN §F…)'. Re-word §L R4-HS1/R5-HS1 and §M from 5.18.108 to 5.18.109.",
+   "code_771": "no tests/fixtures/r108_revert.php; r107_revert.php is the newest layer",
+   "code_3767406": "tests/fixtures/r108_revert.php:30 (R108_MARK), :35-96, :99-110, :268, :303; r107_revert.php:352-357; FX_defects.php:419; _lib.php:277-283; YB_boundary.php:7-40"
+  },
+  {
+   "id": "S-02",
+   "kind": "interaction",
+   "severity": "major",
+   "design_ref": "§L R5-HS1 (lines 2726-2733: UB6, 'a 5.18.108 marker anywhere in :178-207 …'; '§F.3's hunk … at or below the window check (:227)')",
+   "finding": "UB6 (tests/quote_followup/mutants_U.php:381-386) plants at cron/followup_send.php:208. That is exactly 31 lines below 5.18.107's marker at :177. UB6 is judged by U24 through r107_less → r108_less, and in 5.18.109 through r109_less as well.\n\nThe draft's placement rule is written for Part S alone. But Part XT, in the same release, replaces exactly :177-193 with held() (docs/78 §XT.4.7 table, 'Follow-up send | R/cron/followup_send.php:177-193'). A 5.18.109 marker there makes r109_less put UB6's planted line back, and U24 stops catching it.\n\nTwo more copies judged through the layered boundaries plant in Part S's files, and neither carries a 5.18.109 outside check:\n- XBM5 (mutants_FX.php:85-87) at followup_send.php:413, judged by XB;\n- UB7 (mutants_U.php:387-391) at lib/FollowUpService.php:200, judged by U24.",
+   "resolution": "Decide this once for the release.\n\nWhere Part S's hunks go:\n- followup_send.php: §F.3's sender hunk goes between the window check (:227-228) and :382, at least 31 lines above XBM5's :413, for example beside the ledger-mode block at :281-300. The recordSend change at :419-421 carries its marker in its own added lines; being below :413, it cannot mark XBM5.\n- FollowUpService.php: no Part S marker in :170-199. open() (:95-131) and recordSend() (:752-793) are clear of that range.\n\nThe copies:\n- UB6, UB7 and XBM5 each get 'r109_outside', as XBM7 got 'r108_outside' (mutants_FX.php:93-95).\n- Part XT's hunk sits at least 31 lines above UB6's plant, or UB6 is moved, as 5.18.108 moved XBM7.",
+   "code_771": "followup_send.php :177 (marker), :208 (UB6), :413 (XBM5); FollowUpService.php:200 (UB7)",
+   "code_3767406": "unchanged: followup_send.php :177, :208, :227-228, :413, :419-421; FollowUpService.php:200"
+  },
+  {
+   "id": "S-03",
+   "kind": "interaction",
+   "severity": "major",
+   "design_ref": "§F.2, §F.4, §N 'For O3's daily limit' (R6-4, 2784-2787), §M M3, §P",
+   "finding": "Gate 6 (FollowUpPolicy::gate :376-385) closes a follow-up as escalated when any escalation word appears in the last 60 rows. At 3767406 the plugin's own fixed sentences say 'UCC':\n- QuoteTaxLine::TEXT (:27);\n- KitTaxNote::DEFAULT_NOTE (:30-31);\n- ConnectionQuote::DEFAULT_TAX_LINE (:44).\n\n'ucc' is on the escalation list (EmailReplyPolicy.php:113).\n\n5.18.108's own_len strip (threadText :45-77, called at followup_run.php:131) runs only when $qfOwnOnly = FeeProducts::fullOn() (:42), that is under connection_quote_full_enabled. That switch is off until Part FW's owner step 7 (docs/80 §FW.3.10).\n\nN-FW5 (docs/80) measured: 318 of 319 escalated closings in 30 days were by the gate, 313 of them on 'ucc'. With Part FW's both-modes strip (§FW.3.5; FW-O2 decided 'Yes, from the copy'), 308 would no longer escalate. FW itself notes that same-day reminders 'come back too'.\n\nSo Part S's reach and cost depend on Part FW:\n- Without the strip, most same-day steps on a priced thread close as escalated before the model is asked.\n- With it, about 10 a day more reach the model, at 3 hours instead of 24.\n\n§F.4's capacity figures and §N's O3 reading predate both facts.",
+   "resolution": "§F.2, §F.4 and §P state the dependency and the revived volume. §M builds Part S on top of FW's threadText change, or says that Part S's cases run with it.\n\n§N: the owner sets followup_daily_cap from N-HL8/N-HL9 plus N-FW5's 308 per 30 days, and checks that followup_run_limit at 2 per 600 s (288 a day) still covers it.\n\n§L S gains cases:\n- a thread holding the plugin's old tax sentence → a same-day evaluation, not an escalated close;\n- a customer's own 'refund' → still closed;\n- connection_quote_full_enabled on → the run builds its text through threadText($thread, true, $config), and the flag and the WAIT cap are unchanged.",
+   "code_771": "followup_run.php:127 joined every body (no strip)",
+   "code_3767406": "FollowUpPolicy.php:45-77 (threadText), :376-385 (gate 6); followup_run.php:40-42, :129-131; QuoteTaxLine.php:27; KitTaxNote.php:30-31; ConnectionQuote.php:44; EmailReplyPolicy.php:113"
+  },
+  {
+   "id": "S-04",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§F.2 'Who it reaches', §P, §O O3/O14",
+   "finding": "Part QF's own quotation is not a 'live quotation' for the follow-up scan.\n- The QF quotation is the cq row. AiReplyWorker::yesNewestCq (:2681-2684) reads it, and a YES counts for connection_quote_yes_hours (QF_YES_HOURS = 72, :2609).\n- QuoteInPlay reads only quote_tracker rows and stored uCRM quotation evidence. Its docblock says so: 'The assistant's own quotation row carries no QuoteSendEvidence event and no number, so it is never read as one' (QuoteInPlay.php:106-111).\n- So the scan's exclusion (followup_scan.php:86-100) and its backstop (:185-193) never exclude a phone that holds only the AI quotation.\n\nUnder Part S, a customer whose full-layout quotation ends 'Reply YES' is evaluated about 3 hours later, inside the 72-hour YES window. With followup_auto_send on and an enquiry-level link, the reminder can send itself. The evaluator reads the whole quotation in its transcript (FollowUpEvaluator::buildPrompt :166-206).\n\nThe YES path after a reminder is already built: QF64 (QY_yes.php:265-283) pins that an enquiry follow-up row (source followup, 'DishNet Plugin') does not close the YES window.",
+   "resolution": "State this in §F.2 and §P, and ask the owner (open question 2).\n- If such conversations are skipped: the rule goes in the run, before the model call, keyed on the metadata QF itself reads (VoiceAck::metaHas('metadata','\"cq\":'), newest cq row younger than connection_quote_yes_hours). It is Uganda only, with a §L case and a weakened copy.\n- If they are not skipped: a §L case pins a YES after the same-day reminder → the hand-over on the cq row's key, as QF64 does.",
+   "code_3767406": "QuoteInPlay.php:106-130 (sentAfter, docblock), :79, :395; AiReplyWorker.php:2609, :2681-2684; QY_yes.php:265-283"
+  },
+  {
+   "id": "S-05",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§F.2 (the S-02 bullet), §L 'Part E (S-02)', §P (last bullet)",
+   "finding": "5.18.108's YES and payment turns hand the chat over through escalateYes → Handover::escalate, which sets state 'needs_human' (Handover.php:30). escalateYes is at AiReplyWorker.php:2785-2792 and is reached from four paths.\n\nThe scan opens follow-ups on needs_human chats, since it excludes only human_active (followup_scan.php:112). mayAutoSend refuses needs_human (FollowUpPolicy.php:177-180).\n\nSo under Part S, such a chat gets an approval-only draft about 3 hours after the YES, and it uses one of followup_run_limit's model calls. This is the same pattern as S-02 for Part E, which the draft states. This case is not stated.",
+   "resolution": "Add it to §F.2 beside S-02 and to §P. Add a §L case: a YES (and a payment claim) on a cq quotation, then the same-day step → a draft that never sends itself, counted against the run limit.",
+   "code_3767406": "Handover.php:30; AiReplyWorker.php:2785-2792; FollowUpPolicy.php:177-180; followup_scan.php:112"
+  },
+  {
+   "id": "S-06",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§F.1 table and text; §F.2 (:379-390); line 746 (:41, :146-160)",
+   "finding": "lib/FollowUpPolicy.php gained 44 lines (threadText, :35-77) and one line in gate 6 (:378). Every Part S citation moved:\n- SCHEDULE :57 → :101;\n- dueAt :231 (read :233) → :275 (:277);\n- nextDueAfterSend :258 → :302-321, gap lines :264-265 → :308-309;\n- isFollowable :391 → :436-452, its SCHEDULE read :404 → :449;\n- the 'either side spoke last' docblock :379-390 → :424-435;\n- the staff exclusion :396-398 → :441-443;\n- TRUSTED_LINKS :41 → :85;\n- contentLevel :146-160 → :190-204;\n- mayAutoSend's level check :112-114 → :156-158, its state check :133-136 → :177-180;\n- gate 6 → :376-385;\n- withinSendingWindow → :226.",
+   "resolution": "Re-cite these lines. schedule() and the optional last schedule parameter go beside the constant and the three functions. Part S touches neither threadText (:35-77, which Part FW also changes) nor gate 6.",
+   "code_771": "lib/FollowUpPolicy.php:41, :57, :112-114, :133-136, :146-160, :231-238, :258-277, :288-340, :379-390, :391-416",
+   "code_3767406": "lib/FollowUpPolicy.php:85, :101, :156-158, :177-180, :190-204, :226, :275-282, :302-321, :376-385, :424-435, :436-452"
+  },
+  {
+   "id": "S-07",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§F.1 run row (R3-S1, R4-S2, RS-2), §F.5 (:175, :189-192)",
+   "finding": "cron/followup_run.php moved:\n- $ugRun :88-89 → :91-92;\n- the thread :126-127 → :129-131, now FollowUpPolicy::threadText($thread, $qfOwnOnly, $config);\n- crm_client_name :170 → :174;\n- evaluate :175 → :179;\n- WAIT :189-192 → :193-196;\n- draft and mayAutoSend :205-217 → :209-221;\n- sentTodayOn is passed at :140.\n\nAnchors that must stay as they are:\n- test_pilot_safety.php:594-599 on :179's evaluate line (unchanged file);\n- mutants_U UM29–UM31 (:245-255) on :92 and :94;\n- QT QF59 (QT_followup.php:56-60), which requires exactly one '$qfOwnOnly = FeeProducts::fullOn($config, $dataDir);' and exactly one '$text   = FollowUpPolicy::threadText($thread, $qfOwnOnly, $config);'.",
+   "resolution": "The same-day flag goes on a line before :179. The WAIT cap goes at :193-196, and the §F.3 deferral inside the loop. Do not copy or edit QF's :40-42 or :129-131.",
+   "code_771": "cron/followup_run.php:88-89, :126-127, :170, :175, :189-192, :205-217",
+   "code_3767406": "cron/followup_run.php:40-42 (QF), :91-92, :129-131, :140, :174, :179, :193-196, :209-221"
+  },
+  {
+   "id": "S-08",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§F.1 'tools/followup_doctor.php:88, :108 and :113'; §L 'the doctor'",
+   "finding": "The doctor's lines moved: quietSince :88 → :91, the 'qualifies Nh after' message :107-108 → :110-111, and isFollowable :113 → :116. QF added $qfOwnOnly at :33-35 and the threadText call at :159-160. QF59 requires exactly one of each.",
+   "resolution": "Re-cite. The schedule comes from $config and $dataDir (:30-32). QF's two lines stay single.",
+   "code_771": "tools/followup_doctor.php:88, :107-108, :113",
+   "code_3767406": "tools/followup_doctor.php:33-35 (QF), :91, :110-111, :116, :159-160 (QF)"
+  },
+  {
+   "id": "S-09",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§F.6 settings; §K H3",
+   "finding": "§F.6 lists the two keys but says nothing of tools/set_config.php, which 5.18.108 changed:\n- QF's keys sit at :158-173;\n- its validation blocks sit at :572-601, among them connection_quote_yes_hours 1–168, refused and never clamped (:586-592);\n- weakened copies MQF55 and MQF72 anchor at :577 and :594;\n- I3 (test_quote_company.php:1811-1817) judges set_config through r107_file → r108_less, and through r109_less in 5.18.109.",
+   "resolution": "Declare followup_same_day_enabled (bool) and followup_first_hours (number: whole hours 1 to 12, default 3) in $FLAGS beside the followup_* keys (:123-137). Add a refusal block for followup_first_hours shaped like :586-592. List both keys in R109_SETTINGS. Leave QF's lines untouched.",
+   "code_3767406": "tools/set_config.php:123-137, :158-173, :572-601"
+  },
+  {
+   "id": "S-10",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§L release layer (R4-HS1, R5-HS1): 'r107_less() built on r108_less()', 'FX XB01–XB05 … re-pointed to the r108-less root', 'an r108_outside check'; §L QF64-relevant case",
+   "finding": "5.18.108 built these layer pieces for Part QF:\n- r107_less_build on r108_less (r107_revert.php:352-357);\n- XB judging r108_less (FX_defects.php:419);\n- r108_outside (_lib.php:277-283, r108_revert.php:303).\n\nIt also built the YES-window rule the reminder needs: an enquiry follow-up row does not close a live quotation's YES window (QF64, QY_yes.php:265-283).",
+   "resolution": "Drop these as tasks. Restate them as the 5.18.109 layer's equivalents (S-01). Cite QF64 in §F.2.",
+   "code_3767406": "r107_revert.php:352-357; FX_defects.php:419; _lib.php:277-283; r108_revert.php:303; QY_yes.php:265-283"
+  },
+  {
+   "id": "S-11",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§L release-layer citations",
+   "finding": "Moved:\n- R107_HELD: r107_revert.php:186-193 → :189-195 (771a3c1 had it at :187-193);\n- r107_hunks: :245-265 → :250-270;\n- FX XB01–XB05: FX_defects.php:413-533 → :411-536 (XB01 :432, XB05 :497-529).\n\nUnchanged:\n- QF_HELD at declared.php:165-201 (the file is unchanged; the draft's end line :190 was short);\n- I3 at test_quote_company.php:1812-1816 (t() at :1816);\n- H06 at voice_ack/H_static.php:120-124;\n- r107_outside at _lib.php:271-276.",
+   "resolution": "Re-cite.",
+   "code_771": "r107_revert.php:187-193, :245-265; FX_defects.php:413-533",
+   "code_3767406": "r107_revert.php:189-195, :250-270; FX_defects.php:411-536"
+  },
+  {
+   "id": "S-12",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§L re-points: 'test_followup_cadence.php: nextDueAfterSend with three, nine calls'; §F.1 'replaces the constant's readers'",
+   "finding": "test_followup_cadence.php has 7 calls of nextDueAfterSend with three arguments (:43, :51, :53, :61, :65, :68, :72). The name occurs 9 times, but two of those (:80-81) are a strpos needle. This was already so at 771a3c1.\n\nThe same file reads FollowUpPolicy::SCHEDULE[1] and [2] directly (:59). So the constant must stay; schedule() cannot replace it.",
+   "resolution": "Say 'seven calls with three arguments'. State that SCHEDULE (:101) stays and is schedule()'s default (R4-S4).",
+   "code_3767406": "tests/test_followup_cadence.php:43-81, :59"
+  },
+  {
+   "id": "S-13",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§L S 'The same-day line in the evaluator's prompt': 'the prompt is 5.18.107's byte for byte'",
+   "finding": "5.18.108 did not change lib/FollowUpEvaluator.php. Its constructor is still :36-40, the clamp :238-240 and buildPrompt :166-206. The baseline for 'byte for byte' is now 3767406, whose evaluator prompt is the same text.",
+   "resolution": "Re-word the baseline as 3767406's. The same-day line goes in 'WHERE THIS STANDS' (:179-188). The run's call at :179 is unchanged.",
+   "code_3767406": "lib/FollowUpEvaluator.php:36-40, :166-206, :238-240"
+  },
+  {
+   "id": "S-14",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§F.1 'in the shape the owner chooses (decision O3)'; §L S 'the \"add\" shape' cases",
+   "finding": "O3 was answered on 3 Dec: replace, after 3 hours (§O). §F.1 still reads as undecided. §L still carries four cases for the 'add' shape and its max_attempts note (FollowUpService.php:125, unchanged).",
+   "resolution": "Say 'replace, [1 => N, 2 => 72]', and either drop the 'add' shape and its cases or state why it is built while unused.",
+   "code_3767406": "lib/FollowUpService.php:125"
+  },
+  {
+   "id": "S-15",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§N 'For O3's daily limit' (R6-4); §O O3; §K H3; §F.4",
+   "finding": "N-HL8 and N-HL9 are the readings O3's daily limit is to be set from (scripts/part-e-readings.php:723 and :760, on main). They were added on 5 Dec at 08:21 UTC (e603c05), after the 5 Dec reading was recorded at 07:53 (6213e9b), and no result of them is recorded anywhere.\n\nfollowup_daily_cap's new value is therefore still empty. The 3-per-number figure ('recorded live') predates 5.18.108's deploy.",
+   "resolution": "Run N-HL1, N-HL8 and N-HL9 on the 5.18.108 server before the switch-on. The owner sets the value with N-FW5 added (S-03).",
+   "code_3767406": "scripts/part-e-readings.php:420, :723, :760 (main branch)"
+  },
+  {
+   "id": "S-16",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K H3",
+   "finding": "'Check it under the same conditions as H1' names Part H's gates (6b, 6c, 8, 11, 13). Part S's check needs its own:\n- not human_active (followup_scan.php:112), status active (:111);\n- not a salesperson's line (OwnedNumberHold);\n- not on the staff, assistant-off or XT-tag lists;\n- no live tracked quotation (Part K);\n- no AI quotation in its YES window, if S-04 decides so;\n- quiet at least followup_first_hours inside 08:00–20:00;\n- no escalation word typed by the customer.\n\nH3's place among Part FW's owner steps 1–9 (docs/80 §FW.3.10, step 7 the QF switches) and Part XT's (docs/78 §XT.4.14) is also unstated.",
+   "resolution": "Write Part S's own check conditions. Put H3 after FW's steps 1–6. State whether H3 comes before or after FW step 7 (the QF switches).",
+   "code_3767406": "cron/followup_scan.php:85-112"
+  },
+  {
+   "id": "S-17",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§F.2 'Who it reaches'; §P 'reaches only chats no colleague has ever answered'",
+   "finding": "Part XT (docs/78 §XT.4.7) keeps follow-ups away from a client tagged 'No Auto Reply' in two places:\n- the scan, a second NOT EXISTS at followup_scan.php:85;\n- the sender, held() at followup_send.php:177-193.\n\nSo the same-day reminder does not reach a tagged client either. Part FW's stage A tag count keeps revived follow-ups away from tagged clients before XT's owner steps.",
+   "resolution": "Add Part XT's tag to §F.2 and §P beside the salesperson lines and Part X.",
+   "code_3767406": "cron/followup_scan.php:85; cron/followup_send.php:177-193"
+  },
+  {
+   "id": "S-18",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§L/§M (shared files); Part FW §FW.3.5, §FW.3.9",
+   "finding": "Part FW changes threadText in lib/FollowUpPolicy.php (a both-modes strip on Uganda), and with it possibly the threadText call in followup_run.php:131 and followup_doctor.php:160, which QF59 pins. Part XT changes followup_scan.php:85 and followup_send.php:177-193. Part S changes other lines of the same five files. All three share one R109 layer.\n\nPart FW's A10/R16 prompt check compares promptPreview(), not the evaluator's prompt (FollowUpEvaluator::buildPrompt → getReply(…, 'override')). So Part S's same-day line needs no declared sentence replacement there.",
+   "resolution": "Build the three parts' hunks in these files in one order, recorded in §M. Each hunk carries its own part's 5.18.109 marker.",
+   "code_3767406": "lib/FollowUpPolicy.php:45-77; cron/followup_run.php:131; tools/followup_doctor.php:160"
+  },
+  {
+   "id": "S-19",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§F.1 (training page and owner's report); release rollback (docs/80 §FW.3.9)",
+   "finding": "The owner's report, scripts/enquiry-followup-report.php, is in neither release tree (771a3c1, 3767406). It lives on main only, last changed by 8d4d52e on 15 Nov. Its '-24 hours' is at :290, inside the cited :290-325.\n\nThe 5.18.109 rollback to 5.18.108 lists what comes back (docs/80 §FW.3.9) but says nothing of Part S. After a rollback, open rows with a same-day due_at stay open, and 5.18.108's run judges them as due.",
+   "resolution": "State that the report is changed on main, not in the release. Add Part S to the rollback's list: nothing to undo; rows already opened under the same-day schedule are judged as due; followup_same_day_enabled is ignored by 5.18.108.",
+   "code_3767406": "scripts/enquiry-followup-report.php:290 (main only)"
+  },
+  {
+   "id": "S-20",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§F.1, §F.2, §F.5, §L re-points (every other citation)",
+   "finding": "Every other citation was verified unchanged at 3767406 (only line numbers were checked):\n- cron/followup_scan.php: :111, :112, :119, :149, :195;\n- cron/followup_send.php: :207-209, :227-228, :419;\n- lib/FollowUpService.php: open() :95, its dueAt at :105, MAX_ATTEMPTS at :125, recordSend :752, nextDueAfterSend at :780;\n- lib/FollowUpEvaluator.php: :36-40, :238-240;\n- lib/StaffJobsGate.php: :9-11 (applies at :18);\n- tests/test_staff_jobs_gate.php: :76-79;\n- tests/test_staff_whatsapp.php: :168, :185, :199, :201, :231;\n- tests/test_pilot_safety.php: :226, :232, :594-599;\n- tests/quote_followup/mutants_U.php: :245-255;\n- tests/quote_followup/U_unjam.php: :61;\n- test_sales_numbers.php :752 and :760; test_sales_pilot.php :219; test_multi_number_routing.php :399;\n- test_followup_lifecycle.php: :75, :76-243, :107, :114, :213;\n- tabs/help/training.php: :340.\n\nThere are still 14 production sites that build FollowUpService with a PDO. The run's interval is 600 s (cron/master.php:240).",
+   "resolution": "Keep these citations."
+  }
+ ],
+ "files": [
+  {
+   "path": "dishnet-hybrid-sudan/lib/FollowUpPolicy.php",
+   "change": "Add schedule(array $config, ?string $dataDir): array. It returns [1 => N, 2 => 72] on Uganda (StaffJobsGate with the data directory) with followup_same_day_enabled on, else SCHEDULE. SCHEDULE stays at :101; test_followup_cadence.php:59 reads it. Add an optional last schedule parameter to dueAt (:275), nextDueAfterSend (:302-321; the replace shape's 24-hour floor at the gap lines :308-309) and isFollowable (:436, its read at :449). threadText (:35-77, QF and FW) and gate 6 (:376-385) are not touched."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/FollowUpService.php",
+   "change": "open() (:95; its dueAt at :105) takes the schedule as an optional third parameter. recordSend() (:752; its nextDueAfterSend at :780-781) takes it as an optional seventh. Add §F.3's per-phone, per-Kampala-day count of enquiry sends, read from followup_sends. No 5.18.109 marker in :170-199 (UB7 plants at :200)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron/followup_scan.php",
+   "change": ":119 quietSince takes schedule[1]; :149 isFollowable gets the schedule as its fifth argument; :195 open() gets it as its third."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron/followup_send.php",
+   "change": "§F.3 refusal: a second enquiry follow-up to the same phone on the same Kampala day is deferred to the next opening, whatever the ledger mode. It goes between the window check (:227-228) and :382, clear of UB6 (:208) and XBM5 (:413). The schedule is passed to recordSend at :419-421, with that hunk's marker in its own added lines."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron/followup_run.php",
+   "change": "The same-day flag in a field of $fu, from $ugRun (:92), the switch and $fu['last_customer_at'], set before evaluate() at :179, which stays as it is. The WAIT cap at :193-196 reads the schedule. §F.3's deferral of a second same-day evaluation for a phone. QF's :40-42 and :129-131 are not touched (QF59), nor :92 and :94 (UM29–UM31)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/FollowUpEvaluator.php",
+   "change": "buildPrompt (:166-206): on the flag, one line in 'WHERE THIS STANDS' (:179-188) that forbids naming the day of the customer's message. The constructor (:36-40) and the clamp (:238-240) are unchanged."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/followup_doctor.php",
+   "change": ":91 (the candidate window), :110-111 (the printed hours) and :116 (isFollowable) use the schedule from $config and $dataDir. QF's :33-35 and :159-160 stay single."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/set_config.php",
+   "change": "followup_same_day_enabled (bool) and followup_first_hours (number, 1–12, default 3) in $FLAGS beside :123-137. A refusal block for followup_first_hours shaped like :586-592."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tabs/help/training.php",
+   "change": ":340 'roughly 24 and 72 hours' gets the same-day wording on Uganda."
+  },
+  {
+   "path": "scripts/enquiry-followup-report.php",
+   "change": "On main only, not in the release tree: :290's '-24 hours' and its text follow the schedule."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_followup_same_day.php",
+   "change": "New: the §L S cases, plus S-03, S-04 and S-05's new cases."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_staff_whatsapp.php",
+   "change": "The :231 weakened copy is re-anchored on the new :149 call: 'false' in place of '$colleagues !== null', with the schedule argument kept."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r109_revert.php",
+   "change": "New, shared with Parts FW and XT: R109_MARK, plus Part S's entries in R109_DECLARED, R109_SETTINGS and R109_HELD."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r108_revert.php",
+   "change": "r108_less_build reads r109_less(root) first, and r108_less_key hashes R109_DECLARED (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php",
+   "change": "Judges r109_less(root) instead of the root (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/_lib.php",
+   "change": "An r109_outside check beside :277-283 (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/mutants_U.php",
+   "change": "UB6 (:381-386) and UB7 (:387-391) get 'r109_outside'."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/mutants_FX.php",
+   "change": "XBM5 (:85-87) gets 'r109_outside'."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/manifest.json, SAFETY.md, the version-pin tests",
+   "change": "5.18.108 → 5.18.109, shared with the release."
+  }
+ ],
+ "migrations": [
+  "None. Part S adds no migration. 093 is Parts H and N's; 094 is Part XT's (docs/78)."
+ ],
+ "settings": [
+  "followup_same_day_enabled: bool, off by default, Uganda only. Declared in tools/set_config.php $FLAGS and in R109_SETTINGS.",
+  "followup_first_hours: number, default 3, whole hours 1 to 12, refused outside that range and never clamped. Declared in $FLAGS and R109_SETTINGS.",
+  "followup_daily_cap (existing): the owner raises it before the switch-on. The value comes from N-HL8/N-HL9, re-read on 5.18.108, plus N-FW5's revived volume (308 per 30 days)."
+ ],
+ "tests": [
+  "tests/test_followup_same_day.php (new). All of §L S:\n- the one-a-day rule (record mode, claim mode, ledger off);\n- the schedule reaching open() and recordSend();\n- the doctor;\n- step 2 at send + 48 h on South Sudan and with the switch off;\n- the replace floor;\n- the WAIT cap;\n- the evaluator's same-day line;\n- S-02.",
+  "New cases in the same file:\n- (S-03) a thread holding the old tax sentence → a same-day evaluation, not an escalated close; a customer's 'refund' → still closed; connection_quote_full_enabled on → the flag and the WAIT cap unchanged;\n- (S-04) depending on the owner's answer: skipped, with its weakened copy, or a YES after the reminder → the hand-over on the cq key;\n- (S-05) a YES or payment hand-over, then the same-day step → an approval-only draft, counted against the run limit.",
+  "tests/test_staff_whatsapp.php:231: the re-anchored weakened copy.",
+  "Must stay green without change:\n- test_followup_lifecycle.php, test_followup_cadence.php and test_followup_policy.php (optional last parameter);\n- test_pilot_safety.php:594-599;\n- mutants_U UM29–UM31;\n- QT_followup QF59;\n- QY_yes QF64.",
+  "Release layer (shared):\n- 5.18.109's own boundary section;\n- YB01–YB05 through r109_less;\n- U24 still catching UB6 and UB7, and XB still catching XBM5, each with r109_outside asserted."
+ ],
+ "open_questions": [
+  "O3's remaining number: what should followup_daily_cap become per number per day? It should be set after N-HL1, N-HL8 and N-HL9 are run on the 5.18.108 server (no result is recorded yet), with N-FW5's 308 revived follow-ups per 30 days added.",
+  "A customer holding Part QF's own quotation ('Reply YES', valid for connection_quote_yes_hours, default 72 h) is not excluded by the follow-up scan. Should the same-day reminder go to them about 3 hours later like any enquiry, or should it skip or wait until the YES window has passed?"
+ ]
+}
