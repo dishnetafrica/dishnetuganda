@@ -20,3 +20,14 @@ from their service plans), the owner was asked which monthly plan price the assi
 4. **FW-D4 — the Regulatory Fee stays one plain one-time line.** Asked "keep it as one plainly named one-time item, or
    fold it into the kit price?": *"Plain fee line"*.
 5. **The release:** *"5.18.109 ok continue"* — Part FW is designed for 5.18.109, beside Part XT (docs/78).
+
+## 19 December 2026 — the owner's answers to FW-O1…FW-O7 (docs/80 draft 2)
+
+Asked in two questions (the exact words of docs/80 draft 2 §FW.4 FW-O7, then the six other recommendations):
+- the exact words — *"Approve as written"*: "All prices are inclusive of all taxes." (2811e092abdf); "Kit prices are inclusive
+  of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price." (f2c14af15851); and the fee
+  fact as then written, ending "Its amount is in our price list." (3a833bcf82b2);
+- FW-O1…FW-O6 — *"Accept all"*.
+
+Review 2 then found the fee fact's last sentence untrue (no customer-visible price list shows the fee). docs/80 draft 3
+puts the shortened fact to the owner as FW-O8 (94834703c405); nothing is pinned until the owner answers.

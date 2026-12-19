@@ -1,10 +1,11 @@
-# Part FW: plain quotation wording, the Regulatory Fee as one plain line, no Support Charges (design, draft 2, 18 December 2026)
+# Part FW: plain quotation wording, the Regulatory Fee as one plain line, no Support Charges (design, draft 3, 19 December 2026)
 
-**Status:** DESIGN ONLY. Nothing is built, and nothing changes on the server or in uCRM. Draft 2 takes review 1 (21
-findings, 7 of them major; §FW.8). It rests on the owner's decisions of 18 December (FW-D1…FW-D4, §FW.4) and two
-read-only research passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
-- **Still open, and the owner's:** the exact wording (FW-O7) and the other open questions of §FW.4, and the readings of
-  §FW.5, which come before the build. N-FW1 and N-FW2 can each send the design back to the owner.
+**Status:** DESIGN ONLY. Nothing is built, and nothing changes on the server or in uCRM. Draft 3 takes review 2 (21
+findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; §FW.8). It rests on the owner's decisions
+of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
+passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
+- **Still open, and the owner's:** FW-O8, one correction to the approved fee fact that review 2 found (§FW.4), and the
+  readings of §FW.5, which come before the build. N-FW1 and N-FW2 can each send the design back to the owner.
 - Proposed for **5.18.109**. The owner: *"5.18.109 ok continue"*. The record already places Parts H, S, N, L, E and V/U
   there (`docs/07-change-control.md:17432`, `:17542`), and Part XT (`docs/78-uganda-no-auto-reply-tag-5-18-109-design.md`).
   §FW.3.9 gives the rules where Part FW meets them.
@@ -17,9 +18,10 @@ read-only research passes over the deployed release (`wip/design-fee-wording/res
   products"* (done 18 Dec);
 - *"if we are doing billed charges no need to put supoprt charges and also if possible lets remove ucc and ura charnges
   are included design some better wording"*;
-- on the proposed sentences: *"make is simple wording try to not metioned clearly"*. The owner also asked for wording
-  that would make the fee confusing; that part was declined. The wording stays short and names no tax office, but it
-  still names the fee the customer pays (§FW.4, FW-D3);
+- on the proposed sentences: *"make is simple wording try to not metioned clearly"*. That can be read two ways: do not
+  name the tax offices clearly, or do not spell the fee out. The wording meets the first and not the second: it is short
+  and names no tax office, and it still names the fee the customer pays (§FW.4, FW-D3). The owner approved the exact
+  words on 19 Dec (FW-O7);
 - on the Regulatory Fee: *"Plain fee line"* (rather than folding it into the kit price).
 
 **Paths.** `R/` is `dishnet-hybrid-sudan/` at `3767406` (5.18.108, deployed). Paths that start `docs/`, `scripts/` or
@@ -48,7 +50,7 @@ Support Charges out of it, and replaces three sentences:
 |---|---|---|
 | No "UCC and URA" in quotations | Every quotation ends "All prices include all taxes — URA taxes and UCC charges are already in them." (`QuoteTaxLine::TEXT`, four printers; Research I1–I6) | "**All prices are inclusive of all taxes.**" from the copy. The owner pastes the same sentence into uCRM's PDF clause 2 |
 | No tax office in the assistant's words | The three settings say "Kit prices include URA taxes. …" | "**Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.**" Written right after the deploy, whatever the switches read (FW-O7, FW-O3) |
-| No Support Charges | The assistant lists "Support Charges — 50,000 one-time" under HARDWARE and may add it into a total (Research I13, M10) | Withheld everywhere the assistant, the public feed, the shop and the tools API read, from the copy |
+| No Support Charges | The assistant lists "Support Charges — 50,000 one-time" under HARDWARE and may add it into a total (Research I13, M10) | Withheld everywhere the assistant, the public feed, the shop, the tools API and the plugin's hardware import read, from the copy |
 | The plan price as billed | Already so: the live block's Monthly is the service plan's price | Unchanged: 329,000 / 249,000 |
 | The Regulatory Fee as one plain line | The live block leaves it out of both totals. Only the tail sentence names it, with no amount (Research I12, M15) | After the switch-on: its own priced line, counted in One-time and in the Total |
 
@@ -79,9 +81,15 @@ The old wording also causes two problems the owner did not ask about, and the de
    - `getProducts` keeps every uCRM product (`R/lib/DishNetTools.php:413-418`);
    - `FeeProducts::split` returns before touching fees while `quote_fees_enabled` is off (`R/lib/FeeProducts.php:78`).
    Archiving or renaming the product in uCRM does not remove it; only deleting it does (Research M11). The public price
-   feed publishes it too (Research I25). The tools API's products call (`R/ai_tools.php:93-95`) returns
-   `getProducts()` unsplit (C8). The staff forms most likely offer it as hardware: by N-QF1's reading it passes
+   feed publishes it too, in its JSON (Research I25); the website's kit cards show only names matching /kit|package/,
+   so it is no card. The tools API's products call (`R/ai_tools.php:93-95`) returns `getProducts()` unsplit (C8). Three
+   staff tools read the unsplit list too (A7): `tools/import-from-ucrm.php` writes unsplit hardware rows into
+   `kyc_devices.json`, which the KYC form and the retailer app offer when the uCRM catalogue's direct mode is off
+   (`R/tools/import-from-ucrm.php:53`, `:131-163`; `R/api/index.php:197-206`); `tools/price_check.php` and
+   `production-preflight.php` print it. The staff forms most likely offer it as hardware: by N-QF1's reading it passes
    `badProduct` and is spelled like no plan. That is UNVERIFIED; the forms were not run for it.
+   **Only the WhatsApp worker appends the kit note** (`R/workers/AiReplyWorker.php:1029-1033`); the website chat appends
+   the block or its web line and no note (`R/web_chat.php:430-454`; A10).
 5. **The catalogue knows three kinds only.** `ShopCatalogue::load()` keeps `kit` and `fee`; every other kind becomes
    `accessory` (`R/lib/ShopCatalogue.php:42`, `:53-58`). `resolve()` skips only `fee` (`:175-177`). Measured (C1, O5): a new
    kind left to `load()` as it is becomes an accessory, so the assistant, the feed and the shop would show it as an
@@ -126,7 +134,7 @@ The old wording also causes two problems the owner did not ask about, and the de
 
 ### FW.3.2 The assistant's sentence, the defaults and the duplicate guard
 
-- **One sentence, for all three settings, byte-identical** (proposed; the owner confirms it, FW-O7):
+- **One sentence, for all three settings, byte-identical** (approved by the owner, 19 Dec; FW-O7):
   **"Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit
   price."** It is 113 bytes, sha256 prefix `f2c14af15851`, with no digit, and clean under the scan (measured).
   - **It is true under both layouts.** Under the live block the totals leave the fee out, and the sentence says it is
@@ -152,9 +160,15 @@ The old wording also causes two problems the owner did not ask about, and the de
   - the note is held back when the reply contains the **effective tail text**: the tax line's value, or `DEFAULT_TAX_LINE`
     when the value is blank, as `ConnectionQuote::text()` resolves it. An empty needle is never used;
   - it is held back when **this turn appended the full layout's block**, which is a flag the worker passes to
-    `KitTaxNote::apply`. Matching `QuoteTaxLine::TEXT` anywhere in a reply is **not** a rule. A model reply that says
-    "inclusive of all taxes" in its own words still gets the note, which is the only plain mention of the fee there;
+    `KitTaxNote::apply`. The worker derives it where it already tests the block: `$quoteBlock !== null`, not the
+    colleague line, and the full layout's options set (`R/workers/AiReplyWorker.php:1004`, reset per event at `:218`).
+    `ConnectionQuote::text()` is private, so the effective tail text gets a public resolver. Matching
+    `QuoteTaxLine::TEXT` anywhere in a reply is **not** a rule. A model reply that says "inclusive of all taxes" in its
+    own words still gets the note, which is the only plain mention of the fee there;
   - the "UCC"+"tax" rule stays, for a model that paraphrases.
+- **The website chat appends no kit note**, as at `3767406` (A10). On the website the sentence appears only as the live
+  block's tail; a bare kit price there carries no fee sentence unless the model lists the fee. Recorded as a known limit
+  (§FW.6), not changed.
 - **`set_config`'s help** (Research I26). The tax line's "keep UCC and tax in it" becomes "use exactly the text of
   `ai_fact_kit_taxes`". The recommended texts become the FW sentence. Support Charges and URA leave the help, and the digit
   warning extends to `connection_quote_tax_line`.
@@ -172,30 +186,43 @@ The old wording also causes two problems the owner did not ask about, and the de
   - `accessoryNameKeys()` stays `kind === 'accessory'`, and `feeItems()` and `feeNameKeys()` stay `kind === 'fee'`, so
     none of them returns it;
   - a new `withheldNameKeys()` returns its name keys.
-- **The withhold acts on every list**, on Uganda, **before** `FeeProducts::split`'s `quote_fees_enabled` return:
-  - `split` drops withheld rows from the hardware **and** the accessory lists. All four callers get it at once: the
+- **The withhold is its own function**, `FeeProducts::withhold()` (A6, B9): on Uganda it drops rows whose name key is
+  withheld from the hardware **and** the accessory lists, and does nothing else. It is used in four places:
+  - `FeeProducts::split` calls it first, **before** its `quote_fees_enabled` return. All four callers get it at once: the
     worker, the website chat, `ai_check` and `ai_eval`. The guard reads the data after the split, so a withheld price
     can no longer sum into a permitted total;
   - `PublicPriceFeed::build`, which already has the Uganda gate through `$dataDir`, drops withheld names from **all** its
     lists;
-  - the tools API's products call (`R/ai_tools.php:93-95`) applies the same split on Uganda (C8).
+  - the tools API's products call (`R/ai_tools.php:93-95`) applies **the withhold only**, never the fee move, so its
+    `hardware` keeps the Regulatory Fee after the switch-on and its shape does not change for any client (C8, A6, B9);
+  - `tools/import-from-ucrm.php` skips withheld names on Uganda, so it can no longer write a Support Charges row into
+    `kyc_devices.json` (A7, B8). A row already there is the owner's to set inactive (§FW.3.10 step 1; N-FW7 reads it).
+- `tools/price_check.php` and `production-preflight.php` stay deliberately unsplit: they are staff reports of what
+  uCRM holds. Each prints a withheld row with "(withheld from the assistant)" (A7).
 - **The staff forms** are not changed in code: they are byte-identical since 5.18.103. The owner keeps the product off
-  them on the plugin's uCRM catalogue screen ("Keep off the forms", `ucrm_cat_hidden`; §FW.3.10). Staff also get a rule:
-  **never put Support Charges on a quotation** (O10).
+  them on the plugin's uCRM catalogue screen ("Keep off the forms", `ucrm_cat_hidden`; §FW.3.10). That button shows only
+  for a product the forms offer, so a product the forms already refuse needs no act.
+- **The staff rule** (O3, O10, B7): every quotation that carries a Starlink kit carries the Regulatory Fee line, and none
+  carries Support Charges. It reaches staff two ways: the owner's own instruction to staff, recorded in the change log
+  when given, and one line on the staff training card (`R/tabs/help/training.php`, the quotation card). N-FW6 measures
+  it; when N-FW6 shows the rule is not followed, the count goes to the owner.
 - **The product in uCRM** (FW-O4): leave it, or archive it. With the code withhold, archiving costs the assistant
   nothing, and the staff forms skip archived products by themselves (`R/lib/UcrmQuoteLines.php:297-300`). Whether uCRM's
   own quotation screen hides archived products is UNVERIFIED. Deleting it is not recommended, because what uCRM 4.5.33
   does to past quotations that carry it is unknown (Research M11).
-- **Every hard-coded Support Charges text goes** (Research I19, I23, M12):
-  - the FEES list's monthly line and the money rule's monthly sentence;
-  - the full layout's QUOTATION sentences;
+- **Every hard-coded Support Charges text goes** (Research I19, I23, M12). The prompt's **generic** monthly-fee wording
+  stays: the FEES list prints each fee's period, and the money rule speaks of monthly fees without naming a product
+  (`R/lib/DishNetAiBrain.php:73-75`, `:1835-1846`). With no monthly fee in the catalogue it says nothing, and it is
+  tested with the same test-only monthly-fee fixture as the month code (§FW.3.4; A2). What goes:
+  - the full layout's QUOTATION sentences, where they name Support Charges;
   - `channelRules`' "regulatory fee, mount and support charges";
   - the YES hand-over reason, from "… with the Regulatory Fee and Support Charges" to "… with the Regulatory Fee";
   - `set_config`'s help;
   - `ai_check`'s QF-CK3 (§FW.3.7).
 - **Gate:** in force from the copy on Uganda, with no switch (FW-O1), as 5.18.108's archived-plan skip was.
-- **A rollback to 5.18.108 brings Support Charges back** into the assistant's HARDWARE as a one-time item, because
-  5.18.108 has no withhold. The rollback says so (§FW.3.9).
+- **A rollback to 5.18.108 brings Support Charges back**, because 5.18.108 has no withhold: into the assistant's
+  HARDWARE as a one-time item, the public feed's JSON (within its 10-minute cache), the tools API and the hardware
+  import. The rollback says so (§FW.3.9; A9).
 
 ### FW.3.4 The Regulatory Fee as one plain line (FW-D4): Part QF's two switches, without Support Charges
 
@@ -212,9 +239,9 @@ Part QF's two switches keep their names and their order. What they switch on cha
   carried (Research I22). The build verifies both by test. Part H (also in 5.18.109) moves the guard's price sums into a
   new `permittedPrices()` (docs/77:1089-1091), and Part FW's change is made after Part H's, where the fee sums then live
   (O4).
-- **The month code stays covered.** The generic monthly-fee branches of `kitFees`, `renderFull` and the guard stay in the
-  code, tested against a QB fixture catalogue with a test-only monthly fee. MQF1 and MQF3 keep catching their mutations
-  there (C5).
+- **The month code stays covered.** The generic monthly-fee branches of `kitFees`, `renderFull`, the guard and the
+  prompt's FEES list and money rule stay in the code, tested against a QB fixture catalogue with a test-only monthly fee.
+  MQF1 and MQF3 keep catching their mutations there (C5, A2).
 - **Not built:** a Regulatory Fee line in the 5.18.107 layout (Research M15's alternative). The full layout already prints
   the line, is built and rehearsed, and is what the owner asked for in Part QF. A second implementation in the old layout
   would be new code with no use after the switch-on. Until the switch-on the live block keeps its totals without the fee,
@@ -241,21 +268,36 @@ Part QF's two switches keep their names and their order. What they switch on cha
   with the strip and counts those that would no longer escalate. It also checks that the pre-11 Dec setting values on the
   server match the legacy list by sha256, since they were matched by length only. The owner decides FW-O2 with that
   number.
-- **With Part XT** (O13): XT holds a tagged client only after the owner's XT steps, which are to switch on and press
-  "Check this client now" for each client already tagged (docs/78 §XT.4.14). The release's order puts those steps in the
-  same session as the copy, before the next follow-up run, so that a revived follow-up never reaches a tagged client.
+- **With Part XT** (O13, B2): XT holds a tagged client only after the owner's XT steps, which are to switch on and press
+  "Check this client now" for each client already tagged (docs/78 §XT.4.14). Those steps cannot come before the next
+  follow-up run: the `--after-only` that prints them cannot PASS until the four follow-up jobs have run after the copy
+  (ME-CA1). So the condition is checked before the copy instead: **stage A counts the clients carrying the "No Auto
+  Reply" tag, and if any do, the deploy stops until their numbers are on Part X's list** (docs/78 XT-O12). Today no
+  client carries the tag (docs/78, the owner, 18 Dec).
 
 ### FW.3.6 The prompt and the Knowledge Base
 
 - `R/lib/DishNetAiBrain.php:1100`'s "a regulatory or UCC charge, a delivery fee" becomes "the Regulatory Fee, a delivery
   fee" (Research I17, M4).
-- The seed file (`R/tools/knowledge_seed.json`) is reworded, and a row whose live copy is still as seeded is corrected by
-  `tools/seed_knowledge.php --refresh-seeded --only=<keys>`, after a `--dry-run` (C7). Only a row the owner has edited goes
-  to the owner's AI Knowledge Base screen. N-FW3 says which is which. docs/77 §QF.8.2's recommended texts name Support
-  Charges and are not to be used. The full new texts follow. None has a figure, a tax office or Support Charges.
-  - **TBC_REGULATORY**, title: *licensing or legality questions, and who sets the Regulatory Fee or why — not its amount,
-    which is in the price list*.
-  - **TOTAL_TO_GET_CONNECTED**, `answer`: *Never answer this with the kit price alone. Give it as a list — the kit, the
+- **The prompt's TAX rule**, on Uganda only (A3): its second half, "Never assume the prices you hold are tax-inclusive,
+  and never assume they are tax-exclusive … say plainly that the quotation confirms the tax treatment"
+  (`R/lib/DishNetAiBrain.php:1105-1115`), defers instead to a stated fact: where the PRICES fact or approved knowledge
+  says the listed prices are inclusive of all taxes, the model says so; otherwise the rule is unchanged. South Sudan's
+  prompt stays byte for byte. `test_total_to_get_connected:63-66` is re-pointed for Uganda, and the replacement is
+  declared to A10/R16 (§FW.3.9).
+- The seed file (`R/tools/knowledge_seed.json`) is reworded, and gains FEE_REGULATORY. A row whose live copy is still as
+  seeded, or is absent, is written by `tools/seed_knowledge.php --refresh-seeded --only=<keys>`, after a `--dry-run`
+  (C7). `--only` inserts a missing key that the seed holds, as approved and seeded (`R/tools/seed_knowledge.php:55-76`;
+  A5). Only a row the owner has already edited by hand goes to the AI Knowledge Base screen. N-FW3 says which is which.
+  docs/77 §QF.8.2's recommended texts name Support Charges and are not to be used. The full new texts follow. None has a
+  figure, a tax office or Support Charges.
+  - **TBC_REGULATORY**, title: *licensing or legality questions, and which authority regulates Starlink*. The fee stays
+    out of the tbc title: a tbc row silences its whole topic (`R/lib/KnowledgeBase.php:100-103`), and a tbc row beside a
+    fact on the same topic makes the model take the safer branch (`R/lib/KnowledgeSeeder.php:15-22`; A4).
+    `test_knowledge_seed`'s tbc-versus-fact guard is extended to "regulatory fee".
+  - **TOTAL_TO_GET_CONNECTED** is written **at the switch-on**, not in the first session (B11). Its new text puts the
+    Regulatory Fee into the model's own TOTAL, while the live block's total leaves it out until the full layout is on;
+    written early, the assistant could give two totals in one chat. Its `answer`: *Never answer this with the kit price alone. Give it as a list — the kit, the
     installation, the one-time Regulatory Fee and any other one-time charge that is in the live catalogue — then a
     clearly labelled TOTAL TO GET CONNECTED, then the monthly plan separately after it, never folded into the total.
     Anything that belongs on the list but is not in the catalogue is named as a line still to be confirmed rather than
@@ -274,18 +316,22 @@ Part QF's two switches keep their names and their order. What they switch on cha
   - **RULE_NEVER_CALCULATE_TAX**, `answer`: *Never state a VAT rate or amount, a levy or any statutory figure unless it
     appears in the live catalogue or approved knowledge. Never derive one by applying a percentage, and never add a tax on
     top of a listed price. Our listed prices are inclusive of all taxes; say so when asked. The one-time Regulatory Fee is
-    not a tax: it is its own line, at the price in the live catalogue. Where a charge is unclear, say the quotation confirms
-    it and hand over.* The pinned phrases "never folded into the total" and "a levy or any statutory figure" are kept
+    its own line, at the price in the live catalogue. Where a charge is unclear, say the quotation confirms it and hand
+    over.* It no longer says whether the fee is a tax: nobody established that, and the owner did not state it (B4). The
+    pinned phrases "never folded into the total" and "a levy or any statutory figure" are kept
     (`test_total_to_get_connected`).
-  - **New, FEE_REGULATORY** (a fact; O12; the owner confirms it, FW-O7). Title: *What is the Regulatory Fee*. Answer: *The
-    Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price. Its amount is in our
-    price list.* (135 bytes, sha256 prefix `3a833bcf82b2`, no digit, scan clean; measured.) Without it, the model answers
-    "what is this fee?" from general knowledge, and the likely answer names the tax office the owner removes.
+  - **New, FEE_REGULATORY** (a fact; O12). Title: *What is the Regulatory Fee*. Answer: *The Regulatory Fee is a one-time
+    registration fee for each Starlink kit, paid on top of the kit price.* (102 bytes, sha256 prefix `94834703c405`, no
+    digit, scan clean; measured.) Without it, the model answers "what is this fee?" from general knowledge, and the
+    likely answer names the tax office the owner removes. The owner approved a version ending "Its amount is in our price
+    list." on 19 Dec. Review 2 found that untrue: no price list a customer can see shows the fee (the website's kit cards
+    show only kits, and the shop skips fees; B3). The model already holds the amount in its data. The shortened text is
+    FW-O8, for the owner to confirm.
   - Kept: the row saying invoices carry an official URA EFRIS fiscal code. It states a fact about invoices, not a price
     (FW-O5).
-- **Plan prices.** RULE_NEVER_CALCULATE_TAX now says the listed prices are inclusive, which settles the plan-price
-  question the research raised (Research I18, M17). The PRICES fact (the FW sentence) speaks of kits, and the rule covers
-  every listed price.
+- **Plan prices.** RULE_NEVER_CALCULATE_TAX says the listed prices are inclusive, and the prompt's TAX rule now defers to
+  that stated fact on Uganda (above). Together they settle the plan-price question the research raised (Research I18,
+  M17). The PRICES fact (the FW sentence) speaks of kits.
 
 ### FW.3.7 Staff tools: `ai_check` and the readings
 
@@ -300,7 +346,7 @@ Part QF's two switches keep their names and their order. What they switch on cha
   - N-QF6 labels the FW sentence's prefix and the interim's;
   - N-QF13's surcharge part is retired (N-FW1 replaces it);
   - N-QF10 stays, as the evidence that the quoted price is the billed one;
-  - N-FW1 to N-FW6 are added (§FW.5).
+  - N-FW1 to N-FW7 are added (§FW.5).
 
 ### FW.3.8 Tests
 
@@ -326,6 +372,12 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
   - a product re-created under the name is still withheld;
   - South Sudan is unchanged;
   - a new weakened copy where `load()` maps `withheld` to `accessory` must be caught;
+  - `FeeProducts::withhold()` alone, in the tools API: `hardware` keeps the Regulatory Fee with `quote_fees_enabled` on,
+    and the answer's shape is 5.18.108's (A6, B9);
+  - `import-from-ucrm` skips a withheld row on Uganda and imports it on South Sudan;
+  - the prompt's TAX rule: on Uganda it defers to a stated inclusive fact; South Sudan's prompt is byte for byte
+    5.18.108's (A3);
+  - `test_knowledge_seed`: the tbc-versus-fact guard covers "regulatory fee"; FEE_REGULATORY is seeded as a fact (A4, A5);
   - `test_shop_part1` is re-pointed: its photo exemption covers `withheld`, and the hidden count is kept;
   - QB's QF12 and QF16 and Q08 are re-pointed;
   - the QB, QV, QY and QG blocks lose the monthly fee;
@@ -343,16 +395,29 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
 
 - **A10/R16, the prompt check** (C4, O4). A10 and R16 compare HMACs of `promptPreview()` over twelve fixed
   conversations, with `products` empty and both switches off as found. So no list of products and no FEES or QUOTATION
-  text enters them. The check takes 5.18.108's prompt and applies **every part's declared sentence replacements**, each
-  asserted to occur exactly once, Part FW's being the one at `DishNetAiBrain.php:1100`. It then requires
-  `cases=12 same=12`. Measured: Part FW alone changes exactly the `sales` and `sales_identified` cases. The FEES and
-  QUOTATION texts are proved by the QG tests, not by A10/R16.
+  text enters them. The check takes 5.18.108's prompt and applies **every part's declared sentence replacements**. Each
+  replacement **declares the cases it occurs in**, and must occur exactly once in each of them and nowhere else, the
+  control included (A1). It is applied in the base root's run, before the HMAC; then the check requires
+  `cases=12 same=12`. Part FW declares two, both in `sales` and `sales_identified` only (measured): the sentence at
+  `DishNetAiBrain.php:1100`, and the TAX rule's second half (§FW.3.6). The FEES and QUOTATION texts are proved by the QG
+  tests, not by A10/R16.
 - **FW-G1 (stage A, read only):**
   - the three settings' sha256 prefixes, reported;
   - whether the Support Charges product is present, kept off the forms, or archived;
-  - whether the standard records carry the Regulatory Fee line.
-- **FW-CA1 (after the copy, on a copy, through the installed code):**
-  - the withheld name in no list of `getProducts()` → `split()`, the feed, the shop or the tools API;
+  - whether the standard records carry the Regulatory Fee line;
+  - whether `kyc_devices.json` holds an active row named like Support Charges (A7, B8);
+  - **the number of clients carrying the "No Auto Reply" tag; above zero, the deploy stops** until their numbers are on
+    Part X's list (B2; docs/78 XT-O12).
+- **FW-CA1 (after the copy, on a copy, through the installed code)** (A8):
+  - it runs the installed `DishNetTools` mapping, then `split`, the feed, the shop and the tools-API path, **on stage A's
+    own product rows, with no uCRM request**, as 5.18.108's after-copy checks do. Real names stay in memory and are never
+    printed;
+  - two planted controls: a row named exactly "Support Charges", which must be dropped from every list, and an
+    accessory-named row, which must be kept. 5.18.108's pattern of renaming each row `p<id>` is not used here: it would
+    defeat a name-based withhold and make the check vacuous;
+  - the served feed is not what `build()` returns for up to 10 minutes: `prices.php` serves its cache verbatim, and keeps
+    serving it while uCRM returns nothing (`R/prices.php:46-50`, `:63`). The note names that cache, as 5.18.108's QD18
+    and QD34 did;
   - the new TEXT in the three printers;
   - the new defaults;
   - the both-modes strip on a planted thread: an outbound legacy sentence is stripped, and the same text inbound still
@@ -365,14 +430,17 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
   - **No wording restore is needed**: the FW sentence is true under 5.18.108's live block (§FW.3.2), and the interim
     sentence too. Any other text is reported as found.
   - **It says what comes back:** the URA/UCC quotation line on every quotation; Support Charges in the assistant's
-    HARDWARE as a one-time item, unless the product has been deleted; and the "ucc" follow-up closings (O10).
+    HARDWARE as a one-time item, in the public feed's JSON (within its 10-minute cache), in the tools API and in the
+    hardware import, unless the product has been deleted; the prompt's TAX rule as it was; and the "ucc" follow-up
+    closings (O10, A9).
 - **The rehearsal** (`scripts/harness/deploy-5.18.109/`) builds 5.18.108's live state (QF off, the interim sentence),
   then runs:
   - the deploy;
   - the after-check;
   - the steps of §FW.3.10, including `fw-wording.sh` and its restore;
   - the switch-on;
-  - a fault switch-off;
+  - a fault switch-off of the full layout alone, expecting every connection quotation to go to a colleague (B1);
+  - both switches off, expecting the live block under the FW sentence;
   - the rollback.
   Each run goes alone (known limit 6). Where a from-scratch record cannot finish in one container session, the record is
   kept in parts (5.18.108's amendment R2).
@@ -382,40 +450,71 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
 **Now, before the build: the readings** of §FW.5 (read only). N-FW1 and N-FW2 can send the design back to the owner.
 
 **Now, needing no release** (O7). Each is the owner's act, each is independent, and each is checked afterwards:
-1. On the plugin's uCRM catalogue screen, **keep Support Charges off the forms**.
+1. On the plugin's uCRM catalogue screen, **keep Support Charges off the forms** (the button shows only if the forms
+   offer it). If N-FW7 finds an active Support Charges row on the plugin's Hardware screen (`kyc_devices.json`), **set it
+   inactive** there.
 2. **Only if N-FW2 confirms the fee is charged on kit sales:** add the Regulatory Fee to both standard quotation records
-   on the same screen. From then on, **every quotation that carries a Starlink kit carries the Regulatory Fee line, and
-   none carries Support Charges** (the staff rule; O3, O10).
-3. **Paste "All prices are inclusive of all taxes."** into uCRM's quotation template clause 2, in place of the URA/UCC
-   sentence and "Nothing is added on top.". Then check it with `tools/pdf_template_doctor.php` on a staff-only test
-   quotation.
+   on the same screen. From then on the staff rule holds (§FW.3.3): **every quotation that carries a Starlink kit
+   carries the Regulatory Fee line, and none carries Support Charges.** The owner tells staff, and the change log records
+   when.
+3. **uCRM's quotation template, clause 2.** In uCRM's template editor, find exactly this text:
+
+   `All prices include all taxes &mdash; URA taxes and UCC charges are already in them. Nothing is added on top.`
+
+   and replace it with exactly:
+
+   `All prices are inclusive of all taxes.`
+
+   Change nothing else on that line: its `{% if totals.taxes|length > 0 %}VAT is itemised …{% else %}` branch and its
+   `{% endif %}` stay as they are (B5). The check: `tools/pdf_template_doctor.php --quote <id> --keep` on an existing
+   quotation of XT's staff-only test client (docs/78 §XT.6.2), never a customer's. The owner reads clause 2 in the kept
+   PDF. Whether uCRM re-renders an existing quotation with the current template is UNVERIFIED; if it does not, the check
+   waits for that client's next quotation. 5.18.109's doctor adds the check itself: the PDF text says "inclusive of all
+   taxes" and names neither URA nor UCC.
 
 **After the deploy, in the first session:**
 4. **The wording:** `scripts/fw-wording.sh`, typed YES. All three settings get the FW sentence in one write. This step
    does not depend on the switches.
-5. **The Knowledge Base:** the seeded rows through `seed_knowledge.php --refresh-seeded --only=…`, `--dry-run` first; the
-   edited rows on the AI Knowledge Base screen; and the new FEE_REGULATORY row (§FW.3.6).
-6. **Part XT's steps** (docs/78 §XT.4.14), before the next follow-up run (§FW.3.5).
-7. **Checks:**
+5. **The Knowledge Base, first part:** TBC_REGULATORY, RULE_NEVER_CALCULATE_TAX and FEE_REGULATORY, through
+   `seed_knowledge.php --refresh-seeded --only=TBC_REGULATORY,RULE_NEVER_CALCULATE_TAX,FEE_REGULATORY`, `--dry-run`
+   first. The dry run reports FEE_REGULATORY as "1 would be added" where N-FW3 says it is absent (A5). A row N-FW3
+   reports as edited by hand goes to the AI Knowledge Base screen instead. TOTAL_TO_GET_CONNECTED waits for the switch-on
+   (step 8; B11).
+6. **Checks:**
    - `--after-only` again;
-   - the AI check, which reports the FW sentence's prefix, no withheld name, and QF-CK3 clean;
+   - the AI check, which reports the FW sentence's prefix, no withheld name in any list, and QF-CK3 clean where step 2 is
+     done;
    - N-FW3, which reports no UCC, URA or Support Charges in the rows.
 
-**The switch-on, when the owner chooses, in one session:**
-8. `quote_fees_enabled` 1, then `connection_quote_full_enabled` 1, each its own command (`set_config` refuses the other
+Part XT's steps (docs/78 §XT.4.14) are XT's own; stage A's tag count (§FW.3.9, FW-G1) keeps a revived follow-up away
+from a tagged client before them.
+
+**The switch-on, when the owner chooses, in one session.** Until it, the assistant's own TOTAL and the live block can
+still differ by the fee, as today (§FW.6), so it should follow the readings soon:
+7. `quote_fees_enabled` 1, then `connection_quote_full_enabled` 1, each its own command (`set_config` refuses the other
    order).
+8. **The Knowledge Base, second part:** TOTAL_TO_GET_CONNECTED, through `seed_knowledge.php --refresh-seeded
+   --only=TOTAL_TO_GET_CONNECTED`, `--dry-run` first (or the screen, if N-FW3 reports it edited by hand).
 9. Checks:
    - `--after-only` again;
    - the AI check: the FEES list holds the Regulatory Fee and nothing else, and QF-CK1 builds;
    - test chats from a staff number only;
-   - a test uCRM quotation only for a client whose contacts are staff's.
+   - a test uCRM quotation only for XT's staff-only test client;
+   - N-FW6 with its `--since` at the switch-on, a week later.
 
-**A fault, a switch-off, a rollback** (O2; replaces docs/77's remedy and switch-off):
-- A fault in the full block: switch `connection_quote_full_enabled` off alone. The live block returns, and the FW
-  sentence is true under it. Nothing is restored.
-- Both switches off, `connection_quote_full_enabled` first: the same.
-- A rollback: both switches off first, then the rollback (§FW.3.9). The wording needs no restore. `fw-wording.sh
-  --restore` exists only to undo the wording itself, for example if the owner wants other words.
+**A fault, a switch-off, a rollback** (B1; replaces docs/77's remedy and switch-off). There are two choices:
+- **`connection_quote_full_enabled` off alone** (for a fault in the full block). With `quote_fees_enabled` still on,
+  every connection quotation is refused (fee code `full_off`, `R/lib/ConnectionQuote.php:152-155`). On WhatsApp the
+  customer reads "A colleague will send you the full quotation shortly." and the turn is handed to staff; on the website
+  the price question goes to WhatsApp (`R/workers/AiReplyWorker.php:2555-2578`; `R/web_chat.php:438-451`). Staff get the
+  daily fee-refusal alert, which blames the uCRM fee products: for a deliberate switch-off that wording is wrong, and the
+  owner should expect it. The FEES list and the staff summary's split stay right. Choose it for a short fault.
+- **Both off, `connection_quote_full_enabled` first.** The live block returns, its totals without the fee, under the FW
+  sentence, which says the fee is paid on top. Choose it for a longer pause.
+- **A rollback:** both switches off first, then the rollback (§FW.3.9). Neither choice needs the wording put back.
+  `fw-wording.sh --restore` exists only to undo the wording itself, for example if the owner wants other words.
+- **TOTAL_TO_GET_CONNECTED keeps its switch-on text through a pause.** The assistant's own TOTAL then includes the fee
+  while the live block's leaves it out, as before the switch-on (§FW.6); the block's tail says the fee is paid on top.
 
 Gone from docs/77's switch-on: the new plans and their undo (QF-O15), the surcharge and the billing test (QF-O3,
 QF-O14), and the Support Charges quantity rule.
@@ -430,35 +529,52 @@ QF-O14), and the Support Charges quantity rule.
 |---|---|---|
 | **FW-D1** | Quote the plans as uCRM bills them: Residential 329,000, Lite 249,000. No new plans. Supersedes QF-O13 and QF-O15 | *"329,000 (as billed)"*; *"ok let me make it simple let me put correct priceing on thodes products"* (done 18 Dec; the second `--after-only` PASSED) |
 | **FW-D2** | No Support Charges anywhere quoted. Supersedes QF-O14 | *"if we are doing billed charges no need to put supoprt charges"* |
-| **FW-D3** | No tax office named; short, simple wording. The fee the customer pays is still named: the part of the request that would blur it was declined | *"lets remove ucc and ura charnges are included design some better wording"*; *"make is simple wording try to not metioned clearly"* |
+| **FW-D3** | No tax office named; short, simple wording. The fee the customer pays is still named | *"lets remove ucc and ura charnges are included design some better wording"*; *"make is simple wording try to not metioned clearly"*. Read as "do not name the tax offices", the wording meets it; read as "do not spell the fee out", it does not, by design (B10) |
 | **FW-D4** | The Regulatory Fee is one plainly named one-time line | *"Plain fee line"* |
 
-### Still open, each with a recommended default
+### The owner's answers, 19 December 2026: DECIDED
+
+The owner answered FW-O1…FW-O7 in two questions: the exact words *"Approve as written"*, and the other six *"Accept
+all"*.
+
+| | Question | Decided |
+|---|---|---|
+| **FW-O1** | Support Charges withheld from the copy, or behind a switch? | **From the copy**, on Uganda, with no switch (§FW.3.3) |
+| **FW-O2** | Should the follow-up scan skip the plugin's own old sentences? This brings back the enquiry follow-ups and same-day reminders those sentences were closing | **Yes, from the copy** (§FW.3.5). N-FW5 says how many before the build; a number far from expectations goes back to the owner |
+| **FW-O3** | When is the assistant's sentence written? | **Right after the deploy**, whatever the switches read (§FW.3.2) |
+| **FW-O4** | The Support Charges product in uCRM: leave it, archive it, or delete it? | **Leave it or archive it**; never delete it (§FW.3.3) |
+| **FW-O5** | Keep the Privacy policy's "Uganda Communications Commission" disclosure and the "URA EFRIS fiscal code" invoice row? | **Keep both**: neither is a price claim |
+| **FW-O6** | The website: "Total today" leaves the Regulatory Fee out (`prices.js`), and its notes say "VAT inclusive" | **Later, as a website change**, not in this release |
+| **FW-O7** | The exact words | **Approved as written** for the quotation line ("All prices are inclusive of all taxes.", `2811e092abdf`) and the assistant's sentence ("Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.", `f2c14af15851`). The fee fact is FW-O8 |
+
+### Still open
 
 | | Question | Recommended |
 |---|---|---|
-| **FW-O1** | Support Charges withheld from the copy, or behind a switch? | **From the copy**, on Uganda, with no switch (§FW.3.3) |
-| **FW-O2** | Should the follow-up scan skip the plugin's own old sentences? This brings back the enquiry follow-ups and same-day reminders those sentences were closing | **Yes, from the copy** (§FW.3.5), once N-FW5 has said how many. Without it, rows already sent keep closing follow-ups until they leave the last 60 messages |
-| **FW-O3** | When is the assistant's sentence written? | **Right after the deploy**, whatever the switches read (§FW.3.2): it is true under both layouts |
-| **FW-O4** | The Support Charges product in uCRM: leave it, archive it, or delete it? | **Leave it or archive it.** The code withholds it either way. Do not delete it (§FW.3.3) |
-| **FW-O5** | Keep the Privacy policy's "Uganda Communications Commission" disclosure and the "URA EFRIS fiscal code" invoice row? | **Keep both**: neither is a price claim |
-| **FW-O6** | The website: "Total today" leaves the Regulatory Fee out (`prices.js`), and its notes say "VAT inclusive". Change it? | **Later, as a website change**, not in this release |
-| **FW-O7** | **The exact words.** Under every quotation: "All prices are inclusive of all taxes." For the assistant: "Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price." The new Knowledge Base fact: "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price. Its amount is in our price list." | **These three, as written.** The build pins their bytes (sha256 prefixes `2811e092abdf`, `f2c14af15851`, `3a833bcf82b2`), so the owner confirms them first |
+| **FW-O8** | The fee fact as approved ends "Its amount is in our price list." No price list a customer can see shows the fee (B3). Drop that sentence, so the fact reads "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price."? | **Drop it** (102 bytes, `94834703c405`). The model already holds the amount in its data and quotes it from there |
 
 ---
 
 ## FW.5 Readings needed before building (read only, run by the owner)
 
-Counts and flags only. No text, no amount beyond what the design already states, and no client.
+Counts and flags only. No text, no amount beyond what the design already states, and no client. **Every reading prints
+its denominator** (what it read, out of what it should have read). **A NOT READ, a PARTIAL read or a zero denominator
+stops the build exactly as a contradicting count does**: a reading that could not see anything is INDETERMINATE, never
+"clean" (B6).
 - **N-FW1 — is Support Charges billed to anyone?** FW-D1 and FW-D2 hold only if no billing service carries it. N-QF10
-  (11 Dec) found no last plan invoice with it. N-QF13's surcharge part (18 Dec) was NOT READ, because uCRM answered
-  something that is not a list. N-FW1 repairs that reader and counts, per plan, the billing services that carry a Support
-  Charges surcharge or a recurring Support Charges item. **Any count above zero goes back to the owner before the
-  build** (O9): the plan-only monthly figure would understate those bills.
-- **N-FW2 — is the Regulatory Fee charged on kit sales?** Over 60 days it counts the invoices that carry a Starlink kit,
-  and of those, the ones that carry the Regulatory Fee. N-QF7 found only 10 of 339 quotations carrying a fee line.
-  **Any kit invoice without the fee goes to the owner as a question before the build** (O9). The question covers the
-  sentence, the FEE_REGULATORY fact, the standard records (step 2) and the switch-on, and the owner sets the threshold.
+  (11 Dec) found no last plan invoice with it. N-QF13's surcharge list (18 Dec) was NOT READ, because uCRM answered
+  something that is not a list. N-FW1 repairs that reader and reads two things:
+  - the service surcharges of **every** billing service, on every plan (N-QF13's per-service part covered only
+    Residential and Lite), counting those named like Support Charges;
+  - invoice items labelled like Support Charges over the last 90 days.
+  It prints "services read: n of m" and "invoices read: n". **Any count above zero goes back to the owner before the
+  build**: the plan-only monthly figure would understate those bills.
+- **N-FW2 — is the Regulatory Fee charged on kit sales?** Over 60 days it counts the invoices that carry a Starlink kit
+  (matched by the kit products' ids, printing how many it found), and of those, the ones that carry the Regulatory Fee.
+  N-QF7 found only 10 of 339 quotations carrying a fee line. **Any kit invoice without the fee goes to the owner at once,
+  not only before the build**: the interim sentence, live since 11 Dec, already says the fee is charged on top. The
+  question covers the sentences, the FEE_REGULATORY fact, the standard records (step 2) and the switch-on, and the owner
+  sets the threshold.
 - **N-FW3 — the live Knowledge Base rows.** For TBC_REGULATORY, TOTAL_TO_GET_CONNECTED, RULE_NEVER_CALCULATE_TAX and
   FEE_REGULATORY, it reports whether each row is seeded, edited or absent, and whether it names UCC, URA or Support
   Charges. Flags only, never text.
@@ -468,10 +584,13 @@ Counts and flags only. No text, no amount beyond what the design already states,
   compares the kept pre-11 Dec values (`/root/dnb-sales/tax-wording-kept.json`) with the legacy list by sha256 (old TEXT
   `0c7bae58753c`, old `DEFAULT_TAX_LINE` `afa4b4c70f61`), and reports match or no match. If either does not match, its
   text must be added to the legacy list before the build.
-- **N-FW6 — kit quotations without the fee line** (O3). It counts the uCRM quotations of the last 30 days that carry a
-  Starlink kit, and of those, the ones without the Regulatory Fee. It runs once before the build, and again after step 2
-  as the check on the staff rule.
-- **Whether the tools API is called on Uganda** (C8): no reading is needed, since §FW.3.3 applies the split there.
+- **N-FW6 — kit quotations without the fee line** (O3). It counts the uCRM quotations that carry a Starlink kit, and of
+  those, the ones without the Regulatory Fee, over a window given by `--since`. It runs once before the build (30 days),
+  again with `--since` at step 2, and again with `--since` at the switch-on (B6). When it shows the staff rule is not
+  followed, the count goes to the owner.
+- **N-FW7 — the plugin's hardware list** (A7, B8): whether `kyc_devices.json` holds an active row named like Support
+  Charges, and whether the uCRM catalogue's direct mode is on. Yes or no each.
+- **No reading for the tools API** (C8): §FW.3.3 applies the withhold there, whoever calls it.
 
 ---
 
@@ -484,6 +603,7 @@ Counts and flags only. No text, no amount beyond what the design already states,
 - It does not switch anything on at the deploy. Part QF's switches stay off until the owner's session.
 - It does not reopen a closed follow-up, and it does not take "ucc" off the escalation words.
 - It does not print a Regulatory Fee line in the 5.18.107 layout (§FW.3.4).
+- It does not add the kit note to the website chat (§FW.3.2).
 
 **Known limits:**
 - **A staff quotation without the fee line.** A staff quotation for a kit without the Regulatory Fee line shows "All
@@ -491,19 +611,24 @@ Counts and flags only. No text, no amount beyond what the design already states,
   does (§FW.3.1).
 - **Two totals for one sale.** After the switch-on, the assistant's quotation includes the fee. A staff quotation made
   without it is 437,036 lower for the same sale. The same staff rule applies.
+- **Two totals from the assistant, before the switch-on** (B11). Until the full layout is on, the live block's total
+  leaves the fee out while the model's own list may include it, as it may today: the fee is in its data as a one-time
+  item. The block's tail says the fee is paid on top. TOTAL_TO_GET_CONNECTED's new text, which makes the fee part of the
+  model's TOTAL, is written only at the switch-on (§FW.3.10 step 8), and stays through a later pause.
+- **The website chat** carries no kit note: a bare kit price there names the fee only if the model lists it (A10).
 - **Messages already sent.** Without FW-O2, the messages already sent with the old sentences keep closing follow-ups
   until they leave the last 60 messages.
-- **A rollback to 5.18.108** brings back the URA/UCC quotation line, Support Charges in the assistant's HARDWARE, and the
-  "ucc" closings (§FW.3.9).
+- **A rollback to 5.18.108** brings back the URA/UCC quotation line, Support Charges in the assistant's HARDWARE, the
+  feed's JSON, the tools API and the hardware import, the prompt's TAX rule, and the "ucc" closings (§FW.3.9).
 - **The website's "Total today"** leaves the fee out until the website is changed (FW-O6).
 
 ---
 
 ## FW.7 Order of work
 
-1. The owner answers FW-O1…FW-O7 and runs N-FW1…N-FW6.
-2. If N-FW1 or N-FW2 contradicts the design, it goes back to the owner.
-3. The design is revised and reviewed again. Then it is built inside 5.18.109, after Part H's guard change.
+1. The owner answers FW-O8, and runs N-FW1…N-FW7 once they are written and rehearsed.
+2. If N-FW1 or N-FW2 contradicts the design, or any reading is INDETERMINATE, it goes back to the owner.
+3. The design is revised if needed and reviewed again. Then it is built inside 5.18.109, after Part H's guard change.
 4. The owner's "now" acts (§FW.3.10 steps 1–3) can happen at any time after step 2 of this list.
 
 ---
@@ -535,3 +660,31 @@ it was taken.
 | O11: the Knowledge Base texts were ambiguous; the plan-price scope | Taken: full texts in §FW.3.6; the RULE row settles plan prices |
 | O12: nothing says what the fee is, so the model would guess "UCC" | Taken: FEE_REGULATORY, in FW-O7 |
 | O13: XT's steps and revived follow-ups | Taken: §FW.3.5, step 6 |
+
+### Review 2 (draft 2 → draft 3), 18–19 Dec: two independent lenses, 21 findings (1 major)
+
+The findings are in `wip/design-fee-wording/review2.md`, verbatim. Review 2 judged review 1's fixes: of the 21, 9 held in
+full and 12 in part; each part-fix is closed by a review 2 finding below.
+
+| Finding | Disposition |
+|---|---|
+| B1 (major): with only the full layout off, every quotation is refused (`full_off`) and handed to a colleague; the live block does not return | Taken: §FW.3.10's fault section gives both choices and what each does; the rehearsal expects it |
+| A1: "exactly once" fails per prompt; the cases must be declared | Taken: §FW.3.9, each replacement declares its cases |
+| A2: removing the prompt's generic monthly text while the month code stays | Taken: the generic text stays, tested with the fixture (§FW.3.3, §FW.3.4) |
+| A3: the prompt's TAX rule still says never assume inclusive | Taken: reworded on Uganda to defer to a stated fact (§FW.3.6), declared to A10/R16 |
+| A4, B (O12 residue): a tbc row naming the fee beside a fact about it | Taken: the fee stays out of the tbc title; the seed guard extended |
+| A5: FEE_REGULATORY's route into the live table | Taken: the seed and `--only`, with its dry-run count (§FW.3.10 step 5) |
+| A6, B9: the whole split in the tools API moves the Regulatory Fee out of `hardware` | Taken: `FeeProducts::withhold()` alone there (§FW.3.3) |
+| A7, B8: `import-from-ucrm` can put Support Charges on the plugin's Hardware list; two staff tools unnamed | Taken: the import skips withheld names; N-FW7; step 1; the two tools named |
+| A8: FW-CA1's rows, controls and the feed's cache | Taken: stage A's rows, two planted controls, the cache named (§FW.3.9) |
+| A9 (C2 residue): a rollback also brings Support Charges back in the feed's JSON and the tools API | Taken, corrected: the website shows it as no card (its kit cards are /kit\|package/ only), so the rollback list names the JSON, the tools API and the import |
+| A10: the website chat appends no kit note | Taken: recorded (§FW.3.2, §FW.6) |
+| B2 (O13 residue): XT's steps cannot come before the next follow-up run | Taken: stage A counts tagged clients and stops above zero (§FW.3.5, §FW.3.9) |
+| B3 (O12 residue): "Its amount is in our price list" is untrue | Taken: FW-O8, the sentence dropped, for the owner to confirm |
+| B4: "the Regulatory Fee is not a tax" was decided by nobody | Taken: dropped from RULE_NEVER_CALCULATE_TAX |
+| B5 (O7 residue): clause 2 is a Twig conditional, and the doctor cannot see it | Taken: one exact find-and-replace inside the line; the check on XT's staff-only client with `--keep`; the doctor gains the check in 5.18.109 |
+| B6 (O9 residue): silent passes on NOT READ or zero denominators; N-FW1's objects; N-FW6's window | Taken: denominators and INDETERMINATE stop rules; N-FW1's two objects; N-FW2 to the owner at once; `--since` for N-FW6 |
+| B7 (O3 residue): no channel for the staff rule | Taken: the owner's instruction, recorded, and the training card line (§FW.3.3) |
+| B10 (O1 residue): the owner's words read in the harsher sense | Taken: both readings stated; the wording meets the first |
+| B11: two totals from the assistant before the switch-on | Taken: TOTAL_TO_GET_CONNECTED written at the switch-on; recorded in §FW.6 |
+| C4, C7, C8 (review 1, partly) | Closed by A1, A5 and A6/A7 above |
