@@ -5,8 +5,9 @@ findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; �
 of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
 passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
 - **Still open:** the readings of §FW.5, which come before the build. The owner decided FW-O8 on 19 Dec (§FW.4). N-FW1 and N-FW2 can each send the design back to the owner.
-  They were read on the server on 19 Dec 07:12 UTC (§FW.5.2). **N-FW2 and N-FW1 contradict the design** and are with the
-  owner; the build waits for their answers.
+  They were read on the server on 19 Dec 07:12 UTC (§FW.5.2). N-FW2 and N-FW1 went to the owner, who answered the same
+  day (§FW.4, FW-R1, FW-R2): **the design stands as written.** Next: the owner's steps 1–3 (§FW.3.10), which need no
+  release, and the build inside 5.18.109.
 - Proposed for **5.18.109**. The owner: *"5.18.109 ok continue"*. The record already places Parts H, S, N, L, E and V/U
   there (`docs/07-change-control.md:17432`, `:17542`), and Part XT (`docs/78-uganda-no-auto-reply-tag-5-18-109-design.md`).
   §FW.3.9 gives the rules where Part FW meets them.
@@ -559,7 +560,7 @@ all"*.
 | | Question | The owner's answer |
 |---|---|---|
 | **FW-R1** | The Regulatory Fee: invoices and quotations rarely carry it (N-FW2 45 of 47, N-FW6 85 of 114). How is it charged? | *"On top, always"*. Every kit buyer pays it on top; those without it are staff leaving it off. **FW-D4, FW-O7 and FW-O8 stand.** The kit invoices without a fee line are a billing question for the owner, outside this design |
-| **FW-R2** | Support Charges: no service carries it monthly, and 1 invoice of 90 days has it (N-FW1). Is it still billed to anyone? | *"Some pay it monthly"*. **This does not match uCRM** (no monthly surcharge, one invoice in 90 days), so how they pay it is asked next. FW-D2 stays open until then |
+| **FW-R2** | Support Charges: no service carries it monthly, and 1 invoice of 90 days has it (N-FW1). Is it still billed to anyone? | *"Some pay it monthly"*. That did not match uCRM (no monthly surcharge, one invoice in 90 days), so how they pay it was asked: *"Inside the plan price"*. It is part of the monthly price uCRM bills, so **FW-D1 (quote plans as billed) and FW-D2 (no Support Charges quoted) stand.** A Support Charges line added to a bill would charge it twice, which makes step 1 of §FW.3.10 (keep product 43 off the staff forms) more than tidiness |
 
 ---
 
@@ -682,8 +683,11 @@ kit quotations have none. The reading cannot tell why. Three explanations fit:
 - the fee line began recently, so older invoices predate it (the fee product's id, 59, is among the newest);
 - staff leave it off.
 
-The first two make the live interim sentence, and the approved new one, wrong for customers. **Put to the owner on
-19 Dec, with N-FW1's single invoice; answers awaited.** Nothing is built until they answer.
+The first two would make the live interim sentence, and the approved new one, wrong for customers. **Put to the owner on
+19 Dec, with N-FW1's single invoice.** The owner answered: the fee is charged on top, always (FW-R1), and Support Charges
+is inside the plan price (FW-R2). The design stands. The kit invoices without a fee line remain the owner's billing
+matter; the staff rule (§FW.3.3) and step 2 of §FW.3.10 address new quotations, and N-FW6 re-reads them at step 2 and at
+the switch-on.
 
 ---
 

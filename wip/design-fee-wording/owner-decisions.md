@@ -42,3 +42,5 @@ Asked after the readings ran on the server (07:12 UTC), in two questions:
   the kit price; the invoices and quotations without it are staff leaving it off; the approved wording stays;
 - Support Charges (no service carries it monthly; 1 invoice of 90 days has the product, 3 more a line named like
   "support") — *"Some pay it monthly"*. This does not match what uCRM shows, so how it is billed is asked next.
+- Support Charges, asked how those customers pay it — *"Inside the plan price"*: it is part of the monthly price uCRM
+  bills (329,000), so quoting the plan as billed covers it. FW-D1 and FW-D2 stand; the design stands as written.
