@@ -66,7 +66,7 @@ from that marker on, the file equal to v2 apart from clause 2.
 - uCRM's own wkhtmltopdf options are unknown, so how full page 1 is in uCRM's PDF is estimated (about 60% for five
   lines), not measured.
 
-## Questions for the owner (asked with the previews, 19 Dec)
+## Questions for the owner (asked with the previews, 19 Dec): ANSWERED — each as recommended (`owner-decisions.md`), so the template stands as built
 
 1. A kit quotation without a Regulatory Fee line: show the "Not in this total" note? (Recommended: yes, without the
    amount, which uCRM cannot give the template.)
