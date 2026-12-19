@@ -5,7 +5,8 @@ findings, 1 of them major), after draft 2 took review 1 (21 findings, 7 major; �
 of 18 December (FW-D1…FW-D4) and their answers of 19 December to FW-O1…FW-O7 (§FW.4), and on two read-only research
 passes over the deployed release (`wip/design-fee-wording/research-18dec.md`, kept verbatim).
 - **Still open:** the readings of §FW.5, which come before the build. The owner decided FW-O8 on 19 Dec (§FW.4). N-FW1 and N-FW2 can each send the design back to the owner.
-  Their command is written, rehearsed and reviewed (§FW.5.1, 19 Dec), and handed to the owner; the result is awaited.
+  They were read on the server on 19 Dec 07:12 UTC (§FW.5.2). **N-FW2 and N-FW1 contradict the design** and are with the
+  owner; the build waits for their answers.
 - Proposed for **5.18.109**. The owner: *"5.18.109 ok continue"*. The record already places Parts H, S, N, L, E and V/U
   there (`docs/07-change-control.md:17432`, `:17542`), and Part XT (`docs/78-uganda-no-auto-reply-tag-5-18-109-design.md`).
   §FW.3.9 gives the rules where Part FW meets them.
@@ -650,6 +651,32 @@ the plugin's container as the book's owner, never as root, with the installed pl
 - Whether a surcharge line on an invoice carries `serviceSurchargeId` is unverified. Support Charges is matched by
   product id or exact name, and anything else named like "support" is printed as something to look at.
 - The server runs PHP 8.1.34 and SQLite 3.48.0; the rehearsal ran under 8.3.6 and 3.45.1.
+
+### FW.5.2 The result (19 Dec 2026, 07:12 UTC)
+
+The owner ran §FW.5.1's command on the server and pasted the terminal; the log is
+`/root/dnb-sales/fee-wording-readings-20261219T071237Z.log`. Installed commit `3767406`; the reader's sha256 began
+`39e4 1622 b2b2`, which is commit `56c6e5f`. Every reading was made, exit 0. There were 56 uCRM GETs and none refused.
+The scan's controls held, and the eight fixed sentences matched.
+
+| Reading | Result | For the design |
+|---|---|---|
+| **N-FW1** | No service carries a surcharge (49 not ended, all 49 read; uCRM defines none). Of 195 invoices of 90 days, **1 carries the Support Charges product** (status code 2), and **3 more carry a line named like "support"**. | **Goes to the owner.** No service has it as a monthly charge, but one invoice billed it. FW-D2 rests on its not being billed |
+| **N-FW2** | Of 162 invoices of 60 days, 47 carry a Starlink kit (30 by product id, 17 by name only). **Only 2 of the 47 carry the Regulatory Fee; 45 do not.** | **Goes to the owner at once.** The interim sentence, live since 11 Dec, says the fee is charged on top of the kit price, and so do FW-O7's sentence and FW-O8's fact |
+| **N-FW3** | All four rows are as seeded, equal to the installed seed and approved. TOTAL_TO_GET_CONNECTED and RULE_NEVER_CALCULATE_TAX name UCC; FEE_REGULATORY is absent | As expected: §FW.3.6's rows can be replaced without overwriting a person's edit |
+| **N-FW4** | All three settings, in the files and the store row alike, hold the interim sentence (142 bytes, `bd5a8cbf75be`) | As expected |
+| **N-FW5** | The two kept values match the legacy list: `ai_fact_kit_taxes` is the old `DEFAULT_TAX_LINE`, `ai_fact_prices` the old `TEXT`, and `connection_quote_tax_line` was absent (null). Of 319 closings "escalated" in 30 days, 318 were by the gate (313 on "ucc"), and all 318 were rebuilt. **With the strip, 308 of 318 would no longer escalate.** What remains: "ucc" 3, each in a customer's own message, and "refund" 2, "scam" 2, "steal" 2, "complaint" 1 | FW-O2 (decided) stands. 308 is what N-QF11's 314 led us to expect; the legacy list needs no new text |
+| **N-FW6** | Of 123 quotations since 19 Nov (19 outside the window skipped), 114 carry a kit. **85 of the 114 have no Regulatory Fee line.** By status code: 0: 74, 1: 11 | The same question as N-FW2 |
+| **N-FW7** | The hardware list (4 rows) holds no Support Charges row. **Direct mode is in effect** (recorded on; the gate is open by the profile), so the KYC form lists uCRM's own items. **No product is hidden**, so the Support Charges product (id 43) is offered on the form. The 2 standard quotations in force carry neither fee | For FW-O4: hiding or archiving product 43 keeps it off the staff form |
+
+**What N-FW2 and N-FW6 say.** In practice the fee is not charged as its own line: 45 of 47 kit invoices and 85 of 114
+kit quotations have none. The reading cannot tell why. Three explanations fit:
+- the fee was included in the kit price, as the pre-11 Dec wording said ("the UCC registration fee are already in it");
+- the fee line began recently, so older invoices predate it (the fee product's id, 59, is among the newest);
+- staff leave it off.
+
+The first two make the live interim sentence, and the approved new one, wrong for customers. **Put to the owner on
+19 Dec, with N-FW1's single invoice; answers awaited.** Nothing is built until they answer.
 
 ---
 
