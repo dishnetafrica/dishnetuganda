@@ -104,3 +104,9 @@ patterns equal FA_RE and FW_RE), `fee-amount` 74/0 (its scripts refuse on 5.18.1
 scratch on 5.18.107, 5.18.108 and 5.18.109 (10 weakened copies caught).
 
 The restart-safe series `m5-wip.mbox` holds the seven commits (`5567ced`'s message said eight; it is seven).
+
+`release/5.18.109` is fast-forwarded to M5 (`8730577`), locally (a release branch is pushed only on the owner's word);
+`wip/release-5.18.109.patch` is `git diff 3767406 release/5.18.109` again (79 files).
+
+**Next:** the cases owed before the cut (task #39; drafted on `wip/5.18.109-y12`, with three fixes to Part E where its
+code departed from root docs/81: D1, D2, D3), then the release cut of E, V, U and FW.
