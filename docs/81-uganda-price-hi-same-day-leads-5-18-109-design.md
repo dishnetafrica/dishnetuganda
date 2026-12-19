@@ -3818,6 +3818,21 @@ on a temporary database. Every case counts the uCRM requests made. Conversations
   - the doubtful alert sharing the main key;
   - a phone number in a log line.
 
+**Built (19 Dec, 5.18.109 task #39, branch `wip/5.18.109-y12`).** M2 left §Y.12's alert routing, burst, form 2, the
+`registry_unreadable` send, A5, the watchdog and E3 owed. They are cases EX18–EX28, EX27b and EX40–EX44, with copies
+MEX24–MEX46; Part U's VU-30 (§R.4) is US13–US14 with MUS15–MUS16. Mapping them found three places where Part E's code
+departed from this section, and each is fixed to match it:
+- **D1, §Y.3 A4** ("every row below also gets the Inbox mark"): the two rows that release and retry —
+  `registry_unreadable` and a certain failure — now mark before they throw;
+- **D2, §Y.7** ("the alert names the quotation's reference"): with a live quotation every copy names it, with no amount,
+  so a salesperson who owns both the line and the quotation, and so gets no separate `:quote` copy, is told it too;
+- **D3, §Y.7** ("compared as digits, as `QuotedAlert::handoverDigits` does"): the central number is compared in
+  international form, so one handset saved as `0700 …` and as `+256 …` gets one alert, not two (KR17's case for Part K).
+Two cases rest on decompositions the code forces, and say so: the ledger is append-only (migration 089: no claim's time
+is changed and no row under 400 days old is deleted), so EX42 reads the alert's real row and probes the spacing of a row
+of that shape planted at a fixed time in a fresh book; and since D1 marks the failing attempt itself, EX27b calls A5
+directly on an unmarked chat to prove A5's own mark.
+
 ### Y.13 Build order and migration
 
 No migration: the claim lives in the plugin's store, as `AlertService`'s locks do. **M0 — E** comes before the other
