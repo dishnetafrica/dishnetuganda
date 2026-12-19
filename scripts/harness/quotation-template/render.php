@@ -67,6 +67,17 @@ const AGR_SHA = [
     'street2'      => '11f8d5e55ebb93c8cf7064765fd1c480d6b4d0bcfe9a60501491c9af08efb063',
     'company_same' => '45c79a0d0b96a0034fa4d6112fc4bdefd82b5924655be685c4932eaf02ce488b',
     'org_ids'      => 'b743496709ae47ff06fa52885e6da5075430cf2fb3516bee33b45fc1438b560b',
+    // v3's samples (19 Dec 2026), computed by this file and reviewed: the six with the default client render the agreement
+    // exactly as 'kit' does (its items never reach it), qp_lead exactly as no_address (no address either), and std_full
+    // differs from 'kit' only by its own quotation number and date
+    'std_full'     => '1695872ac35dfca58d0376eee6d20fef4d7ca8539b09617ef59ce540c2d94222',
+    'typo_support' => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
+    'plugin_month' => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
+    'discount_tax' => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
+    'qp_lead'      => 'cbba1161ba90f1ad7106c68477952b5aa19c6538df8ed7520de106f0fe6cf1bc',
+    'org_none'     => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
+    'kit_no_fee'   => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
+    'long12'       => 'edf054a7f8b82e1eebc4058acf8a9f5b669220ca7de83617a726cf6276ae4cbd',
 ];
 const AGR_SRC_SHA = 'ae7e3593bff3b3e9e9cf86d2f3e2c10f22b5e1da588a527132a381d4a61d90e1';
 /** The numbers the agreement and page 2 quote, from their single source: PARAMS in the website's policies/build.py. */

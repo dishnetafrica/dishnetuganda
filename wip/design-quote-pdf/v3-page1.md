@@ -1,6 +1,6 @@
 # The Uganda quotation PDF, v3: a new page 1 (19 December 2026)
 
-**Status:** built in the repository and rehearsed; **not in uCRM.** The owner pastes it into uCRM's quotation template
+**Status:** built in the repository and rehearsed (19 Dec: 86 ok, 0 failed, on Twig 3.31.1 and Twig 2.16.1, every one of the 37 weakened copies failing by its own check); **not in uCRM.** The owner pastes it into uCRM's quotation template
 when they approve it (no plugin release is needed). Asked for on 19 Dec (`owner-decisions.md`): *"Yes, redesign it now
 (Recommended)"*, with previews from sample data first.
 

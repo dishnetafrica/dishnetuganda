@@ -95,7 +95,7 @@ Every hunk carries its marker; the layer declares every file.
 | `test_quote_tax_line.php`, `test_kit_tax_note.php` | in full, with their copies | 36 and 89 passed; 5 and 14 copies caught |
 | `test_sales_numbers.php` | in full | 164 passed, 0 failed after G's anchor fix (`8730577`): 6464204's brain carries "same amount in opposite directions." inside a longer string |
 | `test_total_to_get_connected`, `test_knowledge_seed`, `test_airtel_money`, `test_quote_summary` | in full | 73, 45, 58 and 102 passed, 0 failed |
-| the runners that name a file M5 changed | each in full, 900 s each | PENDING (the sweep is running) |
+| 92 runners that name a file M5 changed (any of 24 file names) | each in full, 900 s each | **6,147 checks ok.** Non-zero exits: `test_install_authorisation` (2), `test_cli_data_dir` (9) and `test_mail_quote` (1, an e-mail subject wrapped) — **each fails identically on `3767406`**, run beside it; `test_quote_company_mutants` reached 900 s in its copies with no failure, as at M2 and M3. `test_bot_stays_awake` and `test_wa_send_budget` print the word FAIL inside passing lines (logged text) |
 
 **The root tools** (§FW.9.3), each with its harness: `fw-wording` 73/0 (S13: the readers' copies of the two amount
 patterns equal FA_RE and FW_RE), `fee-amount` 74/0 (its scripts refuse on 5.18.109), `qf-wording` 34/0,
