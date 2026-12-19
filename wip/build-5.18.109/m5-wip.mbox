@@ -1,7 +1,7 @@
 From 2ccb1986ad0b8299b0949d88f64e31f40be1c9bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 16:56:07 +0000
-Subject: [PATCH 1/5] 5.18.109 M5 (part, untested): FW's Support Charges
+Subject: [PATCH 1/7] 5.18.109 M5 (part, untested): FW's Support Charges
  withhold and O15 (catalogue, ShopCatalogue, FeeProducts, the feed, the tools
  API, the import, the staff reports, set_config, the training card); the
  hard-coded Support Charges wordings
@@ -488,7 +488,7 @@ index 4748a38..2aa5229 100644
 From 85d917f696c2df9bc105c2ea8ec445877cf7370b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 17:02:05 +0000
-Subject: [PATCH 2/5] 5.18.109 M5 (part): section QB re-pointed to FW's
+Subject: [PATCH 2/7] 5.18.109 M5 (part): section QB re-pointed to FW's
  withhold (one fee; Support Charges withheld; the monthly sums on a test-only
  catalogue, QF01m/QF02m); MQF1, MQF3 and MQF46 re-pointed
 
@@ -880,7 +880,7 @@ index 1aa8d30..efa8ca9 100644
 From 5dc972c2f18f45af7a5b7b1ace871a02c6f9e6cc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 17:05:10 +0000
-Subject: [PATCH 3/5] 5.18.109 M5 (part): sections Q, QG, QV and QY re-pointed
+Subject: [PATCH 3/7] 5.18.109 M5 (part): sections Q, QG, QV and QY re-pointed
  to FW's withhold (Q08 one fee and one withheld item; QF30 a test-only monthly
  fee name; QF31 five items; QF62 and QF73 on the Regulatory Fee's row; the YES
  alert's fee words)
@@ -1041,7 +1041,7 @@ index a966aa0..035518d 100644
 From 8d61410a4af21a3ce0668c250c2b1c838b29ffe3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 17:09:52 +0000
-Subject: [PATCH 4/5] =?UTF-8?q?5.18.109=20M5=20(part):=20FW's=20wording=20?=
+Subject: [PATCH 4/7] =?UTF-8?q?5.18.109=20M5=20(part):=20FW's=20wording=20?=
  =?UTF-8?q?=E2=80=94=20QuoteTaxLine::TEXT=20and=20LEGACY,=20KitTaxNote's?=
  =?UTF-8?q?=20one=20sentence=20(FEE=5FNOTE=20retired)=20and=20its=20duplic?=
  =?UTF-8?q?ate=20guard=20(the=20block's=20tax=20line,=20the=20full-block?=
@@ -1653,7 +1653,7 @@ index 2aa5229..33016dc 100644
 From a6916564e733d7b20bb8803f4da74dd06940004b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 17:32:21 +0000
-Subject: [PATCH 5/5] =?UTF-8?q?5.18.109=20M5=20(part):=20the=20follow-up?=
+Subject: [PATCH 5/7] =?UTF-8?q?5.18.109=20M5=20(part):=20the=20follow-up?=
  =?UTF-8?q?=20strip=20on=20Uganda=20(threadText's=20$uganda,=20ownRows),?=
  =?UTF-8?q?=20the=20prompt=20on=20Uganda,=20the=20Knowledge=20Base=20seed?=
  =?UTF-8?q?=20(FEE=5FREGULATORY),=20section=20FW=20and=20its=20copies=20(M?=
@@ -3282,6 +3282,149 @@ index d342d60..571f3d4 100644
      },
      {
        "item_key": "PACKAGES_INCLUDE_INSTALLATION",
+-- 
+2.43.0
+
+
+From 259b24b14908900826a9d1a2b12f85f286e2f03d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 17:34:37 +0000
+Subject: [PATCH 6/7] 5.18.109 M5 (part): every FW hunk carries its marker (the
+ template's header, the test re-points); the summary section's echo carries no
+ 5.18.108 marker; ZB and YB pass
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NLLxemD2KphmijUXwa8jRp
+---
+ dishnet-hybrid-sudan/tests/quote_followup/QB_build.php      | 2 ++
+ dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php     | 1 +
+ dishnet-hybrid-sudan/tests/test_quote_summary.php           | 6 +++++-
+ .../ucrm_pdf_templates/quotation_uganda/template.html.twig  | 1 +
+ 4 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
+index 2340498..9173f95 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/QB_build.php
+@@ -104,6 +104,7 @@ function qb_standard(): string
+          . "📦 Professional Installation — UGX 200,000\n"
+          . "📦 Regulatory Fee — UGX 437,036\n"
+          . "📦 Pivot Mount | Standard 4 and 4 X, Enterprise — UGX 377,000\n"
++         // 5.18.109 (root docs/80 §FW.3.3): Support Charges withheld (FW-D2)
+          . "💰 One-time: UGX 2,758,036\n"
+          . "💰 First month: UGX 285,185 (then UGX 285,185 per month)\n"
+          . "🏷️ *Total: UGX 3,043,221*";   // 5.18.109 (root docs/80 §FW.3.3): no Support Charges line (FW-D2)
+@@ -340,6 +341,7 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
+         $r = ShopCatalogue::resolve($cat, [['id' => QB_REG, 'name' => 'Regulatory Fee', 'price' => 437036], ['id' => QB_SUP, 'name' => 'Support Charges', 'price' => 50000],
+                                            ['id' => 53, 'name' => 'Pivot Mount | Mini', 'price' => 90000]]);
+         $ctx->eq([array_column($r['items'], 'name'), in_array('Regulatory Fee', $r['missing'], true), in_array('Support Charges', $r['missing'], true), count($r['missing'])],
++                 // 5.18.109 (root docs/80 §FW.3.3): Support Charges withheld (FW-D2)
+                  [['Pivot Mount | Mini'], false, false, 21], 'QF12 resolve(): a fee or a withheld item is neither shown nor counted missing (21 = 24 items − 1 fee − 1 withheld − 1 shown)');
+         $sync = (string)file_get_contents($ctx->tree() . '/tools/shop_products_sync.php');
+         preg_match_all('/\$it\[\'kind\'\] !== \'(\w+)\'/', $sync, $m);
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php b/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php
+index 6650760..db0be35 100644
+--- a/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php
++++ b/dishnet-hybrid-sudan/tests/quote_followup/QG_prompt.php
+@@ -47,6 +47,7 @@ $QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note a
+         $with = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees())['sales']);
+         $ctx->t(strpos($with, "\nFEES (live from our system — quote these exactly; charged with every kit):\n"
+             . "- Regulatory Fee — price 437036 one-time, with each kit\n"
++            // 5.18.109 (root docs/80 §FW.3.3): a test-only monthly fee name (Support Charges withheld)
+             . "- Test Monthly Fee — price 50000 every month, with the plan, when the customer buys a kit; with their own kit: to be confirmed by a colleague\n") !== false,
+             'QF30 the list, exactly, after HARDWARE');
+         $ctx->eq([substr_count($with, DishNetAiBrain::FEES_MONEY_RULE)], [1], 'QF30 the money rule\'s sentence once on sales');
+diff --git a/dishnet-hybrid-sudan/tests/test_quote_summary.php b/dishnet-hybrid-sudan/tests/test_quote_summary.php
+index 0c564ba..9698fec 100644
+--- a/dishnet-hybrid-sudan/tests/test_quote_summary.php
++++ b/dishnet-hybrid-sudan/tests/test_quote_summary.php
+@@ -424,7 +424,7 @@ is_(glob($root . '/webhook.qsmut-*.php') === [], 'no weakened copy is left besid
+ // (webhook.php, feeItems(__DIR__)) would read none. The monthly cases run on a test-only copy of the plugin: webhook.php copied,
+ // every other entry a symlink to this tree, and a catalogue whose kits also carry a fictitious monthly fee, Test Monthly Fee.
+ // Every name, price and id in the cases moves with it; the real tree's own truth follows them (QF29).
+-echo "\nQF. 5.18.108 (root docs/77 §QF.5) — under quote_fees_enabled, a monthly fee joins the first period (5.18.109: on a test-only catalogue)\n";
++echo "\nQF. Part QF's staff summary (root docs/77 §QF.5) — under quote_fees_enabled, a monthly fee joins the first period (on a test-only catalogue)\n";
+ $qfRoot = $tmp . '/qf-root';
+ @mkdir($qfRoot . '/assets/shop', 0777, true);
+ foreach (array_diff((array)scandir($root), ['.', '..', 'webhook.php', 'assets']) as $qe) symlink($root . '/' . $qe, $qfRoot . '/' . $qe);
+@@ -451,6 +451,7 @@ $Q_DEC10 = [
+     ['label' => 'Professional Installation', 'quantity' => 1, 'price' => 200000],
+     ['label' => 'Regulatory Fee', 'quantity' => 1, 'price' => 437036],
+     ['label' => 'Pivot Mount | Standard 4 and 4 X, Enterprise', 'quantity' => 1, 'price' => 377000],
++    // 5.18.109 (root docs/80 §FW.3.3): Test Monthly Fee, the test-only catalogue's monthly fee (Support Charges withheld)
+     ['label' => 'Test Monthly Fee', 'quantity' => 1, 'price' => 50000],
+ ];
+ $qfSplit = function (string $t): string {   // the split lines and the total only
+@@ -490,6 +491,7 @@ is_($qfSplit($t) === '🏷️ *Total: UGX 3,093,221*' && $qfSplit($t) === $qfSpl
+ [$t, , ] = summary($QF_UG, $Q_DEC10, 208, ['service_plans' => [$qfPlan(3, 'Residential (up to 350 Mbps)', 0, ['periods' => []]), $QF_PLANS[1]]] + $QF_SET);
+ is_(strpos($t, "💰 First month: UGX 335,185\n") !== false && strpos($t, '(then') === false, 'QF23c a recognised plan with no usable price: no "then"', $qfSplit($t));
+ $qfN = 209;   // each case its own number, so its own data directory and its own phone
++// 5.18.109 (root docs/80 §FW.3.3): Test Monthly Fee, the test-only catalogue's monthly fee (Support Charges withheld)
+ foreach (['missing' => ['products' => [$QF_PRODS[1]]], 'duplicated' => ['products' => array_merge($QF_PRODS, [$qfProd(44, 'Test Monthly Fee', 60000)])],
+           'unreadable' => ['products_down' => true]] as $what => $set) {
+     [$t, , ] = summary($QF_UG, $Q_DEC10, $qfN++, $set + $QF_SET);
+@@ -547,6 +549,7 @@ foreach (['prices.php', 'shop.php'] as $cf) {
+ $weakened('MQF8 monthly recognised by the uCRM unit, never the catalogue (the fee kept one-time)',
+     "                    if (\$qfFees !== null && (\$qfFees[ShopCatalogue::nameKey((string)\$lbl)] ?? '') === 'month') {",
+     "                    if (\$qfFees !== null && false) {",
++    // 5.18.109 (root docs/80 §FW.3.3): Test Monthly Fee, the test-only catalogue's monthly fee (Support Charges withheld)
+     function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $qfSplit, $QF_WANT20): bool { [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, $QF_SET); return $qfSplit($t) !== $QF_WANT20; }, $qfRoot);
+ // MQF9 as designed (the fee's quantity added to the plan quantities) is unobservable here: a split prints only when the fee's
+ // quantity equals the plan lines', so the first-period label cannot change. The rule that makes it so is weakened instead.
+@@ -580,6 +583,7 @@ $weakened('MQF43b whQuoteFees uses an unfit Test Monthly Fee product\'s price',
+     "        \$fees[ShopCatalogue::nameKey(\$f['name'])] = \$e['status'] === 'ok' ? (float)\$e['price'] : null;",
+     "        \$fees[ShopCatalogue::nameKey(\$f['name'])] = count(\$hits) === 1 ? (float)\$hits[0]['price'] : null;",
+     function () use (&$n, $QF_UG, $Q_DEC10, $QF_SET, $qfProd, $QF_PRODS): bool {
++        // 5.18.109 (root docs/80 §FW.3.3): Test Monthly Fee, the test-only catalogue's monthly fee (Support Charges withheld)
+         [$t, , ] = summary($QF_UG, $Q_DEC10, $n++, ['products' => [$qfProd(43, 'Test Monthly Fee', 50000, ['taxable' => true]), $QF_PRODS[1]]] + $QF_SET);
+         return strpos($t, '(then') !== false;
+     }, $qfRoot);
+diff --git a/dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig b/dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig
+index 6060529..cb12ea8 100644
+--- a/dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig
++++ b/dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig
+@@ -1,3 +1,4 @@
++{# 5.18.109 (root docs/80 §FW.3.1, FW-O7): the header below names no tax office; a Twig comment, never rendered #}
+ <!-- ═══ DishNet Smart Quote Template — UGANDA EDITION v1 (derived from SS v5) ═══ -->
+ <!-- Uganda positioning: IT solutions company & Starlink installer (no telecom licence claimed: docs/67 §E). -->
+ <!-- Not an ISP; prices UGX; service prepaid; kits are SOLD. VAT wording follows   -->
+-- 
+2.43.0
+
+
+From 87305770b22b7641aeca54b6ff24dcc9034cc61f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 17:57:04 +0000
+Subject: [PATCH 7/7] test_sales_numbers G: FW's tax-rule anchor ends inside
+ its string
+
+In 6464204's brain the sentence "same amount in opposite directions. "
+is followed by "If a tax line is not in your data, " in the same string
+literal, so the anchor cannot end with a closing quote; the replacement
+re-opens the string after the new text. Section G: 164/0 (both
+replacements found once; the 24 prompts identical).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NLLxemD2KphmijUXwa8jRp
+---
+ dishnet-hybrid-sudan/tests/test_sales_numbers.php | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/dishnet-hybrid-sudan/tests/test_sales_numbers.php b/dishnet-hybrid-sudan/tests/test_sales_numbers.php
+index d1bdd75..53a695c 100644
+--- a/dishnet-hybrid-sudan/tests/test_sales_numbers.php
++++ b/dishnet-hybrid-sudan/tests/test_sales_numbers.php
+@@ -1289,8 +1289,8 @@ if (strpos($baseSrc, 'class DishNetAiBrain') === false) {
+     $fwSrc = $baseSrc; $fwOk = true;
+     $fwRepl = [["\"belongs on that list is missing from your data — a regulatory or UCC \"\n                     . \"charge, a delivery fee",
+                 "\"belongs on that list is missing from your data — the Regulatory Fee, a delivery fee"],
+-               ["\"were not given, and never work one out as a percentage yourself. Never \"\n                     . \"assume the prices you hold are tax-inclusive, and never assume they are \"\n                     . \"tax-exclusive — those two wrong guesses cost the customer and DishNet the \"\n                     . \"same amount in opposite directions. \"",
+-                "\"were not given, and never work one out as a percentage yourself. \" . " . var_export(FW_PROMPT_REPLACEMENTS[1][1], true)]];
++               ["\"were not given, and never work one out as a percentage yourself. Never \"\n                     . \"assume the prices you hold are tax-inclusive, and never assume they are \"\n                     . \"tax-exclusive — those two wrong guesses cost the customer and DishNet the \"\n                     . \"same amount in opposite directions. ",
++                "\"were not given, and never work one out as a percentage yourself. \" . " . var_export(FW_PROMPT_REPLACEMENTS[1][1], true) . " . \""]];
+     foreach ($fwRepl as [$a, $b]) { $fwOk = $fwOk && substr_count($fwSrc, $a) === 1; $fwSrc = str_replace($a, $b, $fwSrc); }
+     is_($fwOk, "FW's two replacements each occur once in {$baseRev}'s brain source");
+     file_put_contents($baseTree . '/lib/DishNetAiBrain.php', $fwSrc);
 -- 
 2.43.0
 
