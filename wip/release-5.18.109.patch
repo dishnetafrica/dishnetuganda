@@ -1,3 +1,431 @@
+diff --git a/dishnet-hybrid-sudan/lib/AlertService.php b/dishnet-hybrid-sudan/lib/AlertService.php
+index 8854d78..37699fc 100644
+--- a/dishnet-hybrid-sudan/lib/AlertService.php
++++ b/dishnet-hybrid-sudan/lib/AlertService.php
+@@ -136,6 +136,53 @@ class AlertService
+         return $out;
+     }
+ 
++    /**
++     * 5.18.109 (root docs/81 §Y.7, Part E): the alert about an existing customer, routed as handover()'s keyed branch
++     * routes (the line's salesperson when the line hands over to its owner, with a central copy unless
++     * wa_handover_copy_central is off; the central number otherwise), with Part E's own texts, keys and cooldown. With a
++     * live quotation whose owner is someone else ($quoteTo), that owner is told too (E8), naming the quotation's
++     * reference and no amount. handover() itself is unchanged.
++     *
++     * $kind: after (the fixed reply went), window (inside the window: nothing was sent), doubt (it may not have reached
++     * them), failed (it could not be sent). Keys: existing:conv:<id>[:doubt|:failed][:try<n>], plus :owner and :quote.
++     *
++     * @return array<string,array{sent:bool,reason:string}> keyed owner, central and quote
++     */
++    public function existingCustomer(int $convId, string $phone, string $name, string $line, string $kind, ?LineOwner $owner,
++                                     int $cooldownMin, bool $humanActive, string $quoteTo = '', string $quoteRef = '', int $try = 0): array
++    {
++        $key = 'existing:conv:' . $convId . ($kind === 'doubt' ? ':doubt' : ($kind === 'failed' ? ':failed' : '')) . ($try > 0 ? ':try' . $try : '');
++        $who = trim($name) !== '' ? trim($name) : 'A customer';
++        $num = (string)preg_replace('/[^0-9]/', '', $phone);
++        $head = "👤 DishNet: {$who} (+{$num}), an existing customer, ";
++        $text = $kind === 'window'
++            ? $head . "wrote again on {$line}. No automatic reply was sent to this message. Please answer them."
++            : ($kind === 'doubt'
++                ? $head . "wrote on {$line}. The fixed reply may not have reached them. Please answer them."
++                : ($kind === 'failed'
++                    ? $head . "wrote on {$line}. The fixed reply could not be sent. Please answer them."
++                    : $head . "wrote on {$line}. They were sent the fixed reply. Please answer them."));
++        if ($humanActive) $text .= ' The Inbox may show this chat as Active.';
++        $out = []; $told = [];
++        $ownerPhone = $owner !== null ? $owner->phone() : null;
++        if ($ownerPhone !== null) {
++            $out['owner'] = $this->notifyTo($ownerPhone, $key . ':owner', $text, $cooldownMin);
++            $told[] = (string)preg_replace('/[^0-9]/', '', $ownerPhone);
++        }
++        $raw  = $this->config['wa_handover_copy_central'] ?? null;
++        $copy = ($raw === null || $raw === '') ? true : filter_var($raw, FILTER_VALIDATE_BOOLEAN);
++        if ($owner === null || $copy || $ownerPhone === null) {
++            $out['central'] = $this->notify($key, $text, $cooldownMin);
++            $told[] = (string)preg_replace('/[^0-9]/', '', $this->target());
++        }
++        $qd = (string)preg_replace('/[^0-9]/', '', $quoteTo);
++        if ($qd !== '' && !in_array($qd, $told, true)) {
++            $out['quote'] = $this->notifyTo($quoteTo, $key . ':quote',
++                $text . ($quoteRef !== '' ? " Their live quotation: {$quoteRef}." : ''), $cooldownMin);
++        }
++        return $out;
++    }
++
+     /** @return array{sent:bool,reason:string} */
+     private function sendTo(string $to, string $key, string $text, int $cooldownMin): array
+     {
+diff --git a/dishnet-hybrid-sudan/lib/DishNetTools.php b/dishnet-hybrid-sudan/lib/DishNetTools.php
+index 210acad..f405961 100644
+--- a/dishnet-hybrid-sudan/lib/DishNetTools.php
++++ b/dishnet-hybrid-sudan/lib/DishNetTools.php
+@@ -179,6 +179,53 @@ class DishNetTools
+         }
+     }
+ 
++    /**
++     * 5.18.109 (root docs/81 §Y.3 C5): the client's services, strictly. Unlike getCustomerServices(), an answer that is not
++     * a list whose every row has an integer id and an integer status is an ERROR, never an empty list, so "no live
++     * service" is said only by uCRM itself. $short: connect 3 s, total 5 s (Part E's own read, made inside a turn); Part U
++     * reads with the defaults. The rows have getCustomerServices()' shape, with `_raw` kept.
++     */
++    public function liveServices(int $clientId, bool $short = true): array
++    {
++        $crm = $this->crm();
++        if ($crm === null) return $this->err('CRM is not configured');
++        if ($clientId <= 0) return $this->err('no client');
++        try {
++            $c = ($short && method_exists($crm, 'withTimeouts')) ? $crm->withTimeouts(3, 5) : $crm;
++            $rows = self::strictServiceRows($c->get('clients/' . $clientId . '/services'));
++            if ($rows === null) return $this->err('Service lookup gave no well-formed answer');
++            $out = [];
++            foreach ($rows as $s) {
++                $out[] = [
++                    'id'          => (int)$s['id'],
++                    'name'        => $s['name'] ?? ($s['servicePlanName'] ?? null),
++                    'plan_name'   => $s['servicePlanName'] ?? null,
++                    'plan_id'     => isset($s['servicePlanId']) ? (int)$s['servicePlanId'] : null,
++                    'status'      => (int)$s['status'],
++                    'active_to'   => isset($s['activeTo']) ? substr((string)$s['activeTo'], 0, 10) : null,
++                    '_raw'        => $s,
++                ];
++            }
++            return $this->ok($out);
++        } catch (\Throwable $e) {
++            return $this->err('Service lookup failed: ' . get_class($e));
++        }
++    }
++
++    /**
++     * 5.18.109 (root docs/81 §Y.3 C5, §Z.1.2): the one rule for "a real uCRM answer about services": a list (an empty one
++     * included) whose every row is an array with an integer id and an integer status. The rows, or null. Part V applies
++     * it to its own injected client.
++     */
++    public static function strictServiceRows($answer): ?array
++    {
++        if (!is_array($answer) || ($answer !== [] && array_keys($answer) !== range(0, count($answer) - 1))) return null;
++        foreach ($answer as $s) {
++            if (!is_array($s) || !is_int($s['id'] ?? null) || !is_int($s['status'] ?? null)) return null;
++        }
++        return $answer;
++    }
++
+     /**
+      * Live line status for fibre customers, from Splynx.
+      *
+diff --git a/dishnet-hybrid-sudan/lib/ExistingCustomer.php b/dishnet-hybrid-sudan/lib/ExistingCustomer.php
+new file mode 100644
+index 0000000..01e3e9a
+--- /dev/null
++++ b/dishnet-hybrid-sudan/lib/ExistingCustomer.php
+@@ -0,0 +1,306 @@
++<?php
++declare(strict_types=1);
++/**
++ * ExistingCustomer — 5.18.109 (root docs/81 §Y, Part E; §R.3 E-01…E-24), Uganda only: a WhatsApp turn from a number uCRM
++ * holds for exactly one client with a live service (status 1, active, or 3, suspended) gets one fixed reply, and staff
++ * are told; inside existing_customer_reply_hours nothing automatic follows (§Y.5).
++ *
++ * This file holds who counts (C1–C5), the settings readers, the claim and the three arming forms, and the Inbox mark.
++ * The worker (AiReplyWorker::handle) holds the order, the send and the alert. Nothing here sends, calls uCRM, or logs a
++ * phone number, a name or a client id.
++ *
++ * The claim (§Y.5): one row per conversation, key conv:<id>, in existing_customer_locks.json in the plugin's store,
++ * holding {client_id, event_id, state, at, alert, tries}. state is claimed, sent or doubtful; a released claim is
++ * removed. `at` is a Unix time. Read and written inside one SqliteStore::withLock callback; rows older than 8 days are
++ * pruned on every write.
++ */
++require_once __DIR__ . '/UtcClock.php';
++require_once __DIR__ . '/StaffJobsGate.php';
++
++/** A Part E send that certainly did not go (§Y.3 A4): EventBus retries it, and onDead recognises it (A5). */
++class ExistingCustomerSendFailed extends \RuntimeException {}
++
++final class ExistingCustomer
++{
++    /** Pinned from the production read N-E1 (§Y.9): 1 active, 3 suspended. 2, ended, and every other code do not count (E2). */
++    const LIVE_STATUSES  = [1, 3];
++    /** The codes N-E1 found; a status outside them is logged once per turn, with no client data (§Y.3, the safeguard). */
++    const KNOWN_STATUSES = [1, 2, 3];
++    const LOCK_FILE  = 'existing_customer_locks.json';
++    const EVENT_KEY  = 'wa_existing_customer';
++    const SOURCE     = 'existing_customer';
++    /** E5, chosen 3 Dec. It matches no escalation word (§Y.6; pinned by a test). */
++    const DEFAULT_TEXT = 'Thank you for contacting DishNet. Our customer care team will get back to you shortly.';
++    const MAX_TEXT = 300;
++    const HOURS_DEFAULT    = 12;
++    const COOLDOWN_DEFAULT = 3;
++    const PRUNE_SECONDS = 691200;   // 8 days, longer than the longest window (168 h)
++    const ALERT_TRIES   = 3;        // §Y.7: an alert whose own send did not certainly go is retried at most three times
++    /** §Y.5 form 2: the HumanTakeover codes that mean a colleague replied; `escalated` does not count. */
++    const PERSON_CODES = ['team_message', 'inbox_reply', 'handset_media'];
++
++    /** @var mixed JsonStore|SqliteStore */
++    private $store;
++    private ?\PDO $pdo;
++    private array $config;
++
++    public function __construct($store, ?\PDO $pdo, array $config)
++    {
++        $this->store  = $store;
++        $this->pdo    = $pdo;
++        $this->config = $config;
++    }
++
++    // ── C1, C3 and the settings (§Y.6) ──────────────────────────────────────────────────────────────────────────────────
++
++    /** C1: Uganda (StaffJobsGate, with the data directory) and existing_customer_enabled on; anything unclear is false. */
++    public static function on(array $config, ?string $dataDir): bool
++    {
++        if (!self::truthy($config['existing_customer_enabled'] ?? null)) return false;
++        try {
++            return \StaffJobsGate::applies($config, ($dataDir !== null && $dataDir !== '') ? $dataDir : null);
++        } catch (\Throwable $e) {
++            return false;
++        }
++    }
++
++    /** existing_customer_scope: 'sales' or 'all' (E6, the default); an unreadable stored value reads as 'all'. */
++    public static function scope(array $config): string
++    {
++        $v = strtolower(trim(is_scalar($config['existing_customer_scope'] ?? null) ? (string)$config['existing_customer_scope'] : ''));
++        return $v === 'sales' ? 'sales' : 'all';
++    }
++
++    /**
++     * C3: the number is in scope. Every line whose role is sales (the sales number, each salesperson's line, partner
++     * lines) is; with scope 'all' the support and accounts numbers are too. Any other role is not.
++     */
++    public static function inScope(string $role, array $config): bool
++    {
++        if ($role === 'sales') return true;
++        return self::scope($config) === 'all' && in_array($role, ['support', 'account'], true);
++    }
++
++    /**
++     * The fixed reply: existing_customer_reply_text, or the built-in text when it is blank, longer than 300 characters,
++     * or carries an escalation word (EmailReplyPolicy::scanForEscalation). [text, whether a stored value was refused].
++     */
++    public static function replyText(array $config): array
++    {
++        $v = trim(is_scalar($config['existing_customer_reply_text'] ?? null) ? (string)$config['existing_customer_reply_text'] : '');
++        if ($v === '') return [self::DEFAULT_TEXT, false];
++        if (mb_strlen($v) > self::MAX_TEXT || self::escalates($v)) return [self::DEFAULT_TEXT, true];
++        return [$v, false];
++    }
++
++    /** Whether a text carries an escalation word (the follow-up gate's own list, §Y.6). */
++    public static function escalates(string $text): bool
++    {
++        require_once __DIR__ . '/EmailReplyPolicy.php';
++        $r = \EmailReplyPolicy::scanForEscalation($text);
++        return !empty($r['escalate']);
++    }
++
++    /** existing_customer_reply_hours: a whole number 1–168, else 12. */
++    public static function hours(array $config): int
++    {
++        return self::whole($config['existing_customer_reply_hours'] ?? null, self::HOURS_DEFAULT);
++    }
++
++    /** existing_customer_alert_cooldown_hours: a whole number 1–168, else 3. */
++    public static function cooldownHours(array $config): int
++    {
++        return self::whole($config['existing_customer_alert_cooldown_hours'] ?? null, self::COOLDOWN_DEFAULT);
++    }
++
++    /** A whole number 1–168 given as an integer or digits, else $default. */
++    public static function whole($v, int $default): int
++    {
++        if (is_int($v)) return ($v >= 1 && $v <= 168) ? $v : $default;
++        if (is_string($v) && preg_match('/^\s*[0-9]{1,3}\s*$/', $v)) {
++            $n = (int)trim($v);
++            return ($n >= 1 && $n <= 168) ? $n : $default;
++        }
++        return $default;
++    }
++
++    // ── C5: the services (§Y.3) ─────────────────────────────────────────────────────────────────────────────────────────
++
++    /**
++     * A well-formed non-empty list: every row an array with an integer id and an integer status, as only a real uCRM answer
++     * can give (DishNetTools::getCustomerServices keeps those two; §Y.2). It decides, either way.
++     */
++    public static function wellFormed($rows): bool
++    {
++        if (!is_array($rows) || $rows === []) return false;
++        foreach ($rows as $r) {
++            if (!is_array($r) || !is_int($r['id'] ?? null) || !is_int($r['status'] ?? null)) return false;
++        }
++        return true;
++    }
++
++    /** How many of the rows carry a live status. */
++    public static function liveCount(array $rows): int
++    {
++        $n = 0;
++        foreach ($rows as $r) {
++            if (is_array($r) && in_array($r['status'] ?? null, self::LIVE_STATUSES, true)) $n++;
++        }
++        return $n;
++    }
++
++    /** How many rows carry a status outside KNOWN_STATUSES (logged as a count, with no client data). */
++    public static function unexpected(array $rows): int
++    {
++        $n = 0;
++        foreach ($rows as $r) {
++            if (is_array($r) && !in_array($r['status'] ?? null, self::KNOWN_STATUSES, true)) $n++;
++        }
++        return $n;
++    }
++
++    // ── the claim (§Y.5) ────────────────────────────────────────────────────────────────────────────────────────────────
++
++    /** The conversation's claim row, or null. Throws when the store cannot be read. */
++    public function row(int $convId): ?array
++    {
++        foreach ((array)$this->store->load(self::LOCK_FILE) as $r) {
++            if (is_array($r) && ($r['key'] ?? '') === 'conv:' . $convId) return $r;
++        }
++        return null;
++    }
++
++    /**
++     * Form 1: the claim names this client and its time is inside the window. A claim for another client (a reassigned
++     * number) is not armed.
++     */
++    public static function claimArms(?array $row, int $clientId, int $windowSeconds, int $now): bool
++    {
++        return is_array($row) && (int)($row['client_id'] ?? 0) === $clientId && $clientId > 0
++            && (int)($row['at'] ?? 0) > $now - $windowSeconds;
++    }
++
++    /**
++     * A2: claim the window before the send, inside one lock. 'armed' when form 1 already holds (nothing written), else the
++     * claim is written as this event's, state claimed, and 'claimed' is returned. Throws when the store cannot be written;
++     * the worker then lets the assistant answer (Part E fails open).
++     */
++    public function claim(int $convId, int $clientId, int $eventId, int $windowSeconds, int $now): string
++    {
++        $key = 'conv:' . $convId;
++        return (string)$this->store->withLock(self::LOCK_FILE, function (array $rows) use ($key, $clientId, $eventId, $windowSeconds, $now) {
++            $kept = [];
++            $current = null;
++            foreach ($rows as $r) {
++                if (!is_array($r)) continue;
++                if (($r['key'] ?? '') === $key) { $current = $r; continue; }
++                if ((int)($r['at'] ?? 0) > $now - self::PRUNE_SECONDS) $kept[] = $r;
++            }
++            if (self::claimArms($current, $clientId, $windowSeconds, $now)) {
++                $kept[] = $current;
++                return ['records' => $kept, 'result' => 'armed'];
++            }
++            $kept[] = ['key' => $key, 'client_id' => $clientId, 'event_id' => $eventId, 'state' => 'claimed', 'at' => $now,
++                       'alert' => false, 'tries' => 0];
++            return ['records' => $kept, 'result' => 'claimed'];
++        });
++    }
++
++    /**
++     * Change this event's claim: $fields among state, alert and tries. Nothing happens when the row is gone or names
++     * another event. Returns whether a row was changed; throws when the store cannot be written.
++     */
++    public function update(int $convId, int $eventId, array $fields): bool
++    {
++        $key = 'conv:' . $convId;
++        $fields = array_intersect_key($fields, ['state' => 1, 'alert' => 1, 'tries' => 1]);
++        return (bool)$this->store->withLock(self::LOCK_FILE, function (array $rows) use ($key, $eventId, $fields) {
++            $hit = false;
++            foreach ($rows as &$r) {
++                if (is_array($r) && ($r['key'] ?? '') === $key && (int)($r['event_id'] ?? 0) === $eventId) {
++                    $r = array_merge($r, $fields);
++                    $hit = true;
++                }
++            }
++            unset($r);
++            return ['records' => array_values(array_filter($rows, 'is_array')), 'result' => $hit];
++        });
++    }
++
++    /** Remove this event's claim (A4: nothing was sent). Returns whether one was removed; throws when the store cannot be written. */
++    public function release(int $convId, int $eventId): bool
++    {
++        $key = 'conv:' . $convId;
++        return (bool)$this->store->withLock(self::LOCK_FILE, function (array $rows) use ($key, $eventId) {
++            $kept = []; $hit = false;
++            foreach ($rows as $r) {
++                if (!is_array($r)) continue;
++                if (($r['key'] ?? '') === $key && (int)($r['event_id'] ?? 0) === $eventId) { $hit = true; continue; }
++                $kept[] = $r;
++            }
++            return ['records' => $kept, 'result' => $hit];
++        });
++    }
++
++    // ── forms 2 and 3 (§Y.5) ────────────────────────────────────────────────────────────────────────────────────────────
++
++    /**
++     * Form 2: a colleague replied inside the window — HumanTakeover::since answering team_message, inbox_reply or
++     * handset_media (`escalated` does not count). since() reads the Inbox's Kampala rows against a Kampala bound and
++     * leaves out the sends the ledger knows are ours. False with no database.
++     */
++    public function colleagueReplied(string $phone, int $convId, int $sinceT): bool
++    {
++        if ($this->pdo === null) return false;
++        require_once __DIR__ . '/HumanTakeover.php';
++        $code = \HumanTakeover::since($this->pdo, $phone, [$convId], \UtcClock::stamp($sinceT));
++        return in_array($code, self::PERSON_CODES, true);
++    }
++
++    /**
++     * Form 3: another automated "a person will reply" message went inside the window — a hand-over holding line
++     * (metadata handover:true), the YES or payment fixed reply (metadata cq_yes; root docs/81 §R.3 E-02), or a voice
++     * acknowledgement that was sent or may have been. Each compares created_at with UtcClock::stamp of a Unix time.
++     */
++    public function promised(int $convId, int $sinceT): bool
++    {
++        if ($this->pdo === null) return false;
++        require_once __DIR__ . '/VoiceAck.php';
++        $stamp = \UtcClock::stamp($sinceT);
++        $st = $this->pdo->prepare("SELECT 1 FROM wa_messages WHERE conversation_id = ? AND direction = 'out'
++                                     AND (" . \VoiceAck::metaHas('metadata', '"handover":true') . ' OR '
++                                     . \VoiceAck::metaHas('metadata', '"cq_yes":') . ") AND created_at > ? LIMIT 1");
++        $st->execute([$convId, $stamp]);
++        if ($st->fetchColumn() !== false) return true;
++        $va = $this->pdo->prepare("SELECT 1 FROM wa_voice_acks WHERE conversation_id = ? AND outcome IN ('sent','uncertain')
++                                     AND created_at > ? LIMIT 1");
++        $va->execute([$convId, $stamp]);
++        return $va->fetchColumn() !== false;
++    }
++
++    /**
++     * The Inbox mark (§Y.3): needs_human, never over a colleague's human_active. Returns whether a row changed; a write
++     * that fails is the caller's to swallow.
++     */
++    public function mark(int $convId): bool
++    {
++        if ($this->pdo === null || $convId <= 0) return false;
++        $st = $this->pdo->prepare("UPDATE wa_conversations SET state = 'needs_human' WHERE id = ? AND state NOT IN ('needs_human', 'human_active')");
++        $st->execute([$convId]);
++        return $st->rowCount() > 0;
++    }
++
++    /** Whether the conversation is human_active (the alert then says the Inbox may show it as Active, §Y.7). */
++    public function humanActive(int $convId): bool
++    {
++        if ($this->pdo === null || $convId <= 0) return false;
++        $st = $this->pdo->prepare('SELECT state FROM wa_conversations WHERE id = ?');
++        $st->execute([$convId]);
++        return (string)$st->fetchColumn() === 'human_active';
++    }
++
++    private static function truthy($v): bool
++    {
++        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
++    }
++}
 diff --git a/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql b/dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql
 new file mode 100644
 index 0000000..69c3cf0
@@ -861,3 +1289,462 @@ index 9662098..1c6acfa 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)
+diff --git a/dishnet-hybrid-sudan/tools/sales_followup.php b/dishnet-hybrid-sudan/tools/sales_followup.php
+index 79824ee..a1268f5 100644
+--- a/dishnet-hybrid-sudan/tools/sales_followup.php
++++ b/dishnet-hybrid-sudan/tools/sales_followup.php
+@@ -860,6 +860,10 @@ function sf_show(\PDO $ro, string $root, string $dataDir, array $config, int $no
+     $sfQuoted = QuoteInPlay::on($config, $dataDir);
+     sf_out('  5.18.107 K, no prices to a quoted customer (quoted_no_prices_enabled): ' . ($sfQuoted ? 'on' : 'off')
+          . ($sfQuoted && !SalesFollowupLadder::isOn($config, 'tracking') ? '  (WARNING: it needs 3 tracking, which is off)' : ''));
++    // 5.18.109 (root docs/81 §Y.6): Part E's switch and scope, beside the other parts' switches
++    require_once $root . '/lib/ExistingCustomer.php';
++    sf_out('  5.18.109 E, one fixed reply to an existing customer (existing_customer_enabled): '
++         . (ExistingCustomer::on($config, $dataDir) ? 'on' : 'off') . '; scope ' . ExistingCustomer::scope($config));
+     sf_out('keys:');
+     foreach (array_merge(SalesFollowupLadder::allKeys(), SalesFollowupLadder::settingKeys()) as $k) {
+         if (!sf_set_now($config, $k)) continue;
+diff --git a/dishnet-hybrid-sudan/tools/set_config.php b/dishnet-hybrid-sudan/tools/set_config.php
+index 6b58181..90ede73 100644
+--- a/dishnet-hybrid-sudan/tools/set_config.php
++++ b/dishnet-hybrid-sudan/tools/set_config.php
+@@ -171,6 +171,21 @@ $FLAGS = [
+       . '(no digit, no escalation word)'],
+     'connection_quote_yes_reply_unsure' => ['text',
+         'Uganda: the answer to a YES that names no option; blank = the built-in text (no digit, no escalation word)'],
++    // 5.18.109 (root docs/81 §Y.6): Part E, Uganda only — a number uCRM holds for exactly one client with a live service
++    // gets one fixed reply and staff are told; inside the window nothing automatic follows. No other switch is needed.
++    'existing_customer_enabled' => ['bool',
++        'Uganda: an existing customer (one uCRM client with a service active or suspended) gets one fixed reply and staff '
++      . 'are told, instead of the assistant. Absent means OFF'],
++    'existing_customer_scope' => ['text',
++        'Uganda: where the fixed reply applies — "sales" (the sales number and every salesperson\'s line) or "all" (also '
++      . 'support and accounts); blank = all'],
++    'existing_customer_reply_text' => ['text',
++        'Uganda: the fixed reply to an existing customer, at most 300 characters, no escalation word; blank = "Thank you for '
++      . 'contacting DishNet. Our customer care team will get back to you shortly."'],
++    'existing_customer_reply_hours' => ['number',
++        'Uganda: after the fixed reply, how many hours nothing automatic follows for that chat (whole hours, 1 to 168; default 12)'],
++    'existing_customer_alert_cooldown_hours' => ['number',
++        'Uganda: how often staff are told again about the same chat inside that time (whole hours, 1 to 168; default 3)'],
+ 
+     // On every quotation the team sends. QuotationService compiles South Sudan
+     // defaults for all three, so an unset key is not a blank — it is Juba's
+@@ -600,6 +615,33 @@ if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_y
+     }
+ }
+ 
++// 5.18.109 (root docs/81 §Y.6, §R.3 E-06): Part E's settings — the scope is one of two words, the hours are whole hours
++// 1 to 168, and the fixed reply is at most 300 characters with no escalation word. A refusal saves nothing.
++if (!$clear && $key === 'existing_customer_scope' && !in_array(strtolower(trim($new)), ['sales', 'all', ''], true)) {
++    echo "\n  \"" . $new . "\" is not a scope: use sales or all. Nothing was saved.\n\n";
++    exit(1);
++}
++if (!$clear && in_array($key, ['existing_customer_reply_hours', 'existing_customer_alert_cooldown_hours'], true)) {
++    if (!preg_match('/^\d+$/', trim($new)) || (int)$new < 1 || (int)$new > 168) {
++        echo "\n  \"" . $new . "\" is not a whole number of hours between 1 and 168, so nothing was saved.\n\n";
++        exit(1);
++    }
++    $new = (string)(int)$new;
++}
++if (!$clear && $key === 'existing_customer_reply_text' && trim($new) !== '') {
++    if (mb_strlen(trim($new)) > 300) {
++        echo "\n  That reply is longer than 300 characters, so nothing was saved.\n\n";
++        exit(1);
++    }
++    require_once $root . '/lib/EmailReplyPolicy.php';
++    $ecEsc = EmailReplyPolicy::scanForEscalation($new);
++    if (!empty($ecEsc['escalate'])) {
++        echo "\n  That reply holds \"" . (string)$ecEsc['matched'] . "\", a word that closes a customer's follow-up as escalated, so\n";
++        echo "  nothing was saved. Reword it without that word.\n\n";
++        exit(1);
++    }
++}
++
+ $warn = [];
+ if (!$clear) {
+     // 5.18.108 (root docs/77 §QF.6.6): a digit in a YES reply makes the assistant use the built-in text instead
+diff --git a/dishnet-hybrid-sudan/workers/AiReplyWorker.php b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
+index e19916c..2562890 100644
+--- a/dishnet-hybrid-sudan/workers/AiReplyWorker.php
++++ b/dishnet-hybrid-sudan/workers/AiReplyWorker.php
+@@ -174,6 +174,10 @@ class AiReplyWorker extends WorkerBase
+     private $quotedAnswer = null;
+     /** @var array|null 5.18.108 (root docs/77 §QF.6.1): the full layout's options placed this turn — n, option, kit, plan names */
+     private $qfOpts = null;
++    /** @var array|null 5.18.109 (root docs/81 §Y.3 C5): the client's services as buildContext read them this turn, kept for Part E */
++    private $ecRows = null;
++    /** 5.18.109 (root docs/81 §Y.7): this turn's role, for Part E's alert text */
++    private string $ecRole = '';
+     /** 5.18.107 (root docs/76 §E.2.3-§E.2.5): what this turn's Part K step decided, for the alert after the send; null: no step ran. */
+     private ?array $quotedTurnState = null;
+     /** 5.18.107 (root docs/76 §E.4): the alert's recipient, resolved once a turn; {salesperson} reads the same answer. */
+@@ -216,6 +220,7 @@ class AiReplyWorker extends WorkerBase
+         // 5.18.107 (root docs/76 §D.4): and so does Part Q's
+         $this->quoteRows = null; $this->quoteOffer = false; $this->quoteFigures = [];
+         $this->qfOpts = null;   // 5.18.108 (root docs/77 §QF.6.1): and Part QF's options of the block placed this turn
++        $this->ecRows = null; $this->ecRole = '';   // 5.18.109 (root docs/81 §Y.3): and Part E's kept services list and role
+         $p       = $event['_payload'] ?? [];
+         $channel = (string)($p['channel'] ?? '');
+         $phone   = (string)($p['customer_phone'] ?? '');
+@@ -258,6 +263,10 @@ class AiReplyWorker extends WorkerBase
+             }
+         }
+ 
++        // 5.18.109 (root docs/81 §Y.3): Part E's own-claim look-up — a re-run of an event that already claimed goes to A1,
++        // before the reply route, the human pause and answeredMeanwhile. Uganda only; a local read; no switch read.
++        if ($this->ecOwnClaim($event, $channel, $phone, $convId)) return;
++
+         // 5.18.86 (docs/65 §I, §J): which number this is, and whether a reply may leave on it. With the channel registry
+         // off — the default, and every install but Uganda — the channel IS the role, exactly as before, and nothing here
+         // runs. With it on, the channel id resolves through wa_channels to the role the brain plays and to the instance a
+@@ -310,7 +319,8 @@ class AiReplyWorker extends WorkerBase
+             (string)($p['origin'] ?? '') === 'voice' ? ' origin=voice' : ''));
+ 
+         // Let the customer see something is happening while the model thinks.
+-        $this->evo->sendTyping($channel, $phone);
++        // 5.18.109 (root docs/81 §Y.3): not inside Part E's own window, where nothing follows the typing indicator
++        if (!$this->ecTypingHeld($role, $convId)) $this->evo->sendTyping($channel, $phone);
+ 
+         // 5.18.107 (root docs/76 §W.1 step 3): the newest message gathers the burst, immediately before the context is built
+         // — the claim behind ai_burst_merge_enabled, the collection whenever the Uganda gate holds. The turn's message
+@@ -328,6 +338,11 @@ class AiReplyWorker extends WorkerBase
+                 'a voice note arrived while the assistant answered voice notes; that is off now — read its transcript in the Inbox', false);
+             return;
+         }
++        // 5.18.109 (root docs/81 §Y.3, §R.3 E-01): Part E's check, before Part QF's YES check (QF58) and the model — an
++        // existing customer gets one fixed reply and staff are told, or, inside the window, nothing. False: the turn is the
++        // assistant's, exactly as before. Throws ExistingCustomerSendFailed when its send certainly did not go.
++        if ($this->existingCustomerTurn($event, $role, $channel, $phone, $convId, $context)) return;
++
+         // 5.18.108 (root docs/77 §QF.6.2, §QF.12): Part QF's payment and YES check — after buildContext (Part K's answer is
+         // read there) and the voice turn's re-check, before the model is asked. A hit is fixed text whose hand-over follows
+         // the send on its own key; the model is never called. Any doubt or read error: no hit, and the turn is today's.
+@@ -608,6 +623,7 @@ class AiReplyWorker extends WorkerBase
+                 if ($identified && empty($ctx['identity_ambiguous']) && is_array($ctx['customer'])) {
+                     $svc = $this->tools->getCustomerServices($clientId);
+                     if ($svc['ok']) {
++                        $this->ecRows = $svc['data'];   // 5.18.109 (root docs/81 §Y.3 C5): kept for Part E
+                         $live = 0;
+                         foreach ((array)$svc['data'] as $s) {
+                             // 1 active, 3 suspended: a service that exists and bills.
+@@ -624,6 +640,7 @@ class AiReplyWorker extends WorkerBase
+                 if ($identified) {
+                     $svc = $this->tools->getCustomerServices($clientId);
+                     if ($svc['ok']) $ctx['services'] = $svc['data'];
++                    if ($svc['ok']) $this->ecRows = $svc['data'];   // 5.18.109 (root docs/81 §Y.3 C5): kept for Part E
+                 }
+                 // A number that sells needs the price list. With
+                 // ai_sales_on_all_numbers the prompt tells this number to
+@@ -1749,6 +1766,8 @@ class AiReplyWorker extends WorkerBase
+         // 5.18.107 (root docs/76 §X.5): on Uganda the list is read again before any hand-over. Listed, or still unreadable:
+         // no hand-over, one central alert and one line without the phone. Only a readable list without the number goes on.
+         if ($this->noAiDead($channel, $phone, $convId)) return;
++        // 5.18.109 (root docs/81 §Y.3 A5): a Part E turn never hands over — the Inbox mark and Part E's own alert instead
++        if ($this->existingCustomerDead($event, $e, $channel, $phone, $convId)) return;
+         $attempts = (int)($event['attempts'] ?? 0) + 1;
+         // 5.18.86 (docs/65 §I): the holding line is a send like any other. With the registry on it goes only where the
+         // reply could have gone — the number the message arrived on, still that channel's; otherwise the person is told
+@@ -2831,4 +2850,302 @@ class AiReplyWorker extends WorkerBase
+         }
+         return $m;
+     }
++
++    // ── 5.18.109 (root docs/81 §Y, Part E): an existing customer gets one fixed reply, then staff — Uganda only ────────
++
++    /** Part E's helper over the plugin's store and database. */
++    private function ec(): \ExistingCustomer
++    {
++        if (!class_exists('ExistingCustomer')) require_once dirname(__DIR__) . '/lib/ExistingCustomer.php';
++        return new \ExistingCustomer($this->store, $this->pdo, (array)$this->config);
++    }
++
++    /** C1 on this install: Uganda and existing_customer_enabled. */
++    private function ecOn(): bool
++    {
++        if (!class_exists('ExistingCustomer')) require_once dirname(__DIR__) . '/lib/ExistingCustomer.php';
++        return \ExistingCustomer::on((array)$this->config, $this->dataDir !== '' ? $this->dataDir : null);
++    }
++
++    /**
++     * The typing guard (§Y.3): no "typing…" when C1–C3 hold and Part E's own claim for this conversation is inside the
++     * window, so a customer inside it never sees "typing…" and then nothing. Holding lines, voice acknowledgements and
++     * colleagues' replies never affect it. Never throws: a doubt shows "typing…", as before.
++     */
++    private function ecTypingHeld(string $role, int $convId): bool
++    {
++        try {
++            if ($convId <= 0 || !$this->ecOn() || !\ExistingCustomer::inScope($role, (array)$this->config)) return false;
++            $row = $this->ec()->row($convId);
++            return is_array($row) && (int)($row['at'] ?? 0) > time() - \ExistingCustomer::hours((array)$this->config) * 3600;
++        } catch (\Throwable $e) {
++            return false;
++        }
++    }
++
++    /** The line's owner, resolved here when the reply route has not resolved it (the own-claim look-up and onDead). */
++    private function ecResolveOwner(string $channel): void
++    {
++        if ($this->lineOwner !== null || !$this->evo->registryOn()) return;
++        try {
++            $this->lineOwner = \LineOwner::of($this->evo->channelContext($channel), $this->store, $this->config,
++                                              $this->dataDir !== '' ? $this->dataDir : null);
++        } catch (\Throwable $e) {
++            $this->lineOwner = null;
++        }
++    }
++
++    /**
++     * The own-claim look-up (§Y.3), before the reply route: on Uganda, a conversation whose claim names THIS event goes
++     * straight to A1, whatever this attempt's identity, services, route or pause would say. The switch is not read: the
++     * claim is Part E's own record of a reply that may already have gone. A local read with no uCRM request; a store that
++     * cannot be read leaves the turn as before. True when handled.
++     */
++    private function ecOwnClaim(array $event, string $channel, string $phone, int $convId): bool
++    {
++        if ($convId <= 0 || !$this->voiceUg()) return false;
++        $eventId = (int)($event['id'] ?? 0);
++        if ($eventId <= 0) return false;
++        try {
++            $row = $this->ec()->row($convId);
++        } catch (\Throwable $e) {
++            return false;
++        }
++        if (!is_array($row) || (int)($row['event_id'] ?? 0) !== $eventId) return false;
++        // neither the line's owner nor Part K's quotation is resolved before the reply route; the alert needs both (E10, E8)
++        $this->ecResolveOwner($channel);
++        $this->quotedAnswer = $this->quotedLookup($phone);
++        $this->ecArmed($row, $eventId, 1, $convId, $channel, $phone, '');
++        return true;
++    }
++
++    /**
++     * Part E's check (§Y.3, C1–C5 and A1–A4), after buildContext and the voice turn's re-check, before Part QF's YES check
++     * (QF58) and the model. True: Part E has handled the turn (a fixed reply, or nothing inside the window); the event is
++     * done. False: the turn is the assistant's, exactly as before — the switch off, out of scope, not exactly one client,
++     * no live service, or a read or claim that failed (Part E fails open, E4). Throws ExistingCustomerSendFailed when its
++     * send certainly did not go, so EventBus retries it and the retry reaches this check again.
++     */
++    private function existingCustomerTurn(array $event, string $role, string $channel, string $phone, int $convId, array $context): bool
++    {
++        if ($convId <= 0 || !$this->ecOn()) return false;                                         // C1, C2
++        $cfg = (array)$this->config;
++        if (!\ExistingCustomer::inScope($role, $cfg)) return false;                               // C3
++        $clientId = (int)($this->turnIds['customer_id'] ?? 0);                                    // C4: exactly one client
++        if ($clientId <= 0 || !empty($context['identity_ambiguous'])) return false;
++        $this->ecRole = $role;
++        // C5: a well-formed non-empty list from buildContext decides; otherwise Part E reads the services itself, briefly
++        $rows = $this->ecRows;
++        if (!\ExistingCustomer::wellFormed($rows)) {
++            $read = $this->tools->liveServices($clientId, true);
++            if (empty($read['ok']) || !is_array($read['data'] ?? null)) {
++                $this->log('info', "conv {$convId}: existing-customer check could not read services — the assistant answers");
++                return false;
++            }
++            $rows = $read['data'];
++        }
++        $odd = \ExistingCustomer::unexpected($rows);
++        if ($odd > 0) $this->log('warn', "conv {$convId}: existing-customer check saw {$odd} service(s) with an unexpected status code");
++        $live = \ExistingCustomer::liveCount($rows);
++        if ($live === 0) return false;
++
++        $name = (string)($context['customer']['name'] ?? '');
++        $now = time();
++        $window = \ExistingCustomer::hours($cfg) * 3600;
++        $eventId = (int)($event['id'] ?? 0);
++        $ec = $this->ec();
++        // A1: is the window armed? Form 1, Part E's own claim; form 2, a colleague replied; form 3, another automated promise
++        try {
++            $row = $ec->row($convId);
++            $form = \ExistingCustomer::claimArms($row, $clientId, $window, $now) ? 1
++                : ($ec->colleagueReplied($phone, $convId, $now - $window) ? 2 : ($ec->promised($convId, $now - $window) ? 3 : 0));
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: existing-customer window could not be read — the assistant answers");
++            return false;
++        }
++        if ($form > 0) {
++            $this->ecArmed($form === 1 ? $row : null, $eventId, $form, $convId, $channel, $phone, $name);
++            return true;
++        }
++        // A2: claim the window, then send
++        try {
++            $got = $ec->claim($convId, $clientId, $eventId, $window, $now);
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: existing-customer claim could not be written — the assistant answers");
++            return false;
++        }
++        if ($got !== 'claimed') {
++            $armedRow = null;
++            try { $armedRow = $ec->row($convId); } catch (\Throwable $e) { $armedRow = null; }
++            $this->ecArmed($armedRow, $eventId, 1, $convId, $channel, $phone, $name);
++            return true;
++        }
++        [$text, $refused] = \ExistingCustomer::replyText($cfg);
++        if ($refused) $this->log('warn', "conv {$convId}: existing_customer_reply_text is not usable (too long, or an escalation word) — the built-in text goes");
++        $send = $this->evo->sendText($channel, $phone, $text, ContactOptOut::CLASS_REPLY);
++        // A4: not confirmed — Part E's own branch; never refusedByPolicy, never Handover
++        if (\EvolutionApiService::policyRefused($send)) {
++            $why = (string)\EvolutionApiService::policyReason($send);
++            $this->ecRelease($ec, $convId, $eventId);
++            if ($why === 'registry_unreadable') throw new \ExistingCustomerSendFailed('existing-customer reply refused: the registry could not be read');
++            $this->ecMark($ec, $convId);
++            $this->log('info', "conv {$convId}: existing customer — the fixed reply was refused by the send policy ({$why})");
++            $this->ecAlert('failed', $convId, $channel, $phone, $name);
++            return true;
++        }
++        if (!empty($send['suppressed'])) {
++            $this->ecRelease($ec, $convId, $eventId);
++            $this->ecMark($ec, $convId);
++            $this->log('info', "conv {$convId}: existing customer — the fixed reply was not sent: this number has opted out of automatic messages");
++            $this->ecAlert('failed', $convId, $channel, $phone, $name);
++            return true;
++        }
++        if (empty($send['ok'])) {
++            if (\EvolutionApiService::mayHaveBeenSent($send)) {
++                try { $ec->update($convId, $eventId, ['state' => 'doubtful']); }
++                catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer claim could not be updated — " . get_class($e)); }
++                $this->ecMark($ec, $convId);
++                $this->log('warn', "conv {$convId}: existing customer — the fixed reply may have been sent (no answer from WhatsApp); not sent again");
++                $this->ecRecordAlert($ec, $convId, $eventId, $this->ecAlert('doubt', $convId, $channel, $phone, $name), 0);
++                return true;
++            }
++            $this->ecRelease($ec, $convId, $eventId);
++            throw new \ExistingCustomerSendFailed('existing-customer reply not sent: ' . mb_substr((string)($send['error'] ?? '?'), 0, 80));
++        }
++        // A3: a confirmed send. Bookkeeping only from here: caught and logged, never thrown (the claim stops a second send)
++        try {
++            $this->claimOwnEcho($send, $channel, 'ai.existing_customer');
++            try { $ec->update($convId, $eventId, ['state' => 'sent']); }
++            catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer claim could not be updated — " . get_class($e)); }
++            $this->convSvc->storeMessage($convId, [
++                'direction'     => 'out',
++                'role'          => 'assistant',
++                'body'          => $text,
++                'agent_name'    => 'DishNet AI',
++                'wa_message_id' => (string)($send['data']['key']['id'] ?? '') ?: null,
++                'event_key'     => \ExistingCustomer::EVENT_KEY,
++                // fixed operator text, like the holding line: never own_len, cq or cq_yes (root docs/81 §R.3 E-03)
++                'metadata'      => ['channel' => $channel, 'source' => \ExistingCustomer::SOURCE],
++            ]);
++            $this->ecMark($ec, $convId);
++            $this->ecRecordAlert($ec, $convId, $eventId, $this->ecAlert('after', $convId, $channel, $phone, $name), 0);
++            $this->log('info', sprintf('conv %d: existing customer, %d live service(s) — fixed reply sent', $convId, $live));
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: existing-customer bookkeeping after the send failed — " . get_class($e));
++        }
++        return true;
++    }
++
++    /**
++     * A1 (§Y.3): the window is armed. Nothing goes to the customer; the Inbox mark; the alert the claim's state decides — a
++     * claim left `claimed` becomes `doubtful` (the doubtful alert), a `doubtful` one keeps it, this event's own `sent` one
++     * gets the after-reply alert (a re-run), and any other `sent` claim or forms 2 and 3 the in-window alert. A claim whose
++     * own alert did not certainly go is alerted again under its key with :try<n>, at most three times (§Y.7). Never throws.
++     */
++    private function ecArmed(?array $row, int $eventId, int $form, int $convId, string $channel, string $phone, string $name): void
++    {
++        try {
++            $ec = $this->ec();
++            $kind = 'window';
++            $claimEvent = is_array($row) ? (int)($row['event_id'] ?? 0) : 0;
++            $state = is_array($row) ? (string)($row['state'] ?? '') : '';
++            if ($form === 1 && is_array($row)) {
++                if ($state === 'claimed') {
++                    try { $ec->update($convId, $claimEvent, ['state' => 'doubtful']); }
++                    catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer claim could not be updated — " . get_class($e)); }
++                    $kind = 'doubt';
++                } elseif ($state === 'doubtful') {
++                    $kind = 'doubt';
++                } elseif ($state === 'sent' && $claimEvent === $eventId) {
++                    $kind = 'after';
++                }
++            }
++            $this->ecMark($ec, $convId);
++            $tries = is_array($row) ? (int)($row['tries'] ?? 0) : 0;
++            if ($form === 1 && is_array($row) && empty($row['alert']) && $tries < \ExistingCustomer::ALERT_TRIES
++                && in_array($state, ['claimed', 'doubtful', 'sent'], true)) {
++                $again = $state === 'sent' ? 'after' : 'doubt';
++                $this->ecRecordAlert($ec, $convId, $claimEvent, $this->ecAlert($again, $convId, $channel, $phone, $name, $tries + 1), $tries + 1);
++            } else {
++                $this->ecAlert($kind, $convId, $channel, $phone, $name);
++            }
++            $this->log('info', "conv {$convId}: existing customer, inside the window — no automatic reply");
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: existing-customer in-window step failed — " . get_class($e));
++        }
++    }
++
++    /**
++     * A5 (§Y.3), from onDead after Part X's re-check: a Part E turn — its exception, or a claim naming this event in any
++     * state — never hands over. The mark and the alert A1 would send for that claim, or, with no claim (the send certainly
++     * failed and the claim was released), the could-not-be-sent alert. True when it was a Part E turn.
++     */
++    private function existingCustomerDead(array $event, \Throwable $e, string $channel, string $phone, int $convId): bool
++    {
++        if ($convId <= 0 || !$this->voiceUg()) return false;
++        $eventId = (int)($event['id'] ?? 0);
++        $row = null;
++        try { $row = $this->ec()->row($convId); } catch (\Throwable $t) { $row = null; }
++        $ours = is_array($row) && $eventId > 0 && (int)($row['event_id'] ?? 0) === $eventId;
++        if (!($e instanceof \ExistingCustomerSendFailed) && !$ours) return false;
++        $this->ecResolveOwner($channel);
++        if ($ours) {
++            $this->ecArmed($row, $eventId, 1, $convId, $channel, $phone, '');
++        } else {
++            try { $this->ecMark($this->ec(), $convId); } catch (\Throwable $t) { /* the alert still goes */ }
++            $this->ecAlert('failed', $convId, $channel, $phone, '');
++            $this->log('warn', "conv {$convId}: existing customer — the fixed reply could not be sent on any attempt; staff told, no hand-over");
++        }
++        return true;
++    }
++
++    /** The Inbox mark, its failure logged and swallowed. */
++    private function ecMark(\ExistingCustomer $ec, int $convId): void
++    {
++        try { $ec->mark($convId); }
++        catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer mark failed — " . get_class($e)); }
++    }
++
++    /** Release this event's claim, its failure logged and swallowed (a release that failed leaves the window armed, §Y.11). */
++    private function ecRelease(\ExistingCustomer $ec, int $convId, int $eventId): void
++    {
++        try { $ec->release($convId, $eventId); }
++        catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer claim could not be released — " . get_class($e)); }
++    }
++
++    /** Record on the claim whether its alert certainly went (every copy reported sent), and the attempt number. */
++    private function ecRecordAlert(\ExistingCustomer $ec, int $convId, int $eventId, array $res, int $tries): void
++    {
++        $ok = $res !== [] && count(array_filter($res, function ($r) { return !empty($r['sent']); })) === count($res);
++        try { $ec->update($convId, $eventId, ['alert' => $ok, 'tries' => $tries]); }
++        catch (\Throwable $e) { $this->log('warn', "conv {$convId}: existing-customer claim could not be updated — " . get_class($e)); }
++    }
++
++    /**
++     * Part E's alert (§Y.7) through AlertService::existingCustomer: the line's hand-over routing (handoverOwner, E10), the
++     * live quotation's owner too with Part K on (E8). Never throws; [] when it could not be attempted.
++     */
++    private function ecAlert(string $kind, int $convId, string $channel, string $phone, string $name, int $try = 0): array
++    {
++        try {
++            if (!class_exists('AlertService')) require_once dirname(__DIR__) . '/lib/AlertService.php';
++            $cfg = (array)$this->config;
++            $line = $this->lineOwner !== null ? $this->lineOwner->firstName() . "'s line"
++                : ($this->ecRole === 'support' ? 'the support number' : ($this->ecRole === 'account' ? 'the accounts number'
++                    : ($this->ecRole === 'sales' ? 'the sales number' : 'the number they wrote to')));
++            $quoteTo = ''; $quoteRef = '';
++            $live = $this->quotedLive();
++            if ($live !== null) {
++                $rcp = $this->quotedRecipient();
++                $quoteTo = (string)($rcp['to'] ?? '');
++                $quoteRef = (string)($live['ref'] ?? '');
++            }
++            return (new \AlertService($this->store, $cfg, $this->evo))->existingCustomer($convId, $phone, $name, $line, $kind,
++                $this->handoverOwner($channel), \ExistingCustomer::cooldownHours($cfg) * 60, $this->ec()->humanActive($convId),
++                $quoteTo, $quoteRef, $try);
++        } catch (\Throwable $e) {
++            $this->log('warn', "conv {$convId}: existing-customer alert failed — " . get_class($e));
++            return [];
++        }
++    }
+ }
