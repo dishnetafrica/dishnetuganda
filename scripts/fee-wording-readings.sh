@@ -12,10 +12,12 @@
 #                        switch-on.
 #
 # It runs scripts/fee-wording-readings.php inside the plugin's container as the user that owns the book (never as
-# root), with the INSTALLED plugin's own uCRM client and settings. It changes nothing anywhere: uCRM is only read, by
-# GET; the settings are read with PluginConfig::read, which writes nothing; the book (the plugin's database) is copied
-# with SQLite's VACUUM INTO on a read-only connection, as the deploy and the sales report copy it, into a folder of
-# mode 700 in the container's /tmp, read there, and removed. It sends no message.
+# root), with the INSTALLED plugin's own uCRM client and settings. It writes nothing to uCRM, the settings or the book:
+# uCRM is only read, by GET; the settings are read with PluginConfig::read, which writes nothing; the book (the plugin's
+# database) is copied with SQLite's VACUUM INTO on a read-only connection into a folder of mode 700 in the container's
+# /tmp, read there, and removed (the deploy and the sales report copy on a read-write connection, which checkpoints the
+# book as it closes). Like any reader of a WAL book, that read-only connection may leave plugin.sqlite3-wal and -shm
+# beside the book, owned by the book's owner, which the plugin then uses as its own. It sends no message.
 #
 # The kept pre-11 Dec settings (/root/dnb-sales/tax-wording-kept.json) are on this host, where the reader cannot open
 # them: this script reads the file and hands the reader only each value's length and sha256 (worked out by the
@@ -89,15 +91,15 @@ KEPT_PHP='$j = json_decode((string)stream_get_contents(STDIN), true); $o = "bad"
 if (is_array($j) && is_array($j["values"] ?? null)) {
   $p = [];
   foreach (["ai_fact_kit_taxes", "ai_fact_prices", "connection_quote_tax_line"] as $k) {
-    if (!array_key_exists($k, $j["values"])) { $p[] = "absent"; continue; }
+    if (!array_key_exists($k, $j["values"])) { $p = null; break; }   /* tax-wording.php keep writes all three, always */
     $v = $j["values"][$k];
     $p[] = $v === null ? "null" : (is_string($v) ? strlen($v) . ":" . hash("sha256", $v) : "bad");
   }
   $t = (string)($j["kept_at"] ?? "");
-  $o = "ok " . (preg_match("/^[0-9T:+-]{10,30}$/", $t) ? $t : "unknown") . " " . implode(" ", $p);
+  if ($p !== null) $o = "ok " . (preg_match("/^[0-9T:+-]{10,30}$/", $t) ? $t : "unknown") . " " . implode(" ", $p);
 }
 echo $o;'
-KEPT_RE='^(ok (unknown|[0-9T:+-]{10,30})( (null|absent|bad|[0-9]{1,6}:[0-9a-f]{64})){3}|bad)$'
+KEPT_RE='^(ok (unknown|[0-9T:+-]{10,30})( (null|bad|[0-9]{1,6}:[0-9a-f]{64})){3}|bad)$'
 if [ -f "$KEPT" ]; then
   if [ -r "$KEPT" ]; then
     KS="$(docker exec -i -u "$OWNER" "$CONTAINER" php -d display_errors=0 -d log_errors=0 -d error_log= -d opcache.enable_cli=0 -r "$KEPT_PHP" < "$KEPT" 2>/dev/null)" || KS="unreadable"
@@ -107,21 +109,40 @@ else
   KS="nofile:$(find "$LOG_DIR" -maxdepth 1 -name 'tax-wording-kept-restored-*.json' 2>/dev/null | wc -l | tr -cd '0-9')"
 fi
 
-# A copy left by an interrupted earlier run: removed, as the book's owner, before and after.
-sweep() { docker exec -u "$OWNER" "$CONTAINER" sh -c 'n=0; for d in "${1:?}"/fw-readings-*; do [ -d "$d" ] || continue; rm -rf -- "$d" && n=$((n+1)); done; echo "$n"' _ "$CTMP" 2>/dev/null </dev/null | tr -cd '0-9'; }
+# A copy of the book left in the container's /tmp — by a reader killed by a signal, or an interrupted earlier run — is
+# removed as the book's owner, before the reader, after it, and as this script ends however it ends. sweep prints
+# "<removed> <still there>", or "?" when the container could not be asked: neither is ever taken for "nothing left".
+sweep() {
+  local r
+  r="$(docker exec -u "$OWNER" "$CONTAINER" sh -c 'n=0; k=0; for d in "${1:?}"/fw-readings-*; do [ -d "$d" ] || continue; rm -rf -- "$d" 2>/dev/null && n=$((n+1)); [ -e "$d" ] && k=$((k+1)); done; echo "$n $k"' _ "$CTMP" 2>/dev/null </dev/null)" || r=""
+  case "$r" in *[!0-9\ ]*|'') echo '?' ;; *) echo "$r" ;; esac
+}
+trap 'sweep >/dev/null 2>&1 || true' EXIT
 
 {
   printf '== fee-wording-readings — %s — read only ==\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf '  installed commit %s · the reader %s\n' \
     "$(docker exec "$CONTAINER" cat "$IN_CONTAINER/.deployed-commit" 2>/dev/null </dev/null | tail -n1 | tr -cd '0-9a-f')" \
     "$(sha256sum "$READER" | cut -c1-12 | sed 's/..../& /g; s/ $//')"   # in fours, so the mask can never hide it
-  LEFT="$(sweep)"; [ "${LEFT:-0}" = 0 ] || printf '  NOTE: %s copy folder(s) left by an interrupted earlier run were removed\n' "$LEFT"
+  LEFT="$(sweep)"
+  case "$LEFT" in
+    "0 0") ;;
+    '?') printf '  NOTE: the container\x27s /tmp could not be checked for a copy left by an earlier run\n' ;;
+    *" 0") printf '  NOTE: %s copy folder(s) left by an interrupted earlier run were removed\n' "${LEFT%% *}" ;;
+    *) printf '  NOTE: %s copy folder(s) left by an earlier run could NOT be removed\n' "${LEFT##* }" ;;
+  esac
   # log_errors=0 and an empty error_log: nothing is appended to a php.ini error log; opcache off: no cache file is written
   docker exec -i -u "$OWNER" -e "DN_DATA_DIR=$PDD" -e "TMPDIR=$CTMP" "$CONTAINER" \
     php -d display_errors=stderr -d log_errors=0 -d error_log= -d opcache.enable_cli=0 -- \
     "$IN_CONTAINER" "$PDD" "$SINCE" "$KS" < "$READER" 2>&1
   rc=$?
-  LEFT="$(sweep)"; [ "${LEFT:-0}" = 0 ] || printf '  NOTE: the reader left %s copy folder(s): removed now\n' "$LEFT"
+  LEFT="$(sweep)"
+  case "$LEFT" in
+    "0 0") ;;
+    *" 0") printf '  NOTE: the reader left %s copy folder(s): removed now\n' "${LEFT%% *}" ;;
+    *) printf '== NOT CLEAN: a copy of the book may remain in the container\x27s %s (%s) — send the log ==\n' "$CTMP" "$([ "$LEFT" = '?' ] && echo 'it could not be checked' || echo "${LEFT##* } folder(s) could not be removed")"
+       [ "$rc" = 0 ] && rc=3 ;;
+  esac
   printf '\n== exit %d ==\n' "$rc"
   exit "$rc"
 } | mask | tee -a "$LOG"

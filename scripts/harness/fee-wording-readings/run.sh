@@ -25,8 +25,14 @@
 #   S19 the wrapper's mask and the reader's stderr, through a stand-in reader                 S20 no services at all
 #   S21 a book that cannot be copied: the book's readings NOT READ, uCRM's still made
 #   S22 the reader's copy of a legacy sentence altered: it stops before reading anything
+#   S23 a service's surcharge uCRM's (empty) list does not name: N-FW1 NOT settled, never "billed to no service"
+#   S24 a hardware list with no readable row: INCONCLUSIVE, "not judged"
+#   S25 Ctrl-C on the wrapper while a reader holds a copy: the wrapper's trap sweeps it
+#   S26 the container cannot be asked whether a copy is left: NOT CLEAN, exit 3
+#   S27 a settings file the book's owner cannot read: N-FW4 NOT READ, never "absent"
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R21) and of the wrapper (X1–X8).
+# nothing): of the reader (R1–R26, in block R) and of the wrapper (X1–X10, in block X). The sandbox's plugin tree belongs
+# to uid 1000, the reader's user, so a write into it, or into the vault beside it, would show in S1's snapshot.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario.
@@ -66,6 +72,7 @@ scen_close() {
 mkdir -p "$SB/plugins" "$SB/bin" "$SB/logs" "$SB/ucrm-state" "$SB/ctmp"
 chmod 1777 "$SB/ctmp"
 git -C "$SRCREPO" archive "$COMMIT" "$PLUGIN" | tar -x -C "$SB/plugins" || { echo "archive failed"; exit 2; }
+chown -R 1000:1000 "$SB/plugins"   # as on a server where the plugin's user owns the tree: the reader could write there
 P="$SB/plugins/$PLUGIN"; D="$SB/plugins/.$PLUGIN-data"
 PORT=$(( 20000 + RANDOM % 20000 ))
 : > "$SB/ucrm.log"; chmod 666 "$SB/ucrm.log"
@@ -91,6 +98,7 @@ printf '%s\n' "\$*" >> "$SB/docker.log"
 [ "\$1" = exec ] || { echo "fake docker: only exec" >&2; exit 1; }; shift
 user=""; envs=(); while :; do case "\$1" in -u) user="\$2"; shift 2 ;; -e) envs+=("\$2"); shift 2 ;; -i) shift ;; *) break ;; esac; done
 [ "\$1" = ucrm ] || { echo "Error: No such container: \$1" >&2; exit 1; }; shift
+[ -f "$SB/dockerfail-sh" ] && [ "\$1" = sh ] && { echo "Error: container is restarting" >&2; exit 1; }
 E=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp "\${envs[@]}")
 if [ -n "\$user" ]; then exec setpriv --reuid="\${user%%:*}" --regid="\${user##*:}" --clear-groups "\${E[@]}" "\$@"; else exec "\${E[@]}" "\$@"; fi
 SH
@@ -106,7 +114,10 @@ run_wrap() {  # $1 = the wrapper (it reads the reader beside it); the rest = its
 leaks() {  # $1 = text: every planted string, fictitious number, key or address it holds (the cat line excluded)
   local t; t="$(grep -v '^The log: ' <<< "$1")"; local leaked=""
   for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/ucrm.php" "$HERE/run.sh" | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
-  for s in 07000003 '700 000 3' 127.0.0.1 "port $PORT" "$PORT" 'URA taxes and' 'Monthly support' 'Starlink Standard Kit' 'Starlink Mini Kit' 1744000 437036; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
+  for s in 07000003 '700 000 3' 127.0.0.1 "port $PORT" "$PORT" 'URA taxes and' 'Monthly support' 'Starlink Standard Kit' 'Starlink Mini Kit' \
+           2549117 1744223 4370361 5017771 5017772 3291177 3117771; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
+  # the fake uCRM's ids: services 48201-48206, clients 48900-48906, service surcharges 487xx, invoices 61xxx, quotations 62xxx, lines 7xxxx
+  grep -qE '(^|[^0-9])(48[2-9][0-9]{2}|6[12][0-9]{3}|7[0-9]{4})([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
   printf '%s' "${leaked:- none}"
 }
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no typed label, no key, no address"; }
@@ -133,8 +144,25 @@ standin() {  # a stand-in reader beside a copy of the wrapper: digits on stdout 
   printf '%s\n' '<?php' 'echo "out 0700000399 PLANT_STDOUT\n"; fwrite(STDERR, "err 0700000398\n"); echo "== done: stand-in ==\n"; exit(0);' > "$d/fee-wording-readings.php"
   W="$d/fee-wording-readings.sh"
 }
+# S25 and X9: a stand-in reader beside a wrapper that makes a copy folder, says so, and sleeps; the wrapper is started in a
+# session of its own and the whole session gets SIGINT (a Ctrl-C) once the log shows the copy exists. A background job of
+# this (non-interactive) shell starts with SIGINT ignored, and bash cannot undo that: the launcher restores its default
+# before it execs the wrapper, as the owner's terminal would have it.
+trapin() {  # $1 = the wrapper to copy; sets W
+  local d="$SB/w-trap"; rm -rf "$d"; mkdir -p "$d"; cp "$1" "$d/fee-wording-readings.sh"
+  printf '%s\n' '<?php' '$d = getenv("TMPDIR") . "/fw-readings-trap00000001"; @mkdir($d, 0700); touch($d . "/copy.sqlite3"); echo "TRAPMARK\n"; sleep(30); echo "== done: stand-in ==\n";' > "$d/fee-wording-readings.php"
+  W="$d/fee-wording-readings.sh"
+}
+trap_run() {  # runs $W, signals it, waits; sets TRAPLOG
+  rm -f "$SB/logs/"fee-wording-readings-*.log
+  PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_FW_TMP="$SB/ctmp" \
+    python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$W" > "$SB/trap.out" 2>&1 < /dev/null & local sp=$!
+  local n=0; until grep -qs TRAPMARK "$SB/logs/"fee-wording-readings-*.log || [ "$n" -ge 150 ]; do sleep 0.1; n=$((n + 1)); done
+  kill -INT -- "-$sp" 2>/dev/null; wait "$sp" 2>/dev/null
+  TRAPLOG="$(cat "$SB/logs/"fee-wording-readings-*.log 2>/dev/null)"
+}
 for f in ok bad check has hasnt hasre scen scen_close start_ucrm stop_ucrm build state kept kept_default snap run_wrap leaks privacy ended \
-         leftover mkcopy caught yn ny standin; do
+         leftover mkcopy caught yn ny standin trapin trap_run; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 
@@ -144,7 +172,7 @@ D30="$(TZ=Africa/Kampala date -d "@$(( $(date +%s) - 30 * 86400 ))" +%F)"
 D20="$(TZ=Africa/Kampala date -d "@$(( $(date +%s) - 20 * 86400 ))" +%F)"
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S1 "the default run" 59
+scen S1 "the default run" 64
 BEFORE="$(snap)"; BOOK0="$(sha256sum "$D/plugin.sqlite3" | cut -d' ' -f1)"
 run_wrap "$WRAP"
 check "$RC" 0 "S1: exit 0"
@@ -155,9 +183,9 @@ has "$OUT" "  uCRM products: 7 read · Mini kit 1 (id 1) · Standard kit 1 (id 2
 has "$OUT" "  surcharges uCRM defines: 0 — an empty answer ([] and {} decode alike), consistent with none ever created" "S1: an empty surcharge list is read, not NOT READ"
 has "$OUT" "  services: 6 read · by status code: 0: 1 · 1: 3 · 2: 1 · 3: 1 (2 is ended; every other code is read below)" "S1: services by status"
 has "$OUT" "  services not ended: 5 · their surcharges read: 5 of 5" "S1: every service not ended read"
-has "$OUT" "    with any surcharge: 1 (an empty answer counts as none: [] and {} decode alike)" "S1: a service with another surcharge"
+has "$OUT" "    with any surcharge: 0 (an empty answer counts as none: [] and {} decode alike)" "S1: no service carries a surcharge"
 has "$OUT" "    with a Support Charges surcharge (by surcharge id, or its exact name): 0" "S1: no Support Charges surcharge"
-has "$OUT" "    NOTE: uCRM's surcharge list was empty, yet 1 service(s) carry a surcharge — the list is not what it seems" "S1: the contradiction named"
+has "$OUT" "    surcharges on services that cannot be identified (not Support Charges by name, and their surcharge not in uCRM's list): 0" "S1: none left unidentified"
 has "$OUT" "  invoices of the last 90 days: 126 read (1 outside the window, skipped) · by status code: 1: 2 · 3: 124 · proforma: 0" "S1: invoices, the window applied here"
 has "$OUT" "    positive control: invoices with a line 126 · lines with a serviceId 120 · lines with a productId 8 · line types: custom: 2 · product: 8 · service: 120" "S1: the invoices' positive control"
 has "$OUT" "    with a Support Charges line (by product id or its exact name): 0 invoice(s), 0 line(s)" "S1: no Support Charges line (the one outside 90 days skipped)"
@@ -175,26 +203,31 @@ has "$OUT" "  ai_fact_kit_taxes          file: 142 bytes, sha256 bd5a 8cbf 75be 
 has "$OUT" "                             store row: 92 bytes, sha256 afa4 b4c7 0f61 — ConnectionQuote::DEFAULT_TAX_LINE at 5.18.108" "S1: the store row differs, named"
 has "$OUT" "  the three files' values are one text: yes" "S1: the files agree"
 has "$OUT" "    ai_fact_kit_taxes          92 bytes, sha256 afa4 b4c7 0f61 — MATCHES ConnectionQuote::DEFAULT_TAX_LINE at 5.18.108" "S1: a kept value matched by sha256"
-has "$OUT" "    connection_quote_tax_line  null (the setting was absent then)" "S1: a kept null"
+has "$OUT" "  compared: 2 of 3 · null: 1" "S1: the kept values' denominator"
+has "$OUT" "    connection_quote_tax_line  null (the setting was absent then: the plugin's default, on the legacy list, was in effect)" "S1: a kept null"
 has "$OUT" "  follow-ups closed \"escalated\" since" "S1: the closings' window"
-has "$OUT" ": 11 — the gate (actor system, its word readable) 8 · the assistant's verdict (actor ai) 1 · staff or another actor 1 · actor system, its detail not recognised 1 · no closing event 0" "S1: closings by who closed them (outside 30 days, open and other reasons not counted)"
-has "$OUT" "  the gate's closings by the word it recorded: refund: 1 · ucc: 7" "S1: the recorded words"
-has "$OUT" "  threads rebuilt (the newest 60 messages up to the closing, every body whole): 8 of 8 found the recorded word first" "S1: every thread rebuilt"
-has "$OUT" "    would no longer escalate: 3 of 8" "S1: the strip's effect (F1, F11 other case and spacing, F13 the 61st message)"
-has "$OUT" "    would still escalate, by the first word left: cancel my: 1 · refund: 1 · ucc: 3" "S1: the words left"
-has "$OUT" "    the word changed: ucc → cancel my: 1 · ucc → none: 3" "S1: the changes"
+has "$OUT" ": 13 — the gate (actor system, its word readable) 10 · the assistant's verdict (actor ai) 1 · staff or another actor 1 · actor system, its detail not recognised 1 · no closing event 0" "S1: closings by who closed them (outside 30 days, open and other reasons not counted)"
+has "$OUT" "  the gate's closings by the word it recorded: refund: 2 · ucc: 8" "S1: the recorded words"
+has "$OUT" "  threads rebuilt (the newest 60 of the messages stored by the closing, every body whole): 10 of 10 found the recorded word first" "S1: every thread rebuilt (F16 a local clock, F17 a later sync)"
+has "$OUT" "    would no longer escalate: 4 of 10" "S1: the strip's effect (F1, F11 other case and spacing, F13 the 61st message, F17 the later sync not read)"
+has "$OUT" "    would still escalate, by the first word left: cancel my: 1 · refund: 2 · ucc: 3" "S1: the words left"
+has "$OUT" "    the word changed: ucc → cancel my: 1 · ucc → none: 4" "S1: the changes"
 has "$OUT" "    of those still on \"ucc\": in a customer's message 2 · only in our own messages 1" "S1: a customer's UCC kept, a variant of ours found"
 has "$OUT" "  quotations since $D30: 4 read (1 outside the window, skipped)" "S1: quotations of 30 days by default"
 has "$OUT" "  quotations with a Starlink kit line: 3 — found by the kit's product id 2, by its exact name only 1" "S1: kit quotations"
 has "$OUT" "    WITHOUT the Regulatory Fee: 2 — by status code: 1: 1 · 2: 1" "S1: kit quotations without the fee"
-has "$OUT" "  the hardware list (the book's kyc_devices table): 6 rows, 5 readable" "S1: the hardware list read"
-has "$OUT" "    named Support Charges: 2 — active as the KYC form reads it (is_active true) 0 · as the retailer app reads it (a missing is_active counts) 1" "S1: the two readings of active"
+has "$OUT" "  the hardware list (the book's kyc_devices table): 7 rows, 6 readable" "S1: the hardware list read"
+has "$OUT" "    named Support Charges: 3 — active as the KYC form reads it (is_active true) 0 · as the retailer app reads it (a missing or null is_active counts) 2" "S1: the two readings of active (a missing and a null is_active)"
 has "$OUT" "  the uCRM catalogue: 4 record(s) · direct mode recorded: on · the quoting-organization gate: open (setting) · so the KYC form lists uCRM's own items (direct mode in effect)" "S1: direct mode with the gate"
 has "$OUT" "    kept off the forms (hidden): 1 product(s) · Support Charges among them: yes" "S1: hidden, the ended record not counted"
 has "$OUT" "    standard quotations in force: 1 · carrying the Regulatory Fee: 1 · carrying Support Charges: 0" "S1: the standard quotation"
 has "$OUT" "  uCRM requests this run: 11 GET, 0 refused (refused must be 0)" "S1: eleven GETs"
 has "$OUT" "  N-FW2: kit invoices of 60 days without the Regulatory Fee: 2 of 4; with fewer fees than kits: 1 — the interim sentence already says the fee is charged on top: for the owner AT ONCE" "S1: the owner's N-FW2 line"
-has "$OUT" "  N-FW5: of 8 closing(s) by the gate in 30 days (rebuilt), 3 would no longer escalate with the strip (FW-O2)" "S1: the owner's N-FW5 line"
+has "$OUT" "  N-FW5: of 10 closing(s) by the gate in 30 days (rebuilt), 4 would no longer escalate with the strip (FW-O2)" "S1: the owner's N-FW5 line"
+has "$OUT" "  N-FW3: TBC_REGULATORY seeded, disabled; TOTAL_TO_GET_CONNECTED edited by a person, approved, names URA; RULE_NEVER_CALCULATE_TAX seeded, approved, names UCC; FEE_REGULATORY absent" "S1: the owner's N-FW3 line"
+has "$OUT" "  N-FW4: the files hold one text, the interim sentence (live since 11 Dec) · the store row differs: connection_quote_tax_line (ConnectionQuote::DEFAULT_TAX_LINE at 5.18.108)" "S1: the owner's N-FW4 line"
+has "$OUT" "  N-FW7: an active Support Charges row in the hardware list: YES (0 by the KYC form's reading, 2 by the retailer app's); direct mode in effect: yes" "S1: the owner's N-FW7 line"
+has "$OUT" "  N-FW5: the kept values match the legacy list (2 compared, 1 null)" "S1: the owner's kept-values line"
 has "$OUT" "== done: every reading made — send the log ==" "S1: every reading made"
 privacy "$OUT" "S1"
 check "$(snap)" "$BEFORE" "S1: every file of the plugin and its data folder unchanged, none added (the book's -wal and -shm aside)"
@@ -228,7 +261,7 @@ has "$OUT" "  N-FW1: NOT settled — a part could not be read (above)" "S4: N-FW
 has "$OUT" "  N-FW2: NOT read" "S4: N-FW2 NOT read"
 has "$OUT" "  N-FW6: NOT read" "S4: N-FW6 NOT read"
 has "$OUT" "  TOTAL_TO_GET_CONNECTED | present | fact | approved | edited by a person" "S4: the book still read"
-has "$OUT" "    would no longer escalate: 3 of 8" "S4: N-FW5 still read"
+has "$OUT" "    would no longer escalate: 4 of 10" "S4: N-FW5 still read"
 
 # ── S5: wrong arguments ──────────────────────────────────────────────────────────────────────────────────────────────
 scen S5 "wrong arguments" 12
@@ -247,7 +280,7 @@ has "$OUT" "the book is root's — this script never runs the reader as root" "S
 check "$(wc -l < "$SB/ucrm.log")" 0 "S6: uCRM not asked"
 
 # ── S7: the kept file ────────────────────────────────────────────────────────────────────────────────────────────────
-scen S7 "the kept file" 11
+scen S7 "the kept file" 15
 rm -f "$SB/logs/"tax-wording-kept*.json; run_wrap "$WRAP"
 has "$OUT" "  NOT READ — the kept values: there is no kept file" "S7: absent: NOT READ"
 check "$RC" 3 "S7: absent: exit 3"
@@ -262,27 +295,35 @@ has "$OUT" "NO MATCH with the legacy list (it is the interim sentence (live sinc
 printf 'PLANT_NOTJSON\n' > "$SB/logs/tax-wording-kept.json"; run_wrap "$WRAP"
 has "$OUT" "  NOT READ — the kept values: the kept file is not what tax-wording-now.sh writes" "S7: not JSON"
 check "$RC" 3 "S7: not JSON: exit 3"
+kept null null; run_wrap "$WRAP"
+has "$OUT" "  INCONCLUSIVE — no kept value to compare" "S7: all null: nothing compared, INCONCLUSIVE"
+has "$OUT" "  N-FW5: the kept values INCONCLUSIVE (none to compare)" "S7: all null: for the owner"
+printf '{"kept_at":"2026-12-11T09:14:02+00:00","values":{"ai_fact_kit_taxes":null}}\n' > "$SB/logs/tax-wording-kept.json"; run_wrap "$WRAP"
+has "$OUT" "  NOT READ — the kept values: the kept file is not what tax-wording-now.sh writes" "S7: a key missing: not what keep writes"
+check "$RC" 3 "S7: a key missing: exit 3"
 kept_default; run_wrap "$WRAP"
 has "$OUT" "  N-FW5: the kept values match the legacy list" "S7: the default kept file matches"
 check "$RC" 0 "S7: exit 0 again"
 
 # ── S8: Support Charges billed ───────────────────────────────────────────────────────────────────────────────────────
-scen S8 "Support Charges billed" 8
-state surlist svcsc invsc; run_wrap "$WRAP"; state
+scen S8 "Support Charges billed" 9
+state surlist svcsc invsc svc202; run_wrap "$WRAP"; state
 has "$OUT" "  surcharges uCRM defines: 2 read · named Support Charges 1 (id 4) · named like \"support\" otherwise 0" "S8: the surcharge list"
 has "$OUT" "    with a Support Charges surcharge (by surcharge id, or its exact name): 1 — by service status code: 1: 1" "S8: a service, by surcharge id (its label typed)"
 has "$OUT" "    with a surcharge named like \"support\" otherwise: 1" "S8: a typed surcharge like it"
 has "$OUT" "    with a Support Charges line (by product id or its exact name): 1 invoice(s), 1 line(s) — by invoice status code: 3: 1" "S8: an invoice, by product id (its label typed)"
 has "$OUT" "    with a line named like \"support\" otherwise: 1" "S8: a typed invoice line like it"
-has "$OUT" "  RESULT: Support Charges IS billed: 1 service(s), 1 invoice(s) · named like \"support\" otherwise: 2 (to look at)" "S8: the result"
+has "$OUT" "  RESULT: Support Charges IS billed: 1 service(s), 1 invoice(s) of 90 days · named like \"support\" to look at: 1 service(s), 1 invoice(s)" "S8: the result, each count in its own unit"
+has "$OUT" "    surcharges on services that cannot be identified (not Support Charges by name, and their surcharge not in uCRM's list): 0" "S8: surcharge 9 is in the list: identified"
 has "$OUT" "FW-D1 and FW-D2 do NOT hold as written" "S8: for the owner"
 privacy "$OUT" "S8"
 
 # ── S9: service surcharges failing ───────────────────────────────────────────────────────────────────────────────────
-scen S9 "service surcharges failing" 6
+scen S9 "service surcharges failing" 7
 state svc404; run_wrap "$WRAP"
 has "$OUT" "  services not ended: 5 · their surcharges read: 4 of 5 · failed 1 (HTTP 404: 1)" "S9: one 404 counted"
 has "$OUT" "  PARTIAL — the surcharges of 1 service(s) could not be read" "S9: PARTIAL"
+has "$OUT" "  N-FW1: NOT settled — none found in what was read, but the services were read only in part" "S9: never billed to no service"
 check "$RC" 3 "S9: exit 3"
 state svc500x3; run_wrap "$WRAP"; state
 has "$OUT" "  services not ended: 5 · their surcharges read: 0 of 5 · failed 3 (HTTP 500: 3) · not asked, after three failures in a row: 2" "S9: three in a row, the rest not asked"
@@ -290,7 +331,7 @@ has "$OUT" "  NOT READ — no service's surcharges could be read" "S9: NOT READ"
 check "$(grep -c 'service-surcharges' "$SB/ucrm.log")" 3 "S9: only three asked"
 
 # ── S10: invoice pages ───────────────────────────────────────────────────────────────────────────────────────────────
-scen S10 "invoice pages" 7
+scen S10 "invoice pages" 9
 state inv100; run_wrap "$WRAP"
 has "$OUT" "  invoices of the last 90 days: 100 read" "S10: one full page, then an empty one: complete"
 hasnt "$OUT" "PARTIAL — uCRM invoices" "S10: not PARTIAL"
@@ -298,9 +339,11 @@ check "$(grep -c '^GET /api/v2.1/invoices' "$SB/ucrm.log")" 2 "S10: two pages as
 state invrepeat; run_wrap "$WRAP"
 has "$OUT" "  PARTIAL — uCRM invoices: uCRM repeated a page: the offset is not honoured, so only the first 100 rows were counted" "S10: a repeated page"
 check "$RC" 3 "S10: exit 3"
+has "$OUT" "  N-FW1: NOT settled — none found in what was read, but the invoices were read only in part" "S10: a repeated page: never billed on no invoice"
 state invnodate; run_wrap "$WRAP"; state
 has "$OUT" " · 1 with no readable date, NOT counted" "S10: an invoice with no date"
 has "$OUT" "  PARTIAL — 1 invoice(s) carry no readable date" "S10: PARTIAL"
+has "$OUT" "  N-FW2: (the invoices read only in part) kit invoices of 60 days without the Regulatory Fee: 2 of 4" "S10: the owner's N-FW2 line says so"
 
 # ── S11: no kit ──────────────────────────────────────────────────────────────────────────────────────────────────────
 scen S11 "no kit invoice or quotation" 4
@@ -330,9 +373,9 @@ check "$RC" 3 "S13: exit 3"
 # ── S14: a thread stored after its closing ───────────────────────────────────────────────────────────────────────────
 scen S14 "a thread stored after its closing" 4
 build late; run_wrap "$WRAP"; build
-has "$OUT" "8 of 9 found the recorded word first · no message left: 1" "S14: not rebuilt, counted"
-has "$OUT" "  PARTIAL — 1 closing(s) could not be rebuilt as the gate read them: the counts below cover 8" "S14: PARTIAL"
-has "$OUT" "    would no longer escalate: 3 of 8" "S14: the counts cover the rebuilt only"
+has "$OUT" "10 of 11 found the recorded word first · no message left: 1" "S14: not rebuilt, counted"
+has "$OUT" "  PARTIAL — 1 closing(s) could not be rebuilt as the gate read them: the counts below cover 10" "S14: PARTIAL"
+has "$OUT" "    would no longer escalate: 4 of 10" "S14: the counts cover the rebuilt only"
 check "$RC" 3 "S14: exit 3"
 
 # ── S15: no quoting organization ─────────────────────────────────────────────────────────────────────────────────────
@@ -399,27 +442,72 @@ has "$OUT" "does not match its recorded sha256: the reader stops, nothing was re
 check "$RC" 3 "S22: exit 3"
 check "$(wc -l < "$SB/ucrm.log")" 0 "S22: uCRM not asked"
 check "$(leftover)" 0 "S22: no copy made"
-scen_close
+
+# ── S23: a surcharge the list does not name ──────────────────────────────────────────────────────────────────────────
+scen S23 "a service's surcharge uCRM's list does not name" 9
+state svc202; run_wrap "$WRAP"
+has "$OUT" "    with any surcharge: 1 (an empty answer counts as none: [] and {} decode alike)" "S23: one service carries a surcharge"
+has "$OUT" "    NOTE: uCRM's surcharge list was empty, yet 1 service(s) carry a surcharge — the list is not what it seems" "S23: the contradiction named"
+has "$OUT" "    surcharges on services that cannot be identified (not Support Charges by name, and their surcharge not in uCRM's list): 1" "S23: counted"
+has "$OUT" "  PARTIAL — 1 surcharge(s) on services could not be identified: whether they are Support Charges is not known" "S23: PARTIAL"
+has "$OUT" "  N-FW1: NOT settled — none found in what was read, but 1 surcharge(s) on services could not be identified" "S23: never billed to no service"
+check "$RC" 3 "S23: exit 3"
+privacy "$OUT" "S23"
+state surlist svc202; run_wrap "$WRAP"; state
+has "$OUT" "  N-FW1: Support Charges is billed to no service and on no invoice of 90 days" "S23: the same surcharge, named by the list: settled"
+check "$RC" 0 "S23: then exit 0"
+
+# ── S24: a hardware list with no readable row ────────────────────────────────────────────────────────────────────────
+scen S24 "a hardware list with no readable row" 4
+build devices-broken; run_wrap "$WRAP"; build
+has "$OUT" "  the hardware list (the book's kyc_devices table): 2 rows, 0 readable" "S24: read"
+has "$OUT" "  INCONCLUSIVE — no row of the hardware list could be read" "S24: INCONCLUSIVE"
+has "$OUT" "an active Support Charges row in the hardware list: not judged" "S24: for the owner, never no"
+check "$RC" 3 "S24: exit 3"
+
+# ── S25: Ctrl-C on the wrapper while a reader holds a copy ───────────────────────────────────────────────────────────
+scen S25 "Ctrl-C while a copy exists" 3
+trapin "$WRAP"; trap_run
+check "$(leftover)" 0 "S25: the trap swept the copy"
+hasnt "$TRAPLOG" "== done: stand-in" "S25: the reader was stopped before its end"
+has "$TRAPLOG" "TRAPMARK" "S25: the copy existed when the signal came"
+
+# ── S26: the container cannot be asked ──────────────────────────────────────────────────────────────────────────────
+scen S26 "the container cannot be asked whether a copy is left" 3
+: > "$SB/dockerfail-sh"; run_wrap "$WRAP"; rm -f "$SB/dockerfail-sh"
+has "$OUT" "  NOTE: the container's /tmp could not be checked for a copy left by an earlier run" "S26: before"
+has "$OUT" "== NOT CLEAN: a copy of the book may remain in the container's $SB/ctmp (it could not be checked) — send the log ==" "S26: after, never taken for nothing left"
+check "$RC" 3 "S26: exit 3"
+
+# ── S27: a settings file the book's owner cannot read ────────────────────────────────────────────────────────────────
+scen S27 "a settings file the book's owner cannot read" 6
+chown 0:0 "$D/kyc_config.json"; chmod 600 "$D/kyc_config.json"; run_wrap "$WRAP"; build
+has "$OUT" "  NOTE: settings file(s) the book's owner cannot read: .dishnet-hybrid-sudan-data/kyc_config.json — every setting below is read without them" "S27: named"
+has "$OUT" "  N-FW4: NOT read (.dishnet-hybrid-sudan-data/kyc_config.json unreadable)" "S27: N-FW4 NOT read, never absent"
+hasnt "$OUT" "file: absent" "S27: no value printed as absent"
+has "$OUT" "  PARTIAL — the quoting-organization gate is read without .dishnet-hybrid-sudan-data/kyc_config.json" "S27: the gate qualified"
+check "$RC" 3 "S27: exit 3"
+privacy "$OUT" "S27"
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-echo "-- weakened copies of the reader: each must be caught"
+scen R "weakened copies of the reader: each must be caught" 27
 mkcopy R1 php "        if (\$rows === []) return [\$all, '', false];
         if (!isList(\$rows))" "        if (array_keys(\$rows) !== range(0, count(\$rows) - 1)) return [\$i === 0 ? null : \$all, 'not a list', true];
         if (\$rows === []) return [\$all, '', false];
         if (!isList(\$rows))" && run_wrap "$W"
 caught R1 "$(ny '0 — an empty answer')" "the old pages(): an empty list NOT READ"
 mkcopy R2 php "if ((\$m['direction'] ?? '') === 'out') { \$t = \$norm(\$b);" "if (true) { \$t = \$norm(\$b);" && run_wrap "$W"
-caught R2 "$(ny 'would no longer escalate: 3 of 8')" "the strip on a customer's messages too"
+caught R2 "$(ny 'would no longer escalate: 4 of 10')" "the strip on a customer's messages too"
 mkcopy R3 php "\$norm = fn(string \$s) => mb_strtolower(trim((string)preg_replace('/\\s+/u', ' ', \$s)));" "\$norm = fn(string \$s) => mb_strtolower(trim(\$s));" && run_wrap "$W"
-caught R3 "$(ny 'would no longer escalate: 3 of 8')" "the strip without collapsing spaces"
-build late
-mkcopy R4 php "WHERE conversation_id = ? AND sent_at <= ? ORDER BY" "WHERE conversation_id = ? AND (sent_at <= ? OR 1) ORDER BY" && run_wrap "$W"
-caught R4 "$(ny '8 of 9 found the recorded word first')" "messages after the closing read"
-build
+caught R3 "$(ny 'would no longer escalate: 4 of 10')" "the strip without collapsing spaces"
+mkcopy R4 php "WHERE conversation_id = ? AND created_at <= ? ORDER BY" "WHERE conversation_id = ? AND (created_at <= ? OR 1) ORDER BY" && run_wrap "$W"
+caught R4 "$(ny 'would no longer escalate: 4 of 10')" "messages stored after the closing read"
+mkcopy R4b php "WHERE conversation_id = ? AND created_at <= ? ORDER BY" "WHERE conversation_id = ? AND sent_at <= ? ORDER BY" && run_wrap "$W"
+caught R4b "$(ny '10 of 10 found the recorded word first')" "the messages chosen by their own clock (sent_at)"
 mkcopy R5 php "ORDER BY sent_at DESC, id DESC LIMIT 60) sub" "ORDER BY sent_at DESC, id DESC LIMIT 600) sub" && run_wrap "$W"
-caught R5 "$(ny 'would no longer escalate: 3 of 8')" "more than the gate's 60 messages"
+caught R5 "$(ny 'would no longer escalate: 4 of 10')" "more than the gate's 60 messages"
 mkcopy R6 php "ORDER BY sent_at DESC, id DESC LIMIT 60) sub" "ORDER BY sent_at ASC, id ASC LIMIT 60) sub" && run_wrap "$W"
-caught R6 "$(ny 'would no longer escalate: 3 of 8')" "the oldest 60, not the newest"
+caught R6 "$(ny 'would no longer escalate: 4 of 10')" "the oldest 60, not the newest"
 mkcopy R7 php "    \$kitById = \$pid > 0 && (" "    \$kitById = false && (" && run_wrap "$W"
 caught R7 "$(ny 'invoices with a Starlink kit line: 4')" "a kit by its name alone"
 mkcopy R8 php "        if (\$t < \$from || \$t > \$now + 86400) { \$out++; continue; }" "        if (false) { \$out++; continue; }" && run_wrap "$W"
@@ -429,9 +517,12 @@ caught R9 "$(yn 'the reader left 1 copy folder(s): removed now')" "the copy not 
 # the 94-byte note is the 119-byte one's prefix, so either alone strips F3: both must go for the list to be short of it
 mkcopy R10 php "    'KitTaxNote::DEFAULT_NOTE at 5.18.108'          => 'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.'," "" \
   "    'KitTaxNote::DEFAULT_NOTE, its 5.18.48 form'    => 'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it. Nothing is added on top.'," "" && run_wrap "$W"
-caught R10 "$(ny 'the word changed: ucc → cancel my: 1 · ucc → none: 3')" "the kit note left off the legacy list"
-mkcopy R11 php "            if (!array_key_exists('is_active', \$d) || !empty(\$d['is_active'])) \$c[\$which][2]++;" "            if (!empty(\$d['is_active'])) \$c[\$which][2]++;" && run_wrap "$W"
-caught R11 "$(ny 'named Support Charges: 2 — active as the KYC form reads it (is_active true) 0 · as the retailer app reads it (a missing is_active counts) 1')" "one reading of active"
+caught R10 "$(ny 'the word changed: ucc → cancel my: 1 · ucc → none: 4')" "the kit note left off the legacy list"
+SCLINE='named Support Charges: 3 — active as the KYC form reads it (is_active true) 0 · as the retailer app reads it (a missing or null is_active counts) 2'
+mkcopy R11 php "            if (!isset(\$d['is_active']) || !empty(\$d['is_active'])) \$c[\$which][2]++;" "            if (!empty(\$d['is_active'])) \$c[\$which][2]++;" && run_wrap "$W"
+caught R11 "$(ny "$SCLINE")" "one reading of active"
+mkcopy R22 php "            if (!isset(\$d['is_active']) || !empty(\$d['is_active'])) \$c[\$which][2]++;" "            if (!array_key_exists('is_active', \$d) || !empty(\$d['is_active'])) \$c[\$which][2]++;" && run_wrap "$W"
+caught R22 "$(ny "$SCLINE")" "a null is_active counted inactive (the app counts it)"
 build gate-off
 mkcopy R12 php "    \$open = !empty(\$gate['on']) && is_int(\$gate['id'] ?? null) && (string)(\$gate['error'] ?? '') === '';" "    \$open = true;" && run_wrap "$W"
 caught R12 "$(ny 'direct mode in effect: no')" "direct mode without the gate"
@@ -461,10 +552,26 @@ state
 mkcopy R21 php "if (\$selfBad !== []) {" "if (false) {" \
   "=> 'All prices include all taxes — URA taxes and UCC charges are already in them.'," "=> 'All prices include all taxes — URA taxes and UCC fees are already in them.',"
 run_wrap "$W"
-caught R21 "$(ny 'would no longer escalate: 3 of 8')" "an altered sentence, its check removed"
+caught R21 "$(ny 'would no longer escalate: 4 of 10')" "an altered sentence, its check removed"
+state svc202
+mkcopy R23 php "                    if (!in_array((int)(\$r['surchargeId'] ?? 0), \$allSur, true)) \$unjudged++;" "" && run_wrap "$W"
+caught R23 "$(ny 'PARTIAL — 1 surcharge(s) on services could not be identified')" "a surcharge the list does not name taken as not Support Charges"
+state
+build devices-broken
+mkcopy R24 php "        if (\$dec === 0) inconclusive(" "        if (\$n === 0) inconclusive(" && run_wrap "$W"
+caught R24 "$(ny 'INCONCLUSIVE — no row of the hardware list could be read')" "no readable row read as none active"
+build
+chown 0:0 "$D/kyc_config.json"; chmod 600 "$D/kyc_config.json"
+mkcopy R25 php "if (is_file(\$f) && !is_readable(\$f)) \$unreadSettings[]" "if (false) \$unreadSettings[]" && run_wrap "$W"
+caught R25 "$(yn 'file: absent')" "an unreadable settings file read as absent"
+build
+kept null null
+mkcopy R26 php "    if (\$compared === 0 && \$nomatch === []) {" "    if (false) {" && run_wrap "$W"
+caught R26 "$(ny 'INCONCLUSIVE — no kept value to compare')" "nothing compared read as a match"
+kept_default
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────
-echo "-- weakened copies of the wrapper: each must be caught"
+scen X "weakened copies of the wrapper: each must be caught" 10
 mkcopy X1 sh '( umask 077; : > "$LOG" ) && chmod 600 "$LOG"' '( umask 022; : > "$LOG" ) && chmod 644 "$LOG"' && run_wrap "$W"
 caught X1 "$([ "$(stat -c %a "$LOGF")" != 600 ] && echo yes || echo no)" "the log readable by others"
 standin; mkcopy X2 sh '} | mask | tee -a "$LOG"' '} | tee -a "$LOG"' && cp "$SB/w-standin/fee-wording-readings.php" "$SB/w-X2/" && run_wrap "$W"
@@ -481,11 +588,23 @@ if [ "$RC" = 2 ] && [ -n "$LOGF" ]; then ok "X5 caught (the range left to the re
 standin; mkcopy X6 sh '"$IN_CONTAINER" "$PDD" "$SINCE" "$KS" < "$READER" 2>&1' '"$IN_CONTAINER" "$PDD" "$SINCE" "$KS" < "$READER"' && cp "$SB/w-standin/fee-wording-readings.php" "$SB/w-X6/" && run_wrap "$W"
 caught X6 "$(yn '0700000398')" "stderr outside the mask"
 mkdir -p "$SB/ctmp/fw-readings-0123456789ab"; chown -R 1000:1000 "$SB/ctmp/fw-readings-0123456789ab"
-mkcopy X7 sh 'LEFT="$(sweep)"; [ "${LEFT:-0}" = 0 ] || printf '"'"'  NOTE: %s copy folder(s) left by an interrupted earlier run were removed\n'"'"' "$LEFT"' ':' && run_wrap "$W"
+mkcopy X7 sh '  LEFT="$(sweep)"
+  case "$LEFT" in
+    "0 0") ;;
+    '"'"'?'"'"')' '  LEFT="0 0"
+  case "$LEFT" in
+    "0 0") ;;
+    '"'"'?'"'"')' && run_wrap "$W"
 caught X7 "$(yn 'NOTE: the reader left 1 copy folder(s): removed now')" "an earlier copy not swept before the run (only the sweep after finds it, and blames the reader)"
 rm -rf "${SB:?}/ctmp/fw-readings-0123456789ab"
 mkcopy X8 sh 'docker exec -i -u "$OWNER" -e "DN_DATA_DIR=$PDD"' 'docker exec -i -e "DN_DATA_DIR=$PDD"' && run_wrap "$W"
 caught X8 "$([ "$(grep -E ' php .*-- ' "$SB/docker.log" | grep -vc -- '-u 1000:1000')" != 0 ] && echo yes || echo no)" "the reader run as root"
+mkcopy X9 sh "trap 'sweep >/dev/null 2>&1 || true' EXIT" "" && trapin "$W" && trap_run
+if grep -qs TRAPMARK <<< "$TRAPLOG" && [ "$(leftover)" != 0 ]; then ok "X9 caught (no trap: the copy outlives a Ctrl-C)"; else bad "X9 NOT caught or not staged"; fi
+rm -rf "${SB:?}/ctmp/fw-readings-trap00000001"
+mkcopy X10 sh "case \"\$r\" in *[!0-9\\ ]*|'') echo '?' ;; *) echo \"\$r\" ;; esac" "echo \"0 0\"" && : > "$SB/dockerfail-sh" && run_wrap "$W"; rm -f "$SB/dockerfail-sh"
+caught X10 "$(ny 'NOT CLEAN: a copy of the book may remain')" "a check that could not run taken for nothing left"
+scen_close
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 if [ -s "$SB/cnf" ]; then bad "commands the harness could not find: $(sort -u "$SB/cnf" | tr '\n' ' ')"; else ok "every command the harness ran was found"; fi

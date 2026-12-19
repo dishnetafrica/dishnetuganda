@@ -45,6 +45,7 @@ if ($root === '' || $data === '' || !is_file($root . '/lib/CrmApiClient.php') ||
 
 $rc = 0;
 $partial = false;
+$emptyLists = 0;   // uCRM lists that answered empty on page 1 (pages()): INCONCLUSIVE
 $bookMissed = 0;
 function line(string $s = ''): void { echo $s, "\n"; }
 function head(string $s): void { line(); line('== ' . $s . ' =='); }
@@ -83,9 +84,13 @@ function pages(GetOnlyCrm $crm, string $path, int $size = 500, int $maxPages = 4
             return [$i === 0 ? null : $all, 'uCRM stopped answering on page ' . ($i + 1) . ' (' . $why . ')'];
         }
         // An empty page ends the list. It was tested after the list check, where range(0, -1) is [0, -1], so an empty
-        // list read as "not a list" (root docs/80 §FW.5): an empty page 1 is a reading of no rows, said so ([] and {}
-        // decode alike); an empty page after a full one is the list's end. A body that is not JSON has its own reason.
-        if ($rows === []) return [$all, $i === 0 ? 'uCRM answered an empty list on page 1 ([] and {} decode alike): read as no rows' : ''];
+        // list read as "not a list" (root docs/80 §FW.5). An empty page after a full one is the list's end. An empty
+        // page 1 is a reading of no rows that settles nothing ([] and {} decode alike): INCONCLUSIVE, said here and
+        // counted for the run's end — never PARTIAL, and never a clean 0. A body that is not JSON has its own reason.
+        if ($rows === []) {
+            if ($i === 0) { $GLOBALS['emptyLists'] = ($GLOBALS['emptyLists'] ?? 0) + 1; line('  INCONCLUSIVE — uCRM answered an empty list for ' . strtok($path, '?') . ' ([] and {} decode alike): read as no rows'); }
+            return [$all, ''];
+        }
         if (array_key_exists('raw', $rows) && count($rows) === 1 && !is_array($rows['raw'])) return [$i === 0 ? null : $all, 'uCRM answered something that is not JSON on page ' . ($i + 1)];
         if (array_keys($rows) !== range(0, count($rows) - 1)) return [$i === 0 ? null : $all, 'uCRM answered a JSON object, not a list, on page ' . ($i + 1)];
         $first = (int)($rows[0]['id'] ?? 0);
@@ -1558,9 +1563,10 @@ else {
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
 
 line();
-if ($rc === 0 && ($partial || $bookMissed > 0 || $extraMissed > 0 || $qfMissed > 0)) $rc = 3;
+if ($rc === 0 && ($partial || $emptyLists > 0 || $bookMissed > 0 || $extraMissed > 0 || $qfMissed > 0)) $rc = 3;
 if ($services === null)   line('== done: uCRM was NOT READ — send the log anyway ==');
 elseif ($partial)         line('== done: the uCRM counts are PARTIAL (see NOTE) — send the log anyway ==');
+if ($emptyLists > 0)      line('== done: ' . $emptyLists . ' uCRM list(s) answered empty — INCONCLUSIVE ([] and {} decode alike) — send the log anyway ==');
 if ($bookMissed > 0)      line('== done: ' . $bookMissed . ' section(s) of the book were NOT READ — send the log anyway ==');
 if ($extraMissed > 0)     line('== done: ' . $extraMissed . ' reading(s) for Parts H to L were NOT READ — send the log anyway ==');
 if ($qfMissed > 0)        line('== done: ' . $qfMissed . ' reading(s) for Part QF were NOT READ — send the log anyway ==');

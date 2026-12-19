@@ -15,9 +15,12 @@
  *  - The book (plugin.sqlite3) is read from a COPY: SQLite's VACUUM INTO, on a read-only connection, into a folder of
  *    mode 700 in the container's temporary folder, as the deploy and the sales report copy it (the copy is one
  *    consistent snapshot, the plugin's unsaved rows included). The copy is checked (integrity_check), read immutable and
- *    read-only, and removed with its folder when the reader ends, however it ends. The live book is never written; like
- *    any reader on a WAL book, the read-only connection can leave its -wal and -shm beside it, which the plugin uses as
- *    its own. Never through SqliteStore, which writes on open.
+ *    read-only, and removed with its folder when PHP ends the reader (its end, an uncaught exception, a fatal error) —
+ *    not when the reader is killed by a signal: the wrapper's sweep, as it ends and at its next run, removes any copy
+ *    left. The live book is never written; like any reader on a WAL book, the read-only connection can leave its -wal
+ *    and -shm beside it, which the plugin uses as its own (the deploy and the sales report copy on a read-write
+ *    connection, which would checkpoint the WAL into the book as it closes). Never through SqliteStore, which writes on
+ *    open.
  *  - The kept pre-11 Dec settings (/root/dnb-sales/tax-wording-kept.json) live on the host, where this reader cannot
  *    open them: the wrapper passes only each value's length and sha256, never a text.
  *
@@ -40,7 +43,7 @@ $sinceTs = null;
 if (preg_match('/^(20[0-9]{2})-([0-9]{2})-([0-9]{2})$/', $sinceArg, $sm) && checkdate((int)$sm[2], (int)$sm[3], (int)$sm[1])) {
     $sinceTs = (new DateTime($sinceArg . ' 00:00:00', new DateTimeZone(KAMPALA)))->getTimestamp();
 }
-const KEPT_RE = '/^(ok (unknown|[0-9T:+-]{10,30})( (null|absent|bad|[0-9]{1,6}:[0-9a-f]{64})){3}|nofile:[0-9]{1,4}|unreadable|bad)$/';
+const KEPT_RE = '/^(ok (unknown|[0-9T:+-]{10,30})( (null|bad|[0-9]{1,6}:[0-9a-f]{64})){3}|nofile:[0-9]{1,4}|unreadable|bad)$/';
 if ($root === '' || $data === '' || $sinceTs === null || $sinceTs > $now || $sinceTs < $now - 91 * 86400
     || !preg_match(KEPT_RE, $keptArg) || !is_file($root . '/lib/CrmApiClient.php') || !is_file($root . '/lib/PluginConfig.php')) {
     fwrite(STDERR, "fee-wording-readings: give the plugin's root, its data directory, a date (YYYY-MM-DD, at most 90 days ago) and the kept-file summary\n");
@@ -76,7 +79,7 @@ $inconclusive = 0;    // a reading made that read nothing, so it settles nothing
 $notices = 0;         // PHP notices and warnings: counted and placed, never their text
 $owner = [];          // the results for the owner, printed at the end
 function line(string $s = ''): void { echo $s, "\n"; }
-function head(string $s): void { line(); line('== ' . $s . ' =='); }
+function head(string $s): void { line(); line('== ' . $s . ' =='); $GLOBALS['reading'] = preg_match('/^(N-FW[0-9])/', $s, $m) ? $m[1] : ''; }
 function notRead(string $why): void { $GLOBALS['missed']++; line('  NOT READ — ' . $why); }
 function partly(string $why): void { $GLOBALS['partial']++; line('  PARTIAL — ' . $why); }
 function inconclusive(string $why): void { $GLOBALS['inconclusive']++; line('  INCONCLUSIVE — ' . $why); }
@@ -94,7 +97,10 @@ set_exception_handler(static function (Throwable $e): void {
 function section(callable $f): void
 {
     try { $f(); }
-    catch (Throwable $e) { notRead(get_class($e) . ' at line ' . $e->getLine() . ' (its text is not printed)'); }
+    catch (Throwable $e) {
+        notRead(get_class($e) . ' at line ' . $e->getLine() . ' (its text is not printed)');
+        if (($GLOBALS['reading'] ?? '') !== '') forOwner($GLOBALS['reading'] . ': STOPPED (' . get_class($e) . ', above)');
+    }
 }
 /** A sha256 prefix in groups of four, so the wrapper's mask (9 or more digits) can never eat it. */
 function h4(string $hex): string { return trim(chunk_split(substr($hex, 0, 12), 4, ' ')); }
@@ -138,6 +144,10 @@ line('  the reader\'s eight fixed sentences match their recorded lengths and sha
 require_once $root . '/lib/PluginConfig.php';
 require_once $root . '/lib/CrmApiClient.php';
 $config = PluginConfig::read($root, $data);
+// PluginConfig::read treats a file it cannot read as missing (it says so only through error_log): a value would then
+// read "absent" when it was never read. The book's owner runs this reader, so a root-owned settings file is this case.
+$unreadSettings = [];
+foreach ([$root . '/data/config.json', $data . '/config.json', $data . '/kyc_config.json'] as $f) if (is_file($f) && !is_readable($f)) $unreadSettings[] = basename(dirname($f)) . '/' . basename($f);
 $libs = ['ShopCatalogue', 'EmailReplyPolicy', 'UcrmCatalogue', 'QuoteOrganization', 'TenantProfile'];
 $have = [];
 foreach ($libs as $c) {
@@ -149,6 +159,7 @@ $missing = array_keys(array_filter($have, fn($x) => !$x));
 line('  the installed plugin\'s classes this reader calls: ' . ($missing === [] ? 'all present' : 'MISSING ' . implode(', ', $missing)));
 $tenantId = '?';
 if ($have['TenantProfile']) { try { $tenantId = TenantProfile::current($config, $data)->id(); } catch (Throwable $e) { $tenantId = 'unreadable'; } }
+if ($unreadSettings !== []) line('  NOTE: settings file(s) the book\'s owner cannot read: ' . implode(', ', $unreadSettings) . ' — every setting below is read without them');
 line('  the tenant profile: ' . preg_replace('/[^a-z0-9_-]/', '?', (string)$tenantId) . ($tenantId === 'uganda' ? '' : ' — NOTE: these readings are for Uganda'));
 $tz = new DateTimeZone(KAMPALA);
 $fmt = fn(int $ts) => (new DateTime('@' . $ts))->setTimezone($tz)->format('Y-m-d H:i');
@@ -221,13 +232,15 @@ function pages(GetOnlyCrm $crm, string $path, int $size, int $maxPages): array
     return [$all, 'stopped after ' . $maxPages . ' pages', true];
 }
 /** A read list's outcome, printed: true when it may be used (complete or partial), false when not read. */
-function listRead(string $what, $res): bool
+function listRead(string $key, string $what, $res): bool
 {
     [$rows, $note, $part] = $res;
+    $GLOBALS['part'][$key] = $rows === null || $part;
     if ($rows === null) { notRead($what . ': ' . $note); return false; }
     if ($part) partly($what . ': ' . $note);
     return true;
 }
+$part = ['products' => true, 'surcharges' => true, 'services' => true, 'invoices' => true, 'quotes' => true];   // true until read whole
 $crm = new GetOnlyCrm(CrmApiClient::fromUcrm($root, $config));
 $crmOk = $crm->isConfigured();
 line('  uCRM: ' . ($crmOk ? 'configured' : 'NOT configured'));
@@ -252,7 +265,7 @@ $products = null; $ids = ['mini' => [], 'standard' => [], 'rf' => [], 'sc' => []
 $surcharges = null; $services = null; $invoices = null; $quotes = null;
 if ($crmOk) {
     $res = pages($crm, 'products', 200, 50);
-    if (listRead('uCRM products', $res)) {
+    if (listRead('products', 'uCRM products', $res)) {
         $products = $res[0];
         foreach ($products as $p) {
             $id = $p['id'] ?? null; if (!is_int($id) || $id < 1) continue;
@@ -264,10 +277,10 @@ if ($crmOk) {
         }
         foreach ($ids as &$l) { $l = array_values(array_unique($l)); sort($l); } unset($l);
     }
-    $res = pages($crm, 'surcharges', 200, 20);           if (listRead('uCRM surcharges', $res)) $surcharges = $res[0];
-    $res = pages($crm, 'clients/services', 500, 40);     if (listRead('uCRM services', $res)) $services = $res[0];
-    $res = pages($crm, 'invoices?createdDateFrom=' . gmdate('Y-m-d', $now - 91 * 86400), 100, 100); if (listRead('uCRM invoices', $res)) $invoices = $res[0];
-    $res = pages($crm, 'quotes?createdDateFrom=' . gmdate('Y-m-d', $sinceTs - 86400), 100, 100);    if (listRead('uCRM quotations', $res)) $quotes = $res[0];
+    $res = pages($crm, 'surcharges', 200, 20);           if (listRead('surcharges', 'uCRM surcharges', $res)) $surcharges = $res[0];
+    $res = pages($crm, 'clients/services', 500, 40);     if (listRead('services', 'uCRM services', $res)) $services = $res[0];
+    $res = pages($crm, 'invoices?createdDateFrom=' . gmdate('Y-m-d', $now - 91 * 86400), 100, 100); if (listRead('invoices', 'uCRM invoices', $res)) $invoices = $res[0];
+    $res = pages($crm, 'quotes?createdDateFrom=' . gmdate('Y-m-d', $sinceTs - 86400), 100, 100);    if (listRead('quotes', 'uCRM quotations', $res)) $quotes = $res[0];
 }
 $idList = fn(array $l) => $l === [] ? 'none' : (count($l) . ' (id ' . implode(', ', $l) . ')');
 if ($products !== null) {
@@ -306,15 +319,16 @@ $statusOf = fn(array $r) => is_int($r['status'] ?? null) || (is_string($r['statu
 // ── N-FW1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-FW1 — is Support Charges billed to anyone? (every service\'s surcharges; invoice lines over 90 days)');
 $fw1 = ['svc' => null, 'inv' => null];
-section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoices, $crm, $window, $statusOf, $lineIs, $isSc, $likeSc, $nk, $now, &$fw1) {
+section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoices, $crm, $window, $statusOf, $lineIs, $isSc, $likeSc, $nk, $now, $part, &$fw1) {
     if (!$crmOk) { notRead('uCRM is not configured for the plugin'); return; }
     if ($products === null) notRead('uCRM products: Support Charges lines are matched by their exact name only');
     // the surcharges uCRM defines
-    $scSur = [];
+    $scSur = []; $allSur = [];   // the Support Charges surcharges' ids; every surcharge id uCRM lists
     if ($surcharges !== null) {
         $like = 0;
         foreach ($surcharges as $s) {
             $id = (int)($s['id'] ?? 0);
+            if ($id > 0) $allSur[] = $id;
             if ($isSc($s['name'] ?? '') || $isSc($s['invoiceLabel'] ?? '')) { if ($id > 0) $scSur[] = $id; }
             elseif ($likeSc($s['name'] ?? '') || $likeSc($s['invoiceLabel'] ?? '')) $like++;
         }
@@ -328,7 +342,7 @@ section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoi
         $by = []; $todo = [];
         foreach ($services as $s) { $st = $statusOf($s); bump($by, $st); $id = (int)($s['id'] ?? 0); if ($st !== '2' && $id > 0) $todo[] = [$id, $st]; }
         line('  services: ' . count($services) . ' read · by status code: ' . counts($by) . ' (2 is ended; every other code is read below)');
-        $read = 0; $failed = 0; $why = []; $streak = 0; $stopped = 0; $withAny = 0; $withSc = 0; $withLike = 0; $scBy = [];
+        $read = 0; $failed = 0; $why = []; $streak = 0; $stopped = 0; $withAny = 0; $withSc = 0; $withLike = 0; $scBy = []; $unjudged = 0;
         foreach ($todo as $n => [$sid, $st]) {
             if ($streak >= 3) { $stopped = count($todo) - $n; break; }
             $rows = $crm->get('clients/services/' . $sid . '/service-surcharges');
@@ -340,7 +354,11 @@ section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoi
                 if (!is_array($r)) continue;
                 $lab = $r['invoiceLabel'] ?? ($r['name'] ?? '');
                 if (in_array((int)($r['surchargeId'] ?? 0), $scSur, true) || $isSc($lab) || $isSc($r['name'] ?? '')) $hit = true;
-                elseif ($likeSc($lab) || $likeSc($r['name'] ?? '')) $lk = true;
+                else {
+                    if ($likeSc($lab) || $likeSc($r['name'] ?? '')) $lk = true;
+                    // not Support Charges by its id or its name — but only a surcharge uCRM's list names is known not to be
+                    if (!in_array((int)($r['surchargeId'] ?? 0), $allSur, true)) $unjudged++;
+                }
             }
             if ($hit) { $withSc++; bump($scBy, $st); }
             if ($lk) $withLike++;
@@ -355,7 +373,9 @@ section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoi
             line('    with a Support Charges surcharge (by surcharge id, or its exact name): ' . $withSc . ($withSc ? ' — by service status code: ' . counts($scBy) : ''));
             line('    with a surcharge named like "support" otherwise: ' . $withLike);
             if ($surcharges !== null && count($surcharges) === 0 && $withAny > 0) line('    NOTE: uCRM\'s surcharge list was empty, yet ' . $withAny . ' service(s) carry a surcharge — the list is not what it seems');
-            $fw1['svc'] = ['sc' => $withSc, 'like' => $withLike, 'complete' => $read === $m && $m > 0];
+            line('    surcharges on services that cannot be identified (not Support Charges by name, and their surcharge not in uCRM\'s list' . ($surcharges === null ? ', which was NOT read' : '') . '): ' . $unjudged);
+            if ($unjudged > 0) partly($unjudged . ' surcharge(s) on services could not be identified: whether they are Support Charges is not known');
+            $fw1['svc'] = ['sc' => $withSc, 'like' => $withLike, 'unjudged' => $unjudged, 'complete' => $read === $m && $m > 0 && !$part['services']];
         }
     }
     // invoice lines, 90 days
@@ -390,16 +410,20 @@ section(function () use ($crmOk, $products, $ids, $surcharges, $services, $invoi
     line('    with a Support Charges line (by product id or its exact name): ' . $scInv . ' invoice(s), ' . $scLines . ' line(s)' . ($scInv ? ' — by invoice status code: ' . counts($scBy) : ''));
     line('    with a line named like "support" otherwise: ' . $likeInv);
     line('    with a surcharge line (serviceSurchargeId set): ' . $surInv . ($surInv ? ' — of them named like Support Charges: ' . $surSc : ''));
-    $fw1['inv'] = ['sc' => $scInv, 'like' => $likeInv, 'n' => count($in)];
+    $fw1['inv'] = ['sc' => $scInv, 'like' => $likeInv, 'n' => count($in), 'complete' => !$part['invoices'] && $bad === 0];
 });
 if ($fw1['svc'] !== null && $fw1['inv'] !== null) {
     $billed = $fw1['svc']['sc'] + $fw1['inv']['sc'];
-    $look = $fw1['svc']['like'] + $fw1['inv']['like'];
-    line('  RESULT: Support Charges ' . ($billed ? 'IS billed: ' . $fw1['svc']['sc'] . ' service(s), ' . $fw1['inv']['sc'] . ' invoice(s)' : 'is billed to no service and on no invoice of 90 days')
-        . ($look ? ' · named like "support" otherwise: ' . $look . ' (to look at)' : '') . ($fw1['svc']['complete'] ? '' : ' — the services were read only in part'));
-    forOwner('N-FW1: ' . ($fw1['svc']['complete'] ? '' : '(services read only in part) ') . ($billed ? 'Support Charges IS billed (' . $fw1['svc']['sc'] . ' service(s), ' . $fw1['inv']['sc'] . ' invoice(s) of 90 days): FW-D1 and FW-D2 do NOT hold as written'
-        : 'Support Charges is billed to no service and on no invoice of 90 days') . ($look ? '; ' . $look . ' other line(s) or surcharge(s) named like "support" to look at' : ''));
-} else forOwner('N-FW1: NOT settled — a part could not be read (above)');
+    $why = [];   // what keeps a "none" from settling the question
+    if (!$fw1['svc']['complete']) $why[] = 'the services were read only in part';
+    if ($fw1['svc']['unjudged'] > 0) $why[] = $fw1['svc']['unjudged'] . ' surcharge(s) on services could not be identified';
+    if (!$fw1['inv']['complete']) $why[] = 'the invoices were read only in part';
+    $look = ($fw1['svc']['like'] || $fw1['inv']['like']) ? 'named like "support" to look at: ' . $fw1['svc']['like'] . ' service(s), ' . $fw1['inv']['like'] . ' invoice(s)' : '';
+    $res = $billed ? 'Support Charges IS billed: ' . $fw1['svc']['sc'] . ' service(s), ' . $fw1['inv']['sc'] . ' invoice(s) of 90 days'
+        : ($why === [] ? 'Support Charges is billed to no service and on no invoice of 90 days' : 'NOT settled — none found in what was read, but ' . implode('; ', $why));
+    line('  RESULT: ' . $res . ($look ? ' · ' . $look : '') . ($billed && $why !== [] ? ' — and ' . implode('; ', $why) : ''));
+    forOwner('N-FW1: ' . $res . ($billed ? ': FW-D1 and FW-D2 do NOT hold as written' . ($why !== [] ? ' (and ' . implode('; ', $why) . ')' : '') : '') . ($look ? '; ' . $look : ''));
+} elseif (!in_array('N-FW1: STOPPED', array_map(fn($o) => substr($o, 0, 14), $owner), true)) forOwner('N-FW1: NOT settled — a part could not be read (above)');
 
 // ── N-FW2 and N-FW6: kit lines without the Regulatory Fee ──────────────────────────────────────────────────────────
 /** Kit documents (invoices or quotations) and those without the fee: printed, and returned for the owner's line. */
@@ -431,7 +455,7 @@ $kitCount = function (array $docs, string $what) use ($lineIs, $likeRf, $statusO
 };
 
 head('N-FW2 — is the Regulatory Fee charged on kit sales? (invoices of the last 60 days)');
-section(function () use ($crmOk, $invoices, $window, $kitCount, $now, $products) {
+section(function () use ($crmOk, $invoices, $window, $kitCount, $now, $products, $part) {
     if (!$crmOk) { notRead('uCRM is not configured for the plugin'); forOwner('N-FW2: NOT read'); return; }
     if ($invoices === null) { notRead('uCRM invoices'); forOwner('N-FW2: NOT read'); return; }
     if ($products === null) line('  NOTE: uCRM\'s products were not read: kits and the fee are found by their exact names only');
@@ -440,7 +464,7 @@ section(function () use ($crmOk, $invoices, $window, $kitCount, $now, $products)
     if (count($in) === 0) { inconclusive('no invoice in the window'); forOwner('N-FW2: INCONCLUSIVE (no invoice of 60 days)'); return; }
     $r = $kitCount($in, 'invoices');
     if ($r === null) { forOwner('N-FW2: INCONCLUSIVE (no kit invoice of 60 days)'); return; }
-    forOwner('N-FW2: kit invoices of 60 days without the Regulatory Fee: ' . $r['without'] . ' of ' . $r['kit'] . ($r['fewer'] ? '; with fewer fees than kits: ' . $r['fewer'] : '')
+    forOwner('N-FW2: ' . ($part['invoices'] || $bad > 0 ? '(the invoices read only in part) ' : '') . 'kit invoices of 60 days without the Regulatory Fee: ' . $r['without'] . ' of ' . $r['kit'] . ($r['fewer'] ? '; with fewer fees than kits: ' . $r['fewer'] : '')
         . ($r['without'] ? ' — the interim sentence already says the fee is charged on top: for the owner AT ONCE' : ''));
 });
 
@@ -487,12 +511,12 @@ if ($bk !== null && $has('kyc_config')) {
 // ── N-FW3 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-FW3 — the live Knowledge Base rows (flags only, never a text)');
 section(function () use (&$bk, $has, $bookNote, $root) {
-    if ($bk === null) { notRead($bookNote); return; }
-    if (!$has('knowledge_items')) { notRead('the book has no knowledge_items table'); return; }
+    if ($bk === null) { notRead($bookNote); forOwner('N-FW3: NOT read'); return; }
+    if (!$has('knowledge_items')) { notRead('the book has no knowledge_items table'); forOwner('N-FW3: NOT read'); return; }
     $tot = (int)$bk->query('SELECT COUNT(*) FROM knowledge_items')->fetchColumn();
     $app = (int)$bk->query("SELECT COUNT(*) FROM knowledge_items WHERE status = 'approved'")->fetchColumn();
     line('  knowledge_items: ' . $tot . ' rows, ' . $app . ' approved (only approved rows reach the prompt; of a "tbc" row only its title does)');
-    if ($tot === 0) { inconclusive('the Knowledge Base is empty'); return; }
+    if ($tot === 0) { inconclusive('the Knowledge Base is empty'); forOwner('N-FW3: INCONCLUSIVE (the Knowledge Base is empty)'); return; }
     $seedFile = $root . '/tools/knowledge_seed.json';
     $seed = is_file($seedFile) ? json_decode((string)@file_get_contents($seedFile), true) : null;
     $seedBy = [];
@@ -501,9 +525,10 @@ section(function () use (&$bk, $has, $bookNote, $root) {
     } else partly('the installed seed (tools/knowledge_seed.json) could not be read: "equal to the seed" is not judged');
     $st = $bk->prepare('SELECT kind, title, answer, wa_answer, status, updated_by FROM knowledge_items WHERE item_key = ?');
     line('  key | present | kind | status | seeded or edited | equal to the installed seed | names UCC | URA | Support Charges');
+    $sum = [];
     foreach (KB_KEYS as $key) {
         $st->execute([$key]); $r = $st->fetch(PDO::FETCH_ASSOC); $st->closeCursor();
-        if ($r === false) { line('  ' . $key . ' | ABSENT' . (isset($seedBy[$key]) ? ' (the installed seed has it)' : ' (the installed seed has none)')); continue; }
+        if ($r === false) { line('  ' . $key . ' | ABSENT' . (isset($seedBy[$key]) ? ' (the installed seed has it)' : ' (the installed seed has none)')); $sum[] = $key . ' absent'; continue; }
         $where = function (string $re) use ($r): string {
             $w = [];
             foreach (['title', 'answer', 'wa_answer'] as $c) if (preg_match($re, (string)($r[$c] ?? ''))) $w[] = $c;
@@ -517,24 +542,33 @@ section(function () use (&$bk, $has, $bookNote, $root) {
         }
         $kind = preg_match('/^[a-z]{1,10}$/', (string)$r['kind']) ? (string)$r['kind'] : 'other';
         $status = preg_match('/^[a-z]{1,10}$/', (string)$r['status']) ? (string)$r['status'] : 'other';
-        line(sprintf('  %s | present | %s | %s | %s | %s | %s | %s | %s', $key, $kind, $status, (string)$r['updated_by'] === 'seed' ? 'seeded' : 'edited by a person',
+        $who = (string)$r['updated_by'] === 'seed' ? 'seeded' : 'edited by a person';
+        line(sprintf('  %s | present | %s | %s | %s | %s | %s | %s | %s', $key, $kind, $status, $who,
             $eq, $where('/\bucc\b/i'), $where('/\bura\b/i'), $where('/support\s+charges/i')));
+        $names = array_keys(array_filter(['UCC' => $where('/\bucc\b/i'), 'URA' => $where('/\bura\b/i'), 'Support Charges' => $where('/support\s+charges/i')], fn($w) => $w !== 'no'));
+        $sum[] = $key . ' ' . $who . ', ' . $status . ($names === [] ? '' : ', names ' . implode(' and ', $names));
     }
+    forOwner('N-FW3: ' . implode('; ', $sum));
 });
 
 // ── N-FW4 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-FW4 — the three tax settings: the files the assistant reads, and the store row the settings screens show');
-section(function () use ($config, $store, &$bk, $bookNote) {
-    $vals = [];
+section(function () use ($config, $store, &$bk, $bookNote, $unreadSettings) {
+    if ($unreadSettings !== []) { notRead('the settings: ' . implode(', ', $unreadSettings) . ' cannot be read by the book\'s owner, so "absent" below would mean "not read"'); forOwner('N-FW4: NOT read (' . implode(', ', $unreadSettings) . ' unreadable)'); return; }
+    $vals = []; $short = function (string $d): string { $p = strpos($d, ' — '); return $p === false ? $d : substr($d, $p + strlen(' — ')); }; $fl = []; $diff = [];
     foreach (TAX_KEYS as $k) {
         $f = describe($config, $k);
         $s = $bk === null ? 'NOT READ' : (!is_array($store) ? ($store === false ? 'no store row' : 'no settings table') : describe($store, $k));
         line(sprintf('  %-26s file: %s', $k, $f));
         line(sprintf('  %-26s store row: %s', '', $s === $f ? 'the same' : $s));
+        $fl[] = $short($f); if ($bk !== null && $s !== $f) $diff[] = $k . ' (' . $short($s) . ')';
         $vals[] = array_key_exists($k, $config) && is_scalar($config[$k]) ? (string)$config[$k] : null;
     }
     if ($bk === null) notRead('the store row: ' . $bookNote);
-    line('  the three files\' values are one text: ' . (count(array_unique(array_map('serialize', $vals))) === 1 && $vals[0] !== null ? 'yes' : 'NO'));
+    $one = count(array_unique(array_map('serialize', $vals))) === 1 && $vals[0] !== null;
+    line('  the three files\' values are one text: ' . ($one ? 'yes' : 'NO'));
+    forOwner('N-FW4: the files hold ' . ($one ? 'one text, ' . $fl[0] : implode('; ', array_map(fn($k, $l) => $k . ': ' . $l, TAX_KEYS, $fl)))
+        . ' · the store row ' . ($bk === null ? 'NOT read' : ($diff === [] ? 'the same' : 'differs: ' . implode('; ', $diff))));
 });
 
 // ── N-FW5 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -549,17 +583,20 @@ section(function () use ($keptArg) {
         return;
     }
     line('  the kept values (tax-wording-kept.json, kept ' . $p[1] . '):');
-    $nomatch = [];
+    $nomatch = []; $compared = 0; $nulls = 0;
     foreach (TAX_KEYS as $i => $k) {
         $v = $p[2 + $i];
-        if ($v === 'null' || $v === 'absent') { line(sprintf('    %-26s %s', $k, $v === 'null' ? 'null (the setting was absent then)' : 'not in the file')); continue; }
+        if ($v === 'null') { $nulls++; line(sprintf('    %-26s null (the setting was absent then: the plugin\'s default, on the legacy list, was in effect)', $k)); continue; }
         if ($v === 'bad') { line(sprintf('    %-26s not text', $k)); $nomatch[] = $k; continue; }
         [$len, $sha] = explode(':', $v);
+        $compared++;
         $l = labelOfHash($sha);
         if (!isset(LEGACY[$l])) $nomatch[] = $k;
         line(sprintf('    %-26s %d bytes, sha256 %s — %s', $k, (int)$len, h4($sha), isset(LEGACY[$l]) ? 'MATCHES ' . $l : ($l === 'ANOTHER TEXT' ? 'NO MATCH: its text must be added to the legacy list before the build' : 'NO MATCH with the legacy list (it is ' . $l . ')')));
     }
-    forOwner('N-FW5: the kept values ' . ($nomatch === [] ? 'match the legacy list' : 'do NOT all match the legacy list (' . implode(', ', $nomatch) . '): their texts go in the list before the build'));
+    line('  compared: ' . $compared . ' of 3 · null: ' . $nulls);
+    if ($compared === 0 && $nomatch === []) { inconclusive('no kept value to compare'); forOwner('N-FW5: the kept values INCONCLUSIVE (none to compare)'); return; }
+    forOwner('N-FW5: the kept values ' . ($nomatch === [] ? 'match the legacy list (' . $compared . ' compared, ' . $nulls . ' null)' : 'do NOT all match the legacy list (' . implode(', ', $nomatch) . '): their texts go in the list before the build'));
 });
 section(function () use (&$bk, $has, $bookNote, $scanOk, $now, $fmt) {
     if ($bk === null) { notRead($bookNote); forOwner('N-FW5: the closings NOT read'); return; }
@@ -586,9 +623,10 @@ section(function () use (&$bk, $has, $bookNote, $scanOk, $now, $fmt) {
     $words = []; foreach ($gate as $g) bump($words, $g[2]);
     line('  the gate\'s closings by the word it recorded: ' . counts($words));
     if ($gate === []) { inconclusive('no closing by the gate in 30 days: nothing to re-scan'); forOwner('N-FW5: INCONCLUSIVE (no closing by the gate in 30 days)'); return; }
-    // The thread as the gate read it: the newest 60 messages up to the closing (getMessages: sent_at DESC, id DESC),
-    // every body whole (5.18.107, and 5.18.108 with the full layout off). Then the same thread with §FW.3.5's strip.
-    $ms = $bk->prepare('SELECT direction, body FROM (SELECT id, sent_at, direction, body FROM wa_messages WHERE conversation_id = ? AND sent_at <= ? ORDER BY sent_at DESC, id DESC LIMIT 60) sub ORDER BY sent_at ASC, id ASC');
+    // The thread as the gate read it: of the rows stored by the closing (created_at, UTC like closed_at — sent_at can be
+    // a local clock, or a synced message's own time), the newest 60 in getMessages' order (sent_at DESC, id DESC), every
+    // body whole (5.18.107, and 5.18.108 with the full layout off). Then the same thread with §FW.3.5's strip.
+    $ms = $bk->prepare('SELECT direction, body FROM (SELECT id, sent_at, direction, body FROM wa_messages WHERE conversation_id = ? AND created_at <= ? ORDER BY sent_at DESC, id DESC LIMIT 60) sub ORDER BY sent_at ASC, id ASC');
     $norm = fn(string $s) => mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $s)));
     $strip = array_values(array_unique(array_filter(array_map($norm, array_values(LEGACY + NEWTEXT)), 'strlen')));
     usort($strip, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));   // the longest first
@@ -616,7 +654,7 @@ section(function () use (&$bk, $has, $bookNote, $scanOk, $now, $fmt) {
         }
     }
     $g = count($gate);
-    line('  threads rebuilt (the newest 60 messages up to the closing, every body whole): ' . $same . ' of ' . $g . ' found the recorded word first'
+    line('  threads rebuilt (the newest 60 of the messages stored by the closing, every body whole): ' . $same . ' of ' . $g . ' found the recorded word first'
         . ($other ? ' · found another word first: ' . $other : '') . ($none ? ' · found none: ' . $none : '') . ($empty ? ' · no message left: ' . $empty : ''));
     if ($same === 0) { inconclusive('no thread could be rebuilt as the gate read it'); forOwner('N-FW5: INCONCLUSIVE (no thread could be rebuilt)'); return; }
     if ($same < $g) partly(($g - $same) . ' closing(s) could not be rebuilt as the gate read them: the counts below cover ' . $same);
@@ -630,7 +668,7 @@ section(function () use (&$bk, $has, $bookNote, $scanOk, $now, $fmt) {
 
 // ── N-FW6 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-FW6 — kit quotations without the Regulatory Fee line (uCRM quotations since ' . $sinceArg . ')');
-section(function () use ($crmOk, $quotes, $window, $kitCount, $sinceTs, $sinceArg, $products) {
+section(function () use ($crmOk, $quotes, $window, $kitCount, $sinceTs, $sinceArg, $products, $part) {
     if (!$crmOk) { notRead('uCRM is not configured for the plugin'); forOwner('N-FW6: NOT read'); return; }
     if ($quotes === null) { notRead('uCRM quotations'); forOwner('N-FW6: NOT read'); return; }
     if ($products === null) line('  NOTE: uCRM\'s products were not read: kits and the fee are found by their exact names only');
@@ -640,12 +678,12 @@ section(function () use ($crmOk, $quotes, $window, $kitCount, $sinceTs, $sinceAr
     if (count($in) === 0) { inconclusive('no quotation in the window'); forOwner('N-FW6: INCONCLUSIVE (no quotation since ' . $sinceArg . ')'); return; }
     $r = $kitCount($in, 'quotations');
     if ($r === null) { forOwner('N-FW6: INCONCLUSIVE (no kit quotation since ' . $sinceArg . ')'); return; }
-    forOwner('N-FW6: kit quotations since ' . $sinceArg . ' without the Regulatory Fee line: ' . $r['without'] . ' of ' . $r['kit']);
+    forOwner('N-FW6: ' . ($part['quotes'] || $bad > 0 ? '(the quotations read only in part) ' : '') . 'kit quotations since ' . $sinceArg . ' without the Regulatory Fee line: ' . $r['without'] . ' of ' . $r['kit']);
 });
 
 // ── N-FW7 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-FW7 — the plugin\'s hardware list, and the uCRM catalogue\'s direct mode (the book)');
-section(function () use (&$bk, $has, $bookNote, $isSc, $isRf, $likeSc, $config, $data, $ids, $products) {
+section(function () use (&$bk, $has, $bookNote, $isSc, $isRf, $likeSc, $config, $data, $ids, $products, $unreadSettings) {
     if ($bk === null) { notRead($bookNote); forOwner('N-FW7: NOT read'); return; }
     if (!$GLOBALS['have']['UcrmCatalogue'] || !$GLOBALS['have']['QuoteOrganization']) { notRead('the installed plugin lacks UcrmCatalogue or QuoteOrganization'); forOwner('N-FW7: NOT read'); return; }
     $res = [];
@@ -659,15 +697,16 @@ section(function () use (&$bk, $has, $bookNote, $isSc, $isRf, $likeSc, $config, 
             if ($which === null) continue;
             $c[$which][0]++;
             if (!empty($d['is_active'])) $c[$which][1]++;
-            if (!array_key_exists('is_active', $d) || !empty($d['is_active'])) $c[$which][2]++;
+            if (!isset($d['is_active']) || !empty($d['is_active'])) $c[$which][2]++;   // api/index.php: isset(is_active) ? is_active : true
         }
         line('  the hardware list (the book\'s kyc_devices table): ' . $n . ' rows, ' . $dec . ' readable');
         foreach (['sc' => 'named Support Charges', 'rf' => 'named Regulatory Fee', 'like' => 'named like "support" otherwise'] as $k => $l)
-            line(sprintf('    %s: %d — active as the KYC form reads it (is_active true) %d · as the retailer app reads it (a missing is_active counts) %d', $l, $c[$k][0], $c[$k][1], $c[$k][2]));
-        if ($n === 0) inconclusive('the hardware list is empty');
-        $res[] = 'an active Support Charges row in the hardware list: ' . ($c['sc'][2] > 0 ? 'YES (' . $c['sc'][1] . ' by the KYC form\'s reading, ' . $c['sc'][2] . ' by the retailer app\'s)' : 'no');
+            line(sprintf('    %s: %d — active as the KYC form reads it (is_active true) %d · as the retailer app reads it (a missing or null is_active counts) %d', $l, $c[$k][0], $c[$k][1], $c[$k][2]));
+        if ($dec === 0) inconclusive($n === 0 ? 'the hardware list is empty' : 'no row of the hardware list could be read');
+        $res[] = 'an active Support Charges row in the hardware list: ' . ($dec === 0 ? 'not judged' : ($c['sc'][2] > 0 ? 'YES (' . $c['sc'][1] . ' by the KYC form\'s reading, ' . $c['sc'][2] . ' by the retailer app\'s)' : 'no'));
     }
     $gate = QuoteOrganization::setting($config, $data);
+    if ($unreadSettings !== []) partly('the quoting-organization gate is read without ' . implode(', ', $unreadSettings));
     $open = !empty($gate['on']) && is_int($gate['id'] ?? null) && (string)($gate['error'] ?? '') === '';
     if (!$has('ucrm_catalogue')) { line('  the uCRM catalogue: no ucrm_catalogue table — never set, so direct mode is off'); $res[] = 'direct mode: off (never set)'; }
     else {
@@ -689,7 +728,7 @@ section(function () use (&$bk, $has, $bookNote, $isSc, $isRf, $likeSc, $config, 
 
 line();
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
-line('  the book\'s copy: ' . ($copyDir === null ? 'none was made' : 'made, read, and removed with its folder as the reader ends'));
+line('  the book\'s copy: ' . ($copyDir === null ? 'none was made' : 'made and read; the reader removes it with its folder as it ends, and the wrapper checks'));
 head('for the owner');
 foreach ($owner as $o) line('  ' . $o);
 if ($owner === []) line('  nothing — every reading stopped before a result');

@@ -9,7 +9,8 @@
  *
  *   php build.php <plugin folder> <data folder> <fake uCRM base URL> [variant ...]
  * Variants: late (a closing whose thread was stored after it), no-kb (no knowledge_items, no followups tables),
- * gate-off (no quoting organization), no-store (no kyc_config table).
+ * gate-off (the quoting organization switched off), no-store (no kyc_config table), devices-broken (no row of the
+ * hardware list decodes).
  */
 [$P, $D, $URL] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/')];
 $var = array_slice($argv, 4);
@@ -42,12 +43,16 @@ $put = function (string $t, int $id, $v) use ($pdo): void {
 // the store row: two of the three as the files, the third the old tax line (the screens and the files then differ)
 if (!$is('no-store')) $put('kyc_config', 0, ['tenant_profile' => 'uganda', 'ai_fact_kit_taxes' => INTERIM, 'ai_fact_prices' => INTERIM, 'connection_quote_tax_line' => OLD_TAX_LINE, 'alert_whatsapp' => 'PLANT_STOREALERT']);
 // the hardware list
-$put('kyc_devices', 1, ['title' => 'Starlink Mini Kit', 'is_active' => true, 'type' => 'starlink', 'sell_price' => 2549000]);
-$put('kyc_devices', 2, ['title' => 'Support Charges', 'is_active' => false, 'sell_price' => 50000]);
-$put('kyc_devices', 3, ['name' => 'Support Charges', 'sell_price' => 50000]);   // no is_active: the retailer app counts it
-$put('kyc_devices', 4, ['title' => 'Regulatory Fee', 'is_active' => true, 'imported_from' => 'ucrm-products']);
-$put('kyc_devices', 5, ['title' => 'PLANT_DEVICE', 'is_active' => true, 'description' => 'PLANT_DESC 0700000302']);
-$put('kyc_devices', 6, 'PLANT_BROKEN{');
+if ($is('devices-broken')) { $put('kyc_devices', 1, 'PLANT_BROKEN{'); $put('kyc_devices', 2, 'PLANT_BROKEN2{'); }
+else {
+    $put('kyc_devices', 1, ['title' => 'Starlink Mini Kit', 'is_active' => true, 'type' => 'starlink', 'sell_price' => 2549117]);
+    $put('kyc_devices', 2, ['title' => 'Support Charges', 'is_active' => false, 'sell_price' => 5017771]);
+    $put('kyc_devices', 3, ['name' => 'Support Charges', 'sell_price' => 5017771]);   // no is_active: the retailer app counts it
+    $put('kyc_devices', 4, ['title' => 'Regulatory Fee', 'is_active' => true, 'imported_from' => 'ucrm-products']);
+    $put('kyc_devices', 5, ['title' => 'PLANT_DEVICE', 'is_active' => true, 'description' => 'PLANT_DESC 0700000302']);
+    $put('kyc_devices', 6, 'PLANT_BROKEN{');
+    $put('kyc_devices', 7, ['title' => 'Support Charges', 'is_active' => null]);   // null: the retailer app counts it too (isset)
+}
 // the uCRM catalogue: direct mode on, Support Charges kept off the forms, one standard quotation carrying the fee
 $put('ucrm_catalogue', 1, ['id' => 1, 'kind' => 'mode', 'on' => true, 'by_id' => 3, 'by_name' => 'PLANT_BYNAME', 'at' => '2026-12-01', 'at_ts' => 1, 'ended_at' => null, 'ended_at_ts' => null]);
 $put('ucrm_catalogue', 2, ['id' => 2, 'kind' => 'hidden', 'product_id' => 31, 'product_name' => 'PLANT_HIDDENNAME', 'by_name' => 'PLANT_BYNAME', 'ended_at_ts' => null]);
@@ -122,6 +127,16 @@ if (!$is('no-kb')) {
     $m13[] = ['out', OLD_TEXT];
     $thread(13, 12, $m13);
     // F14: open; F15: closed for another reason — neither counted
+    // F16: a staff send stamped by a local clock, after the closing, though stored before it: the gate read it
+    $close(16, 16, 13, 'escalated', 'system', $gateText('refund'));
+    $c16 = $at(13); $t0 = $at(13 + 2 / 24); $msg->execute([16, 'out', 'assistant', OLD_TEXT, $t0, $t0]);
+    $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, sent_at, created_at) VALUES (?,?,?,?,?,?)')
+        ->execute([16, 'out', 'agent', 'PLANT_MEDIA please ask for a refund', $at(13 - 2 / 24), $at(13 + 1 / 24)]);
+    // F17: a message synced a day after the closing, carrying its own earlier time: the gate never read it
+    $close(17, 17, 14, 'escalated', 'system', $gateText('ucc'));
+    $t0 = $at(14 + 3 / 24); $msg->execute([17, 'out', 'assistant', OLD_TEXT, $t0, $t0]);
+    $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, sent_at, created_at) VALUES (?,?,?,?,?,?)')
+        ->execute([17, 'in', 'customer', 'PLANT_SYNC please cancel my plan', $at(14 + 2 / 24), $at(13)]);
     $close(14, 14, null, '', 'system', '');
     $close(15, 15, 2, 'replied', 'system', 'replied — PLANT_REPLIED');
     if ($is('late')) {   // F8: the thread was stored after the closing (its sent_at later): the gate's reading cannot be rebuilt

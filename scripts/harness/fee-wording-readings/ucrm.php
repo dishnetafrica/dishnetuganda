@@ -5,9 +5,10 @@
  * surcharges, invoices and quotes, honouring limit and offset (createdDateFrom is ignored: the reader filters itself).
  * Files in $UCRM_STATE change an answer:
  *   surobject / surraw   surcharges answers a JSON object / a body that is not JSON (default: an empty list)
- *   surlist              surcharges lists Support Charges (id 4) and another
- *   svcsc                service 206 carries Support Charges (by surcharge id 4), 203 a typed "Monthly support"
- *   svc404 / svc500x3    service-surcharges of 202 answers 404 / of 201, 202 and 203 answer 500
+ *   surlist              surcharges lists Support Charges (id 4) and another (id 9)
+ *   svc202               service 48202 carries surcharge 9 under a typed label
+ *   svcsc                service 48206 carries Support Charges (by surcharge id 4), 48203 surcharge 9 typed "Monthly support"
+ *   svc404 / svc500x3    service-surcharges of 48202 answers 404 / of 48201, 48202 and 48203 answer 500
  *   invsc                two more invoices: a Support Charges line (product 31), and a typed "Monthly support" line
  *   inv100               exactly 100 invoices (a full page, then an empty one)
  *   invrepeat            invoices ignores the offset (every page is page 1)
@@ -15,7 +16,8 @@
  *   nokit                no kit invoice and no kit quotation
  *   listlabel            a quotation line's label is a list (the reader's cast raises a PHP warning)
  *   noservices           clients/services answers an empty list
- * Every name, number and text is fictitious; PLANT_* strings and 07000003xx must never reach the reader's output.
+ * Ids and amounts are distinctive (5-digit ids, 7-digit amounts) so that the harness can tell a printed one from a count.
+ * Every name, number and text is fictitious; PLANT_* strings, 07000003xx, these ids and amounts must never be printed.
  */
 $log = getenv('UCRM_LOG') ?: '/dev/null';
 $st = rtrim((string)getenv('UCRM_STATE'), '/');
@@ -31,46 +33,47 @@ $limit = max(1, (int)($q['limit'] ?? 100)); $offset = $is('invrepeat') && $path 
 $page = fn(array $rows) => json_encode(array_slice($rows, $offset, $limit));
 $now = time();
 $date = fn(float $daysAgo) => date('Y-m-d\TH:i:sO', (int)($now - $daysAgo * 86400 + 3600));
-$item = fn(array $x) => $x + ['id' => random_int(1000, 9999), 'price' => 1000, 'quantity' => 1, 'unit' => 'Pc', 'tax1Id' => null, 'discountTotal' => 0];
-$inv = function (int $id, float $daysAgo, int $status, array $items) use ($date, $item): array {
-    return ['id' => $id, 'clientId' => 900 + $id % 7, 'number' => 'PLANT_INVNO' . $id, 'status' => $status, 'createdDate' => $date($daysAgo),
-            'proforma' => false, 'total' => 1000, 'items' => array_map($item, $items)];
+$item = fn(array $x) => $x + ['id' => 70000 + random_int(1000, 9999), 'price' => 3117771, 'quantity' => 1, 'unit' => 'Pc', 'tax1Id' => null, 'discountTotal' => 0];
+$client = fn(int $id) => 48900 + $id % 7;
+$inv = function (int $id, float $daysAgo, int $status, array $items) use ($date, $item, $client): array {
+    return ['id' => 61000 + $id, 'clientId' => $client($id), 'number' => 'PLANT_INVNO' . $id, 'status' => $status, 'createdDate' => $date($daysAgo),
+            'proforma' => false, 'total' => 3117771, 'items' => array_map($item, $items)];
 };
 switch (true) {
     case $path === 'products':
-        echo $page([['id' => 1, 'name' => 'Starlink Mini Kit', 'price' => 2549000], ['id' => 2, 'name' => 'Starlink Standard Kit', 'price' => 1744000],
-            ['id' => 30, 'name' => 'Regulatory Fee', 'price' => 437036], ['id' => 31, 'name' => 'Support Charges', 'price' => 50000],
-            ['id' => 5, 'name' => 'Travel Kit | Mini', 'price' => 1], ['id' => 6, 'name' => 'PLANT_PRODUCT', 'price' => 1],
-            ['id' => 7, 'name' => 'Technical Support Visit', 'price' => 1]]);
+        echo $page([['id' => 1, 'name' => 'Starlink Mini Kit', 'price' => 2549117], ['id' => 2, 'name' => 'Starlink Standard Kit', 'price' => 1744223],
+            ['id' => 30, 'name' => 'Regulatory Fee', 'price' => 4370361], ['id' => 31, 'name' => 'Support Charges', 'price' => 5017771],
+            ['id' => 5, 'name' => 'Travel Kit | Mini', 'price' => 3117771], ['id' => 6, 'name' => 'PLANT_PRODUCT', 'price' => 3117771],
+            ['id' => 7, 'name' => 'Technical Support Visit', 'price' => 3117771]]);
         break;
     case $path === 'surcharges':
         if ($is('surraw')) { header('Content-Type: text/html'); echo '<html>PLANT_SURRAW</html>'; break; }
         if ($is('surobject')) { echo '{"PLANT_KEY":"PLANT_SUROBJ"}'; break; }
-        echo $page($is('surlist') ? [['id' => 4, 'name' => 'Support Charges', 'price' => 50000, 'invoiceLabel' => 'Support Charges'], ['id' => 9, 'name' => 'PLANT_SURNAME', 'price' => 1]] : []);
+        echo $page($is('surlist') ? [['id' => 4, 'name' => 'Support Charges', 'price' => 5017772, 'invoiceLabel' => 'Support Charges'], ['id' => 9, 'name' => 'PLANT_SURNAME', 'price' => 5017772]] : []);
         break;
     case $path === 'clients/services':
-        $svc = fn(int $id, int $status) => ['id' => $id, 'clientId' => 900 + $id % 7, 'status' => $status, 'servicePlanId' => 3, 'name' => 'PLANT_SVCNAME', 'price' => 329000];
-        echo $page($is('noservices') ? [] : [$svc(201, 1), $svc(202, 1), $svc(203, 3), $svc(204, 2), $svc(205, 0), $svc(206, 1)]);
+        $svc = fn(int $id, int $status) => ['id' => $id, 'clientId' => $client($id), 'status' => $status, 'servicePlanId' => 3, 'name' => 'PLANT_SVCNAME', 'price' => 3291177];
+        echo $page($is('noservices') ? [] : [$svc(48201, 1), $svc(48202, 1), $svc(48203, 3), $svc(48204, 2), $svc(48205, 0), $svc(48206, 1)]);
         break;
     case (bool)preg_match('#^clients/services/([0-9]+)/service-surcharges$#', $path, $mm):
         $sid = (int)$mm[1];
-        if ($is('svc404') && $sid === 202) { http_response_code(404); echo '{"code":404,"message":"PLANT_404BODY"}'; break; }
-        if ($is('svc500x3') && in_array($sid, [201, 202, 203], true)) { http_response_code(500); echo '{"code":500,"message":"PLANT_500BODY"}'; break; }
+        if ($is('svc404') && $sid === 48202) { http_response_code(404); echo '{"code":404,"message":"PLANT_404BODY"}'; break; }
+        if ($is('svc500x3') && in_array($sid, [48201, 48202, 48203], true)) { http_response_code(500); echo '{"code":500,"message":"PLANT_500BODY"}'; break; }
         $r = [];
-        if ($sid === 202) $r = [['id' => 1, 'surchargeId' => 9, 'invoiceLabel' => 'PLANT_LABEL antivirus', 'price' => 1000]];
-        if ($is('svcsc') && $sid === 206) $r = [['id' => 2, 'surchargeId' => 4, 'invoiceLabel' => 'PLANT_TYPED', 'price' => 50000]];
-        if ($is('svcsc') && $sid === 203) $r = [['id' => 3, 'surchargeId' => 9, 'invoiceLabel' => 'Monthly support PLANT_MS', 'price' => 50000]];
+        if ($is('svc202') && $sid === 48202) $r = [['id' => 48701, 'surchargeId' => 9, 'invoiceLabel' => 'PLANT_LABEL antivirus', 'price' => 5017772]];
+        if ($is('svcsc') && $sid === 48206) $r = [['id' => 48702, 'surchargeId' => 4, 'invoiceLabel' => 'PLANT_TYPED', 'price' => 5017772]];
+        if ($is('svcsc') && $sid === 48203) $r = [['id' => 48703, 'surchargeId' => 9, 'invoiceLabel' => 'Monthly support PLANT_MS', 'price' => 5017772]];
         echo json_encode($r);
         break;
     case $path === 'invoices':
         $L = [];
-        $n = $is('inv100') ? 100 : 120;
-        if ($is('inv100')) { for ($i = 0; $i < 100; $i++) $L[] = $inv(1 + $i, 1 + ($i % 80), 3, [['type' => 'service', 'label' => 'PLANT_PLANLABEL', 'serviceId' => 201]]); }
+        if ($is('inv100')) { for ($i = 0; $i < 100; $i++) $L[] = $inv(1 + $i, 1 + ($i % 80), 3, [['type' => 'service', 'label' => 'PLANT_PLANLABEL', 'serviceId' => 48201]]); }
         else {
-            for ($i = 0; $i < $n; $i++) $L[] = $inv(1 + $i, 1 + ($i % 80), 3, [['type' => 'service', 'label' => 'PLANT_PLANLABEL', 'serviceId' => 201 + $i % 3]]);
+            for ($i = 0; $i < 120; $i++) $L[] = $inv(1 + $i, 1 + ($i % 80), 3, [['type' => 'service', 'label' => 'PLANT_PLANLABEL', 'serviceId' => 48201 + $i % 3]]);
             if (!$is('nokit')) {
                 $L[] = $inv(501, 10, 3, [['type' => 'product', 'productId' => 1, 'label' => 'Starlink Mini Kit'], ['type' => 'product', 'productId' => 30, 'label' => 'Regulatory Fee']]);
-                $L[] = $inv(502, 11, 3, [['type' => 'product', 'productId' => 2, 'label' => 'Starlink Standard Kit', 'quantity' => 2], ['type' => 'product', 'productId' => 30, 'label' => 'PLANT_FEELABEL']]);   // the fee by its id, under a typed label
+                // the fee by its id, under a typed label
+                $L[] = $inv(502, 11, 3, [['type' => 'product', 'productId' => 2, 'label' => 'Starlink Standard Kit', 'quantity' => 2], ['type' => 'product', 'productId' => 30, 'label' => 'PLANT_FEELABEL']]);
                 $L[] = $inv(503, 12, 1, [['type' => 'custom', 'label' => 'Starlink Standard Kit']]);
                 $L[] = $inv(504, 13, 1, [['type' => 'product', 'productId' => 2, 'label' => 'PLANT_TYPEDKIT'], ['type' => 'custom', 'label' => 'UCC fee PLANT_UCC']]);
                 $L[] = $inv(505, 70, 3, [['type' => 'product', 'productId' => 1, 'label' => 'Starlink Mini Kit'], ['type' => 'product', 'productId' => 30, 'label' => 'Regulatory Fee']]);
@@ -78,7 +81,7 @@ switch (true) {
             $L[] = $inv(506, 14, 3, [['type' => 'product', 'productId' => 5, 'label' => 'Travel Kit | Mini']]);
             $L[] = $inv(507, 95, 3, [['type' => 'product', 'productId' => 31, 'label' => 'Support Charges']]);   // outside 90 days: skipped
             if ($is('invsc')) {
-                $L[] = $inv(508, 20, 3, [['type' => 'service', 'serviceId' => 201, 'label' => 'PLANT_PLANLABEL'], ['type' => 'product', 'productId' => 31, 'label' => 'PLANT_SCLABEL']]);
+                $L[] = $inv(508, 20, 3, [['type' => 'service', 'serviceId' => 48201, 'label' => 'PLANT_PLANLABEL'], ['type' => 'product', 'productId' => 31, 'label' => 'PLANT_SCLABEL']]);
                 $L[] = $inv(509, 21, 4, [['type' => 'custom', 'label' => 'Monthly support PLANT_MS2']]);
             }
             if ($is('invnodate')) { $x = $inv(510, 1, 3, [['type' => 'custom', 'label' => 'PLANT_X']]); unset($x['createdDate']); $L[] = $x; }
@@ -86,7 +89,7 @@ switch (true) {
         echo $page($L);
         break;
     case $path === 'quotes':
-        $qt = fn(int $id, float $daysAgo, int $status, array $items) => ['id' => $id, 'clientId' => 900 + $id % 7, 'status' => $status, 'createdDate' => $date($daysAgo),
+        $qt = fn(int $id, float $daysAgo, int $status, array $items) => ['id' => 62000 + $id, 'clientId' => $client($id), 'status' => $status, 'createdDate' => $date($daysAgo),
             'items' => array_map($item, $items), 'notes' => 'PLANT_QNOTE'];
         $L = [$qt(601, 7, 1, [['label' => 'PLANT_PLANLABEL', 'quantity' => 1]])];
         if (!$is('nokit')) {

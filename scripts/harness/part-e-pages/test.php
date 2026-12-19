@@ -13,11 +13,13 @@ final class GetOnlyCrm
     public function get(string $path) { $a = $this->answers[$this->n++] ?? null; $this->err = $a === null ? ['http_code' => 500] : []; return $a; }
     public function getLastError(): array { return $this->err; }
 }
+$printed = [];
+function line(string $s = ''): void { $GLOBALS['printed'][] = $s; }
 eval($m[0]);
 $row = fn(int $id) => ['id' => $id];
 $full = array_map($row, range(1, 3));
-$cases = [   // label => [answers page by page (size 3), rows wanted (null: not read), the note's start ('' none)]
-    'an empty list ([], and {} decodes alike)' => [[[]], [], 'uCRM answered an empty list on page 1'],
+$cases = [   // label => [answers page by page (size 3), rows wanted (null: not read), the note's start ('' none), INCONCLUSIVE printed]
+    'an empty list ([], and {} decodes alike)' => [[[]], [], '', true],
     'a body that is not JSON'                  => [[['raw' => '<html>']], null, 'uCRM answered something that is not JSON on page 1'],
     'an empty body'                            => [[['raw' => '']], null, 'uCRM answered something that is not JSON on page 1'],
     'a JSON object'                            => [[['a' => 1]], null, 'uCRM answered a JSON object, not a list, on page 1'],
@@ -28,12 +30,16 @@ $cases = [   // label => [answers page by page (size 3), rows wanted (null: not 
     'no answer at all'                         => [[null], null, 'uCRM stopped answering on page 1'],
 ];
 $bad = 0;
-foreach ($cases as $label => [$answers, $want, $note]) {
-    $c = new GetOnlyCrm(); $c->answers = $answers;
-    [$rows, $got] = pages($c, 'x', 3, 10);
+foreach ($cases as $label => $case) {
+    [$answers, $want, $note] = $case; $inc = $case[3] ?? false;
+    $c = new GetOnlyCrm(); $c->answers = $answers; $printed = []; $before = $GLOBALS['emptyLists'] ?? 0;
+    [$rows, $got] = pages($c, 'x?y=1', 3, 10);
     $okR = $rows === $want; $okN = $note === '' ? $got === '' : strpos($got, $note) === 0;
-    echo ($okR && $okN ? '  ok   ' : '  FAIL ') . $label . ($okR ? '' : ' — rows ' . json_encode($rows)) . ($okN ? '' : ' — note "' . $got . '"') . "\n";
-    if (!$okR || !$okN) $bad++;
+    $said = $printed === ['  INCONCLUSIVE — uCRM answered an empty list for x ([] and {} decode alike): read as no rows'] && ($GLOBALS['emptyLists'] ?? 0) === $before + 1;
+    $okI = $inc ? $said : ($printed === [] && ($GLOBALS['emptyLists'] ?? 0) === $before);
+    echo ($okR && $okN && $okI ? '  ok   ' : '  FAIL ') . $label . ($okR ? '' : ' — rows ' . json_encode($rows)) . ($okN ? '' : ' — note "' . $got . '"')
+        . ($okI ? '' : ' — printed ' . json_encode($printed) . ', counted ' . (($GLOBALS['emptyLists'] ?? 0) - $before)) . "\n";
+    if (!$okR || !$okN || !$okI) $bad++;
 }
 echo $bad === 0 ? "== pages(): all " . count($cases) . " cases hold ==\n" : "== pages(): $bad case(s) FAIL ==\n";
 exit($bad === 0 ? 0 : 1);
