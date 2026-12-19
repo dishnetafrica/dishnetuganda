@@ -517,10 +517,10 @@ index dc0fec6..96d701b 100644
      if (isset($cache[$key]) && is_dir($cache[$key][0])) return $cache[$key];
 diff --git a/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
 new file mode 100644
-index 0000000..5c6df31
+index 0000000..6c2d2ed
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/fixtures/r109_revert.php
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,298 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -576,10 +576,23 @@ index 0000000..5c6df31
 +    'tests/quote_followup/PH_price_hi.php'  => ['new', '§C section PH, Part H: the record (PH01–PH03)'],
 +    'tests/quote_followup/mutants_PH.php'   => ['new', '§C the weakened copies of Part H (MPH1–MPH7), each caught by section PH'],
 +    'tests/test_bank_store.php'             => ['changed', '§R.4 R1-8 every migration applied, 093 the last'],
++    // ── M2: Part E, an existing customer gets one fixed reply, then staff (§Y) ───────────────────────────────────────────
++    'lib/ExistingCustomer.php'              => ['new', '§Y.3, §Y.5, §Y.6 who counts, the settings, the claim and its arming forms, the mark'],
++    'lib/DishNetTools.php'                  => ['changed', '§Y.3 C5 liveServices() and strictServiceRows()'],
++    'lib/AlertService.php'                  => ['changed', '§Y.7 existingCustomer(): Part E\'s alert, routed as handover()\'s keyed branch'],
++    'workers/AiReplyWorker.php'             => ['changed', '§Y.3 the own-claim look-up, the typing guard, the kept services list, the check before Part QF\'s YES check, A5'],
++    'tools/set_config.php'                  => ['changed', '§Y.6 the five keys and their refusals'],
++    'tools/sales_followup.php'              => ['changed', '§Y.6 show reports Part E\'s switch and scope'],
++    'tests/quote_followup/EX_existing.php'  => ['new', '§Y.12 section EX, Part E'],
++    'tests/quote_followup/mutants_EX.php'   => ['new', '§Y.12 the weakened copies of Part E, each caught by section EX'],
 +];
 +
 +/** Every setting an added 5.18.109 line reads that 3767406 never read (judged by section ZB). Filled as the build proceeds. */
-+const R109_SETTINGS = [];
++const R109_SETTINGS = [
++    // M2, Part E (§Y.6)
++    'existing_customer_enabled', 'existing_customer_scope', 'existing_customer_reply_text', 'existing_customer_reply_hours',
++    'existing_customer_alert_cooldown_hours',
++];
 +
 +/** What 5.18.109 leaves byte for byte (root docs/81 §R). */
 +const R109_HELD = [
@@ -824,6 +837,457 @@ index 903475f..529f65d 100644
          }
          foreach (array_merge(array_column($edits, 0), (array)($m['base'] ?? [])) as $rel) {
              if ($bad === '' && substr($rel, -4) === '.php') {
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php b/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php
+new file mode 100644
+index 0000000..dd6cdd6
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php
+@@ -0,0 +1,445 @@
++<?php
++declare(strict_types=1);
++/**
++ * Section EX of tests/test_quote_followup.php — 5.18.109's Part E, an existing customer gets one fixed reply, then staff
++ * (root docs/81 §Y; §R.3 E-01…E-24; §Y.12). TEST ONLY.
++ *
++ * Driven through the real AI reply worker in this process (its model replaced by a brain that never leaves it), the real
++ * store, the fake Evolution (qf_fake_evo) and a uCRM client that answers from memory and records every path it is asked.
++ * Identity comes from the local search index (ClientSearchIndex), so the only uCRM reads are the full client record and the
++ * services, and each case counts them.
++ *
++ * Every person and number is fictitious: the customers are 2567000120xx, the central alert number 256700000999.
++ */
++
++const EX_CENTRAL = '256700000999';
++
++/** A Uganda book on the fake Evolution with Part E on, its settings also in the files. */
++function ex_book(QfCtx $ctx, string $evo, string $tag, array $extra = []): array
++{
++    $b = $ctx->book($extra + ['evo_api_url' => $evo, 'evo_api_key' => 'fake-key-ex', 'existing_customer_enabled' => '1'] + QF_UG, $tag);
++    qf_set_files($b, qx_wcfg($b));
++    return $b;
++}
++
++/** The same on South Sudan. */
++function ex_book_ss(QfCtx $ctx, string $evo, string $tag): array
++{
++    $b = $ctx->book(['tenant_profile' => 'south-sudan', 'timezone' => QF_TZ, 'evo_instance_support' => 'DishNet-UG', 'evo_instance_account' => 'DishNet-UG',
++                     'evo_instance_sales' => 'Sales-UG', 'evo_api_url' => $evo, 'evo_api_key' => 'fake-key-ex', 'existing_customer_enabled' => '1'], $tag);
++    qf_set_files($b, qx_wcfg($b));
++    return $b;
++}
++
++/** A uCRM client that answers from memory and records each path in $log. $services 'fail' answers null. */
++function ex_crm($services, array $client, \ArrayObject $log)
++{
++    return new class('http://127.0.0.1:9', 'ex-key', $services, $client, $log) extends CrmApiClient {
++        private $svc; private $cl; private $log;
++        public function __construct(string $u, string $k, $svc, array $cl, \ArrayObject $log) { parent::__construct($u, $k); $this->svc = $svc; $this->cl = $cl; $this->log = $log; }
++        public function withTimeouts(int $connectSeconds, int $totalSeconds): self { $this->log->append('timeouts:' . $connectSeconds . ',' . $totalSeconds); return $this; }
++        public function get(string $path): ?array
++        {
++            $this->log->append($path);
++            if (preg_match('#^clients/\d+/services#', $path)) return $this->svc === 'fail' ? null : $this->svc;
++            if (preg_match('#^clients/(\d+)$#', $path, $m)) return $this->cl + ['id' => (int)$m[1], 'firstName' => 'Test', 'lastName' => 'Customer', 'clientType' => 1, 'isLead' => false];
++            return [];
++        }
++    };
++}
++
++/**
++ * One run of the real worker on book $b: identity from the index, uCRM from ex_crm. [run summary, its output, model calls,
++ * the uCRM paths asked].
++ */
++function ex_work(QfCtx $ctx, array $b, array $cfg, $services, array $client = [], $answer = 'The assistant answered (test).'): array
++{
++    qx_boot($ctx);
++    require_once $ctx->tree() . '/lib/ExistingCustomer.php';
++    $log = new \ArrayObject();
++    putenv('DN_DATA_DIR=' . $b['data']);
++    $out = '';
++    try {
++        $w = new AiReplyWorker($b['store'], $cfg, 30, 10);
++        $brain = new class($cfg) extends DishNetAiBrain {
++            public $answer = '';
++            public $calls = 0;
++            public function isConfigured(): bool { return true; }
++            public function reply(array $context): array { $this->calls++; return is_array($this->answer) ? $this->answer : ['reply' => (string)$this->answer]; }
++            public function getLastUsage(): array { return []; }
++        };
++        $brain->answer = $answer;
++        $rb = new \ReflectionProperty(AiReplyWorker::class, 'brain'); $rb->setAccessible(true); $rb->setValue($w, $brain);
++        $tools = new DishNetTools($b['store'], $cfg, $ctx->tree());
++        $rc = new \ReflectionProperty(DishNetTools::class, 'crm'); $rc->setAccessible(true); $rc->setValue($tools, ex_crm($services, $client, $log));
++        $rt = new \ReflectionProperty(AiReplyWorker::class, 'tools'); $rt->setAccessible(true); $rt->setValue($w, $tools);
++        ob_start();
++        try { $r = $w->run(); } finally { $out = (string)ob_get_clean(); }
++    } finally {
++        putenv('DN_DATA_DIR');
++    }
++    return [$r, $out, $brain->calls, $log->getArrayCopy()];
++}
++
++/** The index rows for $phone: one client (7) by default, or several for an ambiguous number. */
++function ex_client(QfCtx $ctx, array $b, string $phone, array $ids = [7]): void
++{
++    require_once $ctx->tree() . '/lib/ClientSearchIndex.php';
++    $rows = [];
++    foreach ($ids as $id) $rows[] = ClientSearchIndex::rowFor(['id' => $id, 'firstName' => 'Test', 'lastName' => 'Customer ' . $id, 'contacts' => [['phone' => $phone]]]);
++    ClientSearchIndex::upsertMany($b['pdo'], $rows);
++}
++
++/** How many services reads, and short (3, 5) reads, the paths hold. */
++function ex_reads(array $paths): array
++{
++    $svc = count(array_filter($paths, function ($p) { return (bool)preg_match('#^clients/\d+/services#', $p); }));
++    $short = count(array_filter($paths, function ($p) { return $p === 'timeouts:3,5'; }));
++    return [$svc, $short];
++}
++
++/** The conversation's state. */
++function ex_state(array $b, int $conv): string
++{
++    return (string)$b['pdo']->query('SELECT state FROM wa_conversations WHERE id = ' . $conv)->fetchColumn();
++}
++
++/** Part E's stored rows on the conversation. */
++function ex_rows(array $b, int $conv): array
++{
++    return qf_rows($b['pdo'], "SELECT role, agent_name, body, event_key, metadata, wa_message_id FROM wa_messages WHERE conversation_id = ? AND event_key = 'wa_existing_customer'", [$conv]);
++}
++
++/** The claim row of a conversation. */
++function ex_claim(array $b, int $conv): ?array
++{
++    foreach ((array)$b['store']->load('existing_customer_locks.json') as $r) {
++        if (is_array($r) && ($r['key'] ?? '') === 'conv:' . $conv) return $r;
++    }
++    return null;
++}
++
++/** Seed a claim row. */
++function ex_seed_claim(array $b, int $conv, array $row): void
++{
++    $b['store']->withLock('existing_customer_locks.json', function (array $rows) use ($conv, $row) {
++        $rows = array_values(array_filter($rows, function ($r) use ($conv) { return is_array($r) && ($r['key'] ?? '') !== 'conv:' . $conv; }));
++        $rows[] = $row + ['key' => 'conv:' . $conv, 'alert' => true, 'tries' => 0];
++        return ['records' => $rows, 'result' => true];
++    });
++}
++
++/** The alert texts the fake Evolution sent to $number. */
++function ex_alerts(string $evo, string $number): array
++{
++    return array_values(array_map(function ($c) { return (string)($c['text'] ?? ''); }, qx_calls($evo, 'text', $number)));
++}
++
++/** The event's status. */
++function ex_event(array $b, int $eid): array
++{
++    return qf_rows($b['pdo'], 'SELECT status, attempts FROM events WHERE id = ?', [$eid])[0] ?? [];
++}
++
++/** wa.escalation events of the book. */
++function ex_escalations(array $b): int
++{
++    return (int)$b['pdo']->query("SELECT COUNT(*) FROM events WHERE event_type = 'wa.escalation'")->fetchColumn();
++}
++
++$QF_SECTIONS['EX'] = ['title' => 'Part E: an existing customer gets one fixed reply, then staff (root docs/81 §Y)', 'run' => function (QfCtx $ctx) {
++    $evo = qf_fake_evo();
++    $LIVE  = [['id' => 101, 'status' => 1, 'servicePlanName' => 'Standard (test)']];
++    $SUSP  = [['id' => 102, 'status' => 3, 'servicePlanName' => 'Standard (test)']];
++    $ENDED = [['id' => 103, 'status' => 2, 'servicePlanName' => 'Standard (test)']];
++    $text  = 'Hello, my dish is not connecting (test)';
++    $old   = function (int $mins): string { return gmdate('Y-m-d H:i:s', time() - 60 * $mins); };
++
++    $ctx->run('EX00 control: the switch off — the model is asked, no extra uCRM read, no Part E row, no claim', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex00', ['existing_customer_enabled' => '0']); $phone = '256700012000';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        $eid = qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls, $paths] = ex_work($ctx, $b, qx_wcfg($b, ['existing_customer_enabled' => '0']), $LIVE);
++        $ctx->eq([$calls, ex_reads($paths), count(ex_rows($b, $conv)), ex_claim($b, $conv), (string)(ex_event($b, $eid)['status'] ?? '')],
++                 [1, [1, 0], 0, null, 'done'], 'EX00 one model call, the sales services read only, nothing of Part E', $out);
++        $ctx->t(count(qx_calls($evo, 'text', $phone)) === 1, 'EX00 control: the assistant\'s reply was sent');
++    });
++
++    $ctx->run('EX01 one live service (status 1) on the sales number: the fixed reply, stored once, the claim sent, the mark, the alert; no model call, no extra read, no hand-over', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex01'); $phone = '256700012001';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        $eid = qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls, $paths] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $sent = qx_calls($evo, 'text', $phone);
++        $rows = ex_rows($b, $conv);
++        $ctx->eq([$calls, ex_reads($paths), count($sent), (string)($sent[0]['text'] ?? ''), (string)(ex_event($b, $eid)['status'] ?? '')],
++                 [0, [1, 0], 1, ExistingCustomer::DEFAULT_TEXT, 'done'], 'EX01 no model call, one services read, one message: the built-in text; the event done', $out);
++        $ctx->eq([count($rows), $rows[0]['role'] ?? null, $rows[0]['agent_name'] ?? null, json_decode((string)($rows[0]['metadata'] ?? ''), true), ($rows[0]['wa_message_id'] ?? '') !== ''],
++                 [1, 'assistant', 'DishNet AI', ['channel' => 'sales', 'source' => 'existing_customer'], true],
++                 'EX01 one stored row: role assistant, DishNet AI, metadata exactly {channel, source} (no own_len, cq or cq_yes), the send\'s id');
++        $cl = ex_claim($b, $conv);
++        $ctx->eq([$cl['state'] ?? null, (int)($cl['client_id'] ?? 0), (int)($cl['event_id'] ?? 0), ex_state($b, $conv), ex_escalations($b)],
++                 ['sent', 7, $eid, 'needs_human', 0], 'EX01 the claim sent, for client 7 and this event; needs_human from new; no wa.escalation');
++        $al = ex_alerts($evo, EX_CENTRAL);
++        $ctx->t(count($al) === 1 && strpos($al[0], 'an existing customer') !== false && strpos($al[0], 'They were sent the fixed reply') !== false,
++                'EX01 one alert to the central number, the after-reply text', json_encode($al));
++        $ctx->t(strpos($out, 'existing customer, 1 live service(s) — fixed reply sent') !== false && strpos($out, $phone) === false && strpos($out, 'Customer 7') === false,
++                'EX01 one log line, with no number and no name', $out);
++    });
++
++    $ctx->run('EX02 status 3 (suspended) is live; status 2 (ended) alone is not — the assistant, with no extra read', function () use ($ctx, $evo, $SUSP, $ENDED, $text, $old) {
++        foreach ([[$SUSP, 0, 1], [$ENDED, 1, 0]] as $i => [$svc, $wantCalls, $wantRows]) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex02-' . $i); $phone = '25670001200' . (2 + $i);
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            qx_inbound($b, $conv, $phone, $text, $old(1));
++            [, $out, $calls, $paths] = ex_work($ctx, $b, qx_wcfg($b), $svc);
++            $ctx->eq([$calls, count(ex_rows($b, $conv)), ex_reads($paths)], [$wantCalls, $wantRows, [1, 0]],
++                     'EX02 status ' . (int)$svc[0]['status'] . ': ' . ($wantRows ? 'the fixed reply' : 'the assistant') . ', one services read', $out);
++        }
++    });
++
++    $ctx->run('EX03 an empty context list: one short read (3 s, 5 s); a failed read: the assistant and one log line (E4)', function () use ($ctx, $evo, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex03'); $phone = '256700012004';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls, $paths] = ex_work($ctx, $b, qx_wcfg($b), []);
++        $ctx->eq([$calls, count(ex_rows($b, $conv)), ex_reads($paths)], [1, 0, [2, 1]], 'EX03 an empty list: one more read, short; no live service; the assistant', $out);
++        qf_http('POST', $evo . '/__test/reset');
++        $b2 = ex_book($ctx, $evo, 'ex03b'); $phone2 = '256700012005';
++        ex_client($ctx, $b2, $phone2);
++        $conv2 = qf_conv($b2['pdo'], $phone2, 'sales', null, 'new');
++        qx_inbound($b2, $conv2, $phone2, $text, $old(1));
++        [, $out2, $calls2, $paths2] = ex_work($ctx, $b2, qx_wcfg($b2), 'fail');
++        $ctx->eq([$calls2, count(ex_rows($b2, $conv2)), ex_reads($paths2), substr_count($out2, 'existing-customer check could not read services — the assistant answers')],
++                 [1, 0, [2, 1], 1], 'EX03 a failed read: the assistant, one log line', $out2);
++    });
++
++    $ctx->run('EX04 South Sudan with the switch on: unchanged (the assistant, no Part E row)', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book_ss($ctx, $evo, 'ex04'); $phone = '256700012006';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls, $paths] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $ctx->eq([$calls, count(ex_rows($b, $conv)), ex_claim($b, $conv), ex_reads($paths)[1]], [1, 0, null, 0], 'EX04 the model is asked; nothing of Part E', $out);
++    });
++
++    $ctx->run('EX05 scope: "sales" leaves the support number to the assistant; "all" gives it the fixed reply', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        foreach (['sales' => [1, 0], 'all' => [0, 1]] as $scope => [$wantCalls, $wantRows]) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex05-' . $scope, ['existing_customer_scope' => $scope]); $phone = $scope === 'sales' ? '256700012007' : '256700012008';
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'support', null, 'new');
++            qx_inbound($b, $conv, $phone, $text, $old(1), 'support');
++            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b, ['existing_customer_scope' => $scope]), $LIVE);
++            $ctx->eq([$calls, count(ex_rows($b, $conv))], [$wantCalls, $wantRows], 'EX05 scope ' . $scope . ' on the support number', $out);
++        }
++    });
++
++    $ctx->run('EX06 an ambiguous number (two clients) and an unknown one: the assistant', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        foreach ([[7, 8], []] as $i => $ids) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex06-' . $i); $phone = '25670001201' . $i;
++            if ($ids !== []) ex_client($ctx, $b, $phone, $ids);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            qx_inbound($b, $conv, $phone, $text, $old(1));
++            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++            $ctx->eq([$calls, count(ex_rows($b, $conv)), ex_claim($b, $conv)], [1, 0, null], 'EX06 ' . ($ids ? 'ambiguous' : 'unknown') . ': the assistant', $out);
++        }
++    });
++
++    $ctx->run('EX07 a second message inside the window: nothing sent, no model call, no typing, the mark; after the window: the fixed reply again', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex07'); $phone = '256700012020';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        qx_inbound($b, $conv, $phone, $text, $old(2));
++        ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $b['pdo']->exec("UPDATE wa_conversations SET state = 'new' WHERE id = {$conv}");
++        $pres0 = count((array)(qf_http('GET', $evo . '/__test/state')[1]['presence_calls'] ?? []));
++        $eid2 = qx_inbound($b, $conv, $phone, 'Are you there? (test)', $old(1));
++        [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $pres1 = count((array)(qf_http('GET', $evo . '/__test/state')[1]['presence_calls'] ?? []));
++        $ctx->eq([$calls, count(qx_calls($evo, 'text', $phone)), count(ex_rows($b, $conv)), $pres1 - $pres0, ex_state($b, $conv), (string)(ex_event($b, $eid2)['status'] ?? '')],
++                 [0, 1, 1, 0, 'needs_human', 'done'], 'EX07 inside: no model call, still one message, no typing, the mark again', $out);
++        $ctx->t(strpos($out, 'existing customer, inside the window — no automatic reply') !== false, 'EX07 the in-window log line', $out);
++        // the claim aged past existing_customer_reply_hours (12): the next message gets the fixed reply again
++        $b['store']->withLock('existing_customer_locks.json', function (array $rows) {
++            foreach ($rows as &$r) if (is_array($r)) $r['at'] = time() - 13 * 3600;
++            unset($r);
++            return ['records' => $rows, 'result' => true];
++        });
++        qx_inbound($b, $conv, $phone, 'Hello again (test)', $old(0));
++        [, $out3, $calls3] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $ctx->eq([$calls3, count(qx_calls($evo, 'text', $phone)), count(ex_rows($b, $conv))], [0, 2, 2], 'EX07 after the window: the fixed reply again', $out3);
++    });
++
++    $ctx->run('EX08 form 3: a holding line, and the YES or payment reply (cq_yes), inside the window arm it — no fixed reply, the in-window alert, the mark (E-02)', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        foreach (['{"channel":"sales","handover":true}', '{"channel":"sales","own_len":0,"cq_yes":{"of":1,"kind":"yes","option":1}}'] as $i => $meta) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex08-' . $i); $phone = '25670001203' . $i;
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            qf_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'body' => 'A colleague will reply shortly (test).', 'agent_name' => 'DishNet AI',
++                                      'metadata' => $meta, 'created_at' => $old(30), 'sent_at' => $old(30)]);
++            qx_inbound($b, $conv, $phone, $text, $old(1));
++            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++            $al = ex_alerts($evo, EX_CENTRAL);
++            $ctx->eq([$calls, count(qx_calls($evo, 'text', $phone)), count(ex_rows($b, $conv)), ex_state($b, $conv), count($al), strpos($al[0] ?? '', 'No automatic reply was sent') !== false],
++                     [0, 0, 0, 'needs_human', 1, true], 'EX08 ' . ($i ? 'a cq_yes row' : 'a holding line') . ': nothing to the customer, the in-window alert, the mark', $out);
++        }
++    });
++
++    $ctx->run('EX09 a claim for another client (a reassigned number) is not armed: the fixed reply, and the new claim replaces it', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex09'); $phone = '256700012040';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        ex_seed_claim($b, $conv, ['client_id' => 99, 'event_id' => 999999, 'state' => 'sent', 'at' => time() - 600]);
++        $eid = qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $cl = ex_claim($b, $conv);
++        $ctx->eq([$calls, count(ex_rows($b, $conv)), (int)($cl['client_id'] ?? 0), (int)($cl['event_id'] ?? 0)], [0, 1, 7, $eid], 'EX09 the fixed reply; the claim now client 7\'s', $out);
++    });
++
++    $ctx->run('EX10 the typing guard: an armed claim shows no "typing…"; with the switch off it does', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        foreach (['1' => 0, '0' => 1] as $sw => $want) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex10-' . $sw, ['existing_customer_enabled' => $sw]); $phone = '25670001205' . $sw;
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            ex_seed_claim($b, $conv, ['client_id' => 7, 'event_id' => 999998, 'state' => 'sent', 'at' => time() - 600]);
++            qx_inbound($b, $conv, $phone, $text, $old(1));
++            [, $out] = ex_work($ctx, $b, qx_wcfg($b, ['existing_customer_enabled' => $sw]), $LIVE);
++            $ctx->eq(count((array)(qf_http('GET', $evo . '/__test/state')[1]['presence_calls'] ?? [])), $want, 'EX10 switch ' . $sw . ': ' . ($want ? '"typing…" shown' : 'no "typing…"'), $out);
++        }
++    });
++
++    $ctx->run('EX11 may have been sent (HTTP 502): the claim doubtful, kept; nothing stored; the doubtful alert; the mark; then a second message: nothing sent, the doubtful alert again under its own key only after its cooldown', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex11'); $phone = '256700012060';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        $eid = qx_inbound($b, $conv, $phone, $text, $old(2));
++        qf_http('GET', $evo . '/__test/fail_instance?name=Sales-UG&code=502');
++        try { [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE); } finally { qf_http('GET', $evo . '/__test/fail_instance?clear=1'); }
++        $cl = ex_claim($b, $conv);
++        $ctx->eq([$calls, $cl['state'] ?? null, count(ex_rows($b, $conv)), ex_state($b, $conv), (string)(ex_event($b, $eid)['status'] ?? ''), ex_escalations($b)],
++                 [0, 'doubtful', 0, 'needs_human', 'done', 0], 'EX11 doubtful, kept; nothing stored; the mark; the event done; no hand-over', $out);
++        $al = ex_alerts($evo, EX_CENTRAL);
++        $ctx->t(count($al) === 1 && strpos($al[0], 'may not have reached them') !== false, 'EX11 the doubtful alert', json_encode($al));
++    });
++
++    $ctx->run('EX12 refused by policy, and an opt-out: the claim released, no hand-over, the could-not-be-sent alert, the mark', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex12'); $phone = '256700012070';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        require_once $ctx->tree() . '/lib/ContactOptOut.php';
++        (new ContactOptOut($b['pdo']))->add($phone, ['scope' => ContactOptOut::SCOPE_ALL, 'source' => 'test']);
++        qx_inbound($b, $conv, $phone, $text, $old(1));
++        [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $al = ex_alerts($evo, EX_CENTRAL);
++        $ctx->eq([$calls, ex_claim($b, $conv), count(ex_rows($b, $conv)), ex_state($b, $conv), ex_escalations($b), count($al), strpos($al[0] ?? '', 'could not be sent') !== false],
++                 [0, null, 0, 'needs_human', 0, 1, true], 'EX12 opted out: released, no hand-over, the alert, the mark', $out);
++    });
++
++    $ctx->run('EX13 a certain failure (HTTP 500): the claim released and the event retried; the retry sends once; one reply in all', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        qf_http('POST', $evo . '/__test/reset');
++        $b = ex_book($ctx, $evo, 'ex13'); $phone = '256700012080';
++        ex_client($ctx, $b, $phone);
++        $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++        $eid = qx_inbound($b, $conv, $phone, $text, $old(2));
++        qf_http('GET', $evo . '/__test/fail_next?n=1');
++        [, $out] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $ev = ex_event($b, $eid);
++        $ctx->eq([ex_claim($b, $conv), count(ex_rows($b, $conv)), $ev['status'] ?? null], [null, 0, 'failed'], 'EX13 released; the event failed, to be retried', $out);
++        $b['pdo']->exec("UPDATE events SET next_attempt_at = NULL, available_at = datetime('now', '-1 minute') WHERE id = {$eid}");
++        [, $out2, $calls2] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++        $ctx->eq([$calls2, count(qx_calls($evo, 'text', $phone)), count(ex_rows($b, $conv)), (string)(ex_event($b, $eid)['status'] ?? '')],
++                 [0, 1, 1, 'done'], 'EX13 the retry: one fixed reply in all, the event done', $out2);
++    });
++
++    $ctx->run('EX14 a re-run of an event whose claim is sent goes to A1 before the human pause: no send, the mark; one still claimed becomes doubtful (the doubtful alert)', function () use ($ctx, $evo, $LIVE, $text, $old) {
++        foreach (['sent' => 'They were sent the fixed reply', 'claimed' => 'may not have reached them'] as $state => $words) {
++            qf_http('POST', $evo . '/__test/reset');
++            $b = ex_book($ctx, $evo, 'ex14-' . $state); $phone = $state === 'sent' ? '256700012090' : '256700012091';
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'human_active');
++            $eid = qx_inbound($b, $conv, $phone, $text, $old(1));
++            ex_seed_claim($b, $conv, ['client_id' => 7, 'event_id' => $eid, 'state' => $state, 'at' => time() - 60, 'alert' => true]);
++            // the unclaimed echo of the reply, stored as Team a moment ago: the pause would park the turn without the look-up
++            qf_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'agent', 'body' => ExistingCustomer::DEFAULT_TEXT, 'agent_name' => 'Team',
++                                      'created_at' => $old(0), 'sent_at' => $old(0)]);
++            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b), $LIVE);
++            $al = ex_alerts($evo, EX_CENTRAL);
++            $ctx->eq([$calls, count(qx_calls($evo, 'text', $phone)), (string)(ex_event($b, $eid)['status'] ?? ''), ex_state($b, $conv), ex_escalations($b),
++                      (ex_claim($b, $conv)['state'] ?? null)],
++                     [0, 0, 'done', 'human_active', 0, $state === 'claimed' ? 'doubtful' : 'sent'],
++                     'EX14 ' . $state . ': no send, done, human_active left as it is, no hand-over', $out);
++            $ctx->t(count($al) === 1 && strpos($al[0], $words) !== false && strpos($al[0], 'The Inbox may show this chat as Active.') !== false,
++                    'EX14 ' . $state . ': the alert, saying the Inbox may show the chat as Active', json_encode($al));
++        }
++    });
++
++    $ctx->run('EX15 QF58: with both QF switches on and a live quotation, an existing customer\'s "YES 1" gets Part E\'s reply, never the YES reply, no yes/paid alert key, no cq_yes row; control: Part E off → the YES reply', function () use ($ctx, $evo, $LIVE, $old) {
++        foreach (['1', '0'] as $sw) {
++            qf_http('POST', $evo . '/__test/reset');
++            $qf = ['quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1', 'existing_customer_enabled' => $sw];
++            $b = ex_book($ctx, $evo, 'ex15-' . $sw, $qf); $phone = $sw === '1' ? '256700012100' : '256700012101';
++            ex_client($ctx, $b, $phone);
++            $conv = qf_conv($b['pdo'], $phone, 'sales', null, 'new');
++            qf_msg($b['pdo'], $conv, ['direction' => 'out', 'role' => 'assistant', 'agent_name' => 'DishNet AI',
++                'body' => "Option 1 — the Standard kit (test)\nReply YES 1 to go ahead.",
++                'metadata' => '{"channel":"sales","own_len":10,"cq":{"n":1,"options":[{"option":1,"kit":"Standard","plan":"Residential"}]}}',
++                'created_at' => $old(20), 'sent_at' => $old(20)]);
++            qx_inbound($b, $conv, $phone, 'YES 1', $old(1));
++            [, $out, $calls] = ex_work($ctx, $b, qx_wcfg($b, $qf), $LIVE);
++            $yes = (int)$b['pdo']->query("SELECT COUNT(*) FROM wa_messages WHERE conversation_id = {$conv} AND metadata LIKE '%cq_yes%'")->fetchColumn();
++            if ($sw === '1') {
++                $ctx->eq([$calls, count(ex_rows($b, $conv)), $yes, ex_escalations($b)], [0, 1, 0, 0], 'EX15 Part E on: Part E\'s reply; no cq_yes row; no wa.escalation', $out);
++            } else {
++                $ctx->t(count(ex_rows($b, $conv)) === 0 && ($yes === 1 || $calls === 1), 'EX15 control, Part E off: the turn is Part QF\'s or the assistant\'s, never Part E\'s', $out);
++            }
++        }
++    });
++
++    $ctx->run('EX16 settings: the built-in text matches no escalation word; a stored text with one, or over 300 characters, falls back to it; the hours outside 1–168 read 12 and 3; an unreadable scope reads all', function () use ($ctx) {
++        qx_boot($ctx); require_once $ctx->tree() . '/lib/ExistingCustomer.php';
++        $ctx->eq([ExistingCustomer::escalates(ExistingCustomer::DEFAULT_TEXT), ExistingCustomer::replyText([]), ExistingCustomer::replyText(['existing_customer_reply_text' => 'We will refund you (test)']),
++                  ExistingCustomer::replyText(['existing_customer_reply_text' => str_repeat('a', 301)]), ExistingCustomer::replyText(['existing_customer_reply_text' => 'Thanks, our team will reply (test)'])],
++                 [false, [ExistingCustomer::DEFAULT_TEXT, false], [ExistingCustomer::DEFAULT_TEXT, true], [ExistingCustomer::DEFAULT_TEXT, true], ['Thanks, our team will reply (test)', false]],
++                 'EX16 the built-in text, a refused stored text, a long one, and an accepted one');
++        $ctx->eq([ExistingCustomer::hours(['existing_customer_reply_hours' => '0']), ExistingCustomer::hours(['existing_customer_reply_hours' => '169']), ExistingCustomer::hours(['existing_customer_reply_hours' => '24']),
++                  ExistingCustomer::cooldownHours(['existing_customer_alert_cooldown_hours' => 'x']), ExistingCustomer::scope(['existing_customer_scope' => 'support']), ExistingCustomer::scope(['existing_customer_scope' => 'sales'])],
++                 [12, 12, 24, 3, 'all', 'sales'], 'EX16 the hours and the scope readers');
++        $ctx->eq([ExistingCustomer::LIVE_STATUSES, ExistingCustomer::inScope('sales', ['existing_customer_scope' => 'sales']), ExistingCustomer::inScope('account', ['existing_customer_scope' => 'sales']),
++                  ExistingCustomer::inScope('account', []), ExistingCustomer::inScope('', [])],
++                 [[1, 3], true, false, true, false], 'EX16 LIVE_STATUSES pinned at [1, 3]; the scope rule');
++    });
++
++    $ctx->run('EX17 set_config refuses a reply text with an escalation word, one over 300 characters, a scope other than the two, and hours outside 1–168; it saves an accepted text', function () use ($ctx) {
++        $b = ex_book($ctx, 'http://127.0.0.1:9', 'ex17');
++        $tool = $ctx->tree() . '/tools/set_config.php';
++        $run = function (string $k, string $v) use ($b, $tool): array {
++            $o = []; exec('DN_DATA_DIR=' . escapeshellarg($b['data']) . ' php ' . escapeshellarg($tool) . ' ' . escapeshellarg($k) . ' ' . escapeshellarg($v) . ' 2>&1', $o, $rc);
++            return [$rc, implode("\n", $o)];
++        };
++        $refused = [];
++        foreach ([['existing_customer_reply_text', 'We will refund you (test)'], ['existing_customer_reply_text', str_repeat('a', 301)],
++                  ['existing_customer_scope', 'support'], ['existing_customer_reply_hours', '0'], ['existing_customer_alert_cooldown_hours', '200']] as [$k, $v]) {
++            [$rc, $o] = $run($k, $v);
++            $refused[] = $rc !== 0 && strpos($o, 'Nothing was saved') !== false || $rc !== 0 && strpos($o, 'nothing was saved') !== false;
++        }
++        [$rcOk] = $run('existing_customer_reply_text', 'Thanks, our team will reply (test)');
++        $ctx->eq([$refused, $rcOk], [[true, true, true, true, true], 0], 'EX17 five refusals, each saving nothing; an accepted text saved');
++    });
++}];
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php b/dishnet-hybrid-sudan/tests/quote_followup/PH_price_hi.php
 new file mode 100644
 index 0000000..82ea677
@@ -1160,6 +1624,102 @@ index 65b8547..0baee8c 100644
          if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
          $out = [];
          $want = array_values(array_filter(explode(',', $m['sections'])));
+diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
+new file mode 100644
+index 0000000..45a0e34
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php
+@@ -0,0 +1,90 @@
++<?php
++declare(strict_types=1);
++/*
++ * Weakened copies for section EX of tests/test_quote_followup.php — 5.18.109's Part E (root docs/81 §Y.12, §R.3 E-02,
++ * E-14). One anchored edit per copy (two where a check moves), each anchor found exactly once. Appended to $M by the
++ * runner. TEST ONLY.
++ */
++$EX_CHECK = "        if (\$this->existingCustomerTurn(\$event, \$role, \$channel, \$phone, \$convId, \$context)) return;\n";
++$M = array_merge($M, [
++    ['label' => 'MEX1 the switch ignored',
++     'edits' => [['lib/ExistingCustomer.php', "        if (!self::truthy(\$config['existing_customer_enabled'] ?? null)) return false;\n", '']],
++     'sections' => 'EX', 'cases' => 'EX00'],
++    ['label' => 'MEX2 the Uganda gate removed',
++     'edits' => [['lib/ExistingCustomer.php', "            return \\StaffJobsGate::applies(\$config, (\$dataDir !== null && \$dataDir !== '') ? \$dataDir : null);\n", "            return true;\n"]],
++     'sections' => 'EX', 'cases' => 'EX04'],
++    ['label' => 'MEX3 the scope ignored',
++     'edits' => [['lib/ExistingCustomer.php', "        if (\$role === 'sales') return true;\n        return self::scope", "        return true;\n        return self::scope"]],
++     'sections' => 'EX', 'cases' => 'EX0[5]|EX16'],
++    ['label' => 'MEX4 an ended status counted as live',
++     'edits' => [['lib/ExistingCustomer.php', '    const LIVE_STATUSES  = [1, 3];', '    const LIVE_STATUSES  = [1, 2, 3];']],
++     'sections' => 'EX', 'cases' => 'EX02|EX16'],
++    ['label' => 'MEX5 a failed services read treated as an existing customer',
++     'edits' => [['workers/AiReplyWorker.php', "                \$this->log('info', \"conv {\$convId}: existing-customer check could not read services — the assistant answers\");\n                return false;\n",
++                  "                \$read = ['data' => [['id' => 1, 'status' => 1]]];\n"]],
++     'sections' => 'EX', 'cases' => 'EX03'],
++    ['label' => 'MEX6 a well-formed context list read again',
++     'edits' => [['workers/AiReplyWorker.php', "        if (!\\ExistingCustomer::wellFormed(\$rows)) {\n", "        if (true) {\n"]],
++     'sections' => 'EX', 'cases' => 'EX01'],
++    ['label' => 'MEX7 the repeat rule removed (form 1 never arms)',
++     'edits' => [['lib/ExistingCustomer.php', "        return is_array(\$row) && (int)(\$row['client_id'] ?? 0) === \$clientId && \$clientId > 0\n",
++                  "        return false && is_array(\$row) && (int)(\$row['client_id'] ?? 0) === \$clientId && \$clientId > 0\n"]],
++     'sections' => 'EX', 'cases' => 'EX07'],
++    ['label' => 'MEX8 the claim\'s client id ignored',
++     'edits' => [['lib/ExistingCustomer.php', "        return is_array(\$row) && (int)(\$row['client_id'] ?? 0) === \$clientId && \$clientId > 0\n",
++                  "        return is_array(\$row) && \$clientId > 0\n"]],
++     'sections' => 'EX', 'cases' => 'EX09'],
++    ['label' => 'MEX9 the holding-line arming removed (form 3)',
++     'edits' => [['lib/ExistingCustomer.php', "AND (\" . \\VoiceAck::metaHas('metadata', '\"handover\":true') . ' OR '\n", "AND (1 = 0 OR '\n"]],
++     'sections' => 'EX', 'cases' => 'EX08', 'pattern' => '/a holding line/'],
++    ['label' => 'MEX10 the YES or payment reply\'s arming removed (form 3, E-02)',
++     'edits' => [['lib/ExistingCustomer.php', "                                     . \\VoiceAck::metaHas('metadata', '\"cq_yes\":') . \") AND created_at > ? LIMIT 1\");",
++                  "                                     . \"1 = 0) AND created_at > ? LIMIT 1\");"]],
++     'sections' => 'EX', 'cases' => 'EX08', 'pattern' => '/a cq_yes row/'],
++    ['label' => 'MEX11 the typing guard removed',
++     'edits' => [['workers/AiReplyWorker.php', "        if (!\$this->ecTypingHeld(\$role, \$convId)) \$this->evo->sendTyping(\$channel, \$phone);\n", "        \$this->evo->sendTyping(\$channel, \$phone);\n"]],
++     'sections' => 'EX', 'cases' => 'EX10'],
++    ['label' => 'MEX12 the in-window mark removed',
++     'edits' => [['workers/AiReplyWorker.php', "            \$this->ecMark(\$ec, \$convId);\n            \$tries = ", "            \$tries = "]],
++     'sections' => 'EX', 'cases' => 'EX07'],
++    ['label' => 'MEX13 the claim released on may-have-been-sent',
++     'edits' => [['workers/AiReplyWorker.php', "                try { \$ec->update(\$convId, \$eventId, ['state' => 'doubtful']); }\n                catch (\\Throwable \$e) { \$this->log('warn', \"conv {\$convId}: existing-customer claim could not be updated — \" . get_class(\$e)); }\n                \$this->ecMark(\$ec, \$convId);\n                \$this->log('warn', \"conv {\$convId}: existing customer — the fixed reply may have been sent",
++                  "                \$this->ecRelease(\$ec, \$convId, \$eventId);\n                \$this->ecMark(\$ec, \$convId);\n                \$this->log('warn', \"conv {\$convId}: existing customer — the fixed reply may have been sent"]],
++     'sections' => 'EX', 'cases' => 'EX11'],
++    ['label' => 'MEX14 the mark missing on the doubtful path',
++     'edits' => [['workers/AiReplyWorker.php', "                \$this->ecMark(\$ec, \$convId);\n                \$this->log('warn', \"conv {\$convId}: existing customer — the fixed reply may have been sent",
++                  "                \$this->log('warn', \"conv {\$convId}: existing customer — the fixed reply may have been sent"]],
++     'sections' => 'EX', 'cases' => 'EX11'],
++    ['label' => 'MEX15 the own-claim look-up removed (a re-run waits behind the pause its own echo set)',
++     'edits' => [['workers/AiReplyWorker.php', "        if (\$this->ecOwnClaim(\$event, \$channel, \$phone, \$convId)) return;\n", '']],
++     'sections' => 'EX', 'cases' => 'EX14'],
++    ['label' => 'MEX16 wa_message_id left off the stored row',
++     'edits' => [['workers/AiReplyWorker.php', "                'event_key'     => \\ExistingCustomer::EVENT_KEY,\n", "                'event_key'     => \\ExistingCustomer::EVENT_KEY, 'wa_message_id' => null,\n"]],
++     'sections' => 'EX', 'cases' => 'EX01'],
++    ['label' => 'MEX17 the check after Part QF\'s YES check (QF58)',
++     'edits' => [['workers/AiReplyWorker.php', $EX_CHECK, ''],
++                 ['workers/AiReplyWorker.php', "        \$ai = \$this->quotationYesTurn(\$convId, \$channel, \$phone, \$message, \$voiceTurn);\n",
++                  "        \$ai = \$this->quotationYesTurn(\$convId, \$channel, \$phone, \$message, \$voiceTurn);\n        if (\$ai === null && \$this->existingCustomerTurn(\$event, \$role, \$channel, \$phone, \$convId, \$context)) return;\n"]],
++     'sections' => 'EX', 'cases' => 'EX15'],
++    ['label' => 'MEX18 a stored text with an escalation word used as it is',
++     'edits' => [['lib/ExistingCustomer.php', "        if (mb_strlen(\$v) > self::MAX_TEXT || self::escalates(\$v)) return [self::DEFAULT_TEXT, true];\n",
++                  "        if (mb_strlen(\$v) > self::MAX_TEXT) return [self::DEFAULT_TEXT, true];\n"]],
++     'sections' => 'EX', 'cases' => 'EX16'],
++    ['label' => 'MEX19 set_config\'s escalation-word refusal removed',
++     'edits' => [['tools/set_config.php', "    if (!empty(\$ecEsc['escalate'])) {\n", "    if (false) {\n"]],
++     'sections' => 'EX', 'cases' => 'EX17'],
++    ['label' => 'MEX20 a phone number in Part E\'s log line',
++     'edits' => [['workers/AiReplyWorker.php', "            \$this->log('info', sprintf('conv %d: existing customer, %d live service(s) — fixed reply sent', \$convId, \$live));\n",
++                  "            \$this->log('info', sprintf('conv %d: existing customer, %d live service(s) — fixed reply sent to %s', \$convId, \$live, \$phone));\n"]],
++     'sections' => 'EX', 'cases' => 'EX01'],
++    ['label' => 'MEX21 Handover::escalate on an opt-out instead of Part E\'s own branch',
++     'edits' => [['workers/AiReplyWorker.php', "            \$this->log('info', \"conv {\$convId}: existing customer — the fixed reply was not sent: this number has opted out of automatic messages\");\n",
++                  "            \$this->escalate(\$convId, \$channel, \$phone, 'opted out (weakened copy)', true);\n"]],
++     'sections' => 'EX', 'cases' => 'EX12'],
++    ['label' => 'MEX22 human_active overwritten by the mark',
++     'edits' => [['lib/ExistingCustomer.php', "WHERE id = ? AND state NOT IN ('needs_human', 'human_active')", "WHERE id = ? AND state NOT IN ('needs_human')"]],
++     'sections' => 'EX', 'cases' => 'EX14'],
++    ['label' => 'MEX23 the ended-only customer re-read (no extra request rule)',
++     'edits' => [['lib/ExistingCustomer.php', "        if (!is_array(\$rows) || \$rows === []) return false;\n", "        if (!is_array(\$rows) || \$rows === [] || true) return false;\n"]],
++     'sections' => 'EX', 'cases' => 'EX0[12]'],
++]);
 diff --git a/dishnet-hybrid-sudan/tests/quote_followup/mutants_PH.php b/dishnet-hybrid-sudan/tests/quote_followup/mutants_PH.php
 new file mode 100644
 index 0000000..3df9850
