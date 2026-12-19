@@ -1,10 +1,10 @@
-<!-- ═══ DishNet Smart Quote Template — UGANDA EDITION v2 (derived from SS v5) ═══ -->
-<!-- v2: the Service Agreement as pages 3–4, adapted from South Sudan's for Uganda (docs/67 §L).            -->
-<!-- Uganda positioning: IT solutions company & Starlink installer (no UCC licence claimed: docs/67 §E). -->
-<!-- Not an ISP; prices UGX; service prepaid; kits are SOLD. VAT wording follows   -->
-<!-- the quote's own tax lines, so it stays true before and after registration.    -->
-<!-- 5.18.49: with no tax lines, every quote says its prices include all taxes,    -->
-<!-- URA taxes and UCC charges — the operator's wording of 27 Sep 2026.            -->
+<!-- ═══ DishNet Smart Quote Template — UGANDA EDITION v3 (derived from SS v5) ═══ -->
+<!-- v3 (19 Dec 2026): page 1 leads with one box (the total to pay, and what follows each month), then how to   -->
+<!-- pay, how long the quotation is valid and what happens next. Every amount is uCRM's own; nothing is added up -->
+<!-- here. DishNet's phone and e-mail come from uCRM's Organization. Pages 2-4 are v2's.                        -->
+<!-- v2: the Service Agreement as pages 3-4, adapted for Uganda. IT solutions company and Starlink installer;    -->
+<!-- not an ISP; prices UGX; service prepaid; kits are SOLD. Tax wording follows the quote's own tax lines.      -->
+<!-- 5.18.109: with no tax lines, clause 2 says all prices are inclusive of all taxes (the owner's words).       -->
 
 {# ── AUTO-DETECT STARLINK ITEMS (badge only — terms below are one set) ── #}
 {% set is_starlink = false %}
@@ -28,6 +28,41 @@
 {% set org_reg = '80046255496181' %}
 {% if organization.registrationNumber is defined and organization.registrationNumber %}{% set org_reg = organization.registrationNumber %}{% endif %}
 
+{# ── PAGE 1: what each line is, read from its own label and unit only. uCRM gives every amount as formatted text,
+      so page 1 prints uCRM's own amounts and never adds anything up. item.type is never read: a quotation made in
+      uCRM's own screen types every line "product".
+      - Regulatory Fee: the label holds "Regulatory" (uCRM's product is named "Regulatory Fee").
+      - Monthly service: the unit says month ("month" as the plugin posts it, "Monthly", and the "Monhtly" one plan
+        product was typed with) or, for a line with no unit at all, the label names a speed in Mbps. A unit that says
+        anything else wins over the label. Never the Regulatory Fee, and never Support Charges.
+      - Starlink kit: "Starlink" and "Kit" in one label (a "Travel Kit" bag is not one).
+      - Flex: read exactly as page 3 reads it. Its own written agreement sets its payments, so page 1 says neither
+        "to pay now" nor "each month" for it.
+      Line positions are kept as "|1|4|" strings: the sandbox has no filter that builds a list. ── #}
+{% set p1_flex = false %}
+{% if 'Flex 12' in all_labels or 'Flex 24' in all_labels or 'flex 12' in all_labels or 'flex 24' in all_labels or 'FLEX 12' in all_labels or 'FLEX 24' in all_labels %}{% set p1_flex = true %}{% endif %}
+{% set p1_fee_rows = '|' %}
+{% set p1_month_rows = '|' %}
+{% set p1_kit_rows = '|' %}
+{% for item in items %}
+  {% set p1_is_fee = 'egulatory' in item.label or 'EGULATORY' in item.label %}
+  {% set p1_is_support = 'upport charge' in item.label or 'upport Charge' in item.label or 'UPPORT CHARGE' in item.label %}
+  {% set p1_unit_month = 'onth' in item.unit or 'ONTH' in item.unit or 'onht' in item.unit or 'ONHT' in item.unit %}
+  {% set p1_label_speed = 'Mbps' in item.label or 'mbps' in item.label or 'MBPS' in item.label %}
+  {% if p1_is_fee %}
+    {% set p1_fee_rows = p1_fee_rows ~ loop.index ~ '|' %}
+  {% elseif not p1_is_support and (p1_unit_month or (item.unit is empty and p1_label_speed)) %}
+    {% set p1_month_rows = p1_month_rows ~ loop.index ~ '|' %}
+  {% endif %}
+  {% if ('tarlink' in item.label or 'TARLINK' in item.label) and ('Kit' in item.label or 'kit' in item.label or 'KIT' in item.label) %}
+    {% set p1_kit_rows = p1_kit_rows ~ loop.index ~ '|' %}
+  {% endif %}
+{% endfor %}
+{% set p1_show_month = false %}
+{% if p1_month_rows != '|' and not p1_flex %}{% set p1_show_month = true %}{% endif %}
+{% set p1_fee_missing = false %}
+{% if p1_kit_rows != '|' and p1_fee_rows == '|' and not p1_flex %}{% set p1_fee_missing = true %}{% endif %}
+
 <!-- FOOTER pinned to bottom -->
 <div class="dn-footer-wrap">
   <div style="height:3px;background:#D41C1C;"></div>
@@ -35,7 +70,7 @@
     <tr>
       <td style="padding:8px 28px;font-size:9px;color:#aaa;">{{ organization.name }} &middot; Kampala, Uganda &middot; TIN {{ org_tin }}</td>
       <td style="padding:8px 28px;font-size:10px;color:#999;text-align:center;font-style:italic;font-weight:600;">Of course we can ...</td>
-      <td style="padding:8px 28px;font-size:9px;color:#999;text-align:right;">Sales: +256 705 993 348 | {% if organization.website %}{{ organization.website }}{% else %}www.dishnetuganda.com{% endif %}</td>
+      <td style="padding:8px 28px;font-size:9px;color:#999;text-align:right;">{% if organization.phone %}Tel. {{ organization.phone }} | {% endif %}{% if organization.website %}{{ organization.website }}{% else %}www.dishnetuganda.com{% endif %}</td>
     </tr>
   </table>
 </div>
@@ -60,7 +95,7 @@
     <td style="padding:18px 28px 14px;text-align:right;vertical-align:middle;">
       <div style="font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#bbb;">QUOTATION</div>
       <div style="font-size:24px;font-weight:900;color:#fff;font-family:Helvetica,Arial,sans-serif;letter-spacing:0.5px;">{{ quote.number }}</div>
-      <div style="font-size:9px;color:#aaa;">{{ quote.createdDate }}</div>
+      <div style="font-size:9px;color:#aaa;">{% if quote.createdDate %}Date of issue <b style="color:#ffffff;">{{ quote.createdDate }}</b> &middot; {% endif %}Valid for <b style="color:#ffffff;">7 days</b></div>
     </td>
   </tr>
 </table>
@@ -69,109 +104,152 @@
 <!-- CONTENT -->
 <div style="padding:16px 28px 45px;">
 
-  <!-- BILL TO / FROM -->
-  <table style="width:100%;border-collapse:separate;border-spacing:10px 0;margin-bottom:16px;">
+  <!-- WHO: the customer (the one the Service Agreement names as on page 1) and DishNet, from uCRM; no empty lines -->
+  {% set p1_a1 = client.street1 %}{% set p1_a2 = client.street2 %}{% set p1_a3 = client.city %}{% set p1_a4 = client.state %}{% set p1_a5 = client.country %}
+  {% if not client.invoiceAddressSameAsContact and (client.invoiceStreet1 or client.invoiceStreet2 or client.invoiceCity) %}
+    {% set p1_a1 = client.invoiceStreet1 %}{% set p1_a2 = client.invoiceStreet2 %}{% set p1_a3 = client.invoiceCity %}{% set p1_a4 = client.invoiceState %}{% set p1_a5 = client.invoiceCountry %}
+  {% endif %}
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
     <tr>
-      <td style="width:50%;background:#f8f8f8;border-radius:6px;padding:12px 14px;vertical-align:top;border-left:3px solid #D41C1C;">
-        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;margin-bottom:4px;">BILL TO</div>
-        <div style="font-size:14px;font-weight:700;color:#141414;margin-bottom:3px;">{{ client.name }}</div>
-        {% if client.companyName %}<div style="font-size:10px;color:#6B6B6B;font-weight:600;">{{ client.companyName }}</div>{% endif %}
-        <div style="font-size:10px;color:#6B6B6B;line-height:1.5;">
-          {% if client.invoiceAddressSameAsContact %}
-            {% if client.street1 %}{{ client.street1 }}{% endif %}{% if client.street2 %}, {{ client.street2 }}{% endif %}<br>
-            {% if client.city %}{{ client.city }}{% endif %}{% if client.state %}, {{ client.state }}{% endif %}<br>
-            {% if client.country %}{{ client.country }}{% endif %}
-          {% else %}
-            {% if client.invoiceStreet1 %}{{ client.invoiceStreet1 }}{% endif %}{% if client.invoiceStreet2 %}, {{ client.invoiceStreet2 }}{% endif %}<br>
-            {% if client.invoiceCity %}{{ client.invoiceCity }}{% endif %}{% if client.invoiceState %}, {{ client.invoiceState }}{% endif %}<br>
-            {% if client.invoiceCountry %}{{ client.invoiceCountry }}{% endif %}
-          {% endif %}
-        </div>
-        {% if client.firstBillingPhone %}<div style="font-size:10px;color:#6B6B6B;">{{ client.firstBillingPhone }}</div>{% endif %}
-        {% if client.firstGeneralPhone and client.firstGeneralPhone != client.firstBillingPhone %}<div style="font-size:10px;color:#6B6B6B;">{{ client.firstGeneralPhone }}</div>{% endif %}
-        {% if client.firstBillingEmail %}<div style="font-size:10px;color:#6B6B6B;">{{ client.firstBillingEmail }}</div>{% endif %}
+      <td style="width:50%;vertical-align:top;padding:1px 12px 1px 10px;border-left:3px solid #D41C1C;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;">Quotation for</div>
+        <div style="font-size:13px;font-weight:700;color:#141414;margin-top:2px;">{{ client.name }}</div>
+        {% if client.companyName and client.companyName != client.name %}<div style="font-size:10px;color:#444;font-weight:600;">{{ client.companyName }}</div>{% endif %}
+        {% if p1_a1 or p1_a2 %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;">{{ p1_a1 }}{% if p1_a1 and p1_a2 %}, {% endif %}{{ p1_a2 }}</div>{% endif %}
+        {% if p1_a3 or p1_a4 or p1_a5 %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;">{{ p1_a3 }}{% if p1_a3 and p1_a4 %}, {% endif %}{{ p1_a4 }}{% if (p1_a3 or p1_a4) and p1_a5 %}, {% endif %}{{ p1_a5 }}</div>{% endif %}
+        {% if client.firstBillingPhone or client.firstGeneralPhone %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;"><span style="color:#999;">Tel.</span> {{ client.firstBillingPhone }}{% if client.firstGeneralPhone and client.firstGeneralPhone != client.firstBillingPhone %}{% if client.firstBillingPhone %} &middot; {% endif %}{{ client.firstGeneralPhone }}{% endif %}</div>{% endif %}
+        {% if client.firstBillingEmail %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;"><span style="color:#999;">E-mail</span> {{ client.firstBillingEmail }}</div>{% endif %}
       </td>
-      <td style="width:50%;background:#f8f8f8;border-radius:6px;padding:12px 14px;vertical-align:top;border-left:3px solid #141414;">
-        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;margin-bottom:4px;">FROM</div>
-        <div style="font-size:14px;font-weight:700;color:#141414;margin-bottom:3px;">{{ organization.name }}</div>
-        <div style="font-size:10px;color:#6B6B6B;line-height:1.5;">
-          {{ organization.street1 }}{% if organization.street2 %}, {{ organization.street2 }}{% endif %}<br>
-          {{ organization.city }}{% if organization.state %}, {{ organization.state }}{% endif %}<br>
-          TIN: {{ org_tin }} &middot; Reg. No: {{ org_reg }}<br>
-          {% if organization.phone %}{{ organization.phone }}{% endif %}<br>
-          {% if organization.email %}{{ organization.email }}{% endif %}<br>
-          {% if organization.website %}{{ organization.website }}{% endif %}
-        </div>
+      <td style="width:50%;vertical-align:top;padding:1px 0 1px 10px;border-left:3px solid #141414;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;">From</div>
+        <div style="font-size:13px;font-weight:700;color:#141414;margin-top:2px;">{{ organization.name }}</div>
+        {% if organization.street1 or organization.street2 or organization.city or organization.state %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;">{{ organization.street1 }}{% if organization.street1 and organization.street2 %}, {% endif %}{{ organization.street2 }}{% if (organization.street1 or organization.street2) and organization.city %}, {% endif %}{{ organization.city }}{% if (organization.street1 or organization.street2 or organization.city) and organization.state %}, {% endif %}{{ organization.state }}</div>{% endif %}
+        <div style="font-size:9px;color:#6B6B6B;line-height:1.5;"><span style="color:#999;">TIN</span> {{ org_tin }} &middot; <span style="color:#999;">Reg. No</span> {{ org_reg }}</div>
+        {% if organization.phone or organization.email %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;">{% if organization.phone %}<span style="color:#999;">Tel.</span> {{ organization.phone }}{% endif %}{% if organization.phone and organization.email %} &middot; {% endif %}{% if organization.email %}<span style="color:#999;">E-mail</span> {{ organization.email }}{% endif %}</div>{% endif %}
+        {% if organization.website %}<div style="font-size:9px;color:#6B6B6B;line-height:1.5;">{{ organization.website }}</div>{% endif %}
       </td>
     </tr>
   </table>
 
-  <!-- ITEMS TABLE -->
-  <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#666;font-weight:700;margin-bottom:5px;">QUOTATION DETAILS</div>
-  <table style="width:100%;border-collapse:collapse;margin-bottom:4px;">
-    <thead>
-      <tr>
-        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:9px 10px;font-weight:700;text-align:left;width:5%;">#</th>
-        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:9px 10px;font-weight:700;text-align:left;width:43%;">Description</th>
-        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:9px 10px;font-weight:700;text-align:right;width:12%;">Qty</th>
-        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:9px 10px;font-weight:700;text-align:right;width:18%;">Unit Price</th>
-        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:9px 10px;font-weight:700;text-align:right;width:22%;">Amount (UGX)</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% set row_num = 1 %}
-      {% for item in items %}
-        <tr style="{% if loop.index is even %}background:#fafafa;{% endif %}">
-          <td style="padding:10px;font-size:11px;border-bottom:1px solid #f0f0f0;color:#888;font-weight:600;">{{ row_num }}</td>
-          <td style="padding:10px;font-size:11px;border-bottom:1px solid #f0f0f0;">
-            <strong style="font-size:12px;">{{ item.label }}</strong>
-            {% if item.unit %}<br><span style="font-size:8px;color:#9B9B9B;text-transform:uppercase;letter-spacing:0.5px;">{{ item.type }} - {{ item.unit }}</span>{% endif %}
-          </td>
-          <td style="padding:10px;font-size:11px;border-bottom:1px solid #f0f0f0;text-align:right;">{{ item.quantity }}</td>
-          <td style="padding:10px;font-size:11px;border-bottom:1px solid #f0f0f0;text-align:right;">{{ item.price }}</td>
-          <td style="padding:10px;font-size:11px;border-bottom:1px solid #f0f0f0;text-align:right;font-weight:700;">{{ item.total }}</td>
-        </tr>
-        {% set row_num = row_num + 1 %}
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <!-- TOTALS -->
-  <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+  <!-- THE BOX: uCRM's own total and, when a plan line is recognised, what follows each month. The rows under the  -->
+  <!-- total are lines already inside it; nothing here is added up.                                                -->
+  <table style="width:100%;border-collapse:collapse;margin-bottom:8px;" cellpadding="0" cellspacing="0">
     <tr>
-      <td style="width:58%;border:none;"></td>
-      <td style="width:42%;border:none;padding:0;">
-        <table style="width:100%;border-collapse:collapse;background:#f8f8f8;border-radius:6px;">
+      <td style="width:{% if p1_show_month %}62%{% else %}100%{% endif %};background:#141414;padding:12px 16px 11px;vertical-align:top;border-left:5px solid #D41C1C;">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#bbbbbb;font-weight:700;">{% if p1_flex or p1_fee_missing %}Quotation total{% else %}Total to pay now{% endif %}</div>
+        <div style="font-size:28px;font-weight:900;color:#ffffff;line-height:1.15;margin-top:2px;">{{ totals.total }}</div>
+        <div style="font-size:9px;color:#dddddd;margin-top:2px;">Everything on this quotation{% if p1_fee_rows != '|' or p1_show_month %}, including:{% else %}.{% endif %}</div>
+        {% if p1_fee_rows != '|' or p1_show_month or totals.hasDiscount or totals.taxes is not empty %}
+        <table style="width:100%;border-collapse:collapse;margin-top:3px;">
+          {% for item in items %}{% if ('|' ~ loop.index ~ '|') in p1_fee_rows %}
           <tr>
-            <td style="padding:6px 14px;font-size:11px;color:#6B6B6B;border-bottom:1px solid #eee;">Subtotal</td>
-            <td style="padding:6px 14px;font-size:11px;font-weight:700;text-align:right;border-bottom:1px solid #eee;">{{ totals.subtotal }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#dddddd;border-top:1px solid #333333;">{{ item.label }}{% if item.quantity != 1 %} &times; {{ item.quantity }}{% endif %} &middot; one-time</td>
+            <td style="padding:3px 0;font-size:10px;color:#ffffff;font-weight:700;text-align:right;border-top:1px solid #333333;">{{ item.total }}</td>
           </tr>
+          {% endif %}{% endfor %}
+          {% if p1_show_month %}{% for item in items %}{% if ('|' ~ loop.index ~ '|') in p1_month_rows %}
+          <tr>
+            <td style="padding:3px 0;font-size:10px;color:#dddddd;border-top:1px solid #333333;">{% if item.quantity == 1 %}First month{% else %}First {{ item.quantity }} months{% endif %} of {{ item.label }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#ffffff;font-weight:700;text-align:right;border-top:1px solid #333333;">{{ item.total }}</td>
+          </tr>
+          {% endif %}{% endfor %}{% endif %}
+          {% if totals.hasDiscount or totals.taxes is not empty %}
+          <tr>
+            <td style="padding:3px 0;font-size:10px;color:#bbbbbb;border-top:1px solid #333333;">Subtotal</td>
+            <td style="padding:3px 0;font-size:10px;color:#ffffff;text-align:right;border-top:1px solid #333333;">{{ totals.subtotal }}</td>
+          </tr>
+          {% endif %}
           {% if totals.hasDiscount %}
           <tr>
-            <td style="padding:6px 14px;font-size:11px;color:#059669;border-bottom:1px solid #eee;">{{ totals.discountLabel }}</td>
-            <td style="padding:6px 14px;font-size:11px;font-weight:700;text-align:right;color:#059669;border-bottom:1px solid #eee;">{{ totals.discountPrice }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#bbbbbb;border-top:1px solid #333333;">{{ totals.discountLabel }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#ffffff;text-align:right;border-top:1px solid #333333;">{{ totals.discountPrice }}</td>
           </tr>
           {% endif %}
           {% for tax in totals.taxes %}
           <tr>
-            <td style="padding:6px 14px;font-size:11px;color:#6B6B6B;border-bottom:1px solid #eee;">{{ tax.label }}</td>
-            <td style="padding:6px 14px;font-size:11px;font-weight:700;text-align:right;border-bottom:1px solid #eee;">{{ tax.price }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#bbbbbb;border-top:1px solid #333333;">{{ tax.label }}</td>
+            <td style="padding:3px 0;font-size:10px;color:#ffffff;text-align:right;border-top:1px solid #333333;">{{ tax.price }}</td>
           </tr>
           {% endfor %}
-          <tr>
-            <td style="padding:9px 14px;font-size:15px;font-weight:800;color:#fff;background:#141414;">Total Due</td>
-            <td style="padding:9px 14px;font-size:15px;font-weight:800;text-align:right;color:#fff;background:#141414;">{{ totals.total }}</td>
-          </tr>
         </table>
+        {% endif %}
+        <div style="font-size:9px;color:#dddddd;line-height:1.45;margin-top:5px;">{% if p1_flex %}A Flex package starts only with a written Flex agreement signed by both of us, and that agreement sets its payments (page 3).{% else %}Paid in full before delivery or installation is scheduled.{% endif %}{% if totals.taxes is empty %} Inclusive of all taxes.{% endif %}</div>
+        {% if p1_fee_missing %}
+        <div style="font-size:9px;color:#ffffff;line-height:1.45;margin-top:6px;padding:5px 8px;background:#2b2b2b;border-left:3px solid #D41C1C;">Not in this total: the one-time Regulatory Fee that each Starlink kit carries, paid on top of the kit price. Please ask us for an updated quotation before you pay.</div>
+        {% endif %}
+      </td>
+      {% if p1_show_month %}
+      <td style="width:38%;background:#f4f4f4;padding:12px 14px 11px;vertical-align:top;border-top:4px solid #D41C1C;">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#D41C1C;font-weight:700;">Then each month</div>
+        {% for item in items %}{% if ('|' ~ loop.index ~ '|') in p1_month_rows %}
+        <div style="font-size:20px;font-weight:900;color:#141414;line-height:1.2;margin-top:4px;">{{ item.price }}<span style="font-size:10px;font-weight:700;color:#6B6B6B;"> / month</span></div>
+        <div style="font-size:9px;color:#444444;line-height:1.4;">{{ item.label }}, {% if item.quantity == 1 %}from the second month{% else %}after the first {{ item.quantity }} months{% endif %}</div>
+        {% endif %}{% endfor %}
+        <div style="font-size:9px;color:#6B6B6B;line-height:1.45;margin-top:6px;">Prepaid: each month is paid before it starts.</div>
+      </td>
+      {% endif %}
+    </tr>
+  </table>
+
+  <!-- HOW TO PAY · HOW LONG IT IS VALID · WHAT HAPPENS NEXT -->
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <tr>
+      <td style="width:36%;background:#f8f8f8;padding:6px 10px;vertical-align:top;border-top:3px solid #D41C1C;border-right:6px solid #ffffff;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;">How to pay</div>
+        <div style="font-size:9px;color:#333333;line-height:1.45;margin-top:2px;">Bank transfer to the account below, with <b style="color:#141414;">{{ quote.number }}</b> as the reference. Airtel Money and the other ways to pay: <a href="https://dishnetuganda.com/pay" style="color:#D41C1C;text-decoration:none;font-weight:700;">dishnetuganda.com/pay</a></div>
+      </td>
+      <td style="width:28%;background:#f8f8f8;padding:6px 10px;vertical-align:top;border-top:3px solid #141414;border-right:6px solid #ffffff;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;">Valid for</div>
+        <div style="font-size:9px;color:#333333;line-height:1.45;margin-top:2px;"><b style="color:#141414;font-size:11px;">7 days</b> from the date of issue{% if quote.createdDate %}, {{ quote.createdDate }}{% endif %}. Prices subject to change after expiry.</div>
+      </td>
+      <td style="width:36%;background:#f8f8f8;padding:6px 10px;vertical-align:top;border-top:3px solid #D41C1C;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;">What happens next</div>
+        <div style="font-size:9px;color:#333333;line-height:1.45;margin-top:2px;">Accept by signing, confirming in writing or paying. Once your payment clears, we agree the delivery or installation date with you. Page 2 has every step.</div>
       </td>
     </tr>
   </table>
 
-  <!-- PAYMENT DETAILS -->
-  <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#666;font-weight:700;margin-bottom:5px;">PAYMENT DETAILS &mdash; BANK TRANSFER</div>
-  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+  <!-- WHAT THIS QUOTATION COVERS: every uCRM line, in uCRM's order, priced as uCRM prices it -->
+  <table style="width:100%;border-collapse:collapse;">
     <tr>
-      <td style="background:#f8f8f8;border-radius:6px;padding:10px 14px;border-left:3px solid #D41C1C;">
+      <td style="padding:0 0 5px;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#666;font-weight:700;">What this quotation covers</td>
+      <td style="padding:0 0 5px;font-size:8px;color:#777;text-align:right;">All amounts in Uganda Shillings (UGX)</td>
+    </tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+    <thead>
+      <tr>
+        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:7px 8px;font-weight:700;text-align:left;width:5%;">#</th>
+        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:7px 8px;font-weight:700;text-align:left;width:49%;">Item</th>
+        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:7px 8px;font-weight:700;text-align:right;width:9%;">Qty</th>
+        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:7px 8px;font-weight:700;text-align:right;width:17%;">Unit price</th>
+        <th style="background:#141414;color:#fff;font-size:9px;text-transform:uppercase;letter-spacing:0.8px;padding:7px 8px;font-weight:700;text-align:right;width:20%;">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        {% set p1_row = '|' ~ loop.index ~ '|' %}
+        <tr style="{% if loop.index is even %}background:#fafafa;{% endif %}">
+          <td style="padding:6px 8px;font-size:10px;border-bottom:1px solid #eeeeee;color:#888;font-weight:600;vertical-align:top;">{{ loop.index }}</td>
+          <td style="padding:6px 8px;font-size:11px;border-bottom:1px solid #eeeeee;vertical-align:top;">
+            <span style="font-weight:700;color:#141414;">{{ item.label }}</span>
+            {% if p1_row in p1_fee_rows %}<br><span style="font-size:8px;color:#D41C1C;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">One-time fee</span>
+            {% elseif p1_show_month and p1_row in p1_month_rows %}<br><span style="font-size:8px;color:#6B6B6B;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">Monthly service &middot; {% if item.quantity == 1 %}first month{% else %}first {{ item.quantity }} months{% endif %} in the total</span>{% endif %}
+          </td>
+          <td style="padding:6px 8px;font-size:11px;border-bottom:1px solid #eeeeee;text-align:right;vertical-align:top;">{{ item.quantity }}</td>
+          <td style="padding:6px 8px;font-size:11px;border-bottom:1px solid #eeeeee;text-align:right;vertical-align:top;">{{ item.price }}{% if p1_show_month and p1_row in p1_month_rows %}<br><span style="font-size:8px;color:#777;">per month</span>{% endif %}</td>
+          <td style="padding:6px 8px;font-size:11px;border-bottom:1px solid #eeeeee;text-align:right;vertical-align:top;font-weight:700;">{{ item.total }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- PAYMENT DETAILS: the account page 2 (step 2) and the Service Agreement (clause 4) point to. Typed here: no  -->
+  <!-- uCRM variable is proven to carry it.                                                                         -->
+  <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#666;font-weight:700;margin-bottom:5px;">PAYMENT DETAILS &mdash; BANK TRANSFER</div>
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
+    <tr>
+      <td style="width:78%;background:#f8f8f8;padding:9px 14px;border-left:3px solid #D41C1C;vertical-align:top;">
         <table style="width:100%;border-collapse:collapse;">
           <tr>
             <td style="width:50%;vertical-align:top;padding:0 8px 0 0;">
@@ -195,29 +273,28 @@
           Please ensure the beneficiary name and account number are entered exactly as shown above.
         </div>
       </td>
-    </tr>
-  </table>
-
-  <!-- VALIDITY -->
-  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
-    <tr>
-      <td style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:9px 14px;font-size:10px;color:#065f46;">
-        <b style="color:#059669;font-size:12px;margin-right:6px;">V</b>
-        Valid for <strong>7 days</strong> from date of issue. Prices subject to change after expiry.
+      <td style="width:22%;background:#141414;padding:9px 10px;vertical-align:middle;text-align:center;border-left:6px solid #ffffff;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#bbbbbb;font-weight:700;">Payment reference</div>
+        <div style="font-size:20px;font-weight:900;color:#ffffff;margin-top:2px;">{{ quote.number }}</div>
+        <div style="font-size:8px;color:#bbbbbb;margin-top:2px;">Quote it with every payment</div>
       </td>
     </tr>
   </table>
 
-  <!-- NOTES -->
+  <!-- NOTES: quote.notes only (text for the customer). The staff-only notes field is never printed. -->
   {% if quote.notes %}
-  <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+  <table style="width:100%;border-collapse:collapse;margin-bottom:10px;">
     <tr>
-      <td style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:9px 14px;">
-        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#92400e;font-weight:700;margin-bottom:3px;">NOTES</div>
-        <div style="font-size:10px;color:#78350f;line-height:1.5;">{{ quote.notes }}</div>
+      <td style="background:#f8f8f8;border-left:3px solid #141414;padding:7px 14px;">
+        <div style="font-size:8px;text-transform:uppercase;letter-spacing:1.5px;color:#777;font-weight:700;margin-bottom:2px;">Notes</div>
+        <div style="font-size:10px;color:#333333;line-height:1.5;">{{ quote.notes }}</div>
       </td>
     </tr>
   </table>
+  {% endif %}
+
+  {% if organization.phone or organization.email %}
+  <div style="font-size:10px;color:#141414;margin-bottom:6px;"><b>Questions?</b> {% if organization.phone %}Call {{ organization.phone }}{% endif %}{% if organization.phone and organization.email %} or e-mail {% elseif organization.email %}E-mail {% endif %}{{ organization.email }}, quoting <b>{{ quote.number }}</b>.</div>
   {% endif %}
 
   <div style="font-size:9px;color:#6B6B6B;margin-top:2px;">
@@ -271,7 +348,7 @@
     <tr>
       <td style="vertical-align:top;padding:0 5px 0 0;width:33%;font-size:8px;color:#444;line-height:1.38;">
         <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">1. Agreement &amp; Acceptance:</b> This quotation, these Terms &amp; Conditions, the Service Agreement on pages 3&ndash;4 and DishNet's published policies (Terms of Service, Terms of Sale, Warranty Policy and Returns, Refunds and Cancellations, at dishnetuganda.com/policies.html) form the agreement between the customer and DishNet Africa Ltd. Where anything in this quotation is less favourable to the customer than those policies, the policies apply. No verbal statement or promise binds DishNet unless confirmed in writing by an authorised DishNet representative.</div>
-        <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">2. Currency &amp; Pricing:</b> All prices in Ugandan Shillings (UGX). {# 5.18.49 (docs/42 §9): every quotation says what its prices include, in the words the operator approved on 27 Sep 2026; the WhatsApp quotation summary and the assistant say the same. Self-contained so staff can replace this one line in uCRM. #}{% if totals.taxes|length > 0 %}VAT is itemised in the totals on page 1.{% else %}All prices include all taxes &mdash; URA taxes and UCC charges are already in them. Nothing is added on top.{% endif %} Prices may change with 30 days' notice.</div>
+        <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">2. Currency &amp; Pricing:</b> All prices in Ugandan Shillings (UGX). {# 5.18.49 (docs/42 §9): every quotation says what its prices include, in the words the operator approved on 27 Sep 2026; the WhatsApp quotation summary and the assistant say the same. Self-contained so staff can replace this one line in uCRM. #}{% if totals.taxes|length > 0 %}VAT is itemised in the totals on page 1.{% else %}All prices are inclusive of all taxes.{% endif %} Prices may change with 30 days' notice.</div>
         <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">3. Payment:</b> Service is prepaid — the monthly fee is due before the start of each service month. Service pauses automatically at the end of an unpaid period, without liability to DishNet, and resumes on payment. Service is not paused over an amount the customer disputes while DishNet checks it.</div>
         <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">4. Title &amp; Risk:</b> Ownership of purchased equipment passes to the customer only on full payment; until then it remains DishNet property and may be recovered. Risk of loss or damage passes to the customer on delivery to the premises.</div>
         <div style="padding:2px 0;"><b style="color:#D41C1C;">*</b> <b style="color:#141414;">5. Installation &amp; Premises:</b> Professional installation as quoted; non-standard mounting (roof, pole, long cable runs) is agreed and charged separately before work begins. The customer warrants they have the right to install at the premises and is responsible for any landlord or premises dispute. Minor drilling and mounting marks are a normal part of installation; DishNet is not liable for pre-existing structural defects.</div>

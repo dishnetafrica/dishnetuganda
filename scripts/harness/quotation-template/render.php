@@ -4,16 +4,23 @@
 // The sandbox allows exactly the tags, filters and functions the baseline uses. The baseline is the template as the
 // repository gave it to uCRM before 5.18.48 (commit 2bfad82), so a template that renders here uses nothing that
 // template did not already use. Output is a list of checks; exit 1 on any failure.
-// The Service Agreement (pages 3–4, docs/67 §L) is checked on its own, then cut out at its two markers before the
-// rest of the page is compared with the baseline's. The numbers it and page 2 quote are read from build.py's PARAMS,
+// The Service Agreement (pages 3–4, docs/67 §L) is checked on its own, then cut out at its two markers. Page 1 (v3,
+// 19 Dec 2026) is pinned by its own checks; from the PAGE 2 marker on, the page is compared with the baseline's. The numbers it and page 2 quote are read from build.py's PARAMS,
 // and the policy sections they cite from the published pages, so neither can drift from its source unnoticed.
 require $argv[1] . '/vendor/autoload.php';
 
-// 5.18.49: every quotation without uCRM tax lines says this — the operator's sentence of 27 Sep 2026 (docs/42 §9).
-const ALL_TAXES    = 'All prices include all taxes &mdash; URA taxes and UCC charges are already in them. '
-                   . 'Nothing is added on top.';
+// Every quotation without uCRM tax lines says this in clause 2: the owner's sentence (root docs/80 §FW.3.1, FW-D3),
+// which replaced 5.18.49's "All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is
+// added on top." on 19 Dec 2026.
+const ALL_TAXES    = 'All prices are inclusive of all taxes.';
 const NO_VAT       = 'No VAT is charged on this quotation.';
 const VAT_ITEMISED = 'VAT is itemised in the totals on page 1.';
+// Where page 1 ends: the template and the baseline both carry it once.
+const PAGE2        = '<!-- ═══ PAGE 2 — SERVICE PROCESS & TERMS ═══ -->';
+// Page 1 never says these: a tax or regulator it does not charge, South Sudan, a way to pay or reply nothing offers, a
+// citation, the old clause-2 words, an unresolved splice.
+const P1_NEVER     = ['URA', 'UCC', 'Uganda Communications', 'Juba', 'South Sudan', '+211', 'dishnetafrica', 'Reply', 'Card', '§',
+                      ALL_TAXES, 'passed on at cost', 'No VAT is charged', '2. Currency', 'PRODUCT - ', '@@'];
 // The Service Agreement's markers, and what it must and must not say (docs/67 §L).
 const AGR_START = '<!-- ═══ SERVICE AGREEMENT — UGANDA (pages 3–4) — start ═══ -->';
 const AGR_END   = '<!-- ═══ SERVICE AGREEMENT — UGANDA (pages 3–4) — end ═══ -->';
@@ -104,10 +111,10 @@ const CITED = [['terms', 'who', '1'], ['terms', 'documents', '2'], ['terms', 'ca
 const NEW_TAX      = ' Any new or increased government tax, levy or regulatory fee introduced after acceptance may be '
                    . 'passed on at cost.';
 
-function item(string $label, string $price, string $type = 'product'): array {
-    return ['label' => $label, 'type' => $type, 'unit' => '', 'quantity' => '1', 'price' => $price, 'total' => $price];
+function item(string $label, string $price, string $type = 'product', string $unit = '', string $quantity = '1', ?string $total = null): array {
+    return ['label' => $label, 'type' => $type, 'unit' => $unit, 'quantity' => $quantity, 'price' => $price, 'total' => $total ?? $price];
 }
-function ctx(array $items, array $taxes = [], array $client = [], array $org = []): array {
+function ctx(array $items, array $taxes = [], array $client = [], array $org = [], array $quote = [], array $totals = []): array {
     return [
         'organization' => $org + ['name' => 'DishNet Africa Limited', 'street1' => 'Acacia Mall, 4th floor', 'street2' => '', 'city' => 'Kampala', 'state' => '',
                            'phone' => '+256 700 000 000', 'email' => 'sales@example.invalid', 'website' => 'www.dishnetuganda.com',
@@ -116,9 +123,9 @@ function ctx(array $items, array $taxes = [], array $client = [], array $org = [
                      'country' => 'Uganda', 'invoiceAddressSameAsContact' => true, 'invoiceStreet1' => '', 'invoiceStreet2' => '', 'invoiceCity' => '',
                      'invoiceState' => '', 'invoiceCountry' => '', 'firstGeneralPhone' => '', 'firstBillingPhone' => '',
                      'firstBillingEmail' => ''],
-        'quote'  => ['number' => '000200', 'createdDate' => '27/09/2026', 'notes' => ''],
+        'quote'  => $quote + ['number' => '000200', 'createdDate' => '27/09/2026', 'notes' => '', 'adminNotes' => ''],
         'items'  => $items,
-        'totals' => ['subtotal' => 'UGX 3,128,000', 'hasDiscount' => false, 'discountPrice' => '', 'discountLabel' => '',
+        'totals' => $totals + ['subtotal' => 'UGX 3,128,000', 'hasDiscount' => false, 'discountPrice' => '', 'discountLabel' => '',
                      'taxes' => $taxes, 'total' => 'UGX 3,128,000'],
     ];
 }
@@ -172,6 +179,26 @@ $QUOTES = [
                           ['name' => 'Example Traders Limited', 'companyName' => 'Example Traders Limited']),
     'org_ids'      => ctx([item('Starlink Standard Kit', 'UGX 2,649,000')], [], [],
                           ['taxId' => 'TIN-EXAMPLE-1', 'registrationNumber' => 'REG-EXAMPLE-1']),
+    // v3's page 1 (19 Dec 2026): what each line is read as (fee, monthly plan, kit), from its label and unit. All fictitious.
+    'std_full'     => ctx([item('Starlink Standard Kit', 'UGX 2,150,000', 'product', 'piece'), item('Professional Installation', 'UGX 200,000', 'product', 'Job'),
+                           item('Pivot Mount', 'UGX 377,000'), item('Regulatory Fee', 'UGX 123,456', 'product', 'Time'),
+                           item('Residential Lite (up to 100 Mbps)', 'UGX 249,000', 'product', 'Monthly')], [], [], [],
+                          ['number' => '000321', 'createdDate' => '19/12/2026'], ['subtotal' => 'UGX 3,099,456', 'total' => 'UGX 3,099,456']),
+    'typo_support' => ctx([item('Starlink Standard Kit', 'UGX 2,150,000'), item('Regulatory Fee', 'UGX 123,456', 'product', 'Time'),
+                           item('Residential (up to 350 Mbps)', 'UGX 285,000', 'product', 'Monhtly'), item('Support Charges', 'UGX 44,000', 'product', 'Monthly')]),
+    'plugin_month' => ctx([item('Starlink Residential', 'UGX 285,000', 'service', 'month', '3', 'UGX 855,000'),
+                           item('Wi-Fi router (up to 1200 Mbps)', 'UGX 180,000', 'product', 'piece')]),
+    'discount_tax' => ctx([item('Starlink Mini Kit', 'UGX 1,199,000'), item('regulatory fee', 'UGX 123,456'), item('Residential Lite', 'UGX 249,000', 'product', 'MONTHLY')],
+                          [['label' => 'VAT 18%', 'price' => 'UGX 282,705']], [], [], [],
+                          ['subtotal' => 'UGX 1,571,456', 'hasDiscount' => true, 'discountLabel' => 'Discount', 'discountPrice' => 'UGX -100,000', 'total' => 'UGX 1,754,161']),
+    'qp_lead'      => ctx([item('Starlink Standard Kit', 'UGX 2,150,000'), item('Regulatory Fee', 'UGX 123,456', 'product', 'Time')], [],
+                          ['street1' => '', 'city' => '', 'country' => '', 'invoiceAddressSameAsContact' => false, 'firstGeneralPhone' => '+256 700 000 002'], [],
+                          ['notes' => 'Prepared from your WhatsApp enquiry.', 'adminNotes' => 'STAFF-ONLY-MARKER']),
+    'org_none'     => ctx([item('Starlink Standard Kit', 'UGX 2,150,000'), item('Regulatory Fee', 'UGX 123,456', 'product', 'Time')], [], [],
+                          ['phone' => '', 'email' => '', 'website' => '']),
+    'kit_no_fee'   => ctx([item('Starlink Standard Kit', 'UGX 2,150,000'), item('Pivot Mount', 'UGX 377,000')]),
+    'long12'       => ctx(array_merge([item('Starlink Standard Kit', 'UGX 2,150,000'), item('Regulatory Fee', 'UGX 123,456', 'product', 'Time')],
+                          array_map(fn($n) => item('Cable and fitting ' . $n, 'UGX 10,000', 'product', 'metre'), range(1, 10)))),
 ];
 $render = function (string $file) use ($policy, $QUOTES): ?array {
     if (trim((string)@file_get_contents($file)) === '') { echo "  FAIL " . basename($file) . " is missing or empty\n"; return null; }
@@ -286,17 +313,78 @@ t('…and a quotation without them prints the fallback numbers, not those', arra
 t('the baseline has no Service Agreement', agreement($old['kit']), '');
 
 $TC = require __DIR__ . '/tc_changes.php';
+// v3 (19 Dec 2026): page 1 was rewritten, so the comparison with the baseline starts at the PAGE 2 marker. Two of the
+// changed lines are on page 1 (the governed-by sentence and the header's tagline): each is checked there instead, once
+// on each side. The rest of each pair is set back from page 2 on, as before.
+$P1_TC = [1, 3];
 foreach ($QUOTES as $k => $_) {
-    $n = str_replace(ALL_TAXES, NO_VAT, page($new[$k]));
-    $o = page($old[$k]);
+    $once = substr_count($new[$k], PAGE2) === 1 && substr_count($old[$k], PAGE2) === 1;
+    t("{$k}: the PAGE 2 marker is there once, in the template and in the baseline", $once, true);
+    if (!$once) continue;
+    $i = strpos($new[$k], PAGE2); $j = strpos($old[$k], PAGE2);
+    $n = str_replace(ALL_TAXES, NO_VAT, page(substr($new[$k], $i)));
+    $o = page(substr($old[$k], $j));
+    $p1n = page(substr($new[$k], 0, $i)); $p1o = page(substr($old[$k], 0, $j));
     $ok = true;
-    foreach ($TC as [$was, $now]) {
+    foreach ($TC as $x => [$was, $now]) {
+        if (in_array($x, $P1_TC, true)) { if (substr_count($p1n, $now) !== 1 || substr_count($p1o, $was) !== 1) $ok = false; continue; }
         if (substr_count($n, $now) !== 1 || substr_count($o, $was) !== 1) { $ok = false; break; }
         $n = str_replace($now, $was, $n);
     }
     t("{$k}: each changed T&C line appears once, as listed", $ok, true);
-    t("{$k}: the rest of the page is byte-identical to the baseline's", $n === $o, true);
+    t("{$k}: from page 2 on, byte-identical to the baseline's", $n === $o, true);
 }
+
+// Page 1 (v3): what every quotation's first page must and must not say.
+$p1 = []; $box = [];
+foreach ($QUOTES as $k => $c) {
+    $i = strpos($new[$k], PAGE2);
+    $p = $p1[$k] = $i === false ? '' : page(substr($new[$k], 0, $i));
+    $e = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $tbl = (string)strstr((string)strstr($p, 'What this quotation covers'), 'PAYMENT DETAILS', true);
+    $bs = strpos($p, 'Total to pay now'); if ($bs === false) $bs = strpos($p, 'Quotation total');
+    $b = $box[$k] = $bs === false ? '' : (string)strstr(substr($p, $bs), 'How to pay', true);
+    t("{$k}: page 1 lists every line in its items table", $tbl !== '' && array_filter($c['items'], fn($it) => strpos($tbl, $e($it['label'])) === false) === [], true);
+    t("{$k}: …and gives uCRM's total in the box", $b !== '' && strpos($b, $c['totals']['total']) !== false, true);
+    t("{$k}: …every tax line in the box, and the discount exactly when there is one", array_filter($c['totals']['taxes'],
+        fn($x) => strpos($b, $e($x['label'])) === false || strpos($b, $x['price']) === false) === []
+        && (strpos($b, $c['totals']['discountPrice'] !== '' ? $c['totals']['discountPrice'] : "\0") !== false) === $c['totals']['hasDiscount'], true);
+    t("{$k}: …the bank account once", [substr_count($p, 'Beneficiary:'), substr_count($p, 'UGX Account:'), substr_count($p, 'SWIFT/BIC:')], [1, 1, 1]);
+    t("{$k}: …the quotation number as the payment reference",
+      substr_count($p, 'use <b style="color:#141414;">' . $c['quote']['number'] . '</b> as the payment reference.'), 1);
+    t("{$k}: …the pay page, and how long it is valid", strpos($p, 'dishnetuganda.com/pay') !== false && strpos($p, 'Valid for') !== false
+        && strpos($p, '7 days') !== false, true);
+    t("{$k}: …\"Inclusive of all taxes.\" exactly when uCRM has no tax line", substr_count($p, 'Inclusive of all taxes.'), $c['totals']['taxes'] === [] ? 1 : 0);
+    t("{$k}: …Uganda, UGX and the TIN", strpos($p, 'Uganda') !== false && strpos($p, 'UGX') !== false && strpos($p, 'TIN') !== false, true);
+    t("{$k}: …and none of the words page 1 never says, nor the staff-only notes", array_values(array_filter(
+        array_merge(P1_NEVER, $c['quote']['adminNotes'] !== '' ? [$c['quote']['adminNotes']] : []), fn($w) => strpos($p, $w) !== false)), []);
+    t("{$k}: …no citation", preg_match('/\bsections?\s+\d/i', html_entity_decode(strip_tags($p), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 0);
+    t("{$k}: …no empty line of text", preg_match('/<div style="[^"]*font-size[^"]*">\s*<\/div>/', $p), 0);
+    t("{$k}: …and its HTML balanced, the content wrapper alone left open", [substr_count($p, '<div') - substr_count($p, '</div>'),
+        substr_count($p, '<table') - substr_count($p, '</table>'), substr_count($p, '<tr') - substr_count($p, '</tr>'),
+        substr_count($p, '<td') - substr_count($p, '</td>')], [1, 0, 0, 0]);
+}
+// What each sample is read as.
+$has = fn(string $k, string $s) => substr_count($p1[$k] ?? '', $s);
+t('std_full: the total is to pay now, the fee one-time, the first month inside it', [$has('std_full', 'Total to pay now'),
+    $has('std_full', 'Regulatory Fee &middot; one-time'), $has('std_full', 'First month of Residential Lite (up to 100 Mbps)'),
+    substr_count($p1['std_full'] ?? '', 'UGX 249,000<span style="font-size:10px;font-weight:700;color:#6B6B6B;"> / month'), $has('std_full', 'Not in this total')], [1, 1, 1, 1, 0]);
+t('typo_support: a plan typed "Monhtly" is monthly; Support Charges is not', [$has('typo_support', ' / month'),
+    substr_count((string)strstr($p1['typo_support'] ?? '', 'Then each month'), 'Support Charges') - substr_count((string)strstr($p1['typo_support'] ?? '', 'What this quotation covers'), 'Support Charges'),
+    preg_match('/Support Charges<\/span>\s*<br><span[^>]*>Monthly service/', $p1['typo_support'] ?? '')], [1, 0, 0]);
+t('plugin_month: three months prepaid, the router not monthly', [$has('plugin_month', 'First 3 months'), $has('plugin_month', 'after the first 3 months'),
+    preg_match('/Wi-Fi router \(up to 1200 Mbps\)<\/span>\s*<br>/', $p1['plugin_month'] ?? '')], [1, 1, 0]);
+t('discount_tax: subtotal, discount and VAT inside the box, and no "Inclusive of all taxes."', [substr_count($box['discount_tax'] ?? '', '>Subtotal<'),
+    substr_count($box['discount_tax'] ?? '', '>Discount<'), substr_count($box['discount_tax'] ?? '', '>VAT 18%<'), $has('discount_tax', 'Inclusive of all taxes.')], [1, 1, 1, 0]);
+t('qp_lead: the notes once, the staff-only notes never, and the customer as name and phone only', [$has('qp_lead', 'Prepared from your WhatsApp enquiry.'),
+    $has('qp_lead', 'STAFF-ONLY-MARKER'), preg_match('/Quotation for<\/div>\s*<div[^>]*>Sample Customer<\/div>\s*<div[^>]*><span style="color:#999;">Tel\.<\/span>/', $p1['qp_lead'] ?? '')], [1, 0, 1]);
+t('org_none: no "Questions?" line, and no "Tel." in the footer', [$has('org_none', 'Questions?'),
+    preg_match('/Of course we can \.\.\.<\/td>\s*<td[^>]*>Tel\./', $p1['org_none'] ?? '')], [0, 0]);
+foreach (['kit_no_fee', 'kit', 'kit_lower', 'kit_upper', 'kit_taxed'] as $k)
+    t("{$k}: a kit without a fee line: a quotation total, and the fee named as not in it", [$has($k, 'Quotation total'), $has($k, 'Not in this total')], [1, 1]);
+foreach (['travel_kit', 'cctv'] as $k) t("{$k}: no kit, so no missing fee", $has($k, 'Not in this total'), 0);
+foreach (FLEX_SAMPLES as $k) t("{$k}: a Flex package: a quotation total, nothing each month, no missing fee",
+    [$has($k, 'Quotation total'), $has($k, 'Then each month'), $has($k, 'Not in this total')], [1, 0, 0]);
 
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

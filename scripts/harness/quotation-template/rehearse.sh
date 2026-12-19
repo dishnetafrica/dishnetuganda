@@ -4,8 +4,11 @@
 #
 # The baseline is the template as the repository gave it before 5.18.48 (commit 2bfad82), so the sandbox permits
 # only constructs that template already used. Needs composer and the network (Packagist) the first time; TWIG_CACHE
-# keeps the two installs between runs. The controls: twenty-eight weakened copies must each fail, each by the check that
-# guards it — the all-taxes sentence never printed, the tax-lines branch dropped, a filter the baseline never used, and
+# keeps the two installs between runs. Page 1 (v3, 19 Dec 2026) is pinned by its own checks, and pages 2–4 by the byte
+# comparison from the PAGE 2 marker on. The controls: thirty-seven weakened copies must each fail, each by the check that
+# guards it — nine on page 1 (v3): a plan read by its type, the "Monhtly" spelling dropped, Support Charges read as monthly,
+# the tax lines dropped from the box, the payment-reference sentence removed, the staff-only notes printed, an empty
+# address line, the missing-fee note never shown, and clause 2's sentence on page 1; and the twenty-eight before them — the all-taxes sentence never printed, the tax-lines branch dropped, a filter the baseline never used, and
 # twenty-five on the Service Agreement and page 2 (docs/67 §L): its 'takes away nothing' sentence removed, South Sudan's
 # termination fee, the agreement removed, a fixed term, a clause deleted (only the pins see it), the notice period off
 # build.py's (agreement and page 2), the outage figure off it (agreement), the return period off it (page 2, and the
@@ -18,7 +21,7 @@ set -u
 R="$(cd "$(dirname "$0")/../../.." && pwd)"; H="$R/scripts/harness/quotation-template"
 TPL="${TPL:-$R/dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig}"
 CACHE="${TWIG_CACHE:-${TMPDIR:-/tmp}/dn-twig-cache}"; SB="$(mktemp -d)"; trap 'rm -rf "$SB"' EXIT
-NS=18      # sample quotes in render.php ($QUOTES); asserted below from the run itself
+NS=26      # sample quotes in render.php ($QUOTES); asserted below from the run itself
 NFLEX=3    # of them, Flex quotations (FLEX_SAMPLES)
 PASS=0; FAILN=0
 check() { if [ "$1" = "$2" ]; then PASS=$((PASS+1)); echo "  ok   $3"; else FAILN=$((FAILN+1)); echo "  FAIL $3 (got '$1', want '$2')"; fi; }
@@ -51,7 +54,7 @@ def w(n, anchor, new):
     out = t.replace(anchor, new)
     assert out != t and out.count(new) >= 1, f"w{n}: the copy did not change"
     open(f"{sb}/w{n}.twig", "w", encoding="utf-8").write(out)
-a = "{% else %}All prices include all taxes &mdash; URA taxes and UCC charges are already in them. Nothing is added on top.{% endif %}"
+a = "{% else %}All prices are inclusive of all taxes.{% endif %}"
 w(1, a, "{% else %}No VAT is charged on this quotation.{% endif %}")                          # never printed
 b = "{% if totals.taxes|length > 0 %}VAT is itemised in the totals on page 1.{% else %}"
 w(2, b, "{% if false %}{% else %}")                                                          # the tax-lines branch dropped
@@ -97,6 +100,18 @@ w(25, "within 7 days of receiving the kit", "within 3 days of receiving the kit"
 w(26, "No Flex package is in force until its agreement is signed by both parties", "A Flex package may start before its agreement is signed by both parties")   # the Flex gate reversed
 w(27, "(12 months on Starlink kits from delivery)", "(6 months on Starlink kits from delivery)")   # page 2: a kit warranty build.py does not give
 w(28, "section 25 of the Installation Terms accepted for it set out; whichever", "section 24 of the Installation Terms accepted for it set out; whichever")   # another Installation Terms section
+# page 1 (v3, 19 Dec 2026)
+w(29, "{% set p1_unit_month = 'onth' in item.unit or 'ONTH' in item.unit or 'onht' in item.unit or 'ONHT' in item.unit %}",
+      "{% set p1_unit_month = item.type == 'service' %}")                                       # a plan read by its type
+w(30, " or 'onht' in item.unit", "")                                                         # the "Monhtly" spelling dropped
+w(31, "{% elseif not p1_is_support and (", "{% elseif (")                                     # Support Charges read as monthly
+w(32, "{% for tax in totals.taxes %}", "{% for tax in [] %}")                                 # the tax lines dropped from the box
+w(33, 'Pay in the currency of this quotation and use <b style="color:#141414;">{{ quote.number }}</b> as the payment reference.',
+      "Pay in the currency of this quotation.")                                              # the payment reference removed
+w(34, "{{ quote.notes }}", "{{ quote.notes }} {{ quote.adminNotes }}")                        # the staff-only notes printed
+w(35, "{% if p1_a1 or p1_a2 %}<div", "{% if true %}<div")                                     # an empty address line
+w(36, "{% if p1_fee_missing %}", "{% if false %}")                                            # the missing-fee note never shown
+w(37, "{{ totals.total }}</div>", "{{ totals.total }}</div> All prices are inclusive of all taxes.")   # clause 2's sentence on page 1
 PY
 run() { out="$(php "$H/render.php" "$CACHE/twig3" "$SB/w$1.twig" "$SB/base.twig" 2>&1)"; rc=$?; check "$rc" "1" "$2"; }
 run 1 "a copy that never prints the all-taxes sentence fails"
@@ -159,6 +174,29 @@ run 27 "a page 2 with a kit warranty build.py does not give fails"
 check "$(count "FAIL .*: page 2's notice, return and warranty periods are build.py's")" "$NS" "…on every sample quote, by the build.py check"
 run 28 "an agreement citing another section of the Installation Terms fails"
 check "$(count 'FAIL .*: …it cites section 25 of the Installation Terms')" "$NS" "…on every sample quote"
+
+run 29 "a page 1 that reads a plan by its type, not its unit, fails"
+check "$(count 'FAIL std_full: the total is to pay now')" "1" "…on the sample whose plan is typed product"
+check "$(count 'FAIL typo_support: a plan typed')" "1" "…and on the misspelt one"
+run 30 "a page 1 that drops the \"Monhtly\" spelling fails"
+check "$(count 'FAIL typo_support: a plan typed')" "1" "…on the misspelt plan"
+check "$(count 'FAIL')" "1" "…and by nothing else"
+run 31 "a page 1 that reads Support Charges as monthly fails"
+check "$(count 'FAIL typo_support: a plan typed')" "1" "…on the sample that carries it"
+run 32 "a page 1 without the tax lines in its box fails"
+check "$(count 'FAIL .*: …every tax line in the box, and the discount exactly when there is one')" "2" "…on both samples with a tax line"
+run 33 "a page 1 without the payment-reference sentence fails"
+check "$(count 'FAIL .*: …the quotation number as the payment reference')" "$NS" "…on every sample quote"
+run 34 "a page 1 that prints the staff-only notes fails"
+check "$(count 'FAIL qp_lead: …and none of the words page 1 never says, nor the staff-only notes')" "1" "…on the sample that has them"
+check "$(count 'FAIL qp_lead: the notes once')" "1" "…and by its own check"
+run 35 "a page 1 with an empty address line fails"
+check "$(count 'FAIL .*: …no empty line of text')" "2" "…on the two samples with no street"
+run 36 "a page 1 that never names a missing Regulatory Fee fails"
+check "$(count 'FAIL .*: a kit without a fee line: a quotation total, and the fee named as not in it')" "5" "…on the five kit samples without a fee line"
+run 37 "a page 1 that repeats clause 2's sentence fails"
+check "$(count 'FAIL .*: …and none of the words page 1 never says, nor the staff-only notes')" "$NS" "…on every sample quote"
+check "$(count 'FAIL .*clause 2')" "0" "…and clause 2's own checks are untouched"
 
 echo; echo "REHEARSAL: $PASS ok, $FAILN failed"
 [ "$FAILN" = "0" ]
