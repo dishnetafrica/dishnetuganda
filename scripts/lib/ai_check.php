@@ -43,6 +43,27 @@ function clip(string $s, int $n): string {
     return mb_strlen($s) > $n ? mb_substr($s, 0, $n - 1) . '…' : $s;
 }
 function money($v): string { return number_format((float)$v, 0, '.', ','); }
+/**
+ * 5.18.109 (root docs/80 §FW.3.7): what one of the three tax texts is, by kind — Part FW's sentence (FW-O7, f2c14af15851), Part FW's sentence
+ * with the fee's amount (O-10), O-9's sentence with the fee's amount (scripts/fee-amount.php's FA_RE, never a hash: the amount
+ * follows uCRM), QF-O12's interim of 11 Dec (bd5a8cbf75be); '' for anything else. Each amount sentence by pattern and round trip.
+ */
+function taxKind(string $v): string
+{
+    if ($v === '') return '';
+    $sha = substr(hash('sha256', $v), 0, 12);
+    if ($sha === 'f2c14af15851') return "Part FW's sentence (FW-O7, f2c14af15851)";
+    if ($sha === 'bd5a8cbf75be') return "QF-O12's interim of 11 Dec (bd5a8cbf75be)";
+    if (preg_match('/^Kit prices are inclusive of all taxes\. Each kit also has a one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), paid on top of the kit price\.$/', $v, $m)
+        && $v === 'Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX ' . number_format((int)str_replace(',', '', $m[1])) . ', paid on top of the kit price.') {
+        return "Part FW's sentence with the fee's amount, UGX " . $m[1] . ' (O-10)';
+    }
+    if (preg_match("/^Kit prices include URA taxes\. Every kit also carries the one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), the kit's registration fee, charged on top of the kit price\.$/", $v, $m)
+        && $v === 'Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee of UGX ' . number_format((int)str_replace(',', '', $m[1])) . ", the kit's registration fee, charged on top of the kit price.") {
+        return "O-9's sentence with the fee's amount, UGX " . $m[1];
+    }
+    return '';
+}
 function onOff(array $c, string $k): string { return filter_var($c[$k] ?? false, FILTER_VALIDATE_BOOLEAN) ? 'on' : 'off'; }
 
 /** What a reply does, in the terms of this check. */
@@ -189,7 +210,8 @@ if ($mode === 'report') {
         out('kit tax note', !filter_var($config['ai_hardware_expert'] ?? false, FILTER_VALIDATE_BOOLEAN)
             ? 'off — it goes with the hardware module (ai_hardware_expert)'
             : (strtolower($kv) === 'omit' ? 'OFF (omit)'
-            : ($kv === '' ? 'the approved wording: ' . clip(KitTaxNote::DEFAULT_NOTE, 160) : 'your own wording: ' . clip(mask($kv), 160))));
+            : ($kv === '' ? 'the approved wording: ' . clip(KitTaxNote::DEFAULT_NOTE, 160) . ' (' . substr(hash('sha256', KitTaxNote::DEFAULT_NOTE), 0, 12) . ')'   // 5.18.109 (root docs/80 §FW.3.7)
+            : (taxKind($kv) !== '' ? 'set: ' . taxKind($kv) : 'your own wording: ' . clip(mask($kv), 160)))));
     } else {
         out('kit tax note', 'none — this version adds no taxes line under a kit price (5.18.48 does)');
     }
@@ -198,7 +220,15 @@ if ($mode === 'report') {
     out('price fact', $pf === '' ? 'not set — the assistant may not say whether prices include tax; it says the quotation confirms it'
         : (strtolower($pf) === 'omit' ? 'OFF (omit)'
         : ((class_exists('QuoteTaxLine') && $pf === QuoteTaxLine::TEXT) ? "the quotations' sentence: " . clip($pf, 160)
-        : 'your own wording: ' . clip(mask($pf), 160))));
+        : (taxKind($pf) !== '' ? 'set: ' . taxKind($pf) : 'your own wording: ' . clip(mask($pf), 160)))));   // 5.18.109 (root docs/80 §FW.3.7)
+    // 5.18.109 (root docs/80 §FW.3.7): the quotation's tax line, labelled the same way, and whether the three hold one sentence — the kit note's
+    // duplicate guard holds the note back under 5.18.107's block when they do
+    $tl = trim((string)($config['connection_quote_tax_line'] ?? ''));
+    out('quotation tax line', $tl === '' ? (defined('ConnectionQuote::DEFAULT_TAX_LINE') ? 'the built-in sentence: ' . clip(ConnectionQuote::DEFAULT_TAX_LINE, 120)
+            . ' (' . substr(hash('sha256', ConnectionQuote::DEFAULT_TAX_LINE), 0, 12) . ')' : 'the built-in sentence')
+        : (taxKind($tl) !== '' ? 'set: ' . taxKind($tl) : 'your own wording: ' . clip(mask($tl), 160)));
+    $three = [trim((string)($config['ai_fact_kit_taxes'] ?? '')), $pf, $tl];
+    out('the three tax texts', count(array_unique($three)) === 1 ? ($three[0] === '' ? 'one sentence: yes (all three unset)' : 'one sentence: yes') : 'one sentence: NO');
     if (defined('DishNetAiBrain::UNLIMITED_FACT')) {
         $uf = trim((string)($config['ai_fact_unlimited'] ?? ''));
         out('"unlimited" fact', $uf === '' ? 'the default wording: ' . clip(DishNetAiBrain::UNLIMITED_FACT, 110)
@@ -341,6 +371,12 @@ if ($mode === 'report') {
                     $acc2 = [];
                     foreach ((array)($rawData['accessories'] ?? []) as $a) $acc2[ShopCatalogue::nameKey((string)($a['name'] ?? ''))] = (int)($a['id'] ?? 0);
                     $std = $cq->standards(); $withKit = 0; $clean = 0; $bad = [];
+                    // 5.18.109 (root docs/80 §FW.3.7): a record carrying a withheld product (Support Charges, FW-D2) is flagged, where the plugin has it
+                    $whIds = [];
+                    if (method_exists('ShopCatalogue', 'withheldNameKeys')) {
+                        $whK = ShopCatalogue::withheldNameKeys($root);
+                        foreach ((array)($rawData['hardware'] ?? []) as $h) if (isset($whK[ShopCatalogue::nameKey((string)($h['name'] ?? ''))])) $whIds[(int)($h['id'] ?? 0)] = (string)($h['name'] ?? '');
+                    }
                     foreach ($std as $s) {
                         $hwIds = []; foreach ((array)($s['hw'] ?? []) as $l) $hwIds[(int)($l['p'] ?? 0)] = (int)($l['q'] ?? 1);
                         $kitIt = null; foreach ($hwIds as $pid => $q) if (isset($kits[$pid])) $kitIt = $kits[$pid];
@@ -353,10 +389,14 @@ if ($mode === 'report') {
                             if (!isset($feeIds[$slug]) || !isset($hwIds[$feeIds[$slug]])) { $why[] = 'no ' . ($feeItems[$slug]['name'] ?? $slug); continue; }
                             if (($feeItems[$slug]['period'] ?? '') === 'month' && $hwIds[$feeIds[$slug]] !== 1) $why[] = ($feeItems[$slug]['name'] ?? $slug) . ' not at the plan line\'s quantity (1)';
                         }
+                        foreach ($whIds as $wid => $wname) if (isset($hwIds[$wid])) $why[] = 'carries ' . clip($wname, 40) . ' (FW-D2: the staff rule)';   // 5.18.109 (root docs/80 §FW.3.7)
                         if ($why === []) $clean++; else $bad[] = 'record #' . (int)($s['id'] ?? 0) . ': ' . implode('; ', $why);
                     }
                     out('standard quotations (QF-CK3)', count($std) . ' in force, ' . $withKit . ' with a Starlink kit, ' . $clean . ' complete');
-                    foreach ($bad as $l) note($l . ' — add it on the uCRM catalogue screen before the switch-on');
+                    // 5.18.109 (root docs/80 §FW.3.7): on 5.18.109 the fix is the Regulatory Fee in, Support Charges out (§FW.3.10 step 2)
+                    foreach ($bad as $l) note($l . ($whIds !== [] || method_exists('ShopCatalogue', 'withheldNameKeys')
+                        ? ' — on the uCRM catalogue screen: add the Regulatory Fee, remove Support Charges (root docs/80 §FW.3.10 step 2)'
+                        : ' — add it on the uCRM catalogue screen before the switch-on'));
                 } catch (\Throwable $e) {
                     note('the standard quotation records could not be read (' . get_class($e) . ')');
                 }
@@ -369,6 +409,25 @@ if ($mode === 'report') {
                 out('full layout (QF-CK1)', !empty($fq['ok']) ? 'builds from today\'s rows (' . count($fq['figures']) . ' figures)'
                     : 'refused — ' . (string)$fq['reason'] . (isset($fq['fee']) ? ' (fee: ' . $fq['fee'] . ')' : ''));
             }
+        }
+        // 5.18.109 (root docs/80 §FW.3.7): no withheld product in any list the assistant reads (lists named, never a name or a price), and the
+        // plan ids O15 leaves out (ai_plan_exclude_ids), ids only — where the installed plugin has them
+        if (method_exists('ShopCatalogue', 'withheldNameKeys')) {
+            $whK = ShopCatalogue::withheldNameKeys($root); $found = []; $inRaw = false;
+            foreach (['products', 'hardware', 'accessories', 'fees'] as $lst) foreach ((array)($data[$lst] ?? []) as $r) {
+                if (isset($whK[ShopCatalogue::nameKey((string)($r['name'] ?? ''))])) $found[$lst] = true;
+            }
+            foreach (['hardware', 'accessories'] as $lst) foreach ((array)($rawData[$lst] ?? []) as $r) {
+                if (isset($whK[ShopCatalogue::nameKey((string)($r['name'] ?? ''))])) $inRaw = true;
+            }
+            out("withheld names in the assistant's lists", ($found === [] ? 'none' : 'FOUND in ' . implode(', ', array_keys($found))) . ($inRaw ? ' (uCRM still has the product: fine)' : ''));
+        }
+        if (method_exists('FeeProducts', 'planExcludeIds')) {
+            $ex = FeeProducts::planExcludeIds($config);
+            $rawIds = array_map(fn($p) => (int)($p['id'] ?? ($p['_raw']['id'] ?? 0)), (array)($rawData['products'] ?? []));
+            $kept = array_map(fn($p) => (int)($p['id'] ?? ($p['_raw']['id'] ?? 0)), (array)($data['products'] ?? []));
+            $dropped = array_values(array_intersect(array_diff($rawIds, $kept), $ex));
+            out('plans left out by id (O15)', $ex === [] ? 'ai_plan_exclude_ids unset' : 'ai_plan_exclude_ids ' . implode(',', $ex) . '; left out now: ' . ($dropped === [] ? 'none' : implode(',', $dropped)));
         }
         out('plan copies dropped', (string)(int)($data['hardware_plan_mirrors'] ?? 0) . ' product(s) named like a plan');
         if (!empty($data['hardware_error'])) note('the one-time products could not be read: ' . clip(mask((string)$data['hardware_error']), 120));
@@ -582,7 +641,9 @@ if ($mode === 'ask') {
                         if (!empty($k['appended'])) { $final = $k['reply']; $kitted++; $how[] = 'the kit tax note was added'; }
                         // 5.18.49 (docs/42 §9): with the price fact set, the model may say it itself; the worker then adds no
                         // second line, and the reply still told the customer. Counted, so a log never reads "no kit price quoted".
-                        elseif (in_array((string)($k['reason'] ?? ''), ['the reply already says it in its own words', 'the note is already present'], true)) {
+                        // 5.18.109 (root docs/80 §FW.3.7): and Part FW's two hold-back reasons — the block's tax line, the full block
+                        elseif (in_array((string)($k['reason'] ?? ''), ['the reply already says it in its own words', 'the note is already present',
+                                                                        'the quotation block\'s tax line is already present', 'the full quotation block is in the reply'], true)) {
                             $kitsaid++; $how[] = 'it quotes a kit price and already says the taxes are included, so no second line was added';
                         }
                     }
