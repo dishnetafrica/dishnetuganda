@@ -75,3 +75,31 @@ from that marker on, the file equal to v2 apart from clause 2.
 3. Is the phone number in uCRM's company settings the one customers should call or WhatsApp?
 4. Is every quotation paid in full before delivery or installation, and does a quantity of 2 or more on a plan line
    always mean months paid in advance?
+
+## Loading it into uCRM (no plugin release needed)
+
+The template in use is the `template-v6.zip` the owner sent on 15 Dec, byte-identical to the repository's v2
+(`bac5646c071d…`, `owner-decisions.md`). So the new ZIP is uploaded whole; nothing needs pasting.
+
+1. Upload `template-quotation-uganda-2026-12-19.zip` in uCRM's quote templates (beside the invoice templates). If asked
+   for a name: "Quotation Uganda — new page 1 (19 Dec)".
+2. Give it to the organization as its quote template, replacing the current one.
+3. The proof is the next real quotation. Its PDF should have:
+   - 4 pages, page 1 starting with the black box "Total to pay now" (or "Quotation total" when a kit has no Regulatory Fee
+     line, with the "Not in this total" note);
+   - page 2 unchanged, except clause 2 reading "All prices are inclusive of all taxes." when uCRM has no tax line;
+   - pages 3–4, the Service Agreement, unchanged.
+
+   `php tools/pdf_template_doctor.php --quote <id> --keep` keeps the PDF to open. **Do not make a test quotation for a
+   real customer**: every new quotation goes to the client on WhatsApp.
+4. To go back, give the previous template back to the organization; if it is no longer in uCRM's list, upload
+   `template-v6.zip` first.
+
+The ZIP is built like uCRM's exports (`template.html.twig`, then `template.css`, deflated, at a fixed timestamp), and was
+sent to the owner on 19 Dec; it is not committed:
+
+| File | sha256 |
+|---|---|
+| `template-quotation-uganda-2026-12-19.zip` | `680116084b273cfbaf91d257e71f6ffb0cf46074042d5a131b905f2cc0829afc` |
+| — its `template.html.twig` | `8b4f37c0feecb403b8c032233458a14e93eccba8e12c430b417aa2799dc3fe93` |
+| — its `template.css` (unchanged) | `654e406a5ebccb0fe44b059bf45170890b69f3e8190e1fbb7aedf825748c846e` |
