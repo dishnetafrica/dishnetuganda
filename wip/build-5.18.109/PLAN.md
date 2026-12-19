@@ -151,6 +151,26 @@ changes.
   - An after-copy check of the merge rule on a planted lead.
   - log_mask G18, G19 and E2 are among L's suites.
 - **A-16 (RV-16):** see "BP-3 does not exist" above.
+- **A-17: docs/81's first review (19 Dec, §R.4 R1-1 to R1-16) applies to this plan as well, and wins over it.** In
+  particular:
+  - item 7c is decided with items 1–7b, also in U's recompute, and gates only the question, never `captureContact()`
+    (R1-1);
+  - one YES-window resolver, `FeeProducts::yesWindowHours()`, serves QF, Part S and item 7c (R1-2);
+  - O-1 is a **deferral** with `FollowUpService::defer`, never a skip (R1-3), and S-05's case is two cases (R1-4);
+  - QF66b stays on planted rows, and the real-path case becomes a 7c case (R1-5);
+  - the H2 and H3 test numbers carry no `cq_yes` and no live `cq` (R1-6);
+  - `price_hi` and `no_ai_tag_retry` both go immediately before `notify_retry`, in that order, each on a budget of
+    `$_m_deadline` minus a reserve for `notify_retry` (R1-7). §2.1's master row and M6's "next to `ai_reply`" are
+    superseded;
+  - D-18: the pins are re-pointed at each milestone that changes them, M1, M6 and M10 (R1-8);
+  - O15 reaches the tools API too (R1-9), logs no count (R1-10), and joins §4.2, the owner's steps, the after-copy
+    checks and the rollback list (R1-11);
+  - D-9 takes the flag alternative, so the brain and the e-mail drafter are unchanged (R1-12);
+  - stage A's BP-4 rule stops, with one remedy: the sync off before the deploy and on after it (R1-13);
+  - `cron/master.php` is declared, never held (R1-14);
+  - ZBM4 moves out of `lib/KitTaxNote.php` (R1-15);
+  - FW-G1's tag check depends on XT's readings N-XT1, N-XT2/2b and N-XT4 whether or not XT ships, and is otherwise an
+    owner attestation (R1-16). This replaces A-9's last bullet and the "if XT slips" clause for FW-G1.
 
 **Owner questions now:** O-1, O-2, O-3 and O-7 change code in M7 and M9, so they are asked first. **Answered 19 Dec** (`owner-decisions.md`): O-3 "Yes, save the lead" (QF's order, A-6's first order); O-2 "No, in both cases" (item 7c); O-1 "Wait for the 72 hours"; O-7 "No Hi on that reply". Each answer is the recommended one. O-4, O-5, O-6 and
 O-9 are about the order of the steps after the deploy, and are asked with the deploy script. O-8 and O-11 have a

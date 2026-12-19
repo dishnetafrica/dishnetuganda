@@ -15,6 +15,7 @@ together with Part FW (root `docs/80`) and Part XT (root `docs/78`).
 2. **§R.1** is the release layer, as built in M0.
 3. **§R.2** designs O15, the owner's 26 Nov decision that no part carried.
 4. **§R.3** is the re-map, item by item, of the body onto `3767406`. Each item's resolution wins over the body.
+6. **§R.4** is the first review of this document (19 Dec). It wins over §R.0–§R.3 and the body where they differ.
 5. **The body**, from the heading "77 —" on, is the draft unchanged, word for word. Only its title line is demoted to a
    sub-heading, so that this document has one title. Read it with three substitutions:
    - its line citations are `771a3c1`'s; §R.3 gives `3767406`'s;
@@ -59,24 +60,24 @@ this document's review:
 | Id | Decision |
 |---|---|
 | D-1 | `R109_MARK` = `#5\.18\.109[^\n]{0,40}root docs/(?:78\|80\|81) §#u`. Every 5.18.109 hunk carries it in its own added lines (§R.1). |
-| D-2 | One order in `handle()`. With O-3 answered "yes": Part X's hold → Part E's own-claim look-up → the reply route → Part E's typing guard → typing → `buildContext` (U's strict read, the kept input, N's leaf) → the voice re-check → **Part E's check** → **U's recompute** (it also re-decides N's exit (b) and items 1–7b, and merges the `turn` leaves, A-6) → **`captureContact()` and its emit** → QF's comment and `quotationYesTurn()` (W:331-334, byte for byte, MQF15) → when that returns null, **N's strict item 3** (it unsets `turn.lead_ask` in place; never a second `buildContext`) → `askBrain`. |
+| D-2 | One order in `handle()`. With O-3 answered "yes": Part X's hold → Part E's own-claim look-up → the reply route → Part E's typing guard → typing → `buildContext` (U's strict read, the kept input, N's leaf) → the voice re-check → **Part E's check** → **U's recompute** (it also re-decides N's exit (b) and items 1–7c, re-reading 7b and 7c from the database, and merges the `turn` leaves, A-6, R1-1) → **`captureContact()` and its emit** → QF's comment and `quotationYesTurn()` (W:331-334, byte for byte, MQF15) → when that returns null, **N's strict item 3** (it unsets `turn.lead_ask` in place; never a second `buildContext`) → `askBrain`. |
 | D-3 | `permittedAmounts()`'s output stays byte for byte. `permittedPrices()` holds the lines moved out of it (W:1197-1299). A new `feePrices()` holds each confirmed fee price and Mf × 1–12, and only Part H's priced test reads it. **This supersedes root docs/77 §QF.7.1's "so do the bare fee prices and Mf × 1 to 12"**, for two reasons: FW §FW.3.4 keeps the guard's sums as they are, and Part H's allowlist stays unchanged. QF34 is rewritten to assert `feePrices()` (A-12). A control on QF32's fixture shows the allowlist equal before and after the split. |
 | D-4 | W:1197-1299 move word for word, at the same indentation. QF's comment at :1270-1274 is reworded under a 5.18.109 marker, with no "5.18.108" within 40 characters of "root docs/77 §". The MQF17 and MQF71 anchors are code lines, and stay unique. |
 | D-5 | Part H writes no row on a `cq_yes` turn. Its write sits in its own `try` between W:433 and W:434, so a throw cannot skip the lead block, Part K's alert or `escalateYes`. A seam case pins this. |
 | D-6 | "A Part Q block was placed" is `$quoteBlock !== null && $quoteBlock !== COLLEAGUE_LINE` (as W:1004). It is computed once, after W:1007, and Parts H, N and FW all read it. FW's flag also requires the full layout's `qfOpts`. |
 | D-7 | The `lead_ask` record is written only under the full layout. With it off, 5.18.108's string metadata stays byte for byte. `yesModelAsked`'s SELECT widens to rows whose body ends with `lead_ask_text` or an O12 default (QF §QF.12's fallback), with a weakened copy. |
 | D-8 | N's exclusion goes in the QUOTATION trigger clause (`DishNetAiBrain.php`:654-655), gated on `lead_ask_enabled` and `transport !== 'web'`, outside `$qfSentence`. Its precedence sentence differs from QP_PREC. |
-| D-9 (A-2) | The worker drops an empty or phone-equal name before `BrainContext::build`, which stays shared and unchanged. On Uganda only, the CUSTOMER block prints "unknown" for an empty name as well as for a missing one (`DishNetAiBrain.php`:1676 prints `$cust['name'] ?? 'unknown'`, and `build()` writes `''` at `BrainContext.php`:173). Pinned by the sales line's "Name: unknown" case, and by the e-mail drafter's empty-name case on both tenants. The alternative, a flag from the worker that makes `build()` omit an empty name, is recorded for review. |
+| D-9 (A-2, R1-12) | The worker drops an empty or phone-equal name, and passes a flag to `BrainContext::build`: an optional parameter whose default keeps every other caller byte for byte. With the flag, `build()` omits an empty name, so the CUSTOMER block's own `?? 'unknown'` (`DishNetAiBrain.php`:1676) prints "unknown"; `build()` otherwise writes `''` (`BrainContext.php`:173). The brain is not changed, so the e-mail drafter, which shares the block, is unchanged on both tenants. Pinned by the sales line's "Name: unknown" case and by the e-mail drafter's empty-name case on both tenants. |
 | D-10 | Part H's gate 9 goes through one private method. In M6 it reads `NoAiList::listedId()`; Part XT re-points it to `held()`. |
-| D-11 (A-7) | `no_ai_tag_retry` goes immediately before `notify_retry`, the only place ruling R1's checks allow: `OfferSwitch::masterCheck` requires R1's four lines to be the last four jobs, and `test_cron_keepalive_order.php`:96-100 requires them straight after `notify_retry`. **Cost:** a run that uses up the cycle's budget makes master break at `$_m_deadline`, and defer `notify_retry` and R1's four. **Mitigation:** the job's `JobBudget` is capped well below `master_budget_seconds`, and a case shows a slow run still lets `notify_retry` start. The same applies to Part H's `price_hi` job. Root docs/78 §XT.4.4, §XT.4.12 and its review finding 10 are amended through this review. |
+| D-11 (A-7) | `no_ai_tag_retry` goes immediately before `notify_retry`, the only place ruling R1's checks allow: `OfferSwitch::masterCheck` requires R1's four lines to be the last four jobs, and `test_cron_keepalive_order.php`:96-100 requires them straight after `notify_retry`. **Cost:** a run that uses up the cycle's budget makes master break at `$_m_deadline`, and defer `notify_retry` and R1's four. **Mitigation (R1-7):** Part H's `price_hi` goes in the same place, so the order is `price_hi`, `no_ai_tag_retry`, `notify_retry`. Each job's budget is `$_m_deadline` minus a reserve that covers `notify_retry`, measured in the build. A case starts the job late in the cycle, with a send that overruns, and shows that `notify_retry` still starts. Root docs/78 §XT.4.4, §XT.4.12 and its review finding 10 are amended through this review. |
 | D-12 | UB6 is re-anchored on a line that both `r107_outside` and `r109_outside` accept, measured on the built tree. If `followup_send.php` has none, it moves to another file U24 judges, as 5.18.108 moved XBM7. |
 | D-13 | Part S's `followup_send.php` hunk goes in :228-382, not :383-412. No 5.18.109 marker goes in `FollowUpService.php`:170-199. |
 | D-14 | `set_config` refuses rather than reports:<br>- `lead_ask_enabled` while `ai_lead_capture` or `ai_qualification` is off;<br>- `lead_contact_enabled` while `ai_lead_capture` is off;<br>- Part E's and Part XT's hours outside 1–168;<br>- `price_hi_text` containing a digit, because a stored digit could make a later reply priced.<br>Override mode is reported. |
 | D-15 | Part E's form 3 also counts assistant rows carrying `cq_yes`. Part E's row metadata is exactly `{channel, source}`. |
 | D-16 | U's support status words appear only when `standing` is present. U keeps the sales `BrainContext::build` input array. |
 | D-17 | Part V reads `isArchived === true` exactly. Archived skips and unreadable reads are counted in `skipped` and logged with their own counts; `oldKeys` claims still count. |
-| D-18 | `test_master_104` D01 and `test_bank_store` are each re-pointed once, at the cut. |
-| D-19 | Every part has a rollback statement (§R.1, and `PLAN.md` §6.3). |
+| D-18 (R1-8) | `test_bank_store` and `test_master_104` D01 are re-pointed at each milestone that changes them, each as a marked 5.18.109 hunk: M1 (093), M6 (`price_hi`) and M10 (094 and `no_ai_tag_retry`). D01 is re-worded: R1's four are last and in order, and the other flagged jobs are OFF (switch) but not last. |
+| D-19 | Every part has a rollback statement (`PLAN.md` §6.3; O15's in §R.4 R1-11). |
 
 **Two marker rules for every part** (A-11):
 - A 5.18.109 hunk that rewrites a line marked "5.18.108 … root docs/77 §" drops or rewords that marker. Section ZB
@@ -89,8 +90,8 @@ one:
 | Id | Answer | Effect |
 |---|---|---|
 | O-3 | "Yes, save the lead" | QF's reviewed order stands (root docs/77 M18, QF71, MQF27): `captureContact()` and its emit come before `quotationYesTurn()`. |
-| O-2 | "No, in both cases" | Part N gains **item 7c**: no `cq_yes` row in the conversation, and no `cq` row younger than `connection_quote_yes_hours`. Read with `VoiceAck::metaHas('metadata', …)`, with cases and a weakened copy. |
-| O-1 | "Wait for the 72 hours" | Part S skips a phone whose newest `cq` row is younger than `connection_quote_yes_hours`. The skip is in the run, before the model call, on Uganda only, with a case and a weakened copy. |
+| O-2 | "No, in both cases" | Part N gains **item 7c**: no `cq_yes` row in the conversation, and no `cq` row younger than the YES window (R1-2). Read with `VoiceAck::metaHas('metadata', …)`. 7c gates only the question, never `captureContact()` (R1-1). With cases and weakened copies. |
+| O-1 | "Wait for the 72 hours" | Part S **defers** a follow-up whose phone holds a `cq` row younger than the YES window (R1-2) to that row's time plus the window, with `FollowUpService::defer`, never a skip (R1-3). It is in the run, before the model call, on Uganda only, with cases and weakened copies. |
 | O-7 | "No Hi on that reply" | A turn that appended Part N's question writes no `wa_price_hi` row. Built in the N/L milestone, M7. |
 
 **Still for the owner, asked when their step comes** (`PLAN.md` §3.3):
@@ -195,7 +196,7 @@ Each control scales with what is declared, so the layer passes before any part i
     four callers, and the quotation builder that reads their context, lose it together.
   - In `PublicPriceFeed::build`, beside the archived rule, so the website's feed agrees with the assistant.
 - **It acts on plans only.** FW's withhold (`FeeProducts::withhold()`, the first step of `split()`) acts on hardware
-  rows. The two are independent, and each is logged with its own count.
+  rows. The two are independent. Neither logs a count (R1-10).
 - **`set_config`:**
   - The key is declared in `$FLAGS` as text.
   - It refuses anything but a comma-separated list of positive whole numbers. Nothing is saved on a refusal.
@@ -209,12 +210,149 @@ Each control scales with what is declared, so the layer passes before any part i
   - A listed plan leaves the plan list in all four callers, in the quotation builder's choice and in the feed.
   - An unlisted plan stays.
   - South Sudan is unchanged.
-  - An empty list leaves 5.18.108's output byte for byte.
+  - With the key absent, the output is the same build's with the key absent and FW's withhold in place (R1-10).
   - An archived plan is still left out.
   - **Weakened copies:** no Uganda gate; the feed not reading the setting; the list read by name instead of by id.
 - **Where it is built:** M5, beside FW's withhold, which acts on the same functions.
 
 This is a proposal for this document's review. The owner's decision, "hide them", is not asked again.
+
+### R.4 Review 1 (19 Dec): two lenses, 22 findings, all taken
+
+Two read-only reviewers, one on correctness against `3767406` and one on cross-part consistency, each checked by an
+adversarial verifier. **None was refuted, and none is a question for the owner.** Seven were "partly": the finding
+held, and the verifier narrowed it or corrected its correction. Each correction below is the narrowed one. The rows of
+§R.0 that these findings change are already rewritten above; this list says what changed and why. **Where this list
+and anything above it disagree, this list wins.**
+
+**The owner's answers, made workable.**
+- **R1-1 (RC-1, RX-02): where item 7c is decided.**
+  - 7c is decided with items 1–7b, in `buildContext` and again in U's recompute.
+  - The recompute re-reads 7c from `wa_messages`, as it re-reads 7b.
+  - 7c gates only `turn.lead_ask` and the appended question. It never gates `captureContact()` or its emit, whose
+    predicates stay the count and items 1, 2 and 7b. On a YES turn a `cq` row younger than the window always exists
+    (W:2653-2654), so 7c is false there, and QF71 still holds (O-3).
+  - QF71's fixture reads "items 1, 2 and 7b holding (7c false on a YES turn)".
+  - New cases, each with U on: a `cq_yes` row, and a live `cq` row. In each, the recompute leaves `lead_ask` unset.
+  - New weakened copies: the recompute without 7c, and 7c gating `captureContact()`.
+- **R1-2 (RC-2): one YES window.** QF reads `connection_quote_yes_hours` fresh, accepts only 1–168, and otherwise uses
+  `AiReplyWorker::QF_YES_HOURS` = 72 (W:2609, :2643, :2651-2652). The key is absent by default.
+  - One resolver holds that rule, and QF, Part S's hold (O-1) and item 7c (O-2) all read it: a new static
+    `FeeProducts::yesWindowHours(array $config): int`. FeeProducts already holds QF's switch readers, and
+    `followup_run.php` already loads it.
+  - W:2651-2652 is rewritten to call it, under a 5.18.109 marker (A-11); any MQF anchor there is re-checked.
+  - Cases: for O-1 and for O-2, the key unset means the 72-hour window applies.
+  - Weakened copy: a reader of the raw key.
+- **R1-3 (RC-3, RX-03): "wait" is a deferral, never a skip.**
+  - `followup_run.php` picks rows `ORDER BY due_at LIMIT followup_run_limit` (`FollowUpService.php`:185-188; `:84`).
+    A `continue`-skip leaves `due_at` unchanged, so with production's 2 per 600 s, two quoted customers would take
+    every place for up to 72 h. That is the 5.18.106 jam again.
+  - O-1 is therefore `FollowUpService::defer($id, <the newest cq row's time> + the R1-2 window, …)`, the pattern at
+    `followup_run.php`:117-121. It is counted as deferred and logged.
+  - Case: `followup_run_limit` 2, two follow-ups holding a live `cq` and one without. The third is evaluated in the same
+    run.
+  - Weakened copies: "skip without defer" and "hold removed".
+- **R1-4 (RX-04): S-05's case under O-1.** It is two cases:
+  - a YES or a payment claim inside the window, then the same-day step: deferred to the window's end, with no draft and
+    no model call;
+  - after the window: a draft that needs approval, never sent by itself, counted against the run limit.
+- **R1-5 (RX-01): QF66b and D-7 under O-2.**
+  - With 7c, no real path leaves a `lead_ask` row where QF's condition 7 reads. So QF66b and MQF42 stay on planted rows.
+  - The real-path case becomes a 7c case through the real worker:
+    - a quotation;
+    - a later model turn at N's count, with items 1–7b holding: no question appended, no `lead_ask` record, and
+      `lead_ask_at` stays empty;
+    - then "YES 1", handled on the `cq` row's key.
+  - The weakened copy "no 7c" is caught by it.
+  - D-7's widened `yesModelAsked` SELECT is kept as defence only. It is reached only when `connection_quote_yes_hours`
+    is raised after an N turn made outside the old window. It is tested by that settings change in the real worker,
+    and never described as unreachable.
+- **R1-6 (RX-11): the owner's test numbers.**
+  - H2 needs a conversation that has never carried `cq_yes`: a fresh number, or H1's number on a line it has never
+    written to. It also needs no `cq` row younger than the window.
+  - H3 needs no `cq` row younger than the window, or else it expects the step to be deferred to the window's end (S-16,
+    with O-1 decided).
+
+**Master's two new jobs.**
+- **R1-7 (RC-6, RX-09):**
+  - `JobBudget::seconds` is `max(0, min($own, $masterDeadline - $now))` (`lib/JobBudget.php`:15-16). So capping a job's
+    own budget protects nothing near the deadline, and an alert or a send counts toward a budget rather than being cut
+    off by it.
+  - Next to `ai_reply` (`cron/master.php`:194), `price_hi` would stand ahead of about forty jobs, `gdrive_backup` and
+    `customer_reminders` among them.
+  - **Both jobs therefore go immediately before `notify_retry`, in this order: `price_hi`, `no_ai_tag_retry`,
+    `notify_retry`.** That is the only place ruling R1's checks allow (D-11).
+  - Each runs on a budget of `$_m_deadline` minus a reserve that covers `notify_retry`. The reserve is measured in
+    the build, from the slowest `notify_retry` pass in the suite, with a margin.
+  - `price_hi`'s budget is designed in M6 (body §C.3 gains it).
+  - The pinning case starts the job late in the cycle, with a send that overruns its count, and shows that
+    `notify_retry` still starts.
+  - D-11 and body §C.3's "next to `ai_reply`" are superseded.
+- **R1-8 (RX-12): D-18.**
+  - The two pins are re-pointed at each milestone that changes them, each as a marked 5.18.109 hunk:
+    - M1: `test_bank_store` to 093;
+    - M6: D01 for `price_hi`;
+    - M10: 094 and `no_ai_tag_retry`.
+  - D01 is re-worded: R1's four are last and in order, and the other flagged jobs are OFF (switch) but not last.
+
+**O15 (§R.2).**
+- **R1-9 (RC-4, RX-08): the tools API.**
+  - `ai_tools.php`'s `products` call (:93-95) is ShopBot's tool surface, and returns `getProducts()` unsplit. FW
+    applies its withhold there (docs/80:198-200).
+  - O15's exclusion is applied there too: plans only, with rows removed and the shape unchanged.
+  - It has a test.
+- **R1-10 (RC-7): O15's test baseline.**
+  - FW's withhold is in force from the copy, so "an empty list leaves 5.18.108's output byte for byte" holds only on a
+    fixture with no withheld row. The baseline is therefore the same build with the key absent and FW's withhold in
+    place, on a fixture holding a withheld row, a listed plan and an archived plan.
+  - `FeeProducts.php`:27 logs nothing, and a count scalar in the products data would join the guard's allowlist on the
+    support and account numbers (W:762, :1187-1194). So **O15 logs no count**, and §R.2's "each is logged with its own
+    count" is withdrawn.
+  - A case asserts that `permittedAmounts()` on a support-number context is equal with the key absent and with it set.
+- **R1-11 (RC-8, RX-07): O15 in the deploy.**
+  - `ai_plan_exclude_ids` joins `PLAN.md` §4.2 and `R109_SETTINGS`.
+  - The owner's step that sets the two ids stands in O-4's order, beside FW's steps 4–6, with its `ai_check` check.
+  - The after-copy check runs the installed `split()` and `PublicPriceFeed::build` on planted plan rows:
+    - a listed id is dropped;
+    - an unlisted id is kept;
+    - with the key absent, the output is the same build's with the key absent.
+  - A feed check reads past the feed's 10-minute cache (`prices.php`:45-49).
+  - The rollback prints: the two non-internet plans return to the assistant's plan list, the tools API and the public
+    feed; the key is left set and unread.
+  - D-19 points at §R.2 and `PLAN.md` §6.3.
+
+**Part L.**
+- **R1-12 (RC-9): D-9 takes its recorded alternative.**
+  - The CUSTOMER block (`DishNetAiBrain::dataBlock`, :1676) is shared with the e-mail drafter. On Uganda the drafter
+    can build an empty name (`InboundMailWorker.php`:268-272, :294-297), so printing "unknown" there would change
+    Uganda's e-mail drafts with no switch.
+  - So the brain is not changed. The worker passes a flag to `BrainContext::build`, an optional parameter whose default
+    keeps every other caller byte for byte. With the flag, `build()` omits an empty name, and the block's own
+    `?? 'unknown'` prints "unknown".
+  - L109-S1's case stands as written: an e-mail draft with an empty name gives the same prompt as at `3767406`, on
+    both tenants.
+  - The sales line's "Name: unknown" case pins the flag.
+- **R1-13 (RX-10): BP-4 at stage A.** If `ai_crm_lead_sync` is on with no stamp, stage A stops. The only remedy it
+  prints is: switch the sync off before the deploy, and on again after it, which writes the stamp. Leads created while
+  it is off are never synced, and stage A says so. The rollback and redeploy text say the same.
+
+**The layer and the stop.**
+- **R1-14 (RC-10): S-01's resolution is corrected.** `cron/master.php` is `R109_DECLARED` (changed, by Parts H and
+  XT), never `R109_HELD`, as M0 built it. Part S's share is that it adds no master job.
+- **R1-15 (RC-5, RX-06): ZBM4 moves.**
+  - ZBM4, "an undeclared change to a runtime file", is planted in `lib/KitTaxNote.php`, which FW changes in M5.
+    Once declared, ZBM4 would no longer be caught.
+  - It moves to a runtime file that is neither declared nor held and that no part's design changes.
+  - A new ZB control asserts that this file stays undeclared, so a milestone that declares it fails at the control,
+    not at an unexplained surviving copy.
+  - ZBM6 and ZBM7 stay. ZB05 reads declared files too. Their anchor at `KitTaxNote.php`:45, which FW keeps, is
+    re-checked at M5, and their note is corrected then.
+- **R1-16 (RX-05): FW-G1's tag check depends on XT's readings, whether or not XT ships.**
+  - **The positive control** reads the tag list, or the tag id N-XT1 confirmed. It never requires a tagged client, so
+    removing the tag clears the stop.
+  - **The tag field and the phone keys** come from N-XT2/2b and N-XT4.
+  - **Without those readings**, FW-G1's tag line is an owner attestation printed by stage A, not a computed PASS.
+  - `PLAN.md` A-9 and "if XT slips" are amended to match.
 
 ### R.3 The re-map, part by part
 
