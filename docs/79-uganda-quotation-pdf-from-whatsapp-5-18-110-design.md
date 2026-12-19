@@ -1,6 +1,6 @@
 # Part QP: after a YES, the assistant takes and confirms the name, uCRM makes the quotation, and its PDF reaches the customer (design, draft 4, 15 December 2026)
 
-**Status:** DESIGN ONLY, draft 4, put to the owner on 15 Dec: **QP-D1 to QP-D16 are open** (§QP.3). Nothing is built, and nothing changes on the server or in uCRM. The working drafts, the map and every check are in `wip/design-quote-pdf/`.
+**Status:** DESIGN ONLY, draft 4. **QP-D1 to QP-D16 DECIDED 19 Dec: the owner accepted every recommendation of §QP.3** (`wip/design-quote-pdf/owner-decisions.md`). Nothing is built, and nothing changes on the server or in uCRM. The working drafts, the map and every check are in `wip/design-quote-pdf/`.
 
 - **The map.** Facts were mapped read-only from release 5.18.108 (`3767406`) by two agents
   (`wip/design-quote-pdf/map1.json`). `R/` is `dishnet-hybrid-sudan/` there.
