@@ -30,3 +30,9 @@ three texts held the interim sentence of 11 Dec, file and store row the same; uC
 437,036, read back from the file and the store row. The assistant names the fee with its amount from its next reply; its
 totals still leave the fee out until Part FW's switch-on. The way back is `scripts/fee-amount-restore.sh`, its own
 command; it comes before any rollback of 5.18.108.
+
+## 19 Dec, the fee sentence after the deploy (the critics' CC-01, `map-FW.json`)
+
+| Id | Question as asked | Answer |
+|---|---|---|
+| O-10 | When 5.18.109 is deployed, what should the assistant's fee sentence say until the full quotation is switched on? Today (O-9) it names URA and the amount; the approved FW sentence (FW-O7) has no amount; FW-O3 wrote it right after the deploy. | **"FW words with the amount (Recommended)".** Right after the deploy, whatever the switches read (FW-O3 kept): *"Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX <amount>, paid on top of the kit price."* — the amount read from uCRM's one product named "Regulatory Fee" when `fw-wording.sh` runs, never typed; a later price change is followed by running it again. No tax office named (FW-D3); the amount stays (O-9). The code defaults (`DEFAULT_NOTE`, `DEFAULT_TAX_LINE`) stay the FW sentence without an amount, since code cannot know the price. |

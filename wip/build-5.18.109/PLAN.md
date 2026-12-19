@@ -198,9 +198,42 @@ M2.
   Migration 093 (M1) stays in the release, its table and column unused until Parts H and N ship: removing a built,
   checked migration is riskier than an empty table.
   Two consequences in root docs/80: §FW.3.4 places FW's guard change after Part H's `permittedPrices()`; with H moved
-  out, FW edits the guard as 5.18.108 has it, and H later moves FW's sums with its own. §FW.3.2's wording step writes a
-  sentence with no amount, which would undo O-9's interim: it is run in the switch-on session, with the switches, so the
-  full layout's priced line arrives together with it.
+  out, FW edits the guard as 5.18.108 has it, and H later moves FW's sums with its own. §FW.3.2's wording step wrote a
+  sentence with no amount, which would undo O-9's interim. **Superseded by O-10 (owner, 19 Dec):** the wording step stays
+  right after the deploy (FW-O3), and writes the FW sentence WITH the amount read from uCRM (`fw-wording.sh` reads it as
+  `fee-amount.php` does); the code defaults keep the FW sentence without an amount.
+- **A-20 (19 Dec): Part FW and O15's engineering choices**, from the map and its critique (`map-FW.json`: five maps, 204
+  items; critics CC-01…CC-22, CS-1…CS-11). Where they and docs/80 or docs/81 §R.2 differ, these win:
+  - **Wording (O-10):** `fw-wording.sh` writes *"Kit prices are inclusive of all taxes. Each kit also has a one-time
+    Regulatory Fee of UGX <amount>, paid on top of the kit price."* into the three keys in one `saveOverrides` call, the
+    amount read from uCRM as `fee-amount.php` reads it (its functions reused, never copied). apply is gated on content
+    (the installed `DEFAULT_NOTE` and `DEFAULT_TAX_LINE` equal the FW sentence without an amount), never on a version
+    string; it accepts all three keys holding one known text (the interim, O-9 at any amount, a recorded legacy UCC form,
+    the FW sentence at any amount — a re-run refreshes the amount) or all absent; it refuses a mixed set or any other
+    text, printing kinds only; its kept copy and `--restore` follow the 11 Dec pattern. `--status` and `--restore` also
+    run on 3767406 (CC-07). `fee-amount-now.sh` and `-restore.sh` refuse on 5.18.109 or later with a pointer to
+    `fw-wording.sh`, and keep working on 3767406 (CC-06). Every reader recognises O-9 and the FW-amount sentence by
+    pattern plus round trip, never by a fixed sha256 prefix (CC-05); tests use fictitious amounts (CC-18).
+  - **Gates:** the prompt's two FW edits are gated on `TenantProfile::resolveId($this->config) === 'uganda'`, called,
+    never a literal key read (CC-02, CC-09); `FollowUpPolicy::threadText` gains `bool $uganda = false`, passed by
+    `cron/followup_run.php` and `tools/followup_doctor.php` (CC-03). `R109_SETTINGS` gains only `ai_plan_exclude_ids`.
+  - **The kit note's order:** empty, module, omit, no kits, no kit price, the note present (byte for byte), the
+    effective tail text, the full-block flag, the UCC rule (byte for byte); each new reason a `$keep('…')` literal (CC-04).
+  - **No guard code change:** the withhold takes Support Charges out of the data, so the monthly sums reduce to the plan's
+    by themselves; `AiReplyWorker`'s guard stays byte for byte (map C-1/C02). Fault cases on the Support Charges row move
+    to the Regulatory Fee row; a monthly-fee fixture keeps the month code covered (C04/C05).
+  - **R1-10 refined (CC-08):** with ids that match no plan the context is equal; with a matching id only that row and
+    `count` change.
+  - **Missed sites taken:** `tools/hardware_diff.php` labels withheld rows and does not count them (CS-1); O15 in the two
+    unsplit staff reports is a recorded known limit (CS-2); stale comments fixed as text (CS-8); the template's marker
+    goes in a Twig comment, never an HTML one (CC-15).
+  - **Pins that move, each re-pointed on purpose:** QP04, QF31b and `test_sales_numbers` G by declared replacements over
+    the span the build rewrites (CC-12, CC-19); MQF46 re-anchored, MQF49 retired with its reason, MQF2/53/71 left with
+    their cases re-pointed; `r109_outside` added for QN8, QN9, UB1 and XBM1/4/6 (the last three an M2 omission, CC-11).
+  - **Harness chain:** the retired wording scripts are taken from their record commits by `git show`, never HEAD (CC-13).
+  - **Rollback statement** (printed alone) covers the owner's acts in uCRM and the settings that stay (CC-17).
+  - The owner questions the maps raised (the post-deploy order O-4, KB part 1's session, O15's two plan ids, the stage-A
+    "No Auto Reply" attestation, the pause and rollback wording) are asked together with the deploy script (CC-22).
 
 ## 1. Scope
 
