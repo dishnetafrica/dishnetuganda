@@ -8,7 +8,8 @@
 # It also covers Parts H, S, N and L (§N), and Part QF (root wip/design-5.18.107/78-…-5-18-108-draft.md §QF.10.3, N-QF1
 # to N-QF13: the fee products, every Residential plan, the kits' and mounts' prices, the uCRM catalogue's records,
 # quotations and invoices as counts per amount, the replies after a placed quotation as counts, and every plan's
-# isActive/archived/organizationId flags with the surcharges defined and those on the billing Residential and Lite services). After the reader it looks on the host, and inside the container, for cron lines
+# isActive/archived/organizationId flags; its surcharge readings are retired by 5.18.109, root docs/80 §FW.3.7, and N-FW1 in
+# scripts/fee-wording-readings.sh reads them). After the reader it looks on the host, and inside the container, for cron lines
 # that run master or the old cron_wa_bot.php, printing only how many there are and their schedule fields (a crontab line
 # can carry a token, so no line is ever printed).
 #

@@ -23,8 +23,8 @@ declare(strict_types=1);
  *     or length and sha256 prefix; ai_platform.log's connection-quotation lines; and the customer messages after a placed
  *     quotation, run through the YES and payment grammars of §QF.6.4 and §QF.6.11 in memory, printed only as counts.
  *   - for N-QF13 (§QF.11 QF-O15, §QF.12): every service plan's isActive, archived, organizationId and public flags as uCRM
- *     returns them; the surcharges defined; and the surcharges on each billing Residential and Lite service, as counts
- *     per surcharge and amount (a service's own surcharge label is compared with the surcharge's name, never printed).
+ *     returns them. Its two surcharge readings are retired by 5.18.109 (root docs/80 §FW.3.7, PE-2): N-FW1 in
+ *     scripts/fee-wording-readings.sh reads them.
  * Every uCRM request goes through GetOnlyCrm, which allows GET on the paths it names and refuses anything else.
  *
  * What it prints: counts, status codes, setting values, dates, and per status code ONE example client id, service id and
@@ -57,7 +57,7 @@ $config = PluginConfig::read($root, $data);
 /** The plugin's uCRM client, held to GET on the paths this reader names; anything else is refused and counted. */
 final class GetOnlyCrm
 {
-    private const PATHS = '#^(clients/services/[0-9]+/service-surcharges|clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes|surcharges)(\?|$)#';
+    private const PATHS = '#^(clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes)(\?|$)#';   // 5.18.109 (root docs/80 §FW.3.7, PE-2): no surcharge path
     public int $gets = 0;
     public int $refused = 0;
     private $c;
@@ -1074,8 +1074,13 @@ else {
             return $why === [] ? 'one row, passes' : 'one row, FAILS: ' . implode(', ', $why);
         };
         $r1 = $setup('regulatory fee', $qfFeeRows['regulatory fee']); $r2 = $setup('support charges', $qfFeeRows['support charges']);
-        line('  both fee products exist and pass the set-up conditions (§QF.9 step 5): ' . (($r1 === 'one row, passes' && $r2 === 'one row, passes') ? 'YES' : 'NO')
-            . ' — Regulatory Fee: ' . $r1 . '; Support Charges: ' . $r2);
+        if (method_exists('ShopCatalogue', 'withheldNameKeys')) {   // 5.18.109 (root docs/80 §FW.3.3): Support Charges is withheld (FW-D2), so only the Regulatory Fee is required
+            line('  the Regulatory Fee product exists and passes the set-up conditions (§QF.9 step 5): ' . ($r1 === 'one row, passes' ? 'YES' : 'NO')
+                . ' — Regulatory Fee: ' . $r1 . '; Support Charges: ' . $r2 . ' (withheld by Part FW, FW-D2: quoted nowhere, not required)');
+        } else {
+            line('  both fee products exist and pass the set-up conditions (§QF.9 step 5): ' . (($r1 === 'one row, passes' && $r2 === 'one row, passes') ? 'YES' : 'NO')
+                . ' — Regulatory Fee: ' . $r1 . '; Support Charges: ' . $r2);
+        }
         line('  ' . count($qfProducts) . ' products read. id | exact name | price | whole | unit | taxable | taxId set | invoice label');
         foreach (array_merge($qfFeeRows['regulatory fee'], $qfFeeRows['support charges'], $like) as $p) {
             $lab = trim((string)($p['invoiceLabel'] ?? ''));
@@ -1153,6 +1158,7 @@ section(function () use (&$qfCat, $qfFeeRows, $qfProducts) {
     if ($qfCat === null) { line('  not read: no catalogue (N-QF4)'); return; }
     $feeIds = [];
     foreach ($qfFeeRows as $k => $rows) if (count($rows) === 1) $feeIds[$k] = (int)($rows[0]['id'] ?? 0);
+    $withheld = method_exists('ShopCatalogue', 'withheldNameKeys');   // 5.18.109 (root docs/80 §FW.3.3, FW-D2): Support Charges is quoted nowhere
     $n = 0;
     foreach ($qfCat->standards() as $s) {
         $n++;
@@ -1165,17 +1171,40 @@ section(function () use (&$qfCat, $qfFeeRows, $qfProducts) {
         line(sprintf('  %d | %d, %d | %s | %s | Regulatory Fee %s; Support Charges %s', (int)($s['id'] ?? 0), (int)($s['plan']['sp'] ?? 0), (int)($s['plan']['p'] ?? 0),
             $hw === [] ? 'none' : implode(', ', $hw), !empty($s['install']) ? 'yes' : 'no',
             $feeIds === [] ? ($qfProducts === null ? 'not checked (uCRM products not read)' : 'not checked (no single fee product)') : ($has['regulatory fee'] ? '×' . $has['regulatory fee'] : 'NO'),
-            $feeIds === [] ? 'not checked' : ($has['support charges'] ? '×' . $has['support charges'] . ($has['support charges'] === 1 ? ' (the plan line\'s quantity)' : ' (NOT the plan line\'s quantity, 1)') : 'NO')));
+            $withheld ? (!isset($feeIds['support charges']) ? 'not checked (withheld, FW-D2)' : ($has['support charges'] ? 'CARRIED ×' . $has['support charges'] . ' (withheld by FW-D2: the record should not carry it)' : 'none (withheld, FW-D2)'))
+            : ($feeIds === [] ? 'not checked' : ($has['support charges'] ? '×' . $has['support charges'] . ($has['support charges'] === 1 ? ' (the plan line\'s quantity)' : ' (NOT the plan line\'s quantity, 1)') : 'NO'))));
     }
     if ($n === 0) line('  none in force');
 });
+
+/* 5.18.109 (root docs/80 §FW.3.7, PE-1): which of the known tax texts a value is, by its sha256 prefix or, for a text that carries
+ * the fee's amount, by its pattern and a round trip through the amount, so a changed amount is still recognised. The two patterns
+ * are scripts/fw-wording.php's FW_RE and scripts/fee-amount.php's FA_RE; scripts/harness/fw-wording checks that they agree. No text
+ * is printed, only its name. */
+function taxLabel(string $v): string
+{
+    $sha = substr(hash('sha256', $v), 0, 12);
+    $known = ['f2c14af15851' => "Part FW's sentence", 'bd5a8cbf75be' => "QF-O12's interim, 11 Dec", '2811e092abdf' => "the quotations' sentence of 5.18.109",
+              '0c7bae58753c' => 'a wording before 11 Dec that names UCC', '1f5ad044cdfc' => 'a wording before 11 Dec that names UCC',
+              '658ba94de4e8' => 'a wording before 11 Dec that names UCC', 'f3843b1a9d4c' => 'a wording before 11 Dec that names UCC',
+              'afa4b4c70f61' => 'a wording before 11 Dec that names UCC'];
+    if (isset($known[$sha])) return ' (' . $known[$sha] . ')';
+    $fw = '/^Kit prices are inclusive of all taxes\. Each kit also has a one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), paid on top of the kit price\.$/';
+    if (preg_match($fw, $v, $m) && $v === 'Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX '
+            . number_format((int)str_replace(',', '', $m[1])) . ', paid on top of the kit price.') return " (Part FW's sentence with the fee's amount, O-10)";
+    $o9 = "/^Kit prices include URA taxes\\. Every kit also carries the one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), the kit's registration fee, charged on top of the kit price\\.$/";
+    if (preg_match($o9, $v, $m) && $v === 'Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee of UGX '
+            . number_format((int)str_replace(',', '', $m[1])) . ", the kit's registration fee, charged on top of the kit price.") return " (O-9's sentence with the fee's amount)";
+    return ' (another text)';
+}
 
 head('N-QF6 — settings (a text as its length and sha256 prefix; a number or link only as set or absent)');
 (function () use ($config) {
     $txt = function (string $k) use ($config): string {
         if (!array_key_exists($k, $config)) return 'absent';
         $v = (string)(is_scalar($config[$k]) ? $config[$k] : '');
-        return $v === '' ? 'empty' : strlen($v) . ' bytes, sha256 ' . substr(hash('sha256', $v), 0, 12) . (trim($v) === 'omit' ? ' ("omit")' : '');
+        return $v === '' ? 'empty' : strlen($v) . ' bytes, sha256 ' . substr(hash('sha256', $v), 0, 12) . (trim($v) === 'omit' ? ' ("omit")' : '')
+            . (in_array($k, ['connection_quote_tax_line', 'ai_fact_prices', 'ai_fact_kit_taxes'], true) ? taxLabel($v) : '');
     };
     $flag = function (string $k) use ($config): string { if (!array_key_exists($k, $config)) return 'absent'; $v = $config[$k]; return is_bool($v) ? ($v ? 'true' : 'false') : (is_scalar($v) && preg_match('/^[A-Za-z0-9_.:-]{0,20}$/', (string)$v) ? (string)$v : 'set'); };
     $set = function (string $k) use ($config): string { return !array_key_exists($k, $config) ? 'absent' : (trim((string)(is_scalar($config[$k]) ? $config[$k] : 'x')) === '' ? 'empty' : 'set'); };
@@ -1483,84 +1512,11 @@ else {
     if ($arch === []) line('  no plan reads archived true: whether uCRM still lists a plan once it is archived is seen only after one is');
 }
 
-head('N-QF13 — the surcharges defined in uCRM: id | name | price | taxable | taxId set | invoice label');
-$qfSur = null;
-if (!$qfOk || !$crmOk) $qfNot('see N-QF1');
-else {
-    [$qfSur, $note] = pages($crm, 'surcharges', 200);
-    if ($qfSur === null) $qfNot('uCRM surcharges: ' . $note);
-    else {
-        if ($note !== '') { line('  NOTE: ' . $note); $partial = true; }
-        foreach ($qfSur as $s) {
-            $lab = trim((string)($s['invoiceLabel'] ?? ''));
-            line(sprintf('  %d | %s | %s | %s | %s | %s', (int)($s['id'] ?? 0), $qfName($s['name'] ?? ''), $qfMoney($s['price'] ?? null), $qfYn($s['taxable'] ?? null),
-                empty($s['taxId']) ? 'no' : 'yes', $lab === '' ? 'empty' : (ShopCatalogue::nameKey($lab) === ShopCatalogue::nameKey((string)($s['name'] ?? '')) ? 'equal to the name' : 'DIFFERENT')));
-        }
-        $scs = array_values(array_filter($qfSur, function ($s) { return ShopCatalogue::nameKey((string)($s['name'] ?? '')) === 'support charges'; }));
-        $prod = count($qfFeeRows['support charges']) === 1 ? ($qfFeeRows['support charges'][0]['price'] ?? null) : null;
-        $cmp = function ($s) use ($qfMoney, $prod): string {
-            $v = $s['price'] ?? null;
-            return $qfMoney($v) . (($prod === null || !is_numeric($v) || !is_numeric($prod)) ? '' : ((float)$v == (float)$prod ? ' (equal to the product)' : ' (DIFFERENT from the product)'));
-        };
-        line('  ' . count($qfSur) . ' surcharge(s); named Support Charges: ' . count($scs)
-            . ($scs === [] ? '' : ' at ' . implode(', ', array_map($cmp, $scs)))
-            . '; the Support Charges product (N-QF1): ' . ($prod === null ? 'not one priced row' : $qfMoney($prod)));
-    }
-}
-
-head('N-QF13 — the surcharges on the billing Residential and Residential Lite services (status 1 or 3), per plan: counts and amounts only');
-if (!$qfOk || !$crmOk || $services === null || $qfPlans === null) $qfNot('needs the service list (N-E1) and the plans (N-QF2)');
-elseif ($qfResPlans === []) line('  no Residential plan found in N-QF2');
-else {
-    $names = [];
-    foreach ((array)$qfSur as $s) $names[(int)($s['id'] ?? 0)] = (string)($s['name'] ?? '');
-    $per = []; $asked = 0; $read = 0; $failed = 0; $over = 0; $cap = 400; $why = '';
-    foreach ($services as $s) {
-        $pid = (int)($s['servicePlanId'] ?? 0);
-        $code = is_numeric($s['status'] ?? null) ? (int)$s['status'] : -1;
-        $sid = (int)($s['id'] ?? 0);
-        if (!isset($qfResPlans[$pid]) || !in_array($code, [1, 3], true) || $sid <= 0) continue;
-        $per[$pid]['n'] = ($per[$pid]['n'] ?? 0) + 1;
-        if ($read === 0 && $failed >= 3) continue;   // uCRM refused the first three: this path is not answered here
-        if ($asked >= $cap) { $over++; continue; }
-        $asked++;
-        $rows = $crm->get('clients/services/' . $sid . '/service-surcharges');
-        if (!is_array($rows) || ($rows !== [] && array_keys($rows) !== range(0, count($rows) - 1))) {
-            $failed++;
-            if ($why === '') { $e = $crm->getLastError(); $why = isset($e['http_code']) ? 'HTTP ' . (int)$e['http_code'] : (isset($e['curl_error']) ? 'no connection' : 'no list'); }
-            continue;
-        }
-        $read++;
-        $per[$pid]['read'] = ($per[$pid]['read'] ?? 0) + 1;
-        if ($rows === []) { $per[$pid]['none'] = ($per[$pid]['none'] ?? 0) + 1; continue; }
-        if (count($rows) > 1) $per[$pid]['multi'] = ($per[$pid]['multi'] ?? 0) + 1;
-        foreach ($rows as $r) {
-            if (!is_array($r)) continue;
-            $id = (int)($r['surchargeId'] ?? 0);
-            $nm = isset($names[$id]) ? $qfName($names[$id]) : ($qfSur === null ? '(name not read)' : '(NOT in the surcharge list)');
-            $k = 'surcharge ' . $id . ' ' . $nm . ' at ' . $qfMoney($r['price'] ?? null);
-            $per[$pid]['with'][$k] = ($per[$pid]['with'][$k] ?? 0) + 1;
-            $lab = trim((string)($r['invoiceLabel'] ?? ''));
-            $lk = $lab === '' ? 'empty' : (!isset($names[$id]) ? 'not compared' : (ShopCatalogue::nameKey($lab) === ShopCatalogue::nameKey($names[$id]) ? 'equal' : 'different'));
-            $per[$pid]['label'][$lk] = ($per[$pid]['label'][$lk] ?? 0) + 1;
-        }
-    }
-    if ($read === 0 && $failed > 0) $qfNot('uCRM did not answer a service\'s surcharges (' . $why . ', ' . $failed . ' tried)');
-    else {
-        if ($failed > 0) { line('  NOTE: ' . $failed . ' service(s) whose surcharges uCRM did not answer (' . $why . '); the counts below leave them out'); $partial = true; }
-        if ($over > 0)   { line('  NOTE: stopped after ' . $cap . ' services; ' . $over . ' not read, so the counts are partial'); $partial = true; }
-        foreach ($qfResPlans as $pid => $pl) {
-            $c = $per[$pid] ?? [];
-            line(sprintf('  plan %d %s: %d billing service(s), %d read', $pid, $qfName($pl['name']), $c['n'] ?? 0, $c['read'] ?? 0));
-            if (($c['read'] ?? 0) === 0) continue;
-            line('    with no surcharge: ' . ($c['none'] ?? 0) . '; with two or more surcharge rows: ' . ($c['multi'] ?? 0));
-            $w = $c['with'] ?? []; ksort($w);
-            foreach ($w as $k => $n) line('    ' . $k . ': ' . $n . ' service row(s)');
-            $l = $c['label'] ?? []; ksort($l);
-            if ($l !== []) line('    each row\'s label against its surcharge\'s name: ' . implode(', ', array_map(function ($k, $n) { return $k . ' ' . $n; }, array_keys($l), $l)));
-        }
-    }
-}
+head('N-QF13 — the surcharges (retired by Part FW, 5.18.109)');
+// 5.18.109 (root docs/80 §FW.3.7, PE-2): both surcharge readings are retired. N-FW1 in scripts/fee-wording-readings.sh reads every
+// service's surcharges; this reader no longer asks uCRM for them (up to 401 GETs fewer). The plan-flags reading above stays: it is
+// how the owner finds the plan ids O15 leaves out.
+line('  retired by Part FW: N-FW1 in scripts/fee-wording-readings.sh reads every service\'s surcharges');
 
 line(sprintf('  uCRM requests this run: %d GET, %d refused (refused must be 0)', $crm->gets, $crm->refused));
 

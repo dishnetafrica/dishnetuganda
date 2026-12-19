@@ -70,6 +70,15 @@ const RECORDED = [   // label => [bytes, sha256 prefix]: 3767406, e076632, 65b1a
     'ConnectionQuote::DEFAULT_TAX_LINE at 5.18.108' => [92, 'afa4b4c70f61'], 'the new quotation line (FW-D3)' => [38, '2811e092abdf'],
     'the new sentence (FW-O7)' => [113, 'f2c14af15851'], 'the interim sentence (live since 11 Dec)' => [142, 'bd5a8cbf75be'],
 ];
+// 5.18.109 (root docs/80 §FW.3.7, PE-3; A-19, O-9, O-10): the two sentences that carry the fee's amount. A changed amount must still
+// be recognised, so they are known by their pattern and a round trip through the amount, never by a hash. The patterns are
+// scripts/fee-amount.php's FA_RE and scripts/fw-wording.php's FW_RE (scripts/harness/fw-wording checks that they agree); each is
+// also tied to its recorded sentence above: the sentence with the amount, less " of UGX <amount>", is that sentence exactly.
+const AMOUNT_RE = [
+    "O-9's sentence with the fee's amount" => "/^Kit prices include URA taxes\\. Every kit also carries the one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), the kit's registration fee, charged on top of the kit price\\.$/",
+    "the new sentence with the fee's amount (O-10)" => '/^Kit prices are inclusive of all taxes\. Each kit also has a one-time Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), paid on top of the kit price\.$/',
+];
+const AMOUNT_BASE = ["O-9's sentence with the fee's amount" => 'the interim sentence (live since 11 Dec)', "the new sentence with the fee's amount (O-10)" => 'the new sentence (FW-O7)'];
 const TAX_KEYS = ['ai_fact_kit_taxes', 'ai_fact_prices', 'connection_quote_tax_line'];
 const KB_KEYS = ['TBC_REGULATORY', 'TOTAL_TO_GET_CONNECTED', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY'];
 
@@ -109,6 +118,14 @@ function bump(array &$c, $k, int $n = 1): void { $c[$k] = ($c[$k] ?? 0) + $n; }
 function isList($v): bool { return is_array($v) && ($v === [] || array_keys($v) === range(0, count($v) - 1)); }
 /** The plugin's own fixed texts, by label: the legacy list, the new sentences, the interim one. */
 function known(): array { return LEGACY + NEWTEXT + INTERIM; }
+/** A recorded sentence with the fee's amount put in, as fee-amount.php and fw-wording.php write it. */
+function withAmount(string $label, int $price): string { return str_replace('Regulatory Fee,', 'Regulatory Fee of UGX ' . number_format($price) . ',', known()[AMOUNT_BASE[$label]]); }
+/** Which sentence with the fee's amount a value is (its pattern, then the round trip), or null. */
+function amountLabel(string $v): ?string
+{
+    foreach (AMOUNT_RE as $l => $re) if (preg_match($re, $v, $m) && $v === withAmount($l, (int)str_replace(',', '', $m[1]))) return $l;
+    return null;
+}
 /** Which known text a value is, by its full sha256; or 'another text'. */
 function labelOfHash(string $sha): string
 {
@@ -127,6 +144,8 @@ function describe(array $a, string $k): string
     if (trim($v) === 'omit') return '"omit"';
     $sha = hash('sha256', $v);
     $l = labelOfHash($sha);
+    if ($l === 'ANOTHER TEXT' && amountLabel($v) !== null) $l = amountLabel($v);
+    elseif ($l === 'ANOTHER TEXT' && trim($v) !== $v && amountLabel(trim($v)) !== null) $l = amountLabel(trim($v)) . ', with spaces around it';
     if ($l === 'ANOTHER TEXT' && trim($v) !== $v && labelOfHash(hash('sha256', trim($v))) !== 'ANOTHER TEXT') $l = labelOfHash(hash('sha256', trim($v))) . ', with spaces around it';
     return strlen($v) . ' bytes, sha256 ' . h4($sha) . ' — ' . $l;
 }
@@ -138,8 +157,13 @@ foreach (known() as $l => $t) {
     [$len, $pre] = RECORDED[$l];
     if (strlen($t) !== $len || substr(hash('sha256', $t), 0, 12) !== $pre) $selfBad[] = $l;
 }
+foreach (AMOUNT_RE as $l => $re) {   // each pattern takes its sentence with a test amount, and nothing else that is known
+    $t = withAmount($l, 123456);
+    if (!preg_match($re, $t) || amountLabel($t) !== $l || $t === known()[AMOUNT_BASE[$l]] || str_replace(' of UGX 123,456', '', $t) !== known()[AMOUNT_BASE[$l]]
+        || amountLabel(str_replace('123,456', '0123,456', $t)) !== null || array_filter(known(), fn($k) => amountLabel($k) !== null) !== []) $selfBad[] = $l . ' (its pattern)';
+}
 if ($selfBad !== []) { line('  the reader\'s copy of ' . implode('; ', $selfBad) . ' does not match its recorded sha256: the reader stops, nothing was read'); line('== done: the reader\'s own constants are wrong =='); exit(3); }
-line('  the reader\'s eight fixed sentences match their recorded lengths and sha256 prefixes');
+line('  the reader\'s eight fixed sentences match their recorded lengths and sha256 prefixes, and its two patterns with the fee\'s amount take their sentences');
 
 require_once $root . '/lib/PluginConfig.php';
 require_once $root . '/lib/CrmApiClient.php';
@@ -172,8 +196,9 @@ if ($have['EmailReplyPolicy']) {
     $bad = [];
     foreach (LEGACY as $l => $t) { $r = EmailReplyPolicy::scanForEscalation($t); if (($r['matched'] ?? '') !== 'ucc') $bad[] = $l . ' does not escalate on "ucc"'; }
     foreach (NEWTEXT + INTERIM as $l => $t) { $r = EmailReplyPolicy::scanForEscalation($t); if (!empty($r['escalate'])) $bad[] = $l . ' escalates'; }
+    foreach (array_keys(AMOUNT_RE) as $l) { $r = EmailReplyPolicy::scanForEscalation(withAmount($l, 123456)); if (!empty($r['escalate'])) $bad[] = $l . ' escalates'; }   // PE-3
     $scanOk = $bad === [];
-    line('  the installed escalation scan: ' . ($scanOk ? 'each of the five legacy sentences escalates on "ucc"; the new and the interim sentences do not' : 'its controls FAIL: ' . implode('; ', $bad)));
+    line('  the installed escalation scan: ' . ($scanOk ? 'each of the five legacy sentences escalates on "ucc"; the new and the interim sentences do not, nor the two with the fee\'s amount' : 'its controls FAIL: ' . implode('; ', $bad)));
 }
 
 /** The plugin's uCRM client, held to GET on the paths this reader names; anything else is refused and counted. */

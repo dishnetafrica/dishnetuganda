@@ -19,6 +19,8 @@
 #   S9  the switches on or off gate neither the write nor --restore
 #   S10 no terminal, a root-owned book: refused        S11 uCRM's price changed: refreshed, the first kept copy stays
 #   S12 fw-wording.php's O-9 pattern is fee-amount.php's FA_RE, and the amount reading is fee-amount.php's own
+#   S13 the readers' own copies of the two patterns (ai_check.php, part-e-readings.php, fee-wording-readings.php; they run
+#       from standard input in the container, where these two files cannot be included) are FA_RE and FW_RE exactly
 # then weakened copies — each must be caught, and each run must reach its own last line.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS.
@@ -233,6 +235,16 @@ A="$(php -r 'preg_match("/^const FA_RE = (.*);\$/m", file_get_contents($argv[1])
 B2="$(php -r 'preg_match("/^const FW_O9_RE = (.*);\$/m", file_get_contents($argv[1]), $m); echo eval("return " . $m[1] . ";");' "$FWPHP")"
 check "$B2" "$A" "S12 FW_O9_RE equals FA_RE"
 check "$(grep -c 'DN_FA_MODE=price' "$FWSH")" 1 "S12 the wrapper reads the price through fee-amount.php"
+
+scen S13 "the readers' copies of the two patterns are FA_RE and FW_RE" 5
+PAT() { php "$HERE/patterns.php" "$FAPHP" "$FWPHP" "$@"; }
+check "$(PAT "$FAPHP" "$FWPHP")" "fee-amount.php: fa=1 fw=0 other=0
+fw-wording.php: fa=1 fw=1 other=0" "S13 the comparison finds the constants themselves (its positive control)"
+for f in lib/ai_check.php part-e-readings.php fee-wording-readings.php; do
+  check "$(PAT "$SRCREPO/scripts/$f")" "$(basename "$f"): fa=1 fw=1 other=0" "S13 $f holds FA_RE and FW_RE exactly, and no other"
+done
+mkdir -p "$SB/pat"; sed 's/Each kit also has a one-time Regulatory Fee of UGX/Each kit has a one-time Regulatory Fee of UGX/' "$SRCREPO/scripts/part-e-readings.php" > "$SB/pat/part-e-readings.php"
+check "$(PAT "$SB/pat/part-e-readings.php")" "part-e-readings.php: fa=1 fw=0 other=1" "S13 an altered copy is found (the control on the control)"
 scen_close
 
 # ── weakened copies: each must be caught ────────────────────────────────────────────────────────────────────────────

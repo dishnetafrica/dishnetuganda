@@ -32,8 +32,10 @@
 #   S27 a settings file the book's owner cannot read: N-FW4 NOT READ, never "absent"
 #   S28 uCRM's products unreadable, the rest read: N-FW1 NOT settled; N-FW2 and N-FW6 say kits were found by name only
 #   S29 a copy folder the book's owner cannot remove (root's): could NOT be removed, NOT CLEAN, exit 3
+#   S30 5.18.109 (root docs/80 §FW.3.7, PE-3): O-9's sentence and Part FW's with the fee's amount named by N-FW4, a changed
+#       amount still named, a misformatted one not; the reader's copy of a pattern altered: it stops before reading anything
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R27, in block R) and of the wrapper (X1–X11, in block X). The sandbox's plugin tree belongs
+# nothing): of the reader (R1–R29, in block R) and of the wrapper (X1–X11, in block X). The sandbox's plugin tree belongs
 # to uid 1000, the reader's user, so a write into it, or into the vault beside it, would show in S1's snapshot.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
@@ -91,6 +93,14 @@ kept() {  # $1 = ai_fact_kit_taxes's JSON value, $2 = ai_fact_prices's; the thir
   rm -f "$SB/logs/"tax-wording-kept*.json
   printf '{"kept_at":"2026-12-11T09:14:02+00:00","values":{"ai_fact_kit_taxes":%s,"ai_fact_prices":%s,"connection_quote_tax_line":null}}\n' "$1" "$2" > "$SB/logs/tax-wording-kept.json"
   chmod 600 "$SB/logs/tax-wording-kept.json"
+}
+O9A="Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee of UGX 234,567, the kit's registration fee, charged on top of the kit price."
+O9B="Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee of UGX 1,234,567, the kit's registration fee, charged on top of the kit price."
+O9X="Kit prices include URA taxes. Every kit also carries the one-time Regulatory Fee of UGX 234567, the kit's registration fee, charged on top of the kit price."
+FWA="Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX 234,567, paid on top of the kit price."
+setkeys() {  # $1 $2 $3 = ai_fact_kit_taxes, ai_fact_prices, connection_quote_tax_line, written into kyc_config.json (its owner kept)
+  php -r '$f = $argv[1]; $c = json_decode(file_get_contents($f), true); foreach (["ai_fact_kit_taxes", "ai_fact_prices", "connection_quote_tax_line"] as $i => $k) $c[$k] = $argv[$i + 2];
+    file_put_contents($f, json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));' "$D/kyc_config.json" "$1" "$2" "$3" || { echo "setkeys failed"; exit 2; }
 }
 kept_default() { kept "$(php -r 'echo json_encode($argv[1], JSON_UNESCAPED_UNICODE);' "$OLD_TAX_LINE")" "$(php -r 'echo json_encode($argv[1], JSON_UNESCAPED_UNICODE);' "$OLD_TEXT")"; }
 
@@ -164,7 +174,7 @@ trap_run() {  # runs $W, signals it, waits; sets TRAPLOG
   TRAPLOG="$(cat "$SB/logs/"fee-wording-readings-*.log 2>/dev/null)"
 }
 for f in ok bad check has hasnt hasre scen scen_close start_ucrm stop_ucrm build state kept kept_default snap run_wrap leaks privacy ended \
-         leftover mkcopy caught yn ny standin trapin trap_run; do
+         leftover mkcopy caught yn ny standin trapin trap_run setkeys; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 
@@ -179,8 +189,8 @@ BEFORE="$(snap)"; BOOK0="$(sha256sum "$D/plugin.sqlite3" | cut -d' ' -f1)"
 run_wrap "$WRAP"
 check "$RC" 0 "S1: exit 0"
 has "$OUT" "  installed commit 3767406 · the reader " "S1: the header"
-has "$OUT" "  the reader's eight fixed sentences match their recorded lengths and sha256 prefixes" "S1: its constants checked"
-has "$OUT" "  the installed escalation scan: each of the five legacy sentences escalates on \"ucc\"; the new and the interim sentences do not" "S1: the scan's controls"
+has "$OUT" "  the reader's eight fixed sentences match their recorded lengths and sha256 prefixes, and its two patterns with the fee's amount take their sentences" "S1: its constants checked"
+has "$OUT" "  the installed escalation scan: each of the five legacy sentences escalates on \"ucc\"; the new and the interim sentences do not, nor the two with the fee's amount" "S1: the scan's controls"
 has "$OUT" "  uCRM products: 7 read · Mini kit 1 (id 1) · Standard kit 1 (id 2) · Regulatory Fee 1 (id 30) · Support Charges 1 (id 31)" "S1: products resolved by name"
 has "$OUT" "  surcharges uCRM defines: 0 — an empty answer ([] and {} decode alike), consistent with none ever created" "S1: an empty surcharge list is read, not NOT READ"
 has "$OUT" "  services: 6 read · by status code: 0: 1 · 1: 3 · 2: 1 · 3: 1 (2 is ended; every other code is read below)" "S1: services by status"
@@ -512,8 +522,31 @@ check "$RC" 3 "S29: exit 3"
 check "$(leftover)" 1 "S29: the folder is indeed still there"
 rm -rf "${SB:?}/ctmp/fw-readings-root00000001"
 
+# ── S30: the sentences with the fee's amount (PE-3) ──────────────────────────────────────────────────────────────────
+scen S30 "O-9's sentence and Part FW's with the fee's amount" 14
+setkeys "$O9A" "$O9A" "$O9A"; run_wrap "$WRAP"
+hasre "$OUT" "^  ai_fact_kit_taxes +file: 157 bytes, sha256 [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} — O-9's sentence with the fee's amount\$" "S30: O-9's sentence named, never ANOTHER TEXT"
+has "$OUT" "  the three files' values are one text: yes" "S30: one text"
+has "$OUT" "  N-FW4: the files hold one text, O-9's sentence with the fee's amount ·" "S30: the owner's N-FW4 line"
+check "$(grep -c 'file: .*ANOTHER TEXT' <<< "$OUT")" 0 "S30: no file value read as ANOTHER TEXT"
+check "$(grep -cE '234,?567' <<< "$OUT")" 0 "S30: the amount never printed"
+has "$OUT" "nor the two with the fee's amount" "S30: the scan's controls still hold"
+privacy "$OUT" "S30"
+setkeys "$O9B" "$FWA" "$INTERIM"; run_wrap "$WRAP"
+hasre "$OUT" "^  ai_fact_kit_taxes +file: 159 bytes, sha256 [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} — O-9's sentence with the fee's amount\$" "S30: another amount, still O-9's sentence"
+hasre "$OUT" "^  ai_fact_prices +file: 128 bytes, sha256 [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} — the new sentence with the fee's amount \\(O-10\\)\$" "S30: Part FW's sentence with the amount named (O-10)"
+has "$OUT" "  the three files' values are one text: NO" "S30: three texts"
+setkeys "$O9X" "$O9A" "$O9A"; run_wrap "$WRAP"
+hasre "$OUT" "^  ai_fact_kit_taxes +file: 156 bytes, sha256 [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} — ANOTHER TEXT\$" "S30: an amount without its commas is not the sentence"
+build
+mkcopy S30 php "Each kit also has a one-time Regulatory Fee of UGX" "Each kit has a one-time Regulatory Fee of UGX"
+run_wrap "$W"
+has "$OUT" "the new sentence with the fee's amount (O-10) (its pattern) does not match its recorded sha256: the reader stops, nothing was read" "S30: an altered pattern stops the reader"
+check "$RC" 3 "S30: exit 3"
+check "$(wc -l < "$SB/ucrm.log")" 0 "S30: uCRM not asked"
+
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader: each must be caught" 28
+scen R "weakened copies of the reader: each must be caught" 30
 mkcopy R1 php "        if (\$rows === []) return [\$all, '', false];
         if (!isList(\$rows))" "        if (array_keys(\$rows) !== range(0, count(\$rows) - 1)) return [\$i === 0 ? null : \$all, 'not a list', true];
         if (\$rows === []) return [\$all, '', false];
@@ -596,6 +629,14 @@ state prod500
 mkcopy R27 php "    if (\$products === null || \$products === [] || \$part['products']) \$why[] =" "    if (false) \$why[] =" && run_wrap "$W"
 caught R27 "$(ny 'but uCRM products were not read whole')" "products unreadable, N-FW1 settled all the same"
 state
+setkeys "$O9A" "$O9A" "$O9A"
+mkcopy R28 php "    if (\$l === 'ANOTHER TEXT' && amountLabel(\$v) !== null) \$l = amountLabel(\$v);" "    if (false) \$l = '';" && run_wrap "$W"
+caught R28 "$(ny "N-FW4: the files hold one text, O-9's sentence with the fee's amount")" "O-9's sentence not recognised (PE-3)"
+setkeys "$O9X" "$O9A" "$O9A"
+mkcopy R29 php " && \$v === withAmount(\$l, (int)str_replace(',', '', \$m[1]))) return \$l;" ") return \$l;" \
+  "Regulatory Fee of UGX ([1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}), the kit's" "Regulatory Fee of UGX ([0-9,]+), the kit's" && run_wrap "$W"
+caught R29 "$(grep -qE "^  ai_fact_kit_taxes +file: 156 bytes.* — ANOTHER TEXT\$" <<< "$OUT" && echo no || echo yes)" "a loose amount pattern with no round trip"
+build
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────
 scen X "weakened copies of the wrapper: each must be caught" 11
