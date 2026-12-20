@@ -118,7 +118,19 @@ open(sys.argv[1], "w").write(s)' "$f" "$@" || { bad "$id: the copy could not be 
 ended() { grep -qE '^The log: |REFUSED' <<< "$OUT"; }
 PARTIAL="DROP INDEX idx_wph_due|DROP TRIGGER wph_phone_erase_only|DELETE FROM _schema_checks WHERE migration = '093_price_hi_lead_ask.sql'"
 plant() { local IFS='|'; sq $1; }
-for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one asroot asowner mkcopy ended plant; do
+dropcol() {  # 093's column taken out again. SQLite re-checks every view on DROP COLUMN, and the runner's book carries
+  # migration 027's v_lte_pending_jobs, which names a column job_queue never had (j.run_after) — so the views are saved,
+  # dropped, the column dropped, and each view made again from its own saved text, in one transaction, then read back
+  # byte for byte (a plant only: 093's own ADD COLUMN passes beside that view, as S1's WHOLE shows)
+  php -r '$p = new PDO("sqlite:" . $argv[1] . "/plugin.sqlite3"); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $q = "SELECT name, sql FROM sqlite_master WHERE type = \"view\" ORDER BY name";
+    $v = $p->query($q)->fetchAll(PDO::FETCH_KEY_PAIR); $p->exec("BEGIN");
+    foreach ($v as $n => $s) $p->exec("DROP VIEW \"" . $n . "\"");
+    $p->exec("ALTER TABLE wa_conversations DROP COLUMN lead_ask_at");
+    foreach ($v as $s) $p->exec($s);
+    $p->exec("COMMIT"); if ($p->query($q)->fetchAll(PDO::FETCH_KEY_PAIR) !== $v) exit(1);' "$D" \
+    || { echo "a plant failed (the column could not be dropped with the views kept)"; exit 2; }; chown -R 1000:1000 "$D"; }
+for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one asroot asowner mkcopy ended plant dropcol; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 
@@ -139,7 +151,7 @@ check "$(php -r '$b = glob($argv[1] . "/repair-093-before-*.sqlite3")[0]; echo (
 check "$(asowner)/$(asroot)" "4/4" "S2 every PHP run as uid 1000, never as root (status, backup, repair)"
 
 scen S3 "the column missing as well → REPAIR: whole" 4
-build; plant "$PARTIAL|ALTER TABLE wa_conversations DROP COLUMN lead_ask_at"
+build; plant "$PARTIAL"; dropcol
 run_one "$RSH" REPAIR
 check "$RC" 0 "S3 exits 0"; check "$(objs)" "$(ref)" "S3 093's objects exact"; has "$(dump)" "col 1" "S3 the column added"
 has "$(dump)" "sc 093_price_hi_lead_ask.sql 6 6" "S3 the self-check row 6 of 6"
