@@ -354,6 +354,40 @@ and anything above it disagree, this list wins.**
   - **Without those readings**, FW-G1's tag line is an owner attestation printed by stage A, not a computed PASS.
   - `PLAN.md` A-9 and "if XT slips" are amended to match.
 
+### R.5 The release (20 Dec)
+
+**What ships (A-19):** Part FW and O15, in force from the copy; Parts E, V and U, each built and off behind its own
+switch; migration 093, its table and column unused until Parts H and N ship. Parts H, S, N, L and XT, and milestones
+M4, M6, M7, M8 and M10, move to a later release. None of them was built, so the layer holds no declaration, setting or
+held entry of theirs to remove; M1's migration 093, section PH and `test_bank_store`'s pin of 093 stay.
+
+- **`release/5.18.109`** is one commit on `release/5.18.108` (`3767406`), built from the build branch
+  `wip/5.18.109-next` squashed into one. It is pushed only on the owner's word, as every release since 5.18.88. The build
+  branch keeps the history; `wip/release-5.18.109.patch` (`git diff 3767406 release/5.18.109`) and the series
+  `wip/build-5.18.109/*.mbox` keep it in the development branch, so that it survives a lost container.
+- **The release files** (as 5.18.108's §QF.14):
+  - `manifest.json`: the version line, 5.18.108 → 5.18.109. Nothing else in it changes (ZB02 checks the hunk);
+  - `SAFETY.md`: the 5.18.109 section of the VERSION LOG;
+  - the eight version pins, 5.18.108 → 5.18.109: the five distributor tests
+    (`tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php`), `tests/test_bank_boundaries.php` and its
+    weakened copy, `tests/test_cashbook_physical_list.php` and `tests/test_quote_company.php` (I5). Each carries
+    "5.18.109 (root docs/81 §R.5; was 5.18.108, …)".
+  - `R109_DECLARED` declares all ten, as cut 3 of 5.18.108 had to (root docs/77 §QF.14): a file the cut changes and the
+    layer does not declare fails every boundary that walks `tests/`.
+- **The release suite** (`tests/run.sh`: every `test_*.php` with its weakened copies) runs twice on the release
+  commit, each pass alone and outside the Kampala Sunday (Sat 21:00 – Sun 21:00 UTC), as §QF.14.1 found it must. A
+  failure that also occurs on `3767406` in the same hour, or a check that needs the live container, is named with its
+  reason; any other failure stops the release.
+- **The deploy script** `scripts/deploy-5.18.109.sh` is derived from `scripts/deploy-5.18.108.sh` by asserted edits in
+  `wip/derive-5.18.109/`, as 5.18.108's was (root docs/77 §QF.15.1), pinned to the release commit, and rehearsed in
+  `scripts/harness/deploy-5.18.109/`. Its design is §R.6.
+
+**Cut 1, `d8aa5ce`** (20 Dec 04:21 UTC): one commit on `3767406`, its tree byte for byte the build branch's at
+`fa59fd5` (the cut edits on `f77eac4`, #39's last commit). 89 files against `3767406`: 72 changed, 17 added (the runtime
+files: 28 changed, 3 added — `lib/ExistingCustomer.php`, `lib/CustomerStanding.php` and migration 093). Section ZB on
+the cut edits: 22 passed, 0 failed — exactly the 89 declared entries, every hunk marked, `manifest.json` changing its
+version line only. The seven quick pin runners on the same tree: 921 passed, 0 failed.
+
 ### R.3 The re-map, part by part
 
 Each part was re-mapped from `771a3c1` to `3767406` by reading the code at both commits. Every item below names:
