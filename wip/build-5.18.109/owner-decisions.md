@@ -36,3 +36,22 @@ command; it comes before any rollback of 5.18.108.
 | Id | Question as asked | Answer |
 |---|---|---|
 | O-10 | When 5.18.109 is deployed, what should the assistant's fee sentence say until the full quotation is switched on? Today (O-9) it names URA and the amount; the approved FW sentence (FW-O7) has no amount; FW-O3 wrote it right after the deploy. | **"FW words with the amount (Recommended)".** Right after the deploy, whatever the switches read (FW-O3 kept): *"Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX <amount>, paid on top of the kit price."* — the amount read from uCRM's one product named "Regulatory Fee" when `fw-wording.sh` runs, never typed; a later price change is followed by running it again. No tax office named (FW-D3); the amount stays (O-9). The code defaults (`DEFAULT_NOTE`, `DEFAULT_TAX_LINE`) stay the FW sentence without an amount, since code cannot know the price. |
+
+## 20 Dec, the release cut's questions (PLAN A-20 CC-22; drafts in the cut map, asked with the deploy script's design)
+
+Asked on 20 Dec, after cut 1 (`d8aa5ce`), before the deploy script's design (root docs/81 §R.6). Each answer is the
+recommended one.
+
+| Id | Question as asked | Answer |
+|---|---|---|
+| O-4 | After the 5.18.109 update is installed, in what order should its new features be switched on? (Every one arrives switched off; the new fee wording works at once.) | **"Fees first, then rest (Recommended)".** Same day: the fee sentence with the amount (`fw-wording.sh`), the AI's fee notes (Knowledge Base part 1), hiding the two non-internet plans (O15), then the checks. Next: Part E and Part U together (H0, H0b). Then Part QF's full quotation once the owner's uCRM steps are done (FW steps 7–9). Last: Part V (H0c) |
+| O-5 | Should win-back messages to customers whose service has ended start with this update, even though the "No Auto Reply" tag only starts working in a later update? | **"Start after a check (Recommended)".** The owner runs the read-only readings (N-V1–N-V3) before the deploy; Part V goes on as the last step, with Part X's list ("Numbers the assistant never answers") the only hold for a former customer until Part XT ships. If the readings show today's win-back sending, Part V goes on right after the deploy instead (§Z.3 V1), so nothing stops |
+| O-TAG | This update brings back about 300 follow-up messages a month that the old "UCC" wording was blocking. Does any client in uCRM carry the "No Auto Reply" tag right now? | **"None, I confirm (Recommended)".** Stage A's FW-G1 tag line is a typed owner attestation: no client carries the tag, or every tagged client's numbers are on Part X's list. Any other answer is NO-GO with nothing changed (A-9, R1-16) |
+| O-IDS | To hide the two non-internet plans (ICT Consultancy Services and the AI ShopBot hosting charge) from the AI, we need their uCRM plan numbers. How will you give them? | **"From the readings log (Recommended)".** The owner runs the read-only readings before the deploy and sends the log file; N-QF13 lists every plan as id and name. The two ids are sent back for the owner's OK, and the owner's own `set_config ai_plan_exclude_ids` after the deploy uses them |
+
+**Not asked; the design's recommended default stands** (each recommended "no change" or already settled):
+- O-KB1: the Knowledge Base's three fee and tax notes (part 1) go in on the deploy day, right after the fee sentence,
+  with a trial run first (docs/80 §FW.3.10 step 5); the total note waits for the switch-on.
+- O-PAUSE: the fee sentence with the amount stays through a pause of the full quotation and through a rollback; nothing
+  is run for either (docs/80 §FW.3.9; O-10).
+- O-8E: Part E's alert stays as built, with no "replied YES / paid" clause (PLAN §3.3 O-8, "no change").
