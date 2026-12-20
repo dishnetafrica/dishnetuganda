@@ -1,0 +1,101 @@
+# The derivation's hand-offs between parts (5.18.109)
+
+What each written part leaves for a later one: anchors it keeps intact, ctx keys it sets, texts it leaves for another
+part to reword, and names it uses ahead of the part that defines them. A later part reads this before it is written;
+partZ and keepcheck109 assert what is marked for them. The order is CRITIC.md §3's: A, B, MG, NS, SA, EVU, ME, L, R, FW,
+DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (309111b).
+
+## Written and passing on cut 1 (d8aa5ce)
+
+| Part | Edits | Commit |
+|---|---|---|
+| partA | 45 | 9cfc5b8 |
+| partB | 24 | bbea602 |
+| partMG | 44 | d3008ec |
+| partNS | 16 | (drafted, wf_d37fa81c-c52) |
+| partSA | 23 | (drafted, wf_d37fa81c-c52) |
+| partME | 9 | eef742b |
+| partL | 4 | e29e085 |
+
+## ctx keys
+
+- partA: `added`, `changed`, `kept`, `n_added`, `n_changed`, `n_kept`, `n_pin`, `from_kept`, `from_pin`, `neither`,
+  `runtime_changed`, `runtime_added`, `base_src` (771a3c1 — 5.18.108's `base106` is gone), `n_src` (5.18.108's list
+  sizes — `n107` is gone), `v_older`/`v_old`/`v_new`, `mig_added`, `lib_added`, `prev_chain`, `qc_rb1_words`,
+  `qc_rb1_ctl`, `qc_rb1_control`, `parth_folder_lines`.
+- partB: `measured` (five values, "expected" until measure109.sh runs on the pin), `grep_sweep` (39, 3),
+  `ep_closure`, `defined_by_later_parts` ([("MIG109_LAST", …)]).
+- partMG: `mig109` (sha, md5, stmts, objects, column), `mg109` (retired, revived, new names — for partZ's and
+  keepcheck's lists).
+- partSA: `named_ahead` ((code, part) pairs: EVU-G1, EVU-N1, WB-N1, FW-G1, FW-N1, FW-CA1, O15-CA1), `sa_rows_f`,
+  `sa_v10`, `sa_kits`.
+- partL: `lm_n`, `lm_ln_n`, `lm_files`, `lm_held_in_tests`, `lm_log_lines`.
+
+## For partEVU
+
+- partNS (C1) writes, in the lk mode's line, the fields EVU-G1 and EVU-B1 read: `evu=` (the three switches read on,
+  `key:place`), `evuctl=` (ok|bad), `evuread=` (`ec:`, `cs:`, `wbrow:` — the pin's readers), `evux=` (the five
+  reported keys, `key:places`), `exn=` (O15's id count, or `?Class`).
+- partNS keeps intact: the two `ns_check` call lines, and the line before `# lk_stage_a SUB — …` (partEVU inserts
+  evu_check before that line and its calls after the two ns_check calls).
+- RD9's assertions on 3767406's writers (no file names any of the eight keys; set_config refuses unmanaged keys; the
+  generic writers) and the E/V/U reader inventory are partEVU's alone (C3): partNS dropped them.
+- The codes partSA names ahead must be used exactly: EVU-G1, EVU-N1, WB-N1 (and FW-G1, FW-N1, FW-CA1, O15-CA1 for
+  partFW).
+- partSA owns the sx mode (bounded by `case 'rbn':`), the sa_stage call line and stage R's lines; partEVU inserts after
+  them (C5, C7, C8). partMG owns the state-file printf; partEVU inserts its own after it (C10).
+- RD31: the E/V/U repair sets value 0, never `--clear`.
+
+## For partR
+
+- partL leaves lm_rb1's "(RB108)" to partR to rename (S108:8213).
+- partMG owns db_judge, R7 and RB's call (C12): partR re-points only the database section's other comments.
+- C11: partR owns the tax-text class reader (QF_INTERIM_SHA, RBQW_PHP, rb_qw_interim); partFW and RD32 call it.
+- C16: partR owns the summary comment S108:16390-16399 only; :16385 stays byte for byte.
+- C17: the PUTBACK_HAZARD comment (S108:12427-12436) keeps 5.18.108's line split; neither partR nor partT uses
+  lines_between across it.
+
+## For partFW
+
+- partSA's QO lines (the QO /tmp list, QO_ROWS, qo_run) keep their code byte for byte; partFW adds `fwrows` with a
+  comment line of its own beside its block (C6, partSA's open question).
+- An empty `SA_ROWS_F` means "not read" for FW-CA1 and O15-CA1.
+- RD34's kit match: the kit names are not exported by the sa mode (`ctx["sa_kits"]` is a count); partFW re-derives the
+  match.
+- C4: partFW is the one writer of QF_PHP's vault list (the full list, written last).
+
+## For partH
+
+- Verdict (RD35): `MG093_FAIL` counts 093's failures apart from FAIL (bad093); `MG093_SAY` names the first (wait,
+  unread, whole, partial). A run with FAIL=0, NOT_YET=0 and MG093_FAIL>0 is "PASSED — 093 NOT WHOLE": DO NOT ROLL BACK
+  FOR THIS, send the log; the owner's steps are printed. The "checks" line must count MG093_FAIL. MG_SAY=na stays
+  NA-CA1's probe 1 alone.
+- partA's guard allows two header lines naming /root/dnb-5.18.108 (`parth_folder_lines`, S108:574, :592): partH
+  rewrites them; partZ's Z14 sweeps the result.
+- Header texts left for partH: the QF repair text (S108:614) and "THE SWITCHES (NS; QD10, QD11)" (S108:126); SA-G1
+  as a refusal (S108:113, :137-141, :800) and "SA-G1 and SA-CA1 are $EXPECTED_VERSION's own" (S108:16006); the
+  summary's "ME-CA2 on ai_reply and inbound_mail, RB107 as RB108" (S108:16011); 093's header and option prose
+  (S108:118-122, :162, :625, :649, :752, :774).
+
+## For partT
+
+- lm_stage's call-site comment "in 771a3c1 and as installed" (S108:13772-13773).
+- E#26 (S108:8578) is partT's; partSA leaves it alone.
+
+## For partZ and keepcheck109
+
+- Assert `${MIG109_LAST}` (named by partB's A0 ok line) is defined in the result.
+- Re-run partB's grep sweep over the whole result (later parts add literal greps of delta files).
+- Consume `ctx["named_ahead"]`: each code printed by the whole script.
+- `ctx["mg109"]`: MG-CA2 is a code again; neg092, QF_G2_NEG092, db_mig107 and MIG107_STMTS/_BAD/_SEEN/_SCB/_SC2/_NX stay
+  retired; keepcheck's K4b requires the one-row branch; K6's MigrationRunner modes are trial, neg and neg093.
+- A 093 failure line may never say the AI reply stops (RD6, RD35) — partMG asserts it on its own text; partZ on the
+  whole result.
+- nsctl (carried, RD7) iterates $NSP, so a cut place list would pass its own control; partZ may guard $NSP's line.
+
+## Open, outside the parts
+
+- scripts/repair-093.sh refuses unless 5.18.109 is installed, but MG-G1 names it on a redeploy over a partial 093 left
+  by a rollback (5.18.108 installed): widen its gate (task #46).
+- RVC-14's record: "the tool is 994d660's bytes" was stale since 5.18.107, not only at 5.18.109 (partNS's finding);
+  docs/81 §R.6.5's row to be corrected.
