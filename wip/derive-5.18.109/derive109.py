@@ -49,7 +49,7 @@ SRC_COMMIT = "309111b"                                   # scripts/deploy-5.18.1
 SRC_SHA256 = "e0851a10aeb3714d332f39ecf548f37b7bd1b3c9ba5d1b06cf57de98f0704da2"   # its sha256, in full
 REPORT_PIN = "7835906a0e4af49557f7c0eb994cb9129637ca00"  # scripts/sales-followup-report.sh stays pinned to 5.18.105's commit
 PLUGIN = "dishnet-hybrid-sudan"
-PARTS = ["partA", "partB", "partMG", "partNS", "partSA", "partME", "partL", "partR", "partDV", "partT", "partH", "partZ"]
+PARTS = ["partA", "partB", "partMG", "partNS", "partSA", "partEVU", "partME", "partL", "partR", "partFW", "partDV", "partT", "partH", "partZ"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 if len(sys.argv) < 5:
