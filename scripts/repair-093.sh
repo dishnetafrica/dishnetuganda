@@ -13,7 +13,9 @@
 #   bash scripts/repair-093.sh             the repair (asks you to type REPAIR)
 #
 # The repair, in order; it stops at the first problem with nothing changed:
-#   1. checks that 5.18.109 is installed, with 093 exactly as the release carries it, and that no deploy is running;
+#   1. checks that 5.18.109 is installed — or 5.18.108, where a rollback left 093's file on disk (a later redeploy's
+#      MG-G1 refuses a 093 that is not whole and names this script) — with 093 exactly as the release carries it, and
+#      that no deploy is running;
 #   2. reads where 093 stands, against what the installed 093 makes on an empty database: it repairs only REPAIRABLE —
 #      093 recorded by the runner, every object of it that exists exactly as 093 makes it, and some missing;
 #   3. asks you to type REPAIR, then makes a backup of the book beside it in the plugin's data folder (VACUUM INTO,
@@ -59,7 +61,7 @@ docker exec "$CONTAINER" test -f "$PDD/plugin.sqlite3" </dev/null 2>/dev/null ||
 OWNER="$(docker exec "$CONTAINER" stat -c '%u:%g' "$PDD/plugin.sqlite3" 2>/dev/null </dev/null || true)"
 case "$OWNER" in ''|*[!0-9:]*) refuse "the book's owner could not be read" ;; 0:*) refuse "the book is root's — this script never writes as root" ;; esac
 VER="$(docker exec "$CONTAINER" php -r '$m=@json_decode((string)@file_get_contents($argv[1]),true); echo (string)($m["information"]["version"]??"");' "$IN_CONTAINER/manifest.json" 2>/dev/null </dev/null || true)"
-[ "$VER" = "5.18.109" ] || refuse "the installed plugin is not 5.18.109 (it reads '${VER:-unreadable}'): this repairs 5.18.109's migration 093 only"
+case "$VER" in 5.18.109|5.18.108) ;; *) refuse "the installed plugin is neither 5.18.109 nor 5.18.108 (it reads '${VER:-unreadable}'): this repairs 5.18.109's migration 093 only — under 5.18.109, or under 5.18.108 where a rollback left 093's file on disk" ;; esac
 SUM="$(docker exec "$CONTAINER" sha256sum "$IN_CONTAINER/migrations/093_price_hi_lead_ask.sql" 2>/dev/null </dev/null | cut -c1-64 || true)"
 [ "$SUM" = "$MIG093_SHA256" ] || refuse "the installed migrations/093_price_hi_lead_ask.sql is not the one 5.18.109 carries"
 if [ "$MODE" = "repair" ]; then
@@ -76,7 +78,7 @@ run() {   # the in-container half, as the book's owner; never as root
 }
 finish() { say ""; say "The log: $LOG — send it back with:  cat $LOG"; exit "$1"; }
 
-say "== repair-093 $MODE — $(date -u +%Y-%m-%dT%H:%M:%SZ) — installed 5.18.109, 093 as the release carries it =="
+say "== repair-093 $MODE — $(date -u +%Y-%m-%dT%H:%M:%SZ) — installed $VER, 093 as the release carries it =="
 say ""
 say "1. Where 093 stands in the book:"
 ST="$(run status)"; RC=$?

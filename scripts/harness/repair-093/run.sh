@@ -4,7 +4,7 @@
 # copy read it NOT WHOLE; root docs/81 §R.6.5 RD35), as root, from any folder. It leaves nothing behind. Run it ALONE: never
 # beside a release suite pass or a rehearsal (known limit 6).
 #
-# A sandbox install: the INSTALLED plugin tree — 5.18.109 (git archive $R093_COMMIT) or, for S8, 5.18.108 (3767406) — its
+# A sandbox install: the INSTALLED plugin tree — 5.18.109 (git archive $R093_COMMIT) or, for S8 and S10, 5.18.108 (3767406) — its
 # ucrm.json, a data folder whose book is made by the tree's OWN MigrationRunner over every migration (001 … 093), then
 # planted into a state; and a fake `docker` that runs `exec -u UID:GID -e K=V` through setpriv as uid 1000. Typed answers
 # come from a file (DNB_TTY_IN).
@@ -16,9 +16,11 @@
 #   S5  wa_price_hi in another shape → UNREPAIRABLE: refused with "Do not roll back", the book unchanged
 #   S6  093 not in the ledger → NOT_RUN: nothing done, the runner named
 #   S7  any answer but REPAIR → nothing changed, no backup
-#   S8  5.18.108 installed; 093's file not the release's; a root-owned book; no terminal; a deploy running → each refused,
-#       the book unchanged
+#   S8  a third version installed; 5.18.108 with no 093 file; 093's file not the release's; a root-owned book; no
+#       terminal; a deploy running → each refused, the book unchanged
 #   S9  --status never writes, even on REPAIRABLE; the log is mode 600 and names no phone
+#   S10 5.18.108 installed after a rollback that left 093's file on disk, 093 partial → REPAIR: WHOLE (the gate MG-G1's
+#       refusal on a redeploy rests on)
 # then weakened copies — each must be caught, and each run must reach its own last line.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS.
@@ -166,9 +168,11 @@ run_one "$RSH" repair
 check "$RC" 1 "S7 exits 1"; has "$OUT" "answered something other than REPAIR: nothing was changed" "S7 says nothing changed"
 check "$(dump)" "$B" "S7 the book unchanged"; check "$(backups)" 0 "S7 no backup made"
 
-scen S8 "refusals: 5.18.108, another 093, a root-owned book, no terminal, a deploy running — the book unchanged" 10
-build "$OLD_COMMIT"; B="$(dump)"
-run_one "$RSH" REPAIR; check "$RC" 1 "S8 5.18.108 installed: refused"; has "$OUT" "is not 5.18.109" "S8 … names the version"
+scen S8 "refusals: a third version, 5.18.108 with no 093 file, another 093, a root-owned book, no terminal, a deploy running — the book unchanged" 12
+build; plant "$PARTIAL"; sed -i 's/"version": *"5\.18\.109"/"version": "5.18.107"/' "$P/manifest.json"
+run_one "$RSH" REPAIR; check "$RC" 1 "S8 a third version installed: refused"; has "$OUT" "is neither 5.18.109 nor 5.18.108" "S8 … names the versions"
+build "$OLD_COMMIT"
+run_one "$RSH" REPAIR; check "$RC" 1 "S8 5.18.108 with no 093 file: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"
 build; plant "$PARTIAL"; B="$(dump)"; printf -- '-- edited\n' >> "$P/migrations/093_price_hi_lead_ask.sql"
 run_one "$RSH" REPAIR; check "$RC" 1 "S8 093's file not the release's: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"
 build; plant "$PARTIAL"; chown 0:0 "$D/plugin.sqlite3"
@@ -184,6 +188,14 @@ build; plant "$PARTIAL"; B="$(dump)"
 run_one "$RSH" - --status
 check "$RC" 0 "S9 exits 0"; has "$OUT" "== read only: nothing was changed ==" "S9 says read only"; check "$(dump)" "$B" "S9 the book unchanged"
 check "$(stat -c %a "$LOGF")" 600 "S9 the log is mode 600"; hasnt "$LOGT" "256700" "S9 the log names no phone"
+
+scen S10 "5.18.108 installed after a rollback, 093's file left on disk, 093 partial → REPAIR: whole" 5
+build; plant "$PARTIAL"
+rm -rf "$P"; cp -a "$SB/trees/$OLD_COMMIT/$PLUGIN" "$P"; cp "$SB/trees/$R093_COMMIT/$PLUGIN/migrations/093_price_hi_lead_ask.sql" "$P/migrations/"
+printf '{"pluginDataDir":"%s"}\n' "$D" > "$P/ucrm.json"; chown -R 1000:1000 "$SB/plugins"; chmod 755 "$SB/plugins"
+run_one "$RSH" REPAIR
+check "$RC" 0 "S10 exits 0"; check "$(objs)" "$(ref)" "S10 093's objects exact"; has "$OUT" "installed 5.18.108, 093 as the release carries it" "S10 names 5.18.108"
+has "$(dump)" "sc 093_price_hi_lead_ask.sql 6 6" "S10 the self-check row 6 of 6"; check "$(backups)" 1 "S10 the backup made"
 scen_close
 
 echo "-- weakened copies (each must be caught)"
@@ -195,8 +207,9 @@ w1() { mkcopy W1 php "if (\$v !== 'REPAIRABLE') { out('VERDICT ' . \$v); fail('n
        build; plant "$PARTIAL|$OTHER_COMPAT"; local B; B="$(dump)"; run_one "$WS" REPAIR; ended || return 1; [ "$(dump)" != "$B" ]; }
 w2() { mkcopy W2 sh 'docker exec -i -u "$OWNER" -e "DN_R093_MODE=$1"' 'docker exec -i -e "DN_R093_MODE=$1"' || return 0
        build; plant "$PARTIAL"; run_one "$WS" REPAIR; ended || return 1; [ "$(asowner)" != "$(asroot)" ]; }
-w3() { mkcopy W3 sh '[ "$VER" = "5.18.109" ] || refuse' '[ -n "$VER" ] || refuse' || return 0
-       build "$OLD_COMMIT"; run_one "$WS" REPAIR; ended || return 1; ! grep -q "is not 5.18.109" <<< "$OUT"; }
+w3() { mkcopy W3 sh 'case "$VER" in 5.18.109|5.18.108) ;; *) refuse' 'case "$VER" in ?*) ;; *) refuse' || return 0
+       build; plant "$PARTIAL"; sed -i 's/"version": *"5\.18\.109"/"version": "5.18.107"/' "$P/manifest.json"
+       run_one "$WS" REPAIR; ended || return 1; ! grep -q "is neither 5.18.109 nor 5.18.108" <<< "$OUT"; }
 w4() { mkcopy W4 sh 'if [ "$ANS" != "REPAIR" ]; then' 'if false; then' || return 0
        build; plant "$PARTIAL"; local B; B="$(dump)"; run_one "$WS" no; ended || return 1; [ "$(dump)" != "$B" ]; }
 w5() { mkcopy W5 sh 'BO="$(run backup)"; BRC=$?' 'BO="BACKUP skipped"; BRC=0' || return 0
