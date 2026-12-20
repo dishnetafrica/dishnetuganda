@@ -70,7 +70,7 @@ if dev_parts:
     want = dev_parts.split(",")
     if want != PARTS[:len(want)]:
         raise SystemExit(f"DERIVE_PARTS must be a prefix of {PARTS}")
-    if len(sys.argv) <= 4 or os.path.abspath(out) == os.path.abspath(committed_out):
+    if len(sys.argv) <= 5 or os.path.abspath(out) == os.path.abspath(committed_out):
         raise SystemExit("DERIVE_PARTS writes only to an OUT given on the command line, never the committed script's path")
     PARTS = want
 
