@@ -61,7 +61,8 @@ recommended one.
 Every section read; uCRM 22 GET, 0 refused. What the release needs from it (counts and ids only):
 - **O15's two plans (O-IDS):** N-QF13 lists 8 service plans; the two that are not internet plans are **id 10** ("ICT
   Consultancy Services") and **id 12** ("Monthly AI ShopBot Hosting & API Usage Charges"). Neither is 2 or 3 (the two
-  Residential plans). None reads archived. Put to the owner for confirmation before the deploy.
+  Residential plans). None reads archived. **Confirmed by the owner, 20 Dec:** "Yes, hide 10 and 12 (Recommended)" —
+  the printed same-day step is `set_config ai_plan_exclude_ids 10,12`, the owner's own command after the deploy.
 - **Win-back (O-5, RD13):** N-V3 — **0 win-back claims, ever**. 5.18.108's win-back asks uCRM for status 3, then 5;
   N-E1 finds only codes 1 (49 services, 39 clients) and 2 (21 services, 20 clients), so it has never had anything to
   send. Part V off at the copy therefore stops nothing, and H0c is printed last (O-5's main branch, not V1's). N-V2: uCRM
