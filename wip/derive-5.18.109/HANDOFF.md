@@ -150,8 +150,8 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 
 - scripts/repair-093.sh's gate is widened to 5.18.108 with 093's file on disk (7f974c8); its harness has not run
   yet (task #46).
-- RVC-14's record: "the tool is 994d660's bytes" was stale since 5.18.107, not only at 5.18.109 (partNS's finding);
-  docs/81 §R.6.5's row to be corrected.
+- RVC-14's record ("the tool is 994d660's bytes" stale since 5.18.107, partNS's finding) is corrected in docs/81
+  §R.6.5, measured from Git (20 Dec).
 
 ## Display variables (fixed 20 Dec, before partR, partEVU, partFW, partDV and partH are written)
 
