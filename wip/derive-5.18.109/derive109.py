@@ -15,28 +15,29 @@
 # does for 5.18.109, and wip/derive-5.18.109/MAP.md is the work list, root docs/81 §R.6.3's and §R.6.5's decisions
 # (RD1–RD40) where they differ.
 #
-# The parts, in the order they run (each a module of this folder with apply(doc, ctx)); root docs/77 §QF.15.3's decisions in
-# brackets; each part's own header says what it does:
-#   partA   identity: the pin, the baseline (771a3c1, live), the PREV chain (5.18.97 kept in reach, QD2), the sha256 lists
-#           and their counts (10 from the kept list, 29 from the pinned, 2 in neither; kept 492), COPY_MARK moved to
-#           workers/AiReplyWorker.php (QD1), QC-RB1's words and control
-#   partB   the carried checks re-asserted from Git: no migration (092 carried), master, the event processor's lists, the
-#           no-AI probe kept as a regression check, QF_HOOKS, the text pins in files 5.18.108 changes, T1, T4, Q-G1/Q-CA1;
-#           the values measured on the release commit (MEASURED)
-#   partMG  migration 092 carried (QD3–QD7, QD9): A0's rule, MG-G1 present and whole, QF-G2's present pair, neg092 and
-#           MG-CA2 retired, R7 and RB "same" in every mode, the state lines; R7's comment and 5.18.98's history
-#   partNS  Part QF's two switches (QD10–QD13): NS-G1 and NS-B1 on them, the lk key list and its comment
-#   partSA  stage A's readings: the archived plans (QD18: SA-G1, SA-CA1), QF-N5 with its positive control (QD19)
-#   partME  after the copy: ME-CA1 carried, ME-CA2 on ai_reply and inbound_mail, the plugin.log half retired (QD20)
-#   partL   the masking carried (QD21): LM's same-file rule re-pointed; LM-CA2's received_at and zone
-#   partR   the rollback (QD14–QD17, QD27, QD29, QD30): rb_pre108 and rb108, Part QF's off pair and its repair, the
-#           wording's restore, no drain, v10's note, the open YES windows, V1, RB_NOTHING
-#   partDV  the named display variables (QD24, QD28): the off, on and repair pairs and the restore
-#   partT   the carried texts: the texts already stale at 5.18.107, and the files 5.18.108 changes; PERSONA (QD23)
-#   partH   what the operator reads (QD7, QD24, QD26, QD27, QD30, QD32–QD34): the header, the options, the summary and
-#           the owner's steps of §QF.16
-#   partZ   the rules over the whole result, Z1–Z24, with their weakened copies
-# Then keepcheck108's K1–K7 (with K4b and K5b) over the result, each with weakened copies refused for their own reason
+# The parts, in the order they run (each a module of this folder with apply(doc, ctx)); root docs/81 §R.6.3's and §R.6.5's
+# decisions in brackets; the order is CRITIC.md §3's (partEVU after partSA, partFW after partR); each part's own header
+# says what it does:
+#   partA   identity: the pin, the baseline (3767406, live), the PREV chain (PREV12 = 5.18.97, RD3), the sha256 lists and
+#           their counts (19 from the kept list, 38 from the pinned, 15 in neither; kept 487), COPY_MARK kept on
+#           workers/AiReplyWorker.php (RD2), QC-RB1's 17 words and control (RD4)
+#   partB   the carried checks re-asserted from Git: 093 the one added migration (partMG's), master, the event processor's
+#           lists, QF_HOOKS, the text pins and the grep sweep, T1, T4, Q-G1/Q-CA1; the values measured on the release
+#           commit (MEASURED, measure109.sh)
+#   partMG  migration 093 (RD5, RD6, RD27, RD35): 5.18.107's first-apply machinery revived — MIG109_*, mgledger, mg093,
+#           neg093, MG-G1, QF-G2, lk_mg_g1, mg_after (MG-CA1's wait, MG-CA2), db_mig109, R7, RB; bad093
+#   partNS  Part QF's two switches (RD7) and the lk keep list (RD10)
+#   partSA  stage A's readings (RD11): v10, StaffJobsGate, the archived plans and the rows kept for later checks
+#   partEVU Parts E, V and U before and after the copy (RD8, RD9, RD13, RD15, RD30, RD33) — new
+#   partME  after the copy: ME-CA1 carried, ME-CA2's three (RD18, RVC-11)
+#   partL   the masking carried (RD18): LM's same-file rule re-pointed; the new log lines read off Git
+#   partR   the rollback (RD19–RD21, RD31, RD39): rb_pre109 and rb109, the tax-text classes, the rollback statement
+#   partFW  Part FW and O15 (RD12, RD14, RD15, RD28, RD32, RD34, RD38, RD40) — new
+#   partDV  the named display variables (RD22, RD29, RD36, RD37)
+#   partT   the carried texts, the texts stale at 5.18.108, the files 5.18.109 changes; PERSONA (RD16), AC-L1 (RD17)
+#   partH   what the operator reads (RD22, RD23, RD35's verdict): the header, the options, the summary and the owner's steps
+#   partZ   the rules over the whole result, with their weakened copies
+# Then keepcheck109's K1–K7 (with K4b and K5b) over the result, each with weakened copies refused for their own reason
 # alone; folder_check and its weakened copies; `bash -n` on the result and both wrappers. Nothing is run: no PHP, no shell beyond `bash -n`.
 # DERIVE_PARTS (development only): a comma-separated prefix of PARTS; the result is then written only to OUT, which must
 # be given and must not be the committed script's path, and the whole-text checks are not run.
