@@ -177,4 +177,14 @@ The second, 15:20, found three faults in the harness itself (S2's expected count
 W1 that two layers masked). After the fixes, two runs alone: **79 passed, 0 failed, 7 of 7 copies caught**. The repair's
 review is still owed.
 
-**Next:** the release suite's two passes (Mon 21 Dec, from 00:00 UTC, outside the Kampala Sunday); the derivation.
+**The derivation** (`wip/derive-5.18.109/`): fourteen parts and keepcheck109, drafted read-only by agents in five
+rounds and installed byte for byte, with three asserted changes of mine (partA's and partB's three product names
+described; partR's one narrowed refusal; partH's D9 comment). Derived twice at 20:09–20:29 UTC, **byte-identical**:
+18,329 lines, sha256 `d0392d21…c267`, 361 edits, every rule and weakened copy of partZ (34 rules, 117 copies) and
+keepcheck109 (10 rules, 201 copies) as designed. Interim: PERSONA awaits the rehearsal's measurement.
+
+**The machine restarted three times on 20 Dec** (09:01, 14:01, 19:01 UTC); each killed the suite's scheduler, and it
+was started again each time (now pid 485).
+
+**Next:** the release suite's two passes (Mon 21 Dec, from 00:00 UTC, outside the Kampala Sunday); the derivation
+review; the rehearsal.

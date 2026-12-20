@@ -25,7 +25,17 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 | partT | 76 | fba63f0 (drafted, wf_ceb33b57-ea5; sha256 67fc3334…, installed byte for byte) |
 | partH | 73 | fba63f0 (drafted, wf_ceb33b57-ea5; sha256 1b794b2c…, then one asserted change: D9's summary comment takes 5.18.109's
   range and clause from partT's Git fact, ctx["t109"]["d9"] — partH was drafted beside partT and could not see it) |
+| partZ | 0 (rules) | (drafted, wf_2f64506e-512; sha256 cb0e6b57…, installed byte for byte): Z1–Z34, 117 weakened copies
+  each refused by its own rule alone, 3 pass controls |
+| keepcheck109 | 0 (rules) | (drafted, wf_2f64506e-512; sha256 3a3f75e0…, installed byte for byte): K1–K7 with K4b, K5b, K5c;
+  201 weakened copies, 32 pass controls, 3 folder-check copies |
 | persona109.py | — | fba63f0 (drafted with partT; records the rehearsal's PERSONA measurement into partT's interim fields) |
+
+**Derived twice, byte-identical (20 Dec, 20:09–20:29 UTC, `DERIVE_ALLOW_EXPECTED=1`):** 18,329 lines, sha256
+`d0392d219dfc98beb3d2864c17b9e83fb5f34512f38c9144c2b5b23b5114c267`; the parts' edits 361 in all (A 45, B 24, MG 44,
+NS 16, SA 23, EVU 9, ME 9, L 4, R 26, FW 10, DV 2, T 76, H 73, Z 0). An INTERIM build: PERSONA_SIGNATURE and
+PERSONA_RB_SIGNATURE await the rehearsal's measurement (persona109.py), so nothing is written to scripts/ yet. (The
+commit messages of a7fc840 and fba63f0 give 239 and 387 edits; the true counts are 212 for A–DV and 361 for A–H.)
 
 ## ctx keys
 
@@ -234,6 +244,16 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   persona109 refuses any signature but RD16's expected one; the tree guard counts tests/fixtures/fw_prompt.php in.
   The summary runs in the classes partH tested: WB_A sending/none/unread, FW_OFFFORMS yes/no/unread, owner_cmds
   unknown, each wording class, each verdict.
+- From partZ and keepcheck109, for the derivation review:
+  - the names line's "RB107 as RB109" is kept: the line says these checks are 5.18.107's own, carried and re-pointed,
+    as 5.18.108's said "RB107 as RB108";
+  - partZ types five measurements of this result (Z14's HIST, Z16's six NOT_YET gates and three AFTER_CMD lines, Z23's
+    NEW_WORDS — Last, Next, None — and Z34's 22-claim inventory): a later wording change must re-measure them;
+  - Z32's O15_CLEAR_CMD defined-ahead check has no copy refused by Z32 alone (Z2 and Z20 also refuse its removal);
+  - keepcheck F1/F2: R8's carried quotation fixture (S108:15004–15011) holds two prices the design records name, and a
+    kit's display name is carried from S108 — both 5.18.108's text, unchanged by 5.18.109; RD24 concerns the tax
+    texts. Not widened, not changed; for the review;
+  - one derive takes about ten minutes (partZ about 3, keepcheck109 about 7).
 - RVC-15: QuotationService's WhatsApp line and webhook.php's summary are judged as each file's one line evaluated
   through the installed QuoteTaxLine::TEXT, not rendered end to end (that needs uCRM or the webhook entry point);
   ConnectionQuote and PluginQuotePdf are rendered. For the derivation review.
