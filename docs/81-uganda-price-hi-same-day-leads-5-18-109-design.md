@@ -384,7 +384,8 @@ held entry of theirs to remove; M1's migration 093, section PH and `test_bank_st
 
 **Cut 1, `d8aa5ce`** (20 Dec 04:21 UTC): one commit on `3767406`, its tree byte for byte the build branch's at
 `fa59fd5` (the cut edits on `f77eac4`, #39's last commit). 89 files against `3767406`: 72 changed, 17 added (the runtime
-files: 28 changed, 3 added — `lib/ExistingCustomer.php`, `lib/CustomerStanding.php` and migration 093). Section ZB on
+files, `SAFETY.md` and `manifest.json` aside, as §QF.14 counts them: 27 changed, 3 added — `lib/ExistingCustomer.php`,
+`lib/CustomerStanding.php` and migration 093). Section ZB on
 the cut edits: 22 passed, 0 failed — exactly the 89 declared entries, every hunk marked, `manifest.json` changing its
 version line only. The seven quick pin runners on the same tree: 921 passed, 0 failed.
 
