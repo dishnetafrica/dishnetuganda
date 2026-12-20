@@ -22,10 +22,10 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 | partFW | 10 | a7fc840 (drafted, wf_4a3c15db-882; sha256 cf6c5626…, installed byte for byte) |
 | partDV | 2 | a7fc840 (drafted, wf_4a3c15db-882; sha256 2d9021e6…, installed byte for byte; its display-only rule ran over
   partFW's text in the chain and passed) |
-| partT | 76 | (drafted, wf_ceb33b57-ea5; sha256 67fc3334…, installed byte for byte) |
-| partH | 73 | (drafted, wf_ceb33b57-ea5; sha256 1b794b2c…, then one asserted change: D9's summary comment takes 5.18.109's
+| partT | 76 | fba63f0 (drafted, wf_ceb33b57-ea5; sha256 67fc3334…, installed byte for byte) |
+| partH | 73 | fba63f0 (drafted, wf_ceb33b57-ea5; sha256 1b794b2c…, then one asserted change: D9's summary comment takes 5.18.109's
   range and clause from partT's Git fact, ctx["t109"]["d9"] — partH was drafted beside partT and could not see it) |
-| persona109.py | — | (drafted with partT; records the rehearsal's PERSONA measurement into partT's interim fields) |
+| persona109.py | — | fba63f0 (drafted with partT; records the rehearsal's PERSONA measurement into partT's interim fields) |
 
 ## ctx keys
 
