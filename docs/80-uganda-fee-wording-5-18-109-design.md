@@ -1,5 +1,7 @@
 # Part FW: plain quotation wording, the Regulatory Fee as one plain line, no Support Charges (design, draft 3, 19 December 2026)
 
+**Status, 20 December 2026:** in the 5.18.109 release, cut 1 `d8aa5ce` (local; docs/81 §R.5), not deployed; the
+deploy script's design is docs/81 §R.6.
 **Status, 19 December 2026 (later):** BUILT in the 5.18.109 build (milestone M5, §FW.9), not deployed. Three owner
 decisions came after this design and change it where §FW.9 says: A-19 (O-8, the release's scope), O-9 (the fee's amount in
 the three tax texts now, done on the server) and O-10 (Part FW's sentence carries the amount). The text below is the design
@@ -422,6 +424,11 @@ on its weakened copy (Research I39–I52; C1, C3, C5):
   - whether `kyc_devices.json` holds an active row named like Support Charges (A7, B8);
   - **the number of clients carrying the "No Auto Reply" tag; above zero, the deploy stops** until their numbers are on
     Part X's list (B2; docs/78 XT-O12).
+    **Amended 20 Dec (docs/81 R1-16, the owner's O-TAG answer, docs/81 §R.6 RD12):** XT's readings never came back, so
+    the tag line is a typed owner attestation, not a computed count: the owner types `NOTAGGED` to confirm that no
+    client carries the tag, or that every tagged client's numbers are on Part X's list; any other answer stops the deploy,
+    nothing changed. The three settings are reported as classes (pattern and round trip), never by a sha256 prefix of a
+    sentence that carries the amount (PLAN A-20, CC-05).
 - **FW-CA1 (after the copy, on a copy, through the installed code)** (A8):
   - it runs the installed `DishNetTools` mapping, then `split`, the feed, the shop and the tools-API path, **on stage A's
     own product rows, with no uCRM request**, as 5.18.108's after-copy checks do. Real names stay in memory and are never

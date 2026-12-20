@@ -234,6 +234,14 @@ M2.
   - **Rollback statement** (printed alone) covers the owner's acts in uCRM and the settings that stay (CC-17).
   - The owner questions the maps raised (the post-deploy order O-4, KB part 1's session, O15's two plan ids, the stage-A
     "No Auto Reply" attestation, the pause and rollback wording) are asked together with the deploy script (CC-22).
+- **A-21 (20 Dec): the cut, and where this plan stops being the record.** Cut 1 is `d8aa5ce` (root docs/81 §R.5). The
+  owner answered the cut's questions on 20 Dec (`owner-decisions.md`): O-4 "Fees first, then rest", O-5 "Start after a
+  check", O-TAG "None, I confirm", O-IDS "From the readings log"; O-KB1, O-PAUSE and O-8E at their defaults. **For this
+  release, §6.3 (the deploy script and its rehearsal) and §6.4 (the suite and the cut) are superseded by root docs/81
+  §R.5 and §R.6**, which carry A-19's cut: no H, S, N, L or XT check, step, setting or migration 094, the E, V and U
+  switches NO-GO at stage A and switched off before a rollback (measured: 5.18.108's `set_config` refuses the eight new
+  keys), the tag line a typed attestation, and the owner's order of steps as answered. The title of this plan and §1–§5
+  describe the eight-part build as planned; they are left as the record.
 
 ## 1. Scope
 

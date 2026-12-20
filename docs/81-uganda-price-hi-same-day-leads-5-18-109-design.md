@@ -1,7 +1,9 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
-**Status:** DESIGN, published 19 Dec 2026 for review before build milestones M2–M9. Nothing in Parts H, S, N, L, E, V
-or U is built. The release layer they all need (§R.1) is built as milestone M0, on the local `release/5.18.109`.
+**Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
+docs/80) and migration 093 — cut 1 `d8aa5ce`, local, pushed only on the owner's word. Parts H, S, N, L and XT were never
+built and move to a later release (owner, 19 Dec, A-19). The deploy script's design is §R.6.
+**Status, 19 Dec 2026:** DESIGN, published for review before build milestones M2–M9.
 
 **Where this comes from.** The body below §R is the draft `wip/design-5.18.107/77-uganda-price-hi-same-day-leads-5-18-108-draft.md`
 as it stood on 11 Dec. It was written against 5.18.107 (`771a3c1`) for 5.18.108, and reviewed ten times (Parts H, S, N, L),
@@ -95,12 +97,14 @@ one:
 | O-7 | "No Hi on that reply" | A turn that appended Part N's question writes no `wa_price_hi` row. Built in the N/L milestone, M7. |
 
 **Still for the owner, asked when their step comes** (`PLAN.md` §3.3):
-- O-4: the order of the steps after the deploy;
-- O-5: win-back after XT's switch-on, and what that means if XT does not ship (A-8);
-- O-6: the two caps, after the readings;
-- O-9: the "YES 2" check in H1;
-- O-10: XT-O3, together with XT's twelve open defaults (A-10);
-- O-8 and O-11: a "no change" and an owner action.
+- O-4: the order of the steps after the deploy — **answered 20 Dec**, "Fees first, then rest" (§R.6 RD22);
+- O-5: win-back after XT's switch-on, and what that means if XT does not ship (A-8) — **answered 20 Dec**, "Start after
+  a check": Part V goes on last, Part X's list the only hold, unless the readings show win-back sending (RD13);
+- O-6: the two caps, after the readings — moot for 5.18.109 (Parts S and H moved, A-19);
+- O-9: the "YES 2" check in H1 — moot for 5.18.109 (Part H moved);
+- O-10: XT-O3, together with XT's twelve open defaults (A-10) — with Part XT's release;
+- O-8 and O-11: a "no change" and an owner action — O-8 kept as built (O-8E, 20 Dec); O-11 folded into O-TAG, a typed
+  attestation (RD12). The 20 Dec answers are in `wip/build-5.18.109/owner-decisions.md`.
 
 **Readings.** The 5 Dec reading recorded N-E1–N-E4, N-V1–N-V3 and N-U1 (body, §Y.9 and §Z). **N-HL1–N-HL13's values
 are recorded nowhere.** None of them blocks M0–M6. The owner re-runs `scripts/part-e-readings.sh` on `3767406` before
@@ -382,12 +386,30 @@ held entry of theirs to remove; M1's migration 093, section PH and `test_bank_st
   `wip/derive-5.18.109/`, as 5.18.108's was (root docs/77 §QF.15.1), pinned to the release commit, and rehearsed in
   `scripts/harness/deploy-5.18.109/`. Its design is §R.6.
 
-**Cut 1, `d8aa5ce`** (20 Dec 04:21 UTC): one commit on `3767406`, its tree byte for byte the build branch's at
+**Cut 1, `d8aa5ce`** (20 Dec 04:22:16 UTC): one commit on `3767406`, its tree byte for byte the build branch's at
 `fa59fd5` (the cut edits on `f77eac4`, #39's last commit). 89 files against `3767406`: 72 changed, 17 added (the runtime
 files, `SAFETY.md` and `manifest.json` aside, as §QF.14 counts them: 27 changed, 3 added — `lib/ExistingCustomer.php`,
 `lib/CustomerStanding.php` and migration 093). Section ZB on
 the cut edits: 22 passed, 0 failed — exactly the 89 declared entries, every hunk marked, `manifest.json` changing its
 version line only. The seven quick pin runners on the same tree: 921 passed, 0 failed.
+
+**The cut-1 check** (as 5.18.108's cut 3 was checked, root docs/77 §QF.14.1): the 16 runners that read a revert layer
+or carry a version pin, each alone, whole, with its weakened copies, from 04:22:41 UTC (`cut109/layer.sh`). Its results,
+and the classification of any failure against `3767406` in the same hour, are added here. It runs from the session's
+scratchpad (mode 0700), so a runner that drops privileges would fail there; none of the 16 does. Run on a Kampala
+Sunday, `test_sales_followup_tool` CK12 is expected to fail on the clock (§QF.14.1's time class).
+
+**If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
+date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
+lesson); `refs/keep/5.18.109-wip`, `wip/release-5.18.109.patch` and the build series move with it; this section lists
+the new hash and why; the deploy script is derived again on it (its pin is a parameter, §R.6 RD26); and the checks
+that read a revert layer run again, not only the corrected files.
+
+**After the suite, in order** (5.18.108's sequence, docs/07 :17838–17915): the docs/07 entry, written before the push;
+the push of `release/5.18.109` on the owner's word, recorded with the remote's full hash read back
+(`git ls-remote`); then the fw-wording harness's default commit moves to the pushed release (it names a work commit,
+`259b24b`, which only local refs reach); then the owner's readings, `--check`, the deploy, `--after-only` and the
+quarantine's `--check`, each recorded in docs/07 as it happens.
 
 ### R.6 `scripts/deploy-5.18.109.sh` — the design (20 Dec, before any derivation)
 
@@ -416,8 +438,9 @@ code are in force from the copy with no switch: the new quotation line and code 
 Uganda, the follow-up scan's strip (about 300 enquiry follow-ups a month that the old wording closed become due again,
 docs/80 §FW.5.2 N-FW5), the prompt's two Uganda edits; O15 does nothing until `ai_plan_exclude_ids` is set. Three new
 switches, all off and absent on the live install: `existing_customer_enabled` (Part E), `winback_ended_enabled` (Part
-V; **off means today's win-back makes no uCRM request at all**, where 5.18.108's reads statuses 3 and 5 every day) and
-`customer_standing_enabled` (Part U). Part QF's two switches stay off (the switch-on is suspended, docs/77 §QF.15.9)
+V; **off means today's win-back makes no uCRM request at all**, where 5.18.108's reads uCRM every day) and
+`customer_standing_enabled` (Part U). (5.18.108's win-back asks uCRM each day for status 3, and for 5 when 3 returns
+nothing.) Part QF's two switches stay off (the switch-on is suspended, docs/77 §QF.15.9)
 and are 5.18.109's too. The live tax texts hold O-9's sentence with the amount; the owner's `scripts/fw-wording.sh`
 writes FW's sentence with the amount after the deploy (O-10). The rollback goes to `3767406`.
 
@@ -444,7 +467,7 @@ writes FW's sentence with the amount after the deploy (O-10). The rollback goes 
 | **RD17** | **AC_L1_SUMS re-derived from the pin;** `webhook.php` is not in 5.18.109's delta, so AC-CA2 compares identical files again and QD22's text goes. The derivation verifies that the drive's cases 5 and 6 print no tax line under its configuration (`QuoteTaxLine::TEXT` changes). | |
 | **RD18** | **LM's same-file rule re-pointed:** 5.18.109 changes none of LM's files, so `webhook.php` rejoins the kept list. ME-CA1 judges the four follow-up jobs (`followup_run.php` changes); ME-CA2 `ai_reply` and `inbound_mail`. | QD20, QD21, one release on. |
 | **RD19** | **Before a rollback (rb_pre109),** each its own command with text between, logging in `/root/dnb-5.18.109`, printed only where LK-RB0 reads the switch on or unread: `connection_quote_full_enabled` 0, `quote_fees_enabled` 0, then `existing_customer_enabled`, `winback_ended_enabled` and `customer_standing_enabled` 0, through 5.18.109's installed `set_config`. `ai_plan_exclude_ids` stays: 5.18.108 does not read it. **The tax texts** are read as one class per key: FW's sentence with an amount (or O-9's, or the interim) as one text reads "true under 5.18.108's live block: nothing to restore" (O-PAUSE); a mixed set is named. No wording restore is printed. | 5.18.108's `set_config` cannot clear the E, V and U switches (RD8); the owner keeps the fee sentence through a rollback (O-PAUSE). |
-| **RD20** | **The rollback statement, printed alone (CC-17),** says what comes back and what stays: FW's list (docs/80 §FW.3.9: the URA/UCC quotation line, Support Charges as a one-time HARDWARE item in the assistant, the feed, the tools API and the import unless the product is deleted, the prompt's TAX rule, the "ucc" closings); O15's plans back in the list (the key stays, unread); Parts E and U ignored; win-back on statuses 3 and 5 again; 093's table, column, row and file stay; the Knowledge Base rows as refreshed; the owner's acts in uCRM (template, standard records, Support Charges kept off); v10 is 5.18.108's own; QD29's open YES windows count. | The owner decides a rollback knowing what it changes. |
+| **RD20** | **The rollback statement, printed alone (CC-17),** says what comes back and what stays: FW's list (docs/80 §FW.3.9: the URA/UCC quotation line, Support Charges as a one-time HARDWARE item in the assistant, the feed, the tools API and the import unless the product is deleted, the prompt's TAX rule, the "ucc" closings); O15's plans back in the list (the key stays, unread); Parts E and U ignored; win-back on status 3, else 5, again; 093's table, column, row and file stay; the Knowledge Base rows as refreshed; the owner's acts in uCRM (template, standard records, Support Charges kept off); v10 is 5.18.108's own; QD29's open YES windows count. | The owner decides a rollback knowing what it changes. |
 | **RD21** | **After the put-back (rb109),** as rb108: master is 5.18.108's, LK-RB1, LM-RB1, the QF switches read again, QC-RB1 over the 17 added files, QC-RB2, D2 = A, ECO Bank and the rest of RB. | Carried. |
 | **RD22** | **The owner's steps (O-4), printed only after a PASSED `--after-only`,** each write command a display variable alone, keyed on LK-AO's readings: **the same day** — `scripts/fw-wording.sh` (typed YES) while the texts read O-9's or the interim sentence, "done" once they read FW's with an amount; Knowledge Base part 1, `--dry-run` first; O15's `set_config ai_plan_exclude_ids <id>,<id>` (the two ids from the readings log, confirmed by the engineer before the deploy); then the checks (`--after-only` again, the AI check, N-FW3); **next** — H0 (Part E) and H0b (Part U) together; **then**, once the owner's uCRM steps 1–3 are done, Part QF's switch-on in its order with Knowledge Base part 2 and its checks; **last** — H0c (Part V), unless RD13 read win-back sending, in which case H0c is printed first. §QF.16 is never printed. | The owner's answers of 20 Dec (O-4, O-5, O-KB1, O-IDS). |
 | **RD23** | **The header** describes E, V and U (built, off), FW and O15 (from the copy) and 093, and carries no H, S, N, L or XT text, no surcharge or plan operation, no `qf-wording-switch-on.sh`, no QD30 undo; keepcheck and partZ refuse those texts. | 5.18.108's `--after-only` still prints §QF.16 "not to be followed"; 5.18.109's prints none of it. |

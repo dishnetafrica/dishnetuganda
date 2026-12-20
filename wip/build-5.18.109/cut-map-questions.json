@@ -1,0 +1,198 @@
+{
+ "questions": [
+  {
+   "id": "O-4",
+   "header": "After deploy",
+   "question": "After the update is installed, in what order should the new things be switched on?",
+   "context": "The new fee wording works as soon as the update is in. Three other features come switched off: a fixed reply for existing customers, the customer's status in the AI's notes, and win-back messages to customers whose service ended. The full quotation, with the Regulatory Fee inside the total, also needs your three uCRM steps first: Support Charges off the forms, the fee on the two standard quotations, and the new PDF template.",
+   "options": [
+    {
+     "label": "Fees first, then the rest (Recommended)",
+     "description": "Same day: the new fee sentence, the AI's knowledge notes, hiding the 2 plans that are not internet, then checks. Next: existing-customer reply and customer status, together. Then: the full quotation, once your uCRM steps are done. Last: win-back."
+    },
+    {
+     "label": "Full quotation before the rest",
+     "description": "The same-day steps, then the full quotation, then existing-customer reply and status, then win-back. The fee reaches the totals sooner, but the other two wait for your uCRM steps."
+    },
+    {
+     "label": "Fees only for now",
+     "description": "The same-day steps and the full quotation only. Existing-customer reply, status and win-back stay off until you ask."
+    }
+   ],
+   "recommended": "Fees first, then the rest (Recommended)",
+   "what_it_changes": "No code changes, and every switch is off at the deploy whatever the answer. The answer sets the owner steps that deploy-5.18.109.sh prints after a PASSED --after-only (each under its part's name, docs/80 §FW.3.9 :439-440), and the order in which the rehearsal runs them (PLAN §6.3).\n- Option 1: FW steps 4–6, with O15's set_config step beside them (R1-11); then H0 (Part E); then H0b (Part U); then FW steps 7–9 (QF's two switches, KB part 2, the checks); then H0c (Part V).\n- Option 2: FW 4–6 and O15; then FW 7–9; then H0, H0b, H0c.\n- Option 3: FW 4–6 and O15, then FW 7–9. H0, H0b and H0c are printed as 'later, on your word'.\nPart E may go on before or after QF's switch-on (docs/81 E-13 :1776). U always goes with E (U2).",
+   "source": "PLAN.md §3.3 O-4 (:527); §6.3 (:792-810), the full-release order, cut down by A-19 (:192-204); A-20 (:235-236, CC-22).\ndocs/81: §K H0/H0b/H0c (:4446-4473); §R.4 R1-11 (:312-321); §Z.3 U2 (:4357).\ndocs/80 §FW.3.10 steps 4–9 (:490-518).\nmap-FW.json, deploy/owner-steps map OQ-6.\nMoot under A-19: PLAN §3.3 O-6 (the two caps, for Parts S and H), §3.3 O-9 (the 'YES 2' check in H1), and XT's steps 1–5 and H1–H3 in the order. Their parts moved out.\nIds: PLAN §3.3's O-8 to O-11 are not owner-decisions.md's O-8 to O-10, which reused those numbers. These drafts use O-4, O-5 and topic ids."
+  },
+  {
+   "id": "O-5",
+   "header": "Win-back",
+   "question": "Should win-back messages to customers whose service ended start in this update, even though the 'No Auto Reply' tag will only work in a later update?",
+   "context": "On 3 Dec you chose to start win-back after the update, once a fresh check shows it is not already sending. Until the tag works, the only way to keep a former customer from getting 'We Miss You' is to put their number on 'Numbers the assistant never answers'. Today's win-back looks at the wrong list (suspended rather than ended services), and the update stops it until the new one is switched on.",
+   "options": [
+    {
+     "label": "Start it after a fresh check (Recommended)",
+     "description": "You run the read-only check before the update. Win-back goes on as the last step. If the check shows it is already sending today, it goes on straight after the update, so nothing stops."
+    },
+    {
+     "label": "Wait for the tag update",
+     "description": "Win-back stays off for this whole update. If the check shows it sending today, those messages stop until the later update."
+    }
+   ],
+   "recommended": "Start it after a fresh check (Recommended)",
+   "what_it_changes": "With the switch off, 5.18.109's win-back makes no uCRM request and sends nothing, where 5.18.108 reads statuses 3 and 5 every day (PLAN-draft.md :99; docs/81 §Z.1.1). So the re-read of N-V3 decides whether 'off' stops anything.\n- Option 1 (A-8): H0c is printed in O-4's place after the re-read of N-V1 to N-V3 (VU-22). Part X's list is win-back's only hold. If the re-read shows sends, V1's other branch prints H0c first, right after the deploy.\n- Option 2: H0c is printed as 'waits for Part XT's release', and winback_ended_enabled stays absent.\nNo code change and no rollback change either way.",
+   "source": "PLAN.md §3.3 O-5 (VU-36, :528); §0 A-8 (:114-118).\ndocs/81: VU-22 (:2009-2014); VU-36 (:2065-2070); §Z.1.1 (:3995-4034); §Z.1.5 (:4163-4183); §Z.3 V1 (:4353); §K H0c (:4468).\nmap-VU.json, open_questions.\nNever answered by the owner. A-8 reads O-5, for a release without XT, as 'H0c after H0b'; that is the engineer's reading, so the question goes to the owner."
+  },
+  {
+   "id": "O-KB1",
+   "header": "AI knowledge",
+   "question": "Should the AI's three new notes about the Regulatory Fee and taxes go in on the same day as the update?",
+   "context": "The three notes tell the AI what the Regulatory Fee is and that prices include all taxes, and they stop it mentioning 'UCC'. None of them gives an amount. A fourth note, on adding up the total, waits for the full-quotation switch-on, so the AI never gives two different totals; on 19 Dec none of the four had been edited by hand, so one command writes them.",
+   "options": [
+    {
+     "label": "Same day (Recommended)",
+     "description": "Written right after the new fee sentence, with a trial run first."
+    },
+    {
+     "label": "With the full quotation",
+     "description": "All four notes wait for the switch-on. Until then the AI's tax note still mentions UCC, and the AI has no note saying what the fee is."
+    }
+   ],
+   "recommended": "Same day (Recommended)",
+   "what_it_changes": "- Option 1: session 1 prints FW step 5: seed_knowledge.php --refresh-seeded --only=TBC_REGULATORY,RULE_NEVER_CALCULATE_TAX,FEE_REGULATORY, with --dry-run first (FEE_REGULATORY reads '1 would be added'). Step 6's N-FW3 check then expects no UCC.\n- Option 2: those three keys join TOTAL_TO_GET_CONNECTED in step 8's command at the switch-on, and step 6's check expects UCC still in RULE_NEVER_CALCULATE_TAX.\nNo code change either way.",
+   "source": "docs/80: §FW.3.6 (:288-344; B11 at :308); §FW.3.10 steps 5 and 8 (:493, :511); §FW.5.2 N-FW3 (:687).\nmap-FW.json: KB map OQ-1 and deploy map OQ-8; CC-22.\nNearly settled. The doubt came from A-19 moving the wording step into the switch-on session. O-10 (owner-decisions.md) put that step back right after the deploy, so the design's place for step 5 stands unless the owner says otherwise."
+  },
+  {
+   "id": "O-IDS",
+   "header": "Hide 2 plans",
+   "question": "To hide the two plans that are not internet (ICT Consultancy Services and the AI ShopBot hosting charge), we need their uCRM plan numbers. How will you give them?",
+   "context": "On 26 Nov you decided to hide them from the AI, the website chat and the price list; they stay active in uCRM for billing. The update hides plans by their number, which is set once after the update is in, and a check afterwards shows which plans the AI still offers. Their numbers are not written down anywhere we hold.",
+   "options": [
+    {
+     "label": "From the readings log (Recommended)",
+     "description": "Run the read-only readings command before the update (the win-back check needs it anyway) and send the log file. It lists every plan with its number. We send the two numbers back for your OK."
+    },
+    {
+     "label": "I read them in uCRM",
+     "description": "Open each plan in uCRM and send the number at the end of its page address."
+    },
+    {
+     "label": "Leave them showing for now",
+     "description": "The two plans stay in the AI's list as they are today. The step waits until you send the numbers."
+    }
+   ],
+   "recommended": "From the readings log (Recommended)",
+   "what_it_changes": "- Options 1 and 2: session 1 prints the set_config ai_plan_exclude_ids step with both ids filled in, then ai_check, which must show neither plan in the assistant's plan list (docs/81 §R.2, R1-11). set_config refuses anything but positive whole numbers (tools/set_config.php:659-667 at d8aa5ce).\n- Option 3: the step is printed with placeholders, marked 'not yet'. The key stays absent and nothing changes.\nThe deploy's own after-copy check uses planted ids whatever the answer.",
+   "source": "docs/81: §R.2 (:172-218); §R.4 R1-9 to R1-11 (:299-321).\nPLAN.md §0 A-3 (:72) and A-20 (CC-22).\nmap-FW.json: withhold/O15 map OQ-2 and deploy map OQ-7.\nscripts/part-e-readings.php:1497-1518: N-QF13 prints 'id | name', and its comment says this is how the owner finds the ids O15 leaves out.\nThe ids are recorded nowhere in the repository:\n- docs/76:2126 names the two plans, with no ids;\n- docs/07:17842 records the 18 Dec N-QF13 run as counts only;\n- docs/77 §QF.11 :1885 gives ids only for plans 3 and 2, the two Residential plans."
+  },
+  {
+   "id": "O-TAG",
+   "header": "Tag check",
+   "question": "Does any client in uCRM carry the 'No Auto Reply' tag right now?",
+   "context": "The tag does nothing yet: making it stop the AI comes in a later update. This update brings back about 300 follow-up messages a month that the old 'UCC' wording was blocking, so a tagged client could get one unless their number is on 'Numbers the assistant never answers'. On 18 Dec you said no client had the tag.",
+   "options": [
+    {
+     "label": "None; I'll confirm at the update (Recommended)",
+     "description": "At its start, the update asks you to type a word confirming it. Anything else stops it, with nothing changed."
+    },
+    {
+     "label": "Some do; I'll list their numbers first",
+     "description": "Add each tagged client's WhatsApp numbers to 'Numbers the assistant never answers' on the AI setup screen, then type the same word."
+    },
+    {
+     "label": "Count them for me first",
+     "description": "The update counts tagged clients itself. It then waits for the tag readings handed over on 18 Dec, which include tagging one test client."
+    },
+    {
+     "label": "Remind me, don't stop",
+     "description": "The update prints a reminder and carries on."
+    }
+   ],
+   "recommended": "None; I'll confirm at the update (Recommended)",
+   "what_it_changes": "- Options 1 and 2: stage A's FW-G1 tag line becomes a typed owner attestation: no client carries the tag, or every tagged client's numbers are on Part X's list. Any other answer is NO-GO with nothing changed (A-9, R1-16). The rehearsal adds the refused case.\n- Option 3: stage A gains A-9's computed check, a full paged GET of uCRM clients with a positive control. It needs N-XT1, N-XT2/2b and N-XT4 first (docs/78 §XT.6.1, steps 1 to 3), so the deploy waits.\n- Option 4: a printed note and no stop. That is weaker than docs/80's 'the deploy stops'.",
+   "source": "docs/80: §FW.3.9 FW-G1 (:423-424); §FW.3.10 (:503-504); §FW.5.2 N-FW5 (:689: 308 of 318 closings in 30 days).\nPLAN.md §0: A-9 (:119-125); A-17 R1-16; A-20 (CC-22).\ndocs/81 §R.4 R1-16 (:351-356).\ndocs/78: §XT.6.1 (:804, the owner's 18 Dec statement; step 1 handed over, never returned); XT-O12 (:767).\nmap-FW.json: deploy map OQ-5 and KB map OQ-2.\nPLAN §3.3 O-11 (BP-5, a tagged test client) is folded in here: with no client tagged, it needs no act."
+  },
+  {
+   "id": "O-PAUSE",
+   "header": "Fee sentence",
+   "question": "If the full quotation is ever paused, or we go back to the previous version, should the new fee sentence stay?",
+   "context": "Right after the update, the AI says that kit prices include all taxes and that each kit also has a one-time Regulatory Fee of UGX (the amount read from uCRM), paid on top. That stays true during a pause and on the previous version. Going back does bring 'URA taxes and UCC charges' back under the staff quotation summaries, whatever the AI says.",
+   "options": [
+    {
+     "label": "Keep the new sentence (Recommended)",
+     "description": "Nothing to run for a pause or for going back."
+    },
+    {
+     "label": "Old words after going back",
+     "description": "After going back, a separate command puts back your 19 Dec sentence. It names URA and carries the amount from the update day."
+    },
+    {
+     "label": "Ask me at the time",
+     "description": "The going-back steps show that command as optional."
+    }
+   ],
+   "recommended": "Keep the new sentence (Recommended)",
+   "what_it_changes": "- Option 1: the printed pause text and the rollback statement say that the three tax texts stay as written. The statement is printed alone (A-13, CC-17), and also lists what else stays: the uCRM template, the standard quotations, the Knowledge Base rows, the kept copy and ai_plan_exclude_ids. The rollback's wording check accepts the FW sentence at any amount and prints no restore (docs/80 §FW.3.9 :444).\n- Option 2: the rollback statement prints scripts/fw-wording.sh --restore as its own command, typed RESTORE, to run after the rollback has ended. It runs on 3767406 (A-20, CC-07).\n- Option 3: that command is printed as optional.\nA limit of option 1: after a rollback, nothing can refresh the amount if uCRM's fee price changes, until a redeploy or a restore followed by fee-amount-now.sh. fw-wording.sh writes only on 5.18.109 (its DEFAULTS check), and fee-amount-now.sh accepts only its own sentences (scripts/fee-amount.php:38-56).",
+   "source": "docs/80: §FW.3.9 rollback (:441-450); §FW.3.10 'A fault, a switch-off, a rollback' (:520-533).\nowner-decisions.md: O-9 and O-10.\nPLAN.md A-20: CC-07 and CC-17.\nmap-FW.json: deploy map OQ-2/OQ-3 and wording map OQ-3.\nThe pause half is settled by O-10. It existed because the FW sentence had no amount; it now has one, so O-9's aim (the amount stated while the totals leave the fee out) holds during a pause."
+  },
+  {
+   "id": "O-8E",
+   "header": "Alert clause",
+   "question": "When an existing customer replies YES (or 'I have paid') to the AI's quotation, staff get the existing-customer alert. Should that alert also say they replied YES or paid?",
+   "context": "With the existing-customer reply switched on, these customers get one fixed reply and staff are alerted. The alert says only that an existing customer wrote and asks staff to answer; it never quotes the message, and staff read the chat. The update is built without such a line.",
+   "options": [
+    {
+     "label": "No change (Recommended)",
+     "description": "The alert stays as built."
+    },
+    {
+     "label": "Add it in a later update",
+     "description": "Nothing changes now. The line comes with the next update."
+    },
+    {
+     "label": "Add it now",
+     "description": "The update is rebuilt and fully re-tested before it can be installed, which delays it."
+    }
+   ],
+   "recommended": "No change (Recommended)",
+   "what_it_changes": "- Option 1: nothing changes; cut d8aa5ce stands. Its lib/AlertService.php:152-175 has no YES or payment clause.\n- Option 2: nothing changes now; the clause is recorded for the next release, with Parts H, S, N, L and XT.\n- Option 3: Part E's alert text changes, with a new case and weakened copy. Then a new cut, the release suite twice, and the deploy script re-pinned (docs/81 §R.5).\nIt matters only after QF's switch-on, because 'Reply YES' exists only in the full layout.",
+   "source": "PLAN.md §3.3 O-8 (E map, :531), and §0 (:184-186): 'O-8 and O-11 have a recommended no change'.\nmap-E.json open_questions[0]. docs/81 §Y.7.\nNot in A-20's list and never put to the owner. Asked because Part E ships (A-19).\nThis is not owner-decisions.md's O-8 ('Ship FW first'), which reused the id."
+  }
+ ],
+ "other_owner_inputs": [
+  {
+   "item": "The readings log, before the update",
+   "detail": "Run `bash scripts/part-e-readings.sh` on the server while 5.18.108 is installed. It is read-only. Send the log file (`cat` it), never a copy of the terminal.\nIt re-reads:\n- win-back, N-V1 to N-V3, which decide V1's branch for O-5;\n- customer standing, N-U1.\nThese have been stale since 5 Dec. It also lists every uCRM service plan as 'id | name' (N-QF13), which gives O15's two ids.",
+   "source": "docs/81: VU-22 (:2014); §R.0 'Readings' (:105-108).\nPLAN.md §0, the §3.4 correction (:47-55).\nscripts/part-e-readings.sh:1-27; scripts/part-e-readings.php:1497-1518."
+  },
+  {
+   "item": "O15's two uCRM service-plan ids",
+   "detail": "The ids of 'ICT Consultancy Services' and 'Monthly AI ShopBot Hosting & API Usage Charges'. Two ways to find them:\n- from the readings log above (N-QF13);\n- from the number at the end of each plan's page address in uCRM.\nNeither may be 2 or 3: those are the two Residential internet plans, and listing one would take a real plan out of the AI's offers. set_config takes only comma-separated positive whole numbers.",
+   "source": "docs/81 §R.2 (:172-218).\ndocs/77 §QF.11 N-QF2 (:1885).\ntools/set_config.php:198-202 and :659-667 at d8aa5ce."
+  },
+  {
+   "item": "Which clients, if any, now carry the 'No Auto Reply' tag",
+   "detail": "Only the owner can read this in uCRM. The tag is id 19 according to the owner's URL; N-XT1 has not confirmed it. For each tagged client, their WhatsApp numbers go on 'Numbers the assistant never answers' (AI setup screen) before the deploy. That is XT-O12's interim, and it keeps their hold until Part XT ships.",
+   "source": "docs/78: header 'Names'; §XT.6.1 (:804); XT-O12 (:767).\ntabs/engage/wa_ai_setup.php:1157 at d8aa5ce."
+  },
+  {
+   "item": "Whether the three uCRM steps of §FW.3.10 are done",
+   "detail": "These need no release and can be done at any time, but the full-quotation switch-on waits for them:\n1. Support Charges kept off the staff forms, and set inactive on the Hardware screen if it is listed there.\n2. The Regulatory Fee added to both standard quotations.\n3. Quotation PDF template v3 uploaded. It carries clause 2, 'All prices are inclusive of all taxes.'\nStage A's FW-G1 reads 1 and 2 and reports them.",
+   "source": "docs/80: §FW.3.10 steps 1-3 (:466-487); §FW.3.9 FW-G1 (:418-424).\nwip/design-quote-pdf/v3-page1.md:14-17."
+  },
+  {
+   "item": "A staff-only test client in uCRM",
+   "detail": "An existing client that holds only staff contacts and has no KYC application in the plugin; never a customer's record. It is used for the clause-2 check (pdf_template_doctor --quote <id> --keep) and for the switch-on's test quotation. docs/80 names Part XT's test client, which does not exist yet, because XT's readings step 1 was never returned.",
+   "source": "docs/80 §FW.3.10 steps 3 and 9 (:478-482, :513-518).\ndocs/78 §XT.6.2 (:824-848)."
+  },
+  {
+   "item": "Test numbers for the Part E and Part U checks",
+   "detail": "Chosen in uCRM at the time of each check, and never sent in chat.\n- H0 (Part E): a number uCRM holds for exactly one client, with an active service. It must not be staff and not on the never-answer list, and must write in a chat no colleague has ever answered.\n- H0b (Part U): a former customer's number (ended services only), writing to the sales number or to a salesperson's line.",
+   "source": "docs/81 §K: H0 (:4446-4463); H0b (:4464-4467)."
+  },
+  {
+   "item": "The owner's word to publish and to deploy",
+   "detail": "release/5.18.109 (cut 1, d8aa5ce) is pushed only on the owner's word, as every release since 5.18.88 has been. On the server the deploy asks for DEPLOY to be typed. Every later switch is the owner's own command, one at a time.",
+   "source": "docs/81 §R.5 (:362-366).\ndocs/07-change-control.md:17839-17840 (5.18.108's push, on the owner's word)."
+  }
+ ]
+}

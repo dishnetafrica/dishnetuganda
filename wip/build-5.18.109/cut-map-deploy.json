@@ -1,0 +1,478 @@
+{
+ "structure": [
+  {
+   "item": "Each release's script is the previous one's committed script, transformed by a derivation of asserted edits, never hand-edited",
+   "detail": "scripts/deploy-5.18.108.sh was derived from deploy-5.18.107.sh as committed (abf0a25, 16,306 lines) by 349 asserted edits in wip/derive-5.18.108/. Every edit asserts its anchor, its count, its replacements and its result, and exits non-zero on a miss. The result is 16,463 lines, sha256 e0851a10aeb3714d…, derived twice byte for byte on cut 3. 5.18.107's edits were not re-run: its Git assertions were reused, re-pointed. Every count, list and sha256 is read off Git at the release commit, never typed.",
+   "source": "docs/77 §QF.15.1 (:2216-2233); §QF.15.7 (:2316-2396); docs/07:17707-17740; wip/derive-5.18.108/derive108.py:1-34"
+  },
+  {
+   "item": "The derivation's parts and its whole-text checks (the template for 5.18.109)",
+   "detail": "The parts run in order. partA: identity, pins, the PREV chain, the sha256 lists, COPY_MARK, QC-RB1. partB: carried checks re-asserted from Git, plus MEASURED. partMG: migrations. partNS: switch refusals. partSA: stage A readings. partME: master's record. partL: masked lines. partR: rollback. partDV: display variables. partT: carried texts and PERSONA. partH: header, options, summary and owner steps. partZ: Z1–Z24, with 56 weakened copies. Then keepcheck108's K1–K7 (135 weakened copies, 19 pass controls), folder_check and `bash -n`. measure108.sh and persona108.py write the measured values into partB and partT. The driver refuses a pin that is not one non-merge commit on the base, a pin whose manifest does not name the release, and a pin that touches a path outside dishnet-hybrid-sudan/.",
+   "source": "wip/derive-5.18.108/derive108.py:15-110; wip/derive-5.18.108/partA.py:1-40; docs/07:17732-17740"
+  },
+  {
+   "item": "What is generic and what is release-specific in the 5.18.108 script",
+   "detail": "GENERIC (carried with names re-pointed):\n- the copies-only reading machinery (cih_*, qf_copy) and the cash sheet (sheet_open :3382);\n- the GET-only uCRM wrapper;\n- A0/BR1/Q-G1/Q-CA1/R1/RB by pinned sha256;\n- the quarantine (A14, R19), ECO Bank (BR/BK/G3), the Cashbook (C1–C5, A23/R23), quoting (Q-*), the owner rule (TN-*), the sign-off (QS-*), catalogue (QL-*, QC-*);\n- 5.18.104's QF/VN/OF/AC, made live-aware; LK and LM (5.18.105); V1–V13; Z1/Z2.\n\nRELEASE-SPECIFIC:\n- the header block \"5.18.108'S OWN CHECKS\" (:117-160);\n- the pin constants (:833-1760);\n- MIG107_* (:900-920);\n- NS-G1/NS-B1 (ns_check :7690);\n- SA (sa_stage :8252, sa_arch :8273, SA-CA1 :8298);\n- ME-CA2 (:8474), mg_after (:8529);\n- owner_cmds (:8995), rb_pre108 (:9018), rb108 (:9112);\n- the PERSONA constants (:1592-1607);\n- the summary's §QF.16 owner steps (:16261-16380) and its rollback block (:16394-16455).\n\nThe header is layered by release: own checks, then 5.18.107's, 5.18.105's, 5.18.104's, 5.18.103's and 5.18.102's, each \"CARRIED\".",
+   "source": "scripts/deploy-5.18.108.sh:1-296, :624-809, :833-1760, :7690, :8252-8320, :8995-9196, :16261-16455"
+  },
+  {
+   "item": "Modes and stages",
+   "detail": "MODES (:624-702, parsed at :1857-1869):\n- the deploy (default);\n- --check (stage A only, stops before the backup);\n- --after-only (exit 3 on ME-CA1 NOT YET);\n- --rollback (typed ROLLBACK, after rb_pre108);\n- --redeploy (after its own rollback);\n- --move-list-only, --check-bank;\n- flags: --without-bank-balance, --quote-company-off, --quote-create-unproven, --lead-org-differs, --accept-unpriced, --plugin-base;\n- --clear-switches is refused.\n\nSTAGES (:733-809):\n- A: before-evidence, ending GO/NO-GO;\n- B: NS-B1, LK-B1, the baselines, the documented deploy;\n- V: public pages; V1 rolls itself back automatically on a redirecting sign-in page;\n- R: checks of the installed release;\n- RB: after a rollback;\n- Z: vault and residue;\n- F: summary — PASSED, NOT YET or FAILED; then --after-only and the quarantine's --check as separate commands; the rollback last, as its own block.",
+   "source": "scripts/deploy-5.18.108.sh:624-809, :1857-1869, :16244-16258"
+  },
+  {
+   "item": "How scripts/deploy-5.18.109.sh should be derived",
+   "detail": "Make wip/derive-5.18.109/derive109.py from 108's driver:\n- the source is deploy-5.18.108.sh as committed (309111b), asserted at sha256 e0851a10aeb3714d…;\n- BASE_FULL is 37674067984649cbadd906f8f27d03886e3ce207;\n- the pin is a parameter, refused unless it is one commit on 3767406 whose manifest says 5.18.109 and which touches only the plugin.\n\nCarry and re-point partA, B, MG, NS, SA, ME, L, R, DV, T, H and Z.\n\nRevive 5.18.107's first-apply machinery for 093 by copying it from deploy-5.18.107.sh's text, then re-pointing it (MG):\n- QF-G2's absent pair;\n- neg092, which becomes neg093;\n- mgledger and MG_WAIT;\n- MG-CA2 and MG_CA2_SEEN;\n- db_mig107, which becomes db_mig109;\n- the one-row _schema_checks acceptance.\n5.18.108 retired these under QD5, so they are not in its source.\n\nAdd new parts:\n- FW: FW-G1, FW-CA1, O15-CA1 and the set_config probes;\n- EVU: Part E, V and U keys and readings.\nInvert keepcheck K4b: the one-row branch is required again, for 093.\n\nThe header describes E, V and U (built, OFF), FW and O15 (from the copy) and 093. It carries no H, S, N, L or XT text.\nDerive twice, byte for byte.\nMeasured values: MEASURED by measure109.sh on the cut; PERSONA by the rehearsal's measuring run.\nReviews: a design review before the derivation, and a derivation review plus a fix check after it.",
+   "source": "wip/build-5.18.109/map-FW.json DS-0, DS-6; docs/76 §T.3 (:2698-2905); docs/77 §QF.15.3 QD5 (:2251), §QF.15.5 (:2293-2297); scripts/deploy-5.18.107.sh:6678, :6755, :7350, :8421-8495"
+  },
+  {
+   "item": "What a release cut changes (learned from 771a3c1 → 3767406)",
+   "detail": "A cut is one squashed commit on the previous release, pushed only on the owner's word.\n\nThe release files:\n- manifest.json's version line, and nothing else;\n- SAFETY.md, the release's VERSION LOG section;\n- the version pins: tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php (one line each), test_bank_boundaries.php (:271-274 and :572), test_cashbook_physical_list.php (:1964) and test_quote_company.php I5 (:2014).\n\nAt f77eac4, test_quote_company.php is already in 5.18.109's delta; the other seven tests, manifest.json and SAFETY.md are not yet. R109_DECLARED declares none of them yet. Each new hunk must carry a 5.18.109 marker citing docs/80 or docs/81 (R109_MARK). 5.18.108's cut 2→3 failed in exactly this way: the changed files were not declared, so YB and log_mask D1 refused.\n\nAlso part of a cut:\n- the work record wip/release-5.18.109.patch;\n- the release suite, run twice alone on the cut (13 known failures expected), plus the boundary runners;\n- a docs/07 entry.",
+   "source": "docs/77 §QF.14 (:2110-2155), §QF.14.1; git diff 771a3c1 3767406 (10 release files); b109 git grep at f77eac4 (pins still 5.18.108); tests/fixtures/r109_revert.php:35, :52-53; PLAN.md §6.4 (:837-842)"
+  }
+ ],
+ "pins": [
+  {
+   "item": "EXPECTED_PLUGIN_COMMIT / EXPECTED_PLUGIN_COMMIT_FULL",
+   "detail": "The 5.18.109 cut. It does not exist yet: f77eac4 is the tip of 21 work commits on release/5.18.109 (`git log 3767406..f77eac4`). The cut squashes them, adds the release files, and becomes one commit on 3767406. Take the short form as A0 reads it (`git log -1 --format=%h <pin> -- dishnet-hybrid-sudan`). If the short id is all digits, Z23 needs the exception 5.18.108 needed.",
+   "source": "scripts/deploy-5.18.108.sh:833-834; docs/77 §QF.15.7 cut 3 (Z23); b109 `git log 3767406..f77eac4` (21 commits)"
+  },
+  {
+   "item": "EXPECTED_VERSION, RELEASE_BRANCH, OUT, STATE, LK key file",
+   "detail": "- EXPECTED_VERSION: 5.18.109.\n- RELEASE_BRANCH: release/5.18.109.\n- OUT: /root/dnb-5.18.109.\n- STATE: state-5.18.109.env.\n- LK key file: lk-key-5.18.109.\n- Every literal /root/dnb-5.18.108 path is re-pointed (partA).",
+   "source": "scripts/deploy-5.18.108.sh:835, :840, :845-846, :7576"
+  },
+  {
+   "item": "BASELINE_COMMIT / _FULL / BASELINE_VERSION",
+   "detail": "- 3767406 / 37674067984649cbadd906f8f27d03886e3ce207 / 5.18.108.\n- Live since the copy of 18 Dec 19:33:49 UTC.\n- Second --after-only PASSED 20:18:45 UTC (158/0).\n- Quarantine --check PASSED 20:23:35 UTC; this is what A14 needs.\n- Its comment must say that QF's switch-on is suspended (§QF.15.9).",
+   "source": "docs/07:17521, :17855-17913; docs/77 §QF.15.9 (:2410-2455)"
+  },
+  {
+   "item": "PREV chain",
+   "detail": "PREV_STATE becomes 5.18.108's state file. The chain shifts by one and grows to PREV12 = 5.18.97, so that STRAY_Q_FAILED stays in reach (QD2's rule). Whether to keep growing it is the derivation's decision, not this release's.",
+   "source": "scripts/deploy-5.18.108.sh:1732-1758; docs/77 §QF.15.3 QD2"
+  },
+  {
+   "item": "The sha256 lists and counts, read off Git at the cut, never typed",
+   "detail": "The delta at f77eac4 is 80 files: 63 changed, 17 added, all under dishnet-hybrid-sudan/. Non-test files: 27 changed, 3 added (lib/CustomerStanding.php, lib/ExistingCustomer.php, migrations/093). With the 9 release files the cut should read 89: 72 changed, 17 added. That is an expectation for the driver to assert; any difference is refused, never adjusted.\n- PIN_SHA256S: the cut's delta at the pin.\n- PREV_CHANGED_SHA256S: the changed files at 3767406's sha.\n- PREV_KEPT_SHA256S: 5.18.108's 492 kept plus its 52 pinned, less 5.18.109's delta, asserted identical at the pin.\n- EXPECTED_ADDED and EXPECTED_CHANGED.\n- N_ADDED and the runtime counts.\n- Four of 5.18.108's HELD files leave the held list because 5.18.109 changes them: lib/QuoteTaxLine.php, tools/sales_followup.php, tests/test_catalogue_direct.php, tests/test_wa_send_budget.php.",
+   "source": "b109 `git diff --name-status 3767406 f77eac4`; wip/derive-5.18.108/partA.py:11-20, :46-66; scripts/deploy-5.18.108.sh:951-1625"
+  },
+  {
+   "item": "COPY_MARK, QC-RB1 control, r109_revert sha",
+   "detail": "- COPY_MARK stays workers/AiReplyWorker.php: it is changed (not added) in 5.18.109's delta and exists at 3767406 (QD1's rule).\n- QC_CONTROL becomes tests/fixtures/r109_revert.php. Its sha256 is pinned, as r108_revert.php's was, and its count of named added files is read off Git (108's was 17 lines).\n- QC_TEST_GLOBS regains MigrationRunner's migrations glob, because 093 is added. It also keeps quote_followup's section glob, which reaches EX_, FW_, PH_, US_, VB_ and ZB_.",
+   "source": "scripts/deploy-5.18.108.sh:1549, :1798, :15770-15807; wip/derive-5.18.108/partA.py:25-37"
+  },
+  {
+   "item": "Migration constants (new MIG109_*, carried MIG107_*/MIG104_*/088/087)",
+   "detail": "093_price_hi_lead_ask.sql:\n- sha256 0f5f6675a481bd81fe791d8043b3cb3fe2d278a97d86bf2a9aefe38bfcd21d77;\n- md5 10e44115ee40fc2857deecff68de2399;\n- self-row '093_price_hi_lead_ask.sql:6';\n- objects wa_price_hi, idx_wph_anchor, idx_wph_due, idx_wph_conv, wph_phone_erase_only, plus the column wa_conversations.lead_ask_at;\n- 8 statements by hand count (CREATE TABLE, 3 indexes, the trigger, ALTER, the _schema_checks CREATE, the INSERT). The derivation must read the count off Git through splitStatements, as 5.18.107 read 092's 7.\n\nCarried:\n- MIG107_SUMS: 092, eb90f11e… / c51beb50….\n- MIG107_LAST: 092, now the before-state's last row.\n- MIG104_SUMS, MIG88, MIG87.",
+   "source": "b109 dishnet-hybrid-sudan/migrations/093_price_hi_lead_ask.sql (sha256sum/md5sum); tests/quote_followup/PH_price_hi.php PH02; scripts/deploy-5.18.108.sh:886-917"
+  },
+  {
+   "item": "Measured and carried values",
+   "detail": "- Re-measured on the cut by measure109.sh: T1_SIGNATURE (548/0 at 5.18.108), T4, UG_PIN_SIGNATURE, EP_NOAI_PIN_UG and EP_NOAI_DONE.\n- PERSONA_SIGNATURE / PERSONA_RB_SIGNATURE: the same form, measured anew with FW's two declared replacements applied to the base root.\n- AC_L1_SUMS: re-derived from the pin. webhook.php and QuotationService are not in 5.18.109's delta.\n- Unchanged in 5.18.109: MASTER_PIN/BASE_SHA256 (cron/master.php), MAIN_PIN_SHA256, the lock, auto-pull and legal tests, P0_TOOL_SHA, ADJ_CENTS_SHA.\n- Text classes: SA_TXT_V10 fb5bf654fb7f (v10 stays), QF_INTERIM_SHA bd5a8cbf75be, FW_PLAIN_SHA f2c14af15851. Never pin a sha prefix of O-9's sentence or FW's sentence with an amount: classify them by FA_RE / FW_RE plus a round trip (CC-05).",
+   "source": "scripts/deploy-5.18.108.sh:1578-1607, :1655, :1674-1702, :8248, :8913, :11323; scripts/fw-wording.php:42-52; scripts/fee-amount.php:36-38; PLAN.md A-20 (:205-215)"
+  },
+  {
+   "item": "LK keep list ($X) and copies-read-as-live",
+   "detail": "The lk mode's $X gains 5.18.109's eight new keys: the five existing_customer_*, winback_ended_enabled, customer_standing_enabled and ai_plan_exclude_ids. LK-AO can then name the owner's later setting of them as changes since the deploy. The three tax keys and QF's two switches are already in $X.",
+   "source": "scripts/deploy-5.18.108.sh:6527; tests/fixtures/r109_revert.php:130-138; map-FW.json DS-5(a)"
+  }
+ ],
+ "stage_a_keep": [
+  {
+   "item": "The carried generic stage A",
+   "detail": "Each of these stays, re-pointed:\n- A0 (with a new migration rule, below), A2 (php -l under the server's PHP), A3–A11, A12/A13 (retry job, locks), A14 (the quarantine's --check after 5.18.108's copy), A15–A17, A18/A21;\n- A22a–g and A22L, with A22's comment re-said for 5.18.109's files;\n- A23/BK1 and G2/G3/BN5/BK2/BR2/BR3/C1–C5/N1, A24;\n- Q-G1–Q-G6 and Q-N1–Q-N7, TN-G1–G3 and TN-N1/N2, QS-G1, QL-G1 and QL-N*, QC-G1 and QC-N1–N7;\n- QF-G1–QF-G3, LK-G1, QF-N1–QF-N7 (QF-N5 with its control), VN-G1–G7, OF-G1/G2/N1–N3, AC-L1/N1/N2;\n- the backup, the event-queue snapshot, the row digest, GO/NO-GO.",
+   "source": "scripts/deploy-5.18.108.sh:733-757"
+  },
+  {
+   "item": "NS-G1 (and NS-B1 after DEPLOY) on Part QF's two switches",
+   "detail": "Kept. QF's switches must read off at the deploy: quote_fees_enabled and connection_quote_full_enabled, in four places, each with its positive control. Live state is off (the switch-on is suspended). The re-wording: 5.18.108's set_config manages both keys, so the repair is the installed tool's off pair (connection_quote_full_enabled first). The git-archive repair and QD11's \"no 5.18.107 tool sets either key\" claim go. K, Q and W.1 are reported, never judged.",
+   "source": "map-FW.json DS-6 (\"NS-G1 and NS-B1 stay\"); scripts/deploy-5.18.108.sh:7686-7709; docs/77 §QF.15.9"
+  },
+  {
+   "item": "A10 (D3), the prompt identity, extended",
+   "detail": "The pin's prompt against the live 5.18.108's, on this server's configuration. FW's two declared replacements (tests/fixtures/fw_prompt.php FW_PROMPT_REPLACEMENTS) are applied to the base root's prompts before the HMAC. Each must occur exactly once in `sales` and `sales_identified` and zero times in every other case and the control; otherwise the result is `?repl:<case>:<n>` and NO-GO. E and U declare none: their brain changes print only with a standing, which no PERSONA case has. Expected `cases=12 same=12 differs=- control=same base-ignores=no`.",
+   "source": "docs/80 §FW.3.9 bullet 1 (:410-417); map-FW.json DS-1, FW36-15; scripts/deploy-5.18.108.sh:2360-2403, :13079-13087; b109 tests/fixtures/fw_prompt.php:11-18"
+  },
+  {
+   "item": "SA's readings (the settings text, StaffJobsGate, the uCRM plan rows)",
+   "detail": "Kept as readings. The settings text should read v10 (5.18.109 ships no v11). StaffJobsGate must read Uganda. FW-CA1 and O15-CA1 need the plan rows SA keeps (CIH_BASE/sa-plans.json), taken from the QC/QL GETs with no request added.",
+   "source": "scripts/deploy-5.18.108.sh:8248-8290; map-FW.json DS-4"
+  },
+  {
+   "item": "LM-G1/LM-G2, LK-G1, Z1/Z2, NA-G1",
+   "detail": "Carried. LM's same-file rule is re-pointed: 5.18.109 changes none of LM's 21 files, so webhook.php rejoins the kept list (QD21's rule, one release on). NA-G1 (092's reader) stays as a regression check.",
+   "source": "scripts/deploy-5.18.108.sh:7874-7900, :8165-8183; docs/77 §QF.15.3 QD21"
+  }
+ ],
+ "stage_a_drop": [
+  {
+   "item": "MG-G1's \"092 present and whole alone\" form",
+   "detail": "Replaced by the two-state rule for 093 (below). 5.18.108's QD4/QD5 single state ('open the plugin once') applies to 092 only, as part of the before-state.",
+   "source": "docs/77 §QF.15.3 QD4, QD5; scripts/deploy-5.18.108.sh:8600-8610"
+  },
+  {
+   "item": "A0's \"no migration\" wording",
+   "detail": "5.18.108's A0 refuses any migration in the delta (:12372). 5.18.109's A0 requires exactly one: 093, added, never modified, at its sha256 and md5. Its _schema_checks CREATE must equal 089's at the pin, with its INSERT after it (docs/76 §T.3 item 1's pattern).",
+   "source": "scripts/deploy-5.18.108.sh:12372; docs/76:2734-2737"
+  },
+  {
+   "item": "SA-G1's refusal (an archived plan a kit names)",
+   "detail": "QD18 refused because the archived-plan skip came in force at 5.18.108's copy. It is live now under 3767406, so a 5.18.109 copy changes nothing there. Keep SA's rows and the archived counts, and make the capitals line a note: Part Q already refuses under the live release. This is an engineer's decision, to record in the 5.18.109 deploy design.",
+   "source": "docs/77 §QF.15.3 QD18 (:2265); docs/07:17848-17852 (N-QF13 read 0 archived true)"
+  },
+  {
+   "item": "N-QF13 as the before-deploy prerequisite; QF-specific header and option text",
+   "detail": "5.18.108's header made N-QF13 (part-e-readings.sh) the first step and described §QF.16. 5.18.109 never prints §QF.16, which is suspended. The prerequisites become the readings FW and V need (below).",
+   "source": "scripts/deploy-5.18.108.sh:533-548; docs/80 §FW.3.9 (\"It never prints docs/77 §QF.16\", :440-441)"
+  },
+  {
+   "item": "QD11's re-measure of 5.18.107's writers",
+   "detail": "Retired for QF's keys: 3767406's set_config manages them. A new QD11 is needed for the eight new keys. Measure that no 3767406 file writes them except the generic store and file writers, so that \"no 5.18.108 tool sets it\" holds.",
+   "source": "docs/77 §QF.15.3 QD11 (:2258)"
+  }
+ ],
+ "stage_a_add": [
+  {
+   "item": "MG-G1 for 093 (A-4 under A-19)",
+   "detail": "On QF-G1's copy. Accept exactly two states:\n- 092 last and 093 absent: a first deploy;\n- 093 present and whole: checksum 10e44115…, _schema_checks 6/6, its five objects and the lead_ask_at column as the pin's 093 makes them. This is a redeploy after a rollback.\n094 present is NO-GO, because it is not this release's. Anything else is NO-GO with nothing changed.\n\nThe :memory: reference build (5.18.108's `mg` mode builds 092 on an empty database) must create wa_conversations first (migration 017) before 093's ALTER. Otherwise the exec throws under ERRMODE_EXCEPTION.\n\nRecord MG_G1=absent or present in the state file for --after-only.",
+   "source": "PLAN.md A-4 (:80-88); map-FW.json DS-6; docs/76 §T.3 items 2, 6; scripts/deploy-5.18.108.sh:6775-6799"
+  },
+  {
+   "item": "QF-G2's trial extended to 093, and neg093",
+   "detail": "The trial through the pin's MigrationRunner on a copy:\n- first deploy: `093_price_hi_lead_ask.sql:ok`, the log reads OK with 8 statements, row 6/6, objects equal;\n- redeploy: 093 none pending.\n\nneg093 on a copy of its own: plant a wa_price_hi of another shape and run 093 alone. Expect status partial, a PARTIAL line for 093 itself naming `CHECK constraint failed`, and no 093 row. The CREATE INDEX on a missing column is swallowed as \"no such column\", so the self-check count falls short.\n\nOn a redeploy its reset drops wa_price_hi and deletes 093's two rows. lead_ask_at stays, and the ALTER is swallowed as \"duplicate column\". Pair reset=0 only with MG-G1 absent and reset=1 only with MG-G1 present. Measure it on SQLite 3.48.0 in the rehearsal.",
+   "source": "docs/76 §T.3 items 3–4 (:2738-2770); scripts/deploy-5.18.107.sh:6755; b109 lib/MigrationRunner.php:220-235"
+  },
+  {
+   "item": "FW-G1 (read only, counts and words)",
+   "detail": "(a) The three tax texts as the workers read them. Each is classed interim (bd5a8cbf75be), O-9 amount (FA_RE plus round trip), FW plain (f2c14af15851), FW with an amount (FW_RE), legacy UCC, other, empty or unset, and the line says whether all three are one text. O-9's sentence is the expected state; this is reported, never a refusal, and never prints the amount.\n(b) The Support Charges product: present, archived or absent in stage A's product rows, and kept off the forms or not.\n(c) The standard records in force: those carrying a kit, the Regulatory Fee line and Support Charges.\n(d) An active row named like Support Charges in kyc_devices.json, read on a copy.\n(e) The \"No Auto Reply\" tag line (next item).",
+   "source": "docs/80 §FW.3.9 FW-G1 (:418-425); map-FW.json DS-2, FW-23; PLAN.md A-19 (O-9 state accepted)"
+  },
+  {
+   "item": "FW-G1(e): the \"No Auto Reply\" tag, as an owner attestation",
+   "detail": "XT's readings (N-XT1, N-XT2/2b, N-XT4) are not back, and XT does not ship. So stage A prints an owner attestation line, never a computed PASS (R1-16). Computed form, only if those readings arrive before the cut: a full paged GET of uCRM clients, all GETs. Its positive control reads clients and finds the tag by its id or name; otherwise INDETERMINATE. It stops only for a tagged client whose number is missing from Part X's list (wa_no_ai), and prints counts only. Why it still matters with XT out: FW's strip revives about 308 enquiry follow-ups a month from the copy, and Part X's list is then the only hold on a tagged client.",
+   "source": "docs/81 §R.4 R1-16 (:350-355); PLAN.md A-9, A-17 (:119-126, :172); map-FW.json DS-3, FW35-9"
+  },
+  {
+   "item": "Part E, V and U switches and the O15 key absent",
+   "detail": "Read the eight new keys in the four places LK reads: existing_customer_enabled and its scope, text, hours and cooldown keys, winback_ended_enabled, customer_standing_enabled and ai_plan_exclude_ids. On a first deploy each is expected absent. One set would be in force from the copy, and only a generic writer could have set it. Proposed: NO-GO for any switch on or ai_plan_exclude_ids set (NS-G1's pattern); the other keys are reported. --redeploy is an open point (owner questions).",
+   "source": "tests/fixtures/r109_revert.php:130-138; map-FW.json DS-5(a), DS-6; docs/77 §QF.15.3 QD10"
+  },
+  {
+   "item": "Win-back today (N-V3's question) and Part V's from-the-copy effect",
+   "detail": "With winback_ended_enabled absent, 5.18.109's WinBack makes no uCRM request at all. 5.18.108's runs unconditionally on statuses 3 and 5. A read-only note on QF-G1's copy should give the WB% claims in notification_dedup and the winback rows in wa_auto_sends since 5.18.107. N-V3 read none on 5 Dec, and VU-20 requires a re-read. Where it reads sends, capitals say they stop at the copy (V1's branch); the script writes no key. Alternative: require scripts/part-e-readings.sh before the deploy, as N-QF13 was.",
+   "source": "b109 lib/WinBack.php:46-49; git show 3767406:lib/WinBack.php:39-40; docs/81 §Z.1.5 (:4128-4146), VU-20 (:1957-1979), §Z.3 V1; PLAN.md A-8 (:114-118)"
+  },
+  {
+   "item": "093 not yet applied / QF switches off / settings text",
+   "detail": "In summary:\n- stage A accepts 093 absent, or present and whole on a redeploy (MG-G1);\n- QF off (NS-G1);\n- the settings text reads v10, a QD17 note;\n- ai_plan_exclude_ids absent (DS-5a).\nBP-4 (ai_crm_lead_sync) and the wa_send_ledger check are not added: Parts L and H are not shipped.",
+   "source": "PLAN.md §6.3 (:766-778) as cut by A-19; map-FW.json DS-5, DS-6"
+  }
+ ],
+ "after_copy_keep": [
+  {
+   "item": "The carried stage R",
+   "detail": "Carried:\n- R1, Q-CA1, R2–R26, R23a–g, CA2/CA3, BA1/BA2, BK3;\n- Q-CA2/CA3/CA6, TN-CA1–3, QS-CA1, QL-CA2/CA3, QC-CA1–3;\n- QF-CA1–CA8, VN-M1–K2, OF-M1–CA5, AC-CA1;\n- LK-CA1, LK-CA2, LK-ON; LM-CA1, LM-CA2; Z1/Z2.\nME-CA1 judges the four follow-up jobs; followup_run.php changes (threadText's Uganda strip). ME-CA2 judges ai_reply and inbound_mail, both of which load the changed brain.",
+   "source": "scripts/deploy-5.18.108.sh:772-799; b109 cron/followup_run.php in the delta"
+  },
+  {
+   "item": "NA-CA1 and 092's checksum-WARNING note",
+   "detail": "Kept. 092's reader is unchanged, and every copy still rewrites 092 with the same bytes (QD6).",
+   "source": "docs/77 §QF.15.3 QD6; scripts/deploy-5.18.108.sh:8529-8578"
+  },
+  {
+   "item": "SA-CA1",
+   "detail": "Carried as a regression check. The installed split() and PublicPriceFeed::build still drop exactly the ids read archived true, with the -1/1 controls. split() now withholds first and reads ai_plan_exclude_ids; with the key absent it must leave the plan ids unchanged.",
+   "source": "scripts/deploy-5.18.108.sh:8295-8320; docs/81 §R.2 (:172-218)"
+  },
+  {
+   "item": "R16 (and RB) PERSONA",
+   "detail": "R16: the installed root against the base root, with FW's two replacements on the base root, and the same occurrence assertion as A10. RB applies no replacement: both roots are 5.18.108 after a rollback.",
+   "source": "map-FW.json DS-1; scripts/deploy-5.18.108.sh:15175-15182, :15648-15650"
+  }
+ ],
+ "after_copy_drop": [
+  {
+   "item": "MG-CA1's one-read, no-wait form; R7's \"same\" only",
+   "detail": "Replaced by 5.18.107's first-apply forms, re-pointed to 093 (next list). 5.18.108's QD5/QD6 shapes stay only for 092's note.",
+   "source": "docs/77 §QF.15.3 QD5, QD6"
+  },
+  {
+   "item": "AC-CA2's QD22 rationale (webhook.php differs)",
+   "detail": "webhook.php is unchanged by 5.18.109, so AC-CA2 compares identical webhook files again. Remove the QD22 text and re-derive AC_L1_SUMS. QuoteTaxLine::TEXT does change, so check that the drive's cases 5 and 6 print no tax line under its configuration.",
+   "source": "scripts/deploy-5.18.108.sh:11410-11434; b109 lib/QuoteTaxLine.php in the delta; lib/QuotationService.php:543"
+  },
+  {
+   "item": "QC-RB1's 5.18.108 words",
+   "detail": "\"11 files … 5.18.108 adds no migration\" becomes 17 files. 5.18.108's MigrationRunner reaches 093 through its migrations glob; the file is already applied and passed over silently.",
+   "source": "scripts/deploy-5.18.108.sh:325-334; docs/76:2723-2726"
+  },
+  {
+   "item": "QF-specific after-copy prose",
+   "detail": "Re-word or remove:\n- LK-AO's naming of §QF.16's switch-on and wording;\n- the \"archived-plan skip, the one change of the copy\" text, now 5.18.108's own;\n- the summary's \"what changed\" line (:16140).",
+   "source": "scripts/deploy-5.18.108.sh:16140; docs/77 §QF.15.3 QD12"
+  }
+ ],
+ "after_copy_add": [
+  {
+   "item": "MG-CA1 / MG-CA2 / R7 / LK-CA2 for 093 (revived from 5.18.107)",
+   "detail": "- MG-CA1: wait up to 60 s for 093 in the live ledger, read-only. Then, on a fresh copy: checksum 10e44115…, row 6/6, the five objects and the column. No bound on applied_at; a dated note against QF_COPY_UNIX.\n- MG-CA2: 093's OK or PARTIAL lines in migration.log; a PARTIAL is a FAIL. The tar-straddle WARNING is a note when MG-CA1 and R1 hold. MG_CA2_SEEN is recorded for --after-only.\n- R7 (db_mig109): before, the last row is 092:c51beb50b567131e; after, 093:10e44115ee40fc28, with one row more. Stage R requires 'applied' on a first deploy and 'same' on a redeploy; --after-only is loose; RB never accepts fewer rows.\n- LK-CA2: _schema_checks must equal, or equal plus exactly 093:6/6 where MG-G1 read absent. wa_price_hi exists and holds 0 rows (no writer ships), and joins the tables that never fall.",
+   "source": "docs/76 §T.3 items 6, 8, 9 (:2793-2905); scripts/deploy-5.18.107.sh:8421-8495; map-FW.json DS-6"
+  },
+  {
+   "item": "Every new key absent",
+   "detail": "The eight keys of R109_SETTINGS are absent after the copy (deploy run, on LK-CA1's reading). In --after-only this becomes LK-AO's note, because the owner sets them in their steps.",
+   "source": "map-FW.json DS-6; docs/81 E-10 resolution 2 (:1716)"
+  },
+  {
+   "item": "Part E, U and V read off through the installed code",
+   "detail": "- ExistingCustomer::LIVE_STATUSES === [1, 3] in the installed copy (lib/ExistingCustomer.php:26).\n- The installed tools/sales_followup.php show reads \"E … off; scope all\", \"V … off\" and \"U … off\" (its three new lines).\n- Suggested additions: no existing_customer_locks.json; customer_reminders' \"Win-back off\" line once that daily job has run, a note in --after-only.",
+   "source": "docs/81 E-10 (:1716); b109 lib/ExistingCustomer.php:26-31; b109 tools/sales_followup.php (5.18.109 hunk); b109 cron/master.php:295"
+  },
+  {
+   "item": "FW-CA1",
+   "detail": "On a fresh copy, through the installed code, on stage A's own product and plan rows, with no uCRM request:\n- the steps: DishNetTools::mapHardwareItem and getProducts' moves; FeeProducts::split with QF off, then on, in memory; PublicPriceFeed::build; ShopCatalogue::resolve; the ai_tools products withhold;\n- planted controls: id -1 named exactly \"Support Charges\", dropped everywhere; id -2 named like an accessory, kept. Rows are never renamed p<id>;\n- the Regulatory Fee sits in hardware with QF off and in FEES with QF on;\n- QuoteTaxLine::TEXT === \"All prices are inclusive of all taxes.\", and the four printers read it;\n- DEFAULT_NOTE and DEFAULT_TAX_LINE are FW plain, and FEE_NOTE is gone;\n- the both-modes strip on a planted thread: an outbound legacy sentence is stripped, and the same text inbound still escalates;\n- the note names the feed's 10-minute cache.",
+   "source": "docs/80 §FW.3.9 FW-CA1 (:426-436); map-FW.json DS-4, FWS-44"
+  },
+  {
+   "item": "O15-CA1",
+   "detail": "- The key is absent.\n- Installed split() and build() on planted plan rows: a listed id is dropped and an unlisted one kept. With the key absent, the output equals the key-absent build with FW's withhold in place (R1-10).\n- The tools API drops a listed plan with its shape unchanged (R1-9).\n- O15 logs no count.",
+   "source": "docs/81 §R.2 (:194-205), §R.4 R1-9, R1-10, R1-11 (:299-319); map-FW.json DS-5"
+  },
+  {
+   "item": "set_config refusals, on a copy, for the shipped parts only",
+   "detail": "Each refusal must save nothing:\n- existing_customer_scope other than sales or all;\n- existing_customer_reply_hours or _alert_cooldown_hours at 0 or 169;\n- a reply text over 300 characters or holding an escalation word;\n- ai_plan_exclude_ids \"12,x\".\nWith controls: two ids accepted; QF's order refusal still holds. Not added: price_hi, no_ai_tag, followup_first_hours and lead_contact (not shipped).",
+   "source": "b109 tools/set_config.php (5.18.109 hunks); docs/81 §Y.6 (:3381-3399); PLAN.md §6.3 (:780-791) cut by A-19"
+  },
+  {
+   "item": "The FAILED summary's lead for 093",
+   "detail": "No shipped code reads wa_price_hi or lead_ask_at; the only mention is a comment, BrainContext.php:109. A PARTIAL 093 therefore stops no reply. The lead names the ledger or object fact and its consequence: the runner never re-runs 093, and MG-G1 refuses every redeploy until it is repaired by hand. NA-CA1's 092 lead (QD7) stays.",
+   "source": "b109 grep (no runtime reader); docs/76 §T.3 item 7; docs/77 §QF.15.3 QD7"
+  }
+ ],
+ "after_only_steps": [
+  {
+   "item": "When they print",
+   "detail": "Only after a PASSED --after-only: no FAIL and no ME-CA1 NOT YET (NOT YET exits 3). The steps are keyed on LK-AO's reading of the QF switches, the tax texts' class, the E, V and U switches and ai_plan_exclude_ids. Each is printed under its part's name. §QF.16 is never printed, and nor are any XT, H1, H2 or H3 steps. Write commands are display variables, each alone with text between. Read-only tools are named in plain text (QD24).",
+   "source": "docs/80 §FW.3.9 bullet 4 (:437-441); docs/77 §QF.15.3 QD24; map-FW.json DS-9"
+  },
+  {
+   "item": "0. Readings (read only, named)",
+   "detail": "N-V1–N-V3 and N-U1 re-read by scripts/part-e-readings.sh before H0c (VU-20). N-FW3 by scripts/fee-wording-readings.sh.",
+   "source": "docs/81 VU-20 (:1976-1979); docs/80 §FW.3.10"
+  },
+  {
+   "item": "1. FW step 4: the wording, right after the deploy (O-10)",
+   "detail": "scripts/fw-wording.sh, typed YES, as its own command. It writes \"Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee of UGX <amount>, paid on top of the kit price.\" into the three keys in one write, the amount read from uCRM. It refuses while any deploy script runs. Print it while the texts read O-9 or interim. Once they read FW with an amount, print \"done\".\nThis supersedes the maps' plan (DS-9, OS-4, FW-22) to move it into the switch-on session.",
+   "source": "wip/build-5.18.109/owner-decisions.md O-10; PLAN.md A-19 last paragraph; scripts/fw-wording.sh:1-35, :73"
+  },
+  {
+   "item": "2. FW step 5: Knowledge Base, first part",
+   "detail": "seed_knowledge.php --refresh-seeded --only=TBC_REGULATORY,RULE_NEVER_CALCULATE_TAX,FEE_REGULATORY, with --dry-run first. A row edited by hand goes to the screen instead.",
+   "source": "docs/80 §FW.3.10 step 5 (:489-493)"
+  },
+  {
+   "item": "3. O15: the two plan ids",
+   "detail": "set_config ai_plan_exclude_ids <id>,<id>, the owner's own command. The ids come from each plan's address in uCRM; the script prints none. Check: the AI check's plan list no longer holds them (after the 60-second catalogue cache), and neither does the feed (after its 10-minute cache).",
+   "source": "docs/81 §R.2 deploy bullets, R1-11 (:312-319); map-FW.json OS-4"
+  },
+  {
+   "item": "4. FW step 6: checks",
+   "detail": "--after-only again; dnb-ai-check.sh, named; N-FW3, named. TOTAL_TO_GET_CONNECTED still names UCC until step 8 (FW36-14).",
+   "source": "docs/80 §FW.3.10 step 6; map-FW.json FW36-14"
+  },
+  {
+   "item": "5. H0: Part E",
+   "detail": "Turn on existing_customer_enabled alone; the defaults are E5–E7. The check number must:\n- be held by uCRM for exactly one client with an active service;\n- be on neither the staff list nor the assistant-off list;\n- carry no \"No Auto Reply\" tag;\n- have had no YES or payment reply in the window;\n- write in a chat no colleague has answered;\n- have had no holding line, acknowledgement or colleague reply within the window.\nExpected: one fixed reply, \"Needs Reply\" and the alert, then silence. Part E may go on before or after QF's switch-on.",
+   "source": "docs/81 §K H0 (:4411-4427), E-01 (:1700-1704), E-13 (:1732-1741)"
+  },
+  {
+   "item": "6. H0b: Part U, right after H0",
+   "detail": "Turn on customer_standing_enabled. Check from a former customer's number (only ended services) writing to the sales number or a salesperson's line. The assistant should welcome them back and not speak of a quotation already sent.",
+   "source": "docs/81 §K H0b (:4429-4432); §Z.3 U2"
+  },
+  {
+   "item": "7. H0c: Part V, with XT absent",
+   "detail": "Turn on winback_ended_enabled after N-V1–N-V3 are re-read. The \"after XT\" condition (VU-36) cannot be met in this release. Under A-8, H0c follows H0b with Part X's list as win-back's only hold, so every tagged client's numbers must be on it. Whether the owner accepts that exposure or waits for XT's release is O-5, still open. If N-V3 shows win-back sending today, the V1 branch applies instead: on at the deploy, which conflicts with O-5. Check: the next day's win-back counts line.",
+   "source": "docs/81 §K H0c (:4433-4436), VU-36 (:2030-2035); PLAN.md A-8 (:114-118)"
+  },
+  {
+   "item": "8. FW steps 7–9: the switch-on, when the owner chooses",
+   "detail": "- quote_fees_enabled 1, then connection_quote_full_enabled 1, each its own command. The second is printed only where Part Q reads on (QD24).\n- Then the Knowledge Base, second part: TOTAL_TO_GET_CONNECTED, with --dry-run first.\n- Then checks: --after-only again; the AI check (FEES holds the Regulatory Fee alone, QF-CK1 builds); test chats from a staff number only; a test uCRM quotation only for the staff-only test client; N-FW6 a week later.\n- LK-AO on/on: \"switch-on done\", plus the fault reference (connection_quote_full_enabled off alone). One on, or unread: that state is named and no command printed.",
+   "source": "docs/80 §FW.3.10 steps 7–9 (:499-510), fault (:512-529); docs/77 §QF.15.3 QD24, QD32"
+  },
+  {
+   "item": "FW steps 1–3 (no release needed) and FW-G1",
+   "detail": "These are the owner's acts in uCRM and the plugin's catalogue screen: Support Charges kept off the forms; the Regulatory Fee on the standard records (FW-R1, \"on top, always\"); template clause 2, now with the v3 upload. Stage A reports their state (FW-G1 b–d). They are not reprinted after the deploy. FW-G1's tag line stays an attestation until XT's readings exist.",
+   "source": "docs/80 §FW.3.10 steps 1–3 (:466-482), FW-R1; docs/81 R1-16"
+  }
+ ],
+ "rollback": [
+  {
+   "item": "The hand-over rule",
+   "detail": "The rollback is its own command, printed alone after the verdict, with its own log and its typed ROLLBACK. Each pre-rollback switch-off is its own command, with text between. No deploy, redeploy, after-only or wording command ever shares a copyable block with it. The rehearsal checks every printed output with blocks109; its kinds gain fw-wording.sh and its --restore.",
+   "source": "CLAUDE.md \"Always\"; PLAN.md A-13 (:140-143); scripts/harness/deploy-5.18.108/rh108q.py:40-48 (blocks108)"
+  },
+  {
+   "item": "Switch-offs first (rb_pre109; never run by the script)",
+   "detail": "Where LK-RB0 reads either QF switch on or unread, print in capitals connection_quote_full_enabled 0, then quote_fees_enabled 0, each alone. The reason: 5.18.108's catalogue would quote Support Charges monthly. No git-archive REPAIR is needed after a rollback, because 5.18.108's installed set_config manages both keys: if one is left on, the remedy is the installed off pair. Nothing else is switched off. E, V and U are inert under 5.18.108, and H's, L's and S's switch-offs, v11's restore and the sleeper wait do not apply.",
+   "source": "docs/80 §FW.3.9 rollback (:442-449); map-FW.json DS-8; scripts/deploy-5.18.108.sh:8995-9003, :9040-9070"
+  },
+  {
+   "item": "The tax texts before the rollback (rb_qw re-classified)",
+   "detail": "Read one word per key: interim, amount (O-9), fw-amount, fw, legacy, other, mixed. Interim, amount and fw in any form, as one text: \"true under 5.18.108's live block: nothing to restore\". Any other state: a plain note. A mixed set is named, because KitTaxNote can then print two sentences. QF_RESTORE_CMD, QD25's restore and qf-wording-restore.sh (retired) go. fee-amount-restore.sh refuses on 5.18.109, so it is no pre-step. To bring O-9's sentence back, fw-wording.sh --restore runs before the rollback (OQ-3).",
+   "source": "map-FW.json DS-7, DS-8; docs/80 §FW.3.9 (\"No wording restore is needed\"); scripts/fee-amount-now.sh:51-55; scripts/deploy-5.18.108.sh:7490, :9076-9091"
+  },
+  {
+   "item": "What the rollback prints comes back (FW's list, O15, E/U, V, 093)",
+   "detail": "- FW (§FW.3.9): the URA/UCC quotation line on every quotation; Support Charges as a one-time item in the assistant's HARDWARE, the feed's JSON (within its 10-minute cache), the tools API and the hardware import, unless the product is deleted; the prompt's TAX rule and \"regulatory or UCC charge\"; the \"ucc\" follow-up closings.\n- O15: the two non-internet plans return to the plan list, the tools API and the feed. The key stays set and unread.\n- E and U: their keys are ignored. Their lock file and the added classes stay on disk.\n- V: win-back reads statuses 3 and 5 again (5.18.108's WinBack), whatever winback_ended_enabled says.\n- 093: its table, column, ledger row and file stay. 5.18.108's runner passes over it silently, and would apply it if its row were absent.\n- The Knowledge Base rows stay as refreshed: after step 8, TOTAL_TO_GET_CONNECTED adds the fee beside 5.18.108's fee-less block.\n- The owner's acts in uCRM stay: the template's clause 2, the standard records, Support Charges kept off.\n- The settings text: \"v10 is 5.18.108's own, nothing to restore\".\n- QD29's open YES windows count is kept.",
+   "source": "docs/80 §FW.3.9 (:442-449); docs/81 R1-11 (:316-317); PLAN.md §6.3 rollback (:806-821); map-FW.json DS-8; A-20 (CC-17)"
+  },
+  {
+   "item": "After the put-back (rb109)",
+   "detail": "Carried:\n- master is 5.18.108's;\n- LK-RB1 and the rows;\n- LM-RB1;\n- QF switches read again, in capitals with the installed off pair where one is on;\n- QC-RB1 over the 17 added files;\n- QC-RB2, D2 = A, ECO Bank and the rest of RB.\nThe automatic rollback (V1) writes nothing either.",
+   "source": "scripts/deploy-5.18.108.sh:9112-9196, :15770-15807, :15957"
+  }
+ ],
+ "rehearsal": [
+  {
+   "item": "Start state (109-pre): production now",
+   "detail": "- 3767406 serving; Part QF off in all four places; K, Q and W.1 on; the settings text v10.\n- 092 last in the ledger (88+ rows); 093 absent.\n- The quarantine's --check after 5.18.108's copy PASSED (A14).\n- The §QF.16 acts never done: no surcharge, no new plans.\n- Stand-in uCRM: plans as billed (products 6 and 7 at their plans' prices, QC-ON3 usable); a Support Charges product; one \"Regulatory Fee\" product at a FICTITIOUS price; archived controls kept (true and 1).\n- The three tax texts reach O-9's sentence the way the owner did it: tax-wording-now.sh at 3302c88, then fee-amount-now.sh, YES typed, read back from the file and the store row. HEAD's fee-amount-now.sh works on 3767406 (CC-06); FW-21 names ff47fce.\n- No E, V, U or O15 key.\n- Fictitious numbers only (a new RH109 range, proved free). No real amount, name or phone anywhere.",
+   "source": "map-FW.json DS-10, FW-21; docs/07:17836 (108 rehearsal end state); docs/77 §QF.15.9; wip/build-5.18.109/owner-decisions.md O-9 result"
+  },
+  {
+   "item": "Chaining",
+   "detail": "Cut 5.18.108's rehearse.sh at its 108-10 heading and source it, as 5.18.108 cut 5.18.107's. 5.18.108's harness already takes the six retired wording files from 3302c88 (246a725, FW-21). They are byte-identical to the record's, since they did not change between 3302c88 and 246a725. Guards:\n- the pin read from the script;\n- 5.18.108's script pinned to 3767406;\n- the MEASURED table;\n- PERSONA via REHEARSE_MEASURE109;\n- the quoted-text registry;\n- the weakened copies' anchor counts.",
+   "source": "scripts/harness/deploy-5.18.108/rehearse.sh:1-60, :87-120, :184-189; git show 246a725; wip/rehearsal-5.18.108/design.md §A, §C"
+  },
+  {
+   "item": "Sequence",
+   "detail": "1. Each variant from S0, reset between them:\n   - stage A refusals: a QF switch on (NS-G1), NS-B1 after DEPLOY, an E/V/U key on, 094 present;\n   - 093 partial, no ledger row, or some objects only (ledger093 plants);\n   - FW-G1's tagged client (computed form only);\n   - V1's automatic rollback with 093 applied.\n2. The first deploy (093 applied at the first boot), then --after-only.\n3. The first session as printed: fw-wording.sh YES (O-9 → FW with an amount); KB part 1, --dry-run first; O15's ids, then '12,x' refused; dnb-ai-check.sh.\n4. H0, H0b and H0c as printed.\n5. The switch-on in order, then TOTAL_TO_GET_CONNECTED, then --after-only.\n6. Fault: the full layout off alone. Every connection quotation goes to a colleague.\n7. Both off: the live block under FW's sentence.\n8. fw-wording.sh --restore (O-9 back), then apply again.\n9. Declined rollbacks, then a rollback from each text state: amount, interim, fw, other, mixed.\n10. A --redeploy with 093 present and whole (MG-G1 present, neg093's reset branch).\n11. A rollback with a QF switch left on (the installed off pair).\n12. The one-block check over every output; the sweeps.\nEach run goes alone.",
+   "source": "docs/80 §FW.3.9 rehearsal (:450-460); PLAN.md §6.3 (:823-829) cut by A-19; map-FW.json DS-10; wip/rehearsal-5.18.108/design.md §F"
+  },
+  {
+   "item": "rh108-seed.php → rh109-seed.php",
+   "detail": "Same rules: keep first, put back byte for byte, \"fixture\" said where no class writes. Ops:\n- setk109 / store_keys109: k and s through PluginConfig::saveOverrides for the eight new keys, the QF pair and the three tax texts in every class, including mixed;\n- ledger093: absent, noledger or someobjects. lead_ask_at can stay, since the runner swallows \"duplicate column\";\n- a 094 plant;\n- cq_add and whlog_add, carried;\n- a Support Charges row in kyc_devices.json;\n- WB% claims for the win-back note.\nTwo boots by accident to guard against: saveOverrides → mirrorToStore → SqliteStore::create would apply 093 through a 5.18.109 root, so seed with 3767406's root before the deploy. After a rollback, 093 stays on disk and 5.18.108's runner applies it wherever its row was removed.",
+   "source": "scripts/harness/deploy-5.18.108/rh108-seed.php:1-60; docs/76:2723-2726"
+  },
+  {
+   "item": "rh108q.py → rh109q.py",
+   "detail": "- verbs109: no set_config or fw-wording run; owner commands printed-only; display variables in order.\n- ledgerx for 093: mig093, cks093, sc093 6/6, obj093 5 and the column, last row.\n- log093: OK (8 stmts), PARTIAL, WARNING, the trim marker.\n- taxtext109: classes by pattern and round trip; never an amount.\n- plans109: archived and O15-planted ids.\n- products109: Support Charges present or archived.\n- blocks109: the one-block rule; kinds gain fw-wording and its --restore, and lose qf-wording-restore and the git-archive repair.\n- sched, evstat, bookdig: carried. Readers only, python3 -I.",
+   "source": "scripts/harness/deploy-5.18.108/rh108q.py:1-60, :151-451"
+  },
+  {
+   "item": "How 5.18.108's record was split (R2), and the run times",
+   "detail": "Measured:\n- 5.18.107's record took 14 h 28 min; 5.18.108's own sections added about 3 h 25 min (trial 4);\n- the container ends a session at a hard 12.5 h (45,045–45,057 s), and reboots kill runs;\n- part 1, chain2: 5.18.107's whole chain from scratch, 13 Dec 16:33 – 14 Dec 05:03 UTC, 3,551 ok and 3 known FAILs;\n- part 2, trial r3: from chain2's end state, 18 Dec 06:30:44–08:48:00 UTC, 4,073 passed and 3 failed (the chain's three); 5.18.108's own 522 passed, 0 failed.\nFor 5.18.109, the chain to the end of 108-9 is about 18 h before 5.18.109's own sections. Expect three parts, or prove that chain2 and 108's part-2 end state are still valid. 5.18.108's harness changed after its record (246a725), so that must be argued anew; the snapshot may be gone.",
+   "source": "wip/rehearsal-5.18.108/design.md §E (:133-165); docs/77 §QF.15.8 (:2398-2408); docs/07:17816-17836"
+  },
+  {
+   "item": "Run alone",
+   "detail": "A13/R18 read locks=dropped beside another process. Neither the release suite nor another rehearsal may run beside it. test_wa_send_budget HK11 needs the send window, so the suite does not run on a Kampala Sunday.",
+   "source": "scripts/harness/deploy-5.18.108/rehearse.sh:40-45; wip/build-5.18.109/MILESTONES.md #39 (HK11)"
+  }
+ ],
+ "owner_question_points": [
+  {
+   "item": "O-4: the order of the steps after the deploy",
+   "detail": "The engineer's proposal: FW 4–6 with O15's ids; H0; H0b; H0c; then FW 7–9. Only the position of the wording step is decided (O-10). KB part 1's session, and whether E and U go on before or after QF's switch-on, are the owner's.",
+   "source": "PLAN.md §6.3 (:793-804), A-20 CC-22 (:233-235); docs/81 E-13; owner-decisions.md O-10"
+  },
+  {
+   "item": "O-5 / A-8: win-back (H0c) with XT not shipping",
+   "detail": "Turn it on after H0b, accepting Part X's list as the only hold for tagged clients (VU-36). Or wait for XT's release. If the N-V3 re-read shows win-back sending today, V1 says on at the deploy, which conflicts with O-5. The script writes no key, so that is the owner's command right after the copy.",
+   "source": "PLAN.md A-8 (:114-118); docs/81 VU-36, §Z.3 V1, R.0 \"Still for the owner\" (:99-104)"
+  },
+  {
+   "item": "FW-G1's \"No Auto Reply\" attestation",
+   "detail": "XT's readings are not back. Does stage A's attestation line stop the deploy (a typed confirmation) or only print? OQ-5 / CC-22.",
+   "source": "docs/81 R1-16; map-FW.json DS-3 (\"Whether that attestation stops the deploy is the owner's choice (OQ-5)\")"
+  },
+  {
+   "item": "O15's two plan ids",
+   "detail": "The owner reads them from uCRM. They are set by the owner's own set_config after the deploy; the script prints none.",
+   "source": "docs/81 §R.2, R1-11; PLAN.md A-20 CC-22"
+  },
+  {
+   "item": "E, V and U switches across a rollback and a --redeploy",
+   "detail": "The rollback writes nothing, and 5.18.108's set_config presumably refuses the eight keys as unmanaged (to be measured, QD11's pattern). A switch turned on under 5.18.109 then survives the rollback, and a later --redeploy puts it back in force at the copy. Choose: turn E, V and U off with 5.18.109's set_config before a rollback (QF's pattern), or let --redeploy report them in capitals rather than refuse.",
+   "source": "docs/77 §QF.15.3 QD10, QD14; PLAN.md §6.3 rollback (\"E and U: their keys are ignored\")"
+  },
+  {
+   "item": "OQ-3: O-9's sentence back before a rollback",
+   "detail": "Only if the owner wants it: fw-wording.sh --restore, its own command, before the rollback command. Otherwise no wording restore is needed.",
+   "source": "map-FW.json DS-8; docs/80 §FW.3.9"
+  },
+  {
+   "item": "The switch-on's timing, and the pause wording",
+   "detail": "Choose between QF's full layout off alone (a short fault, which raises the fee-refusal alert's misleading wording) and both off (a longer pause).",
+   "source": "docs/80 §FW.3.10 fault (:512-529); PLAN.md A-20 CC-22"
+  },
+  {
+   "item": "Revived enquiry follow-ups",
+   "detail": "FW's strip revives about 308 a month from the copy. followup_auto_send's server value was not read, and it decides whether they are sent unread. Suggest a stage-A note and the owner's awareness.",
+   "source": "map-FW.json FW35-9 (last sentence); PLAN.md §7 \"Load returning\""
+  },
+  {
+   "item": "The push and the run windows",
+   "detail": "release/5.18.109 is pushed only on the owner's word. The deploy runs outside 14:55–15:10 UTC and outside 05:00–08:00 UTC Monday to Saturday; carried text.",
+   "source": "docs/77 §QF.14 first bullet; scripts/deploy-5.18.108.sh:550-552"
+  }
+ ],
+ "risks": [
+  {
+   "item": "093's first apply on the live book",
+   "detail": "The runner applies 093 during the copy, autocommitted per statement. Its ALTER TABLE takes wa_conversations, which every inbound message writes. A PARTIAL 093 is never re-run and the script repairs nothing. No reader suffers, but every later redeploy is refused until it is repaired by hand.",
+   "source": "docs/76 §T.3 \"Measured\" (:2700-2720); b109 lib/MigrationRunner.php:220-250"
+  },
+  {
+   "item": "093's reference build and negative control",
+   "detail": "5.18.108's `mg` mode builds objects on an empty :memory: database. For 093 the ALTER throws without wa_conversations (017 first). neg093's outcome depends on which errors the runner swallows (no such column on CREATE, duplicate column). Measure both in the rehearsal on the server's SQLite 3.48.0.",
+   "source": "scripts/deploy-5.18.108.sh:6790-6797; b109 lib/MigrationRunner.php:225-233"
+  },
+  {
+   "item": "093 is frozen at the cut",
+   "detail": "Once applied, any edit logs a checksum WARNING forever, so Parts H and N must live with its shape or add 094 or later. Its header comment names cron/price_hi.php, which does not ship: fix it before the cut or never.",
+   "source": "b109 migrations/093_price_hi_lead_ask.sql:1-3; ls cron/price_hi.php (absent); PLAN.md A-19"
+  },
+  {
+   "item": "Behaviour from the copy with every switch off",
+   "detail": "- FW's withhold, the follow-up strip (about 308 revived follow-ups a month; tagged clients held only by Part X's list), the new quotation line on every quotation, the kit note's duplicate guard, the prompt's two Uganda edits.\n- O15 is inert until set.\n- Part V off means win-back makes no uCRM request at all, which stops 5.18.108's win-back if it is sending.\nEach must be read after the copy.",
+   "source": "PLAN.md §7 (:860-867); docs/81 §Z.1.2; b109 lib/WinBack.php:46-49"
+  },
+  {
+   "item": "PERSONA's FW replacements may silently not occur",
+   "detail": "FW's prompt edits are gated on TenantProfile::resolveId($this->config) === 'uganda' under PluginConfig::read without a data folder. That is UNVERIFIED, so a zero count must refuse, never pass. PERSONA is measured on PHP 8.3 in the sandbox; production runs 8.1.34.",
+   "source": "map-FW.json FW36-15; docs/77 §QF.15.7 (PERSONA measured on 8.3.6)"
+  },
+  {
+   "item": "Printing a real amount",
+   "detail": "O-9's and FW's sentences carry the live fee amount. Every reader must print classes only (pattern plus round trip). A sha prefix of the live sentence must never be pinned: it encodes the amount and breaks when uCRM's price changes (CC-05). The map files hold the real amount; do not copy them into the script.",
+   "source": "PLAN.md A-20 (CC-05, CC-18); scripts/fw-wording.php:45-70"
+  },
+  {
+   "item": "The release layer at the cut",
+   "detail": "R109_DECLARED does not yet declare manifest.json, SAFETY.md or the eight version-pin tests. Each needs a 5.18.109 marker citing docs/80 or docs/81, or ZB01, ZB02 and log_mask D1 fail: 5.18.108's cut 2→3 defect again. Anything Parts H, S, N, L or XT declared must be gone (A-19).",
+   "source": "docs/77 §QF.14 cut 3 (:2140-2155); b109 tests/fixtures/r109_revert.php:35, :52-53; PLAN.md A-19"
+  },
+  {
+   "item": "Wording-script collisions during the deploy",
+   "detail": "The three tax keys are in LK's keep list. fw-wording.sh run between stage A and LK-CA1 would fail LK-B1 or LK-CA1. It already refuses while any deploy-5.18.N.sh runs, and the printed order must keep it after --after-only.",
+   "source": "scripts/deploy-5.18.108.sh:6527; scripts/fw-wording.sh:73"
+  },
+  {
+   "item": "Rehearsal length and validity",
+   "detail": "The chain plus 5.18.108's plus 5.18.109's sections need more than 18 h against a 12.5 h session and occasional reboots. A multi-part record must justify that every file the chain reads is unchanged: 5.18.108's harness changed in 246a725.",
+   "source": "wip/rehearsal-5.18.108/design.md §E (:139-165); git show 246a725"
+  },
+  {
+   "item": "AC-CA2 and QuoteTaxLine",
+   "detail": "The quotation tax line changes in 5.18.109. If AC-CA2's drive ever renders it (QuotationService:543 under a Uganda configuration), cases 5 and 6 would read 'differs'. Verify before the derivation asserts \"same\".",
+   "source": "scripts/deploy-5.18.108.sh:11410-11434; b109 lib/QuotationService.php:543"
+  },
+  {
+   "item": "Stale texts carried from 5.18.108",
+   "detail": "5.18.108's --after-only still prints §QF.16's suspended steps, \"not to be followed\". 5.18.109's must print none of them: no surcharge, no plan operation, no qf-wording-switch-on.sh, no QD30 undo. The keepcheck and partZ rules should refuse those texts.",
+   "source": "docs/77 §QF.15.9 (\"§QF.16 is suspended\"); docs/80 §FW.3.9; scripts/deploy-5.18.108.sh:16261-16380"
+  }
+ ]
+}
