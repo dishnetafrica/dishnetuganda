@@ -82,7 +82,7 @@ DOUBLED = [
 # (39 on cut 1: AiReplyWorker 17, set_config 11, DishNetAiBrain 4, AlertService 3, BrainContext 2, followup_run 2)
 SWEEP_FLOOR = 39
 MEASURED_ON = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # release/5.18.109's cut 1
-MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 20 Dec 14:05 UTC
+MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 20 Dec 14:02 UTC
 _PROV = ("wip/derive-5.18.109/measure109.sh on d8aa5ce (cut 1), PHP 8.3.6 CLI, 20 Dec — the deploy script's own EP_PHP, "
          "t1_run's and t4_run's commands; its control, 3767406, gave the values 5.18.108 measured on it on 14 Dec, and "
          "the pin the same five")

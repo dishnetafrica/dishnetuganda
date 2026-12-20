@@ -408,6 +408,20 @@ such limit. **Binding for this release: no run that drives a browser (`test_cata
 and so the release suite) sets `ulimit -v`;** the suite driver sets none. `test_catalogue_direct` is re-run alone
 without it after the check, and both runners run whole without it in the suite passes.
 
+**The cut-1 check, result (20 Dec, 04:22–11:59 UTC): the cut holds.** The 16 runs read **8,522 ok and 7 FAIL**, the
+tree clean before and after:
+- `cut109/layer.sh` ran from 04:22. Its first eight runs ended at 06:19, all 0 FAIL except the `test_catalogue_direct`
+  run above. The ninth, `test_quote_from_ucrm`, was cut short by the machine's restart at 09:01.
+- `cut109/layer2.sh` ran the rest from 09:02, without `ulimit -v`, and ran `test_catalogue_direct` again: 526 ok,
+  0 FAIL, its browser cases run.
+
+The seven FAILs are §QF.14.1's two known classes, and **`3767406` fails exactly the same seven lines** in the same
+Kampala Sunday window (the two runners alone, 14:05–14:14 UTC; 394 ok / 1 FAIL and 336 ok / 6 FAIL, as on the cut):
+- `test_sales_followup_tool` CK12 — the time class: the send window is shut all Kampala Sunday;
+- `test_voice_ack` L05, O05 and P04, two lines each — fixed fixture dates against a prune on the real clock.
+
+Nothing else failed.
+
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
 lesson); `refs/keep/5.18.109-wip`, `wip/release-5.18.109.patch` and the build series move with it; this section lists

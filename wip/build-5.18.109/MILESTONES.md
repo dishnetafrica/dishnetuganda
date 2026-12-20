@@ -147,3 +147,28 @@ passed in M5's sweep by day. The release suite must run it inside the send windo
 `8730577`).
 
 **Next:** the release cut of E, V, U and FW.
+
+## The cut — cut 1 (`d8aa5ce`), 20 Dec
+
+One commit on `3767406`, its tree byte for byte `fa59fd5`'s: 89 files (72 changed, 17 added), ZB 22/0, the seven quick
+pin runners 921/0. Then the cut-1 check, root docs/81 §R.5: every runner that reads a revert layer or carries a version
+pin, each alone, whole, with its weakened copies.
+
+| Run | What ran | Result |
+|---|---|---|
+| `cut109/layer.sh`, 04:22–06:19 UTC, under `ulimit -v 6000000` | bank_boundaries, cashbook_physical_list (and its mutants), catalogue_direct, log_mask, quote_agent_copy, quote_company (and its mutants), quote_followup | 0 FAIL, except `test_catalogue_direct` 533 ok / 10 FAIL — node cannot start under the limit, so its browser cases did not run (§R.5). quote_from_ucrm was cut short by the 09:01 restart |
+| `cut109/layer2.sh`, 09:02–11:59 UTC, no limit | catalogue_direct again, quote_from_ucrm, quote_summary, sales_followup_tool, sales_numbers, voice_ack, voice_switches, wa_offers | catalogue_direct **526 / 0**; quote_from_ucrm 1,729 / 0; sales_followup_tool 394 / 1; voice_ack 336 / 6; the rest 0 FAIL |
+| the two failing runners on `3767406`, 14:05–14:14 UTC | sales_followup_tool, voice_ack | **the same seven lines**: 394 / 1 and 336 / 6 |
+
+**16 runs, 8,522 ok, 7 FAIL — the cut holds.** The seven FAILs are the known classes of root docs/77 §QF.14.1:
+- CK12 is the time class: the send window is shut all Kampala Sunday;
+- L05, O05 and P04, two lines each, are date-aged fixtures.
+
+**Binding, learnt here:** no run that drives a browser sets `ulimit -v`.
+
+**Measured on the cut** (partB's MEASURED, `c0f0ff6`): `measure109.sh` finished at 14:02 UTC. Its control, 3767406, gave
+5.18.108's values of 14 Dec, and the pin gave the same five:
+- the UG and SS signatures, and the assistant-off probe for both tenants;
+- T1 548/0 and T4 20/0/0.
+
+**Next:** the release suite's two passes (Mon 21 Dec, from 00:00 UTC, outside the Kampala Sunday); the derivation.
