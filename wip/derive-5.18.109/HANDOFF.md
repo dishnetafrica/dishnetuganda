@@ -99,3 +99,21 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   by a rollback (5.18.108 installed): widen its gate (task #46).
 - RVC-14's record: "the tool is 994d660's bytes" was stale since 5.18.107, not only at 5.18.109 (partNS's finding);
   docs/81 §R.6.5's row to be corrected.
+
+## Display variables (fixed 20 Dec, before partR, partEVU, partFW, partDV and partH are written)
+
+Assigned by partDV alone (owner_cmds' forms: DV_OWNER `-u $DB_OWNER … $(LOGW …)`, REPAIR_RHS the pin's git archive in
+the owner's mktemp folder); every other part names them and prints each alone, with text between, never runs one.
+Every printed set_config goes through the filter `sed '/^  AI SETTINGS$/,$d'` (RD36).
+
+| Name | What | Printed by |
+|---|---|---|
+| QF_FULL_OFF_CMD, QF_FEES_OFF_CMD | Part QF's off pair (carried) | rb_pre109, pb_para, the summary, rb109 (RD19, RD31) |
+| QF_FEES_ON_CMD, QF_FULL_ON_CMD | Part QF's on pair (carried) | partH's switch-on step (RD22, RVS-12) |
+| EC_OFF_CMD, WB_OFF_CMD, CS_OFF_CMD | E, V, U at 0 through the installed 5.18.109 set_config | rb_pre109, pb_para, the summary (RD19) |
+| EC_REPAIR_CMD, WB_REPAIR_CMD, CS_REPAIR_CMD | E, V, U at 0 through the pin's set_config from git archive (value 0, never --clear: RD31) | EVU-G1's refusal (RD8, RVC-4), rb109 and pb_para where the installed tool is 5.18.108's (RD31) |
+| EC_ON_CMD, CS_ON_CMD, WB_ON_CMD | H0, H0b, H0c | partH (RD22; H0c per RD33/RVC-16) |
+| O15_SET_CMD | `--key ai_plan_exclude_ids --value <ctx["o15_ids"]>` | partH's same-day step (RD22, RD38) |
+| O15_CLEAR_CMD | `--key ai_plan_exclude_ids --clear` | O15-CA1's RD34 FAIL (partFW) |
+| FW_WORDING_CMD | scripts/fw-wording.sh, its header form, without LOGW (RVS-11) | partH (RD22, RD32) |
+| KB1_DRY_CMD, KB1_CMD, KB2_DRY_CMD, KB2_CMD | tools/seed_knowledge.php --refresh-seeded --only=… [--dry-run], -u $DB_OWNER (RD37) | partH |
