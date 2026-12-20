@@ -76,15 +76,16 @@ DOUBLED = [
 ]
 # Values measured on the release commit, never read off Git (QD23's rule, carried by §R.6.1): each with its source. They
 # stand for the pin only while MEASURED_ON's tree, outside tests/ (T1's and T4's own files and the fixtures counted in),
-# is the pin's; otherwise each reads "expected" and the driver refuses to write the committed script. Until
-# measure109.sh has been run on the release commit, every value reads "expected" (MEASURED_STATE).
+# is the pin's; otherwise each reads "expected" and the driver refuses to write the committed script. Measured on cut 1
+# on 20 Dec: the pin gave the same five values as its control, 3767406.
 # the sweep's floor: the literal greps of "$DEST/<file>" on 5.18.109's delta, as partB reads them off its own run on the pin
 # (39 on cut 1: AiReplyWorker 17, set_config 11, DishNetAiBrain 4, AlertService 3, BrainContext 2, followup_run 2)
 SWEEP_FLOOR = 39
 MEASURED_ON = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # release/5.18.109's cut 1
-MEASURED_STATE = "expected"                                # "measured" once measure109.sh has run on MEASURED_ON
-_PROV = ("NOT YET MEASURED — wip/derive-5.18.109/measure109.sh on d8aa5ce (cut 1), with 3767406 its control: the values "
-         "below are 3767406's, expected, not measured")
+MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 20 Dec 14:05 UTC
+_PROV = ("wip/derive-5.18.109/measure109.sh on d8aa5ce (cut 1), PHP 8.3.6 CLI, 20 Dec — the deploy script's own EP_PHP, "
+         "t1_run's and t4_run's commands; its control, 3767406, gave the values 5.18.108 measured on it on 14 Dec, and "
+         "the pin the same five")
 MEASURED = {
     "UG_PIN_SIGNATURE": (UG, MEASURED_STATE, "A6's EP_PHP as Uganda (five events): " + _PROV),
     "EP_NOAI_PIN_UG": ("wa.no_ai_alert=pending/0", MEASURED_STATE, "EP_PHP as Uganda with wa.no_ai_alert:3: " + _PROV),
