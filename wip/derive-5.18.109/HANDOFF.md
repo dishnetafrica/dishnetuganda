@@ -9,18 +9,18 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 
 | Part | Edits | Commit |
 |---|---|---|
-| partA | 45 | 9cfc5b8 |
-| partB | 24 | bbea602 |
+| partA | 45 | 9cfc5b8; a7fc840 (one comment describes the withheld product) |
+| partB | 24 | bbea602; c0f0ff6 (MEASURED); a7fc840 (Q-CA1's texts describe the products) |
 | partMG | 44 | d3008ec |
-| partNS | 16 | (drafted, wf_d37fa81c-c52) |
-| partSA | 23 | (drafted, wf_d37fa81c-c52) |
-| partEVU | 9 | (drafted, wf_be60c5b2-c6c) |
+| partNS | 16 | f1e7502 (drafted, wf_d37fa81c-c52) |
+| partSA | 23 | f1e7502 (drafted, wf_d37fa81c-c52) |
+| partEVU | 9 | c731be1 (drafted, wf_be60c5b2-c6c) |
 | partME | 9 | eef742b |
 | partL | 4 | e29e085 |
-| partR | 26 | (drafted, wf_be60c5b2-c6c; its "CANNOT TURN IT OFF" mustnot narrowed to 5.18.108's two QF wordings, since
+| partR | 26 | c731be1 (drafted, wf_be60c5b2-c6c; its "CANNOT TURN IT OFF" mustnot narrowed to 5.18.108's two QF wordings, since
   partEVU's EVU-G1 note rightly says 5.18.108's tools cannot turn E, V or U off) |
-| partFW | 10 | (drafted, wf_4a3c15db-882; sha256 cf6c5626…, installed byte for byte) |
-| partDV | 2 | (drafted, wf_4a3c15db-882; sha256 2d9021e6…, installed byte for byte; its display-only rule ran over
+| partFW | 10 | a7fc840 (drafted, wf_4a3c15db-882; sha256 cf6c5626…, installed byte for byte) |
+| partDV | 2 | a7fc840 (drafted, wf_4a3c15db-882; sha256 2d9021e6…, installed byte for byte; its display-only rule ran over
   partFW's text in the chain and passed) |
 
 ## ctx keys
@@ -198,8 +198,8 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 
 ## Open, outside the parts
 
-- scripts/repair-093.sh's gate is widened to 5.18.108 with 093's file on disk (7f974c8); its harness has not run
-  yet (task #46).
+- scripts/repair-093.sh's gate is widened to 5.18.108 with 093's file on disk (7f974c8); its harness passes, 79 passed,
+  0 failed, 7 of 7 copies caught, twice (f504bad; root docs/81 §R.6.5). Its review is still owed before the hand-over.
 - RVC-14's record ("the tool is 994d660's bytes" stale since 5.18.107, partNS's finding) is corrected in docs/81
   §R.6.5, measured from Git (20 Dec).
 - FW_WORDING_CMD keeps fw-wording.sh's header form, `git pull` included, as RVS-11 says ("as its header gives it").
