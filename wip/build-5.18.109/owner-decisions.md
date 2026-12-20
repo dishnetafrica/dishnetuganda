@@ -55,3 +55,23 @@ recommended one.
 - O-PAUSE: the fee sentence with the amount stays through a pause of the full quotation and through a rollback; nothing
   is run for either (docs/80 §FW.3.9; O-10).
 - O-8E: Part E's alert stays as built, with no "replied YES / paid" clause (PLAN §3.3 O-8, "no change").
+
+### The readings before the deploy (20 Dec, 05:19:59 UTC; `scripts/part-e-readings.sh` on `3767406`, the owner's log, exit 0)
+
+Every section read; uCRM 22 GET, 0 refused. What the release needs from it (counts and ids only):
+- **O15's two plans (O-IDS):** N-QF13 lists 8 service plans; the two that are not internet plans are **id 10** ("ICT
+  Consultancy Services") and **id 12** ("Monthly AI ShopBot Hosting & API Usage Charges"). Neither is 2 or 3 (the two
+  Residential plans). None reads archived. Put to the owner for confirmation before the deploy.
+- **Win-back (O-5, RD13):** N-V3 — **0 win-back claims, ever**. 5.18.108's win-back asks uCRM for status 3, then 5;
+  N-E1 finds only codes 1 (49 services, 39 clients) and 2 (21 services, 20 clients), so it has never had anything to
+  send. Part V off at the copy therefore stops nothing, and H0c is printed last (O-5's main branch, not V1's). N-V2: uCRM
+  applies `statuses[]=2` (21 rows, all at 2). N-V1: 7 services ended in the last 30 days.
+- **Part U (N-U1):** a live service 39 clients (isLead no); only ended services 8; no services 394 (384 leads).
+- **The tax texts (FW-G1 a):** all three hold O-9's sentence with the amount, one text (as expected).
+- **The standard records (FW-G1 c, N-QF5):** records 10 and 11 carry neither fee — the owner's FW step 2 is not done
+  (needed before Part QF's switch-on, not before the deploy). Support Charges is product 43, present (FW-G1 b).
+- **The revived follow-ups (RD14, N-QF11):** 339 enquiry follow-ups closed "escalated" in 30 days, 333 of them with
+  "ucc" in the reason; `followup_auto_send` on, `followup_daily_cap` 20 per line per day (N-HL1, N-HL9: sales-001 and
+  sales-003 already reach the cap on 6 and 4 days in 30). From the copy, FW's strip keeps such follow-ups open, so the
+  cap paces them.
+- **The settings text:** v10 in every layer (N-HL2). `ai_crm_lead_sync` off, `identity_enabled` off.
