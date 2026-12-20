@@ -1,0 +1,137 @@
+{
+ "findings": [
+  {
+   "id": "RVS-1",
+   "severity": "major",
+   "decision": "RD5, RD6 (093's first apply and the FAILED lead)",
+   "what": "A failed or PARTIAL 093 can strand the owner. Production ends up in a state that neither the owner nor any tool can repair, and the summary can push the owner to roll back. RD5 revives 5.18.107's machinery. In that machinery: (a) an MG-CA1 wait that reads the migration absent sets MG_SAY=na, whose capitals lead is 'NO UGANDA CUSTOMER GETS AN AI REPLY'; (b) every MG_SAY case ends with 'a failure after the copy means the rollback … then the rollback command'. RD6 rewrites only the PARTIAL lead and keeps NA-CA1's. For 093, nothing reads the table, so (a) is false and (b) is harmful. A rollback cannot repair 093, and after it MG-G1 refuses every --redeploy 'until it is repaired by hand'. No repair tool or procedure exists. Also, MG-CA1 in every later --after-only judges 093 whole. A recorded PARTIAL therefore makes every --after-only FAIL, and RD22 prints the owner's steps only after a PASSED one: fw-wording, KB part 1, O15, H0/H0b, the QF switch-on and H0c would never be printed. There is a plausible cause beyond a busy lock: a first boot that reads a half-copied file. 5.18.107 records the same boot-during-copy race for an applied 092 (its 'tar straddle', TD12).",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:455 (RD5 revives 5.18.107's machinery), :456 (RD6: PARTIAL lead only; 'repaired by hand'); scripts/deploy-5.18.107.sh:8503 (MG_WAIT absent → MG_SAY=na), :16160-16163 ('NO UGANDA CUSTOMER GETS AN AI REPLY'), :16190 (any MG_SAY → 'means the rollback'), :8478 (tar straddle); dishnet-hybrid-sudan/lib/MigrationRunner.php:243-247 at d8aa5ce (every file marked applied, never re-run); migrations/093_price_hi_lead_ask.sql:7, :49, :56; no runtime reader of wa_price_hi/lead_ask_at (grep of the cut: tests only); scripts/deploy-5.18.108.sh:16272 (owner steps only when FAIL=0)",
+   "fix": "Rewrite RD6 for every 093 case: wait-absent, unreadable, not whole, PARTIAL line, and a WARNING. None of them may say 'no AI reply'. When only 093 failed, the closing line must say 'DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every redeploy; send the log'. Design, review and rehearse an engineer's repair (a reviewed script, run as the book's owner after a backup) before the hand-over, and have MG-G1's refusal name it. Decide what --after-only does once a 093 failure is recorded, so that the owner's steps are not blocked for ever. Add to RD25: PARTIAL 093 after the copy → summary text → repair → --after-only PASSED."
+  },
+  {
+   "id": "RVS-2",
+   "severity": "major",
+   "decision": "RD15 (after-copy checks) against RD22 and the --redeploy",
+   "what": "RD15's checks assume the first deploy's state, but RD22 asks the owner to re-run --after-only after each stage. RD15 requires all three of the following:\n- the eight new keys absent;\n- 'tools/sales_followup.php show reads E, V and U off';\n- O15-CA1 'key absent'.\n\nOnly the first carries an --after-only exemption ('LK-AO's note'). The re-run --after-only after the same-day steps (ai_plan_exclude_ids set), or after H0/H0b (E and U on), would therefore FAIL. A FAILED run withholds every later owner step (QF switch-on, H0c).\n\nOn --redeploy the same checks fail after the copy. RD19 turns the switches off with value 0, so they are present, not absent. RD8's remedy writes 0 too. RD19 also keeps ai_plan_exclude_ids through a rollback. RD8 judges only 'on' at stage A, so it passes these runs, and RD15 then fails them after the copy.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:465 (RD15), :458 (RD8 'any on'), :469 (RD19 off = 0, ai_plan_exclude_ids stays), :472 (RD22: '--after-only again' among the checks); docs/80-uganda-fee-wording-5-18-109-design.md:506, :521; scripts/deploy-5.18.108.sh:8997-9002 (off commands use --value 0), :16272 (steps only with FAIL=0)",
+   "fix": "Judge 'off' (as NS-G1 does), not 'absent'. On --redeploy, judge the keys as stage A or LK-B1 read them. In --after-only, judge E, V, U and O15 against LK-AO. Where on, run an -ON check through the installed code (E on → LIVE_STATUSES and show read on; O15 set → its ids dropped, a planted id kept). Apply O15-CA1's key-absent item only where the key reads absent. Add to RD25: --after-only after the same-day steps, after H0/H0b and after the switch-on (each PASSED), and a --redeploy after RD19's switch-offs with O15's ids kept."
+  },
+  {
+   "id": "RVS-3",
+   "severity": "major",
+   "decision": "RD8, RD15, RD19, RD22 (every set_config the script prints or runs)",
+   "what": "After saving, set_config lists every setting it manages. Text values are printed verbatim. The list includes:\n- the three tax texts, which after fw-wording hold the fee's real amount;\n- ai_fact_payment and pay_airtel_merchant (account and till numbers);\n- quote_company_phone (a phone number).\n\n5.18.108 cut this listing off with sed '/^  AI SETTINGS$/,$d' in every command it printed. The design names many new commands without that rule: RD19's E, V and U offs, RD22's O15, H0, H0b, H0c and QF on, and RD8's E, V and U repair. Each logs through LOGW into /root/dnb-5.18.109, and the owner sends that log back.\n\nRD15's control 'two ids accepted' runs on a copy. If that copy holds the live config files, the save prints the same listing into the deploy's log. 5.18.108's Q-CA6 used an empty throwaway folder and judged only the refusal line.",
+   "evidence": "dishnet-hybrid-sudan/tools/set_config.php at d8aa5ce :336-411 ($show prints text values), :821 ($show after a save), :232, :248, :256, :279 (ai_fact_kit_taxes, ai_fact_payment, quote_company_phone, pay_airtel_merchant are text flags); scripts/deploy-5.18.108.sh:8997-9002 (the sed filter on every command), :5713-5717 (Q-CA6 on an empty throwaway folder); docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:465, :469, :472, :482",
+   "fix": "State in RD19, RD22 and RD8 that one helper, like owner_cmds, builds every printed set_config: '-u $DB_OWNER', DN_DATA_DIR, the sed filter, then LOGW. Add a keepcheck rule: any display variable naming tools/set_config.php must contain the filter. Run RD15's accepted controls on an empty throwaway data folder. Judge their output by its 'key = value' line and never print it."
+  },
+  {
+   "id": "RVS-4",
+   "severity": "major",
+   "decision": "RD22 (Knowledge Base part 1, and part 2 at the switch-on)",
+   "what": "RD22 names the seed_knowledge.php command but not the user it runs as. The tool's own header gives 'docker exec ucrm php …', which runs as root. The tool opens the live store with SqliteStore::create even under --dry-run; the dry run wraps only KnowledgeSeeder::apply. That call:\n- sets journal_mode=WAL;\n- may unlink and recreate -wal/-shm during WAL recovery;\n- runs pending migrations;\n- writes migration.log in the data folder.\n\nRun as root, it can leave root-owned files that the plugin's own user then cannot write. The project never writes as root: fw-wording.sh refuses a root-owned book, and 5.18.108's set_config commands use -u $DB_OWNER. The tool also resolves the data folder with getDataDir, not cliDataDir, so DN_DATA_DIR is ignored.",
+   "evidence": "dishnet-hybrid-sudan/tools/seed_knowledge.php at d8aa5ce :11, :16, :21 (root form), :48 (SqliteStore::create 'runs migrations'), :65-67 (the dry run wraps apply only); dishnet-hybrid-sudan/lib/SqliteStore.php :140-245 (pragmas, WAL unlink :184-189, MigrationRunner :233-245); scripts/fw-wording.sh:70; scripts/deploy-5.18.108.sh:8996-9000; docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:472; wip/build-5.18.109/cut-map-deploy.json after_only_steps[3]",
+   "fix": "Print the dry run and the write as two display variables, each alone and built like owner_cmds: 'docker exec -u $DB_OWNER $CONTAINER php $IN_CONTAINER/tools/seed_knowledge.php --refresh-seeded --only=… [--dry-run]' with LOGW. Print them only where DB_OWNER is known, and never in the tool's header form. Say that the dry run opens the live store. Have the derivation assert that getDataDir resolves to PDD_IN, and use the same form for TOTAL_TO_GET_CONNECTED."
+  },
+  {
+   "id": "RVS-5",
+   "severity": "major",
+   "decision": "RD22 (O15's ids; O-IDS)",
+   "what": "RD22 prints 'set_config ai_plan_exclude_ids <id>,<id>', and the cut map says 'the script prints none' of the ids, so the owner must edit a placeholder in a terminal. Pasted as printed, it is a bash syntax error. Measured with bash -n on the LOGW form: 'syntax error near unexpected token `2''. Edited by hand, a mistyped but valid id silently hides a real internet plan from the assistant, the website chat, the quotation, the tools API and the feed. set_config checks only 'positive whole numbers', and RD15's O15-CA1 checks only planted ids. 'Confirmed by the engineer before the deploy' does not say how the confirmed ids reach the command.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:472; wip/build-5.18.109/cut-map-deploy.json after_only_steps[4] ('the script prints none'); dishnet-hybrid-sudan/tools/set_config.php at d8aa5ce :199-202, :657-666; wip/build-5.18.109/owner-decisions.md O-IDS; bash -n run on the printed form (exit 2)",
+   "fix": "Make the two confirmed ids a derivation parameter, like the pin, refused unless they are two distinct positive integers, and print the complete command as a display variable. In --after-only, name each excluded id and whether it is one of the two confirmed ids, and send the owner to the AI check's plan list. Otherwise print no O15 command at all and hand it over separately: never a placeholder."
+  },
+  {
+   "id": "RVS-6",
+   "severity": "major",
+   "decision": "RD19, RD21 (rb109 after the put-back), pb_para, the summary's rollback block",
+   "what": "RD19 says 'No wording restore is printed' and reclassifies the tax texts only before the rollback. RD21 carries rb108 'as rb108'. Carried as is, the following print QD25's restore, scripts/qf-wording-restore.sh, whenever the texts are not QF-O12's interim sentence:\n- rb108's after-put-back block, in capitals, saying the wording 'NAMES FEES ITS QUOTATION LEAVES OUT';\n- pb_para (used with RB_PRE_QW unset in V1);\n- the summary's rollback block.\n\nThat restore is retired: it refuses and points to fw-wording.sh. Two paths hit this:\n- V1's automatic rollback, where the texts are O-9's;\n- every rollback after fw-wording.sh, where they are FW's with the amount.\n\nThe owner gets a false capitals instruction to run a dead script, against O-PAUSE.",
+   "evidence": "scripts/deploy-5.18.108.sh:9170-9188 (rb108 after the put-back), :9237-9238 (pb_para), :16430 (summary), :14048 (V1 calls rb108), :7490 (QF_RESTORE_CMD); scripts/qf-wording-restore.sh:27-28 (retired); docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:469, :471; wip/build-5.18.109/owner-decisions.md O-PAUSE",
+   "fix": "State in RD21 that rb109's after-put-back reading uses RD19's classes ('true under 5.18.108's live block: nothing to restore', mixed named). Remove the QD25 restore from pb_para and the summary. Have keepcheck and partZ refuse qf-wording-restore, QF_RESTORE_CMD, 'QD25' and 'INTERIM SENTENCE AFTER THE ROLLBACK' in printed text. RD25's V1 case and its rollbacks from each text state should assert that no restore line is printed."
+  },
+  {
+   "id": "RVS-7",
+   "severity": "major",
+   "decision": "RD7, RD19, RD21 (switches left on through a rollback; the put-back by hand)",
+   "what": "These texts and repairs will be wrong unless the derivation reworks them:\n- rb108's after-put-back text for a QF switch left on says the baseline's set_config 'CANNOT TURN IT OFF — IT IS NOT ONE OF THE SETTINGS THAT TOOL MANAGES' and prints a git-archive repair. Re-pointed to 5.18.108, that is false: 5.18.108's own set_config manages both QF keys, and RD7 removes the QF git-archive repair variables.\n- pb_para maps an installed base set_config to 'is refused (unmanaged)' for every key and prints QF_*_REPAIR_CMD. With those variables gone it would print an empty command line.\n- RD21 re-reads only the QF switches after the put-back. An E, V or U switch the owner left on (RD19's offs are 'never a refusal') gets no repair after the rollback. Under 5.18.108 the installed set_config refuses those keys, and the next --redeploy is refused (RD8).",
+   "evidence": "scripts/deploy-5.18.108.sh:9144-9168 (rb108 QF after the put-back), :9216-9233 (pb_para's per-tool wording and repair branch), :9001-9002 (repair variables); docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:457 (RD7: the git-archive repair 'goes'), :469, :471; wip/build-5.18.109/cut-map-deploy.json rollback[1] ('Nothing else is switched off'), rollback[4]",
+   "fix": "In RD21, a QF switch left on gets the installed (5.18.108) off pair, connection_quote_full_enabled first, with true words. An E, V or U switch left on gets a capitals line and RD8's git-archive repair (5.18.109's set_config, value 0), each command alone. Make pb_para's rule per key: QF keys run on either tree; E, V and U run on the pin's set_config, and on the base's the git-archive repair is printed. Have keepcheck refuse an empty display variable. Add to RD25: a by-hand put-back with QF and E on."
+  },
+  {
+   "id": "RVS-8",
+   "severity": "major",
+   "decision": "RD13 and RD22 (win-back sending; O-5; Part X)",
+   "what": "RD13 reads the win-back claims at stage A only, but the owner's steps are printed by a later, separate --after-only run. RD22 keys them on LK-AO, which holds HMACs of keys, not win-back counts. Neither RD13 nor RD5's state list records the verdict, so that run cannot know to print H0c first. H0c would fall back to 'last', and win-back would stay stopped silently, which is what O-5 and V1 meant to prevent; Part V's window is only 7 to 10 days. RD13's note also misdescribes the effect. It says today's win-back 'stops at the copy until Part V is on', but 5.18.108 asks for status 3 (suspended, one of Part E's live statuses), else 5. Part V sends only to status 2, so turning V on starts a different group rather than resuming the old sends. The tag exposure (VU-36) also begins at H0c, which may be weeks after the deploy-time NOTAGGED, and nothing re-asks it there.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:463 (RD13), :472 (RD22), :455 (RD5's state list: MG_G1 only), :2104-2107 (VU-22), :2160-2163 (VU-36); scripts/deploy-5.18.108.sh:13875 (state written at stage A); 3767406 dishnet-hybrid-sudan/lib/WinBack.php:39-40 (statuses 3, else 5); d8aa5ce lib/WinBack.php:54-55, :62 (status 2, 7–10 days), lib/ExistingCustomer.php:26 (LIVE_STATUSES [1, 3])",
+   "fix": "Record RD13's counts in the state file (deploy and --redeploy) and read them in --after-only. --after-only may re-read them too, since the 60-day window still holds pre-copy claims. Reword the note: what 5.18.108 sent (status 3, else 5) stops for good at the copy, and Part V sends to services ended 7–10 days earlier. Wherever H0c is printed, reprint the tag condition (or ask NOTAGGED again) and the re-read of N-V1–N-V3 that the cut map's after_only_steps[1] requires."
+  },
+  {
+   "id": "RVS-9",
+   "severity": "minor",
+   "decision": "RD12(e) (the typed NOTAGGED attestation)",
+   "what": "The prompt has four problems:\n- One word attests a choice between two facts: 'no client carries the tag' OR 'every tagged client's numbers are on Part X's list'. NOTAGGED reads as the first only. The owner's O-TAG answer was 'None, I confirm', so an owner with tagged-but-listed clients cannot answer truthfully with that word, and one who misreads may type it anyway.\n- Like DEPLOY, the answer is read from /dev/tty and is not logged, so the log does not record the attestation.\n- Type-ahead during stage A's long run (for example a habitual 'DEPLOY') is consumed by the first read.\n- RD12 names deploy and --redeploy, but does not state that '--check --redeploy' never asks.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:462; wip/build-5.18.109/owner-decisions.md O-TAG; scripts/deploy-5.18.108.sh:13958-13960 (read </dev/tty, answer not logged), :12471 (a run on a live 5.18.109 becomes --after-only)",
+   "fix": "Ask only the owner's own claim: 'Type NOTAGGED if no client in uCRM carries the \"No Auto Reply\" tag'. The listed-numbers case is a NO-GO that tells the owner what to do (or has its own word). Drain the terminal's type-ahead before the question. Log 'attested NOTAGGED at <UTC>' or 'declined'. State that every --check, with or without --redeploy, only says the question will be asked."
+  },
+  {
+   "id": "RVS-10",
+   "severity": "minor",
+   "decision": "RD22 (the fw-wording.sh step's key)",
+   "what": "RD22 keys the wording step on 'LK-AO's readings', but LK-AO holds keyed hashes, and per QD12 only ai_fact_kit_taxes and ai_fact_prices, not connection_quote_tax_line. It cannot tell O-9's sentence from FW's. RD22 also covers only two cases: O-9's or the interim sentence → print, and FW's with an amount → 'done'. It is silent for:\n- absent, FW plain and legacy UCC, which fw-wording.sh accepts (print the step);\n- mixed or other, which fw-wording.sh refuses (print no command; send the log).\n\n'Done' also hides a fee price changed in uCRM since the step.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:472; docs/77-uganda-quotation-fields-5-18-108-design.md QD12 (:2243-2287 table); scripts/fw-wording.sh:129-133, :140",
+   "fix": "In --after-only, re-read the three texts with RD12(a)'s class reader. For each class: print the command (interim, O-9, absent, FW plain, legacy), print 'done' (FW with an amount, adding 'run it again if the fee's price changes in uCRM'), or print no command and ask for the log (mixed, other)."
+  },
+  {
+   "id": "RVS-11",
+   "severity": "minor",
+   "decision": "RD22 and RD24 (amounts in the owner's tools' logs)",
+   "what": "RD24 holds for the deploy's own output, but RD22's steps send the owner to tools that print the fee's real amount. fw-wording.sh shows the sentence with the amount and prints 'state: fw:<price>' under --status. The AI check names the tax texts with their amounts. The owner is told to send those logs back. If the printed fw-wording command also carries LOGW, a second copy of its amount-bearing output lands in /root/dnb-5.18.109, though fw-wording keeps its own log in /root/dnb-sales. No phone number or customer name reaches either.",
+   "evidence": "scripts/fw-wording.sh:78, :102, :140, :145; scripts/lib/ai_check.php:57-63; docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:472, :474, :482",
+   "fix": "Print fw-wording.sh without LOGW, as its header gives it, alone. Beside it and beside the AI check, say plainly that their logs carry the fee's amount (a price from uCRM, accepted at O-9 and O-10) and never a name or a number."
+  },
+  {
+   "id": "RVS-12",
+   "severity": "minor",
+   "decision": "RD22 (the QF switch-on 'once the owner's uCRM steps 1–3 are done')",
+   "what": "The script can read whether Support Charges is kept off the forms and whether the standard records carry the Regulatory Fee (FW-G1 b–c), yet the cut map says these are 'not reprinted after the deploy'. The owner, who is not technical, has to judge 'done' from memory before switching on the full layout.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:462, :472; wip/build-5.18.109/cut-map-deploy.json after_only_steps[10]; docs/80-uganda-fee-wording-5-18-109-design.md:469-500",
+   "fix": "In --after-only, re-read FW-G1 (b)–(d) on a copy and print their state beside the switch-on. Print the on pair only where Support Charges reads kept off the forms, and name QF-CK3 (the AI check) as the gate for the standard records."
+  },
+  {
+   "id": "RVS-13",
+   "severity": "minor",
+   "decision": "RD22 (H0 and H0b checks as printed)",
+   "what": "The checks printed from §K ask the owner to write from 'a number uCRM holds for exactly one client with an active service … not on the staff list' (H0) and 'a former customer's number' (H0b). That steers the owner towards a real customer's phone. QD33's rule for every test is not carried: a test client whose only contacts are a staff number and a staff e-mail, with any test service ended and deleted before uCRM's recurring-invoice run.",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:4539-4560; wip/build-5.18.109/cut-map-deploy.json after_only_steps[6], [7]; docs/77-uganda-quotation-fields-5-18-108-design.md QD33",
+   "fix": "Print H0 and H0b's checks with QD33's rule: a staff member's own phone, held only on a staff-only test client. Never a customer's number."
+  },
+  {
+   "id": "RVS-14",
+   "severity": "minor",
+   "decision": "RD5 (what the revival must cover) and RD21",
+   "what": "RD5 lists R7, LK-CA2 and K4b, but not two rules that V1's automatic rollback after 093's first boot needs:\n- RB's ledger rule, which is 'either' where the stage-A ledger read 092 last;\n- lk_mg_g1's rollback branch, which LK-RB1's _schema_checks rows use.\n\nWithout them, an automatic rollback that worked reads FAIL. RD5's 'applied on a first deploy and same on a redeploy' should be keyed on MG-G1's reading, as 5.18.107 keyed R7. A plain deploy after V1's rollback meets 093 already present.",
+   "evidence": "scripts/deploy-5.18.107.sh:14885 (R7 keyed on MG_G1), :15773 (RB 'either'), :7614-7618 (lk_mg_g1), :7645-7648 (the one-row branch); docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:455, :471",
+   "fix": "Name all four in RD5: R7, RB, LK-CA2 and LK-RB1 via lk_mg_g1. Word them 'where MG-G1 (or the rollback's stage-A ledger) read 093 absent or present', not first deploy or redeploy. Add to RD25: V1 before and after 093's boot."
+  },
+  {
+   "id": "RVS-15",
+   "severity": "minor",
+   "decision": "RD20 (the rollback statement) and RD23 (texts refused)",
+   "what": "RD20's 'win-back on status 3, else 5, again' is not plain words for the owner. After a rollback, 5.18.108's win-back runs again whatever winback_ended_enabled says, and status 3 is uCRM's 'suspended': customers Part E treats as existing. RD23's refusal list also misses carried texts that name §QF.16:\n- the summary's 'your steps' paragraph ('that run prints the owner's steps of root docs/77 §QF.16');\n- the REDEPLOY note 'STEPS 1–4 MAY ALREADY BE DONE — READ N-QF13 FIRST (STEP 0)';\n- NS-G1's refusal text ('after the uCRM surcharge and plans … §QF.16').",
+   "evidence": "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md:470, :473; scripts/deploy-5.18.108.sh:16203-16210, :16286, :7671, :7697; 3767406 dishnet-hybrid-sudan/lib/WinBack.php:39-40",
+   "fix": "Word RD20's win-back line as: 'after a rollback, the old win-back sends again to customers whose service uCRM shows suspended (or obsolete), whatever the switch says; Part X's list still holds'. Add '§QF.16', 'N-QF13 FIRST' and 'surcharge and plans' to keepcheck's and partZ's refused printed texts."
+  }
+ ],
+ "confirmed": [
+  "The typed attestation's place: after GO, before DEPLOY. A decline takes the same stop path as declining DEPLOY, and the state file is rewritten on each run (scripts/deploy-5.18.108.sh:13875 '>', :13958-13960). --check stops before stage B (:13941). A deploy run against a live 5.18.109 becomes --after-only and asks neither word (:12471). --check against a live 5.18.109 stops (:12467). The prompts are read from /dev/tty, so the piped tee does not swallow them (:13959).",
+  "fw-wording.sh's refusal fits RD22's order. It refuses only while a deploy script runs (scripts/fw-wording.sh:73), and RD22 prints it only from a finished --after-only. Its pgrep pattern matches no LOGW tee path. RD19 prints no wording command while the rollback waits at ROLLBACK, so the refusal never meets a printed step. It never writes as root (:70). Its --status and --restore also run on 3767406 (PLAN A-20), so O-PAUSE needs nothing before a rollback.",
+  "Part X's list (wa_no_ai) holds both the revived enquiry follow-ups (dishnet-hybrid-sudan/cron/followup_send.php:181-190, cron/followup_scan.php:85 at d8aa5ce) and Part V's win-back (lib/WinBack.php:125). O-5's 'Part X's list the only hold' and the attestation's second branch are backed by code.",
+  "winback_ended_enabled off means no uCRM request and nothing sent (d8aa5ce lib/WinBack.php:46-50); Part V reads status 2 only (:62) and skips archived clients (:117).",
+  "Nothing shipped reads wa_price_hi or lead_ask_at: grep over the cut finds them only in tests. RD6's premise 'a PARTIAL 093 stops no reply' holds.",
+  "5.18.109's set_config manages all eight new keys (tools/set_config.php:178-201 at d8aa5ce) and refuses each listed bad value (:633-666). It enforces QF's order (:600-612), so RD19's off order is enforced by the tool. Its only new requires are conditional lib/ files (git diff 3767406 d8aa5ce), so the lib/profiles/tools git-archive shape (scripts/deploy-5.18.108.sh:9001-9002) runs it for RD8's remedy.",
+  "The one-block rule as carried: every later command is a LOGW display variable alone on its line (scripts/deploy-5.18.108.sh:1762-1769). The summary prints switch-offs with text between, then ROLLBACK_CMD after paragraphs, then PUTBACK_CMD after the put-back paragraph (:16418-16455). The rollback log prints REDEPLOY_CMD, not the rollback (:16230-16240). RD19 and RD20 keep this; no path found prints a deploy and a rollback command in one block.",
+  "5.18.107's first-apply machinery is keyed on MG-G1's reading, not on the --redeploy flag: R7 (scripts/deploy-5.18.107.sh:14885), RB's 'either' (:15773) and lk_mg_g1 (:7618). Reviving it whole (RVS-14) handles a plain deploy after V1's rollback and V1 after 093's boot.",
+  "After a rollback to 5.18.108, running 5.18.108's own --after-only judges R7 'same' against its 18 Dec record (scripts/deploy-5.18.108.sh:14984), so with 093 in the ledger it FAILs. It therefore prints none of §QF.16's suspended steps.",
+  "RD24's approach (class by pattern plus round trip, never a sha prefix of an amount-bearing sentence) already exists in scripts/lib/ai_check.php:57-63. 5.18.108's off and on commands already carry -u $DB_OWNER and the AI SETTINGS filter (scripts/deploy-5.18.108.sh:8997-9000), so RVS-3 and RVS-4 extend an existing pattern rather than invent one.",
+  "RD8's reason is accurate. 5.18.108's set_config refuses any key outside $FLAGS ('not one of the settings this tool manages'; d8aa5ce tools/set_config.php:437-444 shows the same path), so after a rollback only 5.18.109's code, from the pin, can clear an E, V or U switch."
+ ]
+}
