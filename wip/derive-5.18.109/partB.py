@@ -32,8 +32,9 @@
 #      release commit (measure109.sh). 5.18.109 changes one tab page and adds two lib classes, which T4 scans; 093 applies
 #      on T1's books. Edits: comments.
 #   B7 Q-G1 and Q-CA1: their texts name what 5.18.109 keeps; Q-CA1 reads the installed catalogue's item, fee, withheld and
-#      kit counts — the pin's, from Git — so that the Regulatory Fee shows as its one fee item and Support Charges as
-#      withheld (docs/80 §FW.3.3), not only that the file decodes.
+#      kit counts — the pin's, from Git — so that the kit's one-time fee shows as its one fee item and the support product
+#      Part FW withholds as its one withheld item (docs/80 §FW.3.3), not only that the file decodes. No catalogue name is
+#      written in (5.18.108's Z23).
 import re, hashlib, subprocess, json, os.path
 from d109lib import git, sha_at, md5_at
 
@@ -638,8 +639,9 @@ def apply(doc, ctx):
                      "apart: copied, never run on the server); and the installed assets/shop/catalogue.json, which php -l does "
                      "not read and Part Q builds from, decodes to an array under the container's PHP with the pin's counts — "
                      "its items, its fee items, its withheld items and the kits that carry fees (CA1_CAT_PIN, read off Git by "
-                     "the derivation; root docs/80 §FW.3.3), so 5.18.109's catalogue is shown installed: the Regulatory Fee "
-                     "its one fee item, Support Charges withheld. 5.18.98's CA1 is this check, carried.", "# ")
+                     "the derivation; root docs/80 §FW.3.3), so 5.18.109's catalogue is shown installed: one fee item, the "
+                     "kit's one-time fee, and one withheld item, the support product Part FW withholds. 5.18.98's CA1 is "
+                     "this check, carried.", "# ")
     doc.lines_between("# Q-CA1 — 5.18.99 (SPEC-quote-company §6), carried: the installed files are this release's by the sha256 THIS SCRIPT pins",
                       "# 5.18.108's two fees are shown installed. 5.18.98's CA1 is this check, carried.", ca1_prose, why="Q-CA1's comment")
     doc.must(ca1_prose + "\nCA1_BAD=\"\"", 1, why="Q-CA1's comment ends on its first line of code")
@@ -657,7 +659,7 @@ def apply(doc, ctx):
             "the quoting files $EXPECTED_VERSION keeps (QuoteOrganization, TenantProfile, QuoteInPlay), $SNA_LIB, its page and its readers,",
             why="Q-CA1's ok line: the kept quoting files")
     doc.sub("assets/shop/catalogue.json decodes with the pin's counts ($CA1_CAT: its fee items installed)\"",
-            "assets/shop/catalogue.json decodes with the pin's counts ($CA1_CAT: the Regulatory Fee its one fee item, Support Charges withheld)\"",
+            "assets/shop/catalogue.json decodes with the pin's counts ($CA1_CAT: one fee item, the kit's one-time fee, and one withheld item, the support product Part FW withholds)\"",
             why="Q-CA1's ok line: the catalogue")
     for s in ("which 5.18.105, 5.18.106, 5.18.107 and 5.18.108 keep byte for byte:", "kept by 5.18.97 through 5.18.108",
               "kept by 5.18.105 through 5.18.108: on Uganda", "5.18.108 changes no tab page", "5.18.108 changes neither T1",

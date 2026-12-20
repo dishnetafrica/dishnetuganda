@@ -19,6 +19,9 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 | partL | 4 | e29e085 |
 | partR | 26 | (drafted, wf_be60c5b2-c6c; its "CANNOT TURN IT OFF" mustnot narrowed to 5.18.108's two QF wordings, since
   partEVU's EVU-G1 note rightly says 5.18.108's tools cannot turn E, V or U off) |
+| partFW | 10 | (drafted, wf_4a3c15db-882; sha256 cf6c5626…, installed byte for byte) |
+| partDV | 2 | (drafted, wf_4a3c15db-882; sha256 2d9021e6…, installed byte for byte; its display-only rule ran over
+  partFW's text in the chain and passed) |
 
 ## ctx keys
 
@@ -38,6 +41,13 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   `ledger_days` 60, `sc_inputs`, `sc_run_site`, `sc_folder`).
 - partR: `qf_interim_sha` ("bd5a8cbf75be"), `rb109` (order, qf, evu, loop, funcs, retired, dv_off, dv_repair,
   qw_fields, qw_classes, statement); appends ("EVU-B1", "partEVU") to `named_ahead`.
+- partFW: `fw` (modes fw/fx/ox, codes, `vault` — QF_PHP's whole list, S108's ten plus ex, wb, fw, fx, ox —
+  `state_keys` FW_TAG/FW_B/FW_WHP/FW_KITP/FW_FEEP/FW_KITPL, `for_parth` FW_OFFFORMS/FW_BCD_SAY/FW_TAG,
+  `display_vars` [O15_CLEAR_CMD], `r_last` `o15_after "${ICODE_R:-}"`, `state_line`, `tag_call`, `stage_call`,
+  `go_line`, `o15_ids_line` FW_O15_IDS="10,12"); appends ("O15_CLEAR_CMD", …) to `defined_by_later_parts`.
+- partDV: `dv109` (vars — the twenty —, owner, top, rhs, labels, set_config — the fifteen naming it —, repair, off, on,
+  qf_on, o15_value, kb_only, kb_new_rows [FEE_REGULATORY], fw_header, retired, printed_by, owner_cmds_calls — 6 at
+  partDV's turn —, cut).
 
 ## For partEVU
 
@@ -118,6 +128,24 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   summary's "ME-CA2 on ai_reply and inbound_mail, RB107 as RB108" (S108:16011); 093's header and option prose
   (S108:118-122, :162, :625, :649, :752, :774).
 
+- From partFW: `FW_OFFFORMS` (yes | no | unread), `FW_BCD_SAY` and `FW_TAG`. Part QF's switch-on pair is printed only
+  where FW_OFFFORMS reads yes, with FW_BCD_SAY beside it and the AI check's QF-CK3 named as the gate for the standard
+  records (RVS-12). In --after-only FW-G1 (b)'s present and archived counts are stage A's (FW_B, from the state file;
+  no uCRM request is added, RD28) and the text says so.
+- RD32: no part keeps a price. If the wording step compares an amount, partH reads it in memory only, never prints it,
+  and names where it is read; otherwise it says the price was not compared.
+- From partDV, the variables partH alone prints (`ctx["dv109"]["printed_by"]`): QF_FEES_ON_CMD and QF_FULL_ON_CMD (still
+  expanded at S108's owner block, which partH rewrites), EC_ON_CMD (H0), CS_ON_CMD (H0b), WB_ON_CMD (H0c), O15_SET_CMD,
+  KB1_DRY_CMD, KB1_CMD, KB2_DRY_CMD, KB2_CMD and FW_WORDING_CMD. Each but FW_WORDING_CMD after `if owner_cmds; then`;
+  each alone, with text between, inside echo or printf double quotes only (partDV's display-only rule). Beside them:
+  set_config's `  <key> = <value>` line (for O15 `  ai_plan_exclude_ids = 10,12`); beside the two dry runs, RD37's
+  "the dry run opens the live store" (it runs pending migrations before it rolls its own transaction back), and part
+  1's dry run reports FEE_REGULATORY as 1 to be added where it is absent; beside FW_WORDING_CMD, RVS-11's sentence
+  (its log in /root/dnb-sales and the AI check's carry the fee's amount, never a name or a number), that it asks for
+  YES, and that it refuses while any deploy-5.18.N.sh runs, so it runs after this script has ended.
+- The header's and the summary's `qf-wording-restore` and `QD25` (result lines ~154, 159, 576, 596, 617, 17236,
+  17241) are partH's to reword; after partH none may remain in printed text (RD39).
+
 ## For partT
 
 - lm_stage's call-site comment "in 771a3c1 and as installed" (S108:13772-13773).
@@ -125,6 +153,9 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   $EXPECTED_VERSION handles it") is carried by partR unverified for 5.18.109: partT re-verifies it against the delta
   (Parts E and U, existing-customer handling, the sales follow-up) or rewords it.
 - E#26 (S108:8578) is partT's; partSA leaves it alone.
+- From partFW: a deploy (and --redeploy) now asks FW-G1 (e)'s one question (RD40's sentence, read from docs/81) after GO
+  and before DEPLOY; only NOTAGGED or LISTED goes on. --check prints that it will be asked (the GO line). The
+  rehearsal types NOTAGGED (or LISTED) before DEPLOY.
 
 ## For partZ and keepcheck109
 
@@ -145,6 +176,25 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   with off (rb_pre109, rb109) and once with repair (rb109); pb_para one rb_var with "$how"; the summary one rb_var
   with off. Z22/KEY_LOOP/PB_LOOP/K5 counts carried from 5.18.108 move to this shape. The ROLLBACK prompt's default is
   `${RB_PRE_SAY:-the switches not read}`. `ctx["qf_interim_sha"]` is present once in the result.
+- partFW: codes FW-G1, FW-N1, FW-CA1, O15-CA1; modes fw, fx, ox use no MigrationRunner and no CrmApiClient and read
+  configuration through PluginConfig::read; Z13's stage R order is sa_after, evu_after, sc_after, fw_after,
+  o15_after; Z15: O15_CLEAR_CMD printed once, alone between blank lines; `NOTAGGED` already occurs twice before partFW
+  (partR's text), so no part may mustnot it. The O15 ids appear literally from the parameter in three places —
+  FW_O15_IDS="10,12" (partFW), `--value 10,12` in O15_SET_CMD (partDV) and SC-CA1's `12,x` (partEVU) — and are
+  accepted by reading `ctx["o15_ids"]`, never by a typed literal.
+- partDV: replace 5.18.108's DISPLAY_VARS, TOP_DV and REPAIR_SET with `ctx["dv109"]["vars"]` (20), ["FW_WORDING_CMD"]
+  and `ctx["dv109"]["repair"]`; the retired names (`ctx["dv109"]["retired"]`) stay absent result-wide; after partH,
+  refuse `qf-wording-restore`, `QF_RESTORE_CMD` and `QD25` in printed text (RD39); re-run the display-only rule over the
+  whole result once partH's sites exist. Final printing sites: QF off pair — rb_var through rb_pre109, pb_para, the
+  summary, rb109; E/V/U off — rb_var through rb_pre109, pb_para, the summary; E/V/U repairs — evu_repair plus rb_var
+  (rb109, pb_para); O15_CLEAR_CMD — partFW; the rest partH's.
+- Z23 by hand at partDV's turn (A…DV, 20 Dec): no name of the pin's catalogue (24) more often than S108 carries it,
+  no new number of four or more digits. partA's and partB's three texts that named the fee and the withheld product
+  now describe them ("the kit's one-time fee", "the support product Part FW withholds"), as partFW does.
+- keepcheck109 (RD29, RD36): K5's known forms are exactly `ctx["dv109"]["rhs"]` — DV_OWNER, its --clear variant, the
+  re-keyed REPAIR_RHS, the seed tool's form and the header form; refuse a display variable naming tools/set_config.php
+  without `2>&1 | sed '/^  AI SETTINGS\$/,\$d'` right before its $(LOGW …), and an empty one; K1's act clause exempts
+  owner_cmds' display lines. Drop keepcheck108's QF_RESTORE_CMD forms and weakened copies.
 
 ## Open, outside the parts
 
@@ -152,6 +202,15 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   yet (task #46).
 - RVC-14's record ("the tool is 994d660's bytes" stale since 5.18.107, partNS's finding) is corrected in docs/81
   §R.6.5, measured from Git (20 Dec).
+- FW_WORDING_CMD keeps fw-wording.sh's header form, `git pull` included, as RVS-11 says ("as its header gives it").
+  The pull can move the server's checkout to a newer branch tip before the next `--after-only`, the same exposure as
+  every printed RUNBOOK_CMD. Kept; recorded for the derivation review.
+- The repair keeps 5.18.108's short `$EXPECTED_PLUGIN_COMMIT` (K5's known form; A0 asserts it names the full pin).
+- getDataDir (the seed tool) and the script's PDD_IN agree where uCRM's ucrm.json names pluginDataDir, the normal
+  case; asserted from Git, not measured on the server.
+- RVC-15: QuotationService's WhatsApp line and webhook.php's summary are judged as each file's one line evaluated
+  through the installed QuoteTaxLine::TEXT, not rendered end to end (that needs uCRM or the webhook entry point);
+  ConnectionQuote and PluginQuotePdf are rendered. For the derivation review.
 
 ## Display variables (fixed 20 Dec, before partR, partEVU, partFW, partDV and partH are written)
 
