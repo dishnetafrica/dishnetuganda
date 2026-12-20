@@ -22,6 +22,10 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 | partFW | 10 | a7fc840 (drafted, wf_4a3c15db-882; sha256 cf6c5626…, installed byte for byte) |
 | partDV | 2 | a7fc840 (drafted, wf_4a3c15db-882; sha256 2d9021e6…, installed byte for byte; its display-only rule ran over
   partFW's text in the chain and passed) |
+| partT | 76 | (drafted, wf_ceb33b57-ea5; sha256 67fc3334…, installed byte for byte) |
+| partH | 73 | (drafted, wf_ceb33b57-ea5; sha256 1b794b2c…, then one asserted change: D9's summary comment takes 5.18.109's
+  range and clause from partT's Git fact, ctx["t109"]["d9"] — partH was drafted beside partT and could not see it) |
+| persona109.py | — | (drafted with partT; records the rehearsal's PERSONA measurement into partT's interim fields) |
 
 ## ctx keys
 
@@ -48,6 +52,13 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 - partDV: `dv109` (vars — the twenty —, owner, top, rhs, labels, set_config — the fifteen naming it —, repair, off, on,
   qf_on, o15_value, kb_only, kb_new_rows [FEE_REGULATORY], fw_header, retired, printed_by, owner_cmds_calls — 6 at
   partDV's turn —, cut).
+- partT: `t109` (fw_prompt, fw_prompt_sha, persona_state "expected" until persona109 records, persona, d9, z17 — BR1's
+  and Q-G1's new heads —, helped, hw_range, web_direct_calls); `measured` gains PERSONA_SIGNATURE and
+  PERSONA_RB_SIGNATURE as expected, so derive109 refuses the committed script until persona109 records them.
+- partH: `h_title`, `h_own`, `h_owner_head` (printed twice), `h_names`, `h_verdict` ("PASSED — 093 NOT WHOLE" and its
+  closing line), `h_checks`, `h_owner_cmds` (7 guards), `h_steps` (the eleven printed owner-step lines in source order:
+  FW_WORDING_CMD, KB1_DRY_CMD, KB1_CMD, O15_SET_CMD, EC_ON_CMD, CS_ON_CMD, QF_FEES_ON_CMD, QF_FULL_ON_CMD, KB2_DRY_CMD,
+  KB2_CMD, WB_ON_CMD).
 
 ## For partEVU
 
@@ -188,6 +199,16 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
   whole result once partH's sites exist. Final printing sites: QF off pair — rb_var through rb_pre109, pb_para, the
   summary, rb109; E/V/U off — rb_var through rb_pre109, pb_para, the summary; E/V/U repairs — evu_repair plus rb_var
   (rb109, pb_para); O15_CLEAR_CMD — partFW; the rest partH's.
+- At partH's turn (A…H, 20 Dec, checked by hand): partDV's display-only rule holds over the whole result (every one of
+  the twenty expanded only inside echo or printf double quotes); none of qf-wording-restore, QF_RESTORE_CMD, QD25,
+  "INTERIM SENTENCE AFTER THE ROLLBACK", "N-QF13 FIRST", §QF.16 or the QF repair pair remains; no catalogue name more
+  often than S108, no new number of four or more digits. partZ asserts all of it.
+- From partT: Z17's phrases become `ctx["t109"]["z17"]`; PERSONA's new phrases ("with Part FW's two declared Uganda
+  wordings put in", "root docs/81 §R.6 RD16"); FW_PROMPT and FW_PROMPT_SHA (one line after PERSONA_RB_SIGNATURE).
+- From partH: keepcheck109 selects QF_FEES_ON_CMD and QF_FULL_ON_CMD from `h_steps` by name, never by position
+  (keepcheck108 read [0] and [1]); RD35's closing line appears three times (the 093 verdict, NOT YET's 093 line,
+  FAILED's 093 branch); the header's test-file list names PH_price_hi and the "No Auto Reply" attestation, which RD23's
+  H/XT refusals must allow. "PASSED — 093 NOT WHOLE" exits 0, as PASSED does; the verdict text tells them apart.
 - Z23 by hand at partDV's turn (A…DV, 20 Dec): no name of the pin's catalogue (24) more often than S108 carries it,
   no new number of four or more digits. partA's and partB's three texts that named the fee and the withheld product
   now describe them ("the kit's one-time fee", "the support product Part FW withholds"), as partFW does.
@@ -208,6 +229,11 @@ DV, T, H, Z, then keepcheck109. S108 = scripts/deploy-5.18.108.sh as committed (
 - The repair keeps 5.18.108's short `$EXPECTED_PLUGIN_COMMIT` (K5's known form; A0 asserts it names the full pin).
 - getDataDir (the seed tool) and the script's PDD_IN agree where uCRM's ucrm.json names pluginDataDir, the normal
   case; asserted from Git, not measured on the server.
+- The rehearsal (from partT and partH): the measuring run prints exactly one `RH-NOTE PERSONA (for the derivation's
+  record): …` line and one `MEASURE ONLY` line, then `python3 -I wip/derive-5.18.109/persona109.py <log> <commit>`;
+  persona109 refuses any signature but RD16's expected one; the tree guard counts tests/fixtures/fw_prompt.php in.
+  The summary runs in the classes partH tested: WB_A sending/none/unread, FW_OFFFORMS yes/no/unread, owner_cmds
+  unknown, each wording class, each verdict.
 - RVC-15: QuotationService's WhatsApp line and webhook.php's summary are judged as each file's one line evaluated
   through the installed QuoteTaxLine::TEXT, not rendered end to end (that needs uCRM or the webhook entry point);
   ConnectionQuote and PluginQuotePdf are rendered. For the derivation review.
