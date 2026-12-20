@@ -833,7 +833,9 @@ $SECTIONS['HK'] = ['title' => 'The record-only hooks (§H.2.6)', 'run' => functi
             'tabs/engage/whatsapp.php' => ['(top)' => 'a person'],
             // 5.18.104 (root docs/73 §H.3.2 (a)): escalate is now the wrapper over lib/Handover.php, which holds the holding line
             // (a reply, §H.2.6.6) — so the worker's entry is dropped here, as B1 said this stage would.
-            'workers/AiReplyWorker.php' => ['handle' => 'a reply', 'maybeSendPhoto' => 'a reply', 'maybeSendDocument' => 'a reply', 'maybeSendFlyer' => 'a reply'],
+            'workers/AiReplyWorker.php' => ['handle' => 'a reply', 'maybeSendPhoto' => 'a reply', 'maybeSendDocument' => 'a reply', 'maybeSendFlyer' => 'a reply',
+                // 5.18.109 (root docs/81 §Y.3 A2): Part E's fixed reply, sent on the turn's own line as CLASS_REPLY
+                'existingCustomerTurn' => 'a reply'],
             'lib/Handover.php' => ['escalate' => 'a reply'],
             'lib/WhatsAppChannel.php' => ['send' => 'never reached'],
             'cron/job_assignment_notify.php' => ['(top)' => 'never reached'],

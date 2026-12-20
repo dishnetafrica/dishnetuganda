@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+/*
+ * Weakened copies for section VB of tests/test_quote_followup.php — 5.18.109's Part V, win-back finds ended services
+ * (root docs/81 §Z.1.4). One anchored edit per copy, each anchor found exactly once. Appended to $M by the runner. TEST ONLY.
+ */
+$M = array_merge($M, [
+    ['label' => 'MVB1 the switch ignored',
+     'edits' => [['lib/WinBack.php', "        if (!self::truthy(\$this->config['winback_ended_enabled'] ?? null)) {", "        if (false) {"]],
+     'sections' => 'VB', 'cases' => 'VB01'],
+    ['label' => 'MVB2 3 queried as ended',
+     'edits' => [['lib/WinBack.php', "'clients/services?statuses[]=2&limit='", "'clients/services?statuses[]=3&limit='"]],
+     'sections' => 'VB', 'cases' => 'VB0[12]'],
+    ['label' => 'MVB3 the row check removed (every row uCRM returns counts as ended)',
+     'edits' => [['lib/WinBack.php', "if (is_array(\$r) && (\$r['status'] ?? null) === 2) {", "if (is_array(\$r)) {"]],
+     'sections' => 'VB', 'cases' => 'VB03'],
+    ['label' => 'MVB4 other non-ended codes ignored (only a live service counts as still a customer)',
+     'edits' => [['lib/WinBack.php', "!in_array((int)\$os['status'], [2, 5], true)", "in_array((int)\$os['status'], [1, 3], true)"]],
+     'sections' => 'VB', 'cases' => 'VB06'],
+    ['label' => 'MVB5 code 5 counted as still a customer',
+     'edits' => [['lib/WinBack.php', "!in_array((int)\$os['status'], [2, 5], true)", "!in_array((int)\$os['status'], [2], true)"]],
+     'sections' => 'VB', 'cases' => 'VB10'],
+    ['label' => 'MVB6 a failed read treated as "no other service"',
+     'edits' => [['lib/WinBack.php', "            \$own = \\DishNetTools::strictServiceRows(\$this->crm->get(\"clients/{\$clientId}/services\"));",
+                                     "            \$own = \\DishNetTools::strictServiceRows(\$this->crm->get(\"clients/{\$clientId}/services\")) ?? [];"]],
+     'sections' => 'VB', 'cases' => 'VB07'],
+    ['label' => 'MVB7 the archived check removed',
+     'edits' => [['lib/WinBack.php', "            if ((\$client['isArchived'] ?? null) === true) {", "            if (false) {"]],
+     'sections' => 'VB', 'cases' => 'VB11'],
+    ['label' => 'MVB8 a claim per service only (the client\'s other ended services not claimed with the first)',
+     'edits' => [['lib/WinBack.php', " && \$oto >= \$tenAgo) \$this->notify->dedupMark(\"WB{\$oid}\");", " && \$oto >= \$tenAgo) { /* weakened: not claimed */ }"]],
+     'sections' => 'VB', 'cases' => 'VB0[89]'],
+    ['label' => 'MVB9 the claim limited to today\'s window',
+     'edits' => [['lib/WinBack.php', " && \$oto >= \$tenAgo) \$this->notify->dedupMark(\"WB{\$oid}\");", " && \$oto >= \$from && \$oto <= \$to) \$this->notify->dedupMark(\"WB{\$oid}\");"]],
+     'sections' => 'VB', 'cases' => 'VB09'],
+    ['label' => 'MVB10 paging removed (one page only)',
+     'edits' => [['lib/WinBack.php', "        for (\$page = 0; \$page < self::MAX_PAGES; \$page++) {", "        for (\$page = 0; \$page < 1; \$page++) {"]],
+     'sections' => 'VB', 'cases' => 'VB0[45]'],
+    ['label' => 'MVB11 the repeated-page stop removed',
+     'edits' => [['lib/WinBack.php', "            if (\$page > 0 && \$sig === \$first) { (\$this->log)('  Win-back: uCRM gave the first page again; paging stopped'); break; }\n", '']],
+     'sections' => 'VB', 'cases' => 'VB05'],
+    ['label' => 'MVB12 the earliest service named, not the latest',
+     'edits' => [['lib/WinBack.php', "            \$svc      = \$inWindow[0];", "            \$svc      = \$inWindow[count(\$inWindow) - 1];"]],
+     'sections' => 'VB', 'cases' => 'VB08'],
+]);

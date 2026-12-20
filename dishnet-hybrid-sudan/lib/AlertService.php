@@ -136,6 +136,58 @@ class AlertService
         return $out;
     }
 
+    /**
+     * 5.18.109 (root docs/81 §Y.7, Part E): the alert about an existing customer, routed as handover()'s keyed branch
+     * routes (the line's salesperson when the line hands over to its owner, with a central copy unless
+     * wa_handover_copy_central is off; the central number otherwise), with Part E's own texts, keys and cooldown. With a
+     * live quotation, every copy names its reference and no amount, and its owner ($quoteTo) is told too (E8) unless
+     * already told: the numbers are compared as digits, the central one in international form. handover() itself is
+     * unchanged.
+     *
+     * $kind: after (the fixed reply went), window (inside the window: nothing was sent), doubt (it may not have reached
+     * them), failed (it could not be sent). Keys: existing:conv:<id>[:doubt|:failed][:try<n>], plus :owner and :quote.
+     *
+     * @return array<string,array{sent:bool,reason:string}> keyed owner, central and quote
+     */
+    public function existingCustomer(int $convId, string $phone, string $name, string $line, string $kind, ?LineOwner $owner,
+                                     int $cooldownMin, bool $humanActive, string $quoteTo = '', string $quoteRef = '', int $try = 0): array
+    {
+        $key = 'existing:conv:' . $convId . ($kind === 'doubt' ? ':doubt' : ($kind === 'failed' ? ':failed' : '')) . ($try > 0 ? ':try' . $try : '');
+        $who = trim($name) !== '' ? trim($name) : 'A customer';
+        $num = (string)preg_replace('/[^0-9]/', '', $phone);
+        $head = "👤 DishNet: {$who} (+{$num}), an existing customer, ";
+        $text = $kind === 'window'
+            ? $head . "wrote again on {$line}. No automatic reply was sent to this message. Please answer them."
+            : ($kind === 'doubt'
+                ? $head . "wrote on {$line}. The fixed reply may not have reached them. Please answer them."
+                : ($kind === 'failed'
+                    ? $head . "wrote on {$line}. The fixed reply could not be sent. Please answer them."
+                    : $head . "wrote on {$line}. They were sent the fixed reply. Please answer them."));
+        if ($humanActive) $text .= ' The Inbox may show this chat as Active.';
+        // 5.18.109 (root docs/81 §Y.7, E8): with a live quotation every copy names its reference, with no amount — the
+        // salesperson's own copy too, when they are the quotation's owner and so get no separate one
+        if ($quoteRef !== '') $text .= " Their live quotation: {$quoteRef}.";
+        $out = []; $told = [];
+        $ownerPhone = $owner !== null ? $owner->phone() : null;
+        if ($ownerPhone !== null) {
+            $out['owner'] = $this->notifyTo($ownerPhone, $key . ':owner', $text, $cooldownMin);
+            $told[] = (string)preg_replace('/[^0-9]/', '', $ownerPhone);
+        }
+        $raw  = $this->config['wa_handover_copy_central'] ?? null;
+        $copy = ($raw === null || $raw === '') ? true : filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+        if ($owner === null || $copy || $ownerPhone === null) {
+            $out['central'] = $this->notify($key, $text, $cooldownMin);
+            // 5.18.109 (root docs/81 §Y.7): compared as QuotedAlert::handoverDigits does, the central number in international form
+            if (!class_exists('QuoteInPlay')) require_once __DIR__ . '/QuoteInPlay.php';
+            $told[] = \QuoteInPlay::centralDigits($this->config, null);
+        }
+        $qd = (string)preg_replace('/[^0-9]/', '', $quoteTo);
+        if ($qd !== '' && !in_array($qd, $told, true)) {
+            $out['quote'] = $this->notifyTo($quoteTo, $key . ':quote', $text, $cooldownMin);
+        }
+        return $out;
+    }
+
     /** @return array{sent:bool,reason:string} */
     private function sendTo(string $to, string $key, string $text, int $cooldownMin): array
     {

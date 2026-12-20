@@ -389,9 +389,13 @@ if (!($prod['ok'] ?? false)) {
     $hw = $prod['data']['hardware'] ?? [];
     if ($hw) {
         ok('Products endpoint answered, ' . count($hw) . ' hardware item(s)');
+        // 5.18.109 (root docs/80 §FW.3.3): on Uganda a withheld product is listed, and said to be withheld from the assistant
+        require_once __DIR__ . '/lib/FeeProducts.php';
+        $whPre = FeeProducts::uganda($config, $dataDir) ? ShopCatalogue::withheldNameKeys(__DIR__) : [];
         foreach ($hw as $h) {
-            printf("    %-28s price=%s one-time\n", (string)($h['name'] ?? '?'),
-                $h['price'] === null ? 'NULL (AI will say it will confirm)' : number_format((float)$h['price'], 2));
+            printf("    %-28s price=%s one-time%s\n", (string)($h['name'] ?? '?'),
+                $h['price'] === null ? 'NULL (AI will say it will confirm)' : number_format((float)$h['price'], 2),
+                isset($whPre[ShopCatalogue::nameKey((string)($h['name'] ?? ''))]) ? ' (withheld from the assistant)' : '');
         }
     } else {
         warn('no items in uCRM Products — the AI cannot quote kit or installation prices '

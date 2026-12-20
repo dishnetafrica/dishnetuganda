@@ -92,6 +92,12 @@ $started = microtime(true);
 switch ($tool) {
     case 'products':
         $result = $tools->getProducts((int)($_GET['limit'] ?? 200));
+        // 5.18.109 (root docs/80 §FW.3.3; root docs/81 §R.2, O15): on Uganda the withheld product and the listed plans leave
+        // the answer as they leave the assistant's — never split(): hardware keeps the Regulatory Fee, and the shape is 5.18.108's
+        if (!empty($result['ok']) && is_array($result['data'] ?? null)) {
+            require_once __DIR__ . '/lib/FeeProducts.php';
+            $result['data'] = FeeProducts::excludePlans(FeeProducts::withhold($result['data'], $config, $dataDir, __DIR__), $config, $dataDir);
+        }
         break;
 
     case 'describe_product_schema':

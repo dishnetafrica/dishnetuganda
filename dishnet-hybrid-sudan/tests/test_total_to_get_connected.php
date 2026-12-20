@@ -17,6 +17,10 @@
  * The other quiet failure this covers: a total with a missing line reads as
  * complete. A regulatory charge nobody listed is not zero; it is unknown, and
  * saying so is the difference between a quote and a surprise.
+ *
+ * 5.18.109 (root docs/80 §FW.3.6): the prompt checked first is South Sudan's (no profile, no shillings), whose words stay
+ * byte for byte. Uganda's sales prompt names the Regulatory Fee in place of "a regulatory or UCC charge", and its TAX rule
+ * defers to a stated fact that the prices are inclusive of all taxes; both are checked after it, with the same pins.
  */
 declare(strict_types=1);
 
@@ -31,7 +35,7 @@ function has(string $m, string $h, string $n): void { is_(stripos($h,$n)!==false
 
 $ctx = ['channel' => 'sales', 'medium' => 'whatsapp', 'customer' => null, 'history' => [],
         'message' => 'how much will I pay to get Starlink installed?'];
-$p = (new DishNetAiBrain(['claude_api_key' => 'k']))->promptPreview($ctx);
+$p = (new DishNetAiBrain(['claude_api_key' => 'k']))->promptPreview($ctx);   // 5.18.109 (root docs/80 §FW.3.6): South Sudan's
 
 echo "\nThe kit price alone is not the answer\n";
 has('the rule exists',            $p, 'WHAT IT COSTS TO GET CONNECTED');
@@ -46,7 +50,7 @@ has('monthly comes after it',  $p, 'on its own line, after the total');
 has('and never inside it',     $p, 'never inside it');
 has('so neither can be read as the other', $p, 'read one figure as the other');
 
-echo "\nA charge we do not have is named, not dropped\n";
+echo "\nA charge we do not have is named, not dropped (South Sudan's words)\n";
 // The quiet one: a total missing a line still looks like a total.
 has('missing lines are named',   $p, 'NEVER DROPPED');
 has('a UCC charge is the example',$p, 'regulatory or UCC');
@@ -59,7 +63,7 @@ has('the rule is absolute',        $p, 'TAX IS NEVER YOURS TO CALCULATE');
 has('no rate is stated',           $p, 'never state a VAT amount or a rate you');
 has('no percentage is worked out', $p, 'work one out as a percentage yourself');
 
-echo "\nAnd neither tax assumption is allowed — they are equal and opposite\n";
+echo "\nAnd neither tax assumption is allowed — they are equal and opposite (South Sudan's words)\n";
 has('not assumed inclusive', $p, 'never assume the prices you hold are tax-inclusive');
 has('nor exclusive',         $p, 'never assume they are');
 has('the cost is symmetric', $p, 'opposite directions');
@@ -73,15 +77,37 @@ foreach (['18%', '18 %', '0.18'] as $rate) {
         'a rate written here is a rate nobody updates');
 }
 
+// 5.18.109 (root docs/80 §FW.3.6): Uganda's sales prompt — the same list, total and monthly pins; the fee by its name; no tax
+// office; the TAX rule defers to a stated fact, and the non-offer branch still sums the listed prices
+echo "\nUganda: the Regulatory Fee by its name, no tax office, and the TAX rule defers to a stated fact\n";
+$pu = (new DishNetAiBrain(['claude_api_key' => 'k', 'tenant_profile' => 'uganda', 'currency_code' => 'UGX']))->promptPreview($ctx);
+foreach (['WHAT IT COSTS TO GET CONNECTED', 'never answer with the kit price alone', 'the kit, the installation', 'TOTAL TO GET CONNECTED',
+          'on its own line, after the total', 'never inside it', 'NEVER DROPPED', 'do not invent it', 'TAX IS NEVER YOURS TO CALCULATE',
+          'never state a VAT amount or a rate you', 'work one out as a percentage yourself', 'opposite directions',
+          'give the total as the sum of the listed prices'] as $n) has('Uganda keeps: ' . $n, $pu, $n);
+is_(substr_count($pu, 'the Regulatory Fee, a delivery fee') === 1, 'Uganda: "the Regulatory Fee, a delivery fee", once');
+is_(preg_match('/\bUCC\b/', $pu) === 0 && preg_match('/\bURA\b/', $pu) === 0, 'Uganda: no "UCC" and no "URA" as a word anywhere in the prompt');
+has('Uganda: the rule defers to a stated fact', $pu, 'says the listed prices are inclusive of all taxes, say so when asked, and never add a tax on top');
+is_(stripos($pu, 'never assume the prices you hold are tax-inclusive') === false, 'Uganda: the old "never assume … tax-inclusive" sentence is gone');
+is_(stripos($pu, 'support charges') === false, 'Uganda: no Support Charges');
+foreach (['18%', '18 %', '0.18'] as $rate) is_(strpos($pu, $rate) === false, 'Uganda: no "' . $rate . '" in the prompt');
+is_(strpos($p, 'the Regulatory Fee, a delivery fee') === false && strpos($p, 'inclusive of all taxes, say so') === false,
+    'control: South Sudan\'s prompt carries neither Uganda wording');
+
 echo "\nThe knowledge rows say the same, and carry no figures\n";
 $seed = json_decode((string)file_get_contents($root . '/tools/knowledge_seed.json'), true);
 $by = [];
 foreach ($seed['items'] as $r) $by[$r['item_key']] = $r;
-foreach (['TOTAL_TO_GET_CONNECTED', 'RULE_NEVER_CALCULATE_TAX'] as $k) {
+foreach (['TOTAL_TO_GET_CONNECTED', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY'] as $k) {   // 5.18.109 (root docs/80 §FW.3.6): and the new row
     is_(isset($by[$k]), $k . ' exists');
     $body = (string)($by[$k]['answer'] ?? '') . ' ' . (string)($by[$k]['wa_answer'] ?? '');
     is_(!preg_match('/\b\d{1,2}\s*%/', $body), $k . ' states no tax rate');
     is_(!preg_match('/UGX\s*[\d,]{4,}/i', $body), $k . ' states no price');
+}
+// 5.18.109 (root docs/80 §FW.3.6): the four rows Part FW rewrites name no tax office and no Support Charges
+foreach (['TBC_REGULATORY', 'TOTAL_TO_GET_CONNECTED', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY'] as $k) {
+    $body = (string)($by[$k]['title'] ?? '') . ' ' . (string)($by[$k]['answer'] ?? '') . ' ' . (string)($by[$k]['wa_answer'] ?? '');
+    is_(preg_match('/\b(?:UCC|URA)\b/', $body) === 0 && stripos($body, 'support charges') === false, $k . ' names no UCC, no URA and no Support Charges');
 }
 has('the total row keeps monthly out of the total',
     (string)$by['TOTAL_TO_GET_CONNECTED']['answer'], 'never folded into the total');

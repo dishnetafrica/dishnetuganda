@@ -18,6 +18,10 @@
  *
  * The quote.add webhook's summary is proved through the real webhook in tests/test_quote_summary.php, section K.
  *
+ * 5.18.109 (root docs/80 §FW.3.1, FW-O7): the owner, 18 Dec: "if possible lets remove ucc and ura charnges are included
+ * design some better wording"; the sentence "All prices are inclusive of all taxes." was approved as written on 19 Dec. It
+ * names no tax office. Every earlier form is QuoteTaxLine::LEGACY, never printed.
+ *
  * Against another copy of the plugin:   php test_quote_tax_line.php --root=DIR [--no-mutants]
  */
 declare(strict_types=1);
@@ -37,7 +41,7 @@ ini_set('error_log', $tmp . '/php_errors.log');
 
 foreach (['bootstrap_data', 'StoreInterface', 'JsonStore', 'SqliteStore', 'CrmApiClient', 'NotificationService',
           'QuoteTaxLine', 'QuotationService', 'KnowledgeSeeder', 'KnowledgeBase', 'PlanCatalogue', 'PlanFenceGuard',
-          'KitTaxNote', 'ReplyPrivacyGuard', 'DishNetAiBrain'] as $lib) {
+          'KitTaxNote', 'ReplyPrivacyGuard', 'DishNetAiBrain', 'EmailReplyPolicy'] as $lib) {   // 5.18.109 (root docs/80 §FW.3.1): and the scan
     require_once "{$root}/lib/{$lib}.php";
 }
 
@@ -47,17 +51,28 @@ function is_(bool $c, string $m, string $d = ''): void {
     if ($c) { $pass++; echo "  ok   {$m}\n"; } else { $fail++; echo "  FAIL {$m}\n"; if ($d !== '') echo "       {$d}\n"; }
 }
 
-// The operator's words, 27 Sep 2026 — written out here, never read from the code under test.
-// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the owner's decision of 25 Nov drops "Nothing is added on top." (transport is charged extra)
-const APPROVED = 'All prices include all taxes — URA taxes and UCC charges are already in them.';
+// The operator's words — written out here, never read from the code under test.
+// 5.18.109 (root docs/80 §FW.3.1, FW-O7), re-pointed on purpose: the sentence the owner approved on 19 Dec; the two earlier
+// forms (27 Sep, and 25 Nov's without "Nothing is added on top.") are LEGACY_FORMS
+const APPROVED = 'All prices are inclusive of all taxes.';
+const LEGACY_FORMS = ['All prices include all taxes — URA taxes and UCC charges are already in them.',
+                      'All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.'];
 const SEP      = '━━━━━━━━━━━━━━━━━━━━━━';
 
 // ════════════════════════════════════════════════════════════════════════════
 echo "\n1. The sentence: the operator's words\n";
 is_(QuoteTaxLine::TEXT === APPROVED, 'the sentence is the one the operator chose, word for word', QuoteTaxLine::TEXT);
 is_(preg_match('/\d/', QuoteTaxLine::TEXT) === 0, 'no figure in it — no amount and no rate: prices come from uCRM only');
-is_(strpos(QuoteTaxLine::TEXT, 'URA') !== false && strpos(QuoteTaxLine::TEXT, 'UCC') !== false,
-    'it names both, as the operator did: "including UCC and URA charges"');
+// 5.18.109 (root docs/80 §FW.3.1): it names no tax office, and nothing in it escalates; every earlier form did ('ucc')
+is_(preg_match('/\b(?:URA|UCC)\b/i', QuoteTaxLine::TEXT) === 0, 'it names no tax office: no "URA", no "UCC"');
+is_([strlen(QuoteTaxLine::TEXT), substr(hash('sha256', QuoteTaxLine::TEXT), 0, 12)] === [38, '2811e092abdf'], 'it is 38 bytes, sha256 prefix 2811e092abdf');
+$escal = function (string $t): bool { return !empty(EmailReplyPolicy::scanForEscalation($t)['escalate']); };
+is_(!$escal(QuoteTaxLine::TEXT), 'the installed escalation scan finds nothing in it');
+is_(QuoteTaxLine::LEGACY === LEGACY_FORMS
+    && array_map(function ($s) { return [strlen($s), substr(hash('sha256', $s), 0, 12)]; }, QuoteTaxLine::LEGACY) === [[79, '0c7bae58753c'], [104, '1f5ad044cdfc']],
+    'LEGACY: the two earlier forms, as recorded (79 bytes 0c7bae58753c, 104 bytes 1f5ad044cdfc)');
+is_(!in_array(QuoteTaxLine::TEXT, QuoteTaxLine::LEGACY, true), 'the sentence is not a legacy form');
+is_(array_map($escal, QuoteTaxLine::LEGACY) === [true, true], 'control: each legacy form escalates under the installed scan (its "UCC")');
 
 // ════════════════════════════════════════════════════════════════════════════
 echo "\n2. Where it applies: Uganda, never South Sudan\n";
@@ -91,8 +106,9 @@ is_($tu !== '' && strpos($ug, $tu . "\n✅ " . APPROVED . "\n" . SEP) !== false,
     'Uganda: the sentence, right under the TOTAL, before the closing rule', $ug);
 is_(substr_count($ug, APPROVED) === 1, '…once');
 $ts = $totalLine($ss);
-is_(strpos($ss, 'All prices include all taxes') === false && $ts !== '' && strpos($ss, $ts . "\n" . SEP) !== false,
-    'South Sudan: no sentence — the TOTAL, then the closing rule, as before', $ss);
+is_(strpos($ss, 'All prices include all taxes') === false && strpos($ss, 'inclusive of all taxes') === false   // 5.18.109 (root docs/80 §FW.3.1): neither form
+    && $ts !== '' && strpos($ss, $ts . "\n" . SEP) !== false,
+    'South Sudan: no sentence, new or old — the TOTAL, then the closing rule, as before', $ss);
 $paid = $build('QuotationService', 'ug', $UGC, ['amount_paid' => 1000000.0, 'balance' => 2128000.0]);
 is_(strpos($paid, $totalLine($paid) . "\n✅ " . APPROVED . "\n✅ *Paid:") !== false,
     'Uganda with a payment recorded: the sentence under the TOTAL, then what was paid', $paid);
@@ -121,13 +137,15 @@ $tpl = (string)file_get_contents("{$root}/ucrm_pdf_templates/quotation_uganda/te
 $lines = array_values(array_filter(explode("\n", $tpl), fn($l) => strpos($l, '2. Currency &amp; Pricing:') !== false));
 $line = $lines[0] ?? '';
 is_(count($lines) === 1, 'clause 2 is one line, which staff can paste alone');
-$pdfSentence = 'All prices include all taxes &mdash; URA taxes and UCC charges are already in them. Nothing is added on top.';
+// 5.18.109 (root docs/80 §FW.3.1), re-pointed on purpose: clause 2 says the approved sentence again, the same as the WhatsApp
+// line; the owner pastes the same line into uCRM (§FW.3.10 step 3)
+$pdfSentence = 'All prices are inclusive of all taxes.';
 is_(strpos($line, '{% if totals.taxes|length > 0 %}VAT is itemised in the totals on page 1.{% else %}' . $pdfSentence . '{% endif %}') !== false,
     'where uCRM itemises tax, it says so; everywhere else, the sentence', $line);
-// 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: the tie to the WhatsApp line is cut on purpose. The repository's template keeps clause 2 as it was, because
-// the owner edits clause 2 in uCRM (O7); so the template's sentence is the WhatsApp line plus the dropped phrase, no longer the same.
-is_(html_entity_decode($pdfSentence, ENT_QUOTES | ENT_HTML5, 'UTF-8') === APPROVED . ' Nothing is added on top.',
-    '…the template\'s clause 2 unchanged: the owner edits it in uCRM (O7), so it is no longer tied to the WhatsApp line');
+is_(html_entity_decode($pdfSentence, ENT_QUOTES | ENT_HTML5, 'UTF-8') === APPROVED,
+    '…the template\'s clause 2 is the WhatsApp line, byte for byte');
+is_(preg_match('/\b(?:URA|UCC)\b/', $tpl) === 0 && strpos($tpl, 'Uganda Communications Commission') !== false,
+    'the template names no "URA" and no "UCC" as words; the complaints clause\'s "Uganda Communications Commission" stays');
 is_(substr_count($tpl, $pdfSentence) === 1, '…once in the template');
 is_(strpos($tpl, 'No VAT is charged') === false, '"No VAT is charged on this quotation" is gone: it said the opposite of the chat');
 is_(strpos($tpl, 'has_kit') === false && strpos($tpl, 'The kit price includes') === false,
@@ -145,16 +163,22 @@ is_(strpos($p, '- PRICES: ' . APPROVED . ' This is a stated fact you may repeat;
 is_(in_array(APPROVED, DishNetAiBrain::operatorText($FACT), true),
     'it is the operator\'s own text, so repeating it is never read as quoting the prompt');
 $UGAI = ['ai_hardware_expert' => '1'];
+// 5.18.109 (root docs/80 §FW.3.2), re-made: the sentence no longer says what the kit's fee is, so a kit quote carrying it (no
+// quotation block) still gets the kit note; a reply in the model's own words with "UCC" and "tax" still gets none
 $reply = "The Starlink Standard Kit is 2,649,000 UGX.\n\n" . APPROVED;
 $k = KitTaxNote::apply($reply, $UGAI, [2649000.0]);
+is_($k['appended'] && $k['reply'] === $reply . "\n\n" . KitTaxNote::DEFAULT_NOTE,
+    'a kit quote that carries the sentence and no quotation block gets the kit note', json_encode($k));
+$own = "The Starlink Standard Kit is 2,649,000 UGX. All taxes, the UCC fee too, are included (test).";
+$k = KitTaxNote::apply($own, $UGAI, [2649000.0]);
 is_(!$k['appended'] && $k['reason'] === 'the reply already says it in its own words',
-    'a kit quote that already carries it gets no second tax line from 5.18.48', json_encode($k));
+    'a kit quote that says it in its own words ("UCC" and "tax") gets no second tax line', json_encode($k));
 $set = (string)@file_get_contents("{$root}/tools/set_config.php");
-// 5.18.108 (root docs/77 §QF.10.2 M-QF4), re-pointed on purpose: the help no longer recommends the quotations' sentence, which
-// names "UCC", an escalation word (M4); it shows the switch-on sentence of §QF.8.2, with the fee switches on.
-is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, 'Uganda, with the fee switches on: "All our prices include all taxes.') !== false
-    && strpos($set, 'UCC charges are already in them') === false,
-    'set_config.php manages the fact, and its help shows the switch-on sentence, no longer the UCC wording (5.18.108, M-QF4)');
+// 5.18.109 (root docs/80 §FW.3.2), re-pointed on purpose: the help recommends Part FW's sentence, and names no tax office
+// and no Support Charges
+is_(strpos($set, "'ai_fact_prices' => ['text',") !== false && strpos($set, 'Uganda: "Kit prices are inclusive of all taxes. Each kit also has a ') !== false
+    && strpos($set, 'UCC charges are already in them') === false && strpos($set, 'All our prices include all taxes') === false,
+    'set_config.php manages the fact, and its help shows Part FW\'s sentence, no longer the UCC or the switch-on wording (5.18.109)');
 if (is_file("{$repo}/scripts/lib/ai_check.php")) {
     $chk = (string)file_get_contents("{$repo}/scripts/lib/ai_check.php");
     is_(strpos($chk, "out('price fact',") !== false && strpos($chk, "\"the quotations' sentence: \"") !== false
@@ -180,7 +204,7 @@ if ($withMutants) {
     $TPL = 'ucrm_pdf_templates/quotation_uganda/template.html.twig';
     $MUTANTS = [
         ['lib/QuoteTaxLine.php', "->id() === 'uganda';", "->id() !== '';", 'every install counted as Uganda'],
-        ['lib/QuoteTaxLine.php', 'URA taxes and UCC charges are', 'URA taxes and UCC fees are', 'one word of the sentence changed'],
+        ['lib/QuoteTaxLine.php', "TEXT = 'All prices are inclusive of all taxes.'", "TEXT = 'All prices are inclusive of most taxes.'", 'one word of the sentence changed'],   // 5.18.109 (root docs/80 §FW.3.1): re-anchored
         ['lib/QuotationService.php', "if (QuoteTaxLine::applies(\$this->config, \$this->dataDir)) \$lines[] = '✅ ' . QuoteTaxLine::TEXT;", '',
          'the app and KYC quotation never says it'],
         [$TPL, $pdfSentence, 'No VAT is charged on this quotation.', 'the PDF back to "No VAT is charged"'],

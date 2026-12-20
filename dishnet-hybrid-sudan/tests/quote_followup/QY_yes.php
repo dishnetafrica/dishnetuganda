@@ -63,6 +63,9 @@ function qy_alerts(string $evo, string $needle): int
     return count(array_filter(kr_texts_to($evo, KR_CENTRAL), function ($t) use ($needle) { return strpos($t, $needle) !== false; }));
 }
 
+/** 5.18.109 (root docs/80 §FW.3.3): the YES alert's fee words — the Regulatory Fee alone; Support Charges is withheld (FW-D2). */
+const QY_FEE_WORDS = 'the uCRM quotation with the Regulatory Fee';
+
 /** 5.18.108 (root docs/77 §QF.13.6): the keys AlertService recorded a send on (its own lock record), in order. */
 function qy_keys(array $b): array
 {
@@ -140,7 +143,7 @@ $QF_SECTIONS['QY'] = ['title' => 'Part QF end to end: the quotation\'s record, t
         [$out, $seen, $sent] = qy_say($ctx, $b, $evo, $c, $ph(4), 'YES 1');
         $ctx->eq([count($seen), $sent], [0, [$yes1]], 'QF41 no model call; the fixed reply alone (no holding line)');
         $ctx->eq([kr_handed($b, $c), (string)$b['pdo']->query("SELECT state FROM wa_conversations WHERE id = {$c}")->fetchColumn()], [true, 'needs_human'], 'QF41 handed to a person');
-        $ctx->eq(qy_alerts($evo, 'Regulatory Fee and Support Charges'), 1, 'QF41 one alert naming both fees');
+        $ctx->eq([qy_alerts($evo, QY_FEE_WORDS), qy_alerts($evo, 'Support Charges')], [1, 0], 'QF41 one alert naming the fee, none naming Support Charges');   // 5.18.109 (root docs/80 §FW.3.3): FW-D2
         $ctx->eq([in_array("escalate:conv:{$c}:yes:{$row}", qy_keys($b), true), in_array("escalate:conv:{$c}", qy_keys($b), true)], [true, false], 'QF41 on escalate:conv:<id>:yes:<row>, never the default key');   // 5.18.108 (root docs/77 §QF.13.6)
         $ctx->eq(qy_alerts($evo, 'Option 1, Starlink Standard Kit with Residential (up to 350 Mbps)'), 1, 'QF41 the alert names the option, kit and plan');
         $last = (int)$b['pdo']->query("SELECT MAX(id) FROM wa_messages WHERE conversation_id = {$c} AND direction = 'out'")->fetchColumn();
@@ -182,7 +185,7 @@ $QF_SECTIONS['QY'] = ['title' => 'Part QF end to end: the quotation\'s record, t
         [$c] = qy_quote($ctx, $b, $ph(9));
         (new AlertService($b['store'], qx_wcfg($b), new EvolutionApiService(qx_wcfg($b))))->notify('escalate:conv:' . $c, 'an earlier hand-over (test)', 30);
         qy_say($ctx, $b, $evo, $c, $ph(9), 'YES 1');
-        $ctx->eq(qy_alerts($evo, 'Regulatory Fee and Support Charges'), 1, 'QF44 the YES alert went, on its own key');
+        $ctx->eq([qy_alerts($evo, QY_FEE_WORDS), qy_alerts($evo, 'Support Charges')], [1, 0], 'QF44 the YES alert went, on its own key');   // 5.18.109 (root docs/80 §FW.3.3): FW-D2
         [, $seen] = qy_say($ctx, $b, $evo, $c, $ph(9), 'yes');
         $ctx->eq(count($seen), 1, 'QF45 the second "yes" → the model (the YES hand-over ended the window)');
     });
@@ -401,7 +404,7 @@ $QF_SECTIONS['QY'] = ['title' => 'Part QF end to end: the quotation\'s record, t
     $ctx->run('QF73 a fee refusal at offer time with the full switch on: the colleague line and a hand-over, never the model\'s list; one fee alert a day', function () use ($ctx, $evo, $ph) {
         qf_fake_evo();
         $b = qy_book($ctx, $evo, 'qf73');
-        $bad = qb_data(['hardware' => function ($h) { $h[5]['_raw']['taxable'] = true; return $h; }]);
+        $bad = qb_data(['hardware' => function ($h) { $h[4]['_raw']['taxable'] = true; return $h; }]);   // 5.18.109 (root docs/80 §FW.3.3): $h[4], the Regulatory Fee
         [$c, , $out] = qy_quote($ctx, $b, $ph(37), "Here are the prices.\n<<QUOTATION>>", $bad);
         $ctx->eq([qr_texts($evo, $ph(37)), kr_handed($b, $c)], [["Here are the prices.\n\n" . ConnectionQuote::COLLEAGUE_LINE], true], 'QF73 the colleague line, handed over');
         $ctx->eq(qy_alerts($evo, 'the connection quotation cannot be built (unfit)'), 1, 'QF73 one fee alert');
@@ -602,7 +605,7 @@ $QF_SECTIONS['QY'] = ['title' => 'Part QF end to end: the quotation\'s record, t
             [, $out, $seen] = qr_work($ctx, $b, qx_wcfg($b), ['A model answer (test).'], qb_data());
             $sent = array_slice(qr_texts($evo, $ph($n)), $before);
             $got[$id] = [count($seen), count($sent), strpos($sent[0] ?? '', $id === 'QF50' ? 'Option 2 (' : 'Option 1 (') !== false,
-                         qy_alerts($evo, 'Regulatory Fee and Support Charges')];
+                         qy_alerts($evo, QY_FEE_WORDS)];   // 5.18.109 (root docs/80 §FW.3.3): FW-D2
             $n++;
         }
         $ctx->eq($got, ['QF50' => [0, 1, true, 1], 'QF51' => [1, 1, false, 0], 'QF41d' => [0, 1, true, 1]],

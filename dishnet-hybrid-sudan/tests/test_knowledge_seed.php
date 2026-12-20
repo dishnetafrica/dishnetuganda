@@ -42,11 +42,14 @@ $tbcText = '';
 foreach ($items as $r) {
     if (($r['kind'] ?? '') === 'tbc') $tbcText .= ' ' . strtolower((string)($r['title'] ?? ''));
 }
-foreach (['public ip', 'static ip', 'public/static ip'] as $topic) {
+foreach (['public ip', 'static ip', 'public/static ip', 'regulatory fee'] as $topic) {   // 5.18.109 (root docs/80 §FW.3.6): and the fee
     is_(strpos($tbcText, $topic) === false,
         'no tbc row silences "' . $topic . '"',
         'BUSINESS_PLANS and PUBLIC_IP answer this — a tbc row would override both');
 }
+// 5.18.109 (root docs/80 §FW.3.6): "regulatory fee" alone passes on 3767406's title too; the word itself must leave every tbc
+// title, or "what is the Regulatory Fee" is silenced beside FEE_REGULATORY
+is_(preg_match('/\bregulatory\b/i', $tbcText) === 0, 'no tbc title carries the word "regulatory"', trim($tbcText));
 
 echo "\nSLA terms are still unapproved, and still refused\n";
 // Loosening the public-IP topic must not have loosened the one next to it:
@@ -83,6 +86,25 @@ is_(strpos($imp, 'never claim an import is illegal') !== false,
 $inst = strtolower((string)($by['INSTALLATION_SCOPE']['answer'] ?? ''));
 is_(strpos($inst, 'not every site') !== false,
     'the standard installation price is not promised for every site');
+
+// 5.18.109 (root docs/80 §FW.3.6, FW-O8): the fee's own row, and the four rows Part FW rewrites
+echo "\nThe Regulatory Fee is answered, and the four rows name no tax office\n";
+require_once $root . '/lib/EmailReplyPolicy.php';
+$FEE = 'The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price.';
+is_(isset($by['FEE_REGULATORY']) && ($by['FEE_REGULATORY']['kind'] ?? '') === 'fact' && ($by['FEE_REGULATORY']['title'] ?? '') === 'What is the Regulatory Fee',
+    'FEE_REGULATORY: an approved fact, "What is the Regulatory Fee"');
+is_(($by['FEE_REGULATORY']['answer'] ?? '') === $FEE && substr(hash('sha256', $FEE), 0, 12) === '94834703c405' && !isset($by['FEE_REGULATORY']['wa_answer']),
+    'its answer, byte for byte (sha256 prefix 94834703c405), and no WhatsApp form');
+is_(($by['TBC_REGULATORY']['title'] ?? '') === 'licensing or legality questions, and which authority regulates Starlink' && ($by['TBC_REGULATORY']['kind'] ?? '') === 'tbc',
+    'TBC_REGULATORY: still tbc, its new title');
+foreach (['TBC_REGULATORY', 'TOTAL_TO_GET_CONNECTED', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY'] as $k) {
+    $body = (string)($by[$k]['title'] ?? '') . ' ' . (string)($by[$k]['answer'] ?? '') . ' ' . (string)($by[$k]['wa_answer'] ?? '');
+    is_(preg_match('/\d/', $body) === 0 && preg_match('/\b(?:UCC|URA)\b/', $body) === 0 && stripos($body, 'support charges') === false
+        && empty(EmailReplyPolicy::scanForEscalation($body)['escalate']),
+        $k . ': no digit, no UCC, no URA, no Support Charges, and the escalation scan finds nothing', $body);
+}
+is_(strpos((string)($by['GENUINE_STARLINK']['answer'] ?? '') . (string)($by['GENUINE_STARLINK']['wa_answer'] ?? ''), 'URA') !== false,
+    'control: the genuine-kit row still names the URA EFRIS fiscal code (FW-O5), so the URA check is limited to the four');
 
 echo "\nNo knowledge row carries a price\n";
 // uCRM is the source of truth. A number typed into a knowledge row is a second
@@ -151,6 +173,38 @@ echo "\nA row that already matches is not touched or reported\n";
 $r = KnowledgeSeeder::apply($pdo, $rows, true);
 is_(!$r['corrected'], 'no churn on an already-correct row',
     'a report that cries wolf every run stops being read');
+
+// 5.18.109 (root docs/80 §FW.3.6): the switch-on's refresh, on 3767406's four rows as seeded — the first session's step 5
+// corrects two and adds one, TOTAL untouched; a row a person edited is reported and kept; then TOTAL alone at the switch-on
+echo "\nPart FW's refresh: two corrected, one added, TOTAL left for the switch-on\n";
+$OLD_ROWS = [
+    ['item_key' => 'TBC_REGULATORY', 'kind' => 'tbc', 'title' => 'regulatory, licensing or legality questions'],
+    ['item_key' => 'TOTAL_TO_GET_CONNECTED', 'kind' => 'fact', 'title' => 'What will I pay to get Starlink installed', 'answer' => 'Never answer this with the kit price alone. Give it as a list — the kit, the installation, and any other one-time charge that is in the live catalogue — then a clearly labelled TOTAL TO GET CONNECTED, then the monthly plan separately after it, never folded into the total. Anything that belongs on the list but is not in the catalogue, such as a regulatory or UCC charge, is named as a line still to be confirmed rather than left out: a total with a charge missing reads as complete and is not. Tax is never calculated in chat — do not state a rate, do not work out a percentage, and do not assume the listed prices are tax-inclusive or tax-exclusive. Where the tax treatment is not in the data, give the sum of the listed prices and say the quotation confirms the tax.', 'wa_answer' => 'Here\'s what it takes to get connected:
+• Starlink kit — [from catalogue]
+• Professional installation — [from catalogue]
+TOTAL TO GET CONNECTED: [sum]
+Then [plan] at [price] per month.
+Your quotation confirms any regulatory charge and the tax treatment.'],
+    ['item_key' => 'RULE_NEVER_CALCULATE_TAX', 'kind' => 'rule', 'title' => 'Tax and regulatory charges are quoted, never computed', 'answer' => 'Never state a VAT rate or amount, a UCC charge, a levy or any statutory figure unless it appears in the live catalogue or approved knowledge. Never derive one by applying a percentage. Never assume a listed price includes tax, and never assume it excludes tax — guessing either way is wrong by the same amount in opposite directions, and one of them overcharges a customer. Where the treatment is unclear, say the quotation confirms it and hand over.'],
+];
+$fw = new PDO('sqlite::memory:');
+$fw->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$fw->exec("CREATE TABLE knowledge_items (id INTEGER PRIMARY KEY AUTOINCREMENT, item_key TEXT UNIQUE, kind TEXT, title TEXT, answer TEXT, wa_answer TEXT,
+    status TEXT DEFAULT 'approved', updated_by TEXT)");
+KnowledgeSeeder::apply($fw, $OLD_ROWS);
+$pick = fn(array $keys) => array_values(array_filter($items, fn($i) => in_array((string)$i['item_key'], $keys, true)));
+$r = KnowledgeSeeder::apply($fw, $pick(['TBC_REGULATORY', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY']), true);
+$val = fn(string $k, string $c) => $fw->query("SELECT {$c} FROM knowledge_items WHERE item_key='{$k}'")->fetchColumn();
+is_([$r['corrected'], $r['added'], $r['protected']] === [['TBC_REGULATORY', 'RULE_NEVER_CALCULATE_TAX'], 1, []], 'step 5: two corrected, one added, none protected', json_encode($r));
+is_($val('TOTAL_TO_GET_CONNECTED', 'answer') === $OLD_ROWS[1]['answer'] && $val('FEE_REGULATORY', 'answer') === $FEE, 'TOTAL untouched; FEE_REGULATORY added as seeded');
+$r = KnowledgeSeeder::apply($fw, $pick(['TOTAL_TO_GET_CONNECTED']), true);
+is_($r['corrected'] === ['TOTAL_TO_GET_CONNECTED'] && $val('TOTAL_TO_GET_CONNECTED', 'answer') === (string)$by['TOTAL_TO_GET_CONNECTED']['answer'],
+    'the switch-on (step 8): TOTAL alone corrected, to the seed\'s text');
+$fw->exec("DELETE FROM knowledge_items");
+KnowledgeSeeder::apply($fw, $OLD_ROWS);
+$fw->exec("UPDATE knowledge_items SET title='our own words (test)', updated_by='admin' WHERE item_key='TBC_REGULATORY'");
+$r = KnowledgeSeeder::apply($fw, $pick(['TBC_REGULATORY', 'RULE_NEVER_CALCULATE_TAX', 'FEE_REGULATORY']), true);
+is_($r['protected'] === ['TBC_REGULATORY'] && $val('TBC_REGULATORY', 'title') === 'our own words (test)', 'a TBC_REGULATORY edited by hand: reported, kept as it is');
 
 printf("\n%d passed, %d failed\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);

@@ -151,16 +151,18 @@ $FLAGS = [
         'Uganda: the assistant offers the connection quotation (both kits with installation, mount, totals and first month), built by code from uCRM (needs ai_hardware_expert on). Absent means OFF'],
     'connection_quote_transport' => ['text',
         'Uganda: the line under the connection quotation about transport; blank = "Transport is charged extra.", omit = no line'],
+    // 5.18.109 (root docs/80 §FW.3.2): the kit note is held back under the quotation whatever this line says
     'connection_quote_tax_line' => ['text',
-        'Uganda: the tax line of the connection quotation; blank = the built-in sentence (keep "UCC" and "tax" in it, or the kit note is added too)'],
+        'Uganda: the tax line of the connection quotation; blank = the built-in sentence; use exactly the text of ai_fact_kit_taxes'],
     'connection_quote_closing' => ['text',
         'Uganda: the question that ends the connection quotation; blank = "Which option suits you better?"'],
     // 5.18.108 (root docs/77 §QF.8.1): Part QF, Uganda only — the quotation carries the staff summary's fields. The two
     // switches move together, in order: quote_fees_enabled on, then connection_quote_full_enabled on; off in reverse. The
     // tool refuses the other order. The two YES replies may hold no digit (the default is used) and no escalation word.
+    // 5.18.109 (root docs/80 §FW.3.3, §FW.3.4): the one fee is the Regulatory Fee; Support Charges is withheld (FW-D2)
     'quote_fees_enabled' => ['bool',
-        'Uganda: the catalogue\'s fees (Regulatory Fee, Support Charges) are recognised — their own FEES list for the assistant, '
-      . 'Support Charges in the staff summary\'s monthly figures. Switch on before connection_quote_full_enabled. Absent means OFF'],
+        'Uganda: the catalogue\'s fee (the Regulatory Fee) is recognised — its own FEES list for the assistant, as a one-time '
+      . 'fee counted in the quotation\'s One-time and Total. Switch on before connection_quote_full_enabled. Absent means OFF'],
     'connection_quote_full_enabled' => ['bool',
         'Uganda: the connection quotation carries every line of the staff summary — fees, monthly amount, payment, Reply YES — '
       . 'and a customer\'s YES is handed to a salesperson (needs quote_fees_enabled on). Absent means OFF'],
@@ -171,6 +173,33 @@ $FLAGS = [
       . '(no digit, no escalation word)'],
     'connection_quote_yes_reply_unsure' => ['text',
         'Uganda: the answer to a YES that names no option; blank = the built-in text (no digit, no escalation word)'],
+    // 5.18.109 (root docs/81 §Y.6): Part E, Uganda only — a number uCRM holds for exactly one client with a live service
+    // gets one fixed reply and staff are told; inside the window nothing automatic follows. No other switch is needed.
+    'existing_customer_enabled' => ['bool',
+        'Uganda: an existing customer (one uCRM client with a service active or suspended) gets one fixed reply and staff '
+      . 'are told, instead of the assistant. Absent means OFF'],
+    'existing_customer_scope' => ['text',
+        'Uganda: where the fixed reply applies — "sales" (the sales number and every salesperson\'s line) or "all" (also '
+      . 'support and accounts); blank = all'],
+    'existing_customer_reply_text' => ['text',
+        'Uganda: the fixed reply to an existing customer, at most 300 characters, no escalation word; blank = "Thank you for '
+      . 'contacting DishNet. Our customer care team will get back to you shortly."'],
+    'existing_customer_reply_hours' => ['number',
+        'Uganda: after the fixed reply, how many hours nothing automatic follows for that chat (whole hours, 1 to 168; default 12)'],
+    'existing_customer_alert_cooldown_hours' => ['number',
+        'Uganda: how often staff are told again about the same chat inside that time (whole hours, 1 to 168; default 3)'],
+    // 5.18.109 (root docs/81 §Z.1.2, §Z.2.2): Parts V and U, Uganda only, each off until switched on
+    'winback_ended_enabled' => ['bool',
+        'Uganda: the "we miss you" message 7 to 10 days after a service ended (uCRM status 2), once per client. Absent means OFF: '
+      . 'no win-back is read or sent'],
+    'customer_standing_enabled' => ['bool',
+        'Uganda: the assistant is told an identified customer\'s standing (active, suspended, former, a lead, no service, '
+      . 'unknown) from a strict read of their uCRM services. Absent means OFF'],
+    // 5.18.109 (root docs/81 §R.2, O15): Uganda, from the copy — plans that are not internet plans, by their uCRM ids
+    'ai_plan_exclude_ids' => ['text',
+        'Uganda: uCRM service-plan ids, comma-separated (e.g. 12,34), that the assistant, the website chat, the quotation, '
+      . 'the tools API and the public price feed leave out: plans that are not internet plans (the ICT consultancy plan and '
+      . 'the ShopBot hosting plan). The id is in the plan\'s address in uCRM. Blank = none'],
 
     // On every quotation the team sends. QuotationService compiles South Sudan
     // defaults for all three, so an unset key is not a blank — it is Juba's
@@ -184,12 +213,12 @@ $FLAGS = [
     // 5.18.49 (docs/42 §9): on Uganda the operator chose the quotations' sentence (QuoteTaxLine::TEXT), so the
     // assistant answers a tax question in the words every quotation uses.
     // 5.18.107 (root docs/76 §O, O7, 25 Nov): the quoted sentence without "Nothing is added on top." — transport is charged extra
-    // 5.18.108 (root docs/77 §QF.8.2, QF-O1): the Uganda wording names the Regulatory Fee, the kit's registration fee, and no
-    // escalation word — a fact the model repeats must never close an enquiry follow-up
+    // 5.18.109 (root docs/80 §FW.3.2, FW-O7): the Uganda wording is Part FW's sentence — the Regulatory Fee named, no tax
+    // office and no escalation word: a fact the model repeats must never close an enquiry follow-up
     'ai_fact_prices' => ['text',
-        'What to say about tax on listed prices — Uganda, with the fee switches on: "All our prices include all taxes. Every '
-      . 'kit we sell carries a one-time Regulatory Fee, the kit\'s registration fee, and its plan carries monthly Support '
-      . 'Charges; their amounts are in the price list." (unset = the AI hedges)'],
+        'What to say about tax on listed prices — Uganda: "Kit prices are inclusive of all taxes. Each kit also has a '
+      . 'one-time Regulatory Fee, paid on top of the kit price." (scripts/fw-wording.sh writes it with the fee\'s amount; '
+      . 'unset = the AI hedges)'],
     // Appended by PlanFenceGuard to any reply that names a Business plan
     // without naming Residential. It is here, and not in the prompt, because
     // the prompt version was measured: 18 of 21 replies ignored it. "omit"
@@ -199,12 +228,11 @@ $FLAGS = [
       . 'cap and the 1 Mbps drop ("omit" = never append; unset = the built-in wording)'],
     // 5.18.48 (docs/42): appended by KitTaxNote under a Starlink kit price, where the hardware module is on. Unset
     // uses KitTaxNote::DEFAULT_NOTE, the wording the operator approved on 27 Sep 2026; "omit" switches it off.
-    // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled reads KitTaxNote::FEE_NOTE — the fee on top of the kit
+    // 5.18.109 (root docs/80 §FW.3.2, FW-O7): unset is Part FW's sentence whatever quote_fees_enabled reads
     'ai_fact_kit_taxes' => ['text',
         'Appended when the AI quotes a Starlink kit price (hardware module on) — what the kit price includes '
-      . '("omit" = never append; unset = the approved wording, or with quote_fees_enabled on: "The kit price includes URA '
-      . 'taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s registration fee, charged on top of the kit '
-      . 'price; its amount is in our price list.")'],
+      . '("omit" = never append; unset = the approved wording: "Kit prices are inclusive of all taxes. Each kit also has a '
+      . 'one-time Regulatory Fee, paid on top of the kit price.")'],
     // 5.18.44 (docs/40): the data allowance, stated beside the plans where the install qualifies.
     // Unset uses DishNetAiBrain::UNLIMITED_FACT, the wording the operator approved on 27 Sep 2026
     // ("keep as it is"); "omit" switches it off.
@@ -600,6 +628,44 @@ if (!$clear && in_array($key, ['connection_quote_yes_reply', 'connection_quote_y
     }
 }
 
+// 5.18.109 (root docs/81 §Y.6, §R.3 E-06): Part E's settings — the scope is one of two words, the hours are whole hours
+// 1 to 168, and the fixed reply is at most 300 characters with no escalation word. A refusal saves nothing.
+if (!$clear && $key === 'existing_customer_scope' && !in_array(strtolower(trim($new)), ['sales', 'all', ''], true)) {
+    echo "\n  \"" . $new . "\" is not a scope: use sales or all. Nothing was saved.\n\n";
+    exit(1);
+}
+if (!$clear && in_array($key, ['existing_customer_reply_hours', 'existing_customer_alert_cooldown_hours'], true)) {
+    if (!preg_match('/^\d+$/', trim($new)) || (int)$new < 1 || (int)$new > 168) {
+        echo "\n  \"" . $new . "\" is not a whole number of hours between 1 and 168, so nothing was saved.\n\n";
+        exit(1);
+    }
+    $new = (string)(int)$new;
+}
+if (!$clear && $key === 'existing_customer_reply_text' && trim($new) !== '') {
+    if (mb_strlen(trim($new)) > 300) {
+        echo "\n  That reply is longer than 300 characters, so nothing was saved.\n\n";
+        exit(1);
+    }
+    require_once $root . '/lib/EmailReplyPolicy.php';
+    $ecEsc = EmailReplyPolicy::scanForEscalation($new);
+    if (!empty($ecEsc['escalate'])) {
+        echo "\n  That reply holds \"" . (string)$ecEsc['matched'] . "\", a word that closes a customer's follow-up as escalated, so\n";
+        echo "  nothing was saved. Reword it without that word.\n\n";
+        exit(1);
+    }
+}
+// 5.18.109 (root docs/81 §R.2, O15): uCRM plan ids, comma-separated positive whole numbers — the one rule FeeProducts reads;
+// saved as "12,34". Anything else saves nothing.
+if (!$clear && $key === 'ai_plan_exclude_ids' && trim($new) !== '') {
+    require_once $root . '/lib/FeeProducts.php';
+    $o15 = FeeProducts::planExcludeIds(['ai_plan_exclude_ids' => $new]);
+    if ($o15 === []) {
+        echo "\n  \"" . $new . "\" is not a list of uCRM plan ids (positive whole numbers, separated by commas), so nothing was saved.\n\n";
+        exit(1);
+    }
+    $new = implode(',', $o15);
+}
+
 $warn = [];
 if (!$clear) {
     // 5.18.108 (root docs/77 §QF.6.6): a digit in a YES reply makes the assistant use the built-in text instead
@@ -655,6 +721,11 @@ if (!$clear) {
     if (in_array($key, ['ai_fact_prices', 'ai_fact_kit_taxes'], true) && $new !== '' && preg_match('/\d/', $new)) {
         $warn[] = 'This is repeated to customers as a fact. A figure in it (a rate, an amount) '
                 . 'will be repeated too — make sure it is exactly right and stays right.';
+    }
+    // 5.18.109 (root docs/80 §FW.3.2): the quotation's tax line holds a figure when it names the fee's amount
+    if ($key === 'connection_quote_tax_line' && $new !== '' && preg_match('/\d/', $new)) {
+        $warn[] = 'This is printed under every connection quotation exactly as typed. A figure in it (a rate, an amount) '
+                . 'will be printed too — make sure it is exactly right and stays right.';
     }
     if ($key === 'ai_handover_message' && mb_strlen($new) > 160) {
         $warn[] = 'That is long for a holding line on WhatsApp. It is sent on its own, before '

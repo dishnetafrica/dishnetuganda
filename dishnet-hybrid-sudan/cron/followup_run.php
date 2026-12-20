@@ -128,7 +128,8 @@ foreach ($svc->due($now, $perRun, $ugRun ? FollowUpService::staleBefore($config,
 
     $thread = $convSvc->getMessages((int)$fu['conversation_id'], 60);
     // 5.18.108 (root docs/77 §QF.7.3): on Uganda with the full layout, only the model's own words of the assistant's rows
-    $text   = FollowUpPolicy::threadText($thread, $qfOwnOnly, $config);
+    // 5.18.109 (root docs/80 §FW.3.5): and on Uganda, in both modes, our own fixed sentences leave every outbound row
+    $text   = FollowUpPolicy::threadText($thread, $qfOwnOnly, $config, $ugRun);
 
     $verdictGate = FollowUpPolicy::gate([
         'enabled'     => true,

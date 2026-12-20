@@ -1282,6 +1282,18 @@ if (strpos($baseSrc, 'class DishNetAiBrain') === false) {
     is_(strpos($baseSrc, 'line_owner') === false, "{$baseRev}'s brain is the one before Batch 2 (it knows no line_owner)");
     [$baseTree] = sj_weakened_copy($root, 'lib/DishNetAiBrain.php', 'class DishNetAiBrain', 'class DishNetAiBrain');
     file_put_contents($baseTree . '/lib/DishNetAiBrain.php', $baseSrc);
+    // 5.18.109 (root docs/80 §FW.3.6): the base brain with Part FW's two declared replacements put into its source, each once —
+    // the four sales-channel prompts (sales, sales_identified, each with the identity brain) then carry them; the twenty others,
+    // support's, none
+    require_once __DIR__ . '/fixtures/fw_prompt.php';
+    $fwSrc = $baseSrc; $fwOk = true;
+    $fwRepl = [["\"belongs on that list is missing from your data — a regulatory or UCC \"\n                     . \"charge, a delivery fee",
+                "\"belongs on that list is missing from your data — the Regulatory Fee, a delivery fee"],
+               ["\"were not given, and never work one out as a percentage yourself. Never \"\n                     . \"assume the prices you hold are tax-inclusive, and never assume they are \"\n                     . \"tax-exclusive — those two wrong guesses cost the customer and DishNet the \"\n                     . \"same amount in opposite directions. ",
+                "\"were not given, and never work one out as a percentage yourself. \" . " . var_export(FW_PROMPT_REPLACEMENTS[1][1], true) . " . \""]];
+    foreach ($fwRepl as [$a, $b]) { $fwOk = $fwOk && substr_count($fwSrc, $a) === 1; $fwSrc = str_replace($a, $b, $fwSrc); }
+    is_($fwOk, "FW's two replacements each occur once in {$baseRev}'s brain source");
+    file_put_contents($baseTree . '/lib/DishNetAiBrain.php', $fwSrc);
     $g0 = $drive($baseTree, 'golden');
     $g1 = $drive($root, 'golden');
     exec('rm -rf ' . escapeshellarg($baseTree));

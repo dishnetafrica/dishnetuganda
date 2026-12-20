@@ -348,7 +348,8 @@ foreach ($svc->allOpen(200, \'enquiry\') as $fu) {']],
      'sections' => 'U',
      'cases' => 'U17',
      'pattern' => '/U17 uganda/'],
-    ['label' => 'UB1 an unmarked hunk in a declared changed file (cron/followup_run.php, at its head)',
+    // 5.18.109 (root docs/80 §FW.3.5, A-20): the run is a 5.18.109 changed file, so the plant is asserted outside its markers' windows
+    ['label' => 'UB1 an unmarked hunk in a declared changed file (cron/followup_run.php, at its head)', 'r109_outside' => 'cron/followup_run.php',
      'edits' => [['cron/followup_run.php', '<?php
 declare(strict_types=1);
 ', '<?php

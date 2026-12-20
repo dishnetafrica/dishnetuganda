@@ -43,6 +43,21 @@ class DishNetAiBrain
     const MAX_REPLY_CHARS = 1200;
 
     /**
+     * 5.18.109 (root docs/81 §Z.2.2, Part U): the one CUSTOMER line for each standing (BrainContext::STANDINGS). With a
+     * standing present it replaces both the Status line and the Service line.
+     */
+    public const STANDING_LINES = [
+        'existing'   => 'Existing customer — has a live service with us',
+        'former'     => 'Former customer — their service has ended',
+        'lead'       => 'Prospect in our billing system — no service yet',
+        'registered' => 'In our billing system — no service yet',
+        'other'      => 'In our billing system',
+        'unknown'    => 'In our billing system',
+    ];
+    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the support number's words for a service's status, only with a standing present. */
+    public const STATUS_WORDS = [1 => 'active', 2 => 'ended', 3 => 'suspended'];
+
+    /**
      * 5.18.107 (root docs/76 §W.2): absolute rule 8, printed only when a caller has called setTopicRule(true) — that is,
      * where TopicRule::applies (Uganda). No config key turns it on. Its on-topic sentence cites rules 1, 1b and 2 by
      * number rather than restating them, and it names no prompt heading, so it reads true in append and override mode.
@@ -219,7 +234,16 @@ class DishNetAiBrain
         // every message; this is the posture that was missing on sales.
         if (!empty($ctx['customer']) && $channel === 'sales') {
             $cust = (array)$ctx['customer'];
-            if (array_key_exists('has_service', $cust) && !$cust['has_service']) {
+            // 5.18.109 (root docs/81 §Z.2.2, Part U): a standing, when present, chooses the posture — existing and unknown,
+            // service mode; lead, registered and other, the sign-up posture; former, its own (U1). Absent: today's rule.
+            $standing = self::standingOf($cust);
+            if ($standing === 'former') {
+                $p .= "\nTHIS PERSON WAS A DISHNET CUSTOMER; THEIR SERVICE HAS ENDED. They may be coming back.\n";
+                $p .= "- Welcome them, answer as you would a new connection, and " . $this->markerHint(self::MARKER_ESCALATE)
+                    . " when they want to reconnect.\n";
+                $p .= "- Do not assume a quotation was sent.\n";
+            } elseif ($standing !== '' ? in_array($standing, ['lead', 'registered', 'other'], true)
+                                         : (array_key_exists('has_service', $cust) && !$cust['has_service'])) {
                 // In billing, nothing active: a colleague has just opened the
                 // account mid-conversation, probably with a quotation. Service
                 // mode here told the model not to sell to someone in the
@@ -666,7 +690,8 @@ class DishNetAiBrain
      * boolean, or the legacy context's same leaf), never in an email draft, and never beside a live quotation (Part K).
      */
     /** 5.18.108 (root docs/77 §QF.7.2): the QUOTATION sentence on WhatsApp under connection_quote_full_enabled. */
-    public const QF_QUOTATION_WA = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
+    // 5.18.109 (root docs/80 §FW.3.3): no "support" in the list of figures, since no Support Charges line is quoted (FW-D2)
+    public const QF_QUOTATION_WA = 'In that reply never type a kit, installation, fee, mount, plan, monthly or total '
         . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount, '
         . 'the totals, how to pay and how to say yes. If the customer then accepts an option of a quotation the system sent, '
         . 'in words of their own, say in one sentence that a colleague will prepare their quotation, type no figure, and write '
@@ -674,7 +699,8 @@ class DishNetAiBrain
         . 'payment, type no figure, and write <<ESCALATE>>. If the customer asks how to pay, say that a new customer pays once '
         . 'their quotation is confirmed and uses its number as the payment reference, and type no figure.';
     /** 5.18.108 (root docs/77 §QF.7.2): the same sentence on the website, which prints no payment lines and handles no YES. */
-    public const QF_QUOTATION_WEB = 'In that reply never type a kit, installation, fee, mount, plan, support, monthly or total '
+    // 5.18.109 (root docs/80 §FW.3.3): as on WhatsApp, no "support"
+    public const QF_QUOTATION_WEB = 'In that reply never type a kit, installation, fee, mount, plan, monthly or total '
         . 'figure yourself, and ask no question of your own: the system adds both options with every line, the monthly amount '
         . 'and the totals. If the customer then wants to go ahead, or says they have already paid, say in one sentence that they '
         . 'should message us on WhatsApp, where a colleague will help them, and type no figure.';
@@ -1057,6 +1083,14 @@ class DishNetAiBrain
 
     private function channelRules(string $channel, bool $quotationOffer = false): string   // 5.18.107 (root docs/76 §D.5)
     {
+        // 5.18.109 (root docs/80 §FW.3.6): Uganda's two wordings below — by the profile the configuration selects; South Sudan,
+        // and anything unclear, keeps every byte
+        try {
+            if (!class_exists('TenantProfile')) require_once __DIR__ . '/TenantProfile.php';
+            $ugFw = TenantProfile::resolveId((array)$this->config) === 'uganda';
+        } catch (\Throwable $e) {
+            $ugFw = false;
+        }
         switch ($channel) {
             case 'sales':
                 // The advisor posture, ported from AiBrain: most customers
@@ -1077,7 +1111,8 @@ class DishNetAiBrain
                          ? "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get installed, "
                            . "connected or started, follow QUOTATION under ACTIONS: the system adds both options, "
                            // 5.18.108 (root docs/77 §QF.7.2): the full layout's lines, under connection_quote_full_enabled
-                           . ($this->fullLayout() ? "each with its kit, plan, installation, regulatory fee, mount and support charges, its "
+                           // 5.18.109 (root docs/80 §FW.3.3): no Support Charges line (FW-D2)
+                           . ($this->fullLayout() ? "each with its kit, plan, installation, regulatory fee and mount, its "
                                . "totals and the monthly amount. Never type those " : "each with its kit, installation, mount, totals and monthly plan. Never type those ")
                            . "figures yourself.\n"
                          : "- WHAT IT COSTS TO GET CONNECTED. Asked what they will pay to get "
@@ -1097,16 +1132,25 @@ class DishNetAiBrain
                      . "offer. If they differ, quote the package price, do not explain the gap "
                      . "and do not call it a discount — say the quotation confirms it.\n"
                      . "- A LINE YOU DO NOT HAVE IS NAMED, NEVER DROPPED. If something that "
-                     . "belongs on that list is missing from your data — a regulatory or UCC "
-                     . "charge, a delivery fee — do not invent it, do not treat it as zero, and "
+                     . "belongs on that list is missing from your data — "
+                     // 5.18.109 (root docs/80 §FW.3.6): on Uganda the fee by its name, and no tax office
+                     . ($ugFw ? "the Regulatory Fee" : "a regulatory or UCC charge")
+                     . ", a delivery fee — do not invent it, do not treat it as zero, and "
                      . "do not quietly leave it out. A total with a charge missing from it reads "
                      . "as complete and is not. List it as still to be confirmed and say the "
                      . "quotation carries the final figure.\n"
                      . "- TAX IS NEVER YOURS TO CALCULATE. Never state a VAT amount or a rate you "
-                     . "were not given, and never work one out as a percentage yourself. Never "
+                     . "were not given, and never work one out as a percentage yourself. "
+                     // 5.18.109 (root docs/80 §FW.3.6): on Uganda the rule defers to a stated fact that the prices are inclusive
+                     . ($ugFw
+                         ? "Where the PRICES fact or your approved knowledge says the listed prices are inclusive of all "
+                           . "taxes, say so when asked, and never add a tax on top of them. Where neither says so, do not "
+                           . "guess either way — a wrong guess costs the customer or DishNet the same amount in opposite "
+                           . "directions. "
+                         : "Never "
                      . "assume the prices you hold are tax-inclusive, and never assume they are "
                      . "tax-exclusive — those two wrong guesses cost the customer and DishNet the "
-                     . "same amount in opposite directions. "
+                     . "same amount in opposite directions. ")
                      // 5.18.107 (root docs/76 §D.5): the system's quotation states what its prices include
                      . ($quotationOffer
                          ? "The connection quotation the system adds states what its prices include.\n"
@@ -1674,10 +1718,14 @@ class DishNetAiBrain
         if (is_array($cust) && $cust) {
             $d .= "\nCUSTOMER:\n";
             $d .= '- Name: ' . ($cust['name'] ?? 'unknown') . "\n";
-            if (array_key_exists('is_lead', $cust)) {
+            // 5.18.109 (root docs/81 §Z.2.2, Part U): with a standing, its one line replaces the Status and Service lines
+            $standing = self::standingOf($cust);
+            if ($standing !== '') {
+                $d .= '- Status: ' . self::STANDING_LINES[$standing] . "\n";
+            } elseif (array_key_exists('is_lead', $cust)) {
                 $d .= '- Status: ' . (!empty($cust['is_lead']) ? 'Prospect, not yet a customer' : 'Existing customer') . "\n";
             }
-            if (array_key_exists('has_service', $cust)) {
+            if ($standing === '' && array_key_exists('has_service', $cust)) {
                 $d .= '- Service: ' . (!empty($cust['has_service']) ? 'has a live service with us' : 'none active yet — sign-up in progress') . "\n";
             }
         } else {
@@ -1894,9 +1942,12 @@ class DishNetAiBrain
         $services = $ctx['services'] ?? null;
         if (is_array($services) && $services) {
             $d .= "\nTHEIR SERVICES:\n";
+            // 5.18.109 (root docs/81 §Z.2.2, VU-35): with a standing present (Part U on), 1, 2 and 3 read as words
+            $words = self::standingOf(is_array($ctx['customer'] ?? null) ? $ctx['customer'] : []) !== '';
             foreach ($services as $s) {
                 $d .= '- ' . ($s['name'] ?? ($s['plan_name'] ?? 'Service'));
-                if (!empty($s['status']))    $d .= ' — status ' . $s['status'];
+                if ($words && is_int($s['status'] ?? null) && isset(self::STATUS_WORDS[$s['status']])) $d .= ' — ' . self::STATUS_WORDS[$s['status']];
+                elseif (!empty($s['status']))    $d .= ' — status ' . $s['status'];
                 if (!empty($s['active_to'])) $d .= ', active until ' . $s['active_to'];
                 $d .= "\n";
             }
@@ -1917,9 +1968,18 @@ class DishNetAiBrain
             $d .= "\nACCOUNT:\n";
             if (isset($acct['balance'])) {
                 $bal = (float)$acct['balance'];
-                $d .= '- Balance: ' . number_format(abs($bal), 2)
-                    . ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed'))
-                    . "\n";
+                // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's — on this uCRM a NEGATIVE
+                // balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I).
+                // F-AC11: a balance getAccount() could not read (balance_state unknown) is said to be not available —
+                // never "nothing owed", and no figure
+                if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+                if (($acct['balance_state'] ?? '') === BalanceSign::UNKNOWN) {
+                    $d .= "- Balance: not available — it could not be read, so state no balance\n";
+                } else {
+                    $d .= '- Balance: ' . number_format(abs($bal), 2)
+                        . (BalanceSign::owes($bal) ? ' OWED by the customer' : (BalanceSign::inCredit($bal) ? ' in CREDIT' : ' — nothing owed'))
+                        . "\n";
+                }
             }
             $inv = $acct['invoice'] ?? null;
             if (is_array($inv) && $inv) {
@@ -2223,6 +2283,13 @@ class DishNetAiBrain
             . '|\b(agent|operator)\b\s*\?*$/i',
             $text
         );
+    }
+
+    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the customer's standing when it is one of the six, else ''. */
+    private static function standingOf(array $cust): string
+    {
+        $s = $cust['standing'] ?? null;
+        return (is_string($s) && isset(self::STANDING_LINES[$s])) ? $s : '';
     }
 
     private function markerHint(string $marker): string

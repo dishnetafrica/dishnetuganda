@@ -33,10 +33,19 @@ class PublicPriceFeed
             $ugFeed = FeeProducts::uganda($config, $dataDir);
             $feesFeed = $ugFeed && FeeProducts::on($config, $dataDir);
         }
+        // 5.18.109 (root docs/80 §FW.3.3, FW-D2; root docs/81 §R.2, O15): on Uganda, a withheld product (Support Charges) is
+        // in no list, and a plan listed in ai_plan_exclude_ids is not published — the same lists the assistant reads
+        $whFeed = []; $exFeed = [];
+        if ($ugFeed) {
+            require_once __DIR__ . '/ShopCatalogue.php';
+            $whFeed = ShopCatalogue::withheldNameKeys(dirname(__DIR__));
+            $exFeed = array_flip(FeeProducts::planExcludeIds($config));
+        }
 
         $plans = [];
         foreach ($servicePlans as $p) {
             if ($ugFeed && is_array($p) && array_key_exists('archived', $p) && $p['archived'] === true) continue;   // 5.18.108 (root docs/77 §QF.12)
+            if ($exFeed !== [] && is_array($p) && isset($exFeed[(int)($p['id'] ?? 0)])) continue;   // 5.18.109 (root docs/81 §R.2, O15)
             if ($feesFeed && is_array($p) && array_key_exists('isActive', $p) && $p['isActive'] === false) continue;   // 5.18.108 (root docs/77 §QF.5.6)
             $name  = trim((string)($p['name'] ?? ''));
             $price = self::planPrice($p);
@@ -71,6 +80,7 @@ class PublicPriceFeed
         foreach ($products as $h) {
             $name = trim((string)($h['name'] ?? ''));
             if ($name === '' || ($h['price'] ?? null) === null || !$keep($name)) continue;
+            if ($whFeed !== [] && isset($whFeed[ShopCatalogue::nameKey($name)])) continue;   // 5.18.109 (root docs/80 §FW.3.3)
             // A product spelled like a plan IS the plan, mirrored into
             // Products so a quotation can carry it as a line. It is a monthly
             // charge, so it is not a one-time item on anyone's page.

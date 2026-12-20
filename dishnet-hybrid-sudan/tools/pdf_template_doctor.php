@@ -54,6 +54,20 @@ const SUDAN_MARKERS = ['Juba', 'South Sudan', '+211', 'dishnetafrica'];
  * inside Tj/TJ operators are the visible words. Returns null when nothing
  * could be decoded, so the caller can say NOT VERIFIED instead of "clean".
  */
+/**
+ * 5.18.109 (root docs/80 §FW.3.1): what a decoded quote PDF's text says about tax — 'new' (inclusive of all taxes and no
+ * URA or UCC as a word), 'itemised' (VAT itemised in the totals), else 'old'. Whole words only: the complaints clause's
+ * "Uganda Communications Commission" is not a tax office and never trips it.
+ */
+function pdf_tax_clause(string $text): string
+{
+    $flat = preg_replace('/\s+/u', ' ', $text);
+    $office = preg_match('/\b(?:URA|UCC)\b/', (string)$flat) === 1;
+    if (!$office && stripos((string)$flat, 'inclusive of all taxes') !== false) return 'new';
+    if (!$office && stripos((string)$flat, 'VAT is itemised') !== false) return 'itemised';
+    return 'old';
+}
+
 function pdf_text(string $raw): ?string
 {
     $out = '';
@@ -246,6 +260,12 @@ if ($quoteId <= 0) {
                 stripos($text, $need) !== false ? ok("the PDF shows {$what}")
                                                 : wr("the PDF does not mention {$what}");
             }
+            // 5.18.109 (root docs/80 §FW.3.1): clause 2 as the owner approved it on 19 Dec, pasted into uCRM by the owner
+            $taxSays = pdf_tax_clause($text);
+            if ($taxSays === 'new')          ok('clause 2 says the prices are inclusive of all taxes, and names no tax office');
+            elseif ($taxSays === 'itemised') ok('clause 2 says VAT is itemised (this quote carries tax lines)');
+            else wr('clause 2 still names a tax office or lacks "inclusive of all taxes" — paste the approved sentence into '
+                  . 'the Uganda quotation template in uCRM (root docs/80 §FW.3.10 step 3)');
         }
         if ($keep) { echo "  saved  {$file}\n"; } else { @unlink($file); }
     }

@@ -356,11 +356,16 @@ function renderChat(conv, msgs, isNewConv, hasNew){
         ap('wa_crm_client_info','&client_id='+conv.crm_client_id).then(function(d){
             if(!d||!d.data)return;
             var info=d.data;
-            var bal=parseFloat(info.balance||0);
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the state the API decided by BalanceSign (on this uCRM a
+            // NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear. No balance is
+            // compared here; the amount is shown as a positive figure, the word says which way round
+            var st=String(info.balance_state||'unknown');
+            var amt=Math.abs(parseFloat(info.balance||0)).toFixed(2);
             var parts=[];
-            if(bal>0.01) parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +bal.toFixed(2)+'</span>');
-            else if(bal<-0.01) parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +Math.abs(bal).toFixed(2)+'</span>');
-            else parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+            if(st==='owes') parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='in_credit') parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='clear') parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+            else parts.push('<span style="color:#94a3b8;">balance not available</span>');
             if(info.services) parts.push(esc(info.services));
             if(info.status) parts.push(info.status);
             var bEl=document.getElementById('waiCrmBal');

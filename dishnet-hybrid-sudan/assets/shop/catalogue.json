@@ -249,10 +249,9 @@
       "option": "mini",
       "mount": "Pivot Mount | Mini",
       "plan": "Starlink Residential Lite ( up to 100 Mbps)",
-      "_note_fees": "5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)",
+      "_note_fees": "5.18.109 (root docs/80 §FW.3.3): the fees this kit carries, in the quotation's order — the Regulatory Fee alone; Support Charges is withheld (FW-D2)",
       "fees": [
-        "regulatory-fee",
-        "support-charges"
+        "regulatory-fee"
       ],
       "name": "Starlink Mini Kit",
       "match": [
@@ -272,10 +271,9 @@
       "option": "standard",
       "mount": "Pivot Mount | Standard 4 and 4 X, Enterprise",
       "plan": "Residential (up to 350 Mbps)",
-      "_note_fees": "5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)",
+      "_note_fees": "5.18.109 (root docs/80 §FW.3.3): the fees this kit carries, in the quotation's order — the Regulatory Fee alone; Support Charges is withheld (FW-D2)",
       "fees": [
-        "regulatory-fee",
-        "support-charges"
+        "regulatory-fee"
       ],
       "name": "Starlink Standard Kit",
       "match": [
@@ -304,13 +302,12 @@
     },
     {
       "slug": "support-charges",
-      "kind": "fee",
-      "_note": "5.18.108 (root docs/77 §QF.4.1): a fee, never shown in the shop; every month, with the plan, on both kits (D2, QF-O2). Matched by this exact uCRM product name only; no price lives here",
+      "kind": "withheld",
+      "_note": "5.18.109 (root docs/80 §FW.3.3): withheld (FW-D2) — never offered by the assistant, the public feed, the shop, the tools API or the hardware import; the name is kept so that it is known. Matched by this exact uCRM product name only; no price lives here",
       "name": "Support Charges",
       "match": [
         "Support Charges"
-      ],
-      "period": "month"
+      ]
     }
   ]
 }

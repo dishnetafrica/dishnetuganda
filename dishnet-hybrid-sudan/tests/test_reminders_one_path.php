@@ -154,12 +154,14 @@ $pageLimitRun = function (string $pluginRoot) use ($inv, $on, $clients, $runSide
     return ['r' => $r, 'pluginlog' => $new];
 };
 $winbackRun = function (string $pluginRoot) use ($clients, $on, $runSide): array {
-    $h = NotifyHarness::start($pluginRoot, 'uganda', ['timezone' => nh_zone('uganda')], 'rem');
+    // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose, never weakened: Part V's switch on, and ended services at uCRM's
+    // status 2, which is the status win-back now reads (3 is suspended, a live customer)
+    $h = NotifyHarness::start($pluginRoot, 'uganda', ['timezone' => nh_zone('uganda'), 'winback_ended_enabled' => '1'], 'rem');
     $ended = $on(DAY, -8) . 'T00:00:00+0300';
     $h->seedCrm(['clients' => $clients, 'services' => [
-        '601' => ['id' => 601, 'clientId' => 7,  'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
-        '602' => ['id' => 602, 'clientId' => 10, 'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
-        '603' => ['id' => 603, 'clientId' => 8,  'name' => 'Home 50', 'status' => 3, 'activeTo' => $ended],
+        '601' => ['id' => 601, 'clientId' => 7,  'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
+        '602' => ['id' => 602, 'clientId' => 10, 'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
+        '603' => ['id' => 603, 'clientId' => 8,  'name' => 'Home 50', 'status' => 2, 'activeTo' => $ended],
     ]]);
     require_once $pluginRoot . '/lib/ContactOptOut.php';
     $opt = (new ContactOptOut($h->pdo()))->add('256700000010', ['scope' => 'proactive', 'reason' => 'STOP', 'source' => 'keyword']);

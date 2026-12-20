@@ -4,14 +4,17 @@ declare(strict_types=1);
  * Section QG of tests/test_quote_followup.php — 5.18.108's Part QF in the prompt, the guard, the kit note and the settings
  * (root docs/77 §QF.4.5, §QF.7.1, §QF.7.2, §QF.8; the cases QF30–QF32, QF73 and QF75 of §QF.10.1): the FEES list and the
  * money rule's sentence only where the data carries the fees; the full layout's QUOTATION wordings on WhatsApp and the
- * website; the guard's F and (plan + Mf) sums; KitTaxNote::FEE_NOTE; a fee refusal at offer time; set_config's refusals.
+ * website; the guard's F and (plan + Mf) sums; KitTaxNote's one sentence (5.18.109, root docs/80 §FW.3.2: FEE_NOTE retired);
+ * a fee refusal at offer time; set_config's refusals.
  * TEST ONLY. Every name, number and price is fictitious.
  */
 
-/** The fee entries as BrainContext carries them: name, price (null when unconfirmed), period. */
+/** The fee entries as BrainContext carries them: name, price (null when unconfirmed), period.
+ *  5.18.109 (root docs/80 §FW.3.3): the monthly entry is a fictitious, test-only name — Support Charges is withheld (FW-D2) and
+ *  no shipped kit carries a monthly fee, but the FEES list's monthly wording is generic and stays covered. */
 function qg_fees(?float $reg = 437036.0, ?float $sup = 50000.0): array
 {
-    return [['name' => 'Regulatory Fee', 'price' => $reg, 'period' => 'once'], ['name' => 'Support Charges', 'price' => $sup, 'period' => 'month']];
+    return [['name' => 'Regulatory Fee', 'price' => $reg, 'period' => 'once'], ['name' => 'Test Monthly Fee', 'price' => $sup, 'period' => 'month']];
 }
 
 /** qp_contexts() with the fees in the data of the two contract contexts and the two legacy ones. */
@@ -44,14 +47,15 @@ $QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note a
         $with = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees())['sales']);
         $ctx->t(strpos($with, "\nFEES (live from our system — quote these exactly; charged with every kit):\n"
             . "- Regulatory Fee — price 437036 one-time, with each kit\n"
-            . "- Support Charges — price 50000 every month, with the plan, when the customer buys a kit; with their own kit: to be confirmed by a colleague\n") !== false,
+            // 5.18.109 (root docs/80 §FW.3.3): a test-only monthly fee name (Support Charges withheld)
+            . "- Test Monthly Fee — price 50000 every month, with the plan, when the customer buys a kit; with their own kit: to be confirmed by a colleague\n") !== false,
             'QF30 the list, exactly, after HARDWARE');
         $ctx->eq([substr_count($with, DishNetAiBrain::FEES_MONEY_RULE)], [1], 'QF30 the money rule\'s sentence once on sales');
         $sup = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees())['support']);
         $ctx->eq([substr_count($sup, DishNetAiBrain::FEES_MONEY_RULE), strpos($sup, "\nFEES (") !== false], [1, true], 'QF30 and on support with sales on every number (the legacy context)');
         $un = (new DishNetAiBrain(qp_cfg()))->promptPreview(qg_contexts(false, qg_fees(437036.0, null))['sales']);
-        $ctx->t(strpos($un, "- Support Charges — price to be confirmed by a colleague, every month, with the plan, when the customer buys a kit\n") !== false
-            && strpos($un, 'Support Charges — price 5') === false, 'QF30 an unconfirmed fee: named, "to be confirmed by a colleague", no figure');
+        $ctx->t(strpos($un, "- Test Monthly Fee — price to be confirmed by a colleague, every month, with the plan, when the customer buys a kit\n") !== false
+            && strpos($un, 'Test Monthly Fee — price 5') === false, 'QF30 an unconfirmed fee: named, "to be confirmed by a colleague", no figure');
         foreach (qg_contexts(false, null) as $k => $c) {
             $p0 = (new DishNetAiBrain(qp_cfg()))->promptPreview($c);
             $ctx->t(strpos($p0, 'FEES (') === false && strpos($p0, DishNetAiBrain::FEES_MONEY_RULE) === false, 'QF30 no fees in the data: no list and no sentence (' . $k . ')');
@@ -59,16 +63,19 @@ $QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note a
         $ctx->eq([$esc(DishNetAiBrain::FEES_MONEY_RULE), preg_match('/\d/', DishNetAiBrain::FEES_MONEY_RULE)], [false, 0], 'QF30 the sentence holds no escalation word and no digit');
     });
 
-    $ctx->run('QF30b KitTaxNote: an unset key reads FEE_NOTE under quote_fees_enabled — the fee on top, no "UCC"; DEFAULT_NOTE with the switch off; the note still suppressed in a block turn', function () use ($ctx, $esc) {
+    // 5.18.109 (root docs/80 §FW.3.2), re-made: FEE_NOTE is retired into DEFAULT_NOTE, one sentence under either switch; a full
+    // block turn is held back by the worker's flag alone, since the quotations' sentence no longer says "UCC"
+    $ctx->run('QF30b KitTaxNote: an unset key reads DEFAULT_NOTE under either switch — the fee paid on top, no "UCC"; a block turn held back only with the flag', function () use ($ctx, $esc) {
         $on = ['ai_hardware_expert' => '1', 'quote_fees_enabled' => '1'];
         $ctx->eq([KitTaxNote::note($on), KitTaxNote::note(['ai_hardware_expert' => '1']), KitTaxNote::note($on + ['ai_fact_kit_taxes' => 'Own words (test).'])],
-                 [KitTaxNote::FEE_NOTE, KitTaxNote::DEFAULT_NOTE, 'Own words (test).'], 'QF30b the note by the switch and the key');
+                 [KitTaxNote::DEFAULT_NOTE, KitTaxNote::DEFAULT_NOTE, 'Own words (test).'], 'QF30b the note: the same with the switch on and off; the key as typed');
         $a = KitTaxNote::apply('The Standard Kit is UGX 2,000,000.', $on, [2000000.0]);
-        $ctx->eq([$a['appended'], strpos($a['reply'], 'charged on top of the kit price') !== false, stripos($a['reply'], 'UCC') === false, stripos($a['reply'], 'already in it') === false],
-                 [true, true, true, true], 'QF30b under a bare kit price: the fee on top, no UCC, never "already in it"');
-        $ctx->eq([$esc(KitTaxNote::FEE_NOTE), preg_match('/\d/', KitTaxNote::FEE_NOTE)], [false, 0], 'QF30b FEE_NOTE: no escalation word, no digit');
-        $blk = KitTaxNote::apply("Here you are.\n\n📦 Starlink Standard Kit — UGX 2,000,000\n✅ " . QuoteTaxLine::TEXT, $on, [2000000.0]);
-        $ctx->eq($blk['appended'], false, 'QF30b a block turn: still suppressed (the block\'s tax line holds UCC and tax)');
+        $ctx->eq([$a['appended'], strpos($a['reply'], 'paid on top of the kit price') !== false, stripos($a['reply'], 'UCC') === false, stripos($a['reply'], 'already in it') === false],
+                 [true, true, true, true], 'QF30b under a bare kit price: the fee paid on top, no UCC, never "already in it"');
+        $ctx->eq([$esc(KitTaxNote::DEFAULT_NOTE), preg_match('/\d/', KitTaxNote::DEFAULT_NOTE)], [false, 0], 'QF30b DEFAULT_NOTE: no escalation word, no digit');
+        $turn = "Here you are.\n\n📦 Starlink Standard Kit — UGX 2,000,000\n✅ " . QuoteTaxLine::TEXT;
+        $ctx->eq([KitTaxNote::apply($turn, $on, [2000000.0], true)['appended'], KitTaxNote::apply($turn, $on, [2000000.0])['appended']], [false, true],
+                 'QF30b a block turn: held back with the worker\'s flag; the same text typed by the model, no flag, gets the note');
     });
 
     $ctx->run('QF31 WhatsApp under the full switch: the QUOTATION sentence with YES, payment and how-to-pay; off, today\'s; CQM10\'s two lines once', function () use ($ctx) {
@@ -78,8 +85,9 @@ $QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note a
                   strpos($off, 'In that reply never type a kit, installation, mount, plan or total figure yourself and ask no question of your own: the system adds the options, the totals and the closing question. When the customer later') !== false],
                  [true, false, true], 'QF31 the full sentence only with the switch; today\'s sentence without it');
         $ctx->eq([substr_count($full, QP_PREC), substr_count($off, QP_PREC)], [1, 1], 'QF31 the precedence sentence (CQM10\'s lines) once in each');
-        $ctx->t(strpos($full, 'each with its kit, plan, installation, regulatory fee, mount and support charges, its totals and the monthly amount') !== false,
-                'QF31 the role\'s line names every item of the full layout');
+        // 5.18.109 (root docs/80 §FW.3.3): Support Charges is withheld, so the full layout's items are five
+        $ctx->t(strpos($full, 'each with its kit, plan, installation, regulatory fee and mount, its totals and the monthly amount') !== false
+                && stripos($full, 'support charges') === false, 'QF31 the role\'s line names every item of the full layout, and never Support Charges');
         $how = 'say that a new customer pays once their quotation is confirmed and uses its number as the payment reference, and type no figure';
         $ctx->eq([strpos(DishNetAiBrain::QF_QUOTATION_WA, $how) !== false, preg_match('/\d/', DishNetAiBrain::QF_QUOTATION_WA)], [true, 0], 'QF31 the how-to-pay sentence ties paying to the confirmed quotation; no digit');
         $ss = (new DishNetAiBrain(qp_cfg(['connection_quote_full_enabled' => '1'])))->promptPreview(qg_contexts(false, null)['sales']);
@@ -106,6 +114,10 @@ $QF_SECTIONS['QG'] = ['title' => 'Part QF: the prompt, the guard, the kit note a
         };
         $w0 = qg_contexts(true, null)['web'];
         $was = $then(qp_cfg(), $w0);
+        // 5.18.109 (root docs/80 §FW.3.6): and Part FW's two declared replacements, each once, on this Uganda website prompt
+        require_once dirname(__DIR__) . '/fixtures/fw_prompt.php';
+        $was = fw_prompt_apply($was, $fwCnt);
+        $ctx->eq($fwCnt, [1, 1], 'QF31b FW\'s two replacements occur once each in 5.18.107\'s website prompt');
         $ctx->eq([strlen($was) > 1000, $off === $was], [true, true], 'QF31b both switches off: the website prompt is 5.18.107\'s, byte for byte');
         $ctx->t($web !== $then(qp_cfg(['connection_quote_full_enabled' => '1']), qg_contexts(true, qg_fees())['web']),
                 'QF31b control: the full switch on, the website prompt is not 5.18.107\'s (the comparison can fail)');

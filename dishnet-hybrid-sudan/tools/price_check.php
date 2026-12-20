@@ -141,8 +141,12 @@ foreach ($rows as $r) {
 }
 
 if ($unlisted) {
+    // 5.18.109 (root docs/80 §FW.3.3): on Uganda a withheld product is not one the AI can quote, so the line says so
+    require_once $root . '/lib/FeeProducts.php';
+    $whCheck = FeeProducts::uganda($config, $dataDir) ? ShopCatalogue::withheldNameKeys($root) : [];
     echo "\nIn uCRM but not in our published material (the AI can quote these):\n";
-    foreach ($unlisted as $u) printf("  - [%s] %s — %s\n", $u['group'], $u['name'], $fmt($u['price']));
+    foreach ($unlisted as $u) printf("  - [%s] %s — %s%s\n", $u['group'], $u['name'], $fmt($u['price']),
+        $u['group'] === 'hardware' && isset($whCheck[ShopCatalogue::nameKey((string)$u['name'])]) ? ' (withheld from the assistant)' : '');
 }
 
 // ── Packages against the parts they bundle ──────────────────────────────────

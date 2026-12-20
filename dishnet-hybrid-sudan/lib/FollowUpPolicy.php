@@ -41,10 +41,23 @@ final class FollowUpPolicy
      * ConnectionQuote::DEFAULT_TAX_LINE, case and spacing ignored as the scan ignores them); any other row whole, as before.
      * So our own quotation's tax line, or a fact repeated word for word, never closes a follow-up; a customer's word still
      * does, and so does a paraphrase in the model's own words.
+     * 5.18.109 (root docs/80 §FW.3.5): $uganda (the caller's Uganda test) — see ugandaText(). False is exactly the text above.
      */
-    public static function threadText(array $msgs, bool $ownOnly, array $config = []): string
+    public static function threadText(array $msgs, bool $ownOnly, array $config = [], bool $uganda = false): string
     {
+        if ($uganda) return self::ugandaText($msgs, $ownOnly, $config);   // 5.18.109 (root docs/80 §FW.3.5)
         if (!$ownOnly) return implode("\n", array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs));
+        return implode("\n", self::ownRows($msgs, $config));   // 5.18.109 (root docs/80 §FW.3.5): the body below, moved as it was
+    }
+
+    /**
+     * 5.18.109 (root docs/80 §FW.3.5): threadText()'s text with the full layout, row by row — 5.18.108's body, moved unchanged
+     * so that ugandaText() reads the same rows without calling threadText() again.
+     *
+     * @return string[]
+     */
+    private static function ownRows(array $msgs, array $config): array
+    {
         $strip = [];
         try {
             foreach (['DishNetAiBrain', 'QuoteTaxLine', 'KitTaxNote', 'ConnectionQuote'] as $c) {
@@ -71,6 +84,42 @@ final class FollowUpPolicy
             if ($own === null) { $out[] = $body; continue; }
             $t = $norm($own);
             foreach ($strip as $s) $t = str_replace($s, ' ', $t);
+            $out[] = $t;
+        }
+        return $out;
+    }
+
+    /**
+     * 5.18.109 (root docs/80 §FW.3.5): on Uganda, in both modes, each row as threadText() gives it, and then every outbound
+     * row (the assistant's, a person's, the plugin's own quotation summary) normalised and stripped of the plugin's fixed
+     * sentences — today's QuoteTaxLine::TEXT, KitTaxNote::DEFAULT_NOTE and ConnectionQuote::DEFAULT_TAX_LINE, and every form
+     * they had before (QuoteTaxLine::LEGACY, KitTaxNote::LEGACY, ConnectionQuote::LEGACY_TAX_LINE), case and spacing ignored,
+     * the longest first. An inbound row stays whole, so a customer's word still closes a follow-up, and so does a person's
+     * paraphrase. N-FW5's reader (scripts/fee-wording-readings.php) measured exactly this strip. If the classes cannot be
+     * read, the text is threadText()'s without it: more escalation, never less. It never calls threadText().
+     */
+    private static function ugandaText(array $msgs, bool $ownOnly, array $config): string
+    {
+        $rows = $ownOnly ? self::ownRows($msgs, $config) : array_map(static fn($m) => (string)($m['body'] ?? ''), $msgs);
+        try {
+            foreach (['QuoteTaxLine', 'KitTaxNote', 'ConnectionQuote'] as $c) {
+                if (!class_exists($c)) require_once __DIR__ . '/' . $c . '.php';
+            }
+            $fixed = array_merge([\QuoteTaxLine::TEXT, \KitTaxNote::DEFAULT_NOTE, \ConnectionQuote::DEFAULT_TAX_LINE, \ConnectionQuote::LEGACY_TAX_LINE],
+                                 \QuoteTaxLine::LEGACY, \KitTaxNote::LEGACY);
+        } catch (\Throwable $e) {
+            return implode("\n", $rows);
+        }
+        $norm = static function (string $s): string { return mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $s))); };
+        $fixed = array_values(array_unique(array_filter(array_map($norm, array_map('strval', $fixed)), 'strlen')));
+        usort($fixed, static function (string $a, string $b): int { return mb_strlen($b) <=> mb_strlen($a); });   // the longest first
+        $out = [];
+        foreach (array_values($msgs) as $i => $m) {
+            $t = (string)($rows[$i] ?? '');
+            if (($m['direction'] ?? '') === 'out') {
+                $t = $norm($t);
+                foreach ($fixed as $s) $t = str_replace($s, ' ', $t);
+            }
             $out[] = $t;
         }
         return implode("\n", $out);

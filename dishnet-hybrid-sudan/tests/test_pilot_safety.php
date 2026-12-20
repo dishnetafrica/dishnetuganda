@@ -1559,8 +1559,10 @@ $mutants = [
     ['the worker asks nothing before the model', 'workers/AiReplyWorker.php',
      "            if (\$this->refusedByPolicy(\$this->evo->automationPolicy()->refusal(\$channel, \$phone), \$convId, \$channel, \$phone)) return;", "", 'refusals',
      function (array $x) { return ($x['unverified']['brain'] ?? 0) !== 0; }],
+    // 5.18.109 (root docs/81 §Y.3 A4): Part E's own branch reads policyRefused too, so the anchor takes handle()'s next line
     ['the worker retries a send the policy refused', 'workers/AiReplyWorker.php',
-     "        if (\\EvolutionApiService::policyRefused(\$send)) {", "        if (false) {", 'refusals',
+     "        if (\\EvolutionApiService::policyRefused(\$send)) {\n            // 5.18.90 (docs/65 §AD): refused at the send itself",
+     "        if (false) {\n            // 5.18.90 (docs/65 §AD): refused at the send itself", 'refusals',
      function (array $x) { return ($x['t25_worker']['event'] ?? '') !== 'done'; }],
     ['the watchdog pages about a DishNet number\'s chat', 'cron/wa_watchdog.php',
      "        if (\$_wd_policy->active()) {", "        if (false) {", 'watchdog',

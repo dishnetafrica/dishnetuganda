@@ -31,14 +31,17 @@ $M = array_merge($M, [
     // asserted from the planted file by r107_outside; r105_outside, kept from 5.18.105, checks 5.18.105's markers only.
     ['label' => 'QN8 test_quote_company\'s I3 edited (an off word, \'none\', taken off its expected block)', 'file' => 'tests/test_quote_company.php',
      'old' => "    if (!in_array(\$new, ['0', 'off', 'no', 'none', 'false'], true)) {", 'new' => "    if (!in_array(\$new, ['0', 'off', 'no', 'false'], true)) {", 'sections' => 'N', 'pattern' => '/N04 /',
-     'r105_outside' => 'tests/test_quote_company.php', 'r107_outside' => 'tests/test_quote_company.php'],
+     'r105_outside' => 'tests/test_quote_company.php', 'r107_outside' => 'tests/test_quote_company.php',
+     'r109_outside' => 'tests/test_quote_company.php'],   // 5.18.109 (root docs/80 §FW.3.1, A-20): FW changes this file too
     // 5.18.105 (root docs/74 §H.1.0): QN8b, 5.18.104's own QN8 put back beside the moved one, so N04's CD_I_KEPT half is
     // proved to bite again; the I0 re-point's marker stands below it, which cannot mark it (r105_outside_layer)
     ['label' => 'QN8b CD_I_KEPT edited (webhook.php taken off it)', 'file' => 'tests/catalogue_direct/I_boundary.php',
      'old' => "    'webhook.php', 'cron_quote_wa.php', 'api/index.php',", 'new' => "    'cron_quote_wa.php', 'api/index.php',", 'sections' => 'N', 'pattern' => '/N04 /',
      'r105_outside_layer' => 'tests/catalogue_direct/I_boundary.php'],
+    // 5.18.109 (root docs/81 §R, A-20): set_config is a 5.18.109 changed file since M2, so the plant is asserted outside its markers' windows
     ['label' => 'QN9 tools/set_config.php changed', 'file' => 'tools/set_config.php',
-     'old' => "<?php\ndeclare(strict_types=1);\n", 'new' => "<?php\ndeclare(strict_types=1);\n// changed\n", 'sections' => 'N', 'pattern' => '/N0[134] /'],
+     'old' => "<?php\ndeclare(strict_types=1);\n", 'new' => "<?php\ndeclare(strict_types=1);\n// changed\n", 'sections' => 'N', 'pattern' => '/N0[134] /',
+     'r109_outside' => 'tools/set_config.php'],
     ['label' => 'QN10 a declared change missing (tests/test_plan_fence.php put back to 221c9dc)', 'file' => 'tests/test_plan_fence.php',
      'old' => '    // 5.18.104 (root docs/73 §H.3.2): lib/Handover.php is ported from the development tree byte for byte, with this
     // decision (dev:tests/test_plan_fence.php). Handover::escalate() — AiReplyWorker::escalate() moved into a library

@@ -7,17 +7,22 @@ declare(strict_types=1);
  * needs the closing in the stored body), MQF27 and MQF50 (no Part L or N in 5.18.108; test_handover_message.php guards the
  * 600-character window itself), MQF32 (no epoch bound exists to remove; QF69 reads the source). Each anchor is found exactly
  * once. Appended to $M by the runner. TEST ONLY.
+ * 5.18.109 (root docs/80 §FW.3.2): not carried either — MQF49 (FEE_NOTE retired into DEFAULT_NOTE: nothing left to plant), and
+ * "the colleague-line clause dropped from the worker's full-block flag" (equivalent: on a refusal at reply time qfOpts stays
+ * null, so is_array() already makes the flag false; the clause is kept beside the cq record's identical test).
  */
 $M = array_merge($M, [
     ['label' => "MQF1 Support Charges counted in One-time in the block",
      'edits' => [["lib/ConnectionQuote.php", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'];", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'] + \$f['month_sum'];"]],
-     'sections' => "QB", 'cases' => "QF0[12]", 'pattern' => "/QF01 |QF02 /"],
+     // 5.18.109 (root docs/80 §FW.3.3): no shipped kit carries a monthly fee; caught on the test-only catalogue's QF01m, QF02m
+     'sections' => "QB", 'cases' => "QF0[12]m", 'pattern' => "/QF01m |QF02m /"],
     ['label' => "MQF2 the Regulatory Fee left out of One-time",
      'edits' => [["lib/ConnectionQuote.php", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$f['once_sum'] + \$mount['price'];", "\$oneTimeAll = \$kit['price'] + \$install['price'] + \$mount['price'];"]],
      'sections' => "QB", 'cases' => "QF01", 'pattern' => "/QF01 /"],
     ['label' => "MQF3 First month = the plan only",
      'edits' => [["lib/ConnectionQuote.php", "\$monthly = \$plan['price'] + \$f['month_sum'];", "\$monthly = \$plan['price'];"]],
-     'sections' => "QB", 'cases' => "QF01", 'pattern' => "/QF01 /"],
+     // 5.18.109 (root docs/80 §FW.3.3): caught on the test-only catalogue's QF01m
+     'sections' => "QB", 'cases' => "QF01m", 'pattern' => "/QF01m /"],
     ['label' => "MQF4 a missing fee printed as if it were none (no refusal)",
      'edits' => [["lib/ConnectionQuote.php", "if (\$st === 'missing') return ['fee' => 'missing', 'reason' => \"the fee {\$name} is not in the catalogue\"];", "if (\$st === 'missing') continue;"]],
      'sections' => "QB", 'cases' => "QF06", 'pattern' => "/QF06 missing/"],
@@ -96,6 +101,28 @@ $M = array_merge($M, [
     ['label' => "MQF37 the payment test by substring",
      'edits' => [["workers/AiReplyWorker.php", "            \$paid = \\PaymentClaim::claim(\$message);", "            \$paid = stripos(\$message, 'pay') !== false ? 'phrase' : null;"]],
      'sections' => "QY", 'cases' => "QF72\$|QF72 ", 'pattern' => "/QF72 a question about paying/"],
+    // 5.18.109 (root docs/80 §FW.3.5): the Uganda strip's copies, each caught by section QT
+    ['label' => "MFW35a the fixed strip applied to inbound rows too",
+     'edits' => [["lib/FollowUpPolicy.php", "            if ((\$m['direction'] ?? '') === 'out') {\n                \$t = \$norm(\$t);", "            if (true) {\n                \$t = \$norm(\$t);"]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59u the same sentence inbound/"],
+    ['label' => "MFW35b the Uganda gate dropped (the strip on South Sudan)",
+     'edits' => [["lib/FollowUpPolicy.php", "        if (\$uganda) return self::ugandaText(", "        if (true) return self::ugandaText("]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59u South Sudan/"],
+    ['label' => "MFW35c the strip only with the full layout (not both modes)",
+     'edits' => [["lib/FollowUpPolicy.php", "        if (\$uganda) return self::ugandaText(", "        if (\$uganda && \$ownOnly) return self::ugandaText("]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59u .*stripped off and on|QF59 on Uganda, off and on/"],
+    ['label' => "MFW35d one legacy form left out (the 92-byte tax line)",
+     'edits' => [["lib/FollowUpPolicy.php", ", \\ConnectionQuote::DEFAULT_TAX_LINE, \\ConnectionQuote::LEGACY_TAX_LINE],", ", \\ConnectionQuote::DEFAULT_TAX_LINE],"]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59u ConnectionQuote::LEGACY_TAX_LINE/"],
+    ['label' => "MFW35e the strip without normalising (case and spacing)",
+     'edits' => [["lib/FollowUpPolicy.php", "            if ((\$m['direction'] ?? '') === 'out') {\n                \$t = \$norm(\$t);\n", "            if ((\$m['direction'] ?? '') === 'out') {\n"]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59u capitals/"],
+    ['label' => "MFW35f the run calls threadText without its Uganda test",
+     'edits' => [["cron/followup_run.php", "FollowUpPolicy::threadText(\$thread, \$qfOwnOnly, \$config, \$ugRun);", "FollowUpPolicy::threadText(\$thread, \$qfOwnOnly, \$config);"]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59 cron\\/followup_run.php/"],
+    ['label' => "MFW35g the doctor calls threadText without its Uganda test",
+     'edits' => [["tools/followup_doctor.php", "FollowUpPolicy::threadText(\$msgs, \$qfOwnOnly, \$config, \$fdUganda),", "FollowUpPolicy::threadText(\$msgs, \$qfOwnOnly, \$config),"]],
+     'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59 tools\\/followup_doctor.php/"],
     ['label' => "MQF38 the scan keeps verbatim operator text",
      'edits' => [["lib/FollowUpPolicy.php", "            foreach (\$strip as \$s) \$t = str_replace(\$s, ' ', \$t);\n", ""]],
      'sections' => "QT", 'cases' => "QF59", 'pattern' => "/QF59 the configured PRICES/"],
@@ -123,8 +150,9 @@ $M = array_merge($M, [
     ['label' => "MQF45 the transaction-ID shape without the currency refusal",
      'edits' => [["lib/PaymentClaim.php", "        \$core = (string)preg_replace('/^(?:ugx|ush|shs|sh|ug)|(?:ugx|ush|shs|sh|ug)\$/', '', \$t);", "        \$core = \$t;"]],   // 5.18.108 (root docs/77 §QF.13.6 C2): the line moved into idShape()
      'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the \\d+ is null/"],
-    ['label' => "MQF46 the Mini kit without support-charges",
-     'edits' => [["assets/shop/catalogue.json", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)\",\n      \"fees\": [\n        \"regulatory-fee\",\n        \"support-charges\"\n      ],", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.108 (root docs/77 §QF.4.1): the fees this kit carries, in the quotation's order — the same two on both kits (D1, QF-O2)\",\n      \"fees\": [\n        \"regulatory-fee\"\n      ],"]],
+    // 5.18.109 (root docs/80 §FW.3.3): re-anchored on FW's lines (the Regulatory Fee alone), the copy now drops that fee
+    ['label' => "MQF46 the Mini kit without regulatory-fee",
+     'edits' => [["assets/shop/catalogue.json", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.109 (root docs/80 §FW.3.3): the fees this kit carries, in the quotation's order — the Regulatory Fee alone; Support Charges is withheld (FW-D2)\",\n      \"fees\": [\n        \"regulatory-fee\"\n      ],", "\"plan\": \"Starlink Residential Lite ( up to 100 Mbps)\",\n      \"_note_fees\": \"5.18.109 (root docs/80 §FW.3.3): the fees this kit carries, in the quotation's order — the Regulatory Fee alone; Support Charges is withheld (FW-D2)\",\n      \"fees\": [],"]],
      'sections' => "QB", 'cases' => "QF78|QF02", 'pattern' => "/QF78 |QF02 /"],
     ['label' => "MQF47 the website QUOTATION paragraph carries the WhatsApp sentences",
      'edits' => [["lib/DishNetAiBrain.php", ": (\$transport !== 'web' ? self::QF_QUOTATION_WA . ' ' : self::QF_QUOTATION_WEB . ' ');", ": (self::QF_QUOTATION_WA . ' ');"]],
@@ -132,9 +160,11 @@ $M = array_merge($M, [
     ['label' => "MQF48 payment normalising splits a reference at \".\" or \"-\"",
      'edits' => [["lib/PaymentClaim.php", "        \$t = (string)preg_replace('/(?<![\\p{L}\\p{N}])[.-]|[.-](?![\\p{L}\\p{N}])/u', ' ', \$t);", "        \$t = (string)preg_replace('/[.-]/u', ' ', \$t);"]],
      'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the 13/"],
-    ['label' => "MQF49 an unset kit-tax key reads DEFAULT_NOTE under quote_fees_enabled",
-     'edits' => [["lib/KitTaxNote.php", "            return self::FEE_NOTE;\n", "            return self::DEFAULT_NOTE;\n"]],
-     'sections' => "QG", 'cases' => "QF30b", 'pattern' => "/QF30b /"],
+    // 5.18.109 (root docs/80 §FW.3.2): MQF49 retired — FEE_NOTE is retired into DEFAULT_NOTE, so no switch reads another note
+    // and the copy has nothing left to plant. In its place, the worker's full-block flag:
+    ['label' => "MQF49b the worker passes no full-block flag to the kit note",
+     'edits' => [["workers/AiReplyWorker.php", "\\KitTaxNote::kitPrices((array)(\$ctx['products'] ?? [])), \$qfBlock);", "\\KitTaxNote::kitPrices((array)(\$ctx['products'] ?? [])));"]],
+     'sections' => "QY", 'cases' => "QF40", 'pattern' => "/QF40 /"],
     ['label' => "MQF51 payment normalising replaces a straight apostrophe between letters",
      'edits' => [["lib/PaymentClaim.php", "        \$t = (string)preg_replace(\"/(?<!\\\\p{L})'|'(?!\\\\p{L})/u\", ' ', \$t);", "        \$t = (string)str_replace(\"'\", ' ', \$t);"]],
      'sections' => "QY", 'cases' => "QF77", 'pattern' => "/QF77 each of the 13/"],

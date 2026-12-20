@@ -146,11 +146,12 @@ has('ambiguous identity -> reveal nothing', $d, 'Reveal nothing until then');
 
 $d = call($brain,'dataBlock',[['channel'=>'account','message'=>'x',
     'customer'=>['name'=>'John Deng','is_lead'=>false],
-    'account'=>['balance'=>45.0,'invoice'=>['number'=>'INV1','amount_due'=>45.0,'due_date'=>'2026-09-01']]]]);
+    'account'=>['balance'=>-45.0,'invoice'=>['number'=>'INV1','amount_due'=>45.0,'due_date'=>'2026-09-01']]]]);
+// 5.18.109 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
 has('balance stated as owed', $d, '45.00 OWED by the customer');
 has('invoice number stated', $d, 'INV1');
 
-$d = call($brain,'dataBlock',[['channel'=>'account','message'=>'x','account'=>['balance'=>-20.0]]]);
+$d = call($brain,'dataBlock',[['channel'=>'account','message'=>'x','account'=>['balance'=>20.0]]]);
 has('credit stated as credit', $d, '20.00 in CREDIT');
 
 $d = call($brain,'dataBlock',[['channel'=>'support','message'=>'x']]);

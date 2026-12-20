@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/CustomerIdentity.php';
+require_once __DIR__ . '/BalanceSign.php';   // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is
 
 /**
  * A source of raw records, with NO authorization of its own.
@@ -378,15 +379,25 @@ final class CustomerDataTools
      * a thing a model can get backwards, and getting it backwards tells a
      * customer in credit that they owe money. The thresholds are the ones the
      * legacy prompt already used, not new ones.
+     *
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's.
+     * 'amount' is uCRM's own signed balance: on this uCRM a NEGATIVE amount is
+     * 'owed' and a positive one 'credit' (root docs/37 §B and §I). F-AC11: a
+     * client row that carries no balance — the read gave none — is 'unknown',
+     * with a null amount, and never 'clear'.
      */
     private function get_my_balance(): ?array
     {
         $c = $this->gw->client($this->customerId);
         if ($c === null) return null;
-        $amount = (float)($c['balance'] ?? 0);
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): the state by BalanceSign; no balance on the row is 'unknown' (F-AC11)
+        $raw    = $c['balance'] ?? null;
+        $amount = is_numeric($raw) ? (float)$raw : null;
+        $words  = [BalanceSign::OWES => 'owed', BalanceSign::IN_CREDIT => 'credit',
+                   BalanceSign::CLEAR => 'clear', BalanceSign::UNKNOWN => 'unknown'];
         return ['amount'   => $amount,
                 'currency' => (string)($c['currency'] ?? ''),
-                'state'    => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear')];
+                'state'    => $words[BalanceSign::stateOf($amount)]];
     }
 
     private function get_my_last_payment(): ?array

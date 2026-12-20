@@ -56,6 +56,9 @@ final class ShopCatalogue
                 $item['kind']   = 'fee';
                 $item['period'] = $period;
             }
+            // 5.18.109 (root docs/80 §FW.3.3): a withheld product (Support Charges, FW-D2) keeps its own kind and no period, so
+            // nothing that reads accessories, fees or the shop sees it; withheldNameKeys() lists its names for the withhold
+            if ((string)($it['kind'] ?? '') === 'withheld') $item['kind'] = 'withheld';
             // 5.18.107 (root docs/76 §D.2): a kit's pairing for the connection quotation (ConnectionQuote) — its option
             // (standard | mini), the exact name of its mount and of its plan. Kept only on a kit marked with an option, so
             // every other item is the array it was.
@@ -126,6 +129,22 @@ final class ShopCatalogue
     }
 
     /**
+     * 5.18.109 (root docs/80 §FW.3.3): every spelling of a withheld product as a key, nameKey => true — the one list
+     * FeeProducts::withhold(), the public feed, the tools API, the hardware import and the staff reports read. Read-only.
+     *
+     * @return array<string,true>
+     */
+    public static function withheldNameKeys(string $pluginRoot): array
+    {
+        $out = [];
+        foreach (self::load($pluginRoot)['items'] as $it) {
+            if ($it['kind'] !== 'withheld') continue;
+            foreach ($it['match'] as $m) $out[self::nameKey($m)] = true;
+        }
+        return $out;
+    }
+
+    /**
      * The catalogue slug for a uCRM product name, or ''. Used by the public
      * feed so the website can build the photo URL without holding a second
      * copy of the mapping.
@@ -175,6 +194,7 @@ final class ShopCatalogue
         foreach ((array)($catalogue['items'] ?? []) as $it) {
             // 5.18.108 (root docs/77 §QF.4.6): a fee is not a shop item — neither shown nor counted as missing
             if (($it['kind'] ?? '') === 'fee') continue;
+            if (($it['kind'] ?? '') === 'withheld') continue;   // 5.18.109 (root docs/80 §FW.3.3): nor is a withheld product
             $hit = null;
             foreach ($it['match'] as $m) {
                 $k = self::nameKey($m);

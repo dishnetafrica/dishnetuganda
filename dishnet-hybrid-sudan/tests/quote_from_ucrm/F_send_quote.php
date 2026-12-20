@@ -429,11 +429,19 @@ JS
         $o7n = 0;
         array_walk_recursive($a, function (&$v) use (&$o7n) {
             if (!is_string($v)) return;
-            $v = str_replace('URA taxes and UCC charges are already in them. Nothing is added on top.', 'URA taxes and UCC charges are already in them.', $v, $k);
+            // 5.18.109 (root docs/80 §FW.3.1): the whole sentence, the 27 Sep form first, then 25 Nov's, to the approved one —
+            // with its em dash as printed or as a JSON body escapes it
+            $k = 0;
+            foreach (['All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.',
+                      'All prices include all taxes — URA taxes and UCC charges are already in them.'] as $fwOld) {
+                $v = str_replace([$fwOld, str_replace('—', '\\u2014', $fwOld)], 'All prices are inclusive of all taxes.', $v, $k1);
+                $k += $k1;
+            }
             $o7n += $k;
         });
-        $c->t(($o7n > 0) === in_array($scen, ['ug_off', 'ug_off_word'], true) && strpos((string)json_encode($b, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false,
-            "F6 {$what} control: O7 applied to f2055baf's run on Uganda only ({$o7n} occurrence(s)), and this tree never says \"Nothing is added on top\"");
+        $c->t(($o7n > 0) === in_array($scen, ['ug_off', 'ug_off_word'], true) && strpos((string)json_encode($b, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false
+            && strpos((string)json_encode($b, JSON_UNESCAPED_UNICODE), 'URA taxes') === false,   // 5.18.109 (root docs/80 §FW.3.1)
+            "F6 {$what} control: O7 and FW applied to f2055baf's run on Uganda only ({$o7n} occurrence(s)), and this tree never says \"Nothing is added on top\" or \"URA taxes\"");
         $nReq = 0; foreach ($a['steps'] as $s) $nReq += count($s['requests']);
         $d = qfu_first_diff($a, $b);
         $c->t($d === '' && $nReq > 10 && count($a['texts']) > 3,

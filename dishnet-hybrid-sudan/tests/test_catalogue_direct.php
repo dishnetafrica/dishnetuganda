@@ -85,6 +85,13 @@ if ($withMutants && !isset($opt['root'])) {
             $p105 = r105_planted_outside($copy, (string)$m['r105_outside']);
             if ($p105 !== '') $bad = 'not planted outside every 5.18.105 marker\'s window: ' . $p105;
         }
+        // 5.18.109 (root docs/81 §R): the same for the 5.18.109 layer ('r109_outside' names its file), as
+        // tests/quote_followup/_lib.php reads it
+        if ($bad === '' && isset($m['r109_outside'])) {
+            require_once __DIR__ . '/fixtures/r109_revert.php';
+            $p109 = r109_planted_outside($copy, (string)$m['r109_outside']);
+            if ($p109 !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $p109;
+        }
         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
         $out = [];
         exec('php ' . escapeshellarg(__FILE__) . ' --no-mutants --root=' . escapeshellarg($copy)

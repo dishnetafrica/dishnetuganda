@@ -8,6 +8,10 @@ declare(strict_types=1);
  *
  * The prices of QF01 are the line prices of the 10 Dec staff quotation (no customer data: prices only); every other
  * product, plan, price, id and merchant id here is fictitious.
+ *
+ * 5.18.109 (root docs/80 §FW.3.3, FW-D2): Support Charges is withheld. qb_data() keeps its row, so every case also proves the
+ * withhold through split(); the blocks carry the Regulatory Fee alone. A monthly fee is still built and summed: QF01m and QF02m
+ * run the full layout on a test-only catalogue (qb_fixture_root) whose kits carry a fictitious Test Monthly Fee.
  */
 
 const QB_REG = 401;
@@ -20,7 +24,8 @@ function qb_fee(int $id, string $name, $price, array $raw = []): array
             '_raw' => $raw + ['id' => $id, 'name' => $name, 'price' => $price, 'taxable' => false, 'taxId' => null, 'invoiceLabel' => null]];
 }
 
-/** getProducts' data at the 10 Dec staff quotation's prices (Mini at fictitious ones), the two fees among the hardware. */
+/** getProducts' data at the 10 Dec staff quotation's prices (Mini at fictitious ones), the two fee rows among the hardware
+ *  (5.18.109 (root docs/80 §FW.3.3): Support Charges, $h[5], is withheld by the split; the Regulatory Fee, $h[4], is the fee). */
 function qb_data(array $mut = []): array
 {
     $d = [
@@ -55,12 +60,39 @@ function qb_book(QfCtx $ctx, string $tag, array $extra = []): array
     return qc_book($ctx, $tag, 'direct', $extra + ['quote_fees_enabled' => '1', 'connection_quote_full_enabled' => '1']);
 }
 
-/** The split on book $b's settings, then the builder on those rows (as the worker: salesCatalogue of the split data). */
-function qb_build(QfCtx $ctx, array $b, ?array $data = null, array $cfg = [], string $surface = 'whatsapp'): array
+/** The split on book $b's settings, then the builder on those rows (as the worker: salesCatalogue of the split data).
+ *  5.18.109 (root docs/80 §FW.3.3): $root, when given, is the plugin root both read (qb_fixture_root's test catalogue). */
+function qb_build(QfCtx $ctx, array $b, ?array $data = null, array $cfg = [], string $surface = 'whatsapp', string $root = ''): array
 {
     $c = $cfg + $b['cfg'];
-    $rows = FeeProducts::split($data ?? qb_data(), $c, $b['data'], $ctx->tree());
-    return ConnectionQuote::build($rows, $c, $b['store'], $b['data'], $ctx->tree(), $surface);
+    $root = $root !== '' ? $root : $ctx->tree();
+    $rows = FeeProducts::split($data ?? qb_data(), $c, $b['data'], $root);
+    return ConnectionQuote::build($rows, $c, $b['store'], $b['data'], $root, $surface);
+}
+
+/** 5.18.109 (root docs/80 §FW.3.3): TEST ONLY — a plugin root holding only assets/shop/catalogue.json: the shipped catalogue plus a
+ *  fictitious monthly fee, Test Monthly Fee, on both kits after the Regulatory Fee. Nothing ships it; it keeps the monthly sums
+ *  covered (MQF1, MQF3) now that no shipped kit carries a monthly fee. */
+const QB_TMF = 404;
+function qb_fixture_root(QfCtx $ctx): string
+{
+    $d = $ctx->dir('qb-fixture-root');
+    @mkdir($d . '/assets/shop', 0777, true);
+    $cat = json_decode((string)file_get_contents($ctx->tree() . '/assets/shop/catalogue.json'), true);
+    foreach ($cat['items'] as &$it) if (isset($it['option'])) $it['fees'][] = 'test-monthly-fee';
+    unset($it);
+    $cat['items'][] = ['slug' => 'test-monthly-fee', 'kind' => 'fee', 'name' => 'Test Monthly Fee', 'match' => ['Test Monthly Fee'], 'period' => 'month'];
+    file_put_contents($d . '/assets/shop/catalogue.json', json_encode($cat));
+    return $d;
+}
+
+/** qb_data() with the fictitious monthly fee's row, at UGX 12,345 (the test-only catalogue's fee). */
+function qb_data_tmf(array $mut = []): array
+{
+    $d = qb_data($mut);
+    $d['hardware'][] = qb_fee(QB_TMF, 'Test Monthly Fee', 12345.0, ['unit' => 'Monthly']);
+    $d['hardware_count'] = count($d['hardware']);
+    return $d;
 }
 
 /** §QF.3.4's Standard option, exactly. */
@@ -72,13 +104,13 @@ function qb_standard(): string
          . "📦 Professional Installation — UGX 200,000\n"
          . "📦 Regulatory Fee — UGX 437,036\n"
          . "📦 Pivot Mount | Standard 4 and 4 X, Enterprise — UGX 377,000\n"
-         . "📦 Support Charges — UGX 50,000 per month\n"
+         // 5.18.109 (root docs/80 §FW.3.3): Support Charges withheld (FW-D2)
          . "💰 One-time: UGX 2,758,036\n"
-         . "💰 First month: UGX 335,185 (then UGX 335,185 per month)\n"
-         . "🏷️ *Total: UGX 3,093,221*";
+         . "💰 First month: UGX 285,185 (then UGX 285,185 per month)\n"
+         . "🏷️ *Total: UGX 3,043,221*";   // 5.18.109 (root docs/80 §FW.3.3): no Support Charges line (FW-D2)
 }
 
-/** The Mini option at qb_data()'s prices: 1,300,000 + 200,000 + 437,036 + 90,000; 203,704 + 50,000. */
+/** The Mini option at qb_data()'s prices: 1,300,000 + 200,000 + 437,036 + 90,000; 203,704 (5.18.109 (root docs/80 §FW.3.3): no monthly fee). */
 function qb_mini(): string
 {
     return "*Option 2: Starlink Mini Kit with Starlink Residential Lite ( up to 100 Mbps)*\n"
@@ -87,10 +119,9 @@ function qb_mini(): string
          . "📦 Professional Installation — UGX 200,000\n"
          . "📦 Regulatory Fee — UGX 437,036\n"
          . "📦 Pivot Mount | Mini — UGX 90,000\n"
-         . "📦 Support Charges — UGX 50,000 per month\n"
          . "💰 One-time: UGX 2,027,036\n"
-         . "💰 First month: UGX 253,704 (then UGX 253,704 per month)\n"
-         . "🏷️ *Total: UGX 2,280,740*";
+         . "💰 First month: UGX 203,704 (then UGX 203,704 per month)\n"
+         . "🏷️ *Total: UGX 2,230,740*";
 }
 
 /** The whole WhatsApp block, the merchant id unset. */
@@ -98,7 +129,7 @@ function qb_block(): string
 {
     return qb_standard() . "\n\n" . qb_mini() . "\n\n"
          . "Transport is charged extra.\n"
-         . "✅ All prices include all taxes — URA taxes and UCC charges are already in them.\n\n"
+         . "✅ All prices are inclusive of all taxes.\n\n"   // 5.18.109 (root docs/80 §FW.3.1): QuoteTaxLine::TEXT
          . "How to pay, once your quotation is confirmed:\n"
          . "💳 Cash / Transfer / Card\n"
          . "✅ Reply *YES 1* for Option 1 or *YES 2* for Option 2 to proceed.";
@@ -121,32 +152,64 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $ctx->eq([$r['ok'], $r['reason']], [true, ''], 'QF01 built');
         $ctx->eq(explode("\n\n", $r['text'])[0], qb_standard(), 'QF01 the Standard option, exactly');
         $ctx->eq($r['text'], qb_block(), 'QF01 the whole block, exactly');
-        $ctx->eq(array_slice($r['figures'], 0, 3), ['2758036', '335185', '3093221'], 'QF01 One-time 2758036, Monthly 335185, Total 3093221');
-        $ctx->eq($r['figures'], ['2758036', '335185', '3093221', '2027036', '253704', '2280740'], 'QF01 the figures, nothing else');
+        // 5.18.109 (root docs/80 §FW.3.3): Support Charges withheld: the First month is the plan alone
+        $ctx->eq(array_slice($r['figures'], 0, 3), ['2758036', '285185', '3043221'], 'QF01 One-time 2758036, Monthly 285185, Total 3043221');
+        $ctx->eq($r['figures'], ['2758036', '285185', '3043221', '2027036', '203704', '2230740'], 'QF01 the figures, nothing else');
         $ctx->eq(array_map(function ($o) { return [$o['layout'], array_column($o['fees_once'], 'id'), array_column($o['fees_month'], 'id')]; }, $r['options']),
-                 [['full', [QB_REG], [QB_SUP]], ['full', [QB_REG], [QB_SUP]]], 'QF01 both options carry the same two fee rows, by id');
+                 [['full', [QB_REG], []], ['full', [QB_REG], []]], 'QF01 both options carry the Regulatory Fee row, by id, and no monthly fee');
+        $ctx->eq(strpos($r['text'], 'Support Charges'), false, 'QF01 no Support Charges anywhere in the block');
     });
 
-    $ctx->run('QF02 the Mini option with symbolic prices: One-time = K + M + 637036, Monthly = Lite + 50000, Total = K + M + 687036 + Lite', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): the monthly-fee sums, on the test-only catalogue (a fictitious Test Monthly Fee, UGX 12,345)
+    $ctx->run('QF01m a monthly fee on the test-only catalogue: its line says per month, it counts in the First month, never in One-time', function () use ($ctx) {
+        $root = qb_fixture_root($ctx);
+        $r = qb_build($ctx, qb_book($ctx, 'qf01m'), qb_data_tmf(), [], 'whatsapp', $root);
+        $ctx->eq([$r['ok'], $r['reason']], [true, ''], 'QF01m built');
+        $std = explode("\n", explode("\n\n", $r['text'])[0]);
+        $ctx->eq(array_slice($std, 5, 5), ['📦 Pivot Mount | Standard 4 and 4 X, Enterprise — UGX 377,000', '📦 Test Monthly Fee — UGX 12,345 per month',
+                 '💰 One-time: UGX 2,758,036', '💰 First month: UGX 297,530 (then UGX 297,530 per month)', '🏷️ *Total: UGX 3,055,566*'], 'QF01m the Standard option\'s tail');
+        $ctx->eq($r['figures'], ['2758036', '297530', '3055566', '2027036', '216049', '2243085'], 'QF01m the figures');
+        $ctx->eq(array_map(function ($o) { return [array_column($o['fees_once'], 'id'), array_column($o['fees_month'], 'id')]; }, $r['options']),
+                 [[[QB_REG], [QB_TMF]], [[QB_REG], [QB_TMF]]], 'QF01m both options carry both fee rows, by id');
+        $ctx->eq(strpos($r['text'], 'Support Charges'), false, 'QF01m control: Support Charges still withheld');
+    });
+
+    $ctx->run('QF02m the Mini option on the test-only catalogue: One-time = K + M + 637036, Monthly = Lite + 12345, Total = K + M + 649381 + Lite', function () use ($ctx) {
+        $b = qb_book($ctx, 'qf02m');
+        $root = qb_fixture_root($ctx);
+        foreach ([[1307000.0, 377000.0, 203704.0], [2549000.0, 301000.0, 199000.0]] as [$k, $mt, $lite]) {
+            $d = qb_data_tmf(['hardware' => function ($h) use ($k) { $h[1]['price'] = $k; return $h; },
+                              'accessories' => function ($a) use ($mt) { $a[1]['price'] = $mt; return $a; },
+                              'products' => function ($p) use ($lite) { $p[1]['price'] = $lite; return $p; }]);
+            $o = qb_build($ctx, $b, $d, [], 'whatsapp', $root)['options'][1] ?? [];
+            $ctx->eq([$o['one_time'] ?? null, $o['monthly'] ?? null, $o['total'] ?? null], [$k + $mt + 637036, $lite + 12345, $k + $mt + 649381 + $lite],
+                     'QF02m K ' . $k . ', M ' . $mt . ', Lite ' . $lite);
+        }
+    });
+
+    // 5.18.109 (root docs/80 §FW.3.3): no monthly fee on the shipped kits: Monthly = Lite
+    $ctx->run('QF02 the Mini option with symbolic prices: One-time = K + M + 637036, Monthly = Lite, Total = K + M + 637036 + Lite', function () use ($ctx) {
         $b = qb_book($ctx, 'qf02');
         foreach ([[1307000.0, 377000.0, 203704.0], [2549000.0, 301000.0, 199000.0]] as [$k, $mt, $lite]) {
             $d = qb_data(['hardware' => function ($h) use ($k) { $h[1]['price'] = $k; return $h; },
                           'accessories' => function ($a) use ($mt) { $a[1]['price'] = $mt; return $a; },
                           'products' => function ($p) use ($lite) { $p[1]['price'] = $lite; return $p; }]);
             $o = qb_build($ctx, $b, $d)['options'][1] ?? [];
-            $ctx->eq([$o['one_time'] ?? null, $o['monthly'] ?? null, $o['total'] ?? null], [$k + $mt + 637036, $lite + 50000, $k + $mt + 687036 + $lite],
+            $ctx->eq([$o['one_time'] ?? null, $o['monthly'] ?? null, $o['total'] ?? null], [$k + $mt + 637036, $lite, $k + $mt + 637036 + $lite],
                      'QF02 K ' . $k . ', M ' . $mt . ', Lite ' . $lite);
         }
     });
 
-    $ctx->run('QF03 the line order is the staff summary\'s, and "per month" stands on exactly the plan and the monthly fee lines', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): five item lines: Support Charges, the monthly fee line, is withheld
+    $ctx->run('QF03 the line order is the staff summary\'s, and "per month" stands on exactly the plan line', function () use ($ctx) {
         $r = qb_build($ctx, qb_book($ctx, 'qf03'));
         $lines = explode("\n", explode("\n\n", $r['text'])[0]);
-        $ctx->eq(array_map(function ($l) { return preg_replace('/ — .*$/u', '', $l); }, array_slice($lines, 1, 6)),
+        $ctx->eq(array_map(function ($l) { return preg_replace('/ — .*$/u', '', $l); }, array_slice($lines, 1, 5)),
                  ['📦 Starlink Standard Kit', '📦 Residential (up to 350 Mbps)', '📦 Professional Installation', '📦 Regulatory Fee',
-                  '📦 Pivot Mount | Standard 4 and 4 X, Enterprise', '📦 Support Charges'], 'QF03 kit, plan, installation, one-time fee, mount, monthly fee');
-        $pm = array_values(array_filter(array_slice($lines, 1, 6), function ($l) { return substr($l, -strlen(' per month')) === ' per month'; }));
-        $ctx->eq(count($pm), 2, 'QF03 two item lines say per month');
+                  '📦 Pivot Mount | Standard 4 and 4 X, Enterprise'], 'QF03 kit, plan, installation, one-time fee, mount');
+        $ctx->eq(strpos($lines[6] ?? '', '💰 One-time: '), 0, 'QF03 then the sums: no sixth item line');
+        $pm = array_values(array_filter(array_slice($lines, 1, 5), function ($l) { return substr($l, -strlen(' per month')) === ' per month'; }));
+        $ctx->eq(count($pm), 1, 'QF03 one item line says per month');
     });
 
     $ctx->run('QF04 the payment lead-in, then the payment lines byte for byte as the staff summary prints them, merchant unset and set', function () use ($ctx) {
@@ -169,18 +232,19 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
                  'QF05 the staff tax line once, neither sentinel, never 5.18.107\'s default');
     });
 
+    // 5.18.109 (root docs/80 §FW.3.3): every fee case on the Regulatory Fee's row, $h[4]: the withheld $h[5] refuses nothing
     $ctx->run('QF06 each fee case refuses both options, with its code and a reason naming no price', function () use ($ctx) {
         $b = qb_book($ctx, 'qf06');
-        $sup = function (callable $f) { return ['hardware' => function ($h) use ($f) { $h[5] = $f($h[5]); return $h; }]; };
+        $sup = function (callable $f) { return ['hardware' => function ($h) use ($f) { $h[4] = $f($h[4]); return $h; }]; };
         $cases = [
-            'missing'   => [qb_data(['hardware' => function ($h) { unset($h[5]); return array_values($h); }]), 'missing', 'the fee Support Charges is not in the catalogue'],
-            'duplicate' => [qb_data(['hardware' => function ($h) { $h[] = qb_fee(403, 'Support  charges', 40000.0); return $h; }]), 'duplicate', 'the fee Support Charges matches 2 rows'],
-            'unpriced'  => [qb_data($sup(function ($r) { $r['price'] = null; return $r; })), 'unpriced', 'no usable price for Support Charges'],
-            'zero'      => [qb_data($sup(function ($r) { $r['price'] = 0.0; return $r; })), 'unpriced', 'no usable price for Support Charges'],
-            'not whole' => [qb_data($sup(function ($r) { $r['price'] = 50000.5; return $r; })), 'unpriced', 'no usable price for Support Charges'],
-            'taxable'   => [qb_data($sup(function ($r) { $r['_raw']['taxable'] = true; return $r; })), 'unfit', 'the fee Support Charges is not set up as the staff forms require (taxable)'],
-            'tax_id'    => [qb_data($sup(function ($r) { $r['_raw']['taxId'] = 3; return $r; })), 'unfit', 'the fee Support Charges is not set up as the staff forms require (tax_id)'],
-            'label'     => [qb_data($sup(function ($r) { $r['_raw']['invoiceLabel'] = 'Monthly support'; return $r; })), 'unfit', 'the fee Support Charges is not set up as the staff forms require (label)'],
+            'missing'   => [qb_data(['hardware' => function ($h) { unset($h[4]); return array_values($h); }]), 'missing', 'the fee Regulatory Fee is not in the catalogue'],
+            'duplicate' => [qb_data(['hardware' => function ($h) { $h[] = qb_fee(403, 'Regulatory  fee', 400000.0); return $h; }]), 'duplicate', 'the fee Regulatory Fee matches 2 rows'],
+            'unpriced'  => [qb_data($sup(function ($r) { $r['price'] = null; return $r; })), 'unpriced', 'no usable price for Regulatory Fee'],
+            'zero'      => [qb_data($sup(function ($r) { $r['price'] = 0.0; return $r; })), 'unpriced', 'no usable price for Regulatory Fee'],
+            'not whole' => [qb_data($sup(function ($r) { $r['price'] = 437036.5; return $r; })), 'unpriced', 'no usable price for Regulatory Fee'],
+            'taxable'   => [qb_data($sup(function ($r) { $r['_raw']['taxable'] = true; return $r; })), 'unfit', 'the fee Regulatory Fee is not set up as the staff forms require (taxable)'],
+            'tax_id'    => [qb_data($sup(function ($r) { $r['_raw']['taxId'] = 3; return $r; })), 'unfit', 'the fee Regulatory Fee is not set up as the staff forms require (tax_id)'],
+            'label'     => [qb_data($sup(function ($r) { $r['_raw']['invoiceLabel'] = 'Regulatory charges'; return $r; })), 'unfit', 'the fee Regulatory Fee is not set up as the staff forms require (label)'],
             'same row'  => [qb_data(['hardware' => function ($h) { $h[4]['id'] = 201; $h[4]['_raw']['id'] = 201; return $h; }]), 'same_row', 'the fee Regulatory Fee and Starlink Standard Kit are one row'],
         ];
         foreach ($cases as $what => [$d, $code, $why]) {
@@ -196,7 +260,7 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $rows['fees'] = array_values(array_filter($rows['fees'], function ($e) { return $e['slug'] !== 'regulatory-fee'; }));
         $r = ConnectionQuote::build($rows, $b['cfg'], $b['store'], $b['data'], $ctx->tree());
         $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason']], [false, 'unknown', 'the standard entry names an unknown fee'], 'QF06 a kit names a fee the entries lack: refused');
-        $ok = qb_build($ctx, $b, qb_data($sup(function ($r) { $r['_raw']['invoiceLabel'] = ' support  CHARGES '; return $r; })));
+        $ok = qb_build($ctx, $b, qb_data($sup(function ($r) { $r['_raw']['invoiceLabel'] = ' regulatory  FEE '; return $r; })));
         $ctx->eq($ok['ok'], true, 'QF06 control: an invoice label keyed like the name builds');
     });
 
@@ -208,9 +272,9 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $r = qb_build($ctx, $b);
         $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason'], $r['text'], $r['figures']], [false, 'same_row', 'the fee Regulatory Fee and the installation are one row', '', []],
                  'QF06b the Regulatory Fee\'s row named as the installation: same_row');
-        qc_install($b, 'direct', 403);
-        $r = qb_build($ctx, $b, qb_data(['hardware' => function ($h) { $h[] = qb_fee(403, 'Support  charges', 40000.0); return $h; }]));
-        $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason']], [false, 'duplicate', 'the fee Support Charges matches 2 rows'],
+        qc_install($b, 'direct', 403);   // 5.18.109 (root docs/80 §FW.3.3): the duplicate on the Regulatory Fee
+        $r = qb_build($ctx, $b, qb_data(['hardware' => function ($h) { $h[] = qb_fee(403, 'Regulatory  fee', 400000.0); return $h; }]));
+        $ctx->eq([$r['ok'], $r['fee'] ?? null, $r['reason']], [false, 'duplicate', 'the fee Regulatory Fee matches 2 rows'],
                  'QF06b one row of a fee the split found twice named as the installation: duplicate');
         qc_install($b, 'direct', 999);
         $r = qb_build($ctx, $b);
@@ -226,7 +290,7 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
 
     $ctx->run('QF07 a fee whose uCRM unit disagrees with its period changes nothing', function () use ($ctx) {
         $b = qb_book($ctx, 'qf07');
-        $d = qb_data(['hardware' => function ($h) { $h[4]['unit'] = 'Monhtly'; $h[4]['_raw']['unit'] = 'Monhtly'; $h[5]['unit'] = 'Time'; $h[5]['_raw']['unit'] = 'Time'; return $h; }]);
+        $d = qb_data(['hardware' => function ($h) { $h[4]['unit'] = 'Monhtly'; $h[4]['_raw']['unit'] = 'Monhtly'; return $h; }]);   // 5.18.109 (root docs/80 §FW.3.3): $h[4] only
         $ctx->eq(qb_build($ctx, $b, $d)['text'], qb_block(), 'QF07 the same block');
     });
 
@@ -246,13 +310,17 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $ctx->eq([FeeProducts::on($b['cfg'], $b['data']), FeeProducts::fullOn($b['cfg'], $b['data'])], [false, false], 'QF09 off Uganda neither switch reads on');
     });
 
-    $ctx->run('QF10 the shipped catalogue.json loads with the shipped loader: two fees with their periods, two kits naming both', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): one fee; Support Charges is kind withheld, with no period
+    $ctx->run('QF10 the shipped catalogue.json loads with the shipped loader: one fee with its period, Support Charges withheld', function () use ($ctx) {
         $cat = ShopCatalogue::load($ctx->tree());
         $fees = array_values(array_filter($cat['items'], function ($i) { return $i['kind'] === 'fee'; }));
         $ctx->eq(array_map(function ($f) { return [$f['slug'], $f['name'], $f['period']]; }, $fees),
-                 [['regulatory-fee', 'Regulatory Fee', 'once'], ['support-charges', 'Support Charges', 'month']], 'QF10 the two fees');
-        $ctx->eq(array_keys(ShopCatalogue::feeItems($ctx->tree())), ['regulatory-fee', 'support-charges'], 'QF10 feeItems()');
-        $ctx->eq(ShopCatalogue::feeNameKeys($ctx->tree()), ['regulatory fee' => 'once', 'support charges' => 'month'], 'QF10 feeNameKeys()');
+                 [['regulatory-fee', 'Regulatory Fee', 'once']], 'QF10 the one fee');
+        $ctx->eq(array_keys(ShopCatalogue::feeItems($ctx->tree())), ['regulatory-fee'], 'QF10 feeItems()');
+        $ctx->eq(ShopCatalogue::feeNameKeys($ctx->tree()), ['regulatory fee' => 'once'], 'QF10 feeNameKeys()');
+        $wh = array_values(array_filter($cat['items'], function ($i) { return $i['kind'] === 'withheld'; }));
+        $ctx->eq([array_column($wh, 'slug'), array_key_exists('period', $wh[0] ?? []), ShopCatalogue::withheldNameKeys($ctx->tree())],
+                 [['support-charges'], false, ['support charges' => true]], 'QF10 Support Charges: kind withheld, no period, withheldNameKeys()');
         $ctx->eq(count(array_filter($cat['items'], function ($i) { return $i['kind'] === 'accessory'; })), 20, 'QF10 control: still twenty accessories');
     });
 
@@ -273,24 +341,29 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $r = ShopCatalogue::resolve($cat, [['id' => QB_REG, 'name' => 'Regulatory Fee', 'price' => 437036], ['id' => QB_SUP, 'name' => 'Support Charges', 'price' => 50000],
                                            ['id' => 53, 'name' => 'Pivot Mount | Mini', 'price' => 90000]]);
         $ctx->eq([array_column($r['items'], 'name'), in_array('Regulatory Fee', $r['missing'], true), in_array('Support Charges', $r['missing'], true), count($r['missing'])],
-                 [['Pivot Mount | Mini'], false, false, 21], 'QF12 resolve(): a fee is neither shown nor counted missing (21 = 24 items − 2 fees − 1 shown)');
+                 // 5.18.109 (root docs/80 §FW.3.3): Support Charges withheld (FW-D2)
+                 [['Pivot Mount | Mini'], false, false, 21], 'QF12 resolve(): a fee or a withheld item is neither shown nor counted missing (21 = 24 items − 1 fee − 1 withheld − 1 shown)');
         $sync = (string)file_get_contents($ctx->tree() . '/tools/shop_products_sync.php');
         preg_match_all('/\$it\[\'kind\'\] !== \'(\w+)\'/', $sync, $m);
-        $ctx->eq([array_values(array_unique($m[1])), strpos($sync, "'fee'")], [['kit', 'accessory'], false], 'QF12 the sync acts only on kind kit and kind accessory, and names no fee');
+        // 5.18.109 (root docs/80 §FW.3.3): the sync names no withheld item either
+        $ctx->eq([array_values(array_unique($m[1])), strpos($sync, "'fee'"), strpos($sync, "'withheld'")], [['kit', 'accessory'], false, false], 'QF12 the sync acts only on kind kit and kind accessory, and names neither fee nor withheld');
         $rt = NetworkEquipment::starlinkRouters($ctx->tree(), [['name' => 'Support Charges', 'price' => 50000], ['name' => 'Router Mini', 'price' => 1]]);
         $ctx->eq(array_column($rt, 'name'), ['Router Mini'], 'QF12 network equipment: accessories only');
     });
 
-    $ctx->run('QF13 split() off Uganda or with the switch off leaves the fees; on, it moves exactly the two rows', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): the withhold runs first, in both switch states; then one fee row moves
+    $ctx->run('QF13 split() off Uganda leaves the data; with the switch off it only withholds Support Charges; on, it also moves the fee row', function () use ($ctx) {
         $bOn = qb_book($ctx, 'qf13a');
         $bOff = qb_book($ctx, 'qf13b', ['quote_fees_enabled' => '0']);
         $bSs = qb_book($ctx, 'qf13c', ['tenant_profile' => 'south-sudan']);
         $d = qb_data();
         $ctx->eq(FeeProducts::split($d, $bSs['cfg'], $bSs['data'], $ctx->tree()), $d, 'QF13 South Sudan: the data unchanged');
-        $ctx->eq(FeeProducts::split($d, $bOff['cfg'], $bOff['data'], $ctx->tree()), $d, 'QF13 the switch off: the data unchanged');
+        $off = FeeProducts::split($d, $bOff['cfg'], $bOff['data'], $ctx->tree());
+        $ctx->eq([array_column($off['hardware'], 'id'), $off['hardware_count'], isset($off['fees']), $off['products'], $off['accessories']],
+                 [[201, 202, QC_INSTALL, 210, QB_REG], 5, false, $d['products'], $d['accessories']], 'QF13 the switch off: only the Support Charges row leaves, no fee entries');
         $s = FeeProducts::split($d, $bOn['cfg'], $bOn['data'], $ctx->tree());
         $ctx->eq([array_column($s['hardware'], 'id'), $s['hardware_count'], array_column($s['fees'], 'status'), array_column($s['fees'], 'price')],
-                 [[201, 202, QC_INSTALL, 210], 4, ['ok', 'ok'], [437036.0, 50000.0]], 'QF13 the two rows moved; two ok entries with their prices');
+                 [[201, 202, QC_INSTALL, 210], 4, ['ok'], [437036.0]], 'QF13 the withheld row out, the fee row moved; one ok entry with its price');
         $ctx->eq([$s['products'], $s['accessories']], [$d['products'], $d['accessories']], 'QF13 plans and accessories untouched');
     });
 
@@ -365,7 +438,8 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $ctx->eq($names, ['lib/DishNetTools.php'], 'QF14 only DishNetTools names the 60-second cache file');
     });
 
-    $ctx->run('QF16 the shop test\'s resolve() still counts 19 missing on the shipped catalogue with its two fees', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): one fee and one withheld item, neither counted
+    $ctx->run('QF16 the shop test\'s resolve() still counts 19 missing on the shipped catalogue with its fee and its withheld item', function () use ($ctx) {
         $cat = ShopCatalogue::load($ctx->tree());
         $r = ShopCatalogue::resolve($cat, [
             ['id' => 10, 'name' => 'Mini Kit', 'price' => 2249000], ['id' => 50, 'name' => 'Wall Mount | Mini', 'price' => 301000],
@@ -379,9 +453,12 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $ctx->eq(array_slice($leaves, -3), ['fees.name', 'fees.price', 'fees.period'], 'QF17 the contract');
         $b = qb_book($ctx, 'qf17');
         $s = FeeProducts::split(qb_data(), $b['cfg'], $b['data'], $ctx->tree());
-        $s['fees'][1]['status'] = 'unfit'; unset($s['fees'][1]['price']); $s['fees'][1]['why'] = 'label';
+        // 5.18.109 (root docs/80 §FW.3.3): one fee entry: priced as split gives it, then unconfirmed
         $c = BrainContext::build('anonymous', ['channel' => 'sales', 'transport' => 'whatsapp', 'message' => 'x', 'products' => $s]);
-        $ctx->eq($c['products']['fees'] ?? null, [['name' => 'Regulatory Fee', 'price' => 437036.0, 'period' => 'once'], ['name' => 'Support Charges', 'price' => null, 'period' => 'month']],
+        $ctx->eq($c['products']['fees'] ?? null, [['name' => 'Regulatory Fee', 'price' => 437036.0, 'period' => 'once']], 'QF17 the one fee, priced; Support Charges is not a fee');
+        $s['fees'][0]['status'] = 'unfit'; unset($s['fees'][0]['price']); $s['fees'][0]['why'] = 'label';
+        $c = BrainContext::build('anonymous', ['channel' => 'sales', 'transport' => 'whatsapp', 'message' => 'x', 'products' => $s]);
+        $ctx->eq($c['products']['fees'] ?? null, [['name' => 'Regulatory Fee', 'price' => null, 'period' => 'once']],
                  'QF17 name, price (null when unconfirmed) and period only — no status, count, id or why');
         $ctx->eq(array_values(array_filter(ShopBotPayload::CONTRACT['products'], function ($l) { return strpos($l, 'fee') !== false; })), [], 'QF17 the external brain\'s contract names no fee');
         $c0 = BrainContext::build('anonymous', ['channel' => 'sales', 'transport' => 'whatsapp', 'message' => 'x', 'products' => qb_data()]);
@@ -397,7 +474,7 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
         $ctx->eq(qb_build($ctx, $b, null, [], 'sms')['text'], qb_block(), 'QF15 an unknown surface reads as WhatsApp');
         $opts = qb_build($ctx, $b)['options'];
         $ctx->eq([ConnectionQuote::figures($opts), ConnectionQuote::figures([['one_time' => 5, 'with_first_month' => 9, 'monthly' => 1, 'total' => 2]])],
-                 [['2758036', '335185', '3093221', '2027036', '253704', '2280740'], ['5', '9']], 'QF15 figures() by layout, with no config');
+                 [['2758036', '285185', '3043221', '2027036', '203704', '2230740'], ['5', '9']], 'QF15 figures() by layout, with no config');   // 5.18.109 (root docs/80 §FW.3.3): no monthly fee
     });
 
     $ctx->run('QF28b the website feed, unit: under quote_fees_enabled on Uganda neither an inactive nor an archived plan is published', function () use ($ctx) {
@@ -410,11 +487,12 @@ $QF_SECTIONS['QB'] = ['title' => 'Part QF: the fees in the catalogue, the split,
                  [['Residential (up to 350 Mbps)'], ['Residential (up to 350 Mbps)', 'Old Plan']], 'QF28b the switch on: both out; off: the inactive one stays, the archived one is out');
     });
 
-    $ctx->run('QF78 (QF-O2) the shipped catalogue names both fees on both kits; the Mini block carries Support Charges, Monthly = Lite + 50000', function () use ($ctx) {
+    // 5.18.109 (root docs/80 §FW.3.3): FW-D2 replaces QF-O2's answer: the Regulatory Fee alone on both kits
+    $ctx->run('QF78 (FW-D2) the shipped catalogue names the Regulatory Fee alone on both kits; the Mini block carries no monthly fee, Monthly = Lite', function () use ($ctx) {
         $kits = array_values(array_filter(ShopCatalogue::load($ctx->tree())['items'], function ($i) { return isset($i['option']); }));
         $ctx->eq(array_map(function ($k) { return [$k['option'], $k['fees']]; }, $kits),
-                 [['mini', ['regulatory-fee', 'support-charges']], ['standard', ['regulatory-fee', 'support-charges']]], 'QF78 both kits, both fees');
+                 [['mini', ['regulatory-fee']], ['standard', ['regulatory-fee']]], 'QF78 both kits, the Regulatory Fee alone');
         $o = qb_build($ctx, qb_book($ctx, 'qf78'))['options'][1] ?? [];
-        $ctx->eq([$o['option'] ?? null, array_column($o['fees_month'] ?? [], 'name'), $o['monthly'] ?? null], ['mini', ['Support Charges'], 253704.0], 'QF78 the Mini option');
+        $ctx->eq([$o['option'] ?? null, array_column($o['fees_month'] ?? [], 'name'), $o['monthly'] ?? null], ['mini', [], 203704.0], 'QF78 the Mini option');
     });
 }];

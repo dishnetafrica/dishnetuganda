@@ -39,7 +39,16 @@ function cnSearchCustomer(q) {
     matches.forEach(function(c) {
         var div = document.createElement('div');
         div.style.cssText = 'padding:10px 14px;cursor:pointer;border-bottom:1px solid #f1f5f9;font-size:13px;';
-        div.innerHTML = '<strong>' + c.name + '</strong> <span style="color:#94a3b8;font-size:11px;">CRM #' + c.id + (c.bal ? ' · ' + <?= json_encode(dn_cur($config)) ?> + c.bal : '') + '</span>';
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): words from the row's bal_state (BalanceSign's, on the server: on this uCRM a
+        // NEGATIVE balance is owed), never the raw signed figure; 'unknown' (F-AC11: no balance read, or an LTE row) is
+        // never shown as clear, and a clear row shows none, as before. No balance is compared here
+        var cnSt = String(c.bal_state||'unknown');
+        var cnAmt = Math.abs(parseFloat(c.bal||0)).toFixed(2);
+        var cnBal = ' · balance not available';
+        if (cnSt === 'owes')           cnBal = ' · ' + <?= json_encode(dn_cur($config)) ?> + cnAmt + ' owes';
+        else if (cnSt === 'in_credit') cnBal = ' · ' + <?= json_encode(dn_cur($config)) ?> + cnAmt + ' credit';
+        else if (cnSt === 'clear')     cnBal = '';
+        div.innerHTML = '<strong>' + c.name + '</strong> <span style="color:#94a3b8;font-size:11px;">CRM #' + c.id + cnBal + '</span>';
         div.addEventListener('mousedown', function() { cnSelectCustomer(c.id, c.name); });
         div.addEventListener('mouseover', function() { this.style.background = '#f8fafc'; });
         div.addEventListener('mouseout',  function() { this.style.background = '#fff'; });
@@ -453,6 +462,15 @@ if (file_exists($_lteFile)) {
             'search' => strtolower("$_lName $_lPhone $_lId lte"),
         ];
     }
+}
+// 5.18.109 (root docs/82 §AC.16, F-AC1): each row's balance state, decided here by BalanceSign — on this uCRM a NEGATIVE
+// balance is owed — and UNKNOWN where no balance was read (F-AC11): a row that carries none (the structured
+// client_search_index has none), and an LTE subscriber, who has no uCRM balance at all — the 0 given above is a
+// placeholder, never "clear". The scripts on this page draw bal_state and compare no balance themselves; 'bal' is kept
+if (!class_exists('BalanceSign')) require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';
+foreach ($_compactIdx as $_k => $_r) {
+    if (is_array($_r)) $_compactIdx[$_k]['bal_state'] = ($_r['_src'] ?? '') === 'lte' ? BalanceSign::UNKNOWN
+        : BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);
 }
 ?>
 <script>
@@ -943,8 +961,15 @@ function crmInstantSearch(raw) {
 
     var html = '';
     matches.forEach(function(c, i) {
-        var balColor = c.bal > 0 ? '#DC2626' : '#16A34A';
-        var balLabel = c.bal > 0 ? '-' + <?= json_encode(dn_cur($config)) ?> +Math.abs(c.bal).toFixed(2)+' owes' : c.bal < 0 ? '+' + <?= json_encode(dn_cur($config)) ?> +Math.abs(c.bal).toFixed(2)+' credit' : <?= json_encode(dn_cur($config)) ?> + '0.00';
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the row's bal_state, decided on the server by BalanceSign (on this
+        // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: the row carries no balance) is never shown as clear. No
+        // balance is compared here; the amount is shown as a positive figure, the word says which way round
+        var balSt = String(c.bal_state||'unknown');
+        var balAmt = Math.abs(parseFloat(c.bal||0)).toFixed(2);
+        var balColor = '#94A3B8', balLabel = 'balance not available';
+        if (balSt === 'owes')           { balColor = '#DC2626'; balLabel = <?= json_encode(dn_cur($config)) ?> + balAmt + ' owes'; }
+        else if (balSt === 'in_credit') { balColor = '#16A34A'; balLabel = <?= json_encode(dn_cur($config)) ?> + balAmt + ' credit'; }
+        else if (balSt === 'clear')     { balColor = '#16A34A'; balLabel = <?= json_encode(dn_cur($config)) ?> + '0.00'; }
         // Service type badge
         var svcBadge = '';
         var pl = (c.plans||'').toLowerCase();
@@ -954,7 +979,7 @@ function crmInstantSearch(raw) {
         else if (pl.indexOf('fiber') !== -1 || pl.indexOf('fibre') !== -1) svcBadge = '<span style="font-size:9px;font-weight:800;background:#E3F2FD;color:#1565C0;padding:1px 6px;border-radius:4px;margin-left:4px;">Fiber</span>';
         var cId = String(c.id).replace(/'/g,"\\'");
         html += '<div class="crm-sr-item" data-idx="'+i+'" tabindex="-1"'
-            + ' onmousedown="crmPickResult(\''+cId+'\',\''+c.name.replace(/'/g,"\'")+'\','+c.bal+')"'
+            + ' onmousedown="crmPickResult(\''+cId+'\',\''+c.name.replace(/'/g,"\'")+'\','+c.bal+',\''+balSt.replace(/[^a-z_]/g,'')+'\')"'   // 5.18.109 (root docs/82 §AC.16, F-AC1): the row's state travels with it
             + ' onmouseover="crmHighlight('+i+')">'
             + '<div style="flex:1;min-width:0;">'
             + '<div style="font-size:13px;font-weight:700;color:#1E293B;">'+hl(c.name, raw)+svcBadge+'</div>'
@@ -988,24 +1013,32 @@ function crmSearchKeyNav(e) {
     else if (e.key === 'Escape') { document.getElementById('crmSearchResults').style.display='none'; }
 }
 
-function crmPickResult(id, name, bal) {
+function crmPickResult(id, name, bal, bst) {   // 5.18.109 (root docs/82 §AC.16, F-AC1): bst, the row's bal_state
     document.getElementById('crmSearchInput').value = name;
     document.getElementById('crmSearchResults').style.display = 'none';
-    cpSelectCustomer(id, name, bal);
+    cpSelectCustomer(id, name, bal, bst);
 }
 
 // Legacy stub so any old references don't 404
 function searchCrmCustomer() { crmInstantSearch(document.getElementById('crmSearchInput').value); }
 
 // Select customer + load invoices
-function cpSelectCustomer(id, name, balance) {
+function cpSelectCustomer(id, name, balance, bst) {   // 5.18.109 (root docs/82 §AC.16, F-AC1): bst, the row's bal_state
     document.getElementById('cpCustId').value = id;
     document.getElementById('cpCustName').value = name;
     document.getElementById('cpCustDisplay').textContent = name;
     var isLte = String(id).indexOf('LTE-') === 0;
     document.getElementById('cpCustIdDisplay').textContent = isLte ? '📶 LTE Customer' : 'CRM ID: ' + id;
-    const balColor = balance > 0 ? '#dc3545' : '#28a745';
-    document.getElementById('cpCustBalDisplay').innerHTML = 'Account Balance: <span style="color:'+balColor+';font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balance.toFixed(2) + '</span>' + (balance > 0 ? ' <span style="color:#dc3545;font-size:11px;">(owes)</span>' : '');
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the row's bal_state (BalanceSign's, on the server: on this uCRM a
+    // NEGATIVE balance is owed); none, or 'unknown' (F-AC11), is never shown as clear. No balance is compared here; the
+    // amount is shown as a positive figure, the words say which way round
+    var balSt = String(bst||'unknown');
+    var balAmt = Math.abs(parseFloat(balance||0)).toFixed(2);
+    var balHtml = '<span style="color:#6c757d;font-weight:800;">balance not available</span>';
+    if (balSt === 'owes')           balHtml = '<span style="color:#dc3545;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balAmt + '</span> <span style="color:#dc3545;font-size:11px;">(owes)</span>';
+    else if (balSt === 'in_credit') balHtml = '<span style="color:#28a745;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balAmt + '</span> <span style="color:#28a745;font-size:11px;">(credit)</span>';
+    else if (balSt === 'clear')     balHtml = '<span style="color:#28a745;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + '0.00</span>';
+    document.getElementById('cpCustBalDisplay').innerHTML = 'Account Balance: ' + balHtml;
     document.getElementById('cpCustCard').classList.add('show');
     document.getElementById('crmSearchResults').innerHTML = '';
 

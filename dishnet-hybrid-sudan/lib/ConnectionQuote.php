@@ -41,7 +41,10 @@ final class ConnectionQuote
     public const OPTIONS = ['standard', 'mini'];
 
     public const DEFAULT_TRANSPORT = 'Transport is charged extra.';
-    public const DEFAULT_TAX_LINE  = 'Kit prices include all taxes — URA taxes and the UCC registration fee are already in them.';
+    // 5.18.109 (root docs/80 §FW.3.2, FW-O7): Part FW's sentence, the same bytes as KitTaxNote::DEFAULT_NOTE
+    public const DEFAULT_TAX_LINE  = 'Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.';
+    /** 5.18.109 (root docs/80 §FW.3.2): the one earlier DEFAULT_TAX_LINE (92 bytes, afa4b4c70f61); read only by FollowUpPolicy. */
+    public const LEGACY_TAX_LINE   = 'Kit prices include all taxes — URA taxes and the UCC registration fee are already in them.';
     public const DEFAULT_CLOSING   = 'Which option suits you better?';
 
     /** §D.4 step 5: a refusal at reply time on WhatsApp ends the reply with this, and the turn escalates. */
@@ -250,7 +253,7 @@ final class ConnectionQuote
         $tail = [];
         $transport = self::transport($config);
         if ($transport !== '') $tail[] = $transport;
-        $tail[] = self::text($config, 'connection_quote_tax_line', self::DEFAULT_TAX_LINE);
+        $tail[] = self::taxLine($config);   // 5.18.109 (root docs/80 §FW.3.2): one rule, which KitTaxNote reads too
         $tail[] = self::text($config, 'connection_quote_closing', self::DEFAULT_CLOSING);
         return implode("\n\n", $parts) . "\n\n" . implode("\n", $tail);
     }
@@ -364,6 +367,15 @@ final class ConnectionQuote
         $v = is_scalar($config['connection_quote_transport'] ?? null) ? trim((string)$config['connection_quote_transport']) : '';
         if ($v === '') return self::DEFAULT_TRANSPORT;
         return strtolower($v) === 'omit' ? '' : $v;
+    }
+
+    /**
+     * 5.18.109 (root docs/80 §FW.3.2): the tax line 5.18.107's block prints — connection_quote_tax_line trimmed, or
+     * DEFAULT_TAX_LINE when unset or blank; never ''. KitTaxNote::apply reads the same line to hold its note back.
+     */
+    public static function taxLine(array $config): string
+    {
+        return self::text($config, 'connection_quote_tax_line', self::DEFAULT_TAX_LINE);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────────────────────────────────────────

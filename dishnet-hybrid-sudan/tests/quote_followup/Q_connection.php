@@ -93,7 +93,7 @@ function qc_block(string $transport = "Transport is charged extra.\n"): string
          . "First month: UGX 199,000, then the same price per month\n"
          . "*TOTAL WITH THE FIRST MONTH: UGX 1,729,000*\n\n"
          . $transport
-         . "Kit prices include all taxes — URA taxes and the UCC registration fee are already in them.\n"
+         . "Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.\n"   // 5.18.109 (root docs/80 §FW.3.2): FW's built-in tax line
          . "Which option suits you better?";
 }
 
@@ -201,13 +201,17 @@ $QF_SECTIONS['Q'] = ['title' => 'Part Q: the connection quotation builder — ro
         $ctx->eq([count($other), array_values(array_unique(array_map(function ($i) use ($keys) { return array_keys($i) === $keys ? 'same' : 'changed'; }, $other)))],
                  [20, ['same']], 'Q08 the twenty accessories keep exactly their eight keys');
         $raw = json_decode((string)file_get_contents($ctx->tree() . '/assets/shop/catalogue.json'), true);
+        // 5.18.109 (root docs/80 §FW.3.3): one fee; Support Charges is kind withheld (FW-D2), with no period
         $fees = array_values(array_filter((array)$raw['items'], function ($i) { return ($i['kind'] ?? '') === 'fee'; }));
         $ctx->eq(array_map(function ($f) { return [array_values(array_diff(array_keys($f), ['_note'])), $f['slug'], $f['match'], $f['period']]; }, $fees),
-                 [[['slug', 'kind', 'name', 'match', 'period'], 'regulatory-fee', ['Regulatory Fee'], 'once'],
-                  [['slug', 'kind', 'name', 'match', 'period'], 'support-charges', ['Support Charges'], 'month']],
-                 'Q08 the two fees carry exactly their own keys (slug, kind, name, match, period), one exact name each');
-        $ctx->eq(array_map(function ($k) { return $k['fees']; }, $kits), [['regulatory-fee', 'support-charges'], ['regulatory-fee', 'support-charges']],
-                 'Q08 both kits name both fees, in the quotation\'s order (D1, QF-O2)');
+                 [[['slug', 'kind', 'name', 'match', 'period'], 'regulatory-fee', ['Regulatory Fee'], 'once']],
+                 'Q08 the one fee carries exactly its own keys (slug, kind, name, match, period), one exact name');
+        $wh = array_values(array_filter((array)$raw['items'], function ($i) { return ($i['kind'] ?? '') === 'withheld'; }));
+        $ctx->eq(array_map(function ($w) { return [array_values(array_diff(array_keys($w), ['_note'])), $w['slug'], $w['match']]; }, $wh),
+                 [[['slug', 'kind', 'name', 'match'], 'support-charges', ['Support Charges']]],
+                 'Q08 the one withheld item carries exactly its own keys (slug, kind, name, match), one exact name, no period');
+        $ctx->eq(array_map(function ($k) { return $k['fees']; }, $kits), [['regulatory-fee'], ['regulatory-fee']],
+                 'Q08 both kits name the Regulatory Fee alone (FW-D2)');
         $acc = ShopCatalogue::accessoryNameKeys($ctx->tree());
         $ctx->t(isset($acc[ShopCatalogue::nameKey('Pivot Mount | Mini')]) && isset($acc[ShopCatalogue::nameKey('Pivot Mount | Standard 4 and 4 X, Enterprise')]),
                 'Q08 both mounts are accessories, so getProducts() puts them in the accessory rows the builder reads');
@@ -221,10 +225,15 @@ $QF_SECTIONS['Q'] = ['title' => 'Part Q: the connection quotation builder — ro
                                          'connection_quote_closing' => 'Standard or Mini (test)?'])['text'];
         $ctx->t(substr($own, -strlen("Delivery is extra (test).\nTaxes included (test, UCC).\nStandard or Mini (test)?")) === "Delivery is extra (test).\nTaxes included (test, UCC).\nStandard or Mini (test)?",
                 'Q09 the three texts, in order, at the end');
-        $ctx->t(strpos(ConnectionQuote::DEFAULT_TAX_LINE, 'UCC') !== false && stripos(ConnectionQuote::DEFAULT_TAX_LINE, 'tax') !== false
-                && strpos(qc_block(), 'Nothing is added on top') === false, 'Q09 the default tax line names UCC and tax, and never "Nothing is added on top"');
+        // 5.18.109 (root docs/80 §FW.3.2): the default tax line is FW's sentence: no tax office, the fee on top; the kit note is held back by
+        // the note itself (one sentence), and by the block's own tax line when the two settings differ
+        $ctx->t(preg_match('/\b(?:URA|UCC)\b/', ConnectionQuote::DEFAULT_TAX_LINE) === 0 && strpos(ConnectionQuote::DEFAULT_TAX_LINE, 'paid on top of the kit price') !== false
+                && strpos(qc_block(), 'Nothing is added on top') === false, 'Q09 the default tax line names no tax office, says the fee is paid on top, and never "Nothing is added on top"');
         $kit = KitTaxNote::apply(qc_block(), ['ai_hardware_expert' => '1'], [2000000.0, 1200000.0]);
-        $ctx->eq([$kit['appended'], $kit['reason']], [false, 'the reply already says it in its own words'], 'Q09 KitTaxNote leaves the block alone');
+        $ctx->eq([$kit['appended'], $kit['reason']], [false, 'the note is already present'], 'Q09 KitTaxNote leaves the block alone: its tax line is the note');
+        $own = qc_build($ctx, $b, null, ['connection_quote_tax_line' => 'Taxes included (test).'])['text'];
+        $kit = KitTaxNote::apply($own, ['ai_hardware_expert' => '1', 'connection_quote_tax_line' => 'Taxes included (test).'], [2000000.0, 1200000.0]);
+        $ctx->eq([$kit['appended'], $kit['reason']], [false, 'the quotation block\'s tax line is already present'], 'Q09 …and with a tax line of its own: the block\'s tax line holds the note back');
         $ctx->eq(PlanFenceGuard::apply(qc_block(), [])['appended'], false, 'Q09 and so does the plan fence');
     });
 

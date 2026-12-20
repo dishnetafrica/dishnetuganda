@@ -20,33 +20,40 @@
  *
  * The wording: ai_fact_kit_taxes. Unset is the approved sentence; "omit" switches the note off; anything else is the
  * operator's own wording. It names no price and no rate: prices come from uCRM only.
+ *
+ * 5.18.109 (root docs/80 §FW.3.2, FW-O7): the approved sentence is Part FW's, the owner's words of 18 Dec ("lets remove
+ * ucc and ura charnges are included design some better wording") approved as written on 19 Dec: no tax office, and the
+ * Regulatory Fee named as paid on top. One sentence whatever quote_fees_enabled reads. Held back, never appended twice:
+ * where the reply already carries it, or the quotation block's own tax line (ConnectionQuote::taxLine), or the full
+ * quotation block itself (the caller's flag), which prints the Regulatory Fee as its own line.
  */
 final class KitTaxNote
 {
     /**
-     * The operator's approved wording, 27 Sep 2026 (docs/42 §1). Overridden by ai_fact_kit_taxes.
-     * 5.18.107 (root docs/76 §O, O7, 25 Nov): without "Nothing is added on top." — transport is charged extra.
+     * The operator's approved wording. Overridden by ai_fact_kit_taxes.
+     * 5.18.109 (root docs/80 §FW.3.2, FW-O7): Part FW's sentence (113 bytes, sha256 prefix f2c14af15851), the same bytes as
+     * ConnectionQuote::DEFAULT_TAX_LINE. No tax office, no digit, no escalation word.
      */
     public const DEFAULT_NOTE =
-        'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.';
+        'Kit prices are inclusive of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price.';
 
     /**
-     * 5.18.108 (root docs/77 §QF.8.2, QF-O1): the note an unset ai_fact_kit_taxes reads under quote_fees_enabled. The
-     * Regulatory Fee is the UCC registration fee and is charged on top of the kit price, so DEFAULT_NOTE's claim that it is
-     * in the kit price cannot come back after the switch-on. No "UCC", no escalation word, no digit.
+     * 5.18.109 (root docs/80 §FW.3.2): every earlier form of DEFAULT_NOTE, as sent to customers — 3767406's (94 bytes,
+     * 658ba94de4e8) and 5.18.48's (119 bytes, f3843b1a9d4c). Never printed; read only by FollowUpPolicy::threadText's strip.
      */
-    public const FEE_NOTE = 'The kit price includes URA taxes. Every kit also carries the one-time Regulatory Fee, the kit\'s '
-        . 'registration fee, charged on top of the kit price; its amount is in our price list.';
+    public const LEGACY = [
+        'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it.',
+        'The kit price includes all taxes — URA taxes and the UCC registration fee are already in it. Nothing is added on top.',
+    ];
+
+    // 5.18.109 (root docs/80 §FW.3.2): FEE_NOTE retired into DEFAULT_NOTE — Part FW's sentence is true under either switch
 
     /** The note for this install, or '' where it is off: the hardware module is off, or ai_fact_kit_taxes is omit. */
     public static function note(array $config): string
     {
         if (!filter_var($config['ai_hardware_expert'] ?? false, FILTER_VALIDATE_BOOLEAN)) return '';
         $v = trim((string)($config['ai_fact_kit_taxes'] ?? ''));
-        // 5.18.108 (root docs/77 §QF.8.2): unset under quote_fees_enabled (a Uganda switch) is FEE_NOTE, never DEFAULT_NOTE
-        if ($v === '' && filter_var(is_scalar($config['quote_fees_enabled'] ?? null) ? (string)$config['quote_fees_enabled'] : '', FILTER_VALIDATE_BOOLEAN)) {
-            return self::FEE_NOTE;
-        }
+        // 5.18.109 (root docs/80 §FW.3.2): unset is DEFAULT_NOTE whatever quote_fees_enabled reads (FEE_NOTE retired)
         if ($v === '') return self::DEFAULT_NOTE;
         return strtolower($v) === 'omit' ? '' : $v;
     }
@@ -77,9 +84,10 @@ final class KitTaxNote
 
     /**
      * @param float[] $kitPrices from kitPrices()
+     * @param bool $fullBlock 5.18.109 (root docs/80 §FW.3.2): the caller placed Part QF's full quotation block in this reply
      * @return array{reply:string, appended:bool, reason:string}
      */
-    public static function apply(string $reply, array $config, array $kitPrices): array
+    public static function apply(string $reply, array $config, array $kitPrices, bool $fullBlock = false): array
     {
         $keep = static fn(string $why): array => ['reply' => $reply, 'appended' => false, 'reason' => $why];
 
@@ -92,6 +100,12 @@ final class KitTaxNote
         if ($kitPrices === [])   return $keep('no Starlink kit in the catalogue');
         if (!self::quotesKitPrice($reply, $kitPrices)) return $keep('no kit price in the reply');
         if (stripos($reply, $note) !== false)          return $keep('the note is already present');
+        // 5.18.109 (root docs/80 §FW.3.2): the quotation block's own tax line already says it (an empty one never matches)
+        if (!class_exists('ConnectionQuote')) require_once __DIR__ . '/ConnectionQuote.php';
+        $tail = ConnectionQuote::taxLine($config);
+        if ($tail !== '' && stripos($reply, $tail) !== false) return $keep('the quotation block\'s tax line is already present');
+        // 5.18.109 (root docs/80 §FW.3.2): the full block prints the Regulatory Fee as its own line and its own tax line
+        if ($fullBlock) return $keep('the full quotation block is in the reply');
         // The model sometimes says it in its own words. Twice in one message reads like a machine.
         if (preg_match('/\bUCC\b/i', $reply) === 1 && preg_match('/\btax/i', $reply) === 1) {
             return $keep('the reply already says it in its own words');

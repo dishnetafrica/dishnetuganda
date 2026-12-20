@@ -153,6 +153,28 @@ foreach (['answers' => 'every answer of the staff app and the webhook', 'texts' 
 is_(count($new['texts']) === 11, 'control: the day sent eleven WhatsApp messages, the four job-assignment ones among them', (string)count($new['texts']));
 
 echo "\n2. Pages, API answers and forms\n";
+// 5.18.109 (root docs/82 §AC.16, F-AC1), re-pointed on purpose, never weakened: F-AC1's fix changes the WA Inbox's balance
+// header on both tenants (it draws the server's balance_state, never the sign of the raw number), so South Sudan's Inbox is
+// no longer 5.18.49's there. Declared, not ignored: on each tree's page the header — the lines between "var info=d.data;"
+// and the services line — is found exactly once, 5.18.49's drawing the raw number and this tree's balance_state; it is then
+// set aside on both, and every other byte of the page is compared as before. Like every case here, it prints no page text.
+$acKey = 'page the WA Inbox, as admin';
+$acCut = function (string $x): array {
+    $a = "            var info=d.data;\n";
+    $b = '            if(info.services) parts.push(esc(info.services));';
+    $i = strpos($x, $a);
+    $j = $i === false ? false : strpos($x, $b, $i);
+    if ($i === false || $j === false || substr_count($x, $a) !== 1 || substr_count($x, $b) !== 1) return [$x, null];
+    $i += strlen($a);
+    return [substr($x, 0, $i) . "<F-AC1: the balance header>\n" . substr($x, $j), substr($x, $i, $j - $i)];
+};
+[$acOldPage, $acOld] = $acCut((string)($old['extra'][$acKey] ?? ''));
+[$acNewPage, $acNew] = $acCut((string)($new['extra'][$acKey] ?? ''));
+is_($acOld !== null && strpos($acOld, 'bal>0.01') !== false && strpos($acOld, 'balance_state') === false
+    && $acNew !== null && strpos($acNew, 'info.balance_state') !== false && strpos($acNew, 'root docs/82 §AC.16, F-AC1') !== false
+    && strpos($acNew, 'bal>0.01') === false,
+    'the WA Inbox\'s balance header, once on each page: 5.18.49\'s draws the raw number, this tree\'s balance_state (F-AC1, declared)');
+if ($acOld !== null && $acNew !== null) { $old['extra'][$acKey] = $acOldPage; $new['extra'][$acKey] = $acNewPage; }
 foreach ($old['extra'] as $k => $a) {
     $b = $new['extra'][$k] ?? '';
     is_($a === $b, $k . ' (' . strlen($b) . ' bytes)', $a === $b ? '' : where_($a, $b));

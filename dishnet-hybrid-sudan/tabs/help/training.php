@@ -12,6 +12,12 @@ $_trCur    = trim(dn_cur($_trCfg));
 // the same clock: South Sudan left EAT on 31 Jan 2021, so Africa/Juba is
 // UTC+2 and Africa/Kampala is UTC+3.
 $_trTz = 'East Africa Time (UTC+3)';
+// 5.18.109 (root docs/80 §FW.3.3, map FWS-22): the staff rule for quotations, on Uganda only (public.php's own gate)
+$_trUgFee = !empty($_staffJobsUganda) ? [[
+    'head' => 'Quotations: the Regulatory Fee, never Support Charges',
+    'body' => 'Every quotation that carries a Starlink kit carries the Regulatory Fee line, and none carries Support Charges: '
+            . 'it is inside the plan price, so a Support Charges line would charge it twice.',
+]] : [];
 ?>
 <?php
 // Tab: training
@@ -325,12 +331,13 @@ $curriculum = [
          ]],
         ['id'=>'ug2','icon'=>'📡','title'=>'Uganda: Starlink kits and customers',
          'duration'=>'6 min','link'=>'?page=dashboard&tab=starlink_fleet',
-         'steps'=>[
+         // 5.18.109 (root docs/80 §FW.3.3, the staff rule): one more step on Uganda only ($_trUgFee), so South Sudan's page is as before
+         'steps'=>array_merge([
             ['head'=>'A kit belongs to a customer by ID, never by name', 'body'=>'Admin → Starlink Fleet lists every kit in the field and the uCRM customer it is bound to. That binding lives in equipment_assignments and is made of identifiers — kit serial, terminal, router, service line — not customer names. Renaming a service or mistyping a name cannot move a dish to the wrong customer, and cannot stop the right one being blocked.'],
             ['head'=>'Assigning a kit', 'body'=>'Receive it into stock first, then bind it with tools/assign_kit.php giving the unit, the uCRM client id and the service id. The service id is required. There is no screen for this yet — it is a command an administrator runs.'],
             ['head'=>'Usage figures', 'body'=>'The Fleet screen shows what each kit used this cycle, joined from the data-report plugin by exact kit serial. If it says no telemetry has been collected, that is usually a dead Starlink session rather than a dead dish. An unknown allowance is shown as unknown — it is never shown as unlimited, because a plan that names no size may still be capped.'],
             ['head'=>'Labelling the service in uCRM', 'body'=>'The kit serial is also written onto the uCRM service as a custom attribute named starlinkDetails, so the data report and the CRM agree. tools/crm_kit_label.php writes it and will not overwrite a different serial somebody typed without being told to.'],
-         ]],
+         ], $_trUgFee)],
         ['id'=>'ug3','icon'=>'💬','title'=>'Uganda: WhatsApp, the AI and follow-ups',
          'duration'=>'5 min','link'=>'?page=dashboard&tab=followups',
          'steps'=>[

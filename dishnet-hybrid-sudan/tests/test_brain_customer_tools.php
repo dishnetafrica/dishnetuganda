@@ -177,7 +177,8 @@ is_(!$anon->isAuthenticated(),
     'an anonymous session cannot borrow an identified identity passed alongside it');
 
 echo "\nBalance: the state is derived, not left to the model\n";
-foreach ([[249000.0, 'owed'], [-5000.0, 'credit']] as [$bal, $want]) {
+// 5.18.109 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
+foreach ([[249000.0, 'credit'], [-5000.0, 'owed']] as [$bal, $want]) {
     $g = new LoggingGw();
     $id = ['status' => CustomerIdentity::IDENTIFIED, 'client_id' => $bal > 0 ? 7 : 9];
     $d  = toolsFor($id, $g)->call('get_my_balance')['data'];
@@ -186,13 +187,14 @@ foreach ([[249000.0, 'owed'], [-5000.0, 'credit']] as [$bal, $want]) {
     t("  with its currency", $d['currency'], 'UGX');
 }
 // The boundaries, on the legacy thresholds exactly.
+// 5.18.109 (root docs/82 §AC.16, F-AC1): turned round — below zero by more than a cent is owed
 final class BalGw extends LoggingGw {
     public float $b = 0.0;
     public function client(int $i): ?array { $this->reads[] = "client:$i";
         return ['status' => 'Active', 'balance' => $this->b, 'currency' => 'UGX']; }
 }
-foreach ([[0.02, 'owed'], [0.011, 'owed'], [0.01, 'clear'], [0.0, 'clear'],
-          [-0.01, 'clear'], [-0.011, 'credit'], [-0.02, 'credit']] as [$b, $want]) {
+foreach ([[0.02, 'credit'], [0.011, 'credit'], [0.01, 'clear'], [0.0, 'clear'],
+          [-0.01, 'clear'], [-0.011, 'owed'], [-0.02, 'owed']] as [$b, $want]) {
     $g = new BalGw(); $g->b = $b;
     t("boundary {$b} → {$want}", toolsFor($IDENT_A, $g)->call('get_my_balance')['data']['state'], $want);
 }

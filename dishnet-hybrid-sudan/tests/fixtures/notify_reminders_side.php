@@ -28,6 +28,7 @@ $today  = new DateTimeImmutable($day . ' 00:00:00', dn_tz_obj());
 $lines  = [];
 $log    = function (string $m) use (&$lines) { $lines[] = $m; };
 $out    = ['reminders' => (new InvoiceReminders($crm, $notify, $config, $log))->run($today)];
-if ($withWinback) $out['winback'] = (new WinBack($crm, $notify, $store, $log))->run($today);
+// 5.18.109 (root docs/81 §Z.1.2): the configuration and data folder, so Part V's switch is read
+if ($withWinback) $out['winback'] = (new WinBack($crm, $notify, $store, $log, $config, $dataDir))->run($today);
 $out['log'] = $lines;
 echo json_encode($out);

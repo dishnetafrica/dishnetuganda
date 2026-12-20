@@ -860,6 +860,14 @@ function sf_show(\PDO $ro, string $root, string $dataDir, array $config, int $no
     $sfQuoted = QuoteInPlay::on($config, $dataDir);
     sf_out('  5.18.107 K, no prices to a quoted customer (quoted_no_prices_enabled): ' . ($sfQuoted ? 'on' : 'off')
          . ($sfQuoted && !SalesFollowupLadder::isOn($config, 'tracking') ? '  (WARNING: it needs 3 tracking, which is off)' : ''));
+    // 5.18.109 (root docs/81 §Y.6): Part E's switch and scope, beside the other parts' switches
+    require_once $root . '/lib/ExistingCustomer.php';
+    sf_out('  5.18.109 E, one fixed reply to an existing customer (existing_customer_enabled): '
+         . (ExistingCustomer::on($config, $dataDir) ? 'on' : 'off') . '; scope ' . ExistingCustomer::scope($config));
+    // 5.18.109 (root docs/81 §Z.1.2, §Z.2.2): Parts V and U
+    $sfSw = function (string $k) use ($config): string { return filter_var(is_scalar($config[$k] ?? null) ? (string)$config[$k] : '', FILTER_VALIDATE_BOOLEAN) ? 'on' : 'off'; };
+    sf_out('  5.18.109 V, win-back after an ended service (winback_ended_enabled): ' . $sfSw('winback_ended_enabled'));
+    sf_out('  5.18.109 U, a customer\'s standing in the prompt (customer_standing_enabled): ' . $sfSw('customer_standing_enabled'));
     sf_out('keys:');
     foreach (array_merge(SalesFollowupLadder::allKeys(), SalesFollowupLadder::settingKeys()) as $k) {
         if (!sf_set_now($config, $k)) continue;

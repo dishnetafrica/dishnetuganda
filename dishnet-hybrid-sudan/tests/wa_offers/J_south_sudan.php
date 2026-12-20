@@ -101,6 +101,30 @@ $WO_SECTIONS['J'] = ['title' => 'South Sudan unchanged, and the switches off (§
                     }
                 } finally { $sb->stop(); }
             }
+            // 5.18.109 (root docs/82 §AC.16, F-AC1), re-pointed on purpose, never weakened: F-AC1's fix changes the Inbox's
+            // balance header on both tenants (it draws the server's balance_state, never the sign of the raw number), so
+            // South Sudan's Inbox is no longer 221c9dc's there. Declared, not ignored: on each page the header — the lines
+            // between "var info=d.data;" and the services line — is found exactly once; 221c9dc's draws the raw number; the
+            // judged tree's draws balance_state (on South Sudan, rendered from the judged tree itself, always; on Uganda,
+            // whichever r107_less() leaves, F-AC1's or 221c9dc's own); then it is set aside on both pages, and every other
+            // byte of the three pages is compared as before
+            $acCut = function (string $x): array {
+                $a = "            var info=d.data;\n";
+                $b = '            if(info.services) parts.push(esc(info.services));';
+                $i = strpos($x, $a);
+                $j = $i === false ? false : strpos($x, $b, $i);
+                if ($i === false || $j === false || substr_count($x, $a) !== 1 || substr_count($x, $b) !== 1) return [$x, null];
+                $i += strlen($a);
+                return [substr($x, 0, $i) . "<F-AC1: the balance header>\n" . substr($x, $j), substr($x, $i, $j - $i)];
+            };
+            $acSeen = [];
+            foreach (['old', 'new'] as $which) [$pages[$which]['inbox'], $acSeen[$which]] = $acCut($pages[$which]['inbox']);
+            $acOld = $acSeen['old'] !== null && strpos($acSeen['old'], 'bal>0.01') !== false && strpos($acSeen['old'], 'balance_state') === false;
+            $acNew = $acSeen['new'] !== null && strpos($acSeen['new'], 'info.balance_state') !== false
+                  && strpos($acSeen['new'], 'root docs/82 §AC.16, F-AC1') !== false && strpos($acSeen['new'], 'bal>0.01') === false;
+            $ctx->t($acOld && ($acNew || ($tenant === 'uganda' && $acSeen['new'] === $acSeen['old'])),
+                    "J06 {$tenant}: the Inbox's balance header, once on each page — 221c9dc's draws the raw number, the judged tree's balance_state (F-AC1, declared)",
+                    json_encode([$acSeen['old'], $acSeen['new']]));
             $vSeen = [substr_count($pages['old']['inbox'], $vLine), substr_count($pages['new']['inbox'], $vLine)];
             if ($tenant === 'uganda') $pages['new']['inbox'] = str_replace($vLine, '', $pages['new']['inbox']);
             $ctx->t(strlen($pages['old']['dashboard']) > 5000 && strpos($pages['old']['dashboard'], 'kyc-tab') !== false, "J06 control ({$tenant}): 221c9dc's dashboard renders its menu");

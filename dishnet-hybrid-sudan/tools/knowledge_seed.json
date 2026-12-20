@@ -83,9 +83,10 @@
       "title": "Flex contract termination, pause and equipment-return terms"
     },
     {
+      "_note": "5.18.109 (root docs/80 §FW.3.6): the title no longer says regulatory — a tbc title silences its topic, and FEE_REGULATORY answers what the fee is",
       "item_key": "TBC_REGULATORY",
       "kind": "tbc",
-      "title": "regulatory, licensing or legality questions"
+      "title": "licensing or legality questions, and which authority regulates Starlink"
     },
     {
       "item_key": "TBC_CROSS_BORDER",
@@ -196,17 +197,26 @@
       "answer": "A URL, map pin, directions link, street address or phone number is a fact and obeys the same rule as a price: it comes from your data or it does not get sent. Never reconstruct one from memory of how such links normally look — a fabricated link is more dangerous than a fabricated price, because nobody can check it in the chat, they simply arrive somewhere else. If a customer asks for one you do not have, say a colleague will send it and hand over."
     },
     {
+      "_note": "5.18.109 (root docs/80 §FW.3.6): the Regulatory Fee on the list; all prices inclusive of all taxes. Written live at the switch-on (--only), never before",
       "item_key": "TOTAL_TO_GET_CONNECTED",
       "kind": "fact",
       "title": "What will I pay to get Starlink installed",
-      "answer": "Never answer this with the kit price alone. Give it as a list — the kit, the installation, and any other one-time charge that is in the live catalogue — then a clearly labelled TOTAL TO GET CONNECTED, then the monthly plan separately after it, never folded into the total. Anything that belongs on the list but is not in the catalogue, such as a regulatory or UCC charge, is named as a line still to be confirmed rather than left out: a total with a charge missing reads as complete and is not. Tax is never calculated in chat — do not state a rate, do not work out a percentage, and do not assume the listed prices are tax-inclusive or tax-exclusive. Where the tax treatment is not in the data, give the sum of the listed prices and say the quotation confirms the tax.",
-      "wa_answer": "Here's what it takes to get connected:\n• Starlink kit — [from catalogue]\n• Professional installation — [from catalogue]\nTOTAL TO GET CONNECTED: [sum]\nThen [plan] at [price] per month.\nYour quotation confirms any regulatory charge and the tax treatment."
+      "answer": "Never answer this with the kit price alone. Give it as a list — the kit, the installation, the one-time Regulatory Fee and any other one-time charge that is in the live catalogue — then a clearly labelled TOTAL TO GET CONNECTED, then the monthly plan separately after it, never folded into the total. Anything that belongs on the list but is not in the catalogue is named as a line still to be confirmed rather than left out: a total with a charge missing reads as complete and is not. All prices are inclusive of all taxes: never calculate a tax, never state a rate, and never add a tax on top.",
+      "wa_answer": "Here's what it takes to get connected:\n• Starlink kit — [from catalogue]\n• Professional installation — [from catalogue]\n• Regulatory Fee — [from catalogue]\nTOTAL TO GET CONNECTED: [sum]\nThen [plan] at [price] per month.\nAll prices are inclusive of all taxes."
     },
     {
+      "_note": "5.18.109 (root docs/80 §FW.3.6): the listed prices are inclusive of all taxes; the Regulatory Fee is its own line",
       "item_key": "RULE_NEVER_CALCULATE_TAX",
       "kind": "rule",
       "title": "Tax and regulatory charges are quoted, never computed",
-      "answer": "Never state a VAT rate or amount, a UCC charge, a levy or any statutory figure unless it appears in the live catalogue or approved knowledge. Never derive one by applying a percentage. Never assume a listed price includes tax, and never assume it excludes tax — guessing either way is wrong by the same amount in opposite directions, and one of them overcharges a customer. Where the treatment is unclear, say the quotation confirms it and hand over."
+      "answer": "Never state a VAT rate or amount, a levy or any statutory figure unless it appears in the live catalogue or approved knowledge. Never derive one by applying a percentage, and never add a tax on top of a listed price. Our listed prices are inclusive of all taxes; say so when asked. The one-time Regulatory Fee is its own line, at the price in the live catalogue. Where a charge is unclear, say the quotation confirms it and hand over."
+    },
+    {
+      "_note": "5.18.109 (root docs/80 §FW.3.6, FW-O8): new — what the fee is, as the owner decided it on 19 Dec",
+      "item_key": "FEE_REGULATORY",
+      "kind": "fact",
+      "title": "What is the Regulatory Fee",
+      "answer": "The Regulatory Fee is a one-time registration fee for each Starlink kit, paid on top of the kit price."
     },
     {
       "item_key": "PACKAGES_INCLUDE_INSTALLATION",

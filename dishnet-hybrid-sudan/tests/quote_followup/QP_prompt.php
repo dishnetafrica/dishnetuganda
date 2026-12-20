@@ -135,6 +135,18 @@ $QF_SECTIONS['QP'] = ['title' => 'Part Q: the prompt — the <<QUOTATION>> offer
         };
         $now = $run($ctx->tree()); $then = $run($old);
         $ctx->t(count($now) === 30 && count($then) === 30, 'QP04 control: thirty prompts from each tree', count($now) . '/' . count($then));
+        // 5.18.109 (root docs/80 §FW.3.6): Part FW's two declared replacements. bf29cbd's old texts stand once each in every
+        // sales-channel prompt (sales, web, e-mail) whose operator text does not override the rules — measured: an override
+        // carries no channel rules — and nowhere else; they are applied to Uganda's six only, South Sudan's keep them
+        require_once dirname(__DIR__) . '/fixtures/fw_prompt.php';
+        $carries = function (string $k): bool { return strpos($k, '/override/') === false && preg_match('#/(sales|web|email)$#', $k) === 1; };
+        $bad = []; $applied = 0;
+        foreach ($then as $k => $v) {
+            $new = fw_prompt_apply($v, $cnt);
+            if ($cnt !== ($carries($k) ? [1, 1] : [0, 0])) $bad[] = $k;
+            if ($carries($k) && strpos($k, 'uganda/') === 0) { $then[$k] = $new; $applied++; }
+        }
+        $ctx->eq([$bad, $applied], [[], 6], 'QP04 FW\'s two replacements: once each where the sales rules stand, never elsewhere; applied to Uganda\'s six');
         $diff = [];
         foreach ($then as $k => $v) if (($now[$k] ?? null) !== $v) $diff[] = $k;
         $ctx->eq($diff, [], 'QP04 Uganda and South Sudan, the flag unset (the worker never sets it on South Sudan: QR09): byte for byte');

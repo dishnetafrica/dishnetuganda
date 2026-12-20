@@ -10,9 +10,17 @@
  *     window. The guard is now WB<service id> in notification_dedup, the atomic table the other senders use, claimed
  *     after every check, just before the send. The old file is still read — flattened, whatever its nesting — so a
  *     service it names is not written to again.
+ *
+ * 5.18.109 (root docs/81 §Z.1, Part V): behind winback_ended_enabled (off: no uCRM request at all), ended means uCRM's
+ * status 2 checked on each row, the client's other services are read strictly, an archived client is skipped, and one
+ * message goes per client.
  */
 final class WinBack
 {
+    /** 5.18.109 (root docs/81 §Z.1.2): the ended list is read in pages of this size, at most this many pages */
+    const PAGE = 500;
+    const MAX_PAGES = 40;
+
     /** @var object CrmApiClient */ private $crm;
     /** @var object NotificationService */ private $notify;
     /** @var object SqliteStore */ private $store;
@@ -35,31 +43,80 @@ final class WinBack
     {
         require_once __DIR__ . '/ContactOptOut.php';
         $out = ['sent' => 0, 'skipped' => 0];
+        // 5.18.109 (root docs/81 §Z.1.2, Part V): the switch, winback_ended_enabled, read from the configuration this run was
+        // given. Off (absent, or a caller that passes none) → no uCRM request and nothing sent; the result keeps its shape.
+        if (!self::truthy($this->config['winback_ended_enabled'] ?? null)) {
+            ($this->log)('  Win-back off (winback_ended_enabled is not on)');
+            return $out;
+        }
+        require_once __DIR__ . '/DishNetTools.php';
         $old = self::oldKeys((array)($this->store->load('winback_log.json') ?: []));
-        $ended = $this->crm->get('clients/services?statuses[]=3&limit=500') ?? [];
-        if (empty($ended)) $ended = $this->crm->get('clients/services?statuses[]=5&limit=500') ?? [];
-        $from = $today->modify('-10 days')->format('Y-m-d');
-        $to   = $today->modify('-7 days')->format('Y-m-d');
+        $from  = $today->modify('-10 days')->format('Y-m-d');
+        $to    = $today->modify('-7 days')->format('Y-m-d');
+        $c = ['read' => 0, 'kept' => 0, 'window' => 0, 'customer' => 0, 'unread' => 0, 'archived' => 0, 'other' => 0];
 
-        foreach ((array)$ended as $svc) {
-            $svcId    = (int)($svc['id'] ?? 0);
+        // 1. ended means status 2, read in pages and checked on each row, so the result is right whether or not uCRM applies
+        //    the filter; codes 3 and 5 are never asked for
+        $ended = []; $first = null;
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
+            $rows = $this->crm->get('clients/services?statuses[]=2&limit=' . self::PAGE . '&offset=' . ($page * self::PAGE));
+            if (!is_array($rows) || $rows === []) break;
+            $sig = md5((string)json_encode($rows[0]));
+            if ($page > 0 && $sig === $first) { ($this->log)('  Win-back: uCRM gave the first page again; paging stopped'); break; }
+            if ($page === 0) $first = $sig;
+            foreach ($rows as $r) {
+                $c['read']++;
+                if (is_array($r) && ($r['status'] ?? null) === 2) { $ended[] = $r; $c['kept']++; } else { $c['other']++; }
+            }
+            if (count($rows) < self::PAGE) break;
+            if ($page === self::MAX_PAGES - 1) ($this->log)('  Win-back: ' . self::MAX_PAGES . ' pages read; paging stopped');
+        }
+
+        // 5.18.109 (root docs/81 §Z.1.2) 4. one message per client: its ended services in the window, the latest named
+        $byClient = [];
+        foreach ($ended as $svc) {
             $clientId = (int)($svc['clientId'] ?? 0);
-            $svcName  = (string)($svc['name'] ?? $svc['servicePlanName'] ?? 'Internet Service');
             $activeTo = substr((string)($svc['activeTo'] ?? ''), 0, 10);
-            if (!$svcId || !$clientId || $activeTo === '' || $activeTo < $from || $activeTo > $to) continue;
+            if ((int)($svc['id'] ?? 0) <= 0 || $clientId <= 0 || $activeTo === '') continue;
+            $byClient[$clientId][] = $svc;
+        }
+        foreach ($byClient as $clientId => $rows) {
+            $inWindow = array_values(array_filter($rows, function ($s) use ($from, $to) {
+                $a = substr((string)($s['activeTo'] ?? ''), 0, 10);
+                return $a >= $from && $a <= $to;
+            }));
+            if ($inWindow === []) continue;
+            usort($inWindow, function ($a, $b) { return strcmp(substr((string)($b['activeTo'] ?? ''), 0, 10), substr((string)($a['activeTo'] ?? ''), 0, 10)) ?: ((int)$b['id'] <=> (int)$a['id']); });
+            $c['window']++;
+            $svc      = $inWindow[0];
+            $svcId    = (int)$svc['id'];
+            $svcName  = (string)($svc['name'] ?? $svc['servicePlanName'] ?? 'Internet Service');
+            $activeTo = substr((string)$svc['activeTo'], 0, 10);
             $key = "WB{$svcId}";
             if (isset($old[$key]) || $this->notify->dedupCheck($key)) continue;     // sent before, by this run or the old task
 
-            $hasActive = false;
-            foreach ((array)($this->crm->get("clients/{$clientId}/services") ?? []) as $os) {
-                if ((int)($os['id'] ?? 0) !== $svcId && (int)($os['status'] ?? 0) === 1) { $hasActive = true; break; }
+            // 5.18.109 (root docs/81 §Z.1.2) 2. the client's other services, read strictly with this run's own client: a
+            // failed read skips, unclaimed
+            $own = \DishNetTools::strictServiceRows($this->crm->get("clients/{$clientId}/services"));
+            if ($own === null) {
+                $out['skipped']++; $c['unread']++;
+                ($this->log)("  Win-back skipped: client #{$clientId} — its services could not be read; a later run tries again");
+                continue;
             }
-            if ($hasActive) { $out['skipped']++; continue; }                          // still a customer: nothing to win back
+            // 5.18.109 (root docs/81 §Z.1.2) 3. still a customer: any other service whose status is not 2 (ended) or 5 (obsolete)
+            $still = false;
+            foreach ($own as $os) {
+                if ((int)$os['id'] !== $svcId && !in_array((int)$os['status'], [2, 5], true)) { $still = true; break; }
+            }
+            if ($still) { $out['skipped']++; $c['customer']++; continue; }
 
             $client = $this->crm->get("clients/{$clientId}");
             if (!is_array($client)) continue;
+            // 5.18.109 (root docs/81 §Z.1.2) 3b. an archived client is skipped and not claimed (V3); unarchiving it lets a
+            // later run inside the window send
+            if (($client['isArchived'] ?? null) === true) { $out['skipped']++; $c['archived']++; continue; }
             $phone = '';
-            foreach ((array)($client['contacts'] ?? []) as $c) { if (!empty($c['phone'])) { $phone = (string)$c['phone']; break; } }
+            foreach ((array)($client['contacts'] ?? []) as $ct) { if (!empty($ct['phone'])) { $phone = (string)$ct['phone']; break; } }
             if ($phone === '') continue;
             $name = trim(($client['firstName'] ?? '') . ' ' . ($client['lastName'] ?? '')) ?: ((string)($client['companyName'] ?? '') ?: 'Customer');
             // 5.18.107 (root docs/76 §X.3, §X.5, O13): no win-back to a number on the assistant-off list — counted as skipped,
@@ -74,11 +131,23 @@ final class WinBack
             }
 
             if (!$this->notify->dedupMark($key)) continue;                          // claimed just before the send
+            // 5.18.109 (root docs/81 §Z.1.2) the client's other status-2 services that ended within the last 10 days are claimed
+            // too, so one that enters the window on a later run finds its claim taken and sends nothing
+            $tenAgo = $today->modify('-10 days')->format('Y-m-d');
+            foreach (array_merge($rows, $own) as $o) {
+                $oid = (int)($o['id'] ?? 0);
+                $oto = substr((string)($o['activeTo'] ?? ''), 0, 10);
+                if ($oid > 0 && $oid !== $svcId && (int)($o['status'] ?? 0) === 2 && $oto !== '' && $oto >= $tenAgo) $this->notify->dedupMark("WB{$oid}");
+            }
             $this->notify->winBackFollowup($phone, $name, $svcName, $activeTo, \ContactOptOut::CLASS_PROACTIVE);
             ($this->log)("  Win-back sent: client #{$clientId} — service ended {$activeTo}");
             $out['sent']++;
             usleep(500000);
         }
+        // 5.18.109 (root docs/81 §Z.1.2) 7. one line of counts, with no phone and no name
+        ($this->log)(sprintf('  Win-back counts: %d read, %d at status 2, %d client(s) in the window, %d still customers, %d could not be read, %d archived, %d sent',
+            $c['read'], $c['kept'], $c['window'], $c['customer'], $c['unread'], $c['archived'], $out['sent']));
+        if ($c['other'] > 0) ($this->log)("  Win-back: {$c['other']} row(s) asked for at status 2 carried another status — uCRM ignores the filter");
         return $out;
     }
 
@@ -94,6 +163,12 @@ final class WinBack
             if (is_string($k) && strncmp($k, 'WB', 2) === 0) $out[$k] = (string)$v;
         }
         return $out;
+    }
+
+    /** 5.18.109 (root docs/81 §Z.1.2): 1, true, on, yes; anything else, absent included, is off */
+    private static function truthy($v): bool
+    {
+        return filter_var(is_scalar($v) ? (string)$v : '', FILTER_VALIDATE_BOOLEAN);
     }
 
     /**

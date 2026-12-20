@@ -24,6 +24,12 @@ require_once __DIR__ . '/ShopCatalogue.php';
  *                    keyed like its name (id and why carried, no price).
  *       Only an ok entry carries a price, so no unconfirmed figure reaches the prompt or the guard's walk.
  *
+ * 5.18.109 (root docs/80 §FW.3.3, FW-D2; root docs/81 §R.2, O15), Uganda, from the copy, in both switch states:
+ *   withhold()     drops every hardware and accessory row named like a withheld catalogue product (Support Charges) —
+ *                  split()'s first step, and the tools API's only one;
+ *   excludePlans() drops every plan whose uCRM id is listed in ai_plan_exclude_ids (plans that are not internet plans);
+ *                  split() applies it after the archived rule. planExcludeIds() is the one parser of the setting.
+ *
  * Reads only: nothing here writes, sends or logs. PHP 7.4.
  */
 final class FeeProducts
@@ -58,6 +64,8 @@ final class FeeProducts
     {
         if (!self::uganda($config, $dataDir)) return $data;
         $root = $pluginRoot !== '' ? $pluginRoot : dirname(__DIR__);
+        // 5.18.109 (root docs/80 §FW.3.3): first, in both switch states — a withheld product never reaches a list or a sum
+        $data = self::withhold($data, $config, $dataDir, $root);
 
         // the plan list: an archived plan leaves it (from the copy; root docs/77 §QF.12)
         if (is_array($data['products'] ?? null)) {
@@ -74,6 +82,7 @@ final class FeeProducts
                 $data['count'] = count($kept);
             }
         }
+        $data = self::excludePlans($data, $config, $dataDir);   // 5.18.109 (root docs/81 §R.2, O15): the listed plans leave it too
 
         if (!self::truthy($config['quote_fees_enabled'] ?? null)) return $data;
 
@@ -96,6 +105,66 @@ final class FeeProducts
         if (array_key_exists('hardware_count', $data)) $data['hardware_count'] = count($hardware);
         $data['fees'] = $fees;
         return $data;
+    }
+
+    /**
+     * 5.18.109 (root docs/80 §FW.3.3, FW-D2): the data with every hardware and accessory row named like a withheld catalogue
+     * product left out, on Uganda; the counts that are present follow. Off Uganda, the data unchanged. It adds no key, moves
+     * no fee and logs nothing, and nothing in it throws.
+     */
+    public static function withhold(array $data, array $config, ?string $dataDir, string $pluginRoot = ''): array
+    {
+        if (!self::uganda($config, $dataDir)) return $data;
+        $wh = ShopCatalogue::withheldNameKeys($pluginRoot !== '' ? $pluginRoot : dirname(__DIR__));
+        if ($wh === []) return $data;
+        foreach (['hardware' => 'hardware_count', 'accessories' => 'accessory_count'] as $list => $countKey) {
+            if (!is_array($data[$list] ?? null)) continue;
+            $kept = [];
+            foreach ($data[$list] as $row) {
+                $k = is_array($row) && is_scalar($row['name'] ?? null) ? ShopCatalogue::nameKey((string)$row['name']) : '';
+                if ($k !== '' && isset($wh[$k])) continue;
+                $kept[] = $row;
+            }
+            if (count($kept) === count($data[$list])) continue;
+            $data[$list] = $kept;
+            if (array_key_exists($countKey, $data)) $data[$countKey] = count($kept);
+        }
+        return $data;
+    }
+
+    /**
+     * 5.18.109 (root docs/81 §R.2, O15): the data with every plan whose uCRM id is in ai_plan_exclude_ids left out, on
+     * Uganda; count follows, as for an archived plan. Off Uganda, or with no id listed, the data unchanged.
+     */
+    public static function excludePlans(array $data, array $config, ?string $dataDir): array
+    {
+        if (!self::uganda($config, $dataDir) || !is_array($data['products'] ?? null)) return $data;
+        $ids = array_flip(self::planExcludeIds($config));
+        if ($ids === []) return $data;
+        $kept = [];
+        foreach ($data['products'] as $p) {
+            $id = is_array($p) ? ($p['id'] ?? (is_array($p['_raw'] ?? null) ? ($p['_raw']['id'] ?? null) : null)) : null;
+            if ((is_int($id) || (is_string($id) && ctype_digit($id))) && isset($ids[(int)$id])) continue;
+            $kept[] = $p;
+        }
+        if (count($kept) !== count($data['products'])) {
+            $data['products'] = $kept;
+            $data['count'] = count($kept);
+        }
+        return $data;
+    }
+
+    /**
+     * 5.18.109 (root docs/81 §R.2, O15): ai_plan_exclude_ids as uCRM plan ids — comma-separated positive whole numbers,
+     * spaces allowed. Anything else, or an empty value, is [] (nothing excluded); set_config refuses such a value.
+     *
+     * @return int[]
+     */
+    public static function planExcludeIds(array $config): array
+    {
+        $v = is_scalar($config['ai_plan_exclude_ids'] ?? null) ? trim((string)$config['ai_plan_exclude_ids']) : '';
+        if ($v === '' || !preg_match('/^\s*[1-9][0-9]{0,9}\s*(,\s*[1-9][0-9]{0,9}\s*)*$/', $v)) return [];
+        return array_values(array_unique(array_map('intval', explode(',', $v))));
     }
 
     /**

@@ -439,7 +439,8 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
     });
 
     $ctx->run('NA17 the win-back (O13): a listed customer is skipped and WB<id> left unmarked, also when uCRM holds the number in local form; an unlisted local-form contact still gets it (the control); unreadable or unconvertible numbers are held', function () use ($ctx, $evo) {
-        $b = nx_book($ctx, $evo, 'na17');
+        // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose: Part V's switch on, and the ended rows at status 2
+        $b = nx_book($ctx, $evo, 'na17', ['winback_ended_enabled' => '1']);
         $ended = gmdate('Y-m-d', time() - 8 * 86400);
         $crm = new class($ended) {
             private $d;
@@ -447,8 +448,8 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
             public function get(string $path)
             {
                 if (strpos($path, 'clients/services?') === 0) {
-                    return [['id' => 71, 'clientId' => 1, 'name' => 'Kit plan', 'activeTo' => $this->d], ['id' => 72, 'clientId' => 2, 'name' => 'Kit plan', 'activeTo' => $this->d],
-                            ['id' => 73, 'clientId' => 3, 'name' => 'Kit plan', 'activeTo' => $this->d]];
+                    return [['id' => 71, 'clientId' => 1, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d], ['id' => 72, 'clientId' => 2, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d],
+                            ['id' => 73, 'clientId' => 3, 'name' => 'Kit plan', 'status' => 2, 'activeTo' => $this->d]];
                 }
                 if (preg_match('#^clients/(\d+)/services$#', $path)) return [];
                 $phones = [1 => '0700 010 917', 2 => '0700 010 927', 3 => 'not a number'];
@@ -485,8 +486,10 @@ $QF_SECTIONS['X'] = ['title' => 'Part X: the numbers the assistant never answers
             public function dedupMark(string $k): bool { return true; }
             public function winBackFollowup($phone, $name, $svc, $to, $class) { $this->sent[] = (string)$phone; }
         };
-        (new WinBack($crm, $n3, $b3['store'], function (string $m) {}))->run(new \DateTimeImmutable('now'));
-        $ctx->eq($n3->sent, ['0700 010 917', '0700 010 927', 'not a number'], 'NA17 an empty list, and a caller that passes no tenant: nothing changes (5.18.106\'s sends)');
+        // 5.18.109 (root docs/81 §Z.1.2), re-pointed on purpose: a caller that passes no configuration has Part V's switch off,
+        // so win-back reads nothing and sends nothing
+        $r3 = (new WinBack($crm, $n3, $b3['store'], function (string $m) {}))->run(new \DateTimeImmutable('now'));
+        $ctx->eq([$n3->sent, $r3], [[], ['sent' => 0, 'skipped' => 0]], 'NA17 a caller that passes no configuration: win-back is off, nothing read or sent');
     });
 
     $ctx->run('NA18 South Sudan unchanged: a number on the list is answered by the worker, handed over by the media worker and followed up by the scan, as before', function () use ($ctx, $evo) {

@@ -53,6 +53,9 @@ require_once __DIR__ . '/ConversationService.php';
  */
 final class BrainContext
 {
+    /** 5.18.109 (root docs/81 §Z.2.2, Part U): the six values customer.standing may carry; anything else is dropped. */
+    public const STANDINGS = ['existing', 'former', 'lead', 'registered', 'other', 'unknown'];
+
     /**
      * The contract. Seventeen top-level keys, and the only seventeen. (Fourteen until 5.18.104 (root docs/73 §H.3.12) added
      * 'voice'; fifteen until 5.18.107 (root docs/76 §E.2.1) added 'quotation', and sixteen until it (§D.4) added 'turn'.)
@@ -62,7 +65,8 @@ final class BrainContext
      */
     public const CONTRACT = [
         'identity_state' => ['*'],
-        'customer'       => ['name', 'is_lead', 'has_service'],
+        // 5.18.109 (root docs/81 §Z.2.2, Part U): 'standing', one of STANDINGS, only when the caller computed it
+        'customer'       => ['name', 'is_lead', 'has_service', 'standing'],
         'channel'        => ['*'],
         'transport'      => ['*'],
         'medium'         => ['*'],
@@ -180,6 +184,9 @@ final class BrainContext
             if (array_key_exists('has_service', $in['customer'])) {
                 $out['customer']['has_service'] = (bool)$in['customer']['has_service'];
             }
+            // 5.18.109 (root docs/81 §Z.2.2, Part U): the customer's standing, only when the caller computed one of the six
+            $standing = $in['customer']['standing'] ?? null;
+            if (is_string($standing) && in_array($standing, self::STANDINGS, true)) $out['customer']['standing'] = $standing;
         }
 
         // Batch 0 (docs/55 defect c): the pin this turn carried. Only numeric coordinates travel, with the

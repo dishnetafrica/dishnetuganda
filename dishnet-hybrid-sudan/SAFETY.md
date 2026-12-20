@@ -542,6 +542,109 @@ the same field names.
 
 # 🔖 VERSION LOG (append after every session)
 
+## 5.18.109 (root docs/81 §R.5; built 2026-12-20, re-cut 2026-12-28, not deployed) — both tenants: uCRM's balance read the right way round (F-AC1, root docs/82 §AC.16). Uganda: the Regulatory Fee as one plain line and Support Charges no longer quoted (Part FW, from the copy); plans left out of the assistant's prices by id (O15); an existing customer gets one fixed reply, then staff (Part E); win-back finds ended services (Part V); a customer's standing in the prompt (Part U); E, V and U each off; migration 093 added, unused
+
+### Why
+Four owner requests: on 28 Nov, stop the assistant's replies to people who are already DishNet customers (Part E); on
+3 Dec, "Fix both" of the production findings F-C (win-back asks uCRM for the wrong "ended" status) and F-D (paying clients
+labelled "Prospect"), Parts V and U; on 16–19 Dec, quote the Regulatory Fee as one plain line on top of the kit price,
+stop quoting Support Charges, and say "inclusive of all taxes" without naming a tax office (Part FW, root docs/80); and
+leave out of the assistant's prices the uCRM plans that are not internet plans (O15). The owner chose on 19 Dec to ship
+Part FW first with what was built (O-8, PLAN A-19): Parts H, S, N, L and XT move to a later release. Migration 093,
+built for Parts H and N, ships with its table and column unused.
+
+And a fifth, on 28 Dec: the owner's answer to AC-O15, "Inside 5.18.109". The live plugin read uCRM's `accountBalance`
+backwards in eight places (F-AC1: on this uCRM a negative balance is what the customer owes), and showed a balance it
+could not read as "clear" (F-AC11). The release was re-cut to carry the fix (root docs/82 §AC.16).
+
+The designs are root docs/80 (Part FW, as built in §FW.9) and root docs/81 (§R the release layer and O15, §Y Part E,
+§Z Parts V and U). Where they and an earlier spec differ, they are right.
+
+### What (Uganda only but for F-AC1: every other change is behind `StaffJobsGate::applies`, `TenantProfile`'s Uganda test or a Uganda switch, and South Sudan runs exactly as before but for F-AC1's eight balance readers)
+- **F-AC1, both tenants, no switch** (root docs/82 §AC.16): `lib/BalanceSign.php` is the one rule — negative owes,
+  positive is credit, a cent either way clear, and UNKNOWN for a balance the read did not give (F-AC11). Every reader
+  asks it: `DishNetTools::getAccount` (owes, in_credit, `balance_state`), the prompt's ACCOUNT block (an unread balance
+  is stated as not available), `CustomerDataTools`' get_my_balance (a missing balance is null, never 0), the older
+  WhatsApp balance answer (an unread balance hands the chat to the accounts team: "Hi <name>, I can't read your balance
+  right now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."
+  and the time-of-day escalation line; the accounts alert only — unlike "4", no uCRM job for the field engineer, the
+  owner's answer of 28 Dec),
+  the Inbox chat header, the collect-payment screen and the support app's CRM bar and 360 sheet (each drawing a state
+  the server computes; "balance not available"). `ShadowCompare` uses the rule; its verdicts are unchanged.
+- **Part FW, in force from the copy, no switch:**
+  - the quotation line and the code defaults say "All prices are inclusive of all taxes." / "Kit prices are inclusive
+    of all taxes. Each kit also has a one-time Regulatory Fee, paid on top of the kit price." (`lib/QuoteTaxLine.php`,
+    `lib/KitTaxNote.php`, `lib/ConnectionQuote.php`; `KitTaxNote::FEE_NOTE` retired). Settings already saved are read
+    as before: the owner's `scripts/fw-wording.sh` writes FW's sentence with the fee's amount after the deploy (O-10);
+  - Support Charges is withheld (`assets/shop/catalogue.json`, kind `withheld`; `FeeProducts::withhold` before the
+    split), so the assistant, the public feed, the tools API, the import and the staff reports no longer quote it;
+  - the kit note's duplicate guard reads the block's effective tax line; the follow-up scan strips the plugin's own old
+    sentences (`FollowUpPolicy::threadText`'s `$uganda`); the prompt's two declared replacements; the Knowledge Base
+    seed (`FEE_REGULATORY`); `set_config`'s helps; the template's clause 2 and `pdf_template_doctor`'s clause check.
+- **O15** (`ai_plan_exclude_ids`, absent by default): uCRM service plans named by id leave the assistant's plan list,
+  the public feed and the tools API. Absent, nothing changes.
+- **Part E** (`existing_customer_enabled`, off; `existing_customer_scope`, `existing_customer_reply_text`,
+  `existing_customer_reply_hours`, `existing_customer_alert_cooldown_hours`): a uCRM client with a service that is
+  active or suspended gets one fixed reply (built-in: "Thank you for contacting DishNet. Our customer care team will get
+  back to you shortly."), then staff, through one alert (`AlertService::existingCustomer`) and the Inbox mark; the claim
+  is made before the send, so a doubtful send never repeats it (`lib/ExistingCustomer.php`). uCRM unreadable: the
+  assistant replies as before (E4). Follow-ups, offers, win-back, invoices and reminders are unchanged (E3).
+- **Part V** (`winback_ended_enabled`, off): win-back asks uCRM for status 2, uCRM's "Ended", checks each row's own
+  status, reads every page, and sends one message per client. Off: 5.18.108's statuses 3 and 5.
+- **Part U** (`customer_standing_enabled`, off): the prompt names one of six standings from uCRM's own lead flag and the
+  services' statuses (`lib/CustomerStanding.php`, `customer.standing` in `BrainContext`), so a paying client is never
+  called a prospect, and a former customer gets the former posture (U1).
+- **Migration 093** (`093_price_hi_lead_ask.sql`): the `wa_price_hi` table and `wa_conversations.lead_ask_at`, additive,
+  read by nothing in this release. A rollback leaves it, and 5.18.108 ignores it.
+- **`manifest.json`**: the version line, 5.18.108 → 5.18.109. Nothing else in it changes.
+- **Every new switch is off.** The owner's steps after the deploy are printed by `--after-only` (root docs/81 §R.5).
+
+### Rules for whoever edits next
+1. **Part E's claim comes before its send**, and every row of §Y.3 A4 marks the chat, the retried one too. A doubtful
+   send is never repeated; uCRM unreadable means the assistant answers (E4), never silence.
+2. **Part E changes the assistant's reply only.** Its alert names the live quotation's reference, never an amount, and
+   compares numbers in international form (§Y.7).
+3. **Support Charges is withheld on Uganda in the data, not in the guard.** The guard's sums stay byte for byte
+   (PLAN A-20); a fee in doubt is still Part QF's fee refusal.
+4. **No tax office is named in a code default.** The amount lives in the settings, written by `fw-wording.sh` from
+   uCRM's "Regulatory Fee" product; the defaults carry the sentence without it.
+5. **E, V and U off is 5.18.108, byte for byte**, except Part FW and an O15 id once set.
+6. **The 5.18.109 boundary is `tests/fixtures/r109_revert.php`** (`R109_DECLARED`, `R109_HELD`, `R109_SETTINGS`,
+   `R109_MARK`), judged by section ZB of `tests/test_quote_followup.php`. Every hunk in an existing file carries a
+   `5.18.109 (root docs/78|80|81 §…)` marker in its own lines or in the 30 above it. A weakened copy within such a window
+   declares `r109_outside`.
+   Since the re-cut the marker may also name root docs/82 (F-AC1): `5.18.109 (root docs/78|80|81|82 §…)`.
+7. **A balance's direction is `BalanceSign`'s alone.** The eight readers F-AC1 fixed ask it, and a new reader must too;
+   the readers root docs/82 §AC.16 lists as already right still compare the sign themselves and are unchanged. A
+   balance that was not read is UNKNOWN in every state these readers give — never "clear", never a figure; the legacy
+   `balance` fields beside it stay 0 for compatibility (Known limits) (F-AC1, F-AC11).
+
+### Tests
+Sections of `tests/test_quote_followup.php`: EX (Part E), VB (Part V), US (Part U), FW (Part FW and O15), PH (migration
+093's record) and ZB (the boundary), with the FW changes in QB, QG, QV, QY, QT and QP. 106 new weakened copies, each
+caught: EX 46, VB 12, US 16, FW 18, PH 7 and ZB 7; mutants_QF carries MFW35a–g and MQF49b, and MQF49 is retired with its
+reason. The older boundaries are re-pointed on purpose, never weakened: `r108_less_build()` takes 5.18.109 out first,
+and YB judges `r109_less()` of the tree. The version pins move to 5.18.109.
+F-AC1 (the re-cut): `tests/test_balance_sign.php` reads every reader for an owing, an in-credit, a clear and an unread
+fictitious client, with its weakened copies; the older WhatsApp path's turns run against a fake uCRM of their own on
+127.0.0.1 and a fictitious engineer of their own, so an unread balance is shown to file no field-engineer job and send
+him no WhatsApp, while "4" still does both. The three tests that pinned the old direction (`test_ai_brain`,
+`test_brain_customer_tools`, `test_customer_data_tools`) and the two byte-identity tests that now declare the Inbox
+header's change on both tenants (J06, `test_staff_jobs_south_sudan`) are amended deliberately.
+
+### Known limits
+- **Part E reads uCRM on the turn**: during an outage an existing customer gets the assistant, as before (E4); the rest
+  of root docs/81 §Y.11.
+- **O15 in the two unsplit staff reports** is not applied (PLAN A-20, CS-2).
+- **The amount in the tax sentence is the settings'**, read from uCRM when `fw-wording.sh` runs; a later price change in
+  uCRM needs the script again (root docs/80 §FW.6).
+- **Migration 093's table and column are unused** until Parts H and N ship.
+- **South Sudan's uCRM sign has never been read.** F-AC1 is not tenant-gated, so South Sudan takes this release only
+  after N-AC18 has read its sign on that server (root docs/82 §AC.16); if it disagrees, the fix needs a rule per tenant.
+- **`getAccount` keeps `'balance' => 0.0` beside `balance_state` unknown, so do the Inbox API's and the 360 API's
+  `balance`, and get_my_balance keeps uCRM's signed amount** (Part AC's to settle, root docs/82).
+- The rest of root docs/81 §Z.4 and root docs/80 §FW.6.
+
 ## 5.18.108 (root docs/77 §QF.13, §QF.14; built 2026-12-11, not deployed) — Uganda: the AI quotation carries the staff summary's fields — the Regulatory Fee and Support Charges, One-time, First month and the monthly amount, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fees split out of One-time; archived plans leave the assistant's list; every new switch off; no migration
 
 ### Why

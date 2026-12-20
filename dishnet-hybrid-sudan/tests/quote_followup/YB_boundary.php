@@ -10,7 +10,9 @@ $QF_SECTIONS['YB'] = ['title' => 'The 5.18.108 boundary, against 771a3c1 from Gi
     $ctx->t($B !== null, 'YB00 control: Git supplies ' . R108_BASE . ' (5.18.107) — without it nothing below is measured: a failure, never a skip', (string)$why);
     if ($B === null) return;
     $base = r108_walk($B);
-    $T = $ctx->root;
+    // 5.18.109 (root docs/81 §R): the judged root with 5.18.109 taken out against 3767406 (r109_less), so YB judges
+    // 5.18.108's own hunks exactly as before; 5.18.109's are section ZB's
+    $T = r109_less($ctx->root, $ctx->dir('r109'));
     $tree = r108_walk($T);
     $ctx->t(count($base) > 1000 && isset($tree['cron/followup_send.php'], $base['cron/followup_send.php'], $base['webhook.php']),
             'YB00 control: both walks see the plugin (' . count($base) . ' and ' . count($tree) . ' files)');

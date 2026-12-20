@@ -71,6 +71,13 @@
             $full = $store->load('ucrm_clients_cache.json') ?? [];
             $idx = _buildClientSearchIndex($store, $full);
         }
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): each row's balance state, decided here by BalanceSign — on this uCRM a
+        // NEGATIVE balance is owed — and UNKNOWN where the row carries no balance (F-AC11: the structured index has none),
+        // never "clear". The collect-payment screen hot-reloads these rows and draws bal_state; 'bal' is kept as it was
+        if (!class_exists('BalanceSign')) require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';
+        foreach ($idx as $_k => $_r) {
+            if (is_array($_r)) $idx[$_k]['bal_state'] = BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);
+        }
         header('Cache-Control: private, max-age=60'); // browser can cache 60s
         $ok2($idx);
     }

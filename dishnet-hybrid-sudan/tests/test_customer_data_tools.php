@@ -106,7 +106,8 @@ $T  = new CustomerDataTools($ours, $gw);
 is_($T->isAuthenticated(), 'an identified customer is authenticated');
 t('their plan',        $T->call('get_my_plan')['data']['services'][0]['name'], 'Starlink Residential Lite');
 t('their balance',     $T->call('get_my_balance')['data']['amount'],      249000.0);
-t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'owed');
+// 5.18.109 (root docs/82 §AC.16, F-AC1): customer 7's balance is positive, which on this uCRM is a credit
+t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'credit');
 t('their expiry',      $T->call('get_my_service_status')['data']['services'][0]['active_to'], '2026-10-11');
 t('their own invoice', $T->call('get_my_invoice', ['number' => 'INV-7-001'])['data']['number'], 'INV-7-001');
 t('their own kit',     $T->call('get_my_kit', ['serial' => 'KIT404246364BX6'])['data']['kit'], 'KIT404246364BX6');

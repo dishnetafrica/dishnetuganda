@@ -111,6 +111,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .crm-chip{background:var(--gray1);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--gray5)}
 .crm-chip.red{background:#fef2f2;color:#dc2626}
 .crm-chip.green{background:#f0fdf4;color:#16a34a}
+.crm-chip.grey{background:var(--gray1);color:var(--gray4)} /* 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11, a balance not read */
 .crm-hint{font-size:10px;color:var(--gray4);margin-left:auto}
 /* MESSAGES */
 .messages-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 6px;display:flex;flex-direction:column;gap:4px;background:var(--chat-bg);position:relative}
@@ -182,6 +183,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .c360-hero-ph{font-size:13px;opacity:.7}
 .c360-bal{font-size:28px;font-weight:800;margin:10px 0 4px}
 .c360-bal.red{color:#fca5a5}.c360-bal.green{color:#86efac}
+.c360-bal.grey{color:var(--gray3);font-size:16px} /* 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11, a balance not read */
 .c360-bal-lbl{font-size:12px;opacity:.7}
 .c360-sec{padding:14px 20px;border-bottom:1px solid var(--gray2)}
 .c360-sec h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--gray4);margin-bottom:10px;font-weight:700}
@@ -759,13 +761,21 @@ async function loadCrmBar(cid) {
   try {
     const res = await api('wa_crm_client_info', { params:{ client_id:cid } });
     const d = res.data || res;
-    const bal = parseFloat(d.balance||0);
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from balance_state, which the server decided by BalanceSign (on this
+    // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear. No balance is
+    // compared here; the amount is shown as a positive figure, the words say which way round
+    const bst = String(d.balance_state||'unknown');
+    const amt = Math.abs(parseFloat(d.balance||0)).toFixed(2);
     document.getElementById('crm-name').textContent = S.conv?.crm_client_name || ('Client #'+cid);
     const st = (d.status||'').toLowerCase();
     const stEl = document.getElementById('crm-st');
     stEl.textContent = d.status || ''; stEl.className = 'crm-status '+(st==='active'?'active':st==='lead'?'lead':'suspended');
     const chips = [];
-    chips.push(`<span class="crm-chip ${bal>0?'red':'green'}">${bal>0?'⚠️ '+CUR+Math.abs(bal).toFixed(2)+' owing':'✅ Clear'}</span>`);
+    let balChip = '<span class="crm-chip grey">Balance not available</span>';   // 5.18.109 (root docs/82 §AC.16, F-AC1)
+    if (bst==='owes')           balChip = `<span class="crm-chip red">⚠️ ${CUR}${amt} owing</span>`;
+    else if (bst==='in_credit') balChip = `<span class="crm-chip green">${CUR}${amt} credit</span>`;
+    else if (bst==='clear')     balChip = '<span class="crm-chip green">✅ Clear</span>';
+    chips.push(balChip);
     if (d.services) chips.push(`<span class="crm-chip">📡 ${esc(d.services)}</span>`);
     chips.push('<span class="crm-hint">Tap →</span>');
     document.getElementById('crm-chips').innerHTML = chips.join('');
@@ -1076,9 +1086,19 @@ async function showC360() {
   try {
     const res = await api('wa_customer_360', { params:{ client_id:cid } });
     const d = res.data || res;
-    const bal = parseFloat(d.balance||0);
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from balance_state, which the server decided by BalanceSign (on this
+    // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear or as 0.00. No
+    // balance is compared here; the amount is shown as a positive figure, the words say which way round
+    const bst = String(d.balance_state||'unknown');
+    const amt = Math.abs(parseFloat(d.balance||0)).toFixed(2);
     const balEl = document.getElementById('c360-bal');
-    if (balEl) { balEl.textContent = bal>0?'-'+CUR+Math.abs(bal).toFixed(2):CUR+'0.00'; balEl.className='c360-bal '+(bal>0?'red':'green'); }
+    if (balEl) {
+      let txt = 'Balance not available', cls = 'grey';
+      if (bst==='owes')           { txt = CUR+amt+' owing';  cls = 'red'; }
+      else if (bst==='in_credit') { txt = CUR+amt+' credit'; cls = 'green'; }
+      else if (bst==='clear')     { txt = CUR+'0.00';        cls = 'green'; }
+      balEl.textContent = txt; balEl.className = 'c360-bal '+cls;
+    }
     let info = `<div class="c360-sec"><h4>Account</h4>
       ${d.email?`<div class="c360-row"><span class="lbl">Email</span><span class="val">${esc(d.email)}</span></div>`:''}
       <div class="c360-row"><span class="lbl">Status</span><span class="val">${esc(d.status||'—')}</span></div>

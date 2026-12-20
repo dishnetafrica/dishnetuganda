@@ -169,7 +169,12 @@ $MS_SECTIONS['D'] = ['title' => 'tools/cron_status.php: OFF (switch) on Uganda, 
             $ctx->eq(array_values(array_intersect(array_keys($rows), MS_JOBS)), [], 'D03 ' . ($args ? '--all' : 'plain') . ': none of the four is listed');
             if ($base === null) continue;
             [, $old] = ms_status($ctx, $base, $cfg, $args, $data);
-            $clock = function (string $s): string { return preg_replace('/\(\d+[smhd] ago,/', '(N ago,', $s); };
+            // 5.18.109 (root docs/81 §Y.12): each row's "last run" column is the clock too — the two runs share one data
+            // dir, so a run that lands in the next second read 61s against 60s and failed D03 under load (19 Dec)
+            $clock = function (string $s): string {
+                $s = preg_replace('/\(\d+[smhd] ago,/', '(N ago,', $s);
+                return preg_replace('/^(\s+\d+\s+[a-z0-9_]+\s+\d+s\*?)\s+\d+[smhd](?=  )/m', '$1 N', $s);
+            };
             $ctx->eq($clock($out), $clock($old), 'D03 ' . ($args ? '--all' : 'plain') . ': byte for byte 221c9dc\'s output (the "ago" figure masked)');
         }
     });

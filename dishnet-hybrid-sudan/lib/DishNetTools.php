@@ -180,6 +180,53 @@ class DishNetTools
     }
 
     /**
+     * 5.18.109 (root docs/81 §Y.3 C5): the client's services, strictly. Unlike getCustomerServices(), an answer that is not
+     * a list whose every row has an integer id and an integer status is an ERROR, never an empty list, so "no live
+     * service" is said only by uCRM itself. $short: connect 3 s, total 5 s (Part E's own read, made inside a turn); Part U
+     * reads with the defaults. The rows have getCustomerServices()' shape, with `_raw` kept.
+     */
+    public function liveServices(int $clientId, bool $short = true): array
+    {
+        $crm = $this->crm();
+        if ($crm === null) return $this->err('CRM is not configured');
+        if ($clientId <= 0) return $this->err('no client');
+        try {
+            $c = ($short && method_exists($crm, 'withTimeouts')) ? $crm->withTimeouts(3, 5) : $crm;
+            $rows = self::strictServiceRows($c->get('clients/' . $clientId . '/services'));
+            if ($rows === null) return $this->err('Service lookup gave no well-formed answer');
+            $out = [];
+            foreach ($rows as $s) {
+                $out[] = [
+                    'id'          => (int)$s['id'],
+                    'name'        => $s['name'] ?? ($s['servicePlanName'] ?? null),
+                    'plan_name'   => $s['servicePlanName'] ?? null,
+                    'plan_id'     => isset($s['servicePlanId']) ? (int)$s['servicePlanId'] : null,
+                    'status'      => (int)$s['status'],
+                    'active_to'   => isset($s['activeTo']) ? substr((string)$s['activeTo'], 0, 10) : null,
+                    '_raw'        => $s,
+                ];
+            }
+            return $this->ok($out);
+        } catch (\Throwable $e) {
+            return $this->err('Service lookup failed: ' . get_class($e));
+        }
+    }
+
+    /**
+     * 5.18.109 (root docs/81 §Y.3 C5, §Z.1.2): the one rule for "a real uCRM answer about services": a list (an empty one
+     * included) whose every row is an array with an integer id and an integer status. The rows, or null. Part V applies
+     * it to its own injected client.
+     */
+    public static function strictServiceRows($answer): ?array
+    {
+        if (!is_array($answer) || ($answer !== [] && array_keys($answer) !== range(0, count($answer) - 1))) return null;
+        foreach ($answer as $s) {
+            if (!is_array($s) || !is_int($s['id'] ?? null) || !is_int($s['status'] ?? null)) return null;
+        }
+        return $answer;
+    }
+
+    /**
      * Live line status for fibre customers, from Splynx.
      *
      * This is the plugin's most valuable unique capability: it answers "is the
@@ -252,16 +299,23 @@ class DishNetTools
             $client = $crm->get('clients/' . $clientId);
             if (!$client) return $this->err('Customer not found');
 
-            $balance = isset($client['accountBalance'])
-                ? (float)$client['accountBalance']
-                : (float)($client['balance'] ?? 0);
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's, never compared here — on this uCRM a
+            // NEGATIVE balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I).
+            // F-AC11: an answer that carries no balance (a 2xx body that is not a client record) is null here, so the flags
+            // are both false and balance_state is UNKNOWN, never clear; 'balance' stays 0.0 then, as it always was
+            $raw     = $client['accountBalance'] ?? $client['balance'] ?? null;
+            $live    = is_numeric($raw) ? (float)$raw : null;
+            $balance = $live ?? 0.0;
+            if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+            $state   = BalanceSign::stateOf($live);
 
             return $this->ok([
                 'client_id'    => $clientId,
                 'name'         => $this->displayName($client),
                 'balance'      => $balance,
-                'owes'         => $balance > 0.01,
-                'in_credit'    => $balance < -0.01,
+                'owes'         => $state === BalanceSign::OWES,
+                'in_credit'    => $state === BalanceSign::IN_CREDIT,
+                'balance_state' => $state,   // 5.18.109 (root docs/82 §AC.16, F-AC1): owes, in_credit, clear or unknown
                 'invoice'      => $this->latestInvoice($clientId),
                 'last_payment' => $this->lastPayment($clientId),
             ]);

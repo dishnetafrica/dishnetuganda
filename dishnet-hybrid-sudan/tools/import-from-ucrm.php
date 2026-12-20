@@ -134,9 +134,18 @@ $hw    = $cat['data']['hardware'] ?? [];
 $addedH = $skipH = 0;
 
 echo "\nHARDWARE (uCRM products -> the plugin's hardware table)\n";
+// 5.18.109 (root docs/80 §FW.3.3, FW-D2): on Uganda a withheld product (Support Charges) is never imported — the assistant
+// and the staff forms leave it out; South Sudan imports it as before
+require_once $root . '/lib/FeeProducts.php';
+$whImport = FeeProducts::uganda($config, $dataDir) ? ShopCatalogue::withheldNameKeys($root) : [];
 foreach ($hw as $h) {
     $name = trim((string)($h['name'] ?? ''));
     if ($name === '') continue;
+    if ($whImport !== [] && isset($whImport[ShopCatalogue::nameKey($name)])) {
+        printf("  skip   %-30s withheld from the assistant\n", $name);
+        $skipH++;
+        continue;
+    }
     if (isset($haveH[strtolower($name)])) {
         printf("  skip   %-30s already in the plugin\n", $name);
         $skipH++;

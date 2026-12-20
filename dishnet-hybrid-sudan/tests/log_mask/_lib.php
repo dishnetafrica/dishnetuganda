@@ -376,6 +376,13 @@ function lm_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
             if ($bad !== '') break;
             $why = r105_planted_outside($copy, $rel);
             if ($why !== '') $bad = 'not planted: ' . $why;
+            // 5.18.109 (root docs/81 §R): and outside every 5.18.109 marker's window, since the chain of layers takes 5.18.109
+            // out first and would put a copy planted within 30 lines below one of its markers back without a word
+            if ($bad === '') {
+                require_once dirname(__DIR__) . '/fixtures/r109_revert.php';
+                $why = r109_planted_outside($copy, $rel);
+                if ($why !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $why;
+            }
         }
         foreach (array_merge(array_column($edits, 0), (array)($m['base'] ?? [])) as $rel) {
             if ($bad === '' && substr($rel, -4) === '.php') {

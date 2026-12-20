@@ -1364,8 +1364,10 @@ foreach (['lead' => 16, 'manual' => 17, 'kyc' => 20] as $call => $cid) {
     $old = $TB !== null ? $text($qs(qc_book('uganda', [], [], $TB), $call, ['cid' => $cid])) : '';
     // 5.18.107 (root docs/76 §O, O7), re-pointed on purpose: ce7ac388's text with O7 applied — its tax line without
     // "Nothing is added on top." — so the lines that may differ are still exactly those that carry the company
-    $old = str_replace("\n✅ All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.\n",
-                       "\n✅ All prices include all taxes — URA taxes and UCC charges are already in them.\n", $old);
+    // 5.18.109 (root docs/80 §FW.3.1): and FW's — the approved sentence in place of either earlier form
+    $old = str_replace(["\n✅ All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.\n",
+                        "\n✅ All prices include all taxes — URA taxes and UCC charges are already in them.\n"],
+                       "\n✅ All prices are inclusive of all taxes.\n", $old);
     $d = $diffLines($new, $old);
     $company = [];
     foreach (explode("\n", $new) as $i => $l) foreach ($one as $w) if (strpos($l, $w) !== false) { $company[] = $i; break; }
@@ -2009,8 +2011,8 @@ is_($RBASE !== null && array_intersect_key($mig104, (array)$mig($RBASE)) === $mi
 $mb = $BASE !== null ? str_replace('    "version": "5.18.98",', '    "version": "5.18.99",', (string)file_get_contents($BASE . '/manifest.json'), $mn) : '';
 t('I5 ' . QC_DELTA_REL . '\'s manifest.json is ' . QC_BASE_COMMIT . '\'s with its version line moved to 5.18.99',
     [$mn ?? 0, $RBASE !== null && hash('sha256', $mb) === hash_file('sha256', $RBASE . '/manifest.json')], [1, true]);
-$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.108",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)
-t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.108 (a later release moves this pin on; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
+$mr = $RBASE !== null ? str_replace('    "version": "5.18.99",', '    "version": "5.18.109",', (string)file_get_contents($RBASE . '/manifest.json'), $mrn) : '';   // 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104)
+t('I5 this tree\'s manifest.json is ' . QC_DELTA_REL . '\'s with its version line moved to 5.18.109 (a later release moves this pin on; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102, 5.18.101)',
     [$mrn ?? 0, hash('sha256', $mr) === hash_file('sha256', $T . '/manifest.json')], [1, true]);
 
 // I6 — PHP 7.4 syntax on every added line, and php -l on every new or changed PHP file. php -l runs under this machine's
@@ -2221,11 +2223,20 @@ if ($BASE === null || $TB === null) {
         $o7n = 0;
         array_walk_recursive($n1, function (&$v) use (&$o7n) {
             if (!is_string($v)) return;
-            $v = str_replace('URA taxes and UCC charges are already in them. Nothing is added on top.', 'URA taxes and UCC charges are already in them.', $v, $k);
+            // 5.18.109 (root docs/80 §FW.3.1): the whole sentence, the 27 Sep form first, then 25 Nov's, to the approved one —
+            // with its em dash as printed or as a JSON body escapes it
+            $k = 0;
+            foreach (['All prices include all taxes — URA taxes and UCC charges are already in them. Nothing is added on top.',
+                      'All prices include all taxes — URA taxes and UCC charges are already in them.'] as $fwOld) {
+                $v = str_replace([$fwOld, str_replace('—', '\\u2014', $fwOld)], 'All prices are inclusive of all taxes.', $v, $k1);
+                $k += $k1;
+            }
             $o7n += $k;
         });
-        t("S {$sc} control: O7 is applied to ce7ac388's journey on Uganda only ({$o7n} occurrence(s)), and this tree's journey never says \"Nothing is added on top\"",
-            [$o7n > 0, strpos((string)json_encode($nn, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false], [in_array($sc, ['ug_off', 'ug_off_word'], true), true]);
+        // 5.18.109 (root docs/80 §FW.3.1): and never "URA taxes"
+        t("S {$sc} control: O7 and FW are applied to ce7ac388's journey on Uganda only ({$o7n} occurrence(s)), and this tree's journey never says \"Nothing is added on top\" or \"URA taxes\"",
+            [$o7n > 0, strpos((string)json_encode($nn, JSON_UNESCAPED_UNICODE), 'Nothing is added on top') === false, strpos((string)json_encode($nn, JSON_UNESCAPED_UNICODE), 'URA taxes') === false],
+            [in_array($sc, ['ug_off', 'ug_off_word'], true), true, true]);
         // 5.18.107 (root docs/76 §W.5, §I rule 6), re-pointed on purpose, never weakened: on Uganda an admin's menu gains one
         // entry, the AI Knowledge Base screen, on every page. This tree's pages are compared with ce7ac388's with that one
         // entry taken out — exactly once on each page, as drawn; a page holding it any other number of times is compared as

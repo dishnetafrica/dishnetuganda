@@ -281,6 +281,14 @@ function qf_mutants(QfCtx $ctx, string $testFile, array $mutants, ?string $only)
             $p108 = r108_planted_outside($copy, (string)$m['r108_outside']);
             if ($p108 !== '') $bad = 'not planted outside every 5.18.108 marker\'s window: ' . $p108;
         }
+        // 5.18.109 (root docs/81 §R): the same for the 5.18.109 layer ('r109_outside' names its file): every older boundary
+        // judges the tree with 5.18.109 taken out first, so a copy planted within 30 lines below a 5.18.109 marker would be
+        // put back before that boundary reads it
+        if ($bad === '' && isset($m['r109_outside'])) {
+            require_once dirname(__DIR__) . '/fixtures/r109_revert.php';
+            $p109 = r109_planted_outside($copy, (string)$m['r109_outside']);
+            if ($p109 !== '') $bad = 'not planted outside every 5.18.109 marker\'s window: ' . $p109;
+        }
         if ($bad !== '') { $ctx->t(false, "{$m['label']}: the copy was made", $bad); exec('rm -rf ' . escapeshellarg($copy)); continue; }
         $out = [];
         $want = array_values(array_filter(explode(',', $m['sections'])));

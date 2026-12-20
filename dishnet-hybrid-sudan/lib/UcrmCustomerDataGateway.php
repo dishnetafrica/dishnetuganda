@@ -40,10 +40,13 @@ final class UcrmCustomerDataGateway implements CustomerDataGateway
         try {
             $c = $crm->get('clients/' . $clientId);
             if (!is_array($c) || $c === []) return null;
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — null when the answer carries no balance, so get_my_balance()
+            // says 'unknown' and never 'clear'; which way round a balance is, is read there, by BalanceSign
+            $bal = $c['accountBalance'] ?? $c['balance'] ?? null;
             return [
                 'status'   => !empty($c['isLead']) ? 'Lead'
                             : (($c['isActive'] ?? true) ? 'Active' : 'Suspended'),
-                'balance'  => (float)($c['accountBalance'] ?? $c['balance'] ?? 0),
+                'balance'  => is_numeric($bal) ? (float)$bal : null,
                 'currency' => (string)($c['currencyCode'] ?? ''),
             ];
         } catch (\Throwable $e) { return null; }

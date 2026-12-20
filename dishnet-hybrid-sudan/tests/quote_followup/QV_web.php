@@ -45,7 +45,8 @@ $QF_SECTIONS['QV'] = ['title' => 'Part QF on the website chat: the full block wi
     });
 
     $ctx->run('QF62 a fee refusal at offer time keeps the flag: the prompt offers <<QUOTATION>>, the reply is the website line, escalated', function () use ($ctx, $fake, $on) {
-        qf_http('POST', $fake . '/__test/set', qv_ucrm(qb_data(['hardware' => function ($h) { $h[5]['_raw']['taxable'] = true; return $h; }])));
+        // 5.18.109 (root docs/80 §FW.3.3): the Regulatory Fee's row, $h[4]: the withheld $h[5] refuses nothing
+        qf_http('POST', $fake . '/__test/set', qv_ucrm(qb_data(['hardware' => function ($h) { $h[4]['_raw']['taxable'] = true; return $h; }])));
         [$site] = qw_site($ctx, $fake, 'qf62', $on);
         [$j, $p] = qw_ask($site, $fake, "Here are the prices.\n<<QUOTATION>>");
         $ctx->eq([$j['reply'] ?? null, $j['escalate'] ?? null, strpos($p, '  <<QUOTATION>>  ') !== false], ["Here are the prices.\n\n" . ConnectionQuote::WEB_LINE, true, true],

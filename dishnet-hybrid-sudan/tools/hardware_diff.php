@@ -195,9 +195,21 @@ foreach ($local as $h) {
 }
 
 $orphans = [];
+// 5.18.109 (root docs/80 §FW.3.3, map CS-1): on Uganda a withheld product (Support Charges) is not quotable and belongs off
+// the screen, so it is listed with that note and never counted as a problem; South Sudan's report is as before
+require_once $root . '/lib/FeeProducts.php';
+$whDiff = FeeProducts::uganda($config, $dataDir) ? ShopCatalogue::withheldNameKeys($root) : [];
+$withheldRows = [];
 foreach ($remote as $r) {
     if (!is_array($r)) continue;
-    if (empty($matchedIds[(int)($r['id'] ?? 0)])) $orphans[] = $r;
+    if (empty($matchedIds[(int)($r['id'] ?? 0)])) {
+        if ($whDiff !== [] && isset($whDiff[ShopCatalogue::nameKey((string)($r['name'] ?? ''))])) { $withheldRows[] = $r; continue; }
+        $orphans[] = $r;
+    }
+}
+foreach ($withheldRows as $r) {
+    printf("\n    %-30s %12s   #%s   (withheld from the assistant: keep it off the Hardware screen)\n",
+           mb_substr((string)($r['name'] ?? '?'), 0, 30), $fmt($r['price'] ?? null), (string)($r['id'] ?? '?'));
 }
 if ($orphans) {
     echo "\n  IN uCRM BUT NOT ON THE SCREEN\n\n";

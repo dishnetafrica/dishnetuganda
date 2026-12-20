@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/CustomerDataTools.php';
+require_once __DIR__ . '/BalanceSign.php';   // 5.18.109 (root docs/82 §AC.16, F-AC1): the one sign rule, for state()
 
 /**
  * ShadowCompare — does the tool layer answer what the prompt already states?
@@ -329,10 +330,17 @@ final class ShadowCompare
         return round($a, 2) === round($b, 2);
     }
 
-    /** The same three buckets get_my_balance() derives, on the same thresholds. */
+    /**
+     * Which bucket a balance falls in — owes, in credit or clear — by BalanceSign::state(), the one rule
+     * get_my_balance() also reads. 5.18.109 (root docs/82 §AC.16, F-AC1): this was a copy of the old
+     * thresholds with the old labels, positive read as owed. The buckets are only ever compared with one
+     * another for equality and no label leaves this class, so every verdict is what it was: only the copy
+     * is gone. A balance that was not read reaches here as 0.0 — why() reads a missing amount as 0, as it
+     * always did — so the shadow's verdicts on a failed read are unchanged too (F-AC11).
+     */
     private static function state(float $a): string
     {
-        return $a > 0.01 ? 'owed' : ($a < -0.01 ? 'credit' : 'clear');
+        return \BalanceSign::state($a);
     }
 
     private static function floatOrNull($v): ?float

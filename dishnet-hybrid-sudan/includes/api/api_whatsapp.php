@@ -2,6 +2,7 @@
 require_once dirname(__DIR__, 2) . '/lib/crm_url.php';
 require_once dirname(__DIR__, 2) . '/lib/PdfLinkToken.php';   // dn_with_override(): links on the reachable address
 require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs/65 §A): which number an Inbox reply leaves on
+require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';      // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is (wa_crm_client_info, wa_customer_360)
 // ═══════════════════════════════════════════════════════════════
 // WHATSAPP UNIFIED INBOX — API Endpoints
 // Uses ConversationService (SQLite) for all conversation data.
@@ -376,10 +377,14 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
         $clientId = (int)($_GET['client_id'] ?? 0);
         if (!$clientId) $er2('client_id required.', 422);
         $info = ['balance' => 0, 'services' => '', 'status' => ''];
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — uCRM's balance as this read gave it, or null when the read failed
+        // or its answer carried none; the 0 above stays for compatibility and is never read as "clear"
+        $_balLive = null;
         try {
             $cl = svc('crm')->get("clients/{$clientId}");
             if ($cl) {
                 $info['balance'] = (float)($cl['accountBalance'] ?? 0);
+                if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];   // 5.18.109 (root docs/82 §AC.16, F-AC1)
                 $info['status'] = ($cl['isLead'] ?? false) ? 'Lead' : 'Active';
                 // Get services
                 $svcs = svc('crm')->get("clients/{$clientId}/services") ?? [];
@@ -394,6 +399,11 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
                 if (count($plans) > 3) $info['services'] .= ' +' . (count($plans) - 3);
             }
         } catch (Throwable $e) {}
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round, decided here by BalanceSign — on this uCRM a NEGATIVE
+        // balance is owed — and UNKNOWN when the read failed or carried no balance (F-AC11), never "clear". The Inbox header
+        // and the support app's CRM bar draw balance_state and compare no number themselves. BalanceSign is loaded at the top
+        // of this file
+        $info['balance_state'] = BalanceSign::stateOf($_balLive);
         $ok2($info);
     }
 
@@ -945,6 +955,9 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
             'payments'  => [],
             'tickets'   => [],
         ];
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — uCRM's balance as this read gave it, or null when the read failed
+        // or its answer carried none; 'balance' above stays 0 for compatibility and is never read as "clear"
+        $_balLive = null;
         try {
             // Client info
             $cl = svc('crm')->get("clients/{$clientId}");
@@ -967,6 +980,7 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
                 }
                 if (!$result['phone']) $result['phone'] = $cl['phone'] ?? '';
                 $result['balance'] = (float)($cl['accountBalance'] ?? 0);
+                if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];   // 5.18.109 (root docs/82 §AC.16, F-AC1)
                 $result['status']  = ($cl['isLead'] ?? false) ? 'Lead' : (($cl['isArchived'] ?? false) ? 'Archived' : 'Active');
             }
         } catch (Throwable $e) {}
@@ -1027,6 +1041,10 @@ require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs
                 $result['tickets'] = $rows2->fetchAll(PDO::FETCH_ASSOC) ?: [];
             } catch (Throwable $e2) {}
         }
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round, decided here by BalanceSign — on this uCRM a NEGATIVE
+        // balance is owed — and UNKNOWN when the read failed or carried no balance (F-AC11), never "clear". The support app's
+        // 360 sheet draws balance_state and compares no number itself. BalanceSign is loaded at the top of this file
+        $result['balance_state'] = BalanceSign::stateOf($_balLive);
         $ok2($result);
     }
 

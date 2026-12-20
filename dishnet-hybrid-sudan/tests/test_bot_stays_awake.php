@@ -223,8 +223,9 @@ $echo = $svc->storeMessage($cid5, ['direction' => 'out', 'role' => 'agent', 'bod
     'agent_name' => 'Team', 'wa_message_id' => $mediaId]);
 is_($echo === null, 'and even a store of the echo dedupes to null');
 is_(($state($cid5)['state'] ?? '') !== 'human_active', 'the AI keeps the conversation');
-is_(substr_count($wsrc, '$this->claimOwnEcho($send, $channel,') === 4,
-    'reply, photo, document and flyer all claim their echo the same way',
+// 5.18.109 (root docs/81 §Y.3 A3), re-pointed on purpose, never weakened: Part E's fixed reply claims its echo the same way
+is_(substr_count($wsrc, '$this->claimOwnEcho($send, $channel,') === 5,
+    'reply, photo, document, flyer and Part E\'s fixed reply all claim their echo the same way',
     'count: ' . substr_count($wsrc, '$this->claimOwnEcho($send, $channel,'));
 
 // ═══════════════════════════════════════════════════════════════════════════

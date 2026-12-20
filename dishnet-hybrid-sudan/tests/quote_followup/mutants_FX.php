@@ -70,7 +70,8 @@ $M = array_merge($M, [
      'edits' => [['workers/AiReplyWorker.php', "return \$this->voiceUg() ? ContactOptOut::CLASS_REPLY : ContactOptOut::CLASS_PROACTIVE;", "return \$this->voiceUg() ? ContactOptOut::CLASS_STAFF : ContactOptOut::CLASS_PROACTIVE;"]],
      'sections' => 'FX', 'cases' => 'X08b', 'pattern' => '/X08b /'],
     // ── the 5.18.107 boundary (section XB) broken ────────────────────────────────────────────────────────────────────
-    ['label' => 'XBM1 an unmarked hunk in a declared changed file (lib/DishNetTools.php, at its head)',
+    // 5.18.109 (root docs/81 §R, A-20): lib/DishNetTools.php is a 5.18.109 changed file, so the plant is asserted outside its markers' windows
+    ['label' => 'XBM1 an unmarked hunk in a declared changed file (lib/DishNetTools.php, at its head)', 'r109_outside' => 'lib/DishNetTools.php',
      'edits' => [['lib/DishNetTools.php', " * DishNetTools — the business capability layer the AI talks to.", " * DishNetTools — the business capability layer the AI talks to. (weakened copy, test)"]],
      'sections' => 'XB', 'pattern' => '/XB02 every|XB04 the judged/'],
     ['label' => 'XBM2 an undeclared runtime file changed (lib/MailService.php\'s header)',
@@ -79,13 +80,15 @@ $M = array_merge($M, [
     ['label' => 'XBM3 a held file changed (lib/ContactOptOut.php)',
      'edits' => [['lib/ContactOptOut.php', " * ContactOptOut — who has asked us to stop, and what that stops.", " * ContactOptOut — who has asked us to stop, and what that stops. (weakened copy, test)"]],
      'sections' => 'XB', 'pattern' => '/XB03 every held/'],
-    ['label' => 'XBM4 a 5.18.107 hunk without its marker (F-11\'s memo property)',
+    // 5.18.109 (root docs/81 §R, A-20): lib/DishNetTools.php is a 5.18.109 changed file, so the plant is asserted outside its markers' windows
+    ['label' => 'XBM4 a 5.18.107 hunk without its marker (F-11\'s memo property)', 'r109_outside' => 'lib/DishNetTools.php',
      'edits' => [['lib/DishNetTools.php', "    /** @var bool|null 5.18.107 (root docs/76 §J F-11): Uganda, by the tools' own configuration; asked once per instance */", "    /** @var bool|null 5.18.10x (root docs/76 §J F-11): Uganda, by the tools' own configuration; asked once per instance */"]],
      'sections' => 'XB', 'pattern' => '/XB02 every|XB04 the judged/'],
     ['label' => 'XBM5 a 5.18.107 hunk carrying 5.18.106\'s marker (F-1\'s comment)',
      'edits' => [['cron/followup_send.php', "            // that arrives while it is sent is still answered by the AI (humanRepliedSince counts 'DishNet' as a colleague)", "            // that arrives while it is sent is still answered by the AI (humanRepliedSince counts 'DishNet' as a colleague; 5.18.106 (root docs/75 §C F5))"]],
      'sections' => 'XB', 'pattern' => '/XB02 every/'],
-    ['label' => 'XBM6 a PHP 8 function on an added line (str_contains in F-11)',
+    // 5.18.109 (root docs/81 §R, A-20): lib/DishNetTools.php is a 5.18.109 changed file, so the plant is asserted outside its markers' windows
+    ['label' => 'XBM6 a PHP 8 function on an added line (str_contains in F-11)', 'r109_outside' => 'lib/DishNetTools.php',
      'edits' => [['lib/DishNetTools.php', "            if (\$this->invoiceNumberUg) \$number = \$i['number'] ?? null;", "            if (\$this->invoiceNumberUg && !str_contains((string)(\$i['number'] ?? ''), 'x')) \$number = \$i['number'] ?? null;"]],
      'sections' => 'XB', 'pattern' => '/XB05 php -l/'],
     // 5.18.108 (root docs/77 §QF.13.4): XBM7 moved to a 5.18.107 file 5.18.108 never touches — its line in the worker now

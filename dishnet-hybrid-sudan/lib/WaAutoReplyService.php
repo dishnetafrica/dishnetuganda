@@ -8,6 +8,7 @@ require_once __DIR__ . '/currency.php';
 require_once __DIR__ . '/CustomerIdentity.php';
 require_once __DIR__ . '/AiMinimalContext.php';
 require_once __DIR__ . '/CustomerDataTools.php';
+require_once __DIR__ . '/BalanceSign.php';        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is
 require_once __DIR__ . '/UcrmCustomerDataGateway.php';
 require_once __DIR__ . '/ReplyPrivacyGuard.php';
 require_once __DIR__ . '/DishNetAiBrain.php';   // operatorText(): what may be quoted verbatim
@@ -498,11 +499,10 @@ class WaAutoReplyService
                 return $this->accountsInvoiceInfo($conv, $phone, $displayName);
             }
             if ($textLower === '4') {
-                $this->updateConvState($conv['id'], 'needs_human');
+                // 5.18.109 (root docs/82 §AC.16, F-AC1): needs_human, the reply and the accounts alert are handToAccounts()'s now
                 $escMsg = $this->getEscalationMessage();
                 $reply  = "Sure, let me connect you with our accounts team. {$escMsg}";
-                $this->sendReply($phone, $reply, 'accounts', $conv['id']);
-                $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $text);
+                $this->handToAccounts($conv, $phone, $displayName, $reply, $text);   // 5.18.109 (root docs/82 §AC.16, F-AC1): the one hand-over, shared with a balance that could not be read
                 return ['replied' => true, 'reply' => $reply, 'action' => 'escalated'];
             }
 
@@ -539,8 +539,7 @@ class WaAutoReplyService
         }
 
         $name     = $client['name'] ?? 'Customer';
-        $balance  = (float)($client['accountBalance'] ?? $client['balance'] ?? 0);
-        $balStr   = dn_cur($this->config) . number_format(abs($balance), 2);
+        $cur      = dn_cur($this->config);   // 5.18.109 (root docs/82 §AC.16, F-AC1): the balance is read and worded in balanceAnswer()
 
         // Get active services
         $services = $this->getClientServices($client['id']);
@@ -551,19 +550,77 @@ class WaAutoReplyService
             if (count($plans) > 3) $svcLine .= ' + ' . (count($plans) - 3) . ' more';
         }
 
-        if ($balance > 0.01) {
-            $reply = "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm.";
-        } elseif ($balance < -0.01) {
-            $reply = "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!";
-        } else {
-            $reply = "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!";
-        }
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): the words by BalanceSign's rule — on this uCRM a NEGATIVE balance is owed —
+        // and a balance the live read did not give (F-AC11: the index row kept) is said to be unread, never "all clear"
+        $answer = self::balanceAnswer($name, $client, $cur, $svcLine);
+        $reply  = $answer['reply'];
 
         // Link conversation to CRM client
         $this->linkConvToCrm($conv['id'], (int)$client['id'], $name);
 
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — a balance that could not be read is not answered: the conversation
+        // is handed to the accounts team the way "4" hands it from the menu (handToAccounts(): needs_human, the reply, one
+        // staff alert), and the customer is told that a member of that team will reply here. Unlike "4", it files no uCRM
+        // job for the field engineer and sends him no WhatsApp (false below): the accounts alert only — the owner's answer
+        // of 28 Dec
+        if ($answer['action'] === 'balance_unavailable') {
+            $reply .= ' ' . $this->getEscalationMessage();
+            $this->handToAccounts($conv, $phone, $displayName, $reply,
+                'Asked for their balance, but uCRM could not be read, so no balance was given. Please check it and reply.', false);
+            return ['replied' => true, 'reply' => $reply, 'action' => $answer['action']];
+        }
+
         $this->sendReply($phone, $reply, 'accounts', $conv['id']);
-        return ['replied' => true, 'reply' => $reply, 'action' => 'balance_lookup'];
+        return ['replied' => true, 'reply' => $reply, 'action' => $answer['action']];   // 5.18.109 (root docs/82 §AC.16, F-AC1): balanceAnswer()'s action
+    }
+
+    /**
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): the fixed balance answer and its action, which way round by BalanceSign — on
+     * this uCRM a NEGATIVE accountBalance is what the customer owes (root docs/37 §B, §I). $client is what lookupCrmClient()
+     * returned: the live uCRM record, or, when that read failed, the index row it kept, whose 'bal' is never read here.
+     * F-AC11: a balance that was not read is said to be unread, and accountsBalance() hands the conversation to the
+     * accounts team — never "all clear", never a figure, and never "send 4", which only the accounts menu understands.
+     * The other words are the ones accountsBalance() always sent; until now an owing customer was told of a credit, a
+     * customer in credit was asked to pay, and a failed read was told "all clear". $cur is dn_cur()'s prefix. Static and
+     * pure, so tests/test_balance_sign.php reads it each way round.
+     *
+     * @return array{reply:string, action:string}
+     */
+    private static function balanceAnswer(string $name, array $client, string $cur, string $svcLine): array
+    {
+        $raw     = $client['accountBalance'] ?? $client['balance'] ?? null;
+        $balance = is_numeric($raw) ? (float)$raw : null;
+        $state   = \BalanceSign::stateOf($balance);
+        if ($state === \BalanceSign::OWES) {
+            $balStr = $cur . number_format(\BalanceSign::owedAmount((float)$balance), 2);
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm."];
+        }
+        if ($state === \BalanceSign::IN_CREDIT) {
+            $balStr = $cur . number_format(\BalanceSign::creditAmount((float)$balance), 2);
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!"];
+        }
+        if ($state === \BalanceSign::CLEAR) {
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!"];
+        }
+        return ['action' => 'balance_unavailable',
+                'reply'  => "Hi {$name}, I can't read your balance right now, so I've passed your message to our accounts team.\n\nA member of the accounts team will reply to you here."];
+    }
+
+    /**
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): hand the conversation to the accounts team — what "4" has always done from
+     * the accounts menu, now shared with a balance that could not be read (F-AC11): the state needs_human, so the bot
+     * stays out of the conversation; the reply; and one staff alert on the accounts channel. $fieldJob is alertStaff()'s:
+     * "4" keeps the uCRM job for the field engineer, and his WhatsApp, that every other alert of this path files; a
+     * balance that could not be read passes false — the accounts alert only (the owner, 28 Dec).
+     */
+    private function handToAccounts(array $conv, string $phone, ?string $displayName, string $reply, string $alert, bool $fieldJob = true): void
+    {
+        $this->updateConvState($conv['id'], 'needs_human');
+        $this->sendReply($phone, $reply, 'accounts', $conv['id']);
+        $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert, $fieldJob);
     }
 
     private function accountsLastPayment(array $conv, string $phone, ?string $displayName): array
@@ -1459,7 +1516,10 @@ class WaAutoReplyService
         return $ticketRef;
     }
 
-    private function alertStaff(string $channel, string $phone, string $name, string $context): void
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): $fieldJob false — the staff alert only, no uCRM job for the field engineer
+    // and no WhatsApp to him (handToAccounts() for a balance that could not be read; the owner, 28 Dec). Every other
+    // caller keeps the default.
+    private function alertStaff(string $channel, string $phone, string $name, string $context, bool $fieldJob = true): void
     {
         try {
             $msg = "📱 *Customer needs help*\n\n"
@@ -1469,6 +1529,7 @@ class WaAutoReplyService
                  . "_Please reply from the WhatsApp Inbox._";
             $this->notify->sendAdmin($msg, 'wa_escalation_' . $channel, ['phone' => $phone]);
         } catch (\Throwable $e) {}
+        if (!$fieldJob) return;   // 5.18.109 (root docs/82 §AC.16, F-AC1): the accounts alert only — no field-engineer job or WhatsApp
 
         // ── Auto-create CRM scheduling job and assign to Bidal ──────────
         // All technical issues that need on-site or team attention go as
