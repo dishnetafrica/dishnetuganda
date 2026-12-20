@@ -10,18 +10,23 @@
 # come from a file (DNB_TTY_IN).
 #   S1  whole: --status and the repair say WHOLE, nothing to do, the book unchanged
 #   S2  an index, the trigger and the self-check row missing (the table kept) → REPAIR: WHOLE, 093's objects exactly the
-#       installed 093's, the backup beside the book and readable, the ledger row untouched, every PHP run as uid 1000
+#       installed 093's, the backup beside the book and readable, the ledger row untouched; the book's three PHP runs
+#       (status, backup, repair) as uid 1000, none as root — root's PHP only reads ucrm.json and manifest.json, which
+#       open no book (RD35: "093's own statements again as the book's owner")
 #   S3  the column missing as well → REPAIR: WHOLE (the column added, nothing else touched)
 #   S4  only an index missing, the self-check row still there → REPAIR: WHOLE, the row kept, not written twice
 #   S5  wa_price_hi in another shape → UNREPAIRABLE: refused with "Do not roll back", the book unchanged
 #   S6  093 not in the ledger → NOT_RUN: nothing done, the runner named
 #   S7  any answer but REPAIR → nothing changed, no backup
 #   S8  a third version installed; 5.18.108 with no 093 file; 093's file not the release's; a root-owned book; no
-#       terminal; a deploy running → each refused, the book unchanged
+#       terminal; a deploy running → each refused, each book unchanged against its own reading (a rebuild re-stamps
+#       the ledger, so one reading across rebuilds would compare the second each was built in)
 #   S9  --status never writes, even on REPAIRABLE; the log is mode 600 and names no phone
 #   S10 5.18.108 installed after a rollback that left 093's file on disk, 093 partial → REPAIR: WHOLE (the gate MG-G1's
 #       refusal on a redeploy rests on)
-# then weakened copies — each must be caught, and each run must reach its own last line.
+# then weakened copies — each must be caught, and each run must reach its own last line. Another shape is refused twice,
+# by the wrapper after its status and by the PHP's own gate (with the read-back behind it): W1 removes both, and its two
+# controls show each layer holds alone.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS.
 set -uo pipefail
@@ -101,20 +106,26 @@ run_one() {  # $1 = the wrapper, $2 = the answer typed (or - for no terminal), $
   OUT="$(PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/logs" DNB_TTY_IN="$TIN" DNB_TTY_OUT="$SB/ttyout" bash "$w" ${3:+"$3"} 2>&1 </dev/null)"; RC=$?
   LOGF="$(ls "$SB/logs/"repair-093-*.log 2>/dev/null | head -1)"; LOGT="$( [ -n "$LOGF" ] && cat "$LOGF")"
 }
-asroot() { grep -E '^exec ' "$SB/docker.log" | grep -c -- ' php ' | tr -d ' ' ; }
-asowner() { grep -E '^exec ' "$SB/docker.log" | grep -- ' php ' | grep -c -- '-u 1000:1000' | tr -d ' '; }
-mkcopy() {  # $1 = id, $2 = which file (sh|php), then anchor/replacement pairs, each anchor exactly once; sets WS
-  local d="$SB/w-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$RSH" "$RPHP" "$d/"; local id="$1" f
-  case "$2" in sh) f="$d/repair-093.sh" ;; php) f="$d/repair-093.php" ;; esac; shift 2
+bookown()  { grep -E '^exec ' "$SB/docker.log" | grep -- 'DN_R093_MODE=' | grep -c -- '-u 1000:1000' | tr -d ' '; }   # the book's runs as its owner
+bookroot() { grep -E '^exec ' "$SB/docker.log" | grep -- 'DN_R093_MODE=' | grep -vc -- '-u ' | tr -d ' '; }         # the book's runs as root
+rootphp()  { grep -E '^exec ' "$SB/docker.log" | grep -- ' php ' | grep -v -- '-u ' | grep -vcE '/(ucrm|manifest)\.json$' | tr -d ' '; }   # root's PHP beyond the two JSON reads
+medit() {  # $1 = a file, then anchor/replacement pairs, each anchor exactly once
+  local f="$1"; shift
   python3 -I -c 'import sys
 s = open(sys.argv[1]).read(); p = sys.argv[2:]
 assert p and len(p) % 2 == 0, "pairs"
 for a, b in zip(p[0::2], p[1::2]):
     assert s.count(a) == 1, ("anchor", a[:60], s.count(a))
     s = s.replace(a, b)
-open(sys.argv[1], "w").write(s)' "$f" "$@" || { bad "$id: the copy could not be made"; return 1; }
+open(sys.argv[1], "w").write(s)' "$f" "$@"; }
+mkcopy() {  # $1 = id, $2 = which file (sh|php), then anchor/replacement pairs, each anchor exactly once; sets WS
+  local d="$SB/w-$1"; rm -rf "$d"; mkdir -p "$d"; cp "$RSH" "$RPHP" "$d/"; local id="$1" f
+  case "$2" in sh) f="$d/repair-093.sh" ;; php) f="$d/repair-093.php" ;; esac; shift 2
+  medit "$f" "$@" || { bad "$id: the copy could not be made"; return 1; }
   WS="$d/repair-093.sh"
 }
+s8b() { B8="$(dump)"; }   # S8: each refusal's book read right after it is made, before the run
+s8u() { [ "$(dump)" = "$B8" ] || S8U="$S8U $1"; [ "$(backups)" = 0 ] || S8K="$S8K $1"; }
 ended() { grep -qE '^The log: |REFUSED' <<< "$OUT"; }
 PARTIAL="DROP INDEX idx_wph_due|DROP TRIGGER wph_phone_erase_only|DELETE FROM _schema_checks WHERE migration = '093_price_hi_lead_ask.sql'"
 plant() { local IFS='|'; sq $1; }
@@ -130,7 +141,7 @@ dropcol() {  # 093's column taken out again. SQLite re-checks every view on DROP
     foreach ($v as $s) $p->exec($s);
     $p->exec("COMMIT"); if ($p->query($q)->fetchAll(PDO::FETCH_KEY_PAIR) !== $v) exit(1);' "$D" \
     || { echo "a plant failed (the column could not be dropped with the views kept)"; exit 2; }; chown -R 1000:1000 "$D"; }
-for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one asroot asowner mkcopy ended plant dropcol; do
+for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one bookown bookroot rootphp medit mkcopy s8b s8u ended plant dropcol; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 
@@ -148,7 +159,7 @@ has "$OUT" "== 093 is WHOLE." "S2 says WHOLE"; check "$(objs)" "$(ref)" "S2 093'
 has "$(dump)" "sc 093_price_hi_lead_ask.sql 6 6" "S2 the self-check row written, 6 of 6"; has "$(dump)" "col 1" "S2 the column there"
 check "$(dump | grep '^mig ')" "$MIG0" "S2 the runner's ledger untouched"; check "$(backups)" 1 "S2 one backup beside the book"
 check "$(php -r '$b = glob($argv[1] . "/repair-093-before-*.sqlite3")[0]; echo (new PDO("sqlite:" . $b))->query("PRAGMA integrity_check")->fetchColumn();' "$D")" ok "S2 the backup reads ok"
-check "$(asowner)/$(asroot)" "4/4" "S2 every PHP run as uid 1000, never as root (status, backup, repair)"
+check "$(bookown)/$(bookroot)/$(rootphp)" "3/0/0" "S2 the book's three PHP runs (status, backup, repair) as uid 1000, none as root; root's PHP reads only ucrm.json and manifest.json"
 
 scen S3 "the column missing as well → REPAIR: whole" 4
 build; plant "$PARTIAL"; dropcol
@@ -181,18 +192,19 @@ check "$RC" 1 "S7 exits 1"; has "$OUT" "answered something other than REPAIR: no
 check "$(dump)" "$B" "S7 the book unchanged"; check "$(backups)" 0 "S7 no backup made"
 
 scen S8 "refusals: a third version, 5.18.108 with no 093 file, another 093, a root-owned book, no terminal, a deploy running — the book unchanged" 12
-build; plant "$PARTIAL"; sed -i 's/"version": *"5\.18\.109"/"version": "5.18.107"/' "$P/manifest.json"
-run_one "$RSH" REPAIR; check "$RC" 1 "S8 a third version installed: refused"; has "$OUT" "is neither 5.18.109 nor 5.18.108" "S8 … names the versions"
-build "$OLD_COMMIT"
-run_one "$RSH" REPAIR; check "$RC" 1 "S8 5.18.108 with no 093 file: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"
-build; plant "$PARTIAL"; B="$(dump)"; printf -- '-- edited\n' >> "$P/migrations/093_price_hi_lead_ask.sql"
-run_one "$RSH" REPAIR; check "$RC" 1 "S8 093's file not the release's: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"
-build; plant "$PARTIAL"; chown 0:0 "$D/plugin.sqlite3"
-run_one "$RSH" REPAIR; has "$OUT" "the book is root's" "S8 a root-owned book: refused"; chown 1000:1000 "$D/plugin.sqlite3"
-run_one "$RSH" -; has "$OUT" "run it in a terminal" "S8 no terminal: refused"
+S8U=""; S8K=""
+build; plant "$PARTIAL"; sed -i 's/"version": *"5\.18\.109"/"version": "5.18.107"/' "$P/manifest.json"; s8b
+run_one "$RSH" REPAIR; check "$RC" 1 "S8 a third version installed: refused"; has "$OUT" "is neither 5.18.109 nor 5.18.108" "S8 … names the versions"; s8u version
+build "$OLD_COMMIT"; s8b
+run_one "$RSH" REPAIR; check "$RC" 1 "S8 5.18.108 with no 093 file: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"; s8u no-093-file
+build; plant "$PARTIAL"; printf -- '-- edited\n' >> "$P/migrations/093_price_hi_lead_ask.sql"; s8b
+run_one "$RSH" REPAIR; check "$RC" 1 "S8 093's file not the release's: refused"; has "$OUT" "is not the one 5.18.109 carries" "S8 … names the file"; s8u another-093
+build; plant "$PARTIAL"; chown 0:0 "$D/plugin.sqlite3"; s8b
+run_one "$RSH" REPAIR; has "$OUT" "the book is root's" "S8 a root-owned book: refused"; chown 1000:1000 "$D/plugin.sqlite3"; s8u root-owned
+run_one "$RSH" -; has "$OUT" "run it in a terminal" "S8 no terminal: refused"; s8u no-terminal
 bash -c 'exec -a deploy-5.18.109.sh sleep 60' & DPID=$!; sleep 0.3
-run_one "$RSH" REPAIR; has "$OUT" "a deploy script is running" "S8 a deploy running: refused"; kill "$DPID" 2>/dev/null; wait "$DPID" 2>/dev/null; DPID=""
-check "$(dump)" "$B" "S8 the book unchanged through every refusal"; check "$(backups)" 0 "S8 no backup made"
+run_one "$RSH" REPAIR; has "$OUT" "a deploy script is running" "S8 a deploy running: refused"; kill "$DPID" 2>/dev/null; wait "$DPID" 2>/dev/null; DPID=""; s8u deploy-running
+check "$S8U" "" "S8 each book unchanged through its refusal"; check "$S8K" "" "S8 no refusal made a backup"
 run_one "$RSH" - --status; check "$RC" 0 "S8 --status still reads with no terminal"
 
 scen S9 "--status never writes; the log" 5
@@ -215,10 +227,19 @@ caught=0; total=0
 wc_case() {  # $1 id, $2 what, then the run: a function that returns 0 when the copy is caught
   total=$((total + 1)); if "$3"; then caught=$((caught + 1)); ok "$1 $2 is caught"; else bad "$1 $2 was NOT caught"; fi; }
 OTHER_COMPAT="DROP TABLE wa_price_hi|CREATE TABLE wa_price_hi (id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL, channel TEXT NOT NULL, phone TEXT, inbound_message_id INTEGER NOT NULL, anchor_message_id INTEGER NOT NULL, anchor_at TEXT NOT NULL, due_at TEXT NOT NULL, claim_token TEXT, claimed_at TEXT, send_started_at TEXT, outcome TEXT, reason TEXT, wa_message_id TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), settled_at TEXT)"
-w1() { mkcopy W1 php "if (\$v !== 'REPAIRABLE') { out('VERDICT ' . \$v); fail('nothing was changed: the repair runs only on REPAIRABLE'); }" "" "    if (\$v2 !== 'WHOLE') throw new RuntimeException('read back inside the transaction: ' . \$v2);" "" || return 0
+PHP_GATE="if (\$v !== 'REPAIRABLE') { out('VERDICT ' . \$v); fail('nothing was changed: the repair runs only on REPAIRABLE'); }"
+PHP_RB="    if (\$v2 !== 'WHOLE') throw new RuntimeException('read back inside the transaction: ' . \$v2);"
+SH_GATE='say "Do not roll back for this. Send the log."; finish 1 ;;'
+SH_OPEN='say "Do not roll back for this. Send the log." ;;'
+w1() { mkcopy W1 php "$PHP_GATE" "" "$PHP_RB" "" || return 0
+       medit "$SB/w-W1/repair-093.sh" "$SH_GATE" "$SH_OPEN" || { bad "W1: the copy could not be made"; return 0; }
        build; plant "$PARTIAL|$OTHER_COMPAT"; local B; B="$(dump)"; run_one "$WS" REPAIR; ended || return 1; [ "$(dump)" != "$B" ]; }
+w1c() {  # W1's controls: $1 = the one layer removed (sh: the wrapper's gate; php: the PHP's gate and read-back) — the book unchanged
+  if [ "$1" = sh ]; then mkcopy W1c sh "$SH_GATE" "$SH_OPEN" || return 1; else mkcopy W1c php "$PHP_GATE" "" "$PHP_RB" "" || return 1; fi
+  build; plant "$PARTIAL|$OTHER_COMPAT"; local B; B="$(dump)"; run_one "$WS" REPAIR; ended || return 1; [ "$(dump)" = "$B" ] || return 1
+  if [ "$1" = sh ]; then grep -q "the repair runs only on REPAIRABLE" <<< "$OUT"; else grep -q "093 is UNREPAIRABLE by this script" <<< "$OUT"; fi; }
 w2() { mkcopy W2 sh 'docker exec -i -u "$OWNER" -e "DN_R093_MODE=$1"' 'docker exec -i -e "DN_R093_MODE=$1"' || return 0
-       build; plant "$PARTIAL"; run_one "$WS" REPAIR; ended || return 1; [ "$(asowner)" != "$(asroot)" ]; }
+       build; plant "$PARTIAL"; run_one "$WS" REPAIR; ended || return 1; [ "$(bookroot)" != 0 ] && [ "$(rootphp)" != 0 ]; }
 w3() { mkcopy W3 sh 'case "$VER" in 5.18.109|5.18.108) ;; *) refuse' 'case "$VER" in ?*) ;; *) refuse' || return 0
        build; plant "$PARTIAL"; sed -i 's/"version": *"5\.18\.109"/"version": "5.18.107"/' "$P/manifest.json"
        run_one "$WS" REPAIR; ended || return 1; ! grep -q "is neither 5.18.109 nor 5.18.108" <<< "$OUT"; }
@@ -231,7 +252,11 @@ w6() { mkcopy W6 php "        if (\$isInsert && \$hasSc) { \$kept++; continue; }
 w8() { mkcopy W8 sh 'if pgrep -f '"'"'deploy-5\.18\.[0-9]+\.sh'"'"' >/dev/null 2>&1; then refuse "a deploy script is running"; fi' '' || return 0
        build; plant "$PARTIAL"; bash -c 'exec -a deploy-5.18.109.sh sleep 60' & DPID=$!; sleep 0.3
        run_one "$WS" REPAIR; kill "$DPID" 2>/dev/null; wait "$DPID" 2>/dev/null; DPID=""; ended || return 1; ! grep -q "a deploy script is running" <<< "$OUT"; }
-wc_case W1 "the REPAIRABLE gate and the read-back both gone: a table of another shape repaired around" w1
+wc_case W1 "the wrapper's gate, the PHP's gate and its read-back all gone: a table of another shape repaired around" w1
+if w1c sh; then ok "W1 control: the wrapper's gate gone, the PHP's own gate refuses another shape — the book unchanged"
+else bad "W1 control: the wrapper's gate gone, the PHP's own gate did not hold"; fi
+if w1c php; then ok "W1 control: the PHP's gate and read-back gone, the wrapper's gate refuses another shape — the book unchanged"
+else bad "W1 control: the PHP's gate and read-back gone, the wrapper's gate did not hold"; fi
 wc_case W2 "the in-container half run as root" w2
 wc_case W3 "any installed version accepted" w3
 wc_case W4 "the typed answer ignored" w4

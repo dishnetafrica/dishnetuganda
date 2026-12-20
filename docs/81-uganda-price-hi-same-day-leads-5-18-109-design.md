@@ -545,6 +545,37 @@ Two read-only lenses on RD1–RD26 (`wip/derive-5.18.109/review-design-correctne
 **What this adds to the work:** a repair script for 093 with its own review and rehearsal (RD35), and the rehearsal
 cases named above.
 
+**The repair's rehearsal, result (20 Dec): `scripts/harness/repair-093/run.sh`, run as root, alone.** S1–S10 run on
+books made by the release tree's own runner, then planted, with weakened copies after them.
+
+*The first run, 14:03 UTC, is not a result.* (The commit `8d49e80` says 14:07; the run began at 14:03.) It had two
+causes, neither in the repair:
+- S1 and S2's repairs refused "a deploy script is running". The repair's own guard, `pgrep -f
+  'deploy-5\.18\.[0-9]+\.sh'`, matched the shells of the drafting agents running then, whose command lines name
+  `deploy-5.18.108.sh`. The guard was right. The harness runs alone: no agent, no suite pass and no rehearsal beside it.
+- S3's setup could not drop 093's column. SQLite re-checks every view on `DROP COLUMN`, and the book carries migration
+  027's `v_lte_pending_jobs`, which orders by `j.run_after`, a column `job_queue` never had. 093's own `ADD COLUMN`
+  passes beside that view: S1 reads WHOLE. The plant now saves the views, drops them, drops the column and makes each
+  view again from its saved text, in one transaction, read back byte for byte (`8d49e80`).
+
+*The second run, 15:20 UTC, alone, read 74 passed, 3 failed, 6 of 7 copies caught.* All three faults were in the
+harness:
+- **S2** expected four PHP runs, all as uid 1000. The repair makes three that open the book (status, backup and repair),
+  all as the book's owner. It also makes two `php -r` reads of `ucrm.json` and `manifest.json` as root, which open no
+  book. RD35 asks for 093's statements as the book's owner, and the three are. The assertion now reads `3/0/0`: the
+  book's runs as its owner, none as root, and no root PHP but the two JSON reads. W2 (the book's runs as root) trips
+  both of the last two.
+- **S8** compared one reading of the book across five rebuilds. A rebuild re-stamps the runner's ledger, so S8 failed
+  whenever two builds fell in different seconds. Each refusal is now judged against its own book, and the no-backup
+  check with it.
+- **W1** (the PHP's gate and its read-back removed) could not be caught. The wrapper refuses an UNREPAIRABLE book after
+  its status, before the PHP's repair runs. W1 now removes both layers and is caught. Two new controls show that each
+  layer holds alone.
+
+*The third and fourth runs, alone, ending 15:24:05 and 15:24:45 UTC, read **79 passed, 0 failed, 7 of 7 copies
+caught***, with nothing left in `/tmp`. The repair itself was not changed. Its review is still owed before the hand-over
+(RD35).
+
 ### R.3 The re-map, part by part
 
 Each part was re-mapped from `771a3c1` to `3767406` by reading the code at both commits. Every item below names:

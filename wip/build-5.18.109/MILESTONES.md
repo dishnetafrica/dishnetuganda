@@ -171,4 +171,10 @@ pin, each alone, whole, with its weakened copies.
 - the UG and SS signatures, and the assistant-off probe for both tenants;
 - T1 548/0 and T4 20/0/0.
 
+**The repair's rehearsal** (`scripts/harness/repair-093/run.sh`, root docs/81 §R.6.5): the first run, 14:03, was not a
+result — the repair's deploy guard matched the drafting agents' shells, and S3's plant met migration 027's broken view.
+The second, 15:20, found three faults in the harness itself (S2's expected count, S8's reading across rebuilds, and a
+W1 that two layers masked). After the fixes, two runs alone: **79 passed, 0 failed, 7 of 7 copies caught**. The repair's
+review is still owed.
+
 **Next:** the release suite's two passes (Mon 21 Dec, from 00:00 UTC, outside the Kampala Sunday); the derivation.
