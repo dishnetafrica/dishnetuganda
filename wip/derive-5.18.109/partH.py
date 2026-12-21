@@ -61,8 +61,22 @@ PRINTED = ["FW_WORDING_CMD", "KB1_DRY_CMD", "KB1_CMD", "O15_SET_CMD", "EC_ON_CMD
 DRY = ["KB1_DRY_CMD", "KB2_DRY_CMD"]
 ARMS = ["fw", "kb", "o15", "ck", "h0", "qf", "h0c"]          # the owner's steps' case arms, in their source order
 RD35_V = "PASSED — 093 NOT WHOLE"
-RD35_CLOSE = ("DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every "
-              "redeploy; send the log")
+RD35_HEAD = "DO NOT ROLL BACK FOR THIS — nothing reads 093"
+RD35_CLOSE = RD35_HEAD + "; $MG093_WHY; send the log"   # its reason keyed once, before the verdicts (WHY93)
+# RD35's three reasons, each verbatim in root docs/81 §R.6.5 as the derivation's review 1 amends RD35 (C1, R7): a
+# recorded 093 not whole established by this run (MG093_BROKEN, partMG's); 093 not read (MG093_SAY unread); 093 only not
+# yet applied (MG-CA1's wait, or R7's case alone)
+RD35_WHY = ("a rollback cannot repair it and would block every redeploy until its repair",
+            "whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy "
+            "refuses until its repair; --after-only reads it again",
+            "the runner applies it at the next boot under either release; --after-only reads it again")
+WHY93 = ("# 5.18.109 (root docs/81 §R.6.5 RD35, keyed by the derivation's review 1, C1 and R7): the closing line's reason —\n"
+         "# a recorded 093 not whole established in this run (MG093_BROKEN, partMG's), 093 not read (MG093_SAY unread), or\n"
+         "# 093 only not yet applied (MG-CA1's wait, or R7's case alone), which the runner applies at the next boot\n"
+         'if [ "${MG093_BROKEN:-}" = "1" ]; then MG093_WHY="' + RD35_WHY[0] + '"\n'
+         'elif [ "${MG093_SAY:-}" = "unread" ]; then MG093_WHY="' + RD35_WHY[1] + '"\n'
+         'else MG093_WHY="' + RD35_WHY[2] + '"; fi\n')
+RVS11_DOC = "the AI check's log holds every plan and product the assistant sees"   # RVS-11, narrowed by the review (S2)
 RVC14 = "applied by it if absent at a rollback"
 RD37 = "the dry run opens the live store"
 TITLE = "# deploy-5.18.109.sh — "
@@ -200,8 +214,11 @@ VERDICT = r"""# 5.18.106 (root docs/75 §L.5, DL3), carried, with 5.18.109's fou
 # read of the assistant-off list (5.18.107's 092), throwing — MG_SAY=na, set by mg_after alone (QD7, carried), in
 # capitals; and migration 093's (root docs/81 §R.6 RD6), by MG093_SAY, the first failure — wait, unread, whole or
 # partial, empty for R7's alone — naming the ledger fact: no shipped code reads 093, so no reply is affected; the runner
-# never re-runs a recorded file, and every redeploy is refused until it is repaired by hand, an engineer's step that
-# partMG's FAIL lines name (scripts/repair-093.sh: named there, never printed here as a command). The checks line
+# never re-runs a recorded file, and every redeploy is refused until it is whole — partMG's FAIL lines name the
+# engineer's repair (scripts/repair-093.sh: named there, never printed here as a command) for the one shape it repairs.
+# The closing line's reason is keyed once, before the leads (WHY93; review C1, R7): a rollback would block every
+# redeploy where partMG established a recorded 093 not whole (MG093_BROKEN); not established where 093 could not be
+# read; the runner applies it at the next boot where it was only not yet applied (a wait, R7's case). The checks line
 # counts 093's apart.
 if [ "$FAIL" != "0" ] && [ "${MG_SAY:-}" = "na" ]; then
   echo
@@ -209,6 +226,7 @@ if [ "$FAIL" != "0" ] && [ "${MG_SAY:-}" = "na" ]; then
   echo "  WAY THE WORKER READS IT (NA-CA1 ABOVE, ITS FIRST PROBE) — EACH ai.reply DIES AFTER ABOUT 36 MINUTES OF BACKOFF, WITH"
   echo "  A STAFF ALERT AND NO HAND-OVER."
 fi
+__WHY93__
 if [ "${MG093_FAIL:-0}" != "0" ]; then
   echo
   case "${MG093_SAY:-}" in
@@ -220,8 +238,8 @@ if [ "${MG093_FAIL:-0}" != "0" ]; then
   echo "  READS IT AGAIN." ;;
     whole|partial)
   echo "  MIGRATION 093 IS NOT WHOLE ($( [ "$MG093_SAY" = "partial" ] && echo "migration.log HOLDS A PARTIAL LINE FOR IT — MG-CA2" || echo "ITS LEDGER ROW, CHECKSUM, _schema_checks ROW, OBJECTS OR COLUMN — MG-CA1") ABOVE): THE RUNNER"
-  echo "  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS REPAIRED BY HAND — AN ENGINEER'S"
-  echo "  STEP, NAMED IN THAT FAIL LINE; SEND THE LOG FILE FIRST." ;;
+  echo "  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS WHOLE — THAT FAIL LINE NAMES"
+  echo "  THE ENGINEER'S REPAIR WHERE ONE OF THIS RELEASE CAN MAKE IT SO; SEND THE LOG FILE FIRST." ;;
     *)
   echo "  MIGRATION 093'S CHECKS FAILED ABOVE (R7: THE LEDGER DID NOT MOVE AS A FIRST DEPLOY MOVES IT): THE RUNNER APPLIES 093 AT"
   echo "  THE NEXT BOOT, AND --after-only READS IT AGAIN." ;;
@@ -231,13 +249,13 @@ fi
 if [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ] && [ "${MG093_FAIL:-0}" = "0" ]; then echo; echo "  $EXPECTED_VERSION ($MODE): PASSED. Send this LOG FILE back (not a copy of the terminal, and never the cash sheet)."
 elif [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then
   echo; echo "  $EXPECTED_VERSION ($MODE): PASSED — 093 NOT WHOLE: every other check passed, and $MG093_FAIL of migration 093's failed (the lead above)."
-  echo "  DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every redeploy; send the log file (not a copy of the terminal, and never the cash sheet)."
+  echo "  DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log file (not a copy of the terminal, and never the cash sheet)."
 elif [ "$FAIL" = "0" ]; then
   echo; echo "  $EXPECTED_VERSION (after-only): NOT YET — ${ME_NY_SAY:-ME-CA1 above}; run it again after ${ME_NY_AT:-the next master cycle}"
-  [ "${MG093_FAIL:-0}" = "0" ] || echo "  093: $MG093_FAIL of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every redeploy; send the log file."
+  [ "${MG093_FAIL:-0}" = "0" ] || echo "  093: $MG093_FAIL of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log file."
   echo "  Send this LOG FILE back (not a copy of the terminal, and never the cash sheet). The owner's steps (root docs/81 §R.6 RD22) wait for a PASSED --after-only. Then --after-only again, its own command, alone, with its own log:"
   echo "      $AFTER_CMD"
-else echo; echo "  $EXPECTED_VERSION ($MODE): $FAIL FAILED$( if [ "${MG_SAY:-}" = "na" ]; then echo " — a failure after the copy means the rollback (root docs/76 §M, carried; root docs/77 §QF.15.3 QD7), never an automatic one: the five switches off first where one reads on (root docs/81 §R.6 RD19), then the rollback command, each alone, at the end of this summary$( [ "${MG093_FAIL:-0}" = "0" ] || echo "; migration 093's failures are not its reason (the lead above)"). Send this LOG FILE back (never the cash sheet)."; elif [ "${MG093_FAIL:-0}" != "0" ]; then echo ", and $MG093_FAIL of migration 093's besides — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected by the others, and never for 093's: DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every redeploy; send the log."; else echo " — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected."; fi)"; fi
+else echo; echo "  $EXPECTED_VERSION ($MODE): $FAIL FAILED$( if [ "${MG_SAY:-}" = "na" ]; then echo " — a failure after the copy means the rollback (root docs/76 §M, carried; root docs/77 §QF.15.3 QD7), never an automatic one: the five switches off first where one reads on (root docs/81 §R.6 RD19), then the rollback command, each alone, at the end of this summary$( [ "${MG093_FAIL:-0}" = "0" ] || echo "; migration 093's failures are not its reason (the lead above)"). Send this LOG FILE back (never the cash sheet)."; elif [ "${MG093_FAIL:-0}" != "0" ]; then echo ", and $MG093_FAIL of migration 093's besides — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected by the others, and never for 093's: DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log."; else echo " — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected."; fi)"; fi
 """
 
 # ── H13: the owner's steps (bash) ──
@@ -313,8 +331,8 @@ if [ -n "$OW_STEPS" ]; then
     interim:*|o9:same|absent:*|fw:*|legacy:*)
   echo "                    Part FW's sentence with the fee's amount, read from uCRM when it runs, never typed (O-10): its own"
   echo "                    command, alone, as its own header gives it, run once this script has ended — it refuses while any"
-  echo "                    deploy-5.18.N.sh runs. It asks you to type YES. Its log, in /root/dnb-sales, and the AI check's"
-  echo "                    (step 6) carry the fee's amount, a price from uCRM, never a name or a number:"
+  echo "                    deploy-5.18.N.sh runs. It asks you to type YES. Its log, in /root/dnb-sales — not the AI check's"
+  echo "                    (step 6) — carries the fee's amount, a price from uCRM, never a name or a number:"
   echo "      $FW_WORDING_CMD"
   echo "                    It reads each of the three back, from the file the assistant reads and from the store row; send"
   echo "                    its log file (cat it), not the terminal." ;;
@@ -365,9 +383,11 @@ __NOCMD__  fi ;;
   echo "                    6. The checks, once 4, 5 and O15 are done: --after-only again (check it, above); the AI check,"
   echo "                    scripts/dnb-ai-check.sh (read-only, its own command, its log in /root/dnb-ai) — Part FW's sentence,"
   echo "                    no withheld product in any list the assistant reads, QF-CK3 clean where your uCRM step 2 is done,"
-  echo "                    the plans the assistant offers — its log carries the fee's amount, a price from uCRM, never a name"
-  echo "                    or a number; and N-FW3 (scripts/fee-wording-readings.sh, read-only, its own command, its log in"
-  echo "                    /root/dnb-sales) — no UCC, URA or withheld product in the Knowledge Base rows." ;;
+  echo "                    the plans the assistant offers — its log holds every plan and product the assistant sees, by name"
+  echo "                    with its price, and recent customer messages with their replies (phone numbers, e-mails and kit"
+  echo "                    numbers masked): read it on the server, and send it only as its own header says; and N-FW3"
+  echo "                    (scripts/fee-wording-readings.sh, read-only, its own command, its log in /root/dnb-sales) — no"
+  echo "                    UCC, URA or withheld product in the Knowledge Base rows." ;;
       h0)
   echo
   echo "  next              Parts E and U, together (root docs/81 §K H0, H0b), each tested from a staff member's own phone —"
@@ -711,7 +731,8 @@ def apply(doc, ctx):
         if s not in sk:
             raise SystemExit(f"PART H: the pin's seed_knowledge.php does not hold {s!r} (RD37)")
     d81, d80, od = root(DESIGN), root(FWDOC), root("wip/build-5.18.109/owner-decisions.md")
-    for s in (RD35_CLOSE, RVC14, "a staff member's own phone, held only by a staff-only test client", "7–10 days earlier",
+    for s in RD35_WHY + (RD35_HEAD, RVS11_DOC, RVC14, "a staff member's own phone, held only by a staff-only test client",
+                         "7–10 days earlier",
               "18 Dec 19:33:49 UTC", "20:18:45 UTC", "20:23:35 UTC", "- **H0 — E (Part E, §Y).**", "- **H0c — V (§Z.1, V1",
               "- **H0b — U (§Z.2), together with Part E", "one fixed reply, \"Needs Reply\" in the Inbox"):
         if s not in d81:
@@ -840,13 +861,15 @@ def apply(doc, ctx):
         "(and so --check and --redeploy), on QF-G1's copy, accepts two states only — 092 last and 093 absent (a first "
         f"deploy), or 093 present and whole: its checksum, its _schema_checks row at {sc} of {sc}, its {n_obj} objects "
         "and its column as the pin's 093 makes them on :memory: after 017 (a redeploy, which a rollback leaves) — and "
-        "refuses 094, a partial 093 or anything else, nothing changed, naming the engineer's repair "
-        "(scripts/repair-093.sh). QF-G2's one trial through the pin's runner reads 093 applied, "
+        "refuses 094, a partial 093 or anything else, nothing changed — naming the engineer's repair "
+        "(scripts/repair-093.sh) for the one shape it repairs, and otherwise that no tool of this release repairs the "
+        "book. QF-G2's one trial through the pin's runner reads 093 applied, "
         f"{stmts} statements and {sc} of {sc} (a first deploy), or none pending (a redeploy), with neg093, on a copy of "
         "its own, its negative control; NA-G1 on QF-G2's trial copy through the pin's code. After the copy MG-CA1 waits "
         "up to 60 s, read-only, for 093 in the live ledger, then reads one fresh copy through the installed code (092 "
         "whole, 093 whole where the wait saw it), and NA-CA1 reads the assistant-off list (092) as the worker does, with "
-        "its controls on a throwaway copy; MG-CA2 judges 093's OK and PARTIAL lines in migration.log; R7 (db_mig109) "
+        "its controls on a throwaway copy; MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 "
+        "did not read 093 whole in the same run; R7 (db_mig109) "
         "reads 093 added to the ledger on a first deploy and the ledger the same on a redeploy, loose either in "
         "--after-only; LK-CA2 accepts exactly 093's row added where MG-G1 read it absent. A failure of 093's checks is "
         "counted apart (MG093_FAIL): nothing 5.18.109 ships reads 093, so none stops a reply, and a failure of 093's "
@@ -855,7 +878,8 @@ def apply(doc, ctx):
         "— quote_fees_enabled and connection_quote_full_enabled, in the four places their readers read "
         "(<plugin>/data/config.json, <data>/config.json, <data>/kyc_config.json and its store row), each against the "
         "off values, with its positive control in the same reading: NO-GO while either reads on, naming the places; the "
-        "remedy printed is 5.18.108's own off pair, connection_quote_full_enabled first (its set_config manages both). "
+        "refusal describes the remedy, 5.18.108's own off pair, connection_quote_full_enabled first (its set_config "
+        "manages both), and prints no command. "
         "EVU-G1 and EVU-B1 the same for existing_customer_enabled, winback_ended_enabled and customer_standing_enabled: "
         "5.18.108's set_config refuses all eight new keys, so on a first deploy only a generic writer can have set one, "
         "and the remedy printed is 5.18.109's own set_config from the pin's git archive, value 0, run as the book's "
@@ -1077,8 +1101,9 @@ def apply(doc, ctx):
              "PASSED (18 Dec 20:18:45 UTC), and the quarantine's --check begun after 5.18.108's copy has PASSED (18 Dec "
              "20:23:35 UTC) — A14 reads that record, and needs the quarantine's --check after any later copy or rollback. "
              "Part QF's two switches are off — quote_fees_enabled and connection_quote_full_enabled, wherever their readers "
-             "read them: NS-G1 refuses otherwise, and NS-B1 again after DEPLOY is typed; the remedy printed is 5.18.108's "
-             "own off pair, connection_quote_full_enabled first (its set_config manages both). existing_customer_enabled, "
+             "read them: NS-G1 refuses otherwise, and NS-B1 again after DEPLOY is typed; the refusal describes the remedy, "
+             "5.18.108's own off pair, connection_quote_full_enabled first (its set_config manages both), and prints no "
+             "command. existing_customer_enabled, "
              "winback_ended_enabled and customer_standing_enabled are absent on the live install: EVU-G1 refuses while one "
              "reads on, naming the places, and EVU-B1 again after DEPLOY is typed; 5.18.108's set_config refuses all eight "
              "new keys, so only a generic writer can have set one, and the remedy printed is 5.18.109's own set_config "
@@ -1100,8 +1125,8 @@ def apply(doc, ctx):
     doc.lines_between("# Then --after-only, read-only, nothing deployed — MG-CA1, NA-CA1, ME-CA1 and ME-CA2;",
                       "# --check, its own command (the summary prints it):",
         para(w("Then --after-only, read-only, nothing deployed — MG-CA1 and MG-CA2 (093, after MG-CA1's wait), NA-CA1, "
-             "ME-CA1 and ME-CA2; LM-ON, LK-AO (the eight new keys among the ladder's); EVU-CA1, EVU-ON, SC-CA1, FW-CA1 and "
-             "O15-CA1; QF-CA1–QF-CA8, VN-M1–VN-K2, OF-M1–OF-CA5, AC-CA1, AC-CA2; QF-ON0–QF-ON5, VA-ON1, VN-ON1–VN-ON4, "
+             "ME-CA1 and ME-CA2; LM-ON, LK-AO (the eight new keys among the ladder's); EVU-CA1, EVU-ON, SC-CA1, O15-CA1, FW-CA1 "
+             "(a note: the deploy run judged it) and FW-G1 (b)–(d) again; QF-CA1–QF-CA8, VN-M1–VN-K2, OF-M1–OF-CA5, AC-CA1, AC-CA2; QF-ON0–QF-ON5, VA-ON1, VN-ON1–VN-ON4, "
              "OF-ON1, OF-ON2 and AC-ON1 for each step that is on — each run its own command, alone, with its own log: at "
              "least 20 minutes after the copy (the summary prints the time; the 600-s jobs start within about 900 s of it, "
              "and until master's record shows each of the four follow-up jobs started and returned after the copy ME-CA1 "
@@ -1175,7 +1200,7 @@ def apply(doc, ctx):
             "withholds PASSED and the owner's steps, exit status 3) and ME-CA2 (ai_reply, inbound_mail and "
             "customer_reminders, each its own line), LM-ON and LK-AO (the ladder's keys against the deploy's, Part QF's "
             "switches, Parts E, V and U's, Part E's settings, ai_plan_exclude_ids and the tax texts among them, a note), "
-            "EVU-CA1 and EVU-ON (each switch's readers agreeing; a switch on judged), SC-CA1, FW-CA1, O15-CA1 and FW-G1 "
+            "EVU-CA1 and EVU-ON (each switch's readers agreeing; a switch on judged), SC-CA1, FW-CA1 (a note: the deploy run judged it), O15-CA1 and FW-G1 "
             "(b)–(d) again by the ids stage A recorded, QF-CA1–QF-CA8, VN-M1, VN-M2, VN-CA1–VN-CA4 (VN-CA4 a note: the "
             "deploy run judged it), VN-K1, VN-K2, OF-M1, OF-M2, OF-CA1–OF-CA5, AC-CA1, AC-CA2, and QF-ON0–QF-ON5, VA-ON1, "
             "VN-ON1–VN-ON4, OF-ON1, OF-ON2 and AC-ON1 (each step that is on, through the installed tool's --check on a "
@@ -1386,7 +1411,10 @@ def apply(doc, ctx):
         raise SystemExit("PART H: a placeholder is left in the owner's steps")
     _arms(owner)
     doc.must(END_16385, 1, why="C16: S108:16385 stays byte for byte")
-    doc.between(CHECKS_OLD, END_16385, w(CHECKS_NEW) + w(VERDICT) + w(owner) + END_16385, keep_ends=False,
+    if VERDICT.count("__WHY93__\n") != 1:
+        raise SystemExit("PART H: the verdicts hold no one place for RD35's keyed reason (WHY93)")
+    doc.between(CHECKS_OLD, END_16385, w(CHECKS_NEW) + w(VERDICT.replace("__WHY93__\n", WHY93)) + w(owner) + END_16385,
+                keep_ends=False,
                 why="H12, H13: the checks line, the verdicts and the owner's steps")
 
     cat = sorted({x.lower() for it in json.loads(show(pin, "assets/shop/catalogue.json"))["items"]
@@ -1395,7 +1423,7 @@ def apply(doc, ctx):
     LAST.update(pre=pre, mine=list(mine), cat=cat)
     # for partZ and keepcheck109: the strings this part printed
     ctx.update(h_title=TITLE, h_steps=tuple(f'  echo "      ${v}"' for v in PRINTED), h_own=OWN_HEAD,
-               h_owner_head=OWNER_HEAD, h_names=NAMES_LINE, h_verdict=(RD35_V, RD35_CLOSE), h_checks=CHECKS_NEW,
+               h_owner_head=OWNER_HEAD, h_names=NAMES_LINE, h_verdict=(RD35_V, RD35_CLOSE, WHY93), h_checks=CHECKS_NEW,
                h_owner_cmds=owner.count("\n  if owner_cmds; then\n"))
 
 
@@ -1470,6 +1498,9 @@ def _check(t, ctx, pre, mine, cat):
         _fail("the four verdicts are not PASSED, PASSED — 093 NOT WHOLE, NOT YET and FAILED, once each, in that order")
     if vo.count(RD35_CLOSE) != 3:
         _fail("RD35's closing is not in the 093 verdict, NOT YET's 093 line and FAILED's 093 branch")
+    if vo.count(WHY93) != 1 or t.count("MG093_WHY=") != 3 \
+            or not 0 <= vo.find(WHY93) < vo.find('if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n'):
+        _fail("RD35's closing reason is not keyed once, before 093's lead, on MG093_BROKEN and MG093_SAY (review C1, R7)")
     li = vo.find('if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n  case "${MG093_SAY:-}" in')
     if li < 0 or vo.find("\nfi\n", li) < 0:
         _fail("093's lead is not there (RD6)")

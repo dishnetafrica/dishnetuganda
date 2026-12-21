@@ -322,12 +322,14 @@ PRE = (_cw("rb_pre109 — before ROLLBACK is typed (root docs/81 §R.6 RD19; rea
            "kind (rb_qw), a note, never a restore (RD19, RD39); 3. the settings text against v10, a plain note — v10 is "
            "5.18.108's own (RD11, RD20); 4. the open YES windows, counts only, with their control (QD29's count, RD20). "
            "The operator is never told to change anything while this script waits at the ROLLBACK prompt: every "
-           "alternative is to answer anything but ROLLBACK, run the command alone, then run the rollback again — each "
+           "alternative is to answer anything but ROLLBACK, run the command alone, then run the rollback again; where none "
+           "reads on and one cannot be read, a reading its command does not change, the text adds that ROLLBACK is typed "
+           "once each command has been run and has printed its line (review S6) — each "
            "command printed alone on its own line, never run by this script, never in one block with the rollback "
            "command (root docs/44 §16.9). RB_PRE_SAY carries the five switches into the ROLLBACK prompt; RB_PRE_QW the "
            "texts' reading into the put-back paragraph.")
        + r'''rb_pre109() {
-  local o sub="" k q qf="" evu="" ex w yh yhs
+  local o sub="" k q qf="" evu="" on1="" un="" ex w yh yhs
   hdr "B. Before ROLLBACK: the ladder, the switches of Parts QF, E, V and U and the tax texts as they stand (LK-RB0, RB109; read-only — the rollback writes nothing and keeps every switch; root docs/81 §R.6 RD19)"
 __LK__''' + _cw("1 — the five switches, as NS-G1 and EVU-G1 judge them on LK-RB0 (rb_kq), in RD19's order: "
                 "connection_quote_full_enabled first (either release's set_config refuses quote_fees_enabled off while it "
@@ -337,6 +339,7 @@ __LK__''' + _cw("1 — the five switches, as NS-G1 and EVU-G1 judge them on LK-R
     q="$(rb_kq "${LK_RB0:-}" "$k")"
     RB_PRE_SAY="$RB_PRE_SAY $k $q,"
     [ "$q" = "off" ] && continue
+    [ "$q" = "on" ] && on1=1 || un=1
     case "$k" in connection_quote_full_enabled|quote_fees_enabled) qf=1 ;; *) evu=1 ;; esac
   done
   RB_PRE_SAY="${RB_PRE_SAY%,}; K, Q and W.1 kept as they are"
@@ -350,6 +353,7 @@ __LK__''' + _cw("1 — the five switches, as NS-G1 and EVU-G1 judge them on LK-R
     for k in connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled; do
       [ "$(rb_kq "${LK_RB0:-}" "$k")" = "off" ] || rb_show "$k" off
     done
+    [ -z "$un" ] || [ -n "$on1" ] || note "RB109 NONE OF THE FIVE READS ON, BUT ONE OR MORE COULD NOT BE READ: THIS READING WILL NOT CHANGE ON ITS OWN, WHATEVER THE COMMANDS ABOVE DO. WHERE EACH OF THEM HAS ALREADY BEEN RUN, ON AN EARLIER ATTEMPT, AND HAS PRINTED THE LINE ITS NOTE NAMES, TYPE ROLLBACK BELOW AND SEND THE LOG FILE$( case ",$(kv "${LK_RB0:-}" unread)," in *,p,*|*,d,*) echo " — BUT HERE p OR d (<plugin>/data/config.json, <data>/config.json) COULD NOT BE READ, AND THE COMMANDS WRITE k AND s ONLY: SEND THE LOG FILE BEFORE TYPING ROLLBACK" ;; esac) (root docs/81 §R.6 RD19)"
   else note "$(rb_caps "${LK_RB0:-}" connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled) (NS-G1'S AND EVU-G1'S RULE, ON LK-RB0): NO COMMAND CAN BE PRINTED — THE OWNER OF plugin.sqlite3 OR THE DATA FOLDER IS NOT KNOWN$( [ -z "$evu" ] || echo "; ONCE $BASELINE_VERSION'S TOOLS ARE INSTALLED NONE CAN TURN PARTS E, V AND U'S OFF") — SEND THE LOG FILE BEFORE THE ROLLBACK"; fi
   ex="$(kv "${LK_RB0:-}" evux)"
   note "RB109 the five settings $EXPECTED_VERSION adds beside the switches — Part E's four and ai_plan_exclude_ids — as LK-RB0 read them, by key and place, never a value: $(case "$ex" in '') echo "not read" ;; -) echo "none set" ;; *) echo "$ex" ;; esac). They stay through the rollback: $BASELINE_VERSION reads none of them, and none blocks a redeploy (root docs/81 §R.6 RD19)"
@@ -401,7 +405,7 @@ RB109_SW = (_cw("the five switches after the put-back (root docs/81 §R.6.5 RD31
         [ "$(rb_kq "$o" "$k")" = "off" ] && continue
         case "$k" in connection_quote_full_enabled|quote_fees_enabled) rb_show "$k" off ;; *) rb_show "$k" repair ;; esac
       done
-      note "RB109 then $( [ "$MODE" = "rollback" ] && echo "after the quarantine's own --check (next, at the end of this log), the --redeploy printed there reads NS-G1 and EVU-G1 at its stage A before it asks you to type NOTAGGED or LISTED (FW-G1 e) and then DEPLOY — answer anything else at the first if you only want that reading (by then it has taken its backup and begun its state file) —" || echo "send this log file first: this automatic rollback prints no further command, and a later --redeploy reads NS-G1 and EVU-G1 at its stage A before it asks you to type NOTAGGED or LISTED (FW-G1 e) and then DEPLOY —") and send every log"
+      note "RB109 then $( [ "$MODE" = "rollback" ] && echo "after the quarantine's own --check (next, at the end of this log), the deploy's --check, with --redeploy, reads NS-G1 and EVU-G1 at its stage A and changes nothing — it stops before the backup and asks no question; the --redeploy printed there deploys, and only once the cause of the rollback is understood —" || echo "send this log file first: this automatic rollback prints no further command, and a later --redeploy reads NS-G1 and EVU-G1 at its stage A before it asks you to type NOTAGGED or LISTED (FW-G1 e) and then DEPLOY —") and send every log"
     else note "RB109 NO COMMAND CAN BE PRINTED: THE OWNER OF plugin.sqlite3 OR THE DATA FOLDER IS NOT KNOWN — send the log file"; fi
   fi
 ''' + _cw("the three tax texts after the put-back (root docs/81 §R.6.5 RD39): read again by kind, a note — no wording "

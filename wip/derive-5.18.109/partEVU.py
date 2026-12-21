@@ -31,7 +31,8 @@
 #   RD15, RD30  EVU-CA1 after the copy. The deploy run: the three switches off — absent or an off value, never "absent"
 #         — in all four places on a fresh reading; through the installed code on a fresh copy, ExistingCustomer::on,
 #         CustomerStanding::on and V's store-first reading 0, and the installed tool's show reading each off, Part E's
-#         line (its scope) equal to stage A's through the pin's tool; the five other keys are LK-CA1's equality (a
+#         line equal to stage A's through the pin's tool (no copy holds the live install's scope: review X3); the five
+#         other keys, the scope among them, are LK-CA1's equality (a
 #         note). --after-only: each switch as its readers read it must agree — the pin's on the live places (evuread=),
 #         the installed one on a copy, the tool's show — and where one reads on, EVU-ON (E: LIVE_STATUSES and show; U
 #         and V: show). EVU-ON is a code of this part's own: RD30 names "an -ON check" and no code.
@@ -288,10 +289,10 @@ COMMENTS = {
              "docs/81 §R.6.5 RD33): WB_A, WB_CLAIMS and WB_LEDGER, for the summary's H0c (RD22, RVC-16); unread where the "
              "file holds none",
     "C_RD": "evu_rd EVUREAD TAG — one of the pin's readers in an lk reading's evuread= (ec, cs, wbrow): 1, 0, or ?<class>",
-    "C_AO": "evu_ao PART KEY LIVE COPY SHOW [SCOPE] — --after-only (root docs/81 §R.6.5 RD30): one switch as its reader "
+    "C_AO": "evu_ao PART KEY LIVE COPY SHOW — --after-only (root docs/81 §R.6.5 RD30): one switch as its reader "
             "reads it on the live places through the pin's code (LIVE: 1 or 0; empty or ?<class> where the reading "
             "failed), on a fresh copy through the installed code (COPY) and in the installed tool's show (SHOW: on or "
-            "off) — they must agree; on, it is EVU-ON",
+            "off) — they must agree, and a live reading not taken never does (review X1); on, it is EVU-ON",
     "C_AFTER": "evu_after INST_ROOT — EVU-CA1 and EVU-ON after the copy (stage R; root docs/81 §R.6 RD15; §R.6.5 RD30): a "
                "fresh reading of the four places (lk_read, never LK-B1's) and, on a fresh copy, the INSTALLED code "
                "(ICODE_R) and the installed tool's show. The controls, in both modes: each switch '1' in memory reads on, "
@@ -299,7 +300,8 @@ COMMENTS = {
                "and a sub-copy with the three at '1' in its kyc_config.json, whose show reads each on. "
                "ExistingCustomer::LIVE_STATUSES must be @LIVE@ in both modes. The deploy run: the three switches off in "
                "all four places (absent or an off value), 0 through the installed code, off in the show, Part E's line "
-               "— its scope with it — the same as stage A's; the five other keys are LK-CA1's (a note). --after-only: "
+               "the same as stage A's — no copy holds the live install's scope, one of the five other keys, which are LK-CA1's "
+               "(a note; review X3). --after-only: "
                "WB-N1's reading from the state file (wb_rec) where this run took none at stage A; each switch's three "
                "readings agree, EVU-ON where one reads on; LK-AO names every key changed since the deploy. Reports; "
                "never stops.",
@@ -375,7 +377,7 @@ evu_stage() {
   if [ "$(evu_show_word "$EVU_SHOW_A" existing_customer_enabled)|$(evu_show_word "$EVU_SHOW_A" winback_ended_enabled)|$(evu_show_word "$EVU_SHOW_A" customer_standing_enabled)" = "off|off|off" ]; then
     note "EVU-CA1 stage A: the pin's tool's show on QF-G1's copy — $(evu_show_say "$EVU_SHOW_A") (after the copy the installed tool's must read the same, line for line; the tool is the pin's bytes in both)"
   else
-    note "EVU-CA1 STAGE A: THE PIN'S TOOL'S SHOW ON QF-G1'S COPY DID NOT READ PARTS E, V AND U OFF ($(evu_show_say "$EVU_SHOW_A")) — AFTER THE COPY EVU-CA1 JUDGES THE THREE SWITCHES WITHOUT PART E'S SCOPE"
+    note "EVU-CA1 STAGE A: THE PIN'S TOOL'S SHOW ON QF-G1'S COPY DID NOT READ PARTS E, V AND U OFF ($(evu_show_say "$EVU_SHOW_A")) — AFTER THE COPY EVU-CA1 JUDGES THE THREE SWITCHES WITHOUT COMPARING PART E'S LINE WITH STAGE A'S"
     EVU_SHOW_A=""
   fi
   t="$BASELINE_VERSION's win-back (status 3, else 5) stops for good at the copy, and Part V sends to services ended @VTO@–@VFROM@ days earlier, only once winback_ended_enabled is on (off: no uCRM request at all)"
@@ -423,10 +425,10 @@ evu_rd() { tr ',' '\n' <<<"$1" | sed -n "s/^$2://p" | head -1; }
 evu_ao() {
   local w=""
   case "$4|$5" in "1|on") w=on ;; "0|off") w=off ;; esac
-  case "$3" in 1) [ "$w" = "on" ] || w="" ;; 0) [ "$w" = "off" ] || w="" ;; esac
+  case "$3" in 1) [ "$w" = "on" ] || w="" ;; 0) [ "$w" = "off" ] || w="" ;; *) w="" ;; esac   # a live reading not taken never agrees (review X1)
   case "$w" in
-    on) ok "EVU-ON $1 on ($2): its reader reads it on — through the pin's code on the live places, and through the installed code on a fresh copy — and the installed tool's show reads it on$( [ -z "${6:-}" ] || echo " ($6)")$( [ "$2" = "existing_customer_enabled" ] && echo "; who it counts, ExistingCustomer::LIVE_STATUSES, is judged above")" ;;
-    off) ok "EVU-CA1 $1 off ($2): its reader reads it off, on the live places and on a fresh copy, and the installed tool's show reads it off$( [ -z "${6:-}" ] || echo " ($6)")" ;;
+    on) ok "EVU-ON $1 on ($2): its reader reads it on — through the pin's code on the live places, and through the installed code on a fresh copy — and the installed tool's show reads it on$( [ "$2" = "existing_customer_enabled" ] && echo "; who it counts, ExistingCustomer::LIVE_STATUSES, is judged above")" ;;
+    off) ok "EVU-CA1 $1 off ($2): its reader reads it off, on the live places and on a fresh copy, and the installed tool's show reads it off" ;;
     *) bad "EVU-CA1 $1 ($2) reads ${3:-not read} through the pin's code on the live places, ${4:-not read} through the installed code on a fresh copy, and ${5:-not read} in the installed tool's show — they must agree (1 on, 0 off; no value)" ;;
   esac
 }
@@ -464,13 +466,13 @@ evu_after() {
     done
     e="$(grep -F '(existing_customer_enabled): ' <<<"$s")"; a="$(grep -F '(existing_customer_enabled): ' <<<"$EVU_SHOW_A")"
     [ -z "$a" ] || [ "$e" = "$a" ] || w="$w; Part E's line in the installed tool's show is not stage A's ($(evu_show_say "$e") now, $(evu_show_say "$a") then)"
-    if [ -z "$w" ]; then ok "EVU-CA1 after the copy, Parts E, V and U's switches read off: in all four places on a fresh reading$( [ -n "$o" ] || echo " (not read — above)") — absent or an off value, the rule's controls holding — and through the INSTALLED code on a fresh copy, ExistingCustomer::on, CustomerStanding::on and winback_ended_enabled over the store row first all 0, the installed tool's show reading each off$( [ -z "$a" ] || echo ", Part E's line, its scope with it, the same as stage A's through the pin's tool")"
-    else bad "EVU-CA1 after the copy Parts E, V and U do not read as the deploy found them: ${w#; } — the deploy found all three switches off (EVU-G1, EVU-B1), and nothing in it was to turn one on or change Part E's scope (root docs/81 §R.6.5 RD30)"; fi
-    [ -n "$a" ] || note "EVU-CA1 Part E's scope was not compared: stage A's show was not read (now: $(evu_show_say "$e"))"
+    if [ -z "$w" ]; then ok "EVU-CA1 after the copy, Parts E, V and U's switches read off: in all four places on a fresh reading$( [ -n "$o" ] || echo " (not read — above)") — absent or an off value, the rule's controls holding — and through the INSTALLED code on a fresh copy, ExistingCustomer::on, CustomerStanding::on and winback_ended_enabled over the store row first all 0, the installed tool's show reading each off$( [ -z "$a" ] || echo ", Part E's line the same as stage A's through the pin's tool")"
+    else bad "EVU-CA1 after the copy Parts E, V and U do not read as the deploy found them: ${w#; } — the deploy found all three switches off (EVU-G1, EVU-B1), and nothing in it was to turn one on (root docs/81 §R.6.5 RD30)"; fi
+    [ -n "$a" ] || note "EVU-CA1 Part E's line was not compared with stage A's: stage A's show was not read (now: $(evu_show_say "$e"))"
     note "EVU-CA1 the other five new keys are judged by LK-CA1 with every kept key — equal to LK-B1's, key by key and place by place (root docs/81 §R.6.5 RD30); now: $( [ -n "$o" ] && evu_x5 "$o" || echo "not read"); O15: $(evu_exn "$o")"
   else
     x="$( [ -z "$o" ] || qf_kv "$o" evuread )"
-    evu_ao "Part E" existing_customer_enabled "$(evu_rd "$x" ec)" "$(kv "$r" ec)" "$(evu_show_word "$s" existing_customer_enabled)" "$(sed -n 's/^.*(existing_customer_enabled): [a-z]*; //p' <<<"$s")"
+    evu_ao "Part E" existing_customer_enabled "$(evu_rd "$x" ec)" "$(kv "$r" ec)" "$(evu_show_word "$s" existing_customer_enabled)"
     evu_ao "Part V" winback_ended_enabled "$(evu_rd "$x" wbrow)" "$(kv "$r" wb)" "$(evu_show_word "$s" winback_ended_enabled)"
     evu_ao "Part U" customer_standing_enabled "$(evu_rd "$x" cs)" "$(kv "$r" cs)" "$(evu_show_word "$s" customer_standing_enabled)"
     [ -z "$o" ] || [ "$(qf_kv "$o" evu)" = "-" ] || note "EVU-CA1 by the off rule, in the four places: $(ns_say "$(qf_kv "$o" evu)") read on (a place a switch's reader does not read is named here, never judged; no value)"

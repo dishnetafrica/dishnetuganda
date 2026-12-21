@@ -37,6 +37,11 @@ NS 16, SA 23, EVU 9, ME 9, L 4, R 26, FW 10, DV 2, T 76, H 73, Z 0). An INTERIM 
 PERSONA_RB_SIGNATURE await the rehearsal's measurement (persona109.py), so nothing is written to scripts/ yet. (The
 commit messages of a7fc840 and fba63f0 give 239 and 387 edits; the true counts are 212 for A–DV and 361 for A–H.)
 
+**Review 1 (21 Dec; root docs/81 §R.6.6):** 19 findings, none refuted; fixed by 63 asserted edits drafted read-only
+(`wf_3a3a1ece-2ed`; drafts/fix1_derivation.notes.json) — partMG 20, partH 17, partEVU 11, partZ 8, partR 5, partFW 2;
+keepcheck109 unchanged. partMG now makes 45 edits (362 in all). The repair tool's fixes are in 2a59ae0. Their A..H chain
+gives 18,376 lines, sha256 `e078fd2d…e708`; partZ and keepcheck109 on it wait until the release suite's passes end.
+
 ## ctx keys
 
 - partA: `added`, `changed`, `kept`, `n_added`, `n_changed`, `n_kept`, `n_pin`, `from_kept`, `from_pin`, `neither`,
@@ -46,7 +51,8 @@ commit messages of a7fc840 and fba63f0 give 239 and 387 edits; the true counts a
 - partB: `measured` (five values, "expected" until measure109.sh runs on the pin), `grep_sweep` (39, 3),
   `ep_closure`, `defined_by_later_parts` ([("MIG109_LAST", …)]).
 - partMG: `mig109` (sha, md5, stmts, objects, column), `mg109` (retired, revived, new names — for partZ's and
-  keepcheck's lists).
+  keepcheck's lists; since review 1 also `fix`, MG093_FIX — mg093_fix, the one shape scripts/repair-093.sh repairs;
+  mg093 can now read `objsql=part`).
 - partSA: `named_ahead` ((code, part) pairs: EVU-G1, EVU-N1, WB-N1, FW-G1, FW-N1, FW-CA1, O15-CA1), `sa_rows_f`,
   `sa_v10`, `sa_kits`.
 - partL: `lm_n`, `lm_ln_n`, `lm_files`, `lm_held_in_tests`, `lm_log_lines`.
@@ -65,8 +71,8 @@ commit messages of a7fc840 and fba63f0 give 239 and 387 edits; the true counts a
 - partT: `t109` (fw_prompt, fw_prompt_sha, persona_state "expected" until persona109 records, persona, d9, z17 — BR1's
   and Q-G1's new heads —, helped, hw_range, web_direct_calls); `measured` gains PERSONA_SIGNATURE and
   PERSONA_RB_SIGNATURE as expected, so derive109 refuses the committed script until persona109 records them.
-- partH: `h_title`, `h_own`, `h_owner_head` (printed twice), `h_names`, `h_verdict` ("PASSED — 093 NOT WHOLE" and its
-  closing line), `h_checks`, `h_owner_cmds` (7 guards), `h_steps` (the eleven printed owner-step lines in source order:
+- partH: `h_title`, `h_own`, `h_owner_head` (printed twice), `h_names`, `h_verdict` (since review 1 three elements:
+  "PASSED — 093 NOT WHOLE", its closing line with the keyed `$MG093_WHY`, and WHY93, the block that keys it), `h_checks`, `h_owner_cmds` (7 guards), `h_steps` (the eleven printed owner-step lines in source order:
   FW_WORDING_CMD, KB1_DRY_CMD, KB1_CMD, O15_SET_CMD, EC_ON_CMD, CS_ON_CMD, QF_FEES_ON_CMD, QF_FULL_ON_CMD, KB2_DRY_CMD,
   KB2_CMD, WB_ON_CMD).
 

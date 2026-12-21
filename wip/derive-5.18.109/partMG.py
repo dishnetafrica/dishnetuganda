@@ -30,8 +30,11 @@
 #     runner applies the 093 a rollback leaves on disk, RD27); R7's "applied" read as "same" — 093 not yet applied — is
 #     bad093 (RD35), every other ledger change bad
 #   9 the state file regains MG_G1; the call-site comment; the migration wordings ("adds only 093")
-# Open, recorded (not decided here): scripts/repair-093.sh (27c10cd) refuses unless 5.18.109 is installed, so MG-G1's
-# refusal on a redeploy over a partial 093 names it as an engineer's step and asks for the log first (task #46's review).
+# Review 1 (21 Dec): scripts/repair-093.sh (2a59ae0) runs under 5.18.109 or 5.18.108 and repairs one shape alone, so
+# MG-G1's and MG-CA1's refusals, and MG-CA2's PARTIAL FAIL, name it for that shape only (mg093_fix) and otherwise say
+# that no tool of this release repairs the book (R1, S7); MG-CA2's PARTIAL line is judged only where MG-CA1 did not read
+# 093 whole in the same run (S1, R2); MG093_BROKEN, set where a recorded 093 not whole is established, keys partH's
+# closing line (C1, R7); the wait names its own ending, wait or unread (X2).
 import re, subprocess, textwrap
 from d109lib import git, sha_at, md5_at
 
@@ -187,12 +190,15 @@ MG_HEAD = """# ── 5.18.109 (root docs/81 §R.6.3 RD5, RD6; §R.6.5 RD27, RD3
 #    reading keyed on it is then NOT ESTABLISHED. MG-CA1 waits up to 60 s on the live ledger, read-only, for 093's row;
 #    then reads one fresh copy through the installed code whatever the wait read: 092 whole (5.18.108's reading — the
 #    worker reads 092), 093 whole where the wait saw it, NA-CA1 as in 5.18.107. 093's applied_at is dated against the
-#    copy's start in a note, never judged. MG-CA2 judges 093's OK and PARTIAL lines in migration.log. Every 093 failure is
+#    copy's start in a note, never judged. MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 did not read 093 whole in this run. Every 093 failure is
 #    bad093's (MG093_FAIL, apart from FAIL): nothing this release ships reads 093, so none stops a reply, and none may send
 #    the owner to a rollback — a failure of 093's checks alone is "PASSED — 093 NOT WHOLE" (partH). ──"""
 MG_FN = r'''mg_after() {
-  local inst="$1" mg o sub v at au="" cu seen="" wk="" ok1="" ok2="" ok3="" r1 r9 log l1 mk mkt okl pl wl w9 i
-  NA_P1=""; MG093_SAY=""   # set only by this run's NA-CA1 probe; 093's first failure, for the summary's lead (partH)
+  local inst="$1" mg o sub v at au="" cu seen="" wk="" ok1="" ok2="" ok3="" rp="" r1 r9 log l1 mk mkt okl pl wl w9 i
+  # MG093_BROKEN: 1 where this run establishes a recorded 093 that is not whole — MG-CA1's not-whole reading or
+  # MG-CA2's judged PARTIAL line — for the summary's closing line (partH; review C1, R7). rp: MG-CA1's reading has
+  # the one shape scripts/repair-093.sh repairs (fix), another (other), or was not taken (empty) (review R1, S7)
+  NA_P1=""; MG093_SAY=""; MG093_BROKEN=""   # set only by this run's NA-CA1 probe; 093's first failure, for the summary's lead (partH)
   cih_main || true   # the run's folder, made in this shell before the readings on copies below, which run in $( … ) (DS3-fix1)
   if [ "$MODE" = "after" ]; then mg="$(sed -n 's/^MG_G1=//p' "$STATE" 2>/dev/null | tail -n1)"; cu="$(sed -n 's/^QF_COPY_UNIX=//p' "$STATE" 2>/dev/null | tail -n1)"
   else mg="${MG_G1:-}"; cu="${QF_COPY_UNIX:-}"; fi
@@ -210,9 +216,9 @@ MG_FN = r'''mg_after() {
   MG_WAIT=""; [ -n "$seen" ] || { [ "$o" = "mig093=0" ] && MG_WAIT=absent || MG_WAIT=unread; }
   MG_CA1_R=ok
   if [ -z "$seen" ]; then
-    MG_CA1_R=bad; MG093_SAY="${MG093_SAY:-wait}"
-    if [ "$MG_WAIT" = "absent" ]; then bad093 "MG-CA1 093 is not in the live migration ledger after a wait of 60 s (its last reading: mig093=0): no boot has applied it since the copy. Nothing 5.18.109 ships reads 093, so no reply waits on it; the runner applies it at the next boot — --after-only reads it again"
-    else bad093 "MG-CA1 $( [ -n "$wk" ] && echo "the live migration ledger answered mig093=0 at reading $wk of 13 and did not answer after it" || echo "the live migration ledger could not be read in a wait of 60 s") (its last reading: ${o:-no answer}): whether a boot has applied 093 since the copy is NOT ESTABLISHED (nothing 5.18.109 ships reads 093)"; fi
+    MG_CA1_R=bad   # MG093_SAY by the wait's own ending (review X2): absent says wait, a ledger that did not answer unread
+    if [ "$MG_WAIT" = "absent" ]; then MG093_SAY="${MG093_SAY:-wait}"; bad093 "MG-CA1 093 is not in the live migration ledger after a wait of 60 s (its last reading: mig093=0): no boot has applied it since the copy. Nothing 5.18.109 ships reads 093, so no reply waits on it; the runner applies it at the next boot — --after-only reads it again"
+    else MG093_SAY="${MG093_SAY:-unread}"; bad093 "MG-CA1 $( [ -n "$wk" ] && echo "the live migration ledger answered mig093=0 at reading $wk of 13 and did not answer after it" || echo "the live migration ledger could not be read in a wait of 60 s") (its last reading: ${o:-no answer}): whether a boot has applied 093 since the copy is NOT ESTABLISHED (nothing 5.18.109 ships reads 093)"; fi
   fi
   if [ -z "$inst" ] || ! sub="$(qf_copy mg "$inst")"; then
     MG_CA1_R=bad; bad "MG-CA1 a fresh copy to read 092 and 093 on could not be made — ${sub:-no installed code to read with}; MG-CA1 and NA-CA1 are not judged"
@@ -234,7 +240,7 @@ MG_FN = r'''mg_after() {
         "mig093=1 cks=${MIG109_LAST_MD5:0:16} sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 colsql=same table=1 last=$MIG109_LAST after=0 at="*) ok3=1
           ok "MG-CA1 093 on a fresh copy after the copy: in the migration ledger with its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column ${MIG109_COLUMN} as the pin's 093 makes them, no row after it ($o)" ;;
         ""|"?"*) MG_CA1_R=bad; MG093_SAY="${MG093_SAY:-unread}"; bad093 "MG-CA1 093 could not be read on a fresh copy after the copy (${o:-no answer}): whether its ledger row, checksum, _schema_checks row, objects and column are whole is NOT ESTABLISHED (nothing 5.18.109 ships reads 093)" ;;
-        *) MG_CA1_R=bad; MG093_SAY="${MG093_SAY:-whole}"; bad093 "MG-CA1 093 on a fresh copy after the copy is not whole ($o; the reviewed checksum ${MIG109_LAST_MD5:0:16}…, ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column): the runner never re-runs a file it has recorded, and every later deploy refuses until it is whole — its repair is scripts/repair-093.sh (an engineer's step: send the log file first). Nothing 5.18.109 ships reads 093, so no reply is affected" ;;
+        *) MG_CA1_R=bad; MG093_SAY="${MG093_SAY:-whole}"; MG093_BROKEN=1; mg093_fix "$o" && rp=fix || rp=other; bad093 "MG-CA1 093 on a fresh copy after the copy is not whole ($o; the reviewed checksum ${MIG109_LAST_MD5:0:16}…, ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column): the runner never re-runs a file it has recorded, and every later deploy refuses until it is whole — $( [ "$rp" = "fix" ] && echo "its repair is scripts/repair-093.sh (an engineer's step: send the log file first)" || echo "no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape — send the log file" ). Nothing 5.18.109 ships reads 093, so no reply is affected" ;;
       esac
       at="$(qf_kv "$o" at)"; au=""; case "$at" in [0-9][0-9][0-9][0-9]-*) au="$(date -u -d "${at/T/ }" +%s 2>/dev/null)" ;; esac
       case "$mg|$au|$cu" in
@@ -264,7 +270,8 @@ MG_FN = r'''mg_after() {
     wl="$(docker exec "$CONTAINER" sh -c 'grep -cF "WARNING: 092_wa_no_ai.sql has been modified after being applied (checksum mismatch)" "$1/migration.log" 2>/dev/null' _ "$PDD_IN" 2>/dev/null </dev/null)"
     case "$wl" in ''|0|*[!0-9]*) ;; *) note "MG-CA1 migration.log holds $wl checksum WARNING line(s) for 092 — the copy's own rewrite of the same bytes, which a boot read mid-write and passed over (root docs/76 §T.6, TD12; root docs/77 §QF.15.3 QD6): MG-CA1 (its checksum, ${MIG107_SC##*:} of ${MIG107_SC##*:}, its five objects) and NA-CA1 hold, and the installed $MIG107_LAST_PATH reads the pin's sha256 (read for this note: R1 judges only the files $EXPECTED_VERSION changes), so the WARNING was transient" ;; esac
   fi
-  # MG-CA2 — migration.log: its OK and PARTIAL lines for 093 are judged; its checksum WARNING never is a FAIL of MG-CA2's
+  # MG-CA2 — migration.log: its OK line for 093 is judged, and its PARTIAL line where MG-CA1 did not read 093 whole in
+  # this run (review S1, R2); its checksum WARNING never is a FAIL of MG-CA2's
   log="$(docker exec "$CONTAINER" sh -c 'grep -F "093_price_hi_lead_ask.sql" "$1/migration.log" 2>/dev/null; printf "\n--line1--\n"; head -n1 "$1/migration.log" 2>/dev/null' _ "$PDD_IN" 2>/dev/null </dev/null)"
   okl="$(sed -n '/--line1--/q;p' <<<"$log" | grep -c 'OK: 093_price_hi_lead_ask\.sql (')"; pl="$(sed -n '/--line1--/q;p' <<<"$log" | grep -c 'PARTIAL: 093_price_hi_lead_ask\.sql')"
   w9="$(sed -n '/--line1--/q;p' <<<"$log" | grep -c 'WARNING: 093_price_hi_lead_ask\.sql has been modified after being applied (checksum mismatch)')"
@@ -274,7 +281,11 @@ MG_FN = r'''mg_after() {
     if [ -z "$seen" ]; then printf 'MG_CA2_SEEN=nowait\n' >> "$STATE"; elif [ "$okl" -gt 0 ]; then printf 'MG_CA2_SEEN=1\n' >> "$STATE"; else printf 'MG_CA2_SEEN=0\n' >> "$STATE"; fi
   fi
   MG_CA2_R=ok
-  [ "$pl" = "0" ] || { MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-partial}"; bad093 "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; its repair is scripts/repair-093.sh (an engineer's step: send the log file first). Nothing 5.18.109 ships reads 093, so no reply is affected"; }
+  # under MG-CA1's whole reading a PARTIAL line is history: the runner never rewrites it, and the engineer's repair
+  # writes no log, so it stays until halving drops it — RD35: a PARTIAL 093, its repair, then --after-only PASSED
+  # (review S1, R2)
+  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-partial}"; MG093_BROKEN=1; bad093 "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; $( case "$rp" in fix) echo "its repair is scripts/repair-093.sh (an engineer's step: send the log file first)" ;; other) echo "no tool of this release repairs this book (MG-CA1 above) — send the log file" ;; *) echo "whether scripts/repair-093.sh repairs it is not established, MG-CA1 not having read 093 on a copy (above) — send the log file first" ;; esac ). Nothing 5.18.109 ships reads 093, so no reply is affected"
+  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part: the runner never rewrites the line, and MG-CA1 reads 093 whole now (its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column, no row after it), so it was put whole since, by hand (scripts/repair-093.sh) — history, not judged"; fi
   if [ "$w9" != "0" ]; then
     if [ -n "$seen" ] && [ -n "$ok3" ] && [ "$r9" = "ok" ]; then
       note "MG-CA2 migration.log holds 093's checksum WARNING ($w9): a read met bytes other than those recorded — the tar straddle (root docs/76 §T.6, TD12): tar rewrites a 093 already recorded whole, and a boot read it meanwhile. MG-CA1 (checksum, ${MIG109_SC##*:} of ${MIG109_SC##*:}, objects, column) and R1 (the installed file at the pin's sha256) hold, so the WARNING was transient"
@@ -285,11 +296,13 @@ MG_FN = r'''mg_after() {
   elif [ "$mg" = "present" ]; then note "MG-CA2 no OK line for 093 in migration.log — a redeploy: 093 was applied by an earlier deploy, the runner writes nothing for an applied file, and halving may have dropped the line since"
   elif [ "$MODE" = "deploy" ]; then
     if [ -z "$seen" ]; then note "MG-CA2 NOT ESTABLISHED — $( [ "$MG_WAIT" = "absent" ] && echo "NO BOOT HAD APPLIED 093 WHEN THE LOG WAS READ" || echo "093 COULD NOT BE SEEN IN THE LEDGER WHEN THE LOG WAS READ: THE LEDGER DID NOT ANSWER AT THE END OF THE WAIT") (MG-CA1's wait; its FAIL stands)"
+    elif [ "$pl" != "0" ]; then note "MG-CA2 no OK line for 093 in migration.log: the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file"
     else note "MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093 IN migration.log, THOUGH THE LEDGER HOLDS IT: minutes after the first boot, halving would need about 128 KiB logged after 093's line, so the cause is a log write that failed silently (@file_put_contents)"; fi
   else
     v="$(sed -n 's/^MG_CA2_SEEN=//p' "$STATE" 2>/dev/null | tail -n1)"
     case "$v" in
-      0) note "MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093, AND STAGE R OF THE DEPLOY READ NONE EITHER (MG_CA2_SEEN=0), AFTER ITS WAIT SAW 093 IN THE LEDGER: the runner writes the ledger row and the OK line microseconds apart, so neither halving nor a later trim explains it" ;;
+      0) if [ "$pl" != "0" ]; then note "MG-CA2 no OK line for 093, and stage R of the deploy read none either (MG_CA2_SEEN=0): the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file"
+         else note "MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093, AND STAGE R OF THE DEPLOY READ NONE EITHER (MG_CA2_SEEN=0), AFTER ITS WAIT SAW 093 IN THE LEDGER: the runner writes the ledger row and the OK line microseconds apart, so neither halving nor a later trim explains it"; fi ;;
       1) note "MG-CA2 no OK line for 093 now — stage R of the deploy read it after the first boot (MG_CA2_SEEN=1), and it is gone since: $( [ -n "$mk" ] && echo "the log's first line is the runner's trim marker — 071_dpo_payments.sql's checksum WARNING is logged on every boot, so the runner halves the log within hours" || echo "the log's first line is no trim marker, so halving is not the cause: the log was rewritten or replaced some other way")" ;;
       nowait|"")
         if [ -n "$mk" ] && [ -n "$mkt" ] && [ -n "$au" ] && [ "$mkt" -ge "$au" ]; then
@@ -300,10 +313,24 @@ MG_FN = r'''mg_after() {
   fi
   # the FAILED summary's lead (root docs/77 §QF.15.3 QD7, carried): one case alone — NA-CA1's probe 1, the worker's own
   # read of 092's list, threw: the list does not read, so no Uganda customer gets an AI reply. 093's failures never set
-  # it (RD6, RD35): they are MG093_FAIL's, and MG093_SAY names the first (wait, unread, whole, partial) for partH
+  # it (RD6, RD35): they are MG093_FAIL's; MG093_SAY names the first (wait, unread, whole, partial) and MG093_BROKEN
+  # a recorded 093 not whole (review C1, R7), for partH
   MG_SAY=""
   case "$NA_CA1_R|$NA_P1" in "bad|?"*) MG_SAY=na ;; esac
 }'''
+MG093_FIX = r"""# mg093_fix READING — 5.18.109 (root docs/81 §R.6.5 RD35; review R1, S7): true where an mg093 reading has the one
+# shape scripts/repair-093.sh repairs, its REPAIRABLE — 093 recorded once with the reviewed checksum as the ledger's
+# last row, no row after it, nothing of it in another shape (objects none, part or same; its column none or same; its
+# _schema_checks row missing or 6 of 6), and not whole. That script never changes the ledger and never alters what
+# exists, so no tool of this release repairs another shape: MG-G1's and MG-CA1's refusals name it for this one alone.
+mg093_fix() {
+  case "$1" in "mig093=1 cks=${MIG109_LAST_MD5:0:16} sc="*" last=$MIG109_LAST after=0 at="*) ;; *) return 1 ;; esac
+  case "$1" in *" objsql=differs "*|*" colsql=differs "*) return 1 ;; esac
+  case "$1" in *" sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 colsql=same "*) return 1 ;; esac
+  case "$1" in *" sc=missing "*|*" sc=${MIG109_SC##*:}/${MIG109_SC##*:} "*) return 0 ;; esac
+  return 1
+}
+"""
 MG093_MODES = r"""    case 'mgledger': // mgledger DB — 5.18.109 (root docs/81 §R.6.3 RD5): MG-CA1's bounded wait — 093's row in the LIVE book's
                      // migration ledger, read-only, the ledger only (as OF-M1's 'ledger' reads 091's); 1 or 0
         $p = $ro($a[0]);
@@ -342,7 +369,10 @@ MG093_MODES = r"""    case 'mgledger': // mgledger DB — 5.18.109 (root docs/81
         $want = [];
         foreach ($m->query('SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name IN ' . $in)->fetchAll(PDO::FETCH_ASSOC) as $o) $want[(string)$o['type'] . ':' . (string)$o['name']] = $o;
         $wc = $col($m);
-        $objs = $got === [] ? 'none' : ((count($want) === 5 && $got == $want) ? 'same' : 'differs');
+        // objsql: none; same; part — every object present as 093 makes it, some absent (scripts/repair-093.sh's
+        // REPAIRABLE: review R1, S7); differs — one present in another shape, or the reference not built whole
+        $objs = $got === [] ? 'none' : (count($want) !== 5 ? 'differs' : ($got == $want ? 'same'
+            : (array_intersect_key($want, $got) == $got ? 'part' : 'differs')));
         $cols = $gc === null ? 'none' : (($wc !== null && $gc == $wc) ? 'same' : 'differs');
         echo 'mig093=', $n, ' cks=', $ck, ' sc=', $r ? (int)$r[1] . '/' . (int)$r[0] : 'missing', ' objects=', count($got), '/5',
              ' objsql=', $objs, ' col=', $gc === null ? 0 : 1, ' colsql=', $cols, ' table=', $has($p, 'wa_price_hi') ? 1 : 0,
@@ -453,6 +483,21 @@ def apply(doc, ctx):
                            capture_output=True)
         if r.returncode != 1:
             raise SystemExit(f"PART MG: a runtime file of the pin names {w} (RD6 says nothing reads 093): {r.stdout.decode()[:200]}")
+    # the engineer's repair, scripts/repair-093.sh at the development HEAD (review R1, S7): its WHOLE is the deploy's
+    # mg093 whole, and it repairs one shape alone — 093 recorded once from the installed file as the ledger's last row,
+    # nothing after it, nothing of it in another shape, something missing — so mg093_fix names it for that shape alone
+    rpp = git(ctx["dev"], "show", "HEAD:scripts/repair-093.php").decode()
+    rps = git(ctx["dev"], "show", "HEAD:scripts/repair-093.sh").decode()
+    for s in ("if ($rows < 2)", "if ($ck === $ref['md5'])", "if ($last === MIG)", "if ($after === 0)", "if ($ledger > 0) {",
+              "if ($rows === 0) return ['NOT_RUN', $lines];", "if ($other > 0) return ['UNREPAIRABLE', $lines];",
+              "return [$missing === 0 ? 'WHOLE' : 'REPAIRABLE', $lines];", "if ($r === $ref['objs'][$n])",
+              "elseif ($c === $ref['col'])", "elseif ((int)$sc[0] === 6 && (int)$sc[1] === 6)"):
+        if rpp.count(s) != 1:
+            raise SystemExit(f"PART MG: scripts/repair-093.php at HEAD does not hold, once, what mg093_fix mirrors: {s!r}")
+    for s in ('case "$VER" in 5.18.109|5.18.108) ;;', "bash scripts/deploy-5.18.109.sh --check --redeploy",
+              "It never changes the runner's ledger (_migrations)"):
+        if s not in rps:
+            raise SystemExit(f"PART MG: scripts/repair-093.sh at HEAD does not hold {s!r} (review R1, R3, S7)")
     # the runner: the same at 3767406 and the pin, holding what the modes and the notes read
     mr = show(pin, RUNNER)
     if show(base, RUNNER) != mr or RUNNER not in ctx["kept"]:
@@ -515,7 +560,7 @@ def apply(doc, ctx):
 
     # ── 3 — the variables reset at each stage ──
     doc.sub('MG_G1=""; MG_G1_LINE=""; QF_G2_MG=""; NA_G1=""; MG_SAY=""; NA_P1=""; NA_CA1_R=""   # 5.18.107 (root docs/76 §T.3); 5.18.108 (root docs/77 §QF.15.3 QD5–QD7): its first-apply variables retired',
-            'MG_G1=""; MG_G1_LINE=""; MG_G1_092=""; QF_G2_MG=""; QF_G2_MG93=""; QF_G2_NEG093=""; NA_G1=""; MG_SAY=""; MG093_SAY=""; MG_WAIT=""; NA_P1=""; MG_CA1_R=""; NA_CA1_R=""; MG_CA2_R=""   # 5.18.107 (root docs/76 §T.3); 5.18.109 (root docs/81 §R.6.3 RD5): 093\'s first-apply variables, revived',
+            'MG_G1=""; MG_G1_LINE=""; MG_G1_092=""; QF_G2_MG=""; QF_G2_MG93=""; QF_G2_NEG093=""; NA_G1=""; MG_SAY=""; MG093_SAY=""; MG093_BROKEN=""; MG_WAIT=""; NA_P1=""; MG_CA1_R=""; NA_CA1_R=""; MG_CA2_R=""   # 5.18.107 (root docs/76 §T.3); 5.18.109 (root docs/81 §R.6.3 RD5): 093\'s first-apply variables, revived',
             why="the stage variables")
 
     # ── 4 — RD35: 093's own failure counter, beside FAIL ──
@@ -524,6 +569,10 @@ def apply(doc, ctx):
     doc.insert_after("bad()  { FAIL=$((FAIL+1)); printf '  FAIL  %s\\n' \"$*\"; }\n",
                      "bad093() { MG093_FAIL=$((MG093_FAIL+1)); printf '  FAIL  %s\\n' \"$*\"; }   # 5.18.109 (root docs/81 §R.6.5 RD35): a failure of 093's checks — counted apart from FAIL, so that 093's alone give \"PASSED — 093 NOT WHOLE\", never a rollback: nothing 5.18.109 ships reads 093\n",
                      why="bad093")
+    b93 = [l for l in doc.t.split("\n") if l.startswith("bad093() { MG093_FAIL=")]
+    if len(b93) != 1:
+        raise SystemExit("PART MG: bad093 is not defined once")
+    doc.insert_after(b93[0] + "\n", MG093_FIX, why="mg093_fix: the one shape scripts/repair-093.sh repairs (review R1, S7)")
 
     # ── 5 — lk_mg_g1 and lk_rows_judge's one-row acceptance (RD27) ──
     doc.insert_before("# lk_rows_judge CODE BEFORE AFTER WHEN — two lkrows readings: no table's rows fell (quote_followup_state over its rows NOT\n",
@@ -599,7 +648,7 @@ def apply(doc, ctx):
         "  # makes them on :memory: after 017, 093 the last row (a redeploy after a rollback). Anything else is NO-GO and nothing\n"
         "  # is changed: a 093 the runner recorded partial, or with other bytes, is never re-run, and a stray column or object\n"
         "  # without its row, or a row after 093 (094 or later), is no book this release was built for. Nothing 5.18.109 ships\n"
-        "  # reads 093; its repair is an engineer's step (scripts/repair-093.sh), never this script's. The deploy run keeps the\n"
+        "  # reads 093; its repair, for the one shape scripts/repair-093.sh repairs (mg093_fix), is an engineer's step, never this script's. The deploy run keeps the\n"
         "  # verdict (MG_G1, written to the state file at the DEPLOY step).\n", "MG-G1's 093 comment") + \
         '  o="$(qf_php mg093 "$sub/code" "$sub/plugin.sqlite3")"; MG_G1_LINE="$o"\n' \
         '  case "$o" in\n' \
@@ -607,7 +656,7 @@ def apply(doc, ctx):
         '      ok "MG-G1 the copy\'s migration ledger has no 093, and the book none of its objects and no column ($o) — a first deploy: 093 applies at the first boot after the copy (QF-G2 tries it on a copy first, with its negative control)" ;;\n' \
         '    "mig093=1 cks=${MIG109_LAST_MD5:0:16} sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 colsql=same table=1 last=$MIG109_LAST after=0 at="*) MG_G1=present\n' \
         '      ok "MG-G1 the copy\'s migration ledger holds 093 whole — its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column as the pin\'s 093 makes them, no row after it — a redeploy after a rollback: no boot applies it again" ;;\n' \
-        '    *) cih_drop "$sub"; stop "NO-GO (MG-G1): the book holds a 093 that is not whole, or a book this release was not built for ($o) — a 093 present with other bytes, or without its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, or with objects or a column other than the pin\'s 093 makes; or its column or an object without its ledger row; or a migration after 093. The runner never re-runs a file it has recorded, so a deploy over it repairs nothing. Nothing 5.18.109 ships reads 093, so no reply is affected; its repair is an engineer\'s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first. Nothing was changed" ;;\n' \
+        '    *) cih_drop "$sub"; stop "NO-GO (MG-G1): the book holds a 093 that is not whole, or a book this release was not built for ($o) — a 093 present with other bytes, or without its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, or with objects or a column other than the pin\'s 093 makes; or its column or an object without its ledger row; or a migration after 093. The runner never re-runs a file it has recorded, so a deploy over it repairs nothing. Nothing 5.18.109 ships reads 093, so no reply is affected; $( mg093_fix "$o" && echo "its repair is an engineer\'s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first" || echo "no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape or without its ledger row — send the log file" ). Nothing was changed" ;;\n' \
         '  esac\n'
     doc.insert_before("  lk_g1                # LK-G1 — the ladder's keys as found (root docs/74 §H.4.3): a refusal stops here, nothing changed\n",
                       mg_g1_093, why="MG-G1's 093 half")
@@ -780,7 +829,9 @@ def apply(doc, ctx):
                  ("MG_CA2_SEEN", None), ('want="${6:-same}"', 1), ("[same|applied|either]", 1), ("loose either", 1),
                  ("for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do", None), ("MG_G1=%s", 1), ("sed -n 's/^MG_G1=//p'", 2),
                  ("new MigrationRunner(", 5), ("qf_php mg093 ", 3), ("qf_php neg093 ", 1), ("qf_php mgledger ", 1),
-                 ("bad093 ", None), ("db_mig109() {", 1), ('$(db_mig109 "', 1), ("$MIG109_LAST:ok:OK:$MIG109_STMTS", 1)):
+                 ("bad093 ", None), ("db_mig109() {", 1), ('$(db_mig109 "', 1), ("$MIG109_LAST:ok:OK:$MIG109_STMTS", 1),
+                 ("mg093_fix() {", 1), ('mg093_fix "$o"', 2), ("MG093_BROKEN=1", 2),
+                 ('  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;', 1)):
         c = doc.t.count(s)
         if (n is None and c < 1) or (n is not None and c != n):
             raise SystemExit(f"PART MG: the result holds {s!r} {c} times, not {n if n is not None else '≥1'}")
@@ -795,4 +846,5 @@ def apply(doc, ctx):
                                                 "MIG107_SEEN", "MIG107_SCB", "MIG107_SC2", "MIG107_NX"),
                         revived=("mgledger", "MG_WAIT", "MG_CA1_R", "MG_CA2_R", "MG_CA2_SEEN", "lk_mg_g1", "loose either",
                                  "MG-CA2"), new=("mg093", "neg093", "QF_G2_NEG093", "QF_G2_MG93", "bad093", "MG093_FAIL",
-                                                 "MG093_SAY", "db_mig109", "MIG109_"))
+                                                 "MG093_SAY", "MG093_BROKEN", "mg093_fix", "db_mig109", "MIG109_"),
+                        fix=MG093_FIX)

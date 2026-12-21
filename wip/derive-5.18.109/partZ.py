@@ -80,10 +80,15 @@
 #       and the accepted control as partEVU hands them, judged by their key = value line, the tool's output never
 #       printed; Part QF's order control.
 #   Z30 EVU-CA1 (RD15, RD30): never a stop; the three switches judged off, never "absent", through the installed code
-#       too, its controls first; LIVE_STATUSES [1, 3]; --after-only: each switch's three readings agree, EVU-ON.
+#       too, its controls first; LIVE_STATUSES [1, 3]; --after-only: each switch's three readings agree, EVU-ON, and a
+#       live reading not taken never agrees (review X1).
 #   Z31 the fourth verdict (RD35): bad093 apart from FAIL; the closing line thrice (the verdict, NOT YET's 093 line,
-#       FAILED's 093 branch); exit 0 as PASSED; the checks line counting 093 apart; no 093 line says the reply stops;
-#       MG-G1's refusal names scripts/repair-093.sh, never printed as a command.
+#       FAILED's 093 branch), its reason keyed once (partH's WHY93: MG093_BROKEN, then MG093_SAY unread, else the next
+#       boot; review C1, R7), MG093_BROKEN set by MG-CA1's not-whole reading and MG-CA2's judged PARTIAL alone; exit 0 as
+#       PASSED; the checks line counting 093 apart; no 093 line says the reply stops; MG-CA2's PARTIAL judged only where
+#       MG-CA1 did not read 093 whole (S1, R2); MG-CA1's wait says wait or unread by its own ending (X2); MG-G1's refusal
+#       names scripts/repair-093.sh, never printed as a command, and it and MG-CA1's only for the one shape that script
+#       repairs (partMG's mg093_fix; R1, S7).
 #   Z32 the names used ahead of their parts defined (MIG109_LAST, O15_CLEAR_CMD …); nsctl's $NSP line as S108 has it;
 #       QF_INTERIM_SHA's prefix once, as partR hands it.
 #   Z33 partB's grep sweep over the whole result: every literal grep of a delta file holds where it judges, the moved
@@ -135,7 +140,7 @@ ARM_VARS = {"fw": ["FW_WORDING_CMD"], "kb": ["KB1_DRY_CMD", "KB1_CMD"], "o15": [
             "h0c": ["WB_ON_CMD"]}   # asserted equal, joined in O-4's order, to partH's h_steps
 BESIDE = {   # what each step says before its command (partH's texts; root docs/81 §R.6.5)
     "fw": ("    fwamt:same)", "The price was not compared", "    interim:*|o9:same|absent:*|fw:*|legacy:*)", "refuses while any",
-           "It asks you to type YES", "carry the fee's amount", 'echo "      $FW_WORDING_CMD"', "    unread:*)", "\n    *)"),
+           "It asks you to type YES", "carries the fee's amount", 'echo "      $FW_WORDING_CMD"', "    unread:*)", "\n    *)"),
     "kb": ("The dry run opens the live store", 'echo "      $KB1_DRY_CMD"'),
     "h0": ("a staff member's own phone", "staff-only test client", 'echo "      $EC_ON_CMD"'),
     "qf": ("${FW_BCD_SAY:-not read}", "QF-CK3", 'echo "      $QF_FEES_ON_CMD"', "The dry run opens the live store",
@@ -867,6 +872,8 @@ def rules(t, B):
                  "installed code, its controls first, LIVE_STATUSES, and each switch's readings in --after-only")
     if not _seq(ao, ('    on) ok "EVU-ON $1 on ($2)', '    off) ok "EVU-CA1 $1 off ($2)', '    *) bad "EVU-CA1 $1 ($2) reads')):
         F("Z30", "evu_ao does not pass EVU-ON on agreement and FAIL a disagreement")
+    if 'case "$3" in 1) [ "$w" = "on" ] || w="" ;; 0) [ "$w" = "off" ] || w="" ;; *) w="" ;; esac' not in ao:
+        F("Z30", "evu_ao lets a live reading that was not taken agree (review X1): empty or ?<class> must be a FAIL")
     # Z31 the fourth verdict
     close = B["h_verdict"][1]
     v9 = t.find(V093_IF + B["h_verdict"][0])
@@ -887,6 +894,23 @@ def rules(t, B):
     mg = [l for _, l in CL if MG93_STOP in l]
     if len(mg) != 1 or "scripts/repair-093.sh" not in mg[0] or any(CMD.search(l) and "repair-093" in l for _, l in CL):
         F("Z31", "MG-G1's refusal of a 093 not whole does not name scripts/repair-093.sh, or it is printed as a command")
+    if t.count(B["h_verdict"][2]) != 1 or t.count("MG093_WHY=") != 3:
+        F("Z31", "the closing line's reason is not keyed once, on MG093_BROKEN and MG093_SAY (review C1, R7)")
+    br = [l for _, l in CL if "MG093_BROKEN=1" in l]
+    if len(br) != 2 or [sum(1 for l in br if s in l) for s in ('MG093_SAY="${MG093_SAY:-whole}"',
+                                                              'MG093_SAY="${MG093_SAY:-partial}"')] != [1, 1]:
+        F("Z31", "MG093_BROKEN is not set by MG-CA1's not-whole reading and MG-CA2's judged PARTIAL alone (review C1, R7)")
+    ma = _body(t, "mg_after")
+    if ma.count('  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;') != 1 \
+            or ma.count('  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093') != 1:
+        F("Z31", "MG-CA2 judges a PARTIAL line where MG-CA1 read 093 whole in the same run (review S1, R2)")
+    if ma.count('MG093_SAY="${MG093_SAY:-wait}"') != 1 \
+            or ma.count('    if [ "$MG_WAIT" = "absent" ]; then MG093_SAY="${MG093_SAY:-wait}"; bad093 ') != 1 \
+            or ma.count('    else MG093_SAY="${MG093_SAY:-unread}"; bad093 "MG-CA1 $(') != 1:
+        F("Z31", "MG-CA1's wait does not say wait or unread by its own ending (review X2)")
+    if t.count(B["mg_fix"]) != 1 or ma.count('mg093_fix "$o" && rp=fix || rp=other;') != 1 or len(mg) != 1 \
+            or '$( mg093_fix "$o" && echo "its repair is an engineer\'s step (scripts/repair-093.sh' not in mg[0]:
+        F("Z31", "MG-G1's or MG-CA1's refusal names scripts/repair-093.sh for a shape it does not repair (review R1, S7)")
     # Z32 the names used ahead, nsctl's places, the interim prefix
     code = "\n".join(l for _, l in CL)
     for v, _w in B["ahead"]:
@@ -977,6 +1001,10 @@ def _controls(B):
     top = B["top_lines"][0]
     tag_hdr = B["tag_call"] + '  hdr "B. The documented deploy'
     answer = '[ "$ANSWER" = "DEPLOY" ] || stop "not confirmed"\n'
+    why93 = B["h_verdict"][2]   # partH's keyed closing reason (review C1, R7): broken, unread, then the next boot
+    whys = re.findall(r'MG093_WHY="([^"]*)"', why93)
+    if len(whys) != 3:
+        raise SystemExit("PART Z: partH's keyed closing reason does not hold its three reasons")
 
     def kb_adjacent(t):   # the text between KB part 1's dry run and its write taken out
         i = t.find(kb_dry)
@@ -1158,6 +1186,8 @@ def _controls(B):
          drop('    for k in ec cs wb; do [ "$(kv "$r" "$k")" = "0" ] ||')),
         ("Z30", "a disagreement made a note", "evu_ao does not",
          lambda t: _rep(t, '    *) bad "EVU-CA1 $1 ($2) reads', '    *) note "EVU-CA1 $1 ($2) reads')),
+        ("Z30", "an unread live reading let agree", "was not taken agree",
+         lambda t: _rep(t, ' 0) [ "$w" = "off" ] || w="" ;; *) w="" ;; esac', ' 0) [ "$w" = "off" ] || w="" ;; esac')),
         ("Z31", "093's failures alone exit 1", "does not exit 0",
          lambda t: _rep(t, RETURNS, '[ "${MG093_FAIL:-0}" = "0" ] || return 1\n' + RETURNS)),
         ("Z31", "bad093 counted into FAIL", "found 0 times",
@@ -1169,6 +1199,19 @@ def _controls(B):
                                           'echo ", $NOT_YET not yet")"')),
         ("Z31", "MG-G1's refusal without the repair", "repair-093.sh",
          lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [l.replace("scripts/repair-093.sh", "an engineer's script")])),
+        ("Z31", "MG-CA2's PARTIAL judged with the ok3 condition removed", "MG-CA2 judges a PARTIAL line",
+         lambda t: _rep(t, '  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;', '  if [ "$pl" != "0" ]; then MG_CA2_R=bad;')),
+        ("Z31", "the closing line in its broken form for a wait", "reason is not keyed once",
+         lambda t: _rep(t, why93, why93.replace(f'else MG093_WHY="{whys[2]}"', f'else MG093_WHY="{whys[0]}"'))),
+        ("Z31", "a wait marked broken", "MG093_BROKEN is not set",
+         lambda t: _rep(t, 'then MG093_SAY="${MG093_SAY:-wait}"; bad093 ', 'then MG093_SAY="${MG093_SAY:-wait}"; MG093_BROKEN=1; bad093 ')),
+        ("Z31", "the wait's MG093_SAY set before its ending", "by its own ending",
+         lambda t: _rep(t, "    MG_CA1_R=bad   # MG093_SAY by the wait", '    MG_CA1_R=bad; MG093_SAY="${MG093_SAY:-wait}"   # MG093_SAY by the wait')),
+        ("Z31", "MG-G1 naming the repair for every shape", "for a shape it does not repair",
+         lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [re.sub(r'\$\( mg093_fix "\$o" && echo "([^"]*)" \|\| echo "[^"]*" \)',
+                                                                       lambda m: m.group(1), l)])),
+        ("Z31", "mg093_fix accepting a row after 093", "for a shape it does not repair",
+         lambda t: _rep(t, B["mg_fix"], B["mg_fix"].replace(' after=0 at="*) ;;', ' after="*" at="*) ;;'))),
         ("Z32", "MIG109_LAST not defined", "MIG109_LAST",
          lambda t: _rep(t, f'MIG109_LAST="{B["mig_last"]}"', f'MIG109_LASTX="{B["mig_last"]}"')),
         ("Z32", "nsctl's places cut", "place list", lambda t: _rep(t, B["nsp_line"], B["nsp_line"].replace(", 's'];", "];"))),
@@ -1262,6 +1305,7 @@ def _base(ctx):
     retired = tuple(CODE_RETIRED) + tuple(dv["retired"]) + tuple(rb["retired"])
     return {"base7": base[:7], "base_full": base, "pin_full": pin, "show": show, "delta": delta,
             "h_title": ctx["h_title"], "h_names": ctx["h_names"], "h_verdict": tuple(ctx["h_verdict"]),
+            "mg_fix": ctx["mg109"]["fix"],
             "h_checks": ctx["h_checks"].rstrip("\n"), "h_own": ctx["h_own"], "h_owner_head": ctx["h_owner_head"],
             "h_steps": tuple(ctx["h_steps"]), "h_step_vars": [re.search(r"\$([A-Z0-9_]+)", s).group(1) for s in ctx["h_steps"]],
             "h_owner_cmds": ctx["h_owner_cmds"],

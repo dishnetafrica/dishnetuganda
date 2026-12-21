@@ -758,9 +758,11 @@ R_FW = (_cmt("FW-CA1 — 5.18.109 (root docs/81 §R.6 RD15; §R.6.5 RD28, RVC-15
              "INSTALLED code on a fresh copy, the installed catalogue copied in — the withhold through every reader on "
              "stage A's rows and on planted ones, the fee in hardware or its own entry, every printer of the quotation's "
              "tax line rendered in memory, the code defaults, the strip in both modes, the feed's cache named; "
-             "--after-only: one note, and FW-G1 (b)–(d) read again for the switch-on. Reports; never stops.")
-        + 'hdr "R. Part FW, installed (5.18.109, FW-CA1; read-only — stage A\'s rows and planted rows through the installed '
-          'code on a fresh copy, no uCRM request)"\n'
+             "--after-only: one note, and FW-G1 (b)–(d) read again for the switch-on, the heading saying which (review C2). "
+             "Reports; never stops.")
+        + 'hdr "R. Part FW, installed (5.18.109, $( [ "$MODE" = "after" ] && echo "FW-CA1 judged in the deploy run; '
+          '--after-only: FW-G1 (b)–(d) again on a fresh copy through the installed code" || echo "FW-CA1; read-only — '
+          'stage A\'s rows and planted rows through the installed code on a fresh copy, no uCRM request"))"\n'
         + 'fw_after "${ICODE_R:-}"\n'
         + _cmt("O15-CA1 — 5.18.109 (root docs/81 §R.6 RD15; §R.6.5 RD30, RD34, RD38), after the copy, both modes: planted "
                "plan ids through the INSTALLED split, feed and tools API; the key as a fresh copy holds it — absent, the "
