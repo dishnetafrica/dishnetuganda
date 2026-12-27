@@ -626,8 +626,8 @@ N5 RD19. They are edits to partMG, partH, partR and partZ; keepcheck109 is uncha
 - The harness gains S11 — a statement that fails inside the transaction, everything rolled back — and W9, the repair
   with its transaction removed, which S11 must catch; S12–S18 cover the ledger states, other shapes, NOT_RUN under
   5.18.108, the data-folder gates, the argument errors, the free-space refusal and a deploy started while the question
-  waits. The copies are W1–W6, W8 and W9: no W7 was ever written. The second round below extends the harness;
-  neither version has run yet.
+  waits. The copies are W1–W6, W8 and W9: no W7 was ever written. The second round below extends the harness; the
+  first-round version was never run on its own.
 
 **The repair tool, second round** (the fix check of `2a59ae0`, 27 Dec: R1, R3, S3, R5 and R6 fixed, R4 partly, two new
 minor defects, N1 and N2):
@@ -671,7 +671,13 @@ minor defects, N1 and N2):
   states, N2 in sequence, a write lock held 15 s, S11, and S24's and S26's plants); each block's declared count against
   its assertions (28 blocks, 232 assertions).
 - **Expected when the harness runs alone:** 275 passed, 0 failed, weakened copies caught 13 of 13 (was 174 and 8 of 8).
-  **Not yet run.**
+- **Run alone, 27 Dec, twice (15:04:49–15:06:00 and 15:06:04–15:07:17 UTC), at `5ef1c8e`: 275 passed, 0 failed,
+  weakened copies caught 13 of 13**, nothing left in /tmp — the first run read exactly the expected totals.
+
+**The derivation after the second round** (`5ef1c8e`): derived twice, **byte-identical** (14:40–14:57 UTC, 27 Dec):
+18,404 lines, sha256 `ca28f68ff05b12a3f0e3d643701dd1be3bd466c3cab032cd58bc5c86a7e26221`, 362 edits; partZ's 34 rules
+with 136 weakened copies and keepcheck109's 10 rules with 201 copies, each as designed. Still an interim build: PERSONA
+awaits the rehearsal's measurement.
 
 ### R.3 The re-map, part by part
 

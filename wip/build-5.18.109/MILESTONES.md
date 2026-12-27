@@ -202,4 +202,6 @@ hourly check-in starts it again after any restart.
 
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
-partly; six new minor findings N1–N6 in the derivation and two in the repair tool; a second fix round is drafting.
+partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)
+fixed them; the derivation derived twice byte-identical (`ca28f68f…`, 18,404 lines, partZ 136 copies, keepcheck109 201),
+and the repair harness, run alone twice, read **275 passed, 0 failed, 13 of 13 copies caught** (root docs/81 §R.6.6).

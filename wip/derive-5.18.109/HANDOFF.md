@@ -40,7 +40,9 @@ commit messages of a7fc840 and fba63f0 give 239 and 387 edits; the true counts a
 **Review 1 (21 Dec; root docs/81 §R.6.6):** 19 findings, none refuted; fixed by 63 asserted edits drafted read-only
 (`wf_3a3a1ece-2ed`; drafts/fix1_derivation.notes.json) — partMG 20, partH 17, partEVU 11, partZ 8, partR 5, partFW 2;
 keepcheck109 unchanged. partMG now makes 45 edits (362 in all). The repair tool's fixes are in 2a59ae0. Their A..H chain
-gives 18,376 lines, sha256 `e078fd2d…e708`; partZ and keepcheck109 on it wait until the release suite's passes end.
+gives 18,376 lines, sha256 `e078fd2d…e708`. **Second round** (the fix check's N1–N6, `5ef1c8e`; drafts/fix2_*.notes.json):
+33 edits (partMG 11, partZ 11, partH 9, partR 2); partMG now 45, 362 in all. **Derived twice byte-identical, 27 Dec
+14:40–14:57 UTC: 18,404 lines, `ca28f68f…6221`**, partZ 34 rules / 136 copies, keepcheck109 10 rules / 201 copies.
 
 ## ctx keys
 
