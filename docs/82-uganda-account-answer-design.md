@@ -1,7 +1,7 @@
-# Part AC: the account answer. The assistant answers an existing customer on every topic, and their account from uCRM (design, draft 3, 27 December 2026)
+# Part AC: the account answer. The assistant answers an existing customer on every topic, and their account from uCRM (design, draft 4, 27 December 2026)
 
-**Status: DESIGN ONLY, draft 3.** Nothing is built, and nothing changes on the server or in uCRM.
-- **Reviewed twice.** Review 1 checked draft 1 (27 findings, one a blocker; §AC.20). Review 2 checked draft 2 (21 findings, 12 important and 9 minor; §AC.21). Each finding's evidence was checked against the code before it was taken, and each is corrected in place. Draft 3 itself is not reviewed yet, and none of §AC.14's readings has run on a server.
+**Status: DESIGN ONLY, draft 4.** Nothing is built, and nothing changes on the server or in uCRM.
+- **Reviewed three times.** Review 1 checked draft 1 (27 findings, one a blocker; §AC.20). Review 2 checked draft 2 (21 findings, 12 important and 9 minor; §AC.21). Review 3 checked draft 3 (38 findings: 1 blocker, 22 important and 15 minor; §AC.22). Each finding's evidence was checked against the code before it was taken, and each is corrected in place. Where Review 3's refuter found a finding only partly right, the refuter's correction is the one taken. Draft 4 itself is not reviewed yet, and none of §AC.14's readings has run on a server.
 - **The owner's answers of 27 Dec** (`wip/design-account-answer/owner-decisions.md`):
   - **AC-O1: "AI answers everything".** This is not the narrowing draft 1 recommended. The assistant answers existing customers on every topic, and Part E's fixed reply is retired when AC ships. Whatever binds the company stays a hand-over (§AC.4.2).
   - **AC-O3:** the billing number only.
@@ -13,8 +13,11 @@
   - AC-O4 and AC-O5, asked again on the corrected rationale.
   - AC-O6 to AC-O14.
   - AC-O15, on F-AC1: the fix in a release of its own after 5.18.109, inside 5.18.109 as a re-cut, or with Part AC; and which interim lever, if any.
-  - AC-O16, new: the n8n bot's account read (§AC.4.5).
-- **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in six places; Review 2 found the sixth, the staff collect-payment screen. A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5, §AC.16). South Sudan's sign has never been read. The fix is drafted for the first five readers, not applied (`wip/f-ac1/`, commit `4a1bcb2`). Proposed: the fix on its own (AC-O15), and a read-only check, N-AC18, which is not built yet: it is built, rehearsed and handed over first (§AC.14).
+  - AC-O16: the n8n bot's account read (§AC.4.5).
+  - AC-O17, new: the hand-overs the design adds to the owner's list of what binds the company (§AC.19.2).
+- **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in eight places. Review 2 found the sixth, the staff collect-payment screen. Review 3 found the seventh and eighth, in the staff support app. A sweep of every file type then found no ninth (§AC.16). A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5). South Sudan's sign has never been read.
+  - **The sweep also found F-AC11:** a failed uCRM read is shown as *"clear"*, to staff, and on the older auto-reply to customers. The fix must carry an UNKNOWN state from the read (§AC.16).
+  - The fix is drafted for the first five readers, not applied (`wip/f-ac1/`, commit `4a1bcb2`). Proposed: the fix on its own (AC-O15), and a read-only check, N-AC18, which is not built yet: it is built, rehearsed and handed over first (§AC.14).
 - **Release.** AC is proposed for the first release after Part XT (AC-O12). 5.18.109 (cut 1, `d8aa5ce`) is not touched; 5.18.108 is live.
 - **Scope.** Uganda only. Every AC switch is off at the deploy, and AC leaves South Sudan byte for byte as it is. F-AC1's fix is a separate change and touches both tenants.
 
@@ -41,7 +44,7 @@
 2. **AC cannot be switched on while another path can give account content without the billing-number rule:** the older auto-reply path, the tool API, the external brain or loose phone matching (§AC.4.5, AC-D23). The n8n bot's read goes to the owner (AC-O16).
 3. **With AC on, the context carries no `customer.balance`, no `customer._raw` and no `services`** on support and accounts (AC-D16). F-AC3 closes only then.
 4. **Complaints follow the owner's words.** The assistant handles a complaint itself. Words that bind the company hand over and hold the account answer; a plain complaint word alerts staff and holds nothing (posture 4, AC-D17).
-5. **Outage reports, visit requests, complaints about staff and threats to leave** are named risks, each with a hand-over. Every AC-D17 word has a class (§AC.4.2).
+5. **Outage reports, visit requests, complaints about staff and threats to leave** are named risks, each with a hand-over. Every AC-D17 word has a class (AC-D17, §AC.10.1).
 6. **Alerts are keyed per class**, with the generic 30-minute cooldown, so a fault hand-over never silences a legal threat (§AC.10.2).
 7. **One regression is stated and met:** a paused customer on a turn that is not an AC turn (§AC.4.2).
 8. **More of the replayed history is replaced:** the assistant's earlier accounts-line replies, and the older auto-reply path's rows (AC-D18).
@@ -53,6 +56,23 @@
 14. **AC-O4 and AC-O5 are asked again** on the corrected rationale (§AC.19.2).
 15. **Smaller corrections:** Part K's pointer, the accounts role for callers who are not identified, the switch dependencies both ways, `account_shape` on other turns, one "to pay" line, the scope of "another client", and seven code claims (§AC.21).
 
+**What draft 4 changes from draft 3** (Review 3 and the F-AC1 sweep, §AC.22).
+1. **A failed per-turn re-check degrades AC, and never switches it off** (the blocker). The legacy sections stay away, the history stays filtered, the hold is read and AC-D17 runs; no turn is an AC turn, and staff are alerted. The two screens that write those settings outside `set_config` refuse while AC is on (AC-D23).
+2. **The hold is armed whatever the standing,** and records each reason. A newer payment clears only payment-claim reasons, and is read before the model. A hold store that fails holds (AC-D10, AC-D5).
+3. **A failed services read gets *"unavailable right now"* and a colleague,** never *"ask for their name"* (§AC.4.3 step 8).
+4. **The shape's "something to pay" carries no direction:** `yes` or `not shown`. The model never says in words whether anything is owed (§AC.7.1, AC-D20).
+5. **Part K's floor excuses exactly the block's figures** (AC-D24, new). Without it a live quotation threw every block with money lines away.
+6. **AC-D8 rule 3's exception is new code, for the payment fact only.**
+7. **A plain complaint word only alerts staff,** through an alert-only form. Every other class hands over after the reply, one alert per class, and only the `staff` alert names staff (AC-D17, AC-D21, §AC.10.2).
+8. **A twelfth class, `identity`,** for a number new to the writer or another person's account. The hand-overs the design adds go to the owner (AC-O17, new).
+9. **Step 11 is written as rules.** A held client's `<<ACCOUNT>>` is removed and handed over (§AC.4.3).
+10. **A money-off layout** for switch-on step 7 (§AC.7.2).
+11. **§AC.5.2 separates** a number shared by today's identity from one shared only in AC's table, and VIP or another organization from the rest.
+12. **The replayed-history rationale is corrected:** the accounts sender's notices sit on another conversation (AC-D18).
+13. **AC-O4 and AC-O5's re-confirmation is open wherever they read as closed,** and recommendations are marked as such (AC-D7, §AC.6, §AC.8, §AC.9, §AC.12.2, §AC.17).
+14. **F-AC1 has eight live readers** (the support app adds two), from a sweep of every file type. **F-AC11 is new:** a failed read shown as *"clear"*. Copies outside the plugin are recorded (§AC.16).
+15. **Smaller corrections:** the readings script's coverage and allow-list, the money-line readings named once, `ai_tools.php`'s four tools, the first checks of a turn, the Paths lists, UNKNOWN, lever (a1)'s cost and three cross-references (§AC.22).
+
 **Paths.**
 - **`R/`** is `dishnet-hybrid-sudan/` on `release/5.18.109` at cut 1, `d8aa5ce`. **`W:`** is `R/workers/AiReplyWorker.php`.
 - **Live is 5.18.108, `3767406`.**
@@ -60,13 +80,14 @@
     - `CustomerIdentity`, `CustomerDataTools`, `UcrmCustomerDataGateway`, `Handover`, `CustomerAccountService`;
     - `InvoiceReminders`, `ReplyPrivacyGuard`, `WaAutoReplyService`, `NotificationService`, `CustomerContact`, `ConversationService`;
     - `webhook.php`, `tabs/engage/wa_inbox.php` and `includes/api/api_whatsapp.php`.
-    - **Also byte-identical, cited from draft 3:** `tabs/sales/collect_payment.php`, `includes/api/api_public.php`, `run_worker.php`, `SalesNumbersAdmin`, `ChannelRegistry`, `EvolutionApiService`, `EmailReplyPolicy`, `ShopBotPayload`, `WaMessageProcessor`, `QuoteChase`, `DpoPaymentService`, `ShadowCompare`, `CrmApiClient`, `OfferAudience`, `MediaPolicy`, `cron/event_processor.php`, `tools/channels.php`, `tabs/engage/wa_ai_setup.php` and `profiles/uganda.json`. `AlertService` and `FollowUpPolicy` differ; their line numbers here are 5.18.109's.
-  - **These differ:** `DishNetTools`, `DishNetAiBrain`, the worker and `ai_tools.php`. Their line numbers here are 5.18.109's. The logic of every path this design reads in them is the same in both releases.
+    - **Also byte-identical, cited from draft 3:** `tabs/sales/collect_payment.php`, `includes/api/api_public.php`, `run_worker.php`, `SalesNumbersAdmin`, `ChannelRegistry`, `EvolutionApiService`, `EmailReplyPolicy`, `ShopBotPayload`, `WaMessageProcessor`, `QuoteChase`, `DpoPaymentService`, `ShadowCompare`, `CrmApiClient`, `OfferAudience`, `MediaPolicy`, `cron/event_processor.php`, `tools/channels.php`, `tabs/engage/wa_ai_setup.php` and `profiles/uganda.json`.
+    - **Also byte-identical, cited from draft 4:** `pwa/support.html`, `includes/routes.php`, `includes/post/post_admin.php`, `QuotedFloor`, `AutomationPolicy`, `ClientSearchIndex`, `GptWaClient`, `ClaudeWaClient`, `tabs/support/customer_lookup.php`, and the three tests F-AC1's fix changes.
+  - **These differ:** `DishNetTools`, `DishNetAiBrain`, the worker, `ai_tools.php`, `AlertService`, `FollowUpPolicy`, `ConnectionQuote`, `BrainContext`, `FeeProducts`, `SAFETY.md` and `tools/knowledge_seed.json` (Review 3, code-AC3-C14). Their line numbers here are 5.18.109's. The logic of every path this design reads in them is the same in both releases.
   - **Live anchors for F-AC1** (at `3767406`):
     - `getAccount`'s flags: `lib/DishNetTools.php:263-264`;
     - the ACCOUNT block: `lib/DishNetAiBrain.php:1917-1921`;
     - the accounts branch: `workers/AiReplyWorker.php:644-651`.
-  - What 5.18.109 adds is marked **(5.18.109, off)**: Parts E, U and V, `liveServices()`, and `BrainContext`'s `standing`.
+  - What 5.18.109 adds is marked **(5.18.109, off)**: Parts E, U and V, `liveServices()`, and `BrainContext`'s `standing`. `CustomerStanding` and `ExistingCustomer` exist only in 5.18.109.
 - **Other paths.** Paths starting `docs/`, `wip/` or `scripts/` are from the repository root. `docs/81`'s line numbers are as at `53f151d`, and that file is unchanged at the head of the branch.
 - **Moved lines.** Where a later release moves a line, the build re-anchors on the text.
 
@@ -82,7 +103,8 @@
 - **A matched customer** passes the identity rule of §AC.5.
 - **The account block** is the lines §AC.7 renders from uCRM. **The money lines** are the block's amounts.
 - **An AC turn** is defined in §AC.4.3. **A hold** is defined in §AC.10.3.
-- **UNKNOWN** is any read that fails, times out, is malformed, or disagrees with another read. UNKNOWN is never read as zero, as "nothing owed" or as "no account".
+- **UNKNOWN** is any read that fails, times out or is malformed. UNKNOWN is never read as zero, as "nothing owed" or as "no account".
+- **Records that disagree** (one read against another, such as the unpaid invoices' sum against uCRM's outstanding figure) are not UNKNOWN. They are a refusal, an (R) of §AC.7.3, with their own sentence (AC-D4).
 - **Placeholders only.** No client, person's name, phone number, plan or product name, or real amount appears in this document. Amounts in examples are placeholders such as `<CUR> <amount>`.
 
 ---
@@ -93,7 +115,9 @@
 - **Account questions get uCRM's own figures, in a block that code builds, where the identity rule holds.** These are: which plan, whether it is active, what is pending, what resumes a paused service, the last payment, and how to pay.
 - **Faults, complaints, plan questions and everything else get the assistant, under each line's own rules.** The live 5.18.108 already does this for existing customers today.
 - **Anything that could bind the company goes to a person.** That covers a payment claim, a dispute, a discount, a waiver, more time, a refund, a credit or compensation, a downgrade, a cancellation or a threat to leave, and anything about another person's account (§AC.9, §AC.10).
-- **A complaint is the assistant's to handle,** as the owner answered (`wip/design-account-answer/owner-decisions.md:10`). It goes to a person when it names the law, a regulator, fraud or a member of staff, reports an outage in the area, or asks for a visit. A message that says *"complaint"* or *"complain"* alerts staff, and holds nothing (§AC.4.2, AC-D17).
+- **A complaint is the assistant's to handle,** as the owner answered (`wip/design-account-answer/owner-decisions.md:10`).
+  - **The design adds (AC-D17)** a hand-over, after the assistant's reply, when the words name the law, a regulator, fraud or a member of staff, report an outage in the area, ask for a visit, or say the number is new to the writer. The owner's list does not name these; AC-O17 asks the owner to confirm them.
+  - A message that says *"complaint"* or *"complain"* only alerts staff. It is not handed over, and holds nothing (§AC.4.2, AC-D17).
 
 **The safe shape for the account answer is already in the code base:** Part Q/QF's quotation.
 - The model writes `<<QUOTATION>>`. Code builds every figure from uCRM's rows, and refuses rather than guesses (`R/lib/ConnectionQuote.php:12-15, 30-35`).
@@ -130,7 +154,7 @@
   - So "I have paid" is always a hand-over, and it holds back the money lines on every line the customer writes to (§AC.10.3).
 - **A number the network has given to a new person still reads as the old client.** The block goes only where the plugin's invoice notices and reminders already go, so it reaches no new number. But it shows more than those messages do (§AC.6.2, §AC.17).
 - **A customer writing from a number that is not their billing number gets no account answer.** Examples are a spouse, an accountant, or a second phone. They get the assistant on everything else, and a colleague for their account (§AC.5).
-- **What "reactivate" costs is decided (AC-O5 (a)), but four facts behind it have never been read on the server** (§AC.8).
+- **What "reactivate" costs is decided (AC-O5 (a); re-confirmation open, §AC.19.2), but four facts behind it have never been read on the server** (§AC.8).
 - **The assistant cannot see the line or the dish.** Uganda has no line-status data. Its fault answers stay within each line's rules, and end with a technician hand-over (§AC.4.2). It never confirms or denies an outage.
 
 ---
@@ -146,7 +170,7 @@
   - *"When did you last receive my payment?"*
   - *"How do I pay?"*
 - **A fault:** *"My internet is down."* The customer gets the line's basic checks, then a technician hand-over. If the account shows the service paused, an AC turn gets the account answer instead. On any other turn the customer gets the line's fault rules, then a hand-over, and staff are told the service shows paused (§AC.4.2).
-- **A complaint:** the assistant takes it seriously, asks what happened and keeps to the line's rules. A person takes it when it names the law, a regulator, fraud or a member of staff, reports an outage in the area, or asks for a visit (AC-D17).
+- **A complaint:** the assistant takes it seriously, asks what happened and keeps to the line's rules. The design adds a hand-over after its reply when the complaint names the law, a regulator, fraud or a member of staff, reports an outage in the area, or asks for a visit (AC-D17; the owner confirms in AC-O17).
 - **A plan question:** *"Can I upgrade?"* is a normal sale. *"Can I go lower?"* goes to a person (AC-O8).
 
 They get uCRM's own figures, in a fixed, readable form, for account questions. They get the line's ordinary answer for the rest. Anything that binds the company goes to a colleague, with the reason stated.
@@ -260,7 +284,7 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
      - its `accountBalance` was **negative**, equal in size to that invoice;
      - its `accountOutstanding` was the same amount, **positive**.
      - Recorded in root `docs/37` §B (`:59`) and §I (`:486`), `docs/38:363` and `docs/39:72`.
-   - So the six readers that treat positive as owed are backwards; Review 2 found the sixth, the staff collect-payment screen. The ten or more that treat negative as owed are right. Every reader is listed in F-AC1 (§AC.16).
+   - So the eight live readers that treat positive as owed are backwards. Review 2 found the sixth, the staff collect-payment screen; Review 3 found the seventh and eighth, in the staff support app. The ten or more that treat negative as owed are right. Every reader is listed in F-AC1 (§AC.16).
    - The reading is Uganda's only. South Sudan's sign is read by N-AC18 (§AC.14).
    - **N-AC1 no longer decides the direction.** It completes the picture: the credit case, whether `accountCredit` exists, and the counts.
 2. **Invoice status numbers.** There are two candidate maps:
@@ -302,11 +326,11 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
 | **E** (5.18.109, off) | An existing customer gets one fixed sentence, then staff. Scope `all`; a 12-hour window; an alert (`docs/81` §Y) | **Retired (AC-O1 (b), 27 Dec).** The assistant answers existing customers on every topic. From the AC release, `existing_customer_enabled` is refused on (AC-D22); until then it stays off (AC-O2 (a), recommended). E2's definition of an existing customer is AC's own. E3, E4 and E9 stand. E10's routing carries over to AC's alert (AC-O9). E1, E5, E6, E7 and E8 retire with the fixed reply | E1: decided (AC-O1 (b)). O-4's printed order: AC-O2, open |
 | **U** (5.18.109, off) | The customer's standing from uCRM's own `isLead`, not `clientType` (`R/lib/CustomerStanding.php:41-66`) | **Required.** AC serves standing `existing` only. On sales and support it reuses U's strict services read and status words. On the accounts line, where U reads no services, AC makes its own strict read (AC-D19). AC cannot be switched on while U is off (§AC.12) | U2 ("U together with E", `docs/81:4647`) is re-decided by AC-O2 (a): U alone |
 | **V** (5.18.109, off) | Win-back for ended services | **Unchanged.** AC never gives account answers to ended-only clients. Reconnecting an ended service is a new service: a sale, with the former posture's hand-over (`R/lib/DishNetAiBrain.php:239-244`) | No |
-| **X** (live) | `wa_no_ai`: numbers the assistant never answers | **Unchanged, and ahead of AC.** A listed number gets nothing from AC (`W:255-259`). Only the colleague's-number check runs before it (`W:250-253`) | No |
+| **X** (live) | `wa_no_ai`: numbers the assistant never answers | **Unchanged, and ahead of AC.** A listed number gets nothing from AC (`W:255-259`). Before it run only the event-type and required-field checks (`W:218-240`), the burst-carried check (`W:244-246`) and the colleague's-number check (`W:250-253`) | No |
 | **XT** (designed, not built) | uCRM's "No Auto Reply" tag holds a client's numbers | **AC ships after XT (AC-O12, recommended).** AC never treats the tag in its own client read as the hold: that is option A′, rejected in `docs/78:208-216` | Re-attest O-TAG at the switch-on |
 | **QP** (`docs/79`, decided 19 Dec, built after 5.18.109) | After a YES, uCRM's quotation PDF. Its decision *"Pay page only"* points the PDF to the website's pay page | **Borrows a core, and drops the rest.** ID-A borrows the core of QP-D5's "usable client": exactly one client, uCRM answered, the quoting organization, its first contact phone is this number (`docs/79:172-177, 273`). It drops QP-D5's name confirmation and its KYC and real-name conditions (§AC.5.1 says why). AC also links the same pay page, read by the configured-key rule (§AC.7.3) | No |
 | **Q/QF** (live) | The model writes a marker; code places the block; the guard sums | **The pattern AC copies.** `<<ACCOUNT>>` and `<<QUOTATION>>` never go in one reply (AC-D9). An existing customer asking for an extra line or an upgrade is still a normal sale (AC-O8) | No |
-| **K** (live) | **Only while the customer holds a live quotation** (`quotedRules` returns nothing otherwise, `R/lib/DishNetAiBrain.php:740-744`): *"Never state a price, a total or a monthly figure"*, except the accounts number's ACCOUNT values (`:745-762`) | **The exception goes with AC on,** because there is no ACCOUNT section. The rule itself stays while a quotation is live. On an AC turn, its *"how much"* pointer gives way to `<<ACCOUNT>>` for what the customer owes (§AC.4.4) | No (it narrows the model's authority) |
+| **K** (live) | **Only while the customer holds a live quotation** (`quotedRules` returns nothing otherwise, `R/lib/DishNetAiBrain.php:740-744`): *"Never state a price, a total or a monthly figure"*, except the accounts number's ACCOUNT values (`:745-762`) | **The exception goes with AC on,** because there is no ACCOUNT section. The rule itself stays while a quotation is live. On an AC turn, its *"how much"* pointer gives way to `<<ACCOUNT>>` for what the customer owes (§AC.4.4). Its floor still judges the final reply, block included, and excuses exactly the block's own figures (AC-D24) | No (it narrows the model's authority) |
 | The accounts number's ACCOUNT block (live) | Balance (read backwards, F-AC1), one invoice and one payment in the prompt | **Never built with AC on,** on any Uganda turn (AC-D16). With AC off it is as live, after F-AC1's fix | See F-AC1 |
 | Support's THEIR SERVICES (live) | Plan, status code, *"active until"* | **Never built with AC on** (AC-D16). Plan and state are account content, shown only by the block on an AC turn | No (AC-O3 follows) |
 | The prompt lines that contradict an AC turn (live) | Sales role, sales service mode, support's "point them to accounts", the accounts role | **Lifted on AC turns**, each listed with what replaces it (§AC.4.4) | No |
@@ -334,7 +358,7 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
   - E3: follow-ups, invoices and reminders are unchanged;
   - E4: when uCRM cannot be read, the assistant answers as normal;
   - E9: voice notes and media follow today's paths;
-  - E10: alerts are routed by the line's hand-over setting, and AC's alert follows it (AC-O9).
+  - E10: alerts are routed by the line's hand-over setting. AC's alert follows it under AC-O9 (a), recommended, except a complaint about a member of staff (§AC.10.2).
 
 **What (b) changes against today's live behaviour.**
 - **For faults, complaints and plan questions, little changes.**
@@ -346,19 +370,19 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
   - the block, where the identity rule holds;
   - a colleague everywhere else;
   - the legacy money and service sections leave the prompt (AC-D16).
-- **A new check reads the customer's words** (AC-D17). It hands over, whatever the model wrote, what binds the company, and alerts staff to a plain complaint without holding the account answer.
+- **A new check reads the customer's words** (AC-D17). It hands over, whatever the model wrote, what binds the company. *"Another person's account"* is caught in words only in its plainest forms (the class `identity`); beyond them it rests on the model (§AC.17). A plain complaint word only alerts staff: no hand-over, and no hold.
 
 **The new risks, and how the design meets them.**
 
 | Risk | Where it comes from | How the design meets it |
 |---|---|---|
 | **Fault triage by the assistant**: wrong advice; a restoration time or a technician visit promised; a paused service troubleshot as if it were a fault | Under (b) the assistant keeps faults, which Part E would have sent to staff unread. Uganda has no line-status data (the worker's support branch, `W:653-675`) | **Each line's live fault rules are kept, not widened.** Support works through the basics once, then hands over for a technician, and never promises a restoration time or a visit slot (`R/lib/DishNetAiBrain.php:1199-1211`). Sales lines acknowledge, ask at most one question and hand over (`:264-268`). **On an AC turn, the section says when a service is paused.** So *"my internet is down"* from a paused customer gets the account answer, not router steps (§AC.7.1, posture 3). Until a real pause is seen (N-AC4, N-AC15), that improvement is unproven. On any other turn, see the regression above |
-| **Complaint handling**: arguing, admitting fault, offering compensation, a credit or a discount | Under (b) the assistant keeps complaints, which Part E would have sent to staff unread. The owner's list of what binds the company does not include a complaint (`wip/design-account-answer/owner-decisions.md:10`) | **The assistant handles a complaint itself:** it takes it seriously, asks what happened, and keeps to the line's rules (posture 4). It never agrees that DishNet is at fault, never disputes it, and never offers anything (§AC.9, items 2 and 14). **AC-D17's check** hands over, whatever the model wrote, when the words ask for money back, compensation or a credit, or name a lawyer, the police, a regulator or fraud. A plain complaint word alerts staff and arms no hold |
+| **Complaint handling**: arguing, admitting fault, offering compensation, a credit or a discount | Under (b) the assistant keeps complaints, which Part E would have sent to staff unread. The owner's list of what binds the company does not include a complaint (`wip/design-account-answer/owner-decisions.md:10`) | **The assistant handles a complaint itself:** it takes it seriously, asks what happened, and keeps to the line's rules (posture 4). It never agrees that DishNet is at fault, never disputes it, and never offers anything (§AC.9, items 2 and 14). **AC-D17's check** hands over, whatever the model wrote, when the words ask for money back, compensation or a credit, or name a lawyer, the police, a regulator or fraud. A plain complaint word only alerts staff: no hand-over and no hold |
 | **Plan questions answered from the price list instead of the customer's own price** | The model has PLANS on sales lines, and on support with `ai_sales_on_all_numbers` | **The posture forbids answering *"what do I pay"* from PLANS** (posture 2). The monthly price appears only in the block, and only under AC-O11 (a). On an AC turn the guard permits only catalogue prices (AC-D8), so a typed or remembered figure cannot pass. Code cannot tell a catalogue price stated as "your price" from a correct one; that is a stated limit (§AC.17) |
 | **A customer who wanted a person gets the assistant** | Part E guaranteed staff for every existing customer | `asksForHuman` hands over, as today (`R/lib/DishNetAiBrain.php:2269-2276`). Every hand-over marks the chat and alerts staff with a reason (§AC.10) |
 | **Staff no longer see every existing customer's message as "Needs Reply"** | Part E marked every one | **This is the change the owner chose.** The Inbox still stores every message. Hand-overs are marked and alerted, each with its reason |
 | **More turns are answered by the assistant on support**: 0 to 79 linked messages a day, mostly 40 to 80 | — | The same as live today. AC's own reads are counted in AC-D5: before the model, a live client read on every existing customer's turn on an AC line, whatever the topic; the invoice and payment reads only when the block is placed |
-| **Money in the replayed history reaches the AI provider** | Stored AC blocks and the plugin's own notices replay into the prompt (`W:683-731`) | **The replayed history is filtered** (AC-D18). Figures typed by the customer or by a colleague still reach the provider: a stated limit, and never permitted in the reply (AC-D8) |
+| **Money in the replayed history reaches the AI provider** | Stored AC blocks, and the plugin's notices where they share the turn's conversation, replay into the prompt (`W:683-731`; AC-D18 says which do) | **The replayed history is filtered** (AC-D18). Figures typed by the customer or by a colleague still reach the provider: a stated limit, and never permitted in the reply (AC-D8) |
 | **A customer whose number is not the billing number asks about their account** | AC-O3 | They get the assistant on everything else, and a colleague for the account (§AC.4.4). They are never given another client's account |
 | **An outage report**: the assistant denies an outage (*"there is no outage in your area"*), names one as ours, or misstates the outage-credit rule | Uganda has no line data, and nothing groups many customers reporting at once, which staff saw under Part E. Uganda's published terms carry an outage-credit rule (`wip/design-account-answer/research-rules.md` M-21) | **Never confirm or deny an outage** (§AC.9, item 14). A report that the area or the neighbours are down, or a request for outage credit, hands over at once (AC-D17, class `outage`). The outage-credit rule is given only as the operator's own text, verbatim |
 | **A visit or a date asked for** | Today only the model keeps support's *"never promise … a technician visit slot"* (`R/lib/DishNetAiBrain.php:1211`) | A request for a technician, a visit or a date hands over at once (AC-D17, class `visit`) |
@@ -369,10 +393,11 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
 
 The order is 5.18.109's D-2 (`docs/81` §R.0), with AC's steps added:
 
-1. **A colleague's number** (`W:250-253`).
-2. **Part X's hold**, and Part XT's once built (`W:255-259`); **then DishNet's own numbers, the reply route, and the human pause** (`W:261-305`).
+1. **The event-type and required-field checks, the burst-carried check, then a colleague's number** (`W:218-240, 244-246, 250-253`).
+2. **Part X's hold**, and Part XT's once built (`W:255-259`); **then DishNet's own numbers, Part E's own-claim look-up (`W:274-275`), the reply route, and the human pause** (`W:261-305`).
 3. **Typing.**
-4. **`buildContext`.** AC counts as on only while its switch is on and the dependencies of §AC.12.1 and the settings of §AC.4.5 all hold, re-checked here on every turn; otherwise the turn is as with AC off. With AC on, on Uganda:
+4. **`buildContext`.** **Only `account_answer_enabled` decides which prompt is built** (Review 3, design-AC3-C1). With it on, on Uganda, every turn is built as below:
+   - **The dependencies of §AC.12.1 and the settings of §AC.4.5 are re-checked here on every turn.** If one fails, AC is **degraded** for the turn, never off (AC-D23). AC-D16's removals and AC-D18's filter still apply, the hold is still read and armed, and AC-D17 still runs, but no turn is an AC turn. Every identified client whose standing is `existing`, or cannot be read, gets the one-line form *"unavailable right now"*, and account questions go to a colleague. One staff alert names the failing setting. Only switching `account_answer_enabled` off brings the legacy sections back (§AC.12.2, Rollback).
    - **sales and support:** Part U's strict services read, as 5.18.109 builds it, and the standing from it;
    - **accounts:** **AC's own strict services read**, `liveServices($id, true)` with Part E's bounds, in place of `getAccount`, and the standing from it (AC-D19);
    - **no legacy money or service section** on support and accounts, and **no `customer.balance`, `customer._raw` or `services` in the context** (AC-D16);
@@ -380,33 +405,37 @@ The order is 5.18.109's D-2 (`docs/81` §R.0), with AC's steps added:
 5. **The voice re-check.**
 6. **Part E's check, which never fires,** because its switch is refused on while AC exists (AC-D22).
 7. **U's recompute, unchanged.** It changes nothing once the standing is known.
-8. **AC's eligibility, for an identified customer whose standing is `existing`.**
+8. **AC's eligibility.**
+   - **First, on every turn whose identity names one client, whatever the standing** (Review 3, design-AC3-C7):
+     - `PaymentClaim::claim()` and AC-D17's check run on the customer's message. A hit arms that client's hold, keyed on its client id. Where the standing is neither `existing` nor `unknown`, a hit only arms the hold, and the turn is otherwise as today;
+     - the client's hold is read, whatever line the message came on. A hold store that cannot be read makes the turn not an AC turn, and an arm that cannot be written counts as held (AC-D10);
+     - while a payment-claim reason stands, the last-payment read runs here, before the section is built, and the reason is lifted or kept (AC-D10, AC-D5). So the section and the block agree.
    - **A turn is an AC turn only when all of these hold:**
-     - the switch is on, and the number's role is in `account_answer_lines`;
+     - the switch is on, AC is not degraded (step 4), and the number's role is in `account_answer_lines`;
+     - the standing is `existing`;
      - the turn is typed, not a voice transcript (E9);
      - the identity rule of §AC.5 matches, its live client read included;
      - the client is not VIP (AC-O10);
-     - the reads made before the model are complete: the live client read, and the services read (AC-D5). The invoice and payment reads run only after the model places `<<ACCOUNT>>` (step 11).
-   - **At the same step:**
-     - `PaymentClaim::claim()` and AC-D17's check run on the customer's message;
-     - the client's hold is read, whatever line the message came on (AC-D10).
+     - the reads made before the model are complete: the live client read, the services read, and the last-payment read while a payment-claim reason stands (AC-D5). The invoice read, and the last-payment read where it has not run already, run only after the model places `<<ACCOUNT>>` (step 11).
    - **A hold does not stop an AC turn.** It changes what the block shows.
    - **The outcome is one of three:**
      - **an AC turn;**
-     - **an existing customer, not an AC turn.** The section's one-line form: *"not available for this chat"*, or *"unavailable right now"* when only AC's read failed;
+     - **an identified client whose standing is `existing`, or `unknown` because a services read failed, on a turn that is not an AC turn** (Review 3, design-AC3-C8). The section's one-line form: *"not available for this chat"*, or *"unavailable right now"* when only AC's own reads failed or AC is degraded. Account questions go to a colleague through AC's hand-over (AC-D21);
      - **anyone else.** Nothing new.
-9. **QF's YES and payment check, unchanged.** A payment hit on any turn of an identified existing customer also arms that client's payment-claim hold (AC-D10).
+9. **QF's YES and payment check, unchanged.** A payment hit on any turn whose identity names one client, whatever the standing, also arms that client's payment-claim reason (AC-D10).
 10. **The model.** It gets the line's ordinary prompt, with the lines §AC.4.4 lifts on an AC turn, plus the AC section (§AC.7.1).
-11. **The reply,** handled in one of four ways:
-    - **it places `<<ACCOUNT>>` on an AC turn, and no hold forbids the block:** the invoice and payment reads run, then the block is rendered and checked (§AC.7.4, §AC.7.5), then sent. A refusal there hands the turn over (AC-D4);
-    - **it hands over:** the model's marker, `asksForHuman`, AC-D17's check or a payment claim. The turn goes through AC's hand-over with the reason's class (§AC.10);
-    - **it places `<<ACCOUNT>>` on a turn that is not an AC turn:** the marker is removed, the rest is checked as usual, and the turn hands over: *"asked about their account; no account answer was possible here"*;
-    - **anything else:** the ordinary guard, plus AC's amount rules on an AC turn (§AC.7.5).
+11. **The reply,** handled by these rules. They are not exclusive branches: where two apply, both do, except that rule 1 places no block, whatever rules 2 and 3 say (Review 3, design-AC3-C11):
+    1. **The model's `<<ESCALATE …>>`, `asksForHuman`, a payment claim, or an AC-D17 class that arms a hold:** no block is placed, and the turn goes through AC's hand-over with the reason's class (§AC.10).
+    2. **`<<ACCOUNT>>` on an AC turn whose hold forbids the block** (any reason but a payment claim): the marker is removed, the rest is checked as usual, and the turn hands over with class `account`.
+    3. **`<<ACCOUNT>>` otherwise on an AC turn:** the reads run, then the block is rendered and checked (§AC.7.4, §AC.7.5), then sent. Under a payment-claim reason the money lines are the hold's line. A refusal hands the turn over (AC-D4).
+    4. **An AC-D17 class that arms no hold:** `staff`, `outage` and `visit` also hand the turn over after rule 3, and the alert says the summary was sent (§AC.10.2). `complaint` only alerts staff (AC-D21's alert-only form).
+    5. **`<<ACCOUNT>>` on a turn that is not an AC turn:** the marker is removed, the rest is checked as usual, and the turn hands over: *"asked about their account; no account answer was possible here"*.
+    6. **Every reply, before it is sent:** the ordinary guard on the model's own text, plus AC's amount rules on an AC turn, before any block is appended (§AC.7.5); then, where a quotation is live, Part K's floor on the final text, block included (AC-D24).
 
 **Why the model routes, not code.**
 - *"Is this an account question?"* is a language judgement. A keyword list would either miss *"am I still on?"* or catch *"can I pay for a second kit?"*.
 - The model's choice is bounded. It can only place a block that code renders, or hand over.
-- Code checks only words that must always reach a person (AC-D17). A false hit there costs one hand-over, never a disclosure.
+- Code checks only words that must always reach a person (AC-D17). A false hit there costs one hand-over, and a hold for the classes that arm one, never a disclosure. A binding request that uses none of the words rests on the model (§AC.17).
 
 ### AC.4.4 What each existing customer gets, and which prompt lines an AC turn lifts
 
@@ -415,7 +444,7 @@ The order is 5.18.109's D-2 (`docs/81` §R.0), with AC's steps added:
 | The turn | Account questions | Faults, complaints, plan and other questions |
 |---|---|---|
 | **An AC turn** | The block (money lines as the switches allow), or a hand-over | The assistant, under the line's own rules and AC's posture (§AC.7.1) |
-| **An identified existing customer, not an AC turn.** Examples: a number that is not the billing number, a number shared under any key, a VIP client, another organization, an account read that failed, a voice note | A hand-over. The model's one sentence, or the unavailable text when AC's read failed | The assistant, under the line's own rules. The prompt has no plan name, state or figure from uCRM (AC-D16). A fault is handed over after the line's own checks, and staff are told when the service shows paused (§AC.4.2) |
+| **An identified existing customer, or one whose standing could not be read, not an AC turn.** Examples: a number that is not the billing number, a number shared under any key, a VIP client, another organization, an account read that failed, a services read that failed (standing `unknown`), a voice note, a turn on which AC is degraded | A hand-over. The model's one sentence, or the unavailable text when AC's read failed | The assistant, under the line's own rules. The prompt has no plan name, state or figure from uCRM (AC-D16). A fault is handed over after the line's own checks, and staff are told when the service shows paused (§AC.4.2) |
 | **Not identified, ambiguous, a prospect or a former customer** | As today: the prospect rule (`R/lib/DishNetAiBrain.php:538-540`), *"reveal nothing"* (`:1687-1690`), or the former posture (`:239-244`) | As today |
 
 **The prompt lines an AC turn lifts.** Each lift is tested. With AC off, every prompt is byte for byte as today.
@@ -443,7 +472,8 @@ The order is 5.18.109's D-2 (`docs/81` §R.0), with AC's steps added:
 - **Part K, only while a quotation is live** (`:740-762`).
   - Its ACCOUNT exception never applies with AC on, and its rule stays.
   - **On an AC turn, its *"how much"* pointer gives way to `<<ACCOUNT>>`** for what the customer owes (`:749-750`). Its *"No other instruction … lifts this"* line names that one exception (`:756-758`). Its *"state no price, total or monthly figure"* stays: the model types no figure, and code places the block.
-  - A lifted-line case with a live quotation is required (AC-M4).
+  - **Its floor still judges the final reply, block included** (`W:1089-1092`; `R/lib/QuotedFloor.php:8-12`). Today it excuses account figures only on the accounts number with an ACCOUNT section (`R/lib/QuotedFloor.php:36-38`; `W:2439-2448`), and with AC on that section never exists. So the floor would replace every block with money lines by the quotation reply text. AC-D24 makes it excuse exactly the block's own figures.
+  - A lifted-line case with a live quotation is required, with money on, where the block is sent (AC-M4). A weakened copy that leaves the floor's input unchanged fails it.
 - **Unchanged:**
   - absolute rules 1 to 8;
   - the prospect rule (`:538-540`);
@@ -457,14 +487,22 @@ AC-O3 must hold on every path that can give a customer their account, not only o
 | Path | What it gives, and to whom | Evidence | With AC |
 |---|---|---|---|
 | The older auto-reply path | A balance, with F-AC1's sign, and plans, to whatever `CustomerIdentity::resolve` matches | `R/lib/WaMessageProcessor.php:123-128`; `R/lib/WaAutoReplyService.php:532-560, 665-671` | Refused while `wa_bot_enabled`, `wa_auto_reply_enabled` or `wa_accounts_autoreply_enabled` is on |
-| `ai_tools.php`'s `account` and `invoices` | The account of any `client_id` the caller passes (F-AC4) | `R/ai_tools.php:122-130` | Refused while `ai_tools_token` is set |
+| `ai_tools.php`'s `customer`, `services`, `account` and `invoices` | The client record (the raw balance and the whole `_raw`, contacts included), plan and status, the account, and invoices, of any `client_id` the caller passes (F-AC4) | `R/ai_tools.php:112-130`; `R/lib/DishNetTools.php:141-152, 639-650` | Refused while `ai_tools_token` is set |
 | The external brain | Every turn goes to `shopbot_ai_url`. Its contract has no AC section and no marker, so none of AC's posture, lifted lines or block applies | `W:896-903`; `R/lib/ShopBotPayload.php:57-82` | Refused while `shopbot_ai_url` is set |
 | Loose phone matching | With `tools_legacy_phone_match` on, the turn identity uses an ends-with match | `R/lib/DishNetTools.php:74, 618-622` | Refused while it is on |
 | `customer_context`, for the n8n bot | The plan, status and raw balance, matched on the last nine digits with `LIMIT 1`, so a shared number is never ambiguous | `R/includes/api/api_public.php:35-118` | **Not covered by AC-O3.** The webhook secret authorises it, and the webhooks need that secret, so no AC setting can refuse it. The plugin does not log its calls. AC-O16 asks the owner |
 
 **AC-D23 (new) — AC is refused while another path can give account content.**
 - `set_config` refuses `account_answer_enabled` on while any setting in the table holds, and refuses any of them on while AC is on (§AC.12.1).
-- **The worker re-checks them on every turn.** If one is changed by another route after AC is on, AC counts as off for that turn, rather than mixing paths (§AC.4.3, step 4).
+- **Two screens write two of them outside `set_config`** (Review 3, design-AC3-C1, code-AC3-C7). `wa_toggle_bot`, admin only, writes `wa_bot_enabled` (`R/includes/api/api_whatsapp.php:181-187`). A save of the settings form that carries the WhatsApp bot fields rewrites `wa_bot_enabled` and `wa_accounts_autoreply_enabled` (`R/includes/post/post_admin.php:716-719`). **Both refuse to turn either setting on while AC is on,** with `set_config`'s message. Turning them off is accepted, so a save of the settings form that leaves both off goes through.
+- **The worker re-checks them on every turn, and a failure fails toward a colleague, never toward disclosure on the worker's turn.** If one is found on after AC is on, by any route, AC is degraded for that turn, never off (§AC.4.3, step 4):
+  - AC-D16 and AC-D18 stay in force: no ACCOUNT or THEIR SERVICES section, no `customer.balance`, `_raw` or `services` in the context, and the history stays filtered;
+  - the hold is still read, and AC-D17 and `PaymentClaim` still arm it;
+  - no turn is an AC turn. Every identified client whose standing is `existing`, or cannot be read, gets the one-line form *"unavailable right now"*, and account questions go to a colleague;
+  - one staff alert names the setting, to the central desk, on the key `account:setting:<key>` with the generic 30-minute cooldown. The log code is `ac:degraded:<key>`.
+- **The degraded turn covers the worker only.** Once `wa_bot_enabled`, `wa_auto_reply_enabled` or `wa_accounts_autoreply_enabled` is on, the older auto-reply path answers by itself, with its own balance reply (§AC.4.5), whatever the worker does. That is why `set_config` and the two screens refuse them.
+- **Only switching `account_answer_enabled` off brings the legacy sections back** (§AC.12.2, Rollback).
+- **Cases are required** (AC-M4, AC-M5): `wa_toggle_bot` and the settings form each refuse to turn the setting on while AC is on; and `wa_bot_enabled` written straight into the config while AC is on puts no ACCOUNT section in the prompt, and no money lines before a held client.
 - **Rules (2) and (3) of ID-A compare with `CustomerIdentity::same`** (`R/lib/CustomerIdentity.php:105-117`), never the legacy ends-with match. A weakened copy that uses the legacy match fails a case (AC-M2).
 - N-AC16 reads every one of these settings before the build.
 
@@ -476,7 +514,7 @@ AC-O3 must hold on every path that can give a customer their account, not only o
 
 | | Rule | For | Against |
 |---|---|---|---|
-| **ID-A (CHOSEN, AC-O3 (a)): the billing-number rule** | All of these hold: **(1)** today's turn identity names exactly one client. **(2)** **No other client holds the number under any phone key.** "Other client" means any client in any state: a client with a live service, a lead, an archived client, a client of another organization, or a lead the plugin itself created in uCRM. This follows AC-O3's words, *"only if no other client has it"*, and every doubt fails toward a colleague. It is read from AC's own table of every phone of every client (AC-D6), and also from a live `clients?search=` if N-AC5 shows that uCRM's search covers contact phones. N-AC5 reports the shared numbers by the other holder's kind, and N-AC6 which kinds the sync carries, so the cost is known before the build. Rules (2) and (3) compare with `CustomerIdentity::same` (AC-D23). **(3)** A live read of that client shows the number **as its billing number**: the number both of the plugin's WhatsApp senders choose (Names). Where they choose differently, the client is not matched. **(4)** The client is in the quoting organization, not archived, and not a lead (`isLead` false). **(5)** U's standing is `existing` | The block goes only to the number that already receives this client's invoice notices, reminders and receipts on WhatsApp. It shows more than those messages do (§AC.6.2). It closes §AC.3.1's gap. It borrows QP-D5's core: one client, uCRM answered, the quoting organization, the first contact phone | A customer writing from a second phone, or from a family member's, gets a colleague for their account |
+| **ID-A (CHOSEN, AC-O3 (a)): the billing-number rule** | All of these hold: **(1)** today's turn identity names exactly one client. **(2)** **No other client holds the number under any phone key.** "Other client" means any client in any state: a client with a live service, a lead, an archived client, a client of another organization, or a lead the plugin itself created in uCRM. This follows AC-O3's words, *"only if no other client has it"*, and every doubt fails toward a colleague. It is read from AC's own table of every phone of every client (AC-D6), and also from a live `clients?search=` if N-AC5 shows that uCRM's search covers contact phones. Once N-AC5 and N-AC6 are extended (§AC.14: the built readings do neither yet), N-AC5 reports the shared numbers by the other holder's kind, and N-AC6 which kinds the sync carries, so the cost is known before the build. Rules (2) and (3) compare with `CustomerIdentity::same` (AC-D23). **(3)** A live read of that client shows the number **as its billing number**: the number both of the plugin's WhatsApp senders choose (Names). Where they choose differently, the client is not matched. **(4)** The client is in the quoting organization (AC-O14 (a), recommended), not archived, and not a lead (`isLead` false). **(5)** U's standing is `existing` | The block goes only to the number that already receives this client's invoice notices, reminders and receipts on WhatsApp. It shows more than those messages do (§AC.6.2). It closes §AC.3.1's gap. It borrows QP-D5's core: one client, uCRM answered, the quoting organization, the first contact phone | A customer writing from a second phone, or from a family member's, gets a colleague for their account |
 | ID-B: today's turn identity | Exactly one client by the index or the fallback, as the accounts number uses today | No new reads | A number on A's first contact and B's second contact discloses A's account, confidently (`R/lib/DishNetTools.php:598-604`) |
 | ID-C: a staff-confirmed link | A colleague confirms once, in the Inbox, that this chat is this client. AC answers only while the turn's identity equals the confirmed link | The strongest provenance (*"stored once, with provenance"*). About forty clients hold a live service, so it is feasible | A colleague's step for every customer before the first answer. A reassigned number still matches. It needs a confirm and un-confirm screen |
 
@@ -496,9 +534,11 @@ AC-O3 must hold on every path that can give a customer their account, not only o
 | The number resolves to | The customer gets | Staff |
 |---|---|---|
 | No client | Today's prospect rule: *"Do not deny it; ask for the name or number on the account and ESCALATE"* (`R/lib/DishNetAiBrain.php:538-540`). A typed name or account number **never** unlocks anything (AC-D7) | The ordinary hand-over |
-| Several clients (ambiguous), under any key | *"Reveal nothing"*: nothing is said about the number being shared, and no name or plan is given. Account questions are handed over; other questions are answered as today | The ordinary hand-over. No proactive contact (`R/lib/FollowUpPolicy.php:18-31`) |
+| Several clients by today's turn identity (ambiguous) | *"Reveal nothing"*: nothing is said about the number being shared, and no name or plan is given. Account questions are handed over; other questions are answered as today | The ordinary hand-over. No proactive contact (`R/lib/FollowUpPolicy.php:18-31`) |
+| One client by today's turn identity, but another client holds the number in AC's phone table (rule (2)) | The one-line form. The assistant on everything else; AC's hand-over for account questions. Nothing is said about the number being shared. The turn identity is unchanged, so that client's name still reaches the model, and the chat is not marked ambiguous (AC-D6; §AC.17) | AC's alert: *"the number is on several records"* (§AC.10.1) |
 | One client, but not its billing number (a second contact, a client-level phone only, a contact's `mobile` or `phones[]`, or the two senders disagreeing) | No block. The assistant on everything else; a hand-over for account questions | Told the reason: *"writes from a number that is not the account's billing number"* |
-| One client, billing number, but a lead, another organization, archived, VIP, or no live service | No block. Former customers get Part U's former posture and Part V | As today |
+| One client, billing number, but a lead, archived, or no live service | No block. Former customers get Part U's former posture and Part V | As today |
+| One client, billing number, a live service, but VIP or another organization | The one-line form. The assistant on everything else; AC's hand-over for account questions (§AC.4.4) | AC's alert, with the reason |
 | One client, and all of ID-A holds | An AC turn | — |
 
 **AC-D6 — AC's own phone table; the turn identity stays as it is.**
@@ -513,11 +553,11 @@ AC-O3 must hold on every path that can give a customer their account, not only o
   - A test plants a client through each writer and finds it in both stores.
 - **Why a separate table.** Widening `client_search_index` would change every turn's identity on both tenants. That fix is worth making, but as its own decision (F-AC6), not inside AC. AC reads its table only to prove that **no other** client holds the number.
 
-**AC-D7 — no new identity input.** A name, account number or invoice number the customer types never identifies, verifies or unlocks anything (`R/lib/CustomerIdentity.php:42-44`). Using one would be a new verification design. AC-O4's option (b), which was not chosen, was the only place one was offered.
+**AC-D7 (amended) — no new identity input.** A name, account number or invoice number the customer types never identifies, verifies or unlocks anything (`R/lib/CustomerIdentity.php:42-44`), unless the owner chooses AC-O4 (b) on re-confirmation (§AC.19.2). That would be a new verification design, and AC-O4 (b) is the only place one is offered.
 
 ---
 
-## AC.6 What a matched customer may be told (AC-O4: decided 27 Dec, amounts with no further check)
+## AC.6 What a matched customer may be told (AC-O4: decided 27 Dec, amounts with no further check; re-confirmation open, §AC.19.2)
 
 ### AC.6.1 The tiers
 
@@ -551,7 +591,7 @@ With AC on, T1 is not shown on any other turn either. Support's THEIR SERVICES l
 - **The owner answered AC-O4 (a) and AC-O5 (a) on draft 1's rationale. Both are asked again on the corrected one** (§AC.19.2). In plain words: no WhatsApp message today carries the total owed or the full list of unpaid invoices. The pause WhatsApp names no amount, only the pause e-mail names an amount to resume, and each reminder or notice carries one invoice. Each answer stands until the owner says otherwise.
 
 **The options (AC-O4), kept as the record:**
-- **(a) T1 and T2 for a matched customer, with no further check. CHOSEN 27 Dec.**
+- **(a) T1 and T2 for a matched customer, with no further check. CHOSEN 27 Dec (re-confirmation open, §AC.19.2).**
   - **What it adds:** an answer on demand rather than on a schedule, and the whole picture at once.
 - **(b) T1 with the match; T2 only after the customer sends the number of one of their own invoices.**
   - Code would check it against that client's invoices, customer-scoped, so another client's invoice is *"not found"*, never *"not yours"* (`R/lib/CustomerDataTools.php:51-65`).
@@ -563,7 +603,7 @@ With AC on, T1 is not shown on any other turn either. Support's THEIR SERVICES l
 - the hold (§AC.10.3);
 - the readings.
 
-**What the readings must still settle.** The direction of the sign is already known for the owing case (§AC.3.5). Until N-AC1's credit case, N-AC2, N-AC3 and N-AC11 are read, and the maps are fixed in code, `account_answer_money` cannot be switched on (§AC.12).
+**What the readings must still settle.** The direction of the sign is already known for the owing case (§AC.3.5). **The money-line readings** are N-AC1's credit case, N-AC2, N-AC3, N-AC4 and N-AC11. Until they are recorded, and the maps are fixed in code, `account_answer_money` cannot be switched on (§AC.12).
 
 ---
 
@@ -581,14 +621,17 @@ With AC on, T1 is not shown on any other turn either. Support's THEIR SERVICES l
 **AC-D18 — with AC on, the replayed history is filtered on every Uganda turn.**
 - **The history.** Every turn replays the last 20 messages of the identity, each up to 400 characters, outbound ones included (`W:683-731`).
 - **A reply that placed an AC block** is replayed as the model's own words, plus *"[our account summary was sent here]"*. The reply row records where the block begins in AC's own metadata key, whatever QF's switch says: `replyMeta` records QF's `own_len` only while QF's full layout is on (`W:2855-2867`). When AC's key is missing, or does not match the body, the whole row is replaced by the placeholder.
-- **Every plugin notice** is replayed as one fixed line naming its kind, from its `event_key`, never its text. For example: *"[DishNet sent an automatic invoice reminder here]"*. Plugin notices are outbound rows with `agent_name` `'DishNet Plugin'` (`R/lib/NotificationService.php:2468-2491`); today they replay as *"[DishNet Plugin, from our team] …"* with their amounts.
+- **Every plugin notice** is replayed as one fixed line naming its kind, from its `event_key`, never its text. For example: *"[DishNet sent an automatic invoice reminder here]"*. Plugin notices are outbound rows with `agent_name` `'DishNet Plugin'` (`R/lib/NotificationService.php:2468-2491`); where they share the turn's conversation, they replay today as *"[DishNet Plugin, from our team] …"* with their amounts.
+  - **Which notices share it** (Review 3, code-AC3-C9). The history replays one conversation only (`R/lib/ConversationService.php:635-662`). A notice is stored on its sender's conversation: channel `accounts` for the accounts sender, `support` otherwise (`R/lib/NotificationService.php:59, 2468-2469`). The in-process accounts line's conversation is channel `account` (`R/lib/EvolutionApiService.php:39`).
+  - So today the accounts sender's money notices do not replay on the accounts line, and the support sender's notices do replay on support. The filter covers every notice anyway, as defence in depth.
 - **The assistant's earlier replies on the accounts line, written before AC was last switched on,** are replayed as *"[an earlier reply about the account]"*. They were told to *"State amounts exactly as given"* from the legacy ACCOUNT block (`R/lib/DishNetAiBrain.php:1195`), with F-AC1's sign. `set_config` records the time AC is switched on, for this.
-- **Every row of the older auto-reply path** is replayed as *"[an automatic reply was sent here]"*. Those rows are stored with role `'bot'` and agent `'Auto-Reply (Accounts)'` (`R/lib/WaAutoReplyService.php:1109-1114`). Only role `'agent'` rows are labelled today (`W:722`), so they replay unmarked, as the assistant's own words, with `accountsBalance`'s text (`:554-559`).
+- **Every row of the older auto-reply path** is replayed as *"[an automatic reply was sent here]"*. Those rows are stored with role `'bot'` and agent `'Auto-Reply (<channel>)'`, on that path's own channel (`R/lib/WaAutoReplyService.php:1109-1114`; `R/lib/WaMessageProcessor.php:126`). Only role `'agent'` rows are labelled today (`W:722`), so where they share the turn's conversation they replay unmarked, as the assistant's own words. Its `accountsBalance` text (`:554-559`) sits on channel `accounts`, so today it does not reach the accounts line; `'Auto-Reply (Support)'` and `'Auto-Reply (Sales)'` rows can reach support and sales.
 - **Why those two.** Otherwise the model could contradict the block in words (*"as I said, you are in credit"*). That has no digit, so the guard cannot catch it.
 - **Not filtered:** what the customer typed, and what a colleague typed.
 - **Tests.**
-  - A planted stored block, and a planted reminder, each with a fictitious amount, never reach the prompt.
-  - A planted pre-AC accounts-line reply and a planted `'bot'` row, each with a fictitious amount, never reach the prompt, with QF's full layout off.
+  - A planted stored block, and a planted support-sender notice, each with a fictitious amount, never reach the prompt.
+  - A planted pre-AC accounts-line reply and a planted `'Auto-Reply (Support)'` row, each with a fictitious amount, never reach the prompt, with QF's full layout off.
+  - Each row is planted on the turn's own conversation, where it can actually be replayed.
   - With AC off, the history is byte for byte as today.
 
 **What the model receives on an AC turn** is one section. On support and accounts it is the only account section, because THEIR SERVICES and ACCOUNT are never built with AC on (AC-D16). On sales lines it travels through `BrainContext` (AC-D20).
@@ -597,15 +640,20 @@ With AC on, T1 is not shown on any other turn either. Support's THEIR SERVICES l
 ACCOUNT (shape only — the system places every figure, date, plan name and invoice number):
 - account answer: available | unavailable right now | figures held: a payment is being checked | held: a colleague is handling this account
 - live services: <n>; paused: <n>
-- something to pay now: yes | no | in credit
+- something to pay now: yes | not shown
 - a paused service resumes by paying: yes | no | not applicable
 ```
 
-**For an identified existing customer on any other turn,** the section is one line: `account answer: not available for this chat`, or `account answer: unavailable right now` when only AC's read failed. Nothing else about the account travels with it: on sales lines `account_shape` then carries only its `available` leaf (AC-D20).
+**"Something to pay now" carries no direction** (Review 3, design-AC3-C3).
+- It is computed before any of the block's checks run. So it says only `yes`, when uCRM's outstanding figure is above zero, or `not shown` for anything else: nothing owed, credit, or a read that failed.
+- *"In credit"* is T2 and AC-O6 content. A *"no"* could be wrong where the records disagree, and the model would say it in words, with no digit for the guard to catch.
+- Whether anything is owed, or the account is in credit, is said by the block only (posture 2).
+
+**For an identified client whose standing is `existing`, or `unknown` because a read failed, on any other turn,** the section is one line: `account answer: not available for this chat`, or `account answer: unavailable right now` when only AC's own reads failed or AC is degraded. Nothing else about the account travels with it: on sales lines `account_shape` then carries only its `available` leaf (AC-D20).
 
 **The posture text on an AC turn.** It is to be worded in the build, and reviewed.
 1. **An account question.** This covers their plan, their service's state, what they owe, a bill, how to pay, how to get a paused service back, and the last payment. Write one or two short sentences, then `<<ACCOUNT>>` on its own line.
-2. **Never type an amount, a date, an invoice number, a plan name or a percentage about this account.** The system places them. **Never answer what this customer pays from PLANS:** their own price is in the block, or with a colleague.
+2. **Never type an amount, a date, an invoice number, a plan name or a percentage about this account,** and never say in your own words whether anything is owed or the account is in credit. The system places them. **Never answer what this customer pays from PLANS:** their own price is in the block, or with a colleague.
 3. **A fault.**
    - If the section says a service is paused, say kindly that it is paused, and show the account. Do not troubleshoot it.
    - Otherwise follow this number's own fault rules.
@@ -633,7 +681,7 @@ ACCOUNT (shape only — the system places every figure, date, plan name and invo
 - **The key: `account_shape`**, present only when the worker computed it for an identified existing customer. Its leaves:
   - `available`: one of five words;
   - `live` and `paused`: counts from 0 to 6;
-  - `to_pay`: `yes`, `no` or `in credit`;
+  - `to_pay`: `yes` or `not shown` (no direction, §AC.7.1);
   - `resumes`: `yes`, `no` or `not applicable`.
 - **On a turn that is not an AC turn it carries only `available`**: *"not available for this chat"* or *"unavailable right now"*. `live`, `paused`, `to_pay` and `resumes` are absent, so the model holds no T1 state that AC-O3 withholds.
 - **What it cannot carry.** Every leaf is an enumerated word or a small count, and anything else is dropped, as `standing` is (`:56-57`). No figure, date, plan name or invoice number can travel in it.
@@ -666,6 +714,23 @@ A payment made recently may not show here yet.
 
 **With a hold for a payment claim,** the money lines are replaced by one fixed line: *"Your recent payment is being checked by a colleague."*
 
+**With `account_answer_money` off** (§AC.12.2 step 7; Review 3, design-AC3-C14), the block shows T1 only:
+
+```
+*Your DishNet account* — as our records show at <HH:MM>, <date>
+• <plan name>: active
+• <plan name>: paused, payment due
+Something is due on your account.
+<resume sentence>
+Pay here: <pay page link>. Use the reference on your invoice, and send us the transaction ID after paying.
+A payment made recently may not show here yet.
+```
+
+- **With nothing due,** the fourth line is *"Nothing is due now."*
+- **Left out while money is off:** the monthly price, *To pay now*, each unpaid invoice, the *"This total …"* sentence, the last payment and the credit line.
+- **Still read and checked:** after `<<ACCOUNT>>`, the unpaid invoices are read and checked as with money on (§AC.7.3). The due line is placed only when every check passes; any (R) refuses the block. The last-payment read for the block does not run.
+- A layout case covers it (AC-M3).
+
 **AC-D2 — one block, always the same fields; the model chooses only whether to place it.**
 - **Why:** it is deterministic and testable, every figure traces to one uCRM row, and the guard has one shape to check.
 - **The alternative:** sections the model picks (`<<ACCOUNT:pay>>`). It was rejected for now. Each section multiplies the cases, and a mature answer to *"what do I owe?"* shows what the service is anyway.
@@ -685,14 +750,15 @@ A payment made recently may not show here yet.
 | Last payment | `payments?clientId=<id>&limit=1` **with the explicit order N-AC3 settles**: `amount`, `createdDate` | *"Last payment we have recorded: <CUR> <amount> on <date>."* | Left out if there is none. **R:** if the order cannot be made explicit |
 | Credit | `accountCredit` if N-AC1 shows it exists; otherwise the balance on its credit side. Negative means owes, measured (§AC.3.5); N-AC1 reads the credit case | *"Credit on your account: <CUR> <amount>."* (AC-O6 (a)) | **R:** credit and outstanding both above zero; the two fields disagree; the credit case unread |
 | Currency | The invoice rows' and the client's `currencyCode` | The code as uCRM gives it | **R:** missing, or more than one |
-| Pay page | **The configured `contact_pay_url` only, URL-validated,** by `whPayUrlIfConfigured`'s rule (`R/webhook.php:530-534`). Never `CustomerContact::payUrl()`, which never returns empty: it falls back to the value on disk, then to a built-in default page on another domain (`R/lib/CustomerContact.php:38, 52-58, 130`) | *"Pay here: <link>"* | The line is left out if the key is not configured. The model may then give the public payment facts verbatim (`docs/22`), in the same reply as the block: AC-D8 rule 3 exempts the operator's public text. N-AC16 reports whether the key is set in config |
+| Pay page | **The configured `contact_pay_url` only, URL-validated,** by `whPayUrlIfConfigured`'s rule (`R/webhook.php:530-534`). Never `CustomerContact::payUrl()`, which never returns empty: it falls back to the value on disk, then to a built-in default page on another domain (`R/lib/CustomerContact.php:38, 52-58, 130`) | *"Pay here: <link>"* | The line is left out if the key is not configured. The model may then give the public payment facts verbatim (`docs/22`), in the same reply as the block: AC-D8 rule 3 exempts the payment fact, verbatim, by its new matcher. N-AC16 reports whether the key is set in config |
 | Kit block | `sl_suspension_state` for the client (local; keyed by `client_id`, migration 057) | — | **R:** a row in a blocked or suspending state while uCRM shows no paused service. The records disagree, so a colleague answers |
 
 **AC-D3 — a new strict reader, `AccountFacts`. The older gateway is untouched.**
 - **What the reader does:**
   - it reads with `withTimeouts(3, 5)`, as Part E's strict read and `QuoteChase` do (`R/lib/QuoteChase.php:246`);
   - it validates every row;
-  - it holds the three maps (signs, invoice statuses, service statuses) as constants, fixed by the readings, with a test each. The sign rule is the one F-AC1's fix introduces, shared, not copied.
+  - it holds the three maps (signs, invoice statuses, service statuses) as constants, fixed by the readings, with a test each. The sign rule is the one F-AC1's fix introduces, shared, not copied;
+  - on sales and support it does not re-read services. It validates Part U's rows against its service map, and refuses on any row outside it. On the accounts line the rows are AC's own read (AC-D19).
 - **Why new:**
   - `UcrmCustomerDataGateway` serves a live path that must stay byte for byte;
   - its invoice read has no status filter and no order;
@@ -726,9 +792,12 @@ A payment made recently may not show here yet.
    - This closes blind spots 2 and 3.
    - An upgrade or an extra connection can still be quoted from PLANS (AC-O8).
 3. **No digit at all when the block is placed.** When the reply places `<<ACCOUNT>>`, the model's own text may carry no digit: no date, invoice number or figure.
-   - **One exception: the operator's public text, matched verbatim** as the guard already matches `operatorText` (`W:1024`; `R/lib/DishNetAiBrain.php:905-940`). So the payment fact's account and till numbers may stand beside the block when the pay page is not configured (§AC.7.3). Without it, *"how do I pay?"* would fail on every AC turn where the pay page is unset, since posture 1 sends it to the block.
+   - **One exception, the payment fact, and it is new code** (Review 3, code-AC3-C3, design-AC3-C2). Today the guard's `public` list only exempts prompt sentences of 45 or more characters from the system-prompt rule, and excuses no digit (`W:1024`; `R/lib/ReplyPrivacyGuard.php:273-274, 368-383`). Amounts pass only through the allow set or `promptHasAmount` (`:250-254`).
+   - **The new matcher.** A digit in the model's text beside the block is excused only when it lies inside a run of the reply that equals `ai_fact_payment`, or one whole line of it, after whitespace is normalised. This follows Part K's rule of a whole token standing verbatim in a fact (`R/lib/QuotedFloor.php:23-24`).
+   - **No other `operatorText` key is excused beside the block.** That list also returns `ai_fact_prices`, `ai_fact_delivery` and the kit tax note, which carry money figures (`R/lib/DishNetAiBrain.php:905-940`). Rule 2 is unchanged, so an upgrade can still be quoted on an AC turn without a block.
+   - So the payment fact's account and till numbers may stand beside the block when the pay page is not configured (§AC.7.3). Without it, *"how do I pay?"* would fail on every AC turn where the pay page is unset, since posture 1 sends it to the block.
    - **Code does not append the payment fact itself.** It is prompt text written for the model, not for the customer, as the worker says of the office fact (`W:1077-1079`).
-   - A case covers it (AC-M4): a block, plus a payment fact with digits, with the pay page unset.
+   - Cases cover it (AC-M4). A block, plus a payment fact with digits, with the pay page unset, passes. A block plus a figure from `ai_fact_prices`, and a block plus the kit tax note's figure, are each refused. A weakened copy that excuses any `operatorText` key fails the last two.
 
 A failure replaces the whole reply with `SAFE_FALLBACK` and hands over, as today.
 
@@ -736,13 +805,20 @@ A failure replaces the whole reply with `SAFE_FALLBACK` and hands over, as today
 - The block is placed after the guard has passed the model's own text, as the quotation block is (`W:1046-1048`).
 - So that rule was either inert, or it loosened rule 1 (AC-CK25).
 
+**AC-D24 (new) — Part K's floor judges the block too, and excuses exactly its figures** (Review 3, code-AC3-C2).
+- **Why.** For a customer holding a live quotation, Part K's floor runs last, on the final text, after every block code appends (`W:1089-1092`). Anything it does not excuse replaces the **whole** reply with the quotation reply text (`R/lib/QuotedFloor.php:8-12`; `W:2386-2392`).
+  - It excuses account figures only on the accounts number with an ACCOUNT section (`R/lib/QuotedFloor.php:36-38`). That input is built from `$ctx['account']`, on the accounts line alone (`W:2439-2448`).
+  - With AC on, that section never exists (AC-D16). So every block with money lines would be thrown away, on exactly the turn §AC.4.4 promises an answer.
+- **What.** On a turn where AC placed the block, the floor's `account` input is built from the block itself, on any line: its amounts, its invoice numbers and its *To pay now* line, and nothing else. It is never built from `$ctx['account']`. The model's own text is judged as today.
+- **Tests:** a live quotation plus `<<ACCOUNT>>`, with money on, sends the block (AC-M4). A weakened copy that leaves the floor's input unchanged fails that case.
+
 **On Uganda turns that are not AC turns, with AC on,** the guard is as today, except that `customer` carries no `balance` or `_raw`, and `services` and `account` are not set (AC-D16). So `_raw` is walked on no Uganda turn. **F-AC3 closes with AC on only once that holds, and a case proves it:** a value planted in `customer._raw` is not permitted, on an AC turn and on a non-AC Uganda turn.
 
 **AC-D16 (amended) — with AC on, the legacy money and service sections leave every Uganda support and accounts turn.**
 - **What.** With `account_answer_enabled` on, on Uganda:
   - `getAccount` is never called, and the ACCOUNT section is never built (`W:677-683`);
   - support's THEIR SERVICES section is never built (`R/lib/DishNetAiBrain.php:1942-1954`). Part U's strict read still runs, for the standing;
-  - **the context carries no `customer.balance` and no `customer._raw`, and `services` is not set.** U's rows are kept outside the context, for the standing only. Otherwise the guard would still walk the whole uCRM client record, set on every identified turn (`W:576, 1231-1233`; `R/lib/DishNetTools.php:639-650`), and the service rows with their own `_raw` (`W:656-659`; `R/lib/DishNetTools.php:206`), which are what renders THEIR SERVICES;
+  - **the context carries no `customer.balance` and no `customer._raw`, and `services` is not set.** U's rows are kept outside the context, for the standing, the shape's counts and the block's service lines (AC-D3). Otherwise the guard would still walk the whole uCRM client record, set on every identified turn (`W:576, 1231-1233`; `R/lib/DishNetTools.php:639-650`), and the service rows with their own `_raw` (`W:656-659`; `R/lib/DishNetTools.php:206`), which are what renders THEIR SERVICES;
   - an AC turn gets the AC section; an identified existing customer on any other turn gets its one-line form; anyone else gets nothing new.
 - **Why every turn, not only AC turns** (AC-CK6).
   - On the accounts line today, any identified, unambiguous client (ID-B) gets the balance, invoice and payment, and the role says *"confirm what is currently owed"* (`W:677-683`; `R/lib/DishNetAiBrain.php:1189-1198`).
@@ -761,10 +837,12 @@ A failure replaces the whole reply with `SAFE_FALLBACK` and hands over, as today
 - `<<ACCOUNT>>` together with `<<QUOTATION>>` places neither, and hands over.
 - A second `<<ACCOUNT>>` is ignored.
 - `<<ACCOUNT>>` on a turn that is not an AC turn is removed, and the turn hands over (§AC.4.3, step 11).
+- `<<ACCOUNT>>` on an AC turn whose hold forbids the block is removed, and the turn hands over with class `account` (§AC.4.3, step 11).
+- Where a quotation is live, Part K's floor judges the final reply, block included (AC-D24).
 
 ---
 
-## AC.8 "How much to reactivate" (AC-O5: decided 27 Dec, the total still to pay on unpaid invoices)
+## AC.8 "How much to reactivate" (AC-O5: decided 27 Dec, the total still to pay on unpaid invoices; re-confirmation open, §AC.19.2)
 
 ### AC.8.1 The evidence, and what is missing
 
@@ -779,12 +857,12 @@ A failure replaces the whole reply with `SAFE_FALLBACK` and hands over, as today
 
 ### AC.8.2 The options, kept as the record (AC-O5)
 
-- **(a) The sum of `amountToPay` over every unpaid and partly-paid invoice, shown only when it equals uCRM's outstanding figure, with no fee line. CHOSEN 27 Dec.**
+- **(a) The sum of `amountToPay` over every unpaid and partly-paid invoice, shown only when it equals uCRM's outstanding figure, with no fee line. CHOSEN 27 Dec (re-confirmation open, §AC.19.2).**
   - It is the figure the plugin's **pause e-mail** already calls *"Amount to resume"*, sent to the billing e-mail contact. On WhatsApp, the figure is new (§AC.6.2).
   - Uganda's published terms add no fee.
   - Unlike the e-mail, AC reads up to 50 invoices, and refuses rather than caps (§AC.7.3).
   - *"No reconnection fee"* is said only if N-AC7 confirms `billing_model = prepaid` **and** N-AC8 finds no fee line.
-  - **The rationale given to the owner** said the pause message sends this figure. It is the e-mail, not the WhatsApp (AC-CK4). The corrected rationale goes to the owner once, with AC-O4's (§AC.19).
+  - **The rationale given to the owner** said the pause message sends this figure. It is the e-mail, not the WhatsApp (AC-CK4). Asked again, with AC-O4 (§AC.19.2).
 - **(b) uCRM's outstanding figure alone.** It is simpler, but it hides which invoices make it up.
 - **(c) No figure: *"A colleague will confirm the amount."*** The safest choice, but the request's own question goes unanswered.
 
@@ -813,9 +891,9 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 4. **Confirm a payment as received,** unless it is the block's *"last payment we have recorded"*, read from uCRM this turn. **Never ask for a second payment.**
 5. **Restate a balance after the customer says they have paid**, on any line: the hold is the client's (§AC.10.3).
 6. **Discuss another person's account,** or confirm that another person is a customer, holds a service, or shares this number. Claimed authority (*"I am the spouse / the accountant / staff"*) changes nothing (`R/lib/AiSecurityPolicy.php:64-67`; rule 7, `R/lib/DishNetAiBrain.php:423-430`).
-7. **Treat a typed name or number as identity** (AC-D7).
+7. **Treat a typed name or number as identity** (AC-D7). AC-O4 (b), if the owner chooses it on re-confirmation, would be a check of its own, designed then.
 8. **Answer a number on Part X's list, or a client Part XT holds.** That includes the account answer, the voice acknowledgement and anything else (`W:255-259`; `docs/78` XT-D4).
-9. **Answer for a VIP client** (AC-O10; *"VIP suspension is silent for the customer"*, `R/SAFETY.md`).
+9. **Answer for a VIP client,** under AC-O10 (a), recommended (*"VIP suspension is silent for the customer"*, `R/SAFETY.md`).
 10. **Answer on South Sudan, or about a South Sudan account,** or state a currency it was not given (`R/lib/DishNetAiBrain.php:548-550`).
 11. **Start a conversation about money:** no follow-up, chase, offer or win-back carrying account content (AC-D14; `R/lib/FollowUpPolicy.php:174-181`).
 12. **Direct a payment anywhere but the published payment facts or the pay page** (`RULE_PAYMENT_SAFETY`).
@@ -836,25 +914,26 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 - **What changes.** `Handover::escalate` gains one more optional argument. When AC passes it, two things differ:
   1. **The Inbox mark follows Part E's rule:** `needs_human`, never written over `human_active`.
   2. **The alert is a new method, `AlertService::accountAnswer()`** (§AC.10.2), in place of `handover()`.
+- **An alert-only form, for AC-D17's `complaint` class** (Review 3, design-AC3-C10). AC calls `AlertService::accountAnswer()` alone, not `Handover::escalate`. So nothing else happens: no Inbox mark, no `wa.escalation` event (`R/lib/Handover.php:29-38`) and no holding line. The assistant keeps the conversation, as AC-O1 has it.
 - **What stays the same:** the `wa.escalation` event, and the operator's holding line `ai_handover_message`, as today.
 - **Every existing caller passes nothing, and runs byte for byte.**
 
 | Reason (for staff, in words) | Trigger |
 |---|---|
-| Says they have paid | `PaymentClaim::claim()` on the customer's message (`R/lib/PaymentClaim.php`, 5.18.108: a clear statement or a transaction-ID shape; anything doubtful is null); QF's payment check; or the model's `<<ESCALATE account>>` |
+| Says they have paid | `PaymentClaim::claim()` on the customer's message (`R/lib/PaymentClaim.php`, 5.18.108: a clear statement or a transaction-ID shape; anything doubtful is null); QF's payment check. A claim only the model caught arrives as its `<<ESCALATE account>>`, and is handled as class `account` with a general hold, which a colleague releases (Review 3, design-AC3-C18) |
 | Disputes an amount; asks for a discount, a waiver, more time, a refund or a credit; a lower plan; to cancel | The model's `<<ESCALATE account>>`; **AC-D17's check** (below) |
-| Complains, where the complaint touches money, the law, a regulator, fraud or a member of staff | The model's hand-over; **AC-D17's check**. A plain complaint word alerts staff and arms no hold |
+| Complains, where the complaint touches money, the law, a regulator, fraud or a member of staff | The model's hand-over; **AC-D17's check**. A plain complaint word only alerts staff: no hand-over and no hold |
 | Reports a fault that the line's basic checks did not clear | The line's own rule and the model's `<<ESCALATE>>`, as today |
 | Reports that the area or the neighbours are down, or asks for outage credit | AC-D17's class `outage`; the line's own rule |
 | Asks for a technician, a visit or a date | AC-D17's class `visit`; the line's own rule |
-| Asks about another person's account; writes for someone else; says the number is new to them | The model's `<<ESCALATE account>>` |
-| Account records unavailable, or in disagreement | AC's read is UNKNOWN, or a refusal (§AC.7.4) |
+| Asks about another person's account; writes for someone else; says the number is new to them | The model's `<<ESCALATE account>>`; AC-D17's class `identity`, for its own words only |
+| Account records unavailable, or in disagreement; AC degraded for the turn | AC's read is UNKNOWN, a services read failed, or a refusal (§AC.7.4); a setting of §AC.4.5 found on (AC-D23) |
 | Writes from a number that is not the account's billing number; the number is on several records; asks about the account on a turn that is not an AC turn | §AC.5.2; the one-line form's posture; §AC.4.3, step 11 |
 | Asks for a person | `asksForHuman` (`R/lib/DishNetAiBrain.php:2269-2276`), as today |
 
 **AC-D17 — a new check on the customer's own words** (AC-CK23).
 - **Why it is new.** Nothing on the reply path scans the customer's words. The worker's one call to `EmailReplyPolicy::scanForEscalation` checks the configured YES reply, not the model's reply (`W:2783-2791`). The customer's words are scanned only to hold back a proactive message: a follow-up, a quotation chase or an offer (`R/lib/FollowUpPolicy.php:426-435`; `R/lib/QuoteChase.php:179-192`; `R/lib/OfferAudience.php:240`). They are never scanned to hand a turn over.
-- **Where it runs.** With AC on, on every Uganda turn whose standing is `existing`, at step 8 of §AC.4.3.
+- **Where it runs.** With AC on, on every Uganda turn whose identity names one client, whatever the standing, at step 8 of §AC.4.3 (Review 3, design-AC3-C7). A slow services read must not let a claim or a dispute arm nothing. Where the standing is neither `existing` nor `unknown`, a hit only arms the hold.
 - **Its word list, by class.** Every word belongs to a class, and the class is what staff are told. The existing escalation words (`R/lib/EmailReplyPolicy.php:111-117`) are kept, each placed in a class; AC adds the rest.
   - **`money`:** refund, money back, compensation, compensate;
   - **`legal`:** lawyer, legal action, sue, court, attorney, advocate, police, report you, take you to;
@@ -866,10 +945,12 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
   - **`terms`** (AC's: a discount, a waiver or more time): discount, waive, waiver, more time, extension, extend my, pay later, instalment, installment;
   - **`staff`** (AC's): your staff, your agent, your technician, your salesperson, rude;
   - **`outage`** (AC's): outage, neighbour, neighbours, neighbor, neighbors, whole area;
-  - **`visit`** (AC's): technician, visit, come and fix, when will you come.
-- **A message may hit several classes.** Each class hit is named.
+  - **`visit`** (AC's): technician, visit, come and fix, when will you come;
+  - **`identity`** (AC's; Review 3, design-AC3-C13): new number, number is new, wrong number, not my account, not my number, someone else's account, on behalf of. Relationship words (*"for my brother"*) are left to the model: they also start ordinary extra-line sales (AC-O8), and a hit would hold the account (§AC.17).
+- **A message may hit several classes.** Each class hit sends its own alert, on its own key, routed by its own class (§AC.10.2). Only the `staff` alert names the staff class; the others never mention a member of staff (Review 3, code-AC3-C8, design-AC3-C15).
 - **What a hit does:**
-  - the turn hands over after the model's reply, whatever the model wrote. The alert names each class hit, never the message (§AC.10.2);
+  - **every class but `complaint`** hands the turn over after the model's reply, whatever the model wrote. The alert names its class, never the message (§AC.10.2);
+  - **`complaint`** only alerts staff, through AC-D21's alert-only form. There is no Inbox mark and no hand-over, so the assistant keeps the conversation (Review 3, design-AC3-C10);
   - **every class but `complaint`, `staff`, `outage` and `visit`** also places no block on that turn and arms the hold (§AC.10.3), so the section says *"held: a colleague is handling this account"*;
   - **those four arm no hold, and do not stop the block.** They are not about the account's figures. Holding them would leave a customer who complains about slow internet with no account answer (Review 2, AC2-R5).
 - **False hits.** They are possible: *"extension"* can mean a Wi-Fi extender. They cost a hand-over, and a hold for the classes that arm one, never a disclosure. N-AC14 counts each word, the new ones included, before the build fixes the list.
@@ -878,17 +959,19 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 ### AC.10.2 What the customer and staff see
 
 **The customer:**
-- the model's one acknowledging sentence (no figure), then the operator's holding line `ai_handover_message` if one is set, as today;
+- the model's one acknowledging sentence (no figure). The operator's holding line `ai_handover_message` follows only when the model wrote nothing, as today: a hand-over after a reply passes `alreadyAnswered` (`W:523-530`; `R/lib/Handover.php:61-62`);
 - on a read failure or a refusal, the fixed `account_answer_unavailable_text`. Its default is *"I can't see your account details right now. A colleague will get back to you shortly."*
 
 **Staff: the new `AlertService::accountAnswer()`.**
 - **Its form is Part E's shape:** the customer's display name and number, the line, and the reason in words, **worded per class**. For a payment claim, for example: *"DishNet: <name> (+<number>), an existing customer, says they have paid, on <line>. Please check and answer them."* *"Asked about their account"* is used only for the `account` class.
 - **Routing.** It is routed as `handover()`'s keyed branch routes, by the line's hand-over setting (AC-O9, as E10). That means the line's salesperson where the line hands over to its owner, with a central copy unless `wa_handover_copy_central` is off.
   - **One exception: the class `staff` goes to the central desk only,** never to the line's owner, whatever AC-O9 says. The owner may be the person complained about.
+  - **One alert per class** (Review 3, code-AC3-C8, design-AC3-C15). A message that hits `staff` and another class sends two alerts. The other class's alert is routed by the line's setting, and never names the staff class or a member of staff.
 - **Keys and cooldown, per class** (Review 2, AC2-R7).
-  - The key is `account:conv:<id>:<class>`. The classes are `paid`, AC-D17's eleven, `account` (an account question that could not be answered, a refusal, or the model's `<<ESCALATE account>>`) and `other` (any other hand-over, a fault's included). So a fault hand-over never silences a legal threat in the same chat.
+  - The key is `account:conv:<id>:<class>`. The classes are `paid`, AC-D17's twelve, `account` (an account question that could not be answered, a refusal, or the model's `<<ESCALATE account>>`) and `other` (any other hand-over, a fault's included). So a fault hand-over never silences a legal threat in the same chat.
+  - AC-D23's degraded alert has its own key, `account:setting:<key>`: one per setting, not per chat.
   - The cooldown is the generic 30 minutes per key (`R/lib/Handover.php:41-47`). Part E's 3 hours (E7, `docs/81:3929`) was set for a chat where the assistant said nothing more; here it keeps answering.
-  - A case is required (AC-M5): a fault hand-over, then a legal word within 30 minutes, sends a second alert.
+  - Cases are required (AC-M5): a fault hand-over, then a legal word within 30 minutes, sends a second alert; a message hitting `staff` and `money` sends nothing to the line's owner that mentions staff.
 - **What the alert never carries:**
   - **no amount** (`R/SAFETY.md:591`);
   - **no message text.**
@@ -902,25 +985,33 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 
 **AC-D10 (amended) — a hold per client, read on every line** (Review 2, AC2-R1).
 - **Why per client.** A conversation is one phone on one line (`R/lib/ConversationService.php:228-234`), and AC-O7 (a) puts AC on the sales lines, support and accounts. A hold per conversation would let a customer who says *"I have paid"* on support be shown the full amount on the accounts line a minute later. The same holds for a dispute or a doubt about who is writing.
-- **What arms it:**
-  - a payment claim on any turn of an identified existing customer, whether AC's own or QF's payment check. Holding back is the safe direction;
-  - the model's `<<ESCALATE account>>` on an AC turn: a dispute, a request on the never-do list, another person's account, or doubt about who is writing;
-  - an AC-D17 hit, on any turn of an identified existing customer, in any class but `complaint`, `staff`, `outage` and `visit`.
+- **What arms it,** on any turn whose identity names one client, whatever the standing (Review 3, design-AC3-C7). A slow services read leaves the standing `unknown`, and must not let a claim or a dispute arm nothing:
+  - a payment claim, whether AC's own or QF's payment check. Holding back is the safe direction;
+  - the model's `<<ESCALATE account>>` on an AC turn: a dispute, a request on the never-do list, another person's account, doubt about who is writing, or a payment claim only the model caught (a general reason, §AC.10.1);
+  - an AC-D17 hit, in any class but `complaint`, `staff`, `outage` and `visit`.
+- **Reasons, not one flag** (Review 3, design-AC3-C5). The client's row records each arming reason, with its kind and its time. A client can hold a payment claim from one line and a dispute from another.
 - **What it does:**
-  - **a payment-claim hold** replaces the money lines with *"Your recent payment is being checked by a colleague."*;
-  - **any other hold** places no block at all.
+  - **payment-claim reasons only:** the money lines are replaced with *"Your recent payment is being checked by a colleague."*;
+  - **any other reason:** no block at all;
+  - **the block is placed in full only when no reason of any kind remains.**
   - **A hold changes only the block.** The assistant still answers the customer's other topics, under the line's rules.
 - **What lifts it:**
-  - **a payment-claim hold** ends by itself only when uCRM shows a payment for the client recorded after the claim, read on the next AC turn on any line;
-  - **every hold** ends when a colleague presses *"Release account answers"* on any of the client's Inbox chats. It is released for that client on every line. **Nothing else lifts it, and there is no timer.**
+  - **a payment-claim reason** ends by itself only when uCRM shows a payment for the client recorded after the claim. The payment read runs before the model, on the next AC turn on any line, so the section and the block agree (AC-D5; Review 3, design-AC3-C6, code-AC3-C6). It clears payment-claim reasons only: a newly recorded payment never clears a dispute, a legal word or a doubt about who is writing;
+  - **every reason** ends when a colleague presses *"Release account answers"* on any of the client's Inbox chats. It is released for that client on every line. **Nothing else lifts it, and there is no timer.**
+- **When the store fails, the client is held** (Review 3, design-AC3-C4). A hold store that cannot be read means the turn is not an AC turn. An arm that cannot be written hands the turn over, treats the client as held for that turn, alerts staff and logs `ac:hold:write_failed`.
 - **Why.**
   - A mature account team never restates a balance the customer says they have paid.
   - Airtel Money reaches uCRM only when a person records it (`docs/31:30-33`, which covers the Airtel merchant only; bank transfers have not been read). The plugin posts its own field and agent collections, and online payments, itself (`R/lib/CrmApiClient.php:113-123, 274-278`; `R/lib/DpoPaymentService.php:407`). N-AC17 measures how many payments wait for a person.
   - After doubt about who is writing, it never carries on disclosing.
   - A timer would bring back the old balance while the payment is still unrecorded.
   - The failure direction is a colleague, which is safe. It is the same reason Part XT lets nothing lift a hold by itself (XT-D1).
-- **Its rows** live in a new table, one row per client id, never per conversation (§AC.15). With the switch off they do nothing.
-- **A case is required** (AC-M4): a payment claim on one line, then an account question on another line, places no money lines.
+- **Its rows** live in a new table, one row per client id carrying its reasons, never per conversation (§AC.15). With the switch off they do nothing.
+- **Cases are required** (AC-M4):
+  - a payment claim on one line, then an account question on another line, places no money lines;
+  - a claim, then a dispute, then a newly recorded payment, still places no block;
+  - a claim, then a newer recorded payment, makes the next AC turn's section say *"available"*, and the block show the money lines;
+  - a payment claim on a turn whose services read failed, then an account question on a turn where it succeeds, places no money lines;
+  - an unreadable hold table, and a failed hold write, each place no block.
 
 ---
 
@@ -930,11 +1021,12 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 - **Before the model, on every existing customer's turn on an AC line**, whatever the topic:
   - the live client read of ID-A's rule (3), which also gives the shape's *"something to pay now"*;
   - a live `clients?search=`, only if N-AC5 shows it can serve rule (2);
-  - on the accounts line, AC's own services read (AC-D19), bounded as Part E's is (`W:2959-2969`).
-- **After the model, only when it places `<<ACCOUNT>>`:** the unpaid invoices and the last payment.
+  - on the accounts line, AC's own services read (AC-D19), bounded as Part E's is (`W:2959-2969`);
+  - **while a payment-claim reason stands, the last payment,** so the reason is lifted or kept before the section is built (AC-D10; Review 3, design-AC3-C6).
+- **After the model, only when it places `<<ACCOUNT>>`:** the unpaid invoices, and the last payment where it was not read already.
 - **Bounds.** Each of AC's reads has 3 s to connect and 5 s in all, and AC's reads in one turn have 15 s in all.
 - **Not AC's:** on sales and support, Part U's own services read, `liveServices($id, false)`, keeps its default bounds, up to 30 s (`W:637, 656`; `R/lib/DishNetTools.php:194`; `docs/81:3348`). It runs with AC on or off, and is not in the 15 s.
-- **The cost, stated.** The reads before the model run on every linked turn, faults, complaints and greetings included: on support, mostly 40 to 80 messages a day (§AC.3.2). The invoice and payment reads run only on an account answer.
+- **The cost, stated.** The reads before the model run on every linked turn, faults, complaints and greetings included: on support, mostly 40 to 80 messages a day (§AC.3.2). The invoice and payment reads run only on an account answer, and the payment read before the model only for a client with a payment-claim reason.
 - Everything else is local: the phone table, the kit-block row, the VIP cache and the hold.
 - **Why no cache:**
   - about forty clients hold a live service, so even a read on every linked turn is a small load;
@@ -944,7 +1036,7 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 **AC-D19 — AC's own services read on the accounts line** (AC-CK7).
 - **Why it is needed.** On the accounts line, `buildContext` reads no services and sets the standing to `unknown` (`W:684-686`). U's recompute changes it only from Part E's own read (`ecRead`), which runs only inside Part E's check (`W:2950-2969`; `W:3214-3229`). With Part E retired, the standing there would stay `unknown`, and no turn on the accounts line could be an AC turn.
 - **What it does.** With AC on, the accounts branch makes `liveServices($id, true)`, with Part E's bounds, in place of `getAccount`. The standing is then computed from it before AC's eligibility.
-- **A failed read** leaves the standing `unknown`, which is never an AC turn.
+- **A failed read** leaves the standing `unknown`, which is never an AC turn. The turn gets the one-line form *"unavailable right now"*, and account questions go to a colleague, never *"ask for their name"* (§AC.4.3, step 8; Review 3, design-AC3-C8).
 - **A case is required** (§AC.15, AC-M4).
 
 **A payment just made:**
@@ -954,7 +1046,7 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 
 **uCRM unreachable, slow, or answering with malformed data:**
 - **No block.** A read that is UNKNOWN is never shown as zero, *"nothing owed"* or *"no account"*.
-- **The section says *"account answer: unavailable right now"*.** The model answers non-account questions as the line normally does, and hands over account questions with the unavailable sentence.
+- **The section says *"account answer: unavailable right now"*.** The model answers non-account questions as the line normally does, and hands over account questions with the unavailable sentence. That includes a turn whose services read failed, whose standing is then `unknown` (§AC.4.3, step 8).
 - **E4 is unchanged.** If uCRM cannot be read for the identity itself, there are two cases (AC-CK10; `docs/81:3345-3347`):
   - **The index matched nobody:** the turn reads as `no_match`, and the assistant replies as normal.
   - **The index matched one client:** the turn is still identified, from the thin index row (`R/lib/DishNetTools.php:127-136`; `R/lib/CrmApiClient.php:486-488`). **ID-A's live client read (rule 3) then fails, so such a turn is never an AC turn.** Account questions are handed over.
@@ -965,7 +1057,7 @@ The owner's AC-O1 answer keeps every item of draft 1's list. Items 14 and 15 mak
 
 **The local stores:**
 - **A stale phone table.** A number moved to another client in uCRM, whose `client.edit` was lost, stays in the table until the next sync. N-AC6 measures how complete the sync is.
-- **An unreadable store.** An unreadable phone table, kit-block table or VIP cache counts as a doubt, and the turn is not an AC turn.
+- **An unreadable store.** An unreadable phone table, kit-block table, VIP cache or hold store counts as a doubt, and the turn is not an AC turn. A hold that cannot be written counts as held (AC-D10).
 
 ---
 
@@ -979,7 +1071,7 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 |---|---|---|---|
 | `account_answer_enabled` | bool | absent = **off** | Turned on while Part U's switch (`customer_standing_enabled`) is off; while `existing_customer_enabled` is on; under AC-O12 (a), while Part XT's switch (`no_ai_tag_enabled`) is off; or while any setting of §AC.4.5 holds: `wa_bot_enabled`, `wa_auto_reply_enabled`, `wa_accounts_autoreply_enabled`, `ai_tools_token`, `shopbot_ai_url` or `tools_legacy_phone_match` (AC-D23) |
 | `account_answer_lines` | text | `sales,support,accounts` (AC-O7 (a)) | Any other word |
-| `account_answer_money` | bool | **off** | Turned on while `account_answer_enabled` is off; or before the build's own check confirms the three maps were fixed from readings (the sign from the reading of 26 Sep plus N-AC1's credit case) and the sign rule is F-AC1's shared one |
+| `account_answer_money` | bool | **off** | Turned on while `account_answer_enabled` is off; or before the build's own check confirms the three maps (sign, invoice status, service status) were fixed from readings, and the sign rule is F-AC1's shared one. The check covers N-AC1's credit case (with the reading of 26 Sep), N-AC2 and N-AC4. The other two money-line readings, N-AC3 (the payment order) and N-AC11 (the sum against the outstanding figure), are confirmed from the readings record at switch-on step 8 (§AC.12.2) |
 | `account_answer_price` | bool | off | AC-O11 (b) chosen, or N-AC4 not settled |
 | `account_answer_resume_text` | text | blank = the default by N-AC7 | It contains a digit, or is longer than 200 characters (as `price_hi_text`, D-14) |
 | `account_answer_unavailable_text` | text | blank = the built-in text | It contains a digit, or is longer than 300 characters |
@@ -987,7 +1079,8 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 
 **The dependencies hold both ways** (Review 2, AC2-R16).
 - While `account_answer_enabled` is on, `set_config` refuses Part U's switch off, Part XT's switch off under AC-O12 (a), and any setting of §AC.4.5 on.
-- The worker re-checks them on every turn, and AC counts as off on a turn where one fails (§AC.4.3, step 4). Without Part U no standing reaches `existing`, so no turn on sales or support would be an AC turn, while AC-D16 still removed the legacy sections: every existing customer would silently lose all account information.
+- The worker re-checks them on every turn. On a turn where one fails, AC is degraded, never off (§AC.4.3, step 4; AC-D23): the legacy sections stay away, no turn is an AC turn, account questions go to a colleague, and staff are alerted. Without Part U no standing reaches `existing`; degraded, that is said (*"unavailable right now"*), not silent.
+- The two screens that write `wa_bot_enabled` and `wa_accounts_autoreply_enabled` outside `set_config` refuse while AC is on (AC-D23).
 - **AC-D17 and the hold have no switch of their own.** Switching AC off is the only lever.
 
 **Draft 1's `account_answer_scope` is withdrawn.** AC-O1 (b) leaves nothing for it to choose.
@@ -1005,14 +1098,14 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 
 1. **Now, read only.**
    - **F-AC1's check (N-AC18) is built and rehearsed first**, then handed over and run on each server (§AC.14). It does not exist yet.
-   - **Staff are told to read balances in uCRM itself**, not in the Inbox header or on the collect-payment screen (AC-O15).
+   - **Recommended, whatever AC-O15's answer: staff are told to read balances in uCRM itself,** not in the Inbox header, on the collect-payment screen or in the support app. It needs no release and no setting (§AC.16).
 2. **5.18.109 as deployed, with AC-O2's answer.**
    - Recommended (a): H0b (Part U) is run alone, and H0 (Part E) is not.
    - 5.18.109 itself is not changed. Whether its printed steps should say so is a 5.18.109 question (`docs/81` RD22), not AC's.
 3. **F-AC1's fix**, in the release AC-O15 chooses.
-4. **The readings** (`scripts/account-answer-readings.sh`): N-AC1 to N-AC8 and N-AC15 are built; N-AC9 to N-AC14, N-AC16 and N-AC17 are still to add. All before the design is final (§AC.14).
+4. **The readings** (`scripts/account-answer-readings.sh`): N-AC1 to N-AC8 and N-AC15 are built, N-AC5 and N-AC6 only in part. Their missing parts, and N-AC9 to N-AC14, N-AC16 and N-AC17, are still to add. All before the design is final (§AC.14).
    - The sign's direction is already known for the owing case. N-AC1 completes the credit case.
-5. **The build,** in the first release after Part XT.
+5. **The build,** in the first release after Part XT (AC-O12 (a), recommended).
    - Part E's switch is refused on from that release.
    - **The deploy leaves every AC switch off.**
 6. **Before the switch, all of these hold:**
@@ -1020,11 +1113,12 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
    - Part E is off, read on the server, not assumed;
    - Part XT is on, or O-TAG is re-attested (AC-O12);
    - no setting of §AC.4.5 holds, read on the server, not assumed (AC-D23);
+   - AC-O16 is answered; under (a), `customer_context` is retired, read on the server;
    - F-AC1's fix is live;
    - the `ai_check` mask is extended to amounts (F-AC5).
-7. **`account_answer_enabled` on, with money off.** This shows services, state and the pay page.
+7. **`account_answer_enabled` on, with money off.** This shows T1, in the money-off layout (§AC.7.2): services, state, whether anything is due, the resume sentence and the pay page.
    - From this step the accounts line shows less money than before, because the legacy ACCOUNT section has gone. That lasts until step 8.
-8. **After a week:** a sampled check of AC's answers (`scripts/dnb-ai-check.sh`, amounts masked; the owner sends back the log file). Then `account_answer_money` goes on (AC-O13).
+8. **After a week:** a sampled check of AC's answers (`scripts/dnb-ai-check.sh`, amounts masked; the owner sends back the log file). Then, with the money-line readings recorded (§AC.6.2), `account_answer_money` goes on (AC-O13).
 
 **Rollback.** Each switch goes off, in reverse order.
 - With AC off, every Uganda turn returns to 5.18.109's behaviour with Part U (and F-AC1's fix): the legacy THEIR SERVICES and ACCOUNT sections come back, and the history replays unfiltered.
@@ -1063,13 +1157,18 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 **The script is `scripts/account-answer-readings.sh`, with its `.php`** (commit `3d9be04`).
 - **Built and rehearsed; not yet run on a server.** Its harness (`scripts/harness/account-answer-readings/`) read 103 ok, 0 failed, run alone twice.
 - **It covers N-AC1 to N-AC8 and N-AC15 only.** It prints that N-AC9 to N-AC14 and N-AC16 are not read (`scripts/account-answer-readings.php:818`). N-AC17 and N-AC18 are not in it either.
+- **N-AC5 and N-AC6 are built only in part** (Review 3, code-AC3-C4). **So the built readings do not yet answer rule (2)'s cost.**
+  - The built N-AC5 splits other holders only as *"as their billing number"* or *"on another key"* (`scripts/account-answer-readings.php:579-595`). Its search probe uses the first eligible client's billing number, never the `--owes` client, and never a number held only on a second contact (`:598-615`).
+  - The built N-AC6 reports index rows, archived rows, missing rows and stale rows only (`:660-690`).
+  - Neither reads a lead or an organization.
+  - **Still to build, each with a weakened copy:** N-AC5's split by the other holder's kind (a live client, a lead, the plugin's own lead copy, an archived client, another organization); its second-contact search probe on the `--owes` client; and N-AC6's lead and organization counts.
 - **N-AC18, F-AC1's check, is added as its own section, runnable alone with `--f-ac1`.** It is built and rehearsed before anything else is handed over, and step 1 of §AC.12.2 waits for it.
 - **Its header is out of date.** It calls `--owes` *"N-AC1's control: which sign means owes"* (`scripts/account-answer-readings.sh:9`), a framing AC-CK1 withdrew. The header and N-AC1's output are to say *"confirms the owing case; reads the credit case"*.
 - It is modelled on `scripts/part-e-readings.sh`.
 
 **How it runs:**
 - inside the plugin's container, as the book's owner;
-- through a GET-only wrapper whose allow-list adds `invoices`, `payments`, `clients/[0-9]+/services` and the settings endpoints `crm_check_settings` probes;
+- through a GET-only wrapper whose allow-list is `clients`, `clients/<id>`, `clients/services`, `invoices`, `payments`, `products`, `billing`, `suspend` and `options` (`scripts/account-answer-readings.php:188-189`);
 - with the book opened read-only.
 
 **What it prints:**
@@ -1093,8 +1192,8 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 | **N-AC2** | `invoices?clientId=` for the chosen clients, and a sample of 50 invoices | Counts per `status` integer, beside `amountToPay > 0` yes or no and `amountPaid > 0` yes or no | Which invoice status map holds (§AC.3.5 point 2; partial evidence for 0 to 4 already, `docs/39:71`); the unpaid filter; F-AC2 |
 | **N-AC3** | `invoices?clientId=<owes>&limit=1` and `payments?clientId=<owes>&limit=1`, with and without `order`/`direction` | The returned ids only, and which is newer by date | Whether "last" can be read, and with which parameters |
 | **N-AC4** | `clients/services` over all clients (repeats N-E1); one live service's keys | Counts per service `status` code: is code 3 present? For one live service: key names and types only (date fields, price fields, `hasIndividualPrice`) | The status map (point 3); which field is the monthly price (AC-O11); whether a "paid until" date exists |
-| **N-AC5** | Every client's record (the cache and live pages), under the five `phonesOf` keys and **every `contacts[].phones[]` entry** | **Phone counts:** clients per number of phones; numbers held by 2 or more clients under any key; how many numbers exist only in `phones[]`. **Mismatch counts:** live-service clients whose linked WhatsApp chats come from a number that is not their billing number; clients where the reminders' choice and the webhook senders' choice differ; clients whose `isBilling` contact is not the first contact with a phone. **Other holders by kind:** for numbers held by two or more clients, the other holder's kind: a client with a live service, a lead, an archived client, or a client of another organization. **On the `--owes` client:** does `clients?phone=` filter, and does `clients?search=` find a number held only on a second contact (yes or no) | The size of ID-A's "not the billing number" cost; whether the live search can serve rule (2); how much `phones[]` adds |
-| **N-AC6** | `client_search_index` against uCRM's client count, by kind | Counts: index rows and uCRM clients; in the index, archived clients, leads (including the plugin's own lead copies) and clients of each organization | Whether the sync is complete enough to feed AC's phone table, and which kinds of other holder rule (2) can see (§AC.5.1) |
+| **N-AC5** (built in part) | Every client's record (the cache and live pages), under the five `phonesOf` keys and **every `contacts[].phones[]` entry** | **Phone counts:** clients per number of phones; numbers held by 2 or more clients under any key; how many numbers exist only in `phones[]`. **Mismatch counts:** live-service clients whose linked WhatsApp chats come from a number that is not their billing number; clients where the reminders' choice and the webhook senders' choice differ; clients whose `isBilling` contact is not the first contact with a phone. **Other holders by kind:** for numbers held by two or more clients, the other holder's kind: a client with a live service, a lead, an archived client, or a client of another organization. **On the `--owes` client:** does `clients?phone=` filter, and does `clients?search=` find a number held only on a second contact (yes or no) | The size of ID-A's "not the billing number" cost; whether the live search can serve rule (2); how much `phones[]` adds |
+| **N-AC6** (built in part) | `client_search_index` against uCRM's client count, by kind | Counts: index rows and uCRM clients; in the index, archived clients, leads (including the plugin's own lead copies) and clients of each organization | Whether the sync is complete enough to feed AC's phone table, and which kinds of other holder rule (2) can see (§AC.5.1) |
 | **N-AC7** | `billing_model` on Uganda; uCRM's settings endpoints | Its value. For each endpoint: whether it exists, and the presence and value of automatic suspension, its delay, automatic reactivation on payment and late fees (booleans and day counts only) | The state word (AC-D12); the resume sentence; *"no reconnection fee"* (AC-O5) |
 | **N-AC8** | Products, and invoice lines over 90 days | Counts of lines whose description matches reconnection, reconnect, late, penalty or restore (the description pattern only) | Whether any fee is charged to resume (AC-O5) |
 | **N-AC9** | `currencyCode` on clients and invoices | Counts per code | The currency rule (§AC.7.3) |
@@ -1117,12 +1216,12 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 
 | Milestone | What | Done when |
 |---|---|---|
-| **AC-M0** | `scripts/account-answer-readings.sh` and `.php`: built and rehearsed for N-AC1 to N-AC8 and N-AC15 (`3d9be04`). Still to build, each with weakened copies in the harness: N-AC18 (`--f-ac1`) first, then N-AC9 to N-AC14, N-AC16 and N-AC17. The owner's runs, and the logs recorded | The readings are recorded, and the three maps are decided in this document |
+| **AC-M0** | `scripts/account-answer-readings.sh` and `.php`: built and rehearsed for N-AC1 to N-AC8 and N-AC15 (`3d9be04`). Still to build, each with weakened copies in the harness: N-AC18 (`--f-ac1`) first, then N-AC5's and N-AC6's missing parts (§AC.14), N-AC9 to N-AC14, N-AC16 and N-AC17. The owner's runs, and the logs recorded | The readings are recorded, and the three maps are decided in this document |
 | **AC-M1** | `AccountFacts`: the strict reader, the three maps as constants (the sign rule shared with F-AC1's fix), the consistency checks and the refusals. Tests with fictitious amounts only | Every (R) of §AC.7.3 has a case and a weakened copy |
-| **AC-M2** | Identity: AC's phone table (a migration), its writers mirroring every index writer (AC-D6), and `AccountIdentity` (ID-A) | §AC.5.2's five rows each have a case. The two senders' disagreement has a case. A client planted through each writer is found in both stores. The turn identity is byte for byte. Rules (2) and (3) use `CustomerIdentity::same`, with a weakened copy that uses the legacy match. Every kind of other holder (a lead, an archived client, another organization) refuses rule (2) |
-| **AC-M3** | `AccountBlock::render()`, the settings and their refusals, the resume and unavailable texts, and the pay page by the configured-key rule | Layout cases. The 1,200-character trim and refusal. A default-only `contact_pay_url` leaves the line out |
-| **AC-M4** | The worker: eligibility (§AC.4.3); AC's services read on the accounts line (AC-D19); the legacy sections removed with AC on (AC-D16); the history filter (AC-D18); the AC section and the lifted lines (§AC.4.4); `BrainContext`'s `account_shape` (AC-D20); the posture; marker handling; the guard's AC rules (AC-D8); AC-D17's check; the hand-over (AC-D21); the per-client hold (a migration); Part E's switch refused (AC-D22); the refusals and per-turn re-check of §AC.4.5 (AC-D23) | Cases for the order of §AC.4.3. An accounts-line turn becomes an AC turn only through AC's own read. A payment claim leads to a hold, which leads to a recorded payment. Part X and XT come first. Each lifted line, and the prompt byte for byte with AC off. A planted block and a planted reminder never reach the prompt. South Sudan byte for byte. Review 2's cases: a payment claim on one line, then an account question on another, places no money lines; a planted pre-AC accounts reply and a planted `'bot'` row never reach the prompt, with QF's full layout off; a value planted in `customer._raw` is not permitted; a block beside a payment fact with digits, with the pay page unset; a live quotation and *"how much do I owe"*; an accounts turn that is not identified keeps today's lines; a paused customer's fault on a non-AC turn; on a non-AC turn `account_shape` carries only `available`; a setting of §AC.4.5, or Part U off, turns AC off for the turn; each AC-D17 class |
-| **AC-M5** | Staff: `AlertService::accountAnswer()`, the Inbox hold indicator and *"Release account answers"*, `sales_followup.php show`, and the `ai_check` amount mask | Screen cases. `human_active` is never overwritten. The mask's weakened copy. Per-class keys: a fault hand-over, then a legal word within 30 minutes, sends a second alert. A `staff` alert never reaches the line's owner. The paused-service line reaches staff only |
+| **AC-M2** | Identity: AC's phone table (a migration), its writers mirroring every index writer (AC-D6), and `AccountIdentity` (ID-A) | §AC.5.2's seven rows each have a case. The two senders' disagreement has a case. A client planted through each writer is found in both stores. The turn identity is byte for byte. Rules (2) and (3) use `CustomerIdentity::same`, with a weakened copy that uses the legacy match. Every kind of other holder (a lead, an archived client, another organization) refuses rule (2) |
+| **AC-M3** | `AccountBlock::render()`, the settings and their refusals, the resume and unavailable texts, and the pay page by the configured-key rule | Layout cases, the money-off layout included. The 1,200-character trim and refusal. A default-only `contact_pay_url` leaves the line out |
+| **AC-M4** | The worker: eligibility (§AC.4.3); AC's services read on the accounts line (AC-D19); the legacy sections removed with AC on (AC-D16); the history filter (AC-D18); the AC section and the lifted lines (§AC.4.4); `BrainContext`'s `account_shape` (AC-D20); the posture; marker handling; the guard's AC rules (AC-D8); AC-D17's check; the hand-over (AC-D21); the per-client hold (a migration); Part E's switch refused (AC-D22); the refusals and per-turn re-check of §AC.4.5 (AC-D23) | Cases for the order of §AC.4.3. An accounts-line turn becomes an AC turn only through AC's own read. A payment claim leads to a hold, which leads to a recorded payment. Part X and XT come first. Each lifted line, and the prompt byte for byte with AC off. A planted block and a planted reminder never reach the prompt. South Sudan byte for byte. Review 2's cases: a payment claim on one line, then an account question on another, places no money lines; a planted pre-AC accounts reply and a planted `'bot'` row never reach the prompt, with QF's full layout off; a value planted in `customer._raw` is not permitted; a block beside a payment fact with digits, with the pay page unset; a live quotation and *"how much do I owe"*; an accounts turn that is not identified keeps today's lines; a paused customer's fault on a non-AC turn; on a non-AC turn `account_shape` carries only `available`; a setting of §AC.4.5, or Part U off, degrades AC for the turn; each AC-D17 class. Review 3's cases: `wa_bot_enabled` written straight into the config while AC is on, past the refusals of AC-D23, puts no ACCOUNT section in the prompt, and no money lines before a held client; an accounts-line turn whose services read times out gets *"unavailable right now"*, never *"ask for their name"*; an outstanding figure of 0 while unpaid invoices exist puts no direction in the section; a live quotation plus `<<ACCOUNT>>` with money on sends the block; a block beside a figure from `ai_fact_prices`, or beside the kit tax note's figure, is refused; `<<ACCOUNT>>` under a hold that is not a payment claim places no block and hands over; a non-holding AC-D17 class beside a placed block hands over after it; *"this number is new to me"* plus `<<ACCOUNT>>` places no block; AC-D10's hold cases; a support-sender notice and an `'Auto-Reply (Support)'` row, planted on the turn's own conversation, never reach the prompt |
+| **AC-M5** | Staff: `AlertService::accountAnswer()`, the Inbox hold indicator and *"Release account answers"*, `sales_followup.php show`, and the `ai_check` amount mask | Screen cases. `human_active` is never overwritten. The mask's weakened copy. Per-class keys: a fault hand-over, then a legal word within 30 minutes, sends a second alert. A `staff` alert never reaches the line's owner, and a message hitting `staff` and `money` sends the owner nothing that mentions staff. A `complaint` word sends the alert only, with no Inbox mark. The degraded alert names the setting. The two settings screens refuse while AC is on. The paused-service line reaches staff only |
 | **AC-M6** | Release: the full suite, weakened copies, the review workflow, the deploy script (every switch off), the rehearsal, and the owner's switch-on steps | The rehearsal passes. The switch-on steps are printed as separate commands, **never a deploy and its rollback in one block** |
 
 Each milestone is reviewed by two read-only reviewers before the next starts, as Parts E, U and V were.
@@ -1131,7 +1230,7 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 
 ## AC.16 Found while designing (recorded, not AC's to fix)
 
-**F-AC1 — CONFIRMED: the live plugin reads `accountBalance` backwards in six places.** This is a live defect in 5.18.108, not a question for Part AC. It is to be fixed on its own, gated neither on AC nor on N-AC1.
+**F-AC1 — CONFIRMED: the live plugin reads `accountBalance` backwards in eight places.** This is a live defect in 5.18.108, not a question for Part AC. Recommended: fixed on its own (AC-O15 (a)), gated neither on AC nor on N-AC1.
 
 **The evidence** (MEASURED, read only, on the live Uganda install, 26 Sep).
 - The journey audit read uCRM live through the plugin's own client (`scripts/journey-audit.sh:354-355`).
@@ -1145,13 +1244,31 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 | Reader | What it says | Who sees it | Tenant | Its switch |
 |---|---|---|---|---|
 | `DishNetTools::getAccount`'s `owes` and `in_credit` (`R/lib/DishNetTools.php:310-311`; live `:263-264`) | `owes` when the balance is positive | **Only `ai_tools.php` `account`'s caller**, the external brain, for any `client_id` (`R/ai_tools.php:122-125`). The in-process prompt never renders these flags: the ACCOUNT block tests `balance` itself (next row, `R/lib/DishNetAiBrain.php:1969-1973`) | Both | `ai_tools_token` |
-| The ACCOUNT block (`R/lib/DishNetAiBrain.php:1972`; live `:1921`) | *"<amount> OWED by the customer"* for positive; *"in CREDIT"* for negative. The role says *"State amounts exactly as given"* (`:1195`). With a live quotation, Part K says to answer *"how much do I owe"* from ACCOUNT (`:755`) | The model, on the accounts line | Both | As above |
+| The ACCOUNT block (`R/lib/DishNetAiBrain.php:1972`; live `:1921`) | *"<amount> OWED by the customer"* for positive; *"in CREDIT"* for negative. The role says *"State amounts exactly as given"* (`:1195`). With a live quotation, Part K says to answer *"how much do I owe"* from ACCOUNT (`:755`) | The model, on the accounts line | Both | None of its own: the accounts line's assistant. The registry row's `ai_enabled` (a1) or the global `ai_enabled` (a2), AC-O15 |
 | `CustomerDataTools::get_my_balance` (`R/lib/CustomerDataTools.php:389`) | `owed` for positive. Its thresholds were copied from the legacy prompt (`:377-380`) | The older auto-reply AI (`ClaudeWaClient`), and the shadow compare, which only logs | Wherever its switches are on | `wa_bot_enabled` or `wa_auto_reply_enabled` (on accounts, also `wa_accounts_autoreply_enabled`); `ai_shadow_compare` |
 | `WaAutoReplyService::accountsBalance` (`R/lib/WaAutoReplyService.php:542-557`) | Fixed customer text. An owing customer is told *"you actually have a credit"*. A customer in credit is asked to pay and to *"send 2 to confirm"* | Customers, on the older WASender/WhatsML path | Wherever its switches are on | As the row above |
 | The staff Inbox chat header (`R/tabs/engage/wa_inbox.php:359-362`, fed by `R/includes/api/api_whatsapp.php:382`) | *"Owes"* in red for positive; *"Credit"* in green for negative | Staff, on **every linked chat** | Both | None |
 | The staff collect-payment screen (`R/tabs/sales/collect_payment.php:946-947`, the client picker; `:1007-1008`, the chosen client's card) | A positive balance in red as *"owes"*, a negative one in green as *"credit"*. It reads the index's raw balance (`R/cron_sync.php:494`; `R/tabs/sales/collect_payment.php:415-429`) | Staff **collecting money**: a customer who owes shows as in credit, and one in credit as owing | Both | None |
+| The support app's CRM bar (`R/pwa/support.html:758-768`, fed by `wa_crm_client_info`, `R/includes/api/api_whatsapp.php:382`) | *"<amount> owing"* in red for a positive balance; *"Clear"* in green otherwise. A customer who owes shows *"Clear"* | Staff in the support app (`public.php?page=pwa`, `R/includes/routes.php:14-16`), on a chat linked to a client | Both | None |
+| The support app's customer-360 sheet (`R/pwa/support.html:1077-1081`, fed by `wa_customer_360`, `R/includes/api/api_whatsapp.php:969`) | A positive balance in red, as a minus amount; anything else as zero, in green. A customer who owes shows zero: the debt is hidden | Staff in the support app | Both | None |
 
-**The search for more.** Every sign test on a value read from `accountBalance` was searched for while the fix was drafted (`wip/f-ac1/notes.json`). It found this sixth reader and no seventh. `ShadowCompare::state` (`R/lib/ShadowCompare.php:332-336`) keeps its own copy of the old labels, but only compares two buckets for equality, so its verdicts do not change; it only logs.
+**The search for more.**
+- **The first search,** made while the fix was drafted, found readers in PHP files only (`wip/f-ac1/notes.json`). It found the sixth reader. It also recorded `wa_customer_360` as having no reader in the repository, which is wrong.
+- **Review 3 found readers 7 and 8,** in the support app's HTML (code-AC3-C1).
+- **The sweep of 27 Dec** searched every file type in the plugin (PHP, HTML, JavaScript, Twig, JSON, SQL, shell and the rest), from where the balance is read and from where a sign is judged. A critic reconciled the two searches (`wip/f-ac1/README.md`, *"The reader sweep, 27 Dec"*; `wip/f-ac1/sweep.json`). It found these eight live readers and no ninth. All eight are byte-identical at `3767406` and `d8aa5ce`, and none is gated by tenant.
+- `ShadowCompare::state` (`R/lib/ShadowCompare.php:332-336`) keeps its own copy of the old labels, but only compares two buckets for equality, so its verdicts do not change; it only logs.
+
+**Not live, recorded:**
+- `R/lib/GptWaClient.php:197-241` (dormant: its callers pass a minimal context) and `R/lib/ClaudeWaClient.php:321-373` (dead: the context is stripped first) label a signed value *"Outstanding balance"*.
+- **Copies outside the plugin carry readers 1 and 2:** `dishnet-ai/` (an older fork, not in the production plugin listing, `docs/55:206`), `hybrid-plugin/` (a staging copy) and the root `dishnet-hybrid-sudan.zip` (a 5.2.3 build). The fix reaches none of them. Any of them would bring the defect back if it were installed.
+  - **The records disagree on `dishnet-ai/`.** The repository's root `CLAUDE.md` calls it a plugin running on the DishNet server; `docs/55:206` says it is not in the production listing. If it is installed, readers 1 and 2 are live there too (`dishnet-ai/lib/DishNetTools.php:263-264`; `dishnet-ai/lib/DishNetAiBrain.php:306`). To confirm on the server.
+
+**Probably not shown on Uganda; to confirm on the server.** Where `client_search_index` is the structured table (migrations 054 and 074), the index carries no `bal` and no `search` key (`R/lib/ClientSearchIndex.php:7-10`).
+- So reader 6's search labels read nothing, and `c.search.indexOf` throws (`R/tabs/sales/collect_payment.php:930`). They show only through the empty-index fallback (`:420-430`).
+- `customer_lookup`'s list does the same (`R/tabs/support/customer_lookup.php:248`); its colour reads the sign the right way (`:261`).
+- The fix covers reader 6 all the same.
+
+**Tests that pin the backwards direction,** and change with the fix: `R/tests/test_ai_brain.php:150, 154`; `R/tests/test_brain_customer_tools.php:180, 194-195`; `R/tests/test_customer_data_tools.php:109`.
 
 **The readers that treat negative as owed, and are therefore right:**
 - `R/webhook.php:449`: the customer-facing *"Remaining credit"* in the auto-paid invoice notice. It is reachable only when an invoice at status 1 or 2 is fully paid, so in practice probably never.
@@ -1165,7 +1282,7 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 - `R/includes/api/api_public.php:96` (`customer_context`) returns the index's raw balance to the n8n bot. What n8n does with it is outside this repository.
 - The index's balance field, `crm_client_inspect` and the caches.
 
-**Not affected:** every live pause, suspend and resume path. They read `accountOutstanding(Raw)`, and invoices' `amountToPay` at statuses 1 and 2 (`R/webhook.php:1921-1925, 2226, 2328`; `whUnpaidInvoiceFacts`; `InvoiceReminders`). Those values are never negative.
+**Not affected:** every live pause, suspend and resume path. They read `accountOutstanding(Raw)`, and invoices' `amountToPay` at statuses 1 and 2 (`R/webhook.php:1921-1925, 2226, 2328`; `whUnpaidInvoiceFacts`; `InvoiceReminders`). Those values are never negative. The sweep found every reader of `accountOutstanding` right, the three uCRM e-mail templates included.
 
 **The guard cannot catch it.** It checks an amount's size, not its direction.
 - The balance's size is permitted by the walk of `account` (`W:1231-1233`).
@@ -1176,13 +1293,14 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
   - But each case is a wrong statement about money that nothing stops.
   - The likeliest writers there are the customers its own messages just reached. Invoice notices, receipts, reminders and the pause WhatsApp are all sent from the accounts number (`R/lib/NotificationService.php:718, :798, :945`; `R/webhook.php:1996-2018`). The pause WhatsApp even invites *"Already paid? Reply …"*.
   - Those are mostly customers who owe: exactly the case the block gets backwards.
-- **The staff Inbox header mislabels every linked chat now,** support included, where linked chats carry mostly 40 to 80 messages a day. **Staff answering billing questions, and staff collecting money on the collect-payment screen, are the larger exposure.**
-- **South Sudan is not exempt.** The Inbox header and the collect-payment screen affect both tenants. South Sudan's accounts number is affected wherever it runs the in-process assistant.
+- **The staff Inbox header and the support app mislabel every linked chat now,** support included, where linked chats carry mostly 40 to 80 messages a day. The support app shows a customer who owes as *"Clear"*, or as zero. **Staff answering billing questions, and staff collecting money on the collect-payment screen, are the larger exposure.**
+- **South Sudan is not exempt.** The Inbox header, the collect-payment screen and the support app affect both tenants. South Sudan's accounts number is affected wherever it runs the in-process assistant.
 
 **Recommended:**
 1. **Fix it on its own, in the next release, without waiting for Part AC or N-AC1.**
-   - Use one shared sign rule (negative owes, by the reading) in six places: `getAccount`, the ACCOUNT block, `get_my_balance`, `accountsBalance`, the Inbox header and the collect-payment screen.
-   - **Drafted, not applied:** `wip/f-ac1/` (commit `4a1bcb2`) holds `BalanceSign`, the edits for the first five readers and a test with nine weakened copies, checked in memory (43 of 43). The collect-payment screen is still to add, with its own weakened copy.
+   - Use one shared sign rule (negative owes, by the reading) in eight places: `getAccount`, the ACCOUNT block, `get_my_balance`, `accountsBalance`, the Inbox header, the collect-payment screen and the support app's two panels. The screens draw a state computed on the server (`balance_state`), never the raw number.
+   - **Carry an UNKNOWN state from the read,** wherever a read can fail (F-AC11).
+   - **Drafted, not applied:** `wip/f-ac1/` (commit `4a1bcb2`) holds `BalanceSign`, the edits for the first five readers and a test with nine weakened copies, checked in memory (43 of 43). Still to add, each with its own weakened copy: the collect-payment screen, the support app's two readers, and F-AC11's UNKNOWN state. The three tests that pin the backwards direction change with it.
    - Add tests with fictitious amounts, and a weakened copy for each.
    - AC-O15 asks when.
 2. **Now, read only: N-AC18 on each server, once it is built and rehearsed** (§AC.14). It reads the accounts line's assistant switch, its inbound since 5 Dec, the older path's switches, the global assistant switch, and the sign by counts.
@@ -1195,7 +1313,7 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
      - **the global `ai_enabled`** (`R/run_worker.php:33`; the AI setup screen, `R/tabs/engage/wa_ai_setup.php:88`). It stops the assistant on every number, sales and support included. On Uganda it also stops what that worker carries: the voice-note acknowledgements, Part X's assistant-off alerts to salespeople (`R/cron/event_processor.php:61-64`), and the uCRM lead sync where it is on, which runs in the same process (`R/run_worker.php:45-51`). The media worker stops too (`R/lib/MediaPolicy.php:68`).
    - Either is used only if N-AC18 finds the accounts line's assistant on, with traffic.
    - Draft 1's *"the account block is switched off"* does not exist as a setting.
-3. **Tell staff now to read balances in uCRM itself,** not in the Inbox header or on the collect-payment screen.
+3. **Tell staff now to read balances in uCRM itself,** not in the Inbox header, on the collect-payment screen or in the support app. Recommended whatever AC-O15's answer (§AC.12.2, step 1).
 4. **N-AC1 then completes the picture:** the credit case, whether `accountCredit` exists, and the counts. It no longer decides the direction.
 
 **The other findings:**
@@ -1204,8 +1322,9 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
   - The reading of 26 Sep (an unpaid, numbered invoice at status 1, nothing paid, `docs/39:71`) is partial evidence that the 0-to-4 map holds, and so that F-AC2 is real.
   - N-AC2 confirms the other codes. Staff and customer-app scope.
 - **F-AC3 — the guard walks `_raw`** on support and accounts, so every scalar of the full uCRM records is permitted there. With AC on it closes only once `customer` carries no `balance` or `_raw` and `services` is not set (AC-D16), and a case proves it (§AC.7.5). With AC off, it stays until B3.5.
-- **F-AC4 — `ai_tools.php`'s `account` and `invoices` tools accept any `client_id`.**
-  - The header rule, that the id must come from `identify_customer`, is not enforced (`R/ai_tools.php:117-130`).
+- **F-AC4 — `ai_tools.php`'s `customer`, `services`, `account` and `invoices` tools accept any `client_id`** (Review 3, code-AC3-C13).
+  - `customer` returns the client record, with its raw balance and the whole `_raw`; `services` the plan and status; `account` the account; `invoices` the invoices (`R/ai_tools.php:112-130`; `R/lib/DishNetTools.php:141-152, 639-650`).
+  - The header rule, that the id must come from `identify_customer`, is not enforced.
   - The tools are off unless `ai_tools_token` is set (N-AC16).
   - `account` also carries F-AC1's sign until the fix.
 - **F-AC5 — `dnb-ai-check.sh` masks phones, e-mails and kit numbers, but not amounts or names.** It must mask amounts before AC is switched on.
@@ -1224,28 +1343,36 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 - **F-AC10 — the older gateway marks a client "Suspended" whenever `isActive` is false** (`R/lib/UcrmCustomerDataGateway.php:44-45`).
   - `isActive` was false for 92 of 93 clients, including clients with an active service (`docs/39:134-138`).
   - Wherever the older auto-reply path is switched on, a paying customer can be described as suspended (N-AC16).
+- **F-AC11 — a failed uCRM read is shown as *"clear"*.** It is sign-independent, and live in 5.18.108. The sweep names it F-AC4 (`wip/f-ac1/README.md`); F-AC4 here is already `ai_tools.php`'s.
+  - `wa_crm_client_info` and `wa_customer_360` start the balance at 0, and keep it when the live read fails (`R/includes/api/api_whatsapp.php:378, 939`). So the Inbox header, the support app's bar and its 360 sheet show *"clear"* for a customer whose account could not be read.
+  - The older accounts auto-reply keeps the index row when the live read fails (`R/lib/WaAutoReplyService.php:675-681`), and reads its missing balance as 0 (`:542`). The customer is then told the account is all clear.
+  - **What the fix must do:** carry an UNKNOWN state from the read itself, never inferred from 0. An UNKNOWN balance is never shown as clear, to staff or to a customer. The drafted `BalanceSign::state()`, keyed on the number alone, would still say *"clear"* there (`wip/f-ac1/edits-d8aa5ce.txt`).
+  - Each reader needs a case for a failed read, with a weakened copy that infers *"clear"* from 0. It ships with F-AC1's fix (AC-O15), and touches both tenants.
 
 ---
 
 ## AC.17 Known limits
 
-- **A reassigned number, a shared handset or a SIM swap** gets the block. That is the same number that already receives the invoice notices and reminders, and the block shows more than they do (§AC.6.2). Only AC-O4 (b) or ID-C would narrow this, and AC-O4 is decided (a).
+- **A reassigned number, a shared handset or a SIM swap** gets the block. That is the same number that already receives the invoice notices and reminders, and the block shows more than they do (§AC.6.2). Only AC-O4 (b) or ID-C would narrow this. AC-O4 stands at (a); its re-confirmation is open (§AC.19.2).
 - **A customer who writes from a number that is not their billing number** gets the assistant on everything else, and a colleague for their account. The remedy is uCRM's contact order: make the number they use the first contact's phone.
 - **A payment made but not recorded** shows only as the hold's line, and only once the customer says they have paid.
 - **A dispute raised outside this chat arms nothing.** Only a dispute written in this chat arms AC's hold (AC-D10). One raised by phone, by e-mail, with a colleague, or before AC was switched on is not in uCRM, so the resume sentence can overstate what resumes the service: the published terms say a disputed amount does not pause service while the rest is paid (`R/profiles/uganda.json`, `legal.terms_text.billing`).
 - **The block is in English.** The model's sentences may follow the customer's language.
 - **Voice notes and media** follow today's paths (E9). A voice turn is never an AC turn, so a spoken account question gets a hand-over.
-- **A colleague must release a hold.** Until then, that client gets no block on any line (by design). The assistant still answers their other topics.
+- **A hold other than a payment claim must be released by a colleague.** Until then, that client gets no block on any line (by design). A payment-claim hold shows the block without money lines, and ends on a newer recorded payment or a release. The assistant still answers their other topics.
 - **A paused customer whose turn is not an AC turn** is not told the service is paused. They get the line's fault rules and a hand-over, and staff are told (§AC.4.2).
 - **Every existing customer's turn on an AC line costs a live client read**, faults and greetings included (AC-D5).
 - **The n8n bot's `customer_context`** is outside AC-O3 until AC-O16 is answered (§AC.4.5).
-- **The money lines wait for the readings.** Until N-AC1's credit case, N-AC2 to N-AC4 and N-AC11 are read, and F-AC1's sign rule is shared, the money lines cannot be switched on.
+- **The money lines wait for the readings.** Until the money-line readings are recorded (N-AC1's credit case, N-AC2, N-AC3, N-AC4 and N-AC11; §AC.6.2), and F-AC1's sign rule is shared, the money lines cannot be switched on.
 - **What "paused" means in uCRM here has never been seen** (N-AC4, N-AC15). The first real pause is the first live test of the state words, and of posture 3 on faults. Part U's `other` standing remains the first signal of a surprise.
 - **Code cannot tell a catalogue price stated as "your price" from the customer's own.** The posture forbids it, and the guard permits only catalogue prices on an AC turn. A customer on an individual price could still be told the plan's catalogue price as theirs.
 - **A number under 5 digits, written with no currency, is still not read on an AC turn** (AC-D8 rule 1). The model has no account figure to type, so this is mainly a figure the customer typed and the model echoed.
 - **Figures the customer or a colleague typed in the chat reach the AI provider,** as they do today (§AC.13).
 - **On sales lines, a non-AC identified client is still labelled "Existing customer"** to the model, from the standing. That is live today, and AC does not change it.
 - **AC-D17's words can hit falsely** (*"extension"*). A false hit costs one hand-over, and a hold for the classes that arm one, never a disclosure. Switching AC off is the only lever (§AC.12.1).
+- **Another person's account, beyond the `identity` words, rests on the model** (AC-D17). *"I am writing for my brother"* uses no listed word, because such words also start ordinary sales. The model's `<<ESCALATE account>>` is then the only guard.
+- **Where another client holds the number in AC's table,** the turn-identity client's name still reaches the model, and the chat is not marked ambiguous (§AC.5.2). No account content travels with it.
+- **A degraded turn** (AC-D23) gives no account answer to anyone until the setting is put back. Staff are alerted.
 
 ---
 
@@ -1255,27 +1382,28 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 |---|---|---|
 | AC-D1 (amended) | AC never gives the model an account figure, in its section or in the replayed history; code places the figures | It cannot misstate what it never had. What the customer and colleagues typed is stated as a limit |
 | AC-D2 | One block, always the same fields; the model chooses only whether | Deterministic, testable, every figure traceable |
-| AC-D3 | A new strict reader; the older gateway untouched | The gateway serves a live path, and its invoice read has no filter or order |
+| AC-D3 | A new strict reader; the older gateway untouched; on sales and support it validates Part U's rows rather than re-reading them | The gateway serves a live path, and its invoice read has no filter or order |
 | AC-D4 (amended) | Any doubt refuses the whole block, and the turn hands over; a refusal follows only a placed `<<ACCOUNT>>`, and records that disagree get their own sentence and alert | QF's rule: refuse rather than guess |
-| AC-D5 (amended) | Live reads, no cache, 3 s / 5 s each, 15 s in all for AC's own; the invoice and payment reads only after `<<ACCOUNT>>`; the cost on every linked turn stated | A just-recorded payment shows; the cost is counted, not assumed |
+| AC-D5 (amended) | Live reads, no cache, 3 s / 5 s each, 15 s in all for AC's own; the invoice and payment reads only after `<<ACCOUNT>>`, except the payment read before the model while a payment-claim reason stands; the cost on every linked turn stated | A just-recorded payment shows; the cost is counted, not assumed |
 | AC-D6 (amended) | AC's own table of every phone, `contacts[].phones[]` always included, mirroring every index writer; the turn identity byte for byte | Proves "no other client holds it" without changing every turn |
-| AC-D7 | A typed name, account number or invoice number never unlocks anything | `CustomerIdentity`'s rule; a check would be a new design |
-| AC-D8 (amended) | On AC turns: every amount shape is read; only catalogue prices and the operator's public text are permitted; no digit when the block is placed, except the operator's public text verbatim. Draft 1's rule 3 is dropped | Closes the guard's blind spots for these turns, and still lets an upgrade be quoted |
+| AC-D7 (amended) | A typed name, account number or invoice number never unlocks anything, unless the owner chooses AC-O4 (b) on re-confirmation | `CustomerIdentity`'s rule; a check would be a new design |
+| AC-D8 (amended) | On AC turns: every amount shape is read; only catalogue prices and the operator's public text are permitted; no digit when the block is placed, except the payment fact verbatim, by a new matcher. Draft 1's rule 3 is dropped | Closes the guard's blind spots for these turns, and still lets an upgrade be quoted |
 | AC-D9 | ESCALATE wins over ACCOUNT; ACCOUNT never goes with QUOTATION; ACCOUNT on a non-AC turn hands over | One outcome per reply |
-| AC-D10 (amended) | A hold per client, read on every line, after a payment claim, a binding request or a doubt, never a plain complaint; lifted by a newer recorded payment (claims) or a colleague, never a timer | Never restate a balance the customer says they paid, on any line |
+| AC-D10 (amended) | A hold per client, read and armed on every line whatever the standing, recording each reason; armed by a payment claim, a binding request or a doubt, never a plain complaint; a newer recorded payment, read before the model, lifts claim reasons only; a colleague lifts all; never a timer; a store that fails holds | Never restate a balance the customer says they paid, on any line |
 | AC-D11 | Former customers and ended services get no account answer | E2; reconnecting an ended service is a sale |
 | AC-D12 | "Paused, payment due" under prepaid, "suspended" otherwise; never "blocked" | The published terms' own word |
 | AC-D13 | Services on O15's excluded plans are listed (the owner may overrule) | O15 governs selling, and invoices include them |
 | AC-D14 | No proactive account message | `FollowUpPolicy`: provenance decides content |
 | AC-D15 | Logs carry the conversation id and an outcome code only | SAFETY does not rule on amounts; AC does |
 | AC-D16 (amended) | With AC on, no legacy ACCOUNT or THEIR SERVICES section on any Uganda support or accounts turn, and no `customer.balance`, `customer._raw` or `services` in the context; `getAccount` not called; byte for byte with AC off | Otherwise AC-O3 does not hold on non-AC turns, and two money paths meet in one prompt |
-| AC-D17 (amended) | A check on the customer's own words, every word in a named class, on every existing customer's turn with AC on; `complaint`, `staff`, `outage` and `visit` hand over without a hold | Today no inbound WhatsApp text is scanned; these must reach a person whatever the model writes |
+| AC-D17 (amended) | A check on the customer's own words, every word in one of twelve named classes, `identity` included, on every turn whose identity names one client, with AC on; `complaint` only alerts staff; `staff`, `outage` and `visit` hand over without a hold; one alert per class | Today no inbound WhatsApp text is scanned; these must reach a person whatever the model writes |
 | AC-D18 (amended) | With AC on, stored AC blocks, plugin notices, earlier accounts-line replies and the older path's rows replay only as fixed placeholders; AC records its own block boundary | Every turn replays 20 messages, outbound ones included, with their amounts |
 | AC-D19 (new) | AC's own strict services read on the accounts line | Otherwise the standing there stays `unknown`, and no turn can be an AC turn |
-| AC-D20 (amended) | One `BrainContext` key, `account_shape`: enumerated words and small counts only; on a non-AC turn, `available` only | Sales lines are on the contract, which carries no account content |
-| AC-D21 (amended) | AC's own hand-over: a new alert method in Part E's shape, keyed per reason class with a 30-minute cooldown; the Inbox mark never over `human_active` | `Handover::escalate`'s alert is generic, and it overwrites `human_active` |
+| AC-D20 (amended) | One `BrainContext` key, `account_shape`: enumerated words and small counts only; `to_pay` carries no direction; on a non-AC turn, `available` only | Sales lines are on the contract, which carries no account content |
+| AC-D21 (amended) | AC's own hand-over: a new alert method in Part E's shape, keyed per reason class with a 30-minute cooldown; the Inbox mark never over `human_active`; an alert-only form for a plain complaint | `Handover::escalate`'s alert is generic, and it overwrites `human_active` |
 | AC-D22 (new) | Part E retired by its switch (refused on), its code left in place | AC-O1 (b); removing code adds risk for nothing |
-| AC-D23 (new) | AC refused, and off for the turn, while another path can give account content without the billing-number rule (§AC.4.5) | Otherwise AC-O3 holds on AC's turn only |
+| AC-D23 (amended) | AC refused while another path can give account content without the billing-number rule (§AC.4.5); the two screens that write those settings refuse while AC is on; a setting found on degrades the turn, and never switches AC off | Otherwise AC-O3 holds on AC's turn only; a failed re-check must fail toward a colleague, never toward disclosure |
+| AC-D24 (new) | Part K's floor judges the block, and excuses exactly the block's own figures, built from the block on any line | Otherwise a live quotation throws away every block with money lines |
 
 ---
 
@@ -1287,7 +1415,7 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 |---|---|---|---|
 | **AC-O1** | Part E (28 Nov) says existing customers get one fixed reply, then staff, *"not the assistant"*. What should change? | (a) Account questions to the assistant; everything else stays as Part E decided (draft 1's recommendation). (b) The assistant answers existing customers on everything. (c) Keep Part E whole: no account answers where existing customers write | **(b), "AI answers everything".** Faults and complaints included; Part E's fixed reply is replaced; what binds the company remains a hand-over. §AC.4.2 says what it changes, and how the design meets its risks |
 | **AC-O3** | When does a WhatsApp number count as "this customer" for an account answer? | **(a) Only the client's billing number, held by no other client.** (b) Today's identity, as the accounts number uses. (c) Only chats a colleague has confirmed once | **(a), as recommended.** The owner's words say "uCRM"; it is the plugin's own WhatsApp senders (Names, AC-CK22) |
-| **AC-O4** | May a matched customer see amounts without a further check? | **(a) Yes: plan, state, what is to pay, each unpaid invoice, last payment.** (b) Plan and state now; amounts after they send one of their invoice numbers. (c) Plan and state only; amounts always from a colleague | **(a), as recommended**, on draft 1's rationale. **The corrected rationale goes to the owner once:** reminders and notices each carry one invoice's amount; the pause WhatsApp carries none; the total and the full list are new on WhatsApp (§AC.6.2). **Asked again (§AC.19.2)** |
+| **AC-O4** | May a matched customer see amounts without a further check? | **(a) Yes: plan, state, what is to pay, each unpaid invoice, last payment.** (b) Plan and state now; amounts after they send one of their invoice numbers. (c) Plan and state only; amounts always from a colleague | **(a), as recommended**, on draft 1's rationale. **The corrected rationale:** reminders and notices each carry one invoice's amount; the pause WhatsApp carries none; the total and the full list are new on WhatsApp (§AC.6.2). **Asked again (§AC.19.2)** |
 | **AC-O5** | What is "the amount to pay to reactivate"? | **(a) The total still to pay on unpaid invoices, shown only when it matches uCRM's own outstanding figure.** (b) uCRM's outstanding figure alone. (c) No figure; a colleague confirms | **(a), as recommended**, on draft 1's rationale. **Corrected, with AC-O4's:** it is the pause **e-mail**'s *"Amount to resume"*, sent to the billing e-mail contact. The pause WhatsApp names no amount (§AC.8.2). **Asked again (§AC.19.2)** |
 
 ### AC.19.2 Open (the first option in each row is the recommended one)
@@ -1303,10 +1431,11 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 | **AC-O10** | VIP clients. | **(a) No account answers; a colleague answers.** (b) Account answers without the paused and resume lines | Their suspension is silent by design, and an automatic answer could say "paused" |
 | **AC-O11** | Show what the customer pays a month? | **(a) Only once the reading shows which uCRM field holds the price they actually pay.** (b) Never; the plan name only | An individual price and the plan's price can differ, and a wrong monthly figure reads as a promise |
 | **AC-O12** | When does AC ship, relative to Part XT? | **(a) In the first release after Part XT, switched on after XT.** (b) Before XT, relying on Part X's list and a fresh "no client is tagged" confirmation | A tagged client must never get an account answer, and XT is the only automatic hold for the tag |
-| **AC-O13** | Switch on all at once? | **(a) Plan, state and the pay page first; amounts after a week's sampled check.** (b) Everything at once | The amounts rest on four readings, and are the costliest thing to get wrong |
+| **AC-O13** | Switch on all at once? | **(a) Plan, state and the pay page first; amounts after a week's sampled check.** (b) Everything at once | The amounts rest on five readings (N-AC1's credit case, N-AC2, N-AC3, N-AC4 and N-AC11; §AC.6.2), and are the costliest thing to get wrong |
 | **AC-O14** | Which customers? | **(a) Uganda only, the quoting organization only; South Sudan unchanged.** (b) Uganda, every organization | As Parts E, U, V and QP. South Sudan charges fees Uganda does not |
-| **AC-O15** | F-AC1: the live plugin reads the balance backwards in six places. An owing customer can be told they are in credit, and the staff Inbox header and collect-payment screen show "owes" for a customer in credit. When is it fixed, and what happens meanwhile? | **(a) On its own, in the next release. Meanwhile staff read balances in uCRM itself. If the read-only check (N-AC18) finds the accounts line's assistant on with traffic, one of two levers: (a1) a one-off, reviewed registry write that switches off the accounts line's assistant alone, which works only while the registry is in effect; or (a2) the global assistant switch, which stops the assistant on every number, sales and support included, and on Uganda also the voice-note acknowledgements, Part X's alerts to salespeople, the uCRM lead sync and the media worker (§AC.16).** (b) A new cut of 5.18.109 with the fix. (c) With Part AC | It is a live defect with a known direction on Uganda, and it needs no AC reading there. No screen switches off one department line (§AC.16), so (a1) is a new command and (a2) costs every line. (b) starts 5.18.109's release suite again; and wherever 5.18.109 reaches South Sudan's server, N-AC18 must first be built, rehearsed and run there, since the fix reaches that server only after its sign read agrees. (c) leaves it live until AC ships |
+| **AC-O15** | F-AC1: the live plugin reads the balance backwards in eight places, and shows a failed read as *"clear"* (F-AC11). An owing customer can be told they are in credit, and the staff Inbox header, the collect-payment screen and the support app show a customer who owes as in credit or clear. When is it fixed, and what happens meanwhile? Whatever the answer, staff are told now to read balances in uCRM itself (recommended, §AC.12.2 step 1) | **(a) On its own, in the next release. If the read-only check (N-AC18) finds the accounts line's assistant on with traffic, one of two levers: (a1) a one-off, reviewed registry write that switches off the accounts line's assistant alone, which works only while the registry is in effect. Customers who write to the accounts line then get no reply and no hand-over alert, and staff must watch the Inbox for that line; the plugin's notices continue (`W:1811-1819`; `R/lib/AutomationPolicy.php:17-18`; `R/lib/NotificationService.php:1985`); or (a2) the global assistant switch, which stops the assistant on every number, sales and support included, and on Uganda also the voice-note acknowledgements, Part X's alerts to salespeople, the uCRM lead sync and the media worker (§AC.16).** (b) A new cut of 5.18.109 with the fix. (c) With Part AC | It is a live defect with a known direction on Uganda, and it needs no AC reading there. No screen switches off one department line (§AC.16), so (a1) is a new command and (a2) costs every line. (b) starts 5.18.109's release suite again; and wherever 5.18.109 reaches South Sudan's server, N-AC18 must first be built, rehearsed and run there, since the fix reaches that server only after its sign read agrees. (c) leaves it live until AC ships |
 | **AC-O16** (new) | The n8n sales bot can read a customer's plan, status and raw balance from the plugin (`customer_context`), matched on the last nine digits of the number, with no billing-number rule (§AC.4.5). Does an n8n bot still call it? | **(a) If none does, it is retired in AC's release, as a change of its own, and AC is switched on only after that. If one does, AC-O3 is stated not to cover the bot, and whoever runs it is told the balance carries F-AC1's raw sign.** (b) Leave it as it is, and state that AC-O3 does not cover it | AC-O3 says anyone but the billing number gets a colleague. This path answers a shared number with one client's plan and balance. The plugin does not log its calls, so only the owner can say whether it is used |
+| **AC-O17** (new) | The owner's list of what binds the company (AC-O1) names a payment claim, a dispute, a waiver, more time, a refund, a downgrade or cancellation, and another person's account. The design adds hand-overs, each after the assistant's reply, when the customer's words name the law, a regulator, fraud or a member of staff, report an outage in the area, or ask for a technician or a visit (AC-D17). A plain complaint word only alerts staff. The class `identity` (another person's account, or a number new to the writer) carries the owner's own item, and hands over under either option. Are these added hand-overs wanted? | **(a) Yes, as designed.** (b) Only the owner's list hands over; the added classes only alert staff, as a plain complaint does | The assistant still answers the fault or the complaint first; the hand-over follows its reply. Support already hands over for a technician (`R/lib/DishNetAiBrain.php:1199-1211`). A legal threat, a regulator, fraud and a complaint about staff are what a mature team gives to a person. Under (b), they would reach staff only as an alert, with the assistant still holding the chat |
 
 ---
 
@@ -1376,3 +1505,55 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 | AC2-R19 | minor | Seven code claims were stated wrongly: the webhook senders, the pause WhatsApp, `Handover::escalate`'s key, `W:2788`, `docs/31`, the order of the first checks, and `getAccount`'s flags | Names; §AC.3.6; §AC.6.2; §AC.4.1 X row; §AC.4.3 steps 1-2; AC-D21; AC-D17; §AC.10.3; §AC.16 F-AC1 row 1 |
 | AC2-R20 | minor | AC-O4 and AC-O5 were not asked again as questions | Status; §AC.6.2; §AC.19.1; §AC.19.2 |
 | AC2-R21 | minor | "Another client" had no stated scope | §AC.5.1 rule (2); N-AC5; AC-M2 |
+
+---
+
+## AC.22 Review 3 (draft 3, two read-only checkers and a refuter, 27 Dec)
+
+**38 findings: 1 blocker, 22 important, 15 minor** (`wip/design-account-answer/review-3.json`).
+- **Who checked.** A code checker (code-AC3-C1 to C14) and a design checker (design-AC3-C1 to C24) read draft 3 against `d8aa5ce`, and `3767406` where a claim names the live release. A refuter then tried each finding: 34 held, and 4 held only in part (code-AC3-C3, design-AC3-C10, design-AC3-C13 and design-AC3-C24). For those four, the refuter's correction is the one taken.
+- **Checked again.** Each finding's evidence was checked against the code before draft 4 was written, and each is corrected in place. Four pairs found the same defect from both sides; each pair is corrected once.
+- **What the checkers confirmed as written** includes: the byte-identical files listed under Paths; F-AC1's live anchors; the worker's order; the §AC.4.5 citations; `customer_context`; the interim levers; the six readers then listed; the identity rule's code; the pause messages; `BrainContext`'s seventeen keys; `liveServices`' bounds; `Handover::escalate`'s mark; the history replay; AC-D17's eleven classes; and every id cited.
+- **The F-AC1 sweep** ran after Review 3, and is recorded as a line of its own.
+
+| Id | Severity | Finding | Corrected in |
+|---|---|---|---|
+| code-AC3-C1 | important | The staff support app is a seventh and an eighth backwards reader (`R/pwa/support.html:760-768, 1077-1081`); the first search read PHP only | Status; §AC.3.5; §AC.12.2 step 1; §AC.16 F-AC1 (table, search, exposure, Recommended 1 and 3); AC-O15 |
+| code-AC3-C2 | important | Part K's floor judges the final reply, and excuses account figures only from the legacy ACCOUNT section. With a live quotation, every block with money lines would be replaced | AC-D24 (new); §AC.4.1 K row; §AC.4.4; AC-D9; §AC.4.3 step 11; AC-M4 |
+| code-AC3-C3 | important | Partly; the same defect as design-AC3-C2. No guard match excuses a digit of the operator's text, and that text carries prices. The refuter: rule 2 stays as written, because upgrades are still quoted on AC turns | AC-D8 rule 3; AC-M4 |
+| code-AC3-C4 | important | The built N-AC5 and N-AC6 neither split other holders by kind nor probe a second contact, and the allow-list was misstated | §AC.14; §AC.5.1 rule (2); §AC.12.2 step 4; AC-M0 |
+| code-AC3-C5 | important | The ACCOUNT block's switch read as `ai_tools_token` (*"As above"*) | §AC.16 F-AC1 table, row 2 |
+| code-AC3-C6 | important | The same as design-AC3-C6: the payment-claim lift needed a payment read that ran only after the model | AC-D10; AC-D5; §AC.4.3 step 8 |
+| code-AC3-C7 | important | The same as design-AC3-C1; two screens write AC-D23's settings outside `set_config` | AC-D23; §AC.12.1; AC-M5 |
+| code-AC3-C8 | important | The same as design-AC3-C15: a message hitting `staff` and another class could tell the line's owner of a staff complaint | AC-D17; §AC.10.2; AC-M5 |
+| code-AC3-C9 | minor | The accounts sender's notices and the older path's accounts rows sit on channel `accounts`, not the accounts line's `account`; the tests planted rows that are never replayed | AC-D18; §AC.4.2; AC-M4 |
+| code-AC3-C10 | minor | Step 1 took part of AC-O15's open option (a) | §AC.12.2 step 1; §AC.16 Recommended 3; AC-O15 |
+| code-AC3-C11 | minor | Lever (a1)'s cost to customers was not stated | AC-O15 |
+| code-AC3-C12 | minor | Other checks run before Part X's hold, and Part E's own-claim look-up was not named | §AC.4.1 X row; §AC.4.3 steps 1-2 |
+| code-AC3-C13 | minor | `ai_tools.php`'s `customer` and `services` also take any `client_id` | §AC.4.5; F-AC4 |
+| code-AC3-C14 | minor | More cited files differ between live and 5.18.109, and two exist only in 5.18.109 | Paths |
+| design-AC3-C1 | **blocker** | A failed per-turn re-check made the turn *"as with AC off"*: the legacy sections, today's identity and an unread hold came back, failing toward disclosure | §AC.4.3 step 4; AC-D23 (degraded, never off; the two screens refuse); §AC.12.1; §AC.17; AC-M4; AC-M5 |
+| design-AC3-C2 | important | The same as code-AC3-C3: rule 3's exception named a mechanism that does not exist, over text that carries prices | AC-D8 rule 3 (the payment fact only, new code); AC-M4 |
+| design-AC3-C3 | important | The shape's *"no"* and *"in credit"* were computed before the block's checks, and *"in credit"* is T2 | §AC.7.1; AC-D20; posture 2; AC-M4 |
+| design-AC3-C4 | important | An unreadable hold store, or a failed arm, read as *"no hold"* | AC-D10; §AC.11; §AC.4.3 step 8; AC-M4 |
+| design-AC3-C5 | important | One row per client did not say how two kinds of hold combine, so a new payment could clear a dispute | AC-D10 (reasons); AC-M4 |
+| design-AC3-C6 | important | The same as code-AC3-C6: which state renders the block on the turn a payment first shows was not stated | AC-D5; AC-D10; §AC.4.3 step 8; AC-M4 |
+| design-AC3-C7 | important | The hold was armed only for standing `existing`, so a claim on a slow read armed nothing | §AC.4.3 steps 8-9; AC-D10; AC-D17; AC-M4 |
+| design-AC3-C8 | important | A failed services read fell to *"anyone else"*, and the accounts role then asked an identified client for a name | §AC.4.3 step 8; §AC.4.4; §AC.7.1; AC-D19; §AC.11; AC-M4 |
+| design-AC3-C9 | important | Several places closed AC-O4 and AC-O5, which §AC.19.2 asks again | AC-D7; §AC.6; §AC.8; §AC.9 item 7; §AC.17 |
+| design-AC3-C10 | important | Partly. A plain complaint was said to alert staff only, but AC-D17 handed every class over. The refuter: a hand-over after a reply sends no holding line | AC-D17; AC-D21 (alert-only form); §AC.1; §AC.2; §AC.4.2; §AC.10.1; §AC.10.2 |
+| design-AC3-C11 | important | Step 11's branches overlapped, and had none for a held client's `<<ACCOUNT>>` | §AC.4.3 step 11; AC-D9; AC-M4 |
+| design-AC3-C12 | important | §AC.5.2 gave a number held by another client in AC's table, and VIP or another organization, outcomes the rest of the design does not | §AC.5.2; §AC.17; AC-M2 |
+| design-AC3-C13 | important | Partly. No word caught another person's account or a number new to the writer. The refuter: the class is narrow, and relationship words are left to the model | AC-D17 (`identity`); §AC.4.2; §AC.4.3; §AC.10.1; §AC.17; AC-O17; AC-M4 |
+| design-AC3-C14 | important | Switch-on step 7 had no layout with money off | §AC.7.2; §AC.12.2 step 7; AC-M3 |
+| design-AC3-C15 | important | The same as code-AC3-C8: one alert, or one per class, was not stated | AC-D17; §AC.10.2; AC-M5 |
+| design-AC3-C16 | minor | U's rows also feed the shape and the block, not the standing only | AC-D16; AC-D3 |
+| design-AC3-C17 | minor | UNKNOWN included disagreement, which AC-D4 treats as a refusal | Names |
+| design-AC3-C18 | minor | A payment claim only the model caught was filed as *"says they have paid"* | §AC.10.1; AC-D10 |
+| design-AC3-C19 | minor | Switch-on did not wait for AC-O16 | §AC.12.2 step 6 |
+| design-AC3-C20 | minor | Six lines read open questions as settled | §AC.16; §AC.12.2 steps 1 and 5; §AC.4.2 E10; §AC.9 item 9; §AC.5.1 rule (4) |
+| design-AC3-C21 | minor | Three stale cross-references | Draft 3's list, item 5; §AC.8.2; §AC.19.1 AC-O4 |
+| design-AC3-C22 | minor | Four places named different readings for the money lines | §AC.6.2; §AC.12.1; §AC.12.2 step 8; §AC.17; AC-O13 |
+| design-AC3-C23 | minor | §AC.17 said every hold needs a colleague | §AC.17 |
+| design-AC3-C24 | minor | Partly. The added hand-overs read as the owner's answer. The refuter: they follow the assistant's reply, so the narrowing is milder | §AC.1; §AC.2; AC-O17 (new) |
+| The F-AC1 sweep (27 Dec, after Review 3) | — | Eight live backwards readers and no ninth; F-AC11, a failed read shown as *"clear"*; copies outside the plugin; the `accountOutstanding` readers right; the structured-index caveat; three tests pin the backwards direction (`wip/f-ac1/README.md`, `wip/f-ac1/sweep.json`) | Status; §AC.3.5; §AC.16 (search, not live, caveat, tests, exposure, Recommended 1, F-AC11); AC-O15 |

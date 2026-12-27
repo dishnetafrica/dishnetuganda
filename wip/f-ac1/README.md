@@ -38,13 +38,16 @@ in-repo reader" is wrong. The JavaScript readers should draw a server-computed s
 `lib/ClaudeWaClient.php:321-373` (dead: the context is stripped first) label a signed value "Outstanding balance". Outside
 the plugin, `dishnet-ai/` (an older fork, not in the production plugin list, docs/55:206), `hybrid-plugin/` (a staging
 copy) and the root `dishnet-hybrid-sudan.zip` (a 5.2.3 build) carry copies of readers 1 and 2. None is reached by the
-fix; any of them would re-seed the defect if installed.
+fix; any of them would re-seed the defect if installed. **The records disagree on `dishnet-ai/`:** the root CLAUDE.md
+calls it a plugin running on the DishNet server, docs/55:206 says it is not in the production listing. If it is
+installed, readers 1 and 2 are live there too. To confirm on the server.
 
 **Right, not defects:** every reader of `accountOutstanding` (always positive when owed): the webhook's suspension skip,
 the resume e-mail and the postpone line (`webhook.php:1920-1925, 2226-2236, 2327-2329`), and the three uCRM e-mail
 templates. The negative-as-owed readers of `accountBalance` listed in docs/82 §AC.16 stand.
 
-**New, and the fix must cover it (F-AC4, sign-independent): a failed uCRM read shows as "clear".**
+**New, and the fix must cover it (F-AC11 in docs/82, sign-independent; first written here as F-AC4, an id docs/82
+already uses): a failed uCRM read shows as "clear".**
 `includes/api/api_whatsapp.php:378, 939` default the balance to 0, so the Inbox, the support app's bar and its 360 sheet
 show "clear" when the live read failed; and `WaAutoReplyService.php:675-681` keeps the index row when the live read
 fails, so `:542` reads 0 and the customer is told the account is clear. `BalanceSign::state()` keyed on the number alone
