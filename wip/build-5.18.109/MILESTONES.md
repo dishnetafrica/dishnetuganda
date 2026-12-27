@@ -212,6 +212,13 @@ copy. The next stop (the tracked task's limit, about 23:05 UTC) resumes with the
 `test_bank_screen.php` again. **E1's record is not read for the release until that file's last record is a real
 result.**
 
+**The 23:05:41 stop, as expected, still ran the old runner, and showed its defect again, worse.** It recorded
+`test_quote_from_ucrm.php` as rc 143, then ran `test_quote_pdf_token.php` (rc 0) *after* its trap had removed the vault
+folder, then died, leaving `test_quote_summary.php` running with no parent. I stopped that process (it was this run's).
+`test_quote_pdf_token.php` was marked by hand to run again (a record `rerun`, with a line in the log saying why), which
+the runner now accepts. The resume at 23:06:24 is the first under the fixed runner: it runs `test_bank_screen.php`,
+`test_quote_from_ucrm.php`, `test_quote_pdf_token.php` and `test_quote_summary.php` again, in their order.
+
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)

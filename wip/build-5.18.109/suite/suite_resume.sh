@@ -10,6 +10,8 @@
 # the vaults and let the loop go on, so the file it cut was recorded done with rc 143 (test_bank_screen.php, E1). Now a
 # TERM, INT or HUP exits before anything is recorded, and a file whose last record is 129, 130 or 143 (cut by a stop)
 # runs again on the next resume. 137 stays a result: SIGKILL alone may be the kernel's, and that is a finding.
+# Amended 23:08 UTC: a record 'rerun', written by hand with a line in the log saying why, also runs again (the old
+# runner, stopped at 23:05:41, ran test_quote_pdf_token.php after its trap had removed the vault folder).
 set -u
 NAME="$1"; WT=/home/user/r109-suite; OUT=/tmp/claude-0/-home-user-dishnetuganda/24e2e11c-566f-5aa4-a11b-ebc146471ab5/scratchpad/cut109
 PIN=d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38
@@ -31,7 +33,7 @@ cd "$WT/dishnet-hybrid-sudan/tests" || exit 3
 fail=0
 for t in test_*.php; do
   last="$(grep "^$t " "$DONE" | tail -1 | cut -d' ' -f2)"
-  case "$last" in '') ;; 129|130|143) echo "=== $t: its last record is rc $last, cut by a stop; it runs again ===" >> "$LOG" ;;
+  case "$last" in '') ;; 129|130|143|rerun) echo "=== $t: its last record is rc $last, cut by a stop; it runs again ===" >> "$LOG" ;;
     *) [ "$last" = "0" ] || fail=1; continue ;; esac
   printf '\n=== %s ===\n' "$t" >> "$LOG"
   export DN_VAULT_FILE="$VAULTS/${t%.php}.json"
