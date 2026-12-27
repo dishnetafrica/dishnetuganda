@@ -188,3 +188,18 @@ was started again each time (now pid 485).
 
 **Next:** the release suite's two passes (Mon 21 Dec, from 00:00 UTC, outside the Kampala Sunday); the derivation
 review; the rehearsal.
+
+**The suite, 21–27 Dec: no pass has completed yet.** The machine restarted at 00:01:45 UTC on 21 Dec, just before the
+scheduler's 00:00 start, so E1 was started by hand at 00:02:03; it was cut again at 01:14 UTC, with no FAIL of its own
+before the cut. The restarts came every five hours (09:01, 14:01, 19:01 and 00:01 UTC, then 13:01 on 27 Dec), and one
+pass takes about six (5.18.108's E5 and E6), so a pass can never finish in one go. **The suite is therefore made
+resumable** (`wip/build-5.18.109/suite/suite_resume.sh`, a copy of the scratchpad's): tests/run.sh's own loop — every
+test_*.php in its glob order, each with a ConfigVault of its own — with each finished file recorded with its exit code,
+so a run after a restart skips the files done and runs the one a restart cut short again from its start; the log
+marks where the pass resumed. Tested on a fake tree: a whole-group kill mid-file, then a resume, completes the pass with
+the cut file run once whole. `sched2.sh` starts E1 then E2 from Sun 27 Dec 21:00 UTC (Kampala Monday 00:00), and an
+hourly check-in starts it again after any restart.
+
+**Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
+2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
+partly; six new minor findings N1–N6 in the derivation and two in the repair tool; a second fix round is drafting.
