@@ -1,0 +1,245 @@
+{
+ "findings": [
+  {
+   "id": "AC-CK1",
+   "severity": "blocker",
+   "section": "AC.3.5 point 1; AC.4.1 (accounts row); AC.16 F-AC1; AC.14 N-AC1; AC.12.2",
+   "claim": "The sign of accountBalance has never been read on the server. F-AC1 says the live accounts number 'may' state the balance backwards, 'if N-AC1 confirms'. 'One side is wrong (N-AC1).'",
+   "evidence": "Root docs/37 §B (line 59) and §I (line 486), docs/38:363 and docs/39:72 record a MEASURED, read-only journey-audit run on the live Uganda install (26 Sep 2026, uCRM read live through the plugin's own client; scripts/journey-audit.sh:355 prints accountOutstanding and accountBalance). The operator's own test client had one unpaid invoice and no payment. Its accountBalance was NEGATIVE and equal in size to the unpaid invoice, and accountOutstanding was the same amount, POSITIVE. On this uCRM a negative balance means the customer owes. getAccount (lib/DishNetTools.php:310-311; live :263-264) and the ACCOUNT block (lib/DishNetAiBrain.php:1972; live :1921) are therefore backwards. Neither research file nor the draft cites this reading.",
+   "correction": "Record F-AC1 as CONFIRMED for the owing case. Today an owing customer is told '<amount> in CREDIT', and a customer in credit is told 'OWED'. Make F-AC1 a live defect fixed on its own, not gated on AC or N-AC1. N-AC1 then only completes the picture: the credit case, whether accountCredit exists, and the counts. It no longer decides the direction. Under AC.14, AC-O4 and AC-O5, and in the 'readings first' wording, say that the direction is already known."
+  },
+  {
+   "id": "AC-CK2",
+   "severity": "important",
+   "section": "AC.3.5 point 1; AC.16 F-AC1",
+   "claim": "Positive means owed in the assistant's path (three cites). Positive means credit in 'three other places'. The defect is 'the accounts number's ACCOUNT block'.",
+   "evidence": "Positive = owed also appears in:\n- WaAutoReplyService::accountsBalance (lib/WaAutoReplyService.php:542-557). This is fixed customer text on the older WASender/WhatsML path: an owing customer reads 'you actually have a credit', and a customer in credit is asked to pay and 'send 2 to confirm'.\n- ai_tools.php 'account' (calls getAccount; returns owes/in_credit to the external brain).\n- The staff Inbox chat header (tabs/engage/wa_inbox.php:359-362, fed by includes/api/api_whatsapp.php:382): 'Owes' in red for a positive value, 'Credit' in green for a negative one.\nNegative = owed appears in at least ten places:\n- webhook.php:449\n- cron_wallet_sync.php:15-18, 176-177\n- main.php:371-372\n- includes/post/post_sync.php:231-233\n- includes/api/api_retailer.php:108-110 and :792-808\n- includes/post/post_field.php:903-905 ('Negative = owes money')\n- tabs/admin/ceo_dashboard.php:84\n- tabs/support/customer_lookup.php:334, 338 (Credit = max(0, balance))\n- tabs/support/service_status.php:44\nThe plugin's own fake uCRM also sets balance = minus outstanding (tests/fixtures/fake_ucrm_shadow.php:74). CustomerDataTools.php:377-380 says its thresholds were copied from the legacy prompt.",
+   "correction": "List every reader with its sign, tenant and switch (see f_ac1). The fix must cover all five positive-as-owed readers through one shared sign rule: getAccount's owes/in_credit, the ACCOUNT block, CustomerDataTools::get_my_balance, WaAutoReplyService::accountsBalance and the Inbox header."
+  },
+  {
+   "id": "AC-CK3",
+   "severity": "important",
+   "section": "AC.16 F-AC1 (recommended remedy)",
+   "claim": "'If the fix cannot ship quickly, the accounts number's account block is switched off.' 'The accounts number has had almost no traffic.'",
+   "evidence": "No setting turns the ACCOUNT block off. getAccount runs for every identified, unambiguous turn on the account role (W:677-683). The only runtime lever is the accounts line's assistant as a whole: the registry's ai_enabled (lib/ChannelContext.php:67, shown read-only by tools/channels.php:84), or every channel when the registry is off (EvolutionApiService::aiRefusal :263-271). There is no tenant gate. The guard cannot catch a wrong sign, because it checks an amount's size, not its direction: permittedAmounts walks `account` (W:1231-1233), and the quoted floor permits abs(balance) (W:2445). The traffic figure is 'none at all in 14 days', measured on 3 Dec and 5 Dec (docs/81:3868, :3896), and has not been read since. Reminders, invoice notices, receipts and pause notices are all sent from that same accounts sender (NotificationService::ACCOUNTS, :718, :798, :945). The people most likely to write there are reminded customers who owe, which is exactly the case the block gets backwards.",
+   "correction": "Say that the remedy is a code fix. Until it ships, the only interim lever is switching off the whole accounts line's assistant, after a read-only check of its state and of the line's recent inbound. Note that South Sudan is not exempt: it is affected if its accounts number runs the in-process assistant."
+  },
+  {
+   "id": "AC-CK4",
+   "severity": "important",
+   "section": "Names; AC.3.6; AC.6.2 (a); AC.8.1 row 2; AC.8.2 (a); AC.19 AC-O4/AC-O5 'why'; AC.16 F-AC7",
+   "claim": "The pause message the plugin already sends names an 'Amount to resume'. The reminders, receipts and pause message 'already send the same figures, unasked, to that same number', so option (a) 'protects nothing those messages do not already disclose'.",
+   "evidence": "The WhatsApp pause text (webhook.php:1993-2015; docs/46:148-152) carries a pay link and 'no reconnection fee', and NO amount. 'Amount to resume' appears only in the service_paused E-MAIL (lib/CustomerEmails.php:416-456, sent by whCustomerEmail at webhook.php:2028-2036). The e-mail goes to the client's billing e-mail contact, under the e-mail dispatcher's switch. The whUnpaidInvoiceFacts docblock ('which is what WhatsApp prints', :500-506) is stale. On WhatsApp, each reminder gives ONE invoice's amount (InvoiceReminders.php:117-160). With billing_model = prepaid the overdue tiers are not sent at all (:107-111).",
+   "correction": "Say 'the pause e-mail' wherever the draft says the pause message carries an amount. State plainly what AC would newly disclose: on WhatsApp, on demand, the total owed, the full list of unpaid invoices and the last payment, all together, to a number that the total and the resume figure never went to. AC-O4 (a) and AC-O5 (a) were answered on the draft's rationale, so put the corrected rationale to the owner once."
+  },
+  {
+   "id": "AC-CK5",
+   "severity": "important",
+   "section": "AC-D1; AC.7.1; AC.11 ('on an AC turn the model never saw them as figures'); AC.13 ('the AI provider ... never a figure')",
+   "claim": "The model never sees an account figure, and nothing money-shaped reaches the AI provider.",
+   "evidence": "Every turn replays the last 20 messages of the identity into the prompt, including outbound ones (ConversationService::getMessagesForAi; W:683-731), up to 400 characters each. An AC block sent on an earlier turn is stored in wa_messages and replayed on the next one. On the accounts conversation, the plugin's own reminders, receipts and invoice notices are stored as outbound 'DishNet Plugin' messages (NotificationService.php:2468-2491). They are replayed as '[DishNet Plugin, from our team] ...', with their amounts.",
+   "correction": "Add a rule to AC-D1 and AC-M4: on AC conversations, filter out (or replace with a fixed placeholder) every stored AC block, and every plugin notice that carries an amount, before they reach the model. Test it. Otherwise withdraw the 'never a figure' claims."
+  },
+  {
+   "id": "AC-CK6",
+   "severity": "important",
+   "section": "AC-D16; AC.5.2 row 3; AC.4.3 step 7; AC-O3",
+   "claim": "With AC off, or on a non-AC turn, the support and accounts prompts stay byte for byte as today. A customer writing from a number that is not their billing number gets no account answer.",
+   "evidence": "On the accounts line, today's prompt for any identified, unambiguous client (ID-B) carries the full ACCOUNT block, and the role says 'confirm what is currently owed' (W:677-683; DishNetAiBrain.php:1189-1198). A turn that fails ID-A (a second contact, a client-level phone only, the A-first/B-second gap) is a non-AC turn. It would therefore still get balance, invoice and payment there, under the weaker identity and with F-AC1's sign. If AC's strict read fails while getAccount succeeds, the prompt would hold both 'account answer: unavailable right now' and the legacy figures.",
+   "correction": "With AC on, drop the legacy ACCOUNT section on every Uganda turn that is not an AC turn, not only on AC turns. Otherwise AC-O3's 'anyone else gets a colleague' does not hold on the accounts line."
+  },
+  {
+   "id": "AC-CK7",
+   "severity": "important",
+   "section": "AC.4.3 steps 4, 6 and 8",
+   "claim": "AC's eligibility (step 6) needs U's standing 'existing', and U's recompute comes later (step 8).",
+   "evidence": "On the accounts line, buildContext reads no services and sets standing 'unknown' (W:684-686). usRecompute (W:3214-3229) changes it only from Part E's own read (ecRead), which runs only inside existingCustomerTurn (W:2950-2969). Under AC-O1 (b) Part E retires, so on the accounts line the standing stays 'unknown' and no turn there can be an AC turn.",
+   "correction": "Give AC its own strict services read on the accounts line: liveServices($id, true), bounded as Part E's is. Compute the standing from it before step 6. Add a case for this."
+  },
+  {
+   "id": "AC-CK8",
+   "severity": "important",
+   "section": "AC.1; AC.4.1 row E; AC.4.2; AC.4.3 steps 7-8; AC.5.1 failure direction; AC.5.2; AC.7.1 posture; AC.12.1 account_answer_scope; AC.12.2 step 7; AC-O2",
+   "claim": "The draft is built on AC-O1 (a): narrow E1, scope 'account', and Part E's path for everything else.",
+   "evidence": "The owner answered (b): the assistant answers existing customers on every topic, and Part E's fixed reply is replaced (wip/design-account-answer/owner-decisions.md:10, 18-20). Today's prompt lines also contradict an AC turn. The sales role says 'You cannot see billing details ... hand over' (DishNetAiBrain.php:1185-1187). Service mode says 'any problem (slow, down, offline, billing) ... ESCALATE' (:264-268). Support says 'point them to accounts' (:1212-1213). AC-O2's recommendation (switch Part E on now) now runs against AC-O1.",
+   "correction": "In draft 2:\n- Remove scope 'account' and the 'Part E's path' branches.\n- Define what a non-AC existing customer gets: the ordinary assistant, with account questions handed over.\n- List which of the above prompt lines the AC section lifts on AC turns.\n- Re-frame AC-O2."
+  },
+  {
+   "id": "AC-CK9",
+   "severity": "important",
+   "section": "AC.2 (non-goal B3.5); AC-O7 (a) sales lines; AC-D16",
+   "claim": "AC does not touch the BrainContext contract. Only the support and accounts prompts change.",
+   "evidence": "Sales lines pass through BrainContext::build. Its CONTRACT keeps only customer.name, is_lead, has_service and standing, and NEVER_PRESENT lists 'account' and 'services' (BrainContext.php:66-69, 116-136). The class says these facts are 'never injected because they exist' (:49-52), and that the contract callers 'must not regress' (:355-376). The AC shape section (live services, paused, something to pay) on a sales line therefore needs a contract key.",
+   "correction": "Name the contract change: a new, narrow key for the AC shape on sales lines, its test, and its NEVER_PRESENT reasoning. Otherwise limit the AC-O7 recommendation to support and accounts."
+  },
+  {
+   "id": "AC-CK10",
+   "severity": "important",
+   "section": "AC.3.1 ('A uCRM failure: read as no match'); AC.11 (E4 bullet)",
+   "claim": "If uCRM cannot be read for the identity itself, the turn is not identified.",
+   "evidence": "CrmApiClient::get returns null on a network or HTTP failure, without throwing (CrmApiClient.php:486-488). When the local index matched, the full-record re-read silently keeps the thin index row, and the turn IS identified (DishNetTools.php:127-136). Only an index miss with uCRM down reads as no_match. The version of docs/81 the draft quotes (at f369cdb) said both halves.",
+   "correction": "State both cases. Note that ID-A's live client read (rule 3) is what keeps an index-only identity from an AC turn."
+  },
+  {
+   "id": "AC-CK11",
+   "severity": "minor",
+   "section": "AC.10.1; AC.10.2",
+   "claim": "Every hand-over goes through Handover::escalate. The alert has Part E's shape (name, number, line, reason) and Part E's 3-hour cooldown.",
+   "evidence": "Handover::escalate calls AlertService::handover, which sends the generic text with the phone and no name, on key escalate:conv:<id>, with a 30-minute cooldown (Handover.php:43-47; AlertService.php:96-137). Part E's alert is a different method, existingCustomer (:152-189), with fixed kinds. Handover::escalate also writes needs_human over human_active, which Part E deliberately avoids (ExistingCustomer.php:285-291).",
+   "correction": "Specify AC's own alert path: a new AlertService method, or a key passed to handover(), plus the human_active rule. Or drop the claims about Part E's shape and cooldown."
+  },
+  {
+   "id": "AC-CK12",
+   "severity": "minor",
+   "section": "AC.4.3 step 8",
+   "claim": "An AC turn runs U's recompute, then captureContact(), then QF's YES check.",
+   "evidence": "captureContact() exists nowhere in the plugin, at d8aa5ce or at 3767406. It is Part L, moved to a later release (docs/77:1910: 'None of them exists').",
+   "correction": "Remove it from the order."
+  },
+  {
+   "id": "AC-CK13",
+   "severity": "minor",
+   "section": "AC.7.3 Pay page row; N-AC16",
+   "claim": "CustomerContact::payUrl($config) (contact_pay_url): the line is left out if unset.",
+   "evidence": "payUrl() never returns empty. It falls back to the value on disk, then to a built-in default tutorials page on another domain (CustomerContact.php:38, 52-58, 130). The e-mail path uses whPayUrlIfConfigured (webhook.php:530-534): the configured key only, URL-validated.",
+   "correction": "Read the configured key with whPayUrlIfConfigured's rule. N-AC16 should report whether it is set in config, as opposed to the default."
+  },
+  {
+   "id": "AC-CK14",
+   "severity": "minor",
+   "section": "Paths ('Live ... is the same here')",
+   "claim": "Every file this design reads for identity and money is byte-identical between 3767406 and d8aa5ce, so the cited lines are live.",
+   "evidence": "The six named files are identical. But DishNetTools.php, DishNetAiBrain.php, workers/AiReplyWorker.php and ai_tools.php differ, and the draft's line numbers in them are 5.18.109's. Live has getAccount's flags at DishNetTools.php:263-264, the ACCOUNT block at DishNetAiBrain.php:1917-1921, and the accounts branch at W:644-651. The logic in these paths is the same.",
+   "correction": "Say so, and give live anchors for F-AC1."
+  },
+  {
+   "id": "AC-CK15",
+   "severity": "minor",
+   "section": "AC.3.1, AC.3.2, AC.3.5, AC.13 (docs/81 cites)",
+   "claim": "docs/81:3289-3292, :3294-3304, :3314-3321, :3534, :3812, :3820.",
+   "evidence": "These are f369cdb's line numbers. At the draft's own commit and at HEAD, the inbound table is at :3868, F-D at :3350, F-B at :3370, and :3289-3320 is lead-naming text.",
+   "correction": "Re-anchor on the text, or on the commit the lines come from."
+  },
+  {
+   "id": "AC-CK16",
+   "severity": "minor",
+   "section": "AC.3.3 (gateway defects)",
+   "claim": "The gateway has three defects: no invoice filter or order, code 4 read as 'blocked', and a one-way sign.",
+   "evidence": "'blocked' and the sign reading are in CustomerDataTools (SERVICE_STATUS :335-338; get_my_balance :389), not in UcrmCustomerDataGateway. The draft misses two more gateway defects:\n- It sets the client 'Suspended' when isActive is false (:44-45). isActive was measured false for 92 of 93 clients, including active ones (docs/39:134-138).\n- 'due' is total minus amountPaid, not amountToPay (:121).",
+   "correction": "Attribute the defects correctly, and add these two."
+  },
+  {
+   "id": "AC-CK17",
+   "severity": "minor",
+   "section": "AC.3.3",
+   "claim": "'No live reply uses it' (CustomerDataTools).",
+   "evidence": "The same paragraph says the older auto-reply path calls it (ClaudeWaClient.php:161-237). That is a live reply path whenever wa_bot_enabled or wa_auto_reply_enabled is on, plus wa_accounts_autoreply_enabled on accounts (WaMessageProcessor.php:123-128). The flags have not been read (N-AC16).",
+   "correction": "Say that the in-process assistant does not use it, and that the older path does if its switches are on."
+  },
+  {
+   "id": "AC-CK18",
+   "severity": "minor",
+   "section": "AC.3.5 point 2; N-AC2; AC.16 F-AC2",
+   "claim": "Which invoice status map holds is unread.",
+   "evidence": "docs/39:71 (measured 26 Sep) records an unpaid, numbered invoice at status 1 with nothing paid. That fits the 0-4 map that every unpaid reader uses. Under CustomerAccountService's map, 1 means draft (:206-216), so the portal would leave that invoice out of 'outstanding'.",
+   "correction": "Cite the reading as partial evidence for 0-4, and for F-AC2 being real. N-AC2 still confirms the other codes."
+  },
+  {
+   "id": "AC-CK19",
+   "severity": "minor",
+   "section": "AC.4.1 row K",
+   "claim": "Part K (live): 'Never state a price, a total or a monthly figure', except the ACCOUNT values.",
+   "evidence": "quotedRules returns '' unless the customer holds a live quotation (DishNetAiBrain.php:740-744). It is not a general rule.",
+   "correction": "Qualify the row: it applies only while a quotation is live."
+  },
+  {
+   "id": "AC-CK20",
+   "severity": "minor",
+   "section": "AC.4.1 row QP; AC.5.1 ID-A",
+   "claim": "QP-D5's 'usable client' is the core of ID-A, 'already decided for an existing client'.",
+   "evidence": "QP-D5 also requires the customer to confirm the account's name, a real name and no KYC application (docs/79:172-177, 273). AC-D7 rejects typed names, and QP's purpose is to attach a quotation, not to disclose money.",
+   "correction": "Say that ID-A borrows QP's 'one client, uCRM answered, organization, first contact phone' and drops its name confirmation, and give the reason."
+  },
+  {
+   "id": "AC-CK21",
+   "severity": "minor",
+   "section": "AC-D6; AC.5.1 rule (2)",
+   "claim": "The AC phone table uses phonesOf's five keys, plus contacts[].phones[] only if N-AC5 shows it is used. It is fed by the sync, client.add and client.edit.",
+   "evidence": "The turn's own index already reads contacts[].phones[0].number (cron_sync.php:470-471; ClientSearchIndex.php:76-78), which phonesOf does not (CustomerIdentity.php:197-212). A number held by another client only in phones[] would pass rule (2). The index has more writers: ClientInvoiceCacheRefresher.php:216, includes/api_handlers.php:53 and webhook.php:2483.",
+   "correction": "Read phones[] unconditionally, and mirror every index writer, or state the staleness that results."
+  },
+  {
+   "id": "AC-CK22",
+   "severity": "minor",
+   "section": "Names ('billing number'); AC.1 point 4",
+   "claim": "The billing number is the phone 'uCRM's own senders' and 'uCRM's reminders' use.",
+   "evidence": "The reminders, receipts, invoice notices and pause messages are the plugin's own WhatsApp senders. The webhook senders read contacts[].phone only (webhook.php:1148-1151, 1254-1256, 1913-1916); the reminders also take phones[0]. uCRM has its own isBilling contact flag, which the plugin's e-mail senders read (EmailRecipients.php:75; CustomerEmailDispatcher.php:494) and the WhatsApp senders do not.",
+   "correction": "Call it 'the plugin's WhatsApp sending number', or define the isBilling case. N-AC5 should also count clients whose isBilling contact is not the first contact with a phone."
+  },
+  {
+   "id": "AC-CK23",
+   "severity": "minor",
+   "section": "AC.10.1 (dispute and waiver trigger)",
+   "claim": "The escalation words (EmailReplyPolicy.php:111-116) trigger an account hand-over.",
+   "evidence": "Inbound WhatsApp text is not scanned with them today (the worker uses scanForEscalation only on a reply text, W:2788). The list has no word for discount, waiver, extension or more time.",
+   "correction": "Mark it as a new check and give its word list, or rely on the model's marker."
+  },
+  {
+   "id": "AC-CK24",
+   "severity": "minor",
+   "section": "AC.3.4 blind spot 1",
+   "claim": "An amount under 1,000 is not read at all.",
+   "evidence": "SEPARATED_AMOUNT needs a thousands group, and PLAIN_AMOUNT needs 5 or more digits with ai_hardware_expert on (ReplyPrivacyGuard.php:103, 112, 129-132). So any amount written without separators below 5 digits is unread. With the expert switch off, so is every amount written without separators.",
+   "correction": "State the full blind spot."
+  },
+  {
+   "id": "AC-CK25",
+   "severity": "minor",
+   "section": "AC-D8 rule 3",
+   "claim": "The block's own figures are added to the permitted set, as QF's are.",
+   "evidence": "The block is placed after the guard (as the quotation block is, W:1046-1048). Rule 1 already forbids every amount in the model's text, so rule 3 is either inert or loosens rule 1.",
+   "correction": "Drop rule 3, or say what it is for."
+  },
+  {
+   "id": "AC-CK26",
+   "severity": "minor",
+   "section": "AC.1; AC.10.3 reason",
+   "claim": "'A payment reaches uCRM only when a person records it' (docs/31:30-33).",
+   "evidence": "docs/31 says this of the Airtel merchant only. The plugin itself posts payments to uCRM: CrmApiClient's payment post (:109-116, 278), and the field and agent collections.",
+   "correction": "Narrow the claim to unrecorded mobile-money payments. N-AC17 already measures the rest."
+  },
+  {
+   "id": "AC-CK27",
+   "severity": "minor",
+   "section": "AC.3.2 ('existing customers actually write ... to support')",
+   "claim": "Existing customers write to support, about 40-80 messages a day in linked chats.",
+   "evidence": "'Linked' means linked to a uCRM client today. docs/81 notes that 'not every linked client has a live service', and the counts are from 19 Nov to 5 Dec.",
+   "correction": "Say 'chats linked to a uCRM client', and give the dates."
+  }
+ ],
+ "confirmed": [
+  "The six files named as byte-identical (CustomerIdentity, CustomerDataTools, UcrmCustomerDataGateway, Handover, webhook.php, CustomerAccountService) are identical at 3767406 and d8aa5ce; so are InvoiceReminders, ReplyPrivacyGuard, WaAutoReplyService, NotificationService, CustomerContact, ConversationService, wa_inbox.php and api_whatsapp.php.",
+  "identifyCustomerByPhone (DishNetTools.php:67-139): index first. It asks uCRM (clients?phone=, then ?search=, limit=10, contacts[].phone only) only when the index matched nobody. Several matches are 'ambiguous' and never a guess. Exactly one match re-reads clients/{id}.",
+  "CustomerIdentity::same (:105-117): the last nine digits are equal, and the country codes agree when both numbers state one. phonesOf reads five keys (:197-212). resolve() serves only the older auto-reply path.",
+  "The index stores one phone per client (cron_sync.php:467-477; ClientSearchIndex::rowFor). The A-first-contact / B-second-contact case is identified as A, not as ambiguous.",
+  "Identity is resolved fresh every turn; a staff link is not read back (W:567-601, comment at W:683-700). Ambiguous: 'reveal nothing' (DishNetAiBrain.php:1687-1690), and no proactive send (W:602-615; FollowUpPolicy.php:18-31, 172-181).",
+  "Sales: name, 'Prospect'/'Existing customer' from is_lead (which folds in clientType 1, DishNetTools.php:641), and has_service from codes 1 and 3. BrainContext strips all money (CONTRACT/NEVER_PRESENT).",
+  "Support: THEIR SERVICES lists name, 'status n' and 'active until' (DishNetAiBrain.php:1941-1954). No money.",
+  "Accounts: getAccount (DishNetTools.php:293-318) reads the balance with owes > 0.01. The latest invoice is statuses 1 and 2, limit=1, no order, falling back to any invoice (:684-695). The last payment is limit=1 with no order (:698-711). The ACCOUNT block prints 'OWED by the customer' / 'in CREDIT' with no currency (DishNetAiBrain.php:1966-1987). The accounts role rules are at :1189-1198.",
+  "CustomerDataTools has five BRAIN_TOOLS (:180-183) and takes the id from the server only. The in-process worker holds no instance (W:821-823). Callers are the older ClaudeWaClient path and the ai_shadow_compare shadow (W:849). The gateway's invoice read has no status filter and no order (UcrmCustomerDataGateway.php:83).",
+  "Guard: a refused reply is replaced whole by SAFE_FALLBACK and the turn hands over. Every word the customer typed is permitted (W:1339-1347). On support and accounts the legacy customer, services and account arrays are walked whole, _raw included (W:1231-1233); sales passes the BrainContext-stripped customer.",
+  "The sign cites exist as quoted: DishNetTools.php:310-311, DishNetAiBrain.php:1972 and CustomerDataTools.php:389 read positive as owed; webhook.php:449, cron_wallet_sync.php:15 and api_retailer.php:792-800 read negative as owed. accountCredit is read nowhere.",
+  "Invoice status maps: api_crm_misc.php:1802-1805 uses 0-4; CustomerAccountService.php:206-216 uses 1-6. Under 0-4, F-AC2's mechanism holds (billing() skips 'draft').",
+  "Service codes: the readings of 3 Dec, 5 Dec and 20 Dec found codes 1 and 2 only, and code 3 never. LIVE_STATUSES = [1, 3] (ExistingCustomer.php:26). 39 clients hold a live service (N-U1, 20 Dec).",
+  "Uganda profile: monthly plans billed in advance, the service pauses and resumes on payment, and 'There is no reconnection fee'; legal.fees is null. South Sudan's profile has a late fee and a reconnection fee. The dunning comment (OverdueDunningHelpers.php:42-45) and FeeProducts (no reconnection or late-fee product) are as quoted. billing_model has never been read on the server.",
+  "whUnpaidInvoiceFacts: statuses 1 and 2, limit=10, sums amountToPay over positive rows, and falls back to outstanding (webhook.php:507-523); the cap of 10 is real (F-AC7). The prepaid WhatsApp pause says 'no reconnection fee' (Uganda and prepaid only).",
+  "InvoiceReminders: Uganda only. The phone is the first contact with phone, else that contact's phones[0] (:133-136). Overdue tiers are suppressed on prepaid. The pause WhatsApp reads contacts' phone only.",
+  "Part E: one fixed text, scope 'all' by default, a 12-hour window. It runs after buildContext and the voice re-check, before QF's YES check (W:349). Its strict read is 3 s / 5 s (W:2959-2969). Its alert shape is at AlertService.php:152-189. O-4, E1 and E6 are as quoted.",
+  "Part X's hold comes first (W:259). The human pause comes before the model (W:292-305). Handover::escalate sets needs_human, sends wa.escalation and the alert, and sends the optional ai_handover_message.",
+  "Prospect rule (DishNetAiBrain.php:538-540). The website chat must 'never appear to' see account details (:615-617). The cap is 1,200 characters (:43). asksForHuman (:2269-2276). Support's 'point them to accounts' (:1212-1213) versus sales' 'never send them to a different number' (:1185-1187): F-AC8 is real.",
+  "ai_tools.php: 'account' and 'invoices' accept any client_id, behind ai_tools_token (F-AC4). ai_check's mask covers e-mails, kit serials and phones, plus staff agent names; it does not mask amounts or customer names.",
+  "Accounts inbound was 'none at all' in 19 Nov-2 Dec and 21 Nov-5 Dec. Support had 40-80 linked messages a day.",
+  "PaymentClaim::claim exists (5.18.108; 'phrase' or 'txn_id'). RULE_DISCOUNTS_TO_SALES, OBJECTION_DISCOUNT and RULE_PAYMENT_SAFETY exist in the knowledge seed. NEVER_AUTO holds refund, compensation, dispute, cancellation and payment_claim. QuoteChase uses withTimeouts(3, 5). sl_suspension_state is keyed by client_id (migration 057). set_config $FLAGS and sales_followup show exist."
+ ],
+ "f_ac1": "F-AC1 is confirmed. It is a live defect in 5.18.108, not a question for Part AC.\n\nWHAT THE SERVER HAS ALREADY SHOWN (the draft and both research files missed it)\n- Root docs/37 §B (:59) and §I (:486), docs/38:363 and docs/39:72 record a read-only journey-audit run on the live Uganda install on 26 Sep 2026.\n- uCRM was read live through the plugin's own client; scripts/journey-audit.sh:355 prints accountOutstanding and accountBalance.\n- The operator's own test client had one unpaid invoice and no payment. Its accountBalance was negative and equal in size to that invoice. Its accountOutstanding was the same amount, positive.\n- So on this uCRM a negative balance means the customer owes.\n\nREADERS THAT TREAT POSITIVE AS OWED (therefore backwards)\n1. DishNetTools::getAccount, the owes/in_credit flags (d8aa5ce :310-311; live :263-264).\n   - Used by the in-process assistant on the ACCOUNTS role only (W:677-683; live W:644-649).\n   - Rendered by the ACCOUNT block (DishNetAiBrain.php:1972; live :1921) as '<amount> OWED by the customer' or 'in CREDIT'.\n   - The role text says 'State amounts exactly as given' (:1195). With a live quotation, Part K adds: answer 'how much do I owe' from ACCOUNT (:755).\n   - No tenant gate: Uganda and South Sudan alike.\n   - Its only switch is the accounts line's assistant: the channel registry's ai_enabled on Uganda (shown read-only by tools/channels.php), or on for every channel where the registry is off.\n   - getAccount is also returned by ai_tools.php 'account' to the external brain, which needs ai_tools_token set and takes any client_id.\n2. CustomerDataTools::get_my_balance (:389).\n   - Used by the older auto-reply AI (ClaudeWaClient).\n   - Also by ai_shadow_compare, which only writes logs.\n3. WaAutoReplyService::accountsBalance (:542-557), customer-facing fixed text on the older WASender/WhatsML path.\n   - Needs wa_bot_enabled or wa_auto_reply_enabled, and on accounts also wa_accounts_autoreply_enabled.\n   - An owing customer is told they have a credit. A customer in credit is asked to pay and to 'send 2 to confirm'.\n4. The staff Inbox chat header (tabs/engage/wa_inbox.php:359-362, fed by api_whatsapp.php:382).\n   - It shows 'Owes' in red for a positive value and 'Credit' in green for a negative one.\n   - It appears on every linked chat, on both tenants, with no switch.\n\nREADERS THAT TREAT NEGATIVE AS OWED (therefore right)\n- webhook.php:449: the customer-facing 'Remaining credit' in the auto-paid invoice notice. It is reachable only when an invoice at status 1 or 2 is fully paid, so in practice probably never.\n- Retailer wallets: cron_wallet_sync.php:15-18, 176-177; main.php:371-372; post_sync.php:231-233.\n- Phantom-revenue warnings: api_retailer.php:108-110; post_field.php:903-905.\n- The agents' virtual 'Outstanding Balance' line: api_retailer.php:792-808.\n- Staff screens: ceo_dashboard.php:84; customer_lookup.php:334, 338; service_status.php:44.\n- The plugin's own fake uCRM: tests/fixtures/fake_ucrm_shadow.php:74.\n\nPASS-THROUGH, SIGN NOT INTERPRETED IN THIS REPOSITORY\n- api_public.php:96 customer_context returns the index's raw balance to the n8n bot. What n8n does with it is outside this repository.\n- The index's 'bal' field, crm_client_inspect and the caches.\n\nNOT AFFECTED\nEvery live pause, suspend and resume path reads accountOutstanding(Raw) and invoices' amountToPay at statuses 1 and 2 (webhook.php:1921-1925, 2226, 2328; whUnpaidInvoiceFacts; InvoiceReminders). Those values are never negative, so the sign question does not touch them.\n\nTHE GUARD CANNOT CATCH IT\n- It checks an amount's size, not its direction.\n- The balance's size is in the permitted set: the walk of `account` (W:1231-1233), and the quoted floor's abs(balance) (W:2445).\n\nWHAT ONLY THE SERVER CAN STILL SETTLE\n- The credit case, and whether accountCredit exists (the rest of N-AC1). This completes the picture; it no longer decides the direction.\n- Whether the accounts line's assistant is on (tools/channels.php), and its inbound since 5 Dec. The last two readings found none in 14 days.\n- Whether South Sudan runs the in-process assistant on an accounts number.\n- Per tenant: wa_bot_enabled, wa_auto_reply_enabled, wa_accounts_autoreply_enabled, ai_tools_token, ai_shadow_compare.\n- What the n8n workflow does with the raw balance.\n\nURGENCY FOR CUSTOMERS TODAY\n- Through the assistant: probably rare, since no accounts inbound has been measured. But each case is a wrong statement about money that nothing stops.\n- The likeliest writers on the accounts number are the customers its reminders, invoice notices, receipts and pause notices just reached, because all of these are sent from that number. Those are mostly customers who owe, which is exactly the case the block gets backwards.\n- The staff Inbox header mislabels every linked chat right now. That includes support, where existing customers write 40-80 linked messages a day, so staff answering billing questions are the larger exposure.\n\nRECOMMENDED\n1. Fix it as its own defect in the next release. Use one sign rule shared by getAccount, the ACCOUNT block, CustomerDataTools, WaAutoReplyService and the Inbox header, with tests, without waiting for Part AC or N-AC1.\n2. Now, read-only: check the accounts line's assistant switch and its recent inbound. If the assistant is on there and the line has any traffic, switch that line's assistant off until the fix. The draft's 'switch the account block off' does not exist as a setting.\n3. Tell staff to read balances in uCRM itself, not in the Inbox header."
+}
