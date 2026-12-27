@@ -14,6 +14,8 @@
 #   Z3  the rollback: rb_pre109 called once, just before ROLLBACK is typed; the prompt says nothing is written, beside
 #       RB_PRE_SAY's reading; rb109 from V1 and RB alone; RB_NOTHING set once; --rollback in its order (RD19, RD21).
 #       rb_pre108, rb108, rb_pre107 and rb107 nowhere; RB108 nowhere; RB107 once, as the names line's "RB107 as RB109".
+#       rb_pre109's p-or-d clause reads LK-RB0's unread places only from a whole reading whose two controls held, and
+#       names p and d otherwise (review 1's fix check, N5).
 #   Z4  no writer: no saveOverrides or writeKycFile in code; the one ->save( is SLR_PHP's throwaway store.
 #   Z5  retired names in code: 5.18.104's to 5.18.107's machinery, 5.18.108's that 5.18.109 retires (partDV's and
 #       partR's), partMG's still-retired names — never the names RD5 revives (mgledger, MG_WAIT, lk_mg_g1, …).
@@ -88,7 +90,13 @@
 #       PASSED; the checks line counting 093 apart; no 093 line says the reply stops; MG-CA2's PARTIAL judged only where
 #       MG-CA1 did not read 093 whole (S1, R2); MG-CA1's wait says wait or unread by its own ending (X2); MG-G1's refusal
 #       names scripts/repair-093.sh, never printed as a command, and it and MG-CA1's only for the one shape that script
-#       repairs (partMG's mg093_fix; R1, S7).
+#       repairs (partMG's mg093_fix; R1, S7). Review 1's fix check: the reason keyed on MG_WAIT unread too, the lead on
+#       MG093_LEAD — partial where MG093_BROKEN stands without MG-CA1's not-whole reading — and its unread arm on
+#       MG_WAIT (N1, N2); MG-CA2's PARTIAL a FAIL with MG093_BROKEN only where MG-CA1 read 093 not whole or in a first
+#       deploy's own run, history where MG-G1 read 093 whole, NOT ESTABLISHED in --after-only otherwise (N2);
+#       MG_CA2_SEEN=partial recorded and named, the redeploy's note keyed on the PARTIAL line (N3); the history note's
+#       repair by hand only where no OK line stands beside it, never in a first deploy's own run (N4); MG-G1's 093
+#       reading that did not answer its own NO-GO (N6).
 #   Z32 the names used ahead of their parts defined (MIG109_LAST, O15_CLEAR_CMD …); nsctl's $NSP line as S108 has it;
 #       QF_INTERIM_SHA's prefix once, as partR hands it.
 #   Z33 partB's grep sweep over the whole result: every literal grep of a delta file holds where it judges, the moved
@@ -120,7 +128,7 @@ FAILED = '\nelse echo; echo "  $EXPECTED_VERSION ($MODE): $FAIL FAILED'
 RETURNS = ('[ "$FAIL" = "0" ] || return 1      # FAILED: exit status 1\n[ "$NOT_YET" = "0" ] || return 3   # 5.18.106 '
            '(root docs/75 §L.5): NOT YET, exit status 3; PASSED 0\n}\n\nmain "$@"; exit $?')
 BAD093 = "bad093() { MG093_FAIL=$((MG093_FAIL+1)); printf '  FAIL  %s\\n' \"$*\"; }"
-LEAD093 = 'if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n  case "${MG093_SAY:-}" in'
+LEAD093 = 'if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n  case "$MG093_LEAD" in'
 OW_IF = 'OW_STEPS=""\nif [ "$FAIL" = "0" ] && [ "$NOT_YET" = "0" ]; then\n  case "$MODE" in\n'
 OW_LOOP = '  for OW_S in $OW_STEPS; do\n    case "$OW_S" in\n'
 OW_END = "\n# 5.18.98 — after a PASSED deploy or --after-only"
@@ -211,6 +219,21 @@ MG93_ABSENT = ('"mig093=0 cks=- sc=missing objects=0/5 objsql=none col=0 colsql=
 MG93_PRESENT = ('"mig093=1 cks=${MIG109_LAST_MD5:0:16} sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 '
                 'colsql=same table=1 last=$MIG109_LAST after=0 at="*) MG_G1=present')
 MG93_STOP = 'stop "NO-GO (MG-G1): the book holds a 093 that is not whole'
+MG93_UNREAD = '    ""|"?"*) cih_drop "$sub"; stop "NO-GO (MG-G1): 093 could not be read on the copy (${o:-no answer})'
+MG_P1 = ('  if [ "$pl" != "0" ] && [ -z "$ok3" ] && { [ -n "$rp" ] || [ "$MODE|$mg" = "deploy|absent" ]; }; then '
+         'MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-partial}"; MG093_BROKEN=1; bad093 ')
+MG_P2 = ('  elif [ "$pl" != "0" ] && [ -z "$ok3" ] && [ "$mg" != "present" ]; then MG_CA2_R=bad; '
+         'MG093_SAY="${MG093_SAY:-unread}"; bad093 ')
+MG_P3 = '  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093'
+MG_HIST = ('so $( if [ "$okl" -gt 0 ]; then echo "another boot ran it whole at the same time (its OK line)"; '
+           'elif [ "$MODE|$mg" = "deploy|absent" ]; then echo "how it was put whole is not established: ')
+MG_SEEN = "elif [ \"$pl\" != \"0\" ]; then printf 'MG_CA2_SEEN=partial\\n' >> \"$STATE\"; else printf 'MG_CA2_SEEN=0\\n'"
+MG_PART = '      partial) note "MG-CA2 no OK line for 093 — stage R of the deploy read a PARTIAL line for it instead'
+MG_PRES = ('the runner writes nothing for an applied file, and $( [ "$pl" != "0" ] && echo "the boot that ran it logged a '
+           'PARTIAL line for it instead ($pl, above)" || echo "halving may have dropped the line since")"')
+LEAD_WAIT = '    unread)\n  if [ "${MG_WAIT:-}" = "unread" ]; then\n'
+RB_PD_PRE = ('$( case ",$(lk_ok "${LK_RB0:-}" && [ "$(kv "${LK_RB0:-}" nsctl)|$(kv "${LK_RB0:-}" evuctl)" = "ok|ok" ] '
+             '&& kv "${LK_RB0:-}" unread || echo p,d)," in *,p,*|*,d,*)')
 K4B_EQ = '  if [ "$sca" = "$scb" ]; then ok "$c every _schema_checks row unchanged $w ('
 K4B_ONE = '  elif [ "$(lk_mg_g1)" = "absent" ] && [ "$(printf \'%s\' "$sca" | tr \',\' \'\\n\' | sort | paste -sd, -)" = "$scx" ]; then'
 DJ_WANT = '  local b="$2" n="$3" bs ns bl nl want="${6:-same}"'
@@ -453,6 +476,9 @@ def rules(t, B):
     if re.search(r"(?<![\w-])(?:rb_pre108|rb108|rb_pre107|rb107)(?![\w])", t) or "RB108" in t or t.count("RB107") != 1 \
             or t.count("RB107 as RB109") != 1:
         F("Z3", "5.18.108's rollback names survive: rb_pre108, rb108 and RB108 nowhere, RB107 only as \"RB107 as RB109\"")
+    if _body(t, "rb_pre109").count(RB_PD_PRE) != 1:
+        F("Z3", "rb_pre109's p-or-d clause does not read LK-RB0's unread places only from a whole reading whose two "
+                "controls held, naming p and d otherwise (review N5)")
     # Z4 no writer
     w = [(n, l) for n, l in CL if ("saveOverrides" in l or "writeKycFile" in l)
          and re.search(r"saveOverrides\s*\(|writeKycFile\s*\(", l) and not DISPLAY.match(l)]
@@ -894,16 +920,27 @@ def rules(t, B):
     mg = [l for _, l in CL if MG93_STOP in l]
     if len(mg) != 1 or "scripts/repair-093.sh" not in mg[0] or any(CMD.search(l) and "repair-093" in l for _, l in CL):
         F("Z31", "MG-G1's refusal of a 093 not whole does not name scripts/repair-093.sh, or it is printed as a command")
-    if t.count(B["h_verdict"][2]) != 1 or t.count("MG093_WHY=") != 3:
-        F("Z31", "the closing line's reason is not keyed once, on MG093_BROKEN and MG093_SAY (review C1, R7)")
+    if t.count(B["h_verdict"][2]) != 1 or t.count("MG093_WHY=") != 4:
+        F("Z31", "the closing line's reason and the lead's case are not keyed once, on MG093_BROKEN, MG_WAIT and "
+                 "MG093_SAY (review C1, R7, N1, N2)")
+    if a < 0 or t[a:b].count(LEAD_WAIT) != 1:
+        F("Z31", "093's unread lead does not say, where MG-CA1's wait ended unread, that 093 may be not yet applied "
+                 "(review N1)")
     br = [l for _, l in CL if "MG093_BROKEN=1" in l]
     if len(br) != 2 or [sum(1 for l in br if s in l) for s in ('MG093_SAY="${MG093_SAY:-whole}"',
                                                               'MG093_SAY="${MG093_SAY:-partial}"')] != [1, 1]:
         F("Z31", "MG093_BROKEN is not set by MG-CA1's not-whole reading and MG-CA2's judged PARTIAL alone (review C1, R7)")
     ma = _body(t, "mg_after")
-    if ma.count('  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;') != 1 \
-            or ma.count('  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093') != 1:
-        F("Z31", "MG-CA2 judges a PARTIAL line where MG-CA1 read 093 whole in the same run (review S1, R2)")
+    if any(ma.count(s) != 1 for s in (MG_P1, MG_P2, MG_P3)) or not _seq(ma, (MG_P1, MG_P2, MG_P3)):
+        F("Z31", "MG-CA2 judges a PARTIAL line where MG-CA1 read 093 whole in the same run, or establishes a recorded 093 "
+                 "not whole where neither MG-CA1's not-whole reading nor a first deploy's own run does (review S1, R2, N2)")
+    if ma.count(MG_HIST) != 1 or ma.count("by hand (scripts/repair-093.sh)") != 1 \
+            or not _seq(ma, (MG_HIST, "by hand (scripts/repair-093.sh)")):
+        F("Z31", "MG-CA2's history note names a repair by hand where an OK line stands beside the PARTIAL one, or in a "
+                 "first deploy's own run (review N4)")
+    if ma.count(MG_SEEN) != 1 or ma.count(MG_PART) != 1 or ma.count(MG_PRES) != 1:
+        F("Z31", "the deploy run does not record a PARTIAL line read instead of an OK line, or --after-only and the "
+                 "redeploy's note do not name it (review N3)")
     if ma.count('MG093_SAY="${MG093_SAY:-wait}"') != 1 \
             or ma.count('    if [ "$MG_WAIT" = "absent" ]; then MG093_SAY="${MG093_SAY:-wait}"; bad093 ') != 1 \
             or ma.count('    else MG093_SAY="${MG093_SAY:-unread}"; bad093 "MG-CA1 $(') != 1:
@@ -911,6 +948,11 @@ def rules(t, B):
     if t.count(B["mg_fix"]) != 1 or ma.count('mg093_fix "$o" && rp=fix || rp=other;') != 1 or len(mg) != 1 \
             or '$( mg093_fix "$o" && echo "its repair is an engineer\'s step (scripts/repair-093.sh' not in mg[0]:
         F("Z31", "MG-G1's or MG-CA1's refusal names scripts/repair-093.sh for a shape it does not repair (review R1, S7)")
+    m9 = [l for _, l in CL if MG93_UNREAD in l]
+    if len(m9) != 1 or len(mg) != 1 or not 0 <= t.find(MG93_UNREAD) < t.find(MG93_STOP) \
+            or any(s not in m9[0] for s in ("is NOT ESTABLISHED", "Nothing was changed", "Send the log file")):
+        F("Z31", "MG-G1's 093 reading that did not answer is not a NO-GO of its own, NOT ESTABLISHED, nothing changed, "
+                 "before its refusal of a 093 not whole (review N6)")
     # Z32 the names used ahead, nsctl's places, the interim prefix
     code = "\n".join(l for _, l in CL)
     for v, _w in B["ahead"]:
@@ -1001,10 +1043,10 @@ def _controls(B):
     top = B["top_lines"][0]
     tag_hdr = B["tag_call"] + '  hdr "B. The documented deploy'
     answer = '[ "$ANSWER" = "DEPLOY" ] || stop "not confirmed"\n'
-    why93 = B["h_verdict"][2]   # partH's keyed closing reason (review C1, R7): broken, unread, then the next boot
+    why93 = B["h_verdict"][2]   # partH's keyed closing reason (review C1, R7, N1): broken, the wait unread, unread, the next boot
     whys = re.findall(r'MG093_WHY="([^"]*)"', why93)
-    if len(whys) != 3:
-        raise SystemExit("PART Z: partH's keyed closing reason does not hold its three reasons")
+    if len(whys) != 4:
+        raise SystemExit("PART Z: partH's keyed closing reason does not hold its four reasons")
 
     def kb_adjacent(t):   # the text between KB part 1's dry run and its write taken out
         i = t.find(kb_dry)
@@ -1030,6 +1072,8 @@ def _controls(B):
         ("Z3", "rb109 a third time", "rb109 is not called", lambda t: _rep(t, "\nme_ca1\n", "\nme_ca1\nrb109\n")),
         ("Z3", "5.18.108's rb_pre108 named again", "rollback names", before_rb("# rb_pre108, as before")),
         ("Z3", "RB108 named again", "rollback names", before_rb("# RB108, as before")),
+        ("Z3", "rb_pre109's p-or-d clause on LK-RB0's unread field alone", "p-or-d clause",
+         lambda t: _rep(t, RB_PD_PRE, '$( case ",$(kv "${LK_RB0:-}" unread)," in *,p,*|*,d,*)')),
         ("Z4", "a writer", "a writer",
          ins("  dxo php -r 'PluginConfig::saveOverrides(getenv(\"DN_DATA_DIR\"), [\"ai_burst_merge_enabled\" => \"0\"]);'")),
         ("Z5", "owner_set_cmd back", "owner_set_cmd", lambda t: _rep(t, "\nowner_cmds() {\n", "\nowner_set_cmd() { :; }\nowner_cmds() {\n")),
@@ -1200,9 +1244,30 @@ def _controls(B):
         ("Z31", "MG-G1's refusal without the repair", "repair-093.sh",
          lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [l.replace("scripts/repair-093.sh", "an engineer's script")])),
         ("Z31", "MG-CA2's PARTIAL judged with the ok3 condition removed", "MG-CA2 judges a PARTIAL line",
-         lambda t: _rep(t, '  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;', '  if [ "$pl" != "0" ]; then MG_CA2_R=bad;')),
-        ("Z31", "the closing line in its broken form for a wait", "reason is not keyed once",
-         lambda t: _rep(t, why93, why93.replace(f'else MG093_WHY="{whys[2]}"', f'else MG093_WHY="{whys[0]}"'))),
+         lambda t: _rep(t, MG_P1, MG_P1.replace(' && [ -z "$ok3" ]', ''))),
+        ("Z31", "MG-CA2's PARTIAL a recorded 093 not whole wherever MG-CA1 did not read 093", "MG-CA2 judges a PARTIAL line",
+         lambda t: _rep(t, MG_P1, MG_P1.replace(' && { [ -n "$rp" ] || [ "$MODE|$mg" = "deploy|absent" ]; }', ''))),
+        ("Z31", "--after-only's unread PARTIAL marked broken", "MG-CA2 judges a PARTIAL line",
+         lambda t: _rep(t, MG_P2, MG_P2.replace('bad093 ', 'MG093_BROKEN=1; bad093 '))),
+        ("Z31", "a redeploy's PARTIAL line judged rather than history", "MG-CA2 judges a PARTIAL line",
+         lambda t: _rep(t, MG_P2, MG_P2.replace(' && [ "$mg" != "present" ]', ''))),
+        ("Z31", "MG-CA2's history note naming the repair in a first deploy's own run", "by hand",
+         lambda t: _rep(t, MG_HIST, MG_HIST.replace('elif [ "$MODE|$mg" = "deploy|absent" ]; then echo "how it was put whole is not established: ',
+                                                    'elif false; then echo "'))),
+        ("Z31", "a PARTIAL line read at stage R recorded as none", "record a PARTIAL line",
+         lambda t: _rep(t, MG_SEEN, MG_SEEN[MG_SEEN.index("else printf"):])),
+        ("Z31", "--after-only's partial arm dropped", "record a PARTIAL line", drop(MG_PART)),
+        ("Z31", "the redeploy's note blind to the PARTIAL line", "record a PARTIAL line",
+         lambda t: _rep(t, MG_PRES, 'the runner writes nothing for an applied file, and halving may have dropped the line since"')),
+        ("Z31", "the closing line in its broken form for a wait", "are not keyed once",
+         lambda t: _rep(t, why93, why93.replace(f'else MG093_WHY="{whys[3]}"', f'else MG093_WHY="{whys[0]}"'))),
+        ("Z31", "the wait's unread ending given the copy's unread reason", "are not keyed once",
+         lambda t: _rep(t, why93, why93.replace(f'then MG093_WHY="{whys[1]}"', f'then MG093_WHY="{whys[2]}"'))),
+        ("Z31", "MG-CA2's judged PARTIAL after an unread reading given the unread lead", "are not keyed once",
+         lambda t: _rep(t, why93, why93.replace(' [ "${MG093_BROKEN:-}" != "1" ] || [ "$MG093_LEAD" = "whole" ] || MG093_LEAD=partial', ''))),
+        ("Z31", "the unread lead blind to the wait's ending", "may be not yet applied",
+         lambda t: _rep(t, LEAD_WAIT, LEAD_WAIT.replace('"unread" ]; then', '"never" ]; then'))),
+        ("Z31", "MG-G1's 093 reading that did not answer left to the not-whole refusal", "did not answer", drop(MG93_UNREAD)),
         ("Z31", "a wait marked broken", "MG093_BROKEN is not set",
          lambda t: _rep(t, 'then MG093_SAY="${MG093_SAY:-wait}"; bad093 ', 'then MG093_SAY="${MG093_SAY:-wait}"; MG093_BROKEN=1; bad093 ')),
         ("Z31", "the wait's MG093_SAY set before its ending", "by its own ending",

@@ -324,7 +324,9 @@ PRE = (_cw("rb_pre109 — before ROLLBACK is typed (root docs/81 §R.6 RD19; rea
            "The operator is never told to change anything while this script waits at the ROLLBACK prompt: every "
            "alternative is to answer anything but ROLLBACK, run the command alone, then run the rollback again; where none "
            "reads on and one cannot be read, a reading its command does not change, the text adds that ROLLBACK is typed "
-           "once each command has been run and has printed its line (review S6) — each "
+           "once each command has been run and has printed its line (review S6), and to send the log file first where p or "
+           "d could not be read, or LK-RB0 read none of the places — a reading not whole, or a switch rule whose controls "
+           "did not hold (review N5) — each "
            "command printed alone on its own line, never run by this script, never in one block with the rollback "
            "command (root docs/44 §16.9). RB_PRE_SAY carries the five switches into the ROLLBACK prompt; RB_PRE_QW the "
            "texts' reading into the put-back paragraph.")
@@ -353,7 +355,7 @@ __LK__''' + _cw("1 — the five switches, as NS-G1 and EVU-G1 judge them on LK-R
     for k in connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled; do
       [ "$(rb_kq "${LK_RB0:-}" "$k")" = "off" ] || rb_show "$k" off
     done
-    [ -z "$un" ] || [ -n "$on1" ] || note "RB109 NONE OF THE FIVE READS ON, BUT ONE OR MORE COULD NOT BE READ: THIS READING WILL NOT CHANGE ON ITS OWN, WHATEVER THE COMMANDS ABOVE DO. WHERE EACH OF THEM HAS ALREADY BEEN RUN, ON AN EARLIER ATTEMPT, AND HAS PRINTED THE LINE ITS NOTE NAMES, TYPE ROLLBACK BELOW AND SEND THE LOG FILE$( case ",$(kv "${LK_RB0:-}" unread)," in *,p,*|*,d,*) echo " — BUT HERE p OR d (<plugin>/data/config.json, <data>/config.json) COULD NOT BE READ, AND THE COMMANDS WRITE k AND s ONLY: SEND THE LOG FILE BEFORE TYPING ROLLBACK" ;; esac) (root docs/81 §R.6 RD19)"
+    [ -z "$un" ] || [ -n "$on1" ] || note "RB109 NONE OF THE FIVE READS ON, BUT ONE OR MORE COULD NOT BE READ: THIS READING WILL NOT CHANGE ON ITS OWN, WHATEVER THE COMMANDS ABOVE DO. WHERE EACH OF THEM HAS ALREADY BEEN RUN, ON AN EARLIER ATTEMPT, AND HAS PRINTED THE LINE ITS NOTE NAMES, TYPE ROLLBACK BELOW AND SEND THE LOG FILE$( case ",$(lk_ok "${LK_RB0:-}" && [ "$(kv "${LK_RB0:-}" nsctl)|$(kv "${LK_RB0:-}" evuctl)" = "ok|ok" ] && kv "${LK_RB0:-}" unread || echo p,d)," in *,p,*|*,d,*) echo " — BUT HERE p OR d (<plugin>/data/config.json, <data>/config.json) COULD NOT BE READ, AND THE COMMANDS WRITE k AND s ONLY: SEND THE LOG FILE BEFORE TYPING ROLLBACK" ;; esac) (root docs/81 §R.6 RD19)"
   else note "$(rb_caps "${LK_RB0:-}" connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled) (NS-G1'S AND EVU-G1'S RULE, ON LK-RB0): NO COMMAND CAN BE PRINTED — THE OWNER OF plugin.sqlite3 OR THE DATA FOLDER IS NOT KNOWN$( [ -z "$evu" ] || echo "; ONCE $BASELINE_VERSION'S TOOLS ARE INSTALLED NONE CAN TURN PARTS E, V AND U'S OFF") — SEND THE LOG FILE BEFORE THE ROLLBACK"; fi
   ex="$(kv "${LK_RB0:-}" evux)"
   note "RB109 the five settings $EXPECTED_VERSION adds beside the switches — Part E's four and ai_plan_exclude_ids — as LK-RB0 read them, by key and place, never a value: $(case "$ex" in '') echo "not read" ;; -) echo "none set" ;; *) echo "$ex" ;; esac). They stay through the rollback: $BASELINE_VERSION reads none of them, and none blocks a redeploy (root docs/81 §R.6 RD19)"

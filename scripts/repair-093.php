@@ -12,7 +12,8 @@ declare(strict_types=1);
  *   backup   a consistent copy of the book (VACUUM INTO), beside it in the data folder, before any repair; refused
  *            unless that folder has twice the book's size plus 64 MiB free; a copy it cannot verify is removed
  *   repair   093's own statements again, through the installed MigrationRunner's own splitter, in ONE transaction,
- *            then read back: the verdict must be WHOLE, else everything is rolled back
+ *            then read back: the verdict must be WHOLE, else everything is rolled back; whether 093's self-check row
+ *            is there is read under the write lock, so a run that committed while this one waited is seen (review 2, N2)
  *
  * What it compares with is never typed. The reference is the installed 017 and 093 applied to an empty in-memory
  * database, as the deploy's mg093 reading builds it, and WHOLE is the deploy's whole (review R1, 20 Dec): 093 in the
@@ -20,7 +21,9 @@ declare(strict_types=1);
  * objects (type, table, SQL text) and its column (PRAGMA table_info: name, type, notnull, default, pk) exactly as the
  * reference makes them; its self-check row 6 of 6. A ledger that records 093 otherwise is UNREPAIRABLE, because this
  * never touches _migrations (the runner's ledger). It never rewrites an object that exists, and refuses one that
- * exists in another shape. It prints words and counts only.
+ * exists in another shape — whether or not the runner recorded 093, since the runner would record an unrecorded 093
+ * over it and never make it whole: NOT_RUN is only a book the runner can complete (review 2, N1). It prints words and
+ * counts only.
  */
 
 const MIG = '093_price_hi_lead_ask.sql';
@@ -78,7 +81,9 @@ function reference(string $root, array $stmts, string $md5): array
  * Where 093 stands in a database: [verdict, lines]. The ledger first, as mg093 reads it: 093's rows, the checksum of
  * its last one against the installed file's md5, the ledger's last row, and the rows after 093 (filename > 093's, as
  * mg093's after= counts them). A ledger other than the installed 093 leaves is UNREPAIRABLE whatever else holds, since
- * this script never changes the ledger. Then the five objects, the column and the self-check row.
+ * this script never changes the ledger. Then the five objects, the column and the self-check row. Something of 093 in
+ * another shape is UNREPAIRABLE before NOT_RUN is weighed (review 2, N1): the runner, applying an unrecorded 093 over
+ * it, records 093 and leaves that shape, so NOT_RUN is only a book in which all that stands of 093 is as 093 makes it.
  */
 function standing(PDO $p, array $ref): array
 {
@@ -137,8 +142,10 @@ function standing(PDO $p, array $ref): array
             . ' the ledger (send the log; do not roll back for this)';
         return ['UNREPAIRABLE', $lines];
     }
-    if ($rows === 0) return ['NOT_RUN', $lines];
+    // another shape before NOT_RUN, recorded or not (review 2, N1): the runner records an unrecorded 093 over it and
+    // never makes it whole
     if ($other > 0) return ['UNREPAIRABLE', $lines];
+    if ($rows === 0) return ['NOT_RUN', $lines];
     return [$missing === 0 ? 'WHOLE' : 'REPAIRABLE', $lines];
 }
 
@@ -147,17 +154,20 @@ function standing(PDO $p, array $ref): array
  * already there changes nothing; "duplicate column" is the runner's own safe error for the column), what is missing is
  * made, and the self-check row is written unless it is there. Read back inside the transaction: anything but WHOLE
  * rolls everything back. BEGIN is inside the try, and ROLLBACK runs only once BEGIN has taken the write lock (review
- * R5). Returns [exit code, lines]; prints COMMITTED the moment COMMIT returns, for the wrapper's last line.
+ * R5). Whether the self-check row is there is read only once BEGIN holds that lock (review 2, N2): a run that committed
+ * while this one waited — another wrapper's PHP left running by a dropped session — is then seen, and its row is not
+ * written again. Returns [exit code, lines]; prints COMMITTED the moment COMMIT returns, for the wrapper's last line.
  */
 function repair(PDO $p, array $stmts, array $ref): array
 {
-    $hasSc = (function () use ($p): bool {
-        $t = (int)$p->query("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '_schema_checks'")->fetchColumn();
-        return $t === 1 && (int)$p->query("SELECT count(*) FROM _schema_checks WHERE migration = '" . MIG . "'")->fetchColumn() === 1;
-    })();
     $ran = 0; $kept = 0; $began = false;
     try {
         $p->exec('BEGIN IMMEDIATE'); $began = true;
+        // read under the write lock, never before it (review 2, N2): a row another run committed while this one waited
+        // at BEGIN is seen here, and writing it again would fail and roll back a repair of a book that is whole
+        $hasSc = (int)$p->query("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = '_schema_checks'")
+                ->fetchColumn() === 1
+            && (int)$p->query("SELECT count(*) FROM _schema_checks WHERE migration = '" . MIG . "'")->fetchColumn() === 1;
         foreach ($stmts as $s) {
             $isInsert = stripos(ltrim($s), 'INSERT INTO _schema_checks') === 0;
             if ($isInsert && $hasSc) { $kept++; continue; }

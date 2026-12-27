@@ -43,10 +43,42 @@
 #   S18 a deploy started while the question waits → refused right before the backup (nothing changed) and right
 #       before the repair (the backup kept, the book unchanged). A stub pgrep answers "running" from a given check on
 #       and counts the checks; its control counts three in a whole repair (review R6)
+# Review 2 (the fix check's N1, N2 and R4): each path it found never exercised is planted for real — a second
+# connection to the book as its owner, a data folder its owner cannot write, files of the names the tool stamps, a row
+# against its table's CHECK — except S28's, which no state reaches:
+#   S19 093 not in the ledger, but something of it in another shape (its column INTEGER, or an index of another
+#       shape) → UNREPAIRABLE, exit 1, the book unchanged, never NOT_RUN and no next-step line; its control, 093 not
+#       in the ledger with all that stands of it as 093 makes it, still reads NOT_RUN (N1)
+#   S20 another run's PHP (a wrapper's, left running by a dropped session) holds the write lock with 093's statements
+#       made in it, and commits 2 s after this repair's PHP starts, while it waits for that lock → WHOLE: 093's
+#       self-check row read under the lock, skipped, not written twice (N2)
+#   S21 a second repair while a first waits at its question → refused by the lock in the log folder, before its own
+#       log; --status is not refused; the lock ends with the first (N2)
+#   S22 a backup of this second already exists (a file of the copy's stamped name for each second of two minutes) →
+#       refused before the copy, those files as they were
+#   S23 the data folder read-only to its owner, the book held open by a reader as the live plugin holds it (its -wal
+#       and -shm stand) → VACUUM INTO fails, nothing left, refused, nothing changed; with files of the copy's stamped
+#       name and -journal there first, their removal really fails → LEFT: the PHP and the wrapper's refusal name them
+#   S24 a book whose own integrity check fails (a row against its table's CHECK, planted with ignore_check_constraints)
+#       → VACUUM INTO carries the row, the copy reads not ok and is removed, refused, nothing changed
+#   S25 the book's write lock held by another connection beyond the repair's 15 seconds → step 3 refused, nothing
+#       committed, the backup from step 2 kept and named
+#   S26 wa_conversations missing; 093's self-check row 5 of 5 → each UNREPAIRABLE, the book unchanged
+#   S27 a log folder that cannot be made (a file in its path), a log file that cannot be made (a folder of its stamped
+#       name), a lock file that cannot be opened (a folder of its name) → each refused, nothing changed
+#   S28 committed, but the read-back after COMMIT not WHOLE (it reads REPAIRABLE, or it stops) → the wrapper's own
+#       ending. No state reaches it: the read-back reads what the transaction read WHOLE just before its COMMIT. Two
+#       copies of the PHP stand in, the read-back after COMMIT their only change; the wrapper is HEAD's, byte for byte
+# Not planted (docs/81 §R.6.6): a copy SQLite cannot open right after writing it ("could not be read back"); a folder
+# that turns read-only between VACUUM INTO and the removal of what it wrote; disk_free_space() failing on a folder that
+# exists; flock missing on the host (util-linux, as setpriv is). S20, S21, S23 and S25 start background processes (a
+# holder as uid 1000, a first wrapper); the exit trap ends them.
 # then weakened copies — each must be caught, and each run must reach its own last line. Another shape is refused
 # twice, by the wrapper after its status and by the PHP's own gate (with the read-back behind it): W1 removes both,
-# and its two controls show each layer holds alone. The copies are W1–W6, W8 and W9; no W7 was ever written (the
-# record's "7 of 7" counted W1–W6 and W8).
+# and its two controls show each layer holds alone. The copies are W1–W6 and W8–W14; no W7 was ever written (the
+# record's "7 of 7" counted W1–W6 and W8). W10–W14 take out review 2's fixes, each caught by the scenario built for
+# it: the row read before the lock (S20's book), NOT_RUN judged before another shape (S19's), a copy that reads not
+# ok left in place (S24's), the lock (S21's), the LEFT line (S23's).
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS.
 set -uo pipefail
@@ -62,8 +94,8 @@ REAL_PGREP="$(command -v pgrep)" || { echo "pgrep is needed"; exit 2; }
 for c in "$R093_COMMIT" "$OLD_COMMIT"; do git -C "$SRCREPO" cat-file -e "$c^{commit}" 2>/dev/null || { echo "this checkout lacks $c"; exit 2; }; done
 
 SB="$(mktemp -d /tmp/r093-XXXXXX)"; chmod 755 "$SB"
-DPID=""; XBIN=""
-cleanup() { [ -n "$DPID" ] && kill "$DPID" 2>/dev/null; wait 2>/dev/null; rm -rf "${SB:?}"; }
+DPID=""; XBIN=""; HPID=""; FPID=""   # a deploy-named sleep (S8, W8); a holder of the book (S20, S23, S25); a first wrapper (S21)
+cleanup() { local x; for x in "$DPID" "$HPID" "$FPID"; do [ -n "$x" ] && kill "$x" 2>/dev/null; done; wait 2>/dev/null; rm -rf "${SB:?}"; }
 trap cleanup EXIT
 PASS=0; FAIL=0
 ok()    { PASS=$((PASS + 1)); echo "  ok   $1"; }
@@ -202,7 +234,72 @@ unrep() {  # $1 = the scenario, $2 = what, $3 = its plant (a function), $4 = the
   check "$RC" 1 "$1 $2: refused"; has "$OUT" "093 is UNREPAIRABLE by this script" "$1 $2: read UNREPAIRABLE"
   has "$OUT" "$4" "$1 $2: named on its own line"; check "$(dump)|$(backups)" "$B|0" "$1 $2: the book unchanged, no backup made"
 }
-for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one rwrap stubrun bookown bookroot rootphp medit mkcopy s8b s8u ended plant dropcol swap108 p_cks p_after p_twice p_last p_type p_idx p_trg unrep; do
+# ── review 2's helpers (S19–S28, W10–W14) ────────────────────────────────────────────────────────────────────────
+p_nr_type() { plant "$NOTRUN"; p_type; }   # S19: 093 not in the ledger, its column INTEGER
+p_nr_idx()  { plant "DELETE FROM _migrations WHERE filename = '093_price_hi_lead_ask.sql'|DELETE FROM _schema_checks WHERE migration = '093_price_hi_lead_ask.sql'|DROP INDEX idx_wph_due|CREATE INDEX idx_wph_due ON wa_price_hi(due_at)"; }
+p_nr_kept() { plant "DELETE FROM _migrations WHERE filename = '093_price_hi_lead_ask.sql'|DELETE FROM _schema_checks WHERE migration = '093_price_hi_lead_ask.sql'"; }
+p_ckviol()  { plant "$PARTIAL|CREATE TABLE r093_planted (x INTEGER CHECK (x > 0))|PRAGMA ignore_check_constraints = 1|INSERT INTO r093_planted VALUES (0)"; }
+p_noconv()  { plant "$PARTIAL|DROP TABLE wa_conversations"; }
+p_sc5()     { plant "DROP INDEX idx_wph_due|UPDATE _schema_checks SET expected = 5, found = 5 WHERE migration = '093_price_hi_lead_ask.sql'"; }
+bookcheck() { php -r 'echo (new PDO("sqlite:" . $argv[1] . "/plugin.sqlite3"))->query("PRAGMA integrity_check")->fetchColumn();' "$D"; }
+stamps() {  # $1 = a suffix: an empty file for each second from 2 s ago to 2 min ahead, named as the backup's copy of that
+  # second is (repair-093-before-<UTC>.sqlite3) with $1 after it, in the data folder, the book owner's
+  local t i; t="$(date -u +%s)"
+  for i in $(seq -2 120); do : > "$D/repair-093-before-$(date -u -d "@$((t + i))" +%Y%m%dT%H%M%SZ).sqlite3$1"; done
+  chown 1000:1000 "$D"/repair-093-before-*; }
+stampsum() { ls "$D"/repair-093-before-* 2>/dev/null | wc -l | tr -d ' '; }   # every file of a copy's name, -wal, -shm and -journal included
+# A second connection to the book, as its owner (uid 1000), in the background — read: the book open, as the live
+# plugin holds it, so its -wal and -shm stand; lock: BEGIN IMMEDIATE, held; complete: BEGIN IMMEDIATE, the installed
+# 093's statements in it (the runner's "duplicate column" kept), committed 2 s after the wrapper's repair run starts,
+# while that run waits for the lock. It prints "held" once it holds what it holds; read and lock end at $SB/hstop,
+# complete at its commit; each gives up after 90 s (exit 4)
+HOLD_PHP='[$what, $root, $data, $sb] = array_slice($argv, 1);
+  $p = new PDO("sqlite:" . $data . "/plugin.sqlite3"); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $p->exec("PRAGMA busy_timeout = 15000");
+  if ($what === "read") $p->query("SELECT count(*) FROM sqlite_master")->fetchColumn(); else $p->exec("BEGIN IMMEDIATE");
+  if ($what === "complete") {
+    require $root . "/lib/MigrationRunner.php";
+    foreach (MigrationRunner::splitStatements((string)file_get_contents($root . "/migrations/093_price_hi_lead_ask.sql")) as $s) {
+      try { $p->exec($s); } catch (Throwable $e) { if (stripos($e->getMessage(), "duplicate column") === false) exit(3); }
+    }
+  }
+  echo "held\n"; $t = time() + 90;
+  if ($what === "complete") {
+    while (strpos((string)@file_get_contents($sb . "/docker.log"), "DN_R093_MODE=repair") === false) { if (time() > $t) exit(4); usleep(50000); }
+    sleep(2); $p->exec("COMMIT"); echo "committed\n"; exit(0);
+  }
+  while (!file_exists($sb . "/hstop")) { if (time() > $t) exit(4); usleep(100000); }
+  if ($what === "lock") $p->exec("ROLLBACK");
+  echo "released\n";'
+hold() {  # $1 = read | lock | complete; sets HPID; returns 0 once the holder says "held" (30 s at most)
+  rm -f "$SB/hstop"; : > "$SB/hold.out"
+  setpriv --reuid=1000 --regid=1000 --clear-groups php -r "$HOLD_PHP" "$1" "$P" "$D" "$SB" >> "$SB/hold.out" 2>&1 &
+  HPID=$!
+  local i=0; until grep -qx held "$SB/hold.out"; do i=$((i + 1)); [ "$i" -le 300 ] || return 1; sleep 0.1; done; }
+unhold() { : > "$SB/hstop"; wait "$HPID"; HRC=$?; HPID=""; }   # read, lock: the holder ended; HRC its exit status
+n2run() {  # $1 = the wrapper: S20 — 093 partial, another run holding the lock with 093 made in it, REPAIR typed; sets
+  # HOK (the holder held before the run) and HRC (its exit status: 0 once it committed). The holder reads docker.log,
+  # so it is made readable to uid 1000 whatever this shell's umask
+  build; plant "$PARTIAL"; : > "$SB/docker.log"; chmod 644 "$SB/docker.log"; HOK=0; hold complete && HOK=1
+  run_one "$1" REPAIR; wait "$HPID"; HRC=$?; HPID=""; }
+rofold() {  # $1 = the wrapper: S23 — the book held open by a reader, the data folder then made read-only to its owner,
+  # REPAIR typed; the folder writable again before the reader ends; sets HOK and HRC
+  HOK=0; hold read && HOK=1; chmod 555 "$D"; run_one "$1" REPAIR; chmod 755 "$D"; unhold; }
+LOCK_TXT="another repair-093 is running (it holds"
+lockpair() {  # $1 = the wrapper: S21 — a first repair waits at its question (its answers from a fifo held open here on
+  # descriptor 7) while a second, REPAIR typed, runs; sets FASKED (the first reached its question), OUT and RC (the second)
+  rm -f "$SB/fifo" "$SB/logs/"repair-093-*.log; mkfifo "$SB/fifo"; exec 7<>"$SB/fifo"; : > "$SB/ttyout1"; : > "$SB/docker.log"
+  PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/logs" DNB_TTY_IN="$SB/fifo" DNB_TTY_OUT="$SB/ttyout1" \
+    bash "$1" > "$SB/first.out" 2>&1 </dev/null &
+  FPID=$!
+  local i=0; FASKED=0; OUT=""; RC=99
+  until grep -q "Type REPAIR" "$SB/ttyout1"; do i=$((i + 1)); [ "$i" -le 300 ] || return 0; sleep 0.1; done; FASKED=1
+  printf 'REPAIR\n' > "$SB/answer"; : > "$SB/ttyout"
+  OUT="$(PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/logs" DNB_TTY_IN="$SB/answer" DNB_TTY_OUT="$SB/ttyout" bash "$1" 2>&1 </dev/null)"; RC=$?; }
+lockend() {  # the first answered "no"; sets FRC and FOUT; the fifo closed and gone
+  printf 'no\n' >&7; wait "$FPID"; FRC=$?; FPID=""; exec 7>&-; rm -f "$SB/fifo"; FOUT="$(cat "$SB/first.out")"; }
+for f in ok bad check has hasnt scen scen_close build sq dump ref objs backups run_one rwrap stubrun bookown bookroot rootphp medit mkcopy s8b s8u ended plant dropcol swap108 p_cks p_after p_twice p_last p_type p_idx p_trg unrep \
+         p_nr_type p_nr_idx p_nr_kept p_ckviol p_noconv p_sc5 bookcheck stamps stampsum hold unhold n2run rofold lockpair lockend; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 
@@ -356,6 +453,112 @@ check "$(backups)" 1 "S18 … its one backup"
 build; plant "$PARTIAL"; stubrun 4
 check "$RC" 0 "S18 control: no deploy seen, the repair runs"; check "$STUBN" 3 "S18 control: three checks in a whole repair"
 has "$OUT" "== 093 is WHOLE." "S18 control: WHOLE"
+
+scen S19 "093 not in the ledger but something of it in another shape → UNREPAIRABLE, never NOT_RUN, no next step (review 2, N1)" 15
+unrep S19 "093 not in the ledger, lead_ask_at of another type (INTEGER)" p_nr_type "wa_conversations.lead_ask_at: present IN ANOTHER SHAPE"
+has "$OUT" "093 in the runner's ledger (_migrations): not recorded" "S19 … the ledger read: 093 not recorded"
+hasnt "$OUT" "093 has NOT RUN" "S19 … never NOT_RUN"; hasnt "$OUT" "deploy-5.18.109.sh" "S19 … no next-step line"
+unrep S19 "093 not in the ledger, an index of another shape" p_nr_idx "idx_wph_due: present IN ANOTHER SHAPE"
+hasnt "$OUT" "093 has NOT RUN" "S19 … never NOT_RUN"; hasnt "$OUT" "deploy-5.18.109.sh" "S19 … no next-step line"
+build; p_nr_kept; B="$(dump)"; run_one "$RSH" REPAIR
+check "$RC|$(dump)|$(backups)" "0|$B|0" "S19 control: 093 not in the ledger, all that stands of it as 093 makes it → exit 0, nothing changed"
+has "$OUT" "093 has NOT RUN in this book yet" "S19 control: … read NOT_RUN (the runner completes such a book at its next boot)"
+
+scen S20 "another run's PHP completes 093 and commits while this repair waits for the write lock → WHOLE, the row written once (review 2, N2)" 8
+n2run "$RSH"
+check "$HOK" 1 "S20 the other run holds the write lock, 093's statements made in it, before this repair starts"
+check "$HRC|$(grep -cx committed "$SB/hold.out")" "0|1" "S20 … and commits while this repair waits for that lock"
+check "$RC" 0 "S20 exits 0"; has "$OUT" "== 093 is WHOLE." "S20 says WHOLE"
+check "$(objs)" "$(ref)" "S20 093's objects exact"; check "$(dump | grep '^sc ')" "sc 093_price_hi_lead_ask.sql 6 6" "S20 the self-check row 6 of 6"
+has "$OUT" ", 2 refused or skipped as already in place" "S20 the row, read under the lock, skipped with the column — not written twice"
+check "$(backups)" 1 "S20 one backup"
+
+scen S21 "a second repair while a first waits at its question → refused by the lock, before its own log; --status still reads; the lock ends with the first (review 2, N2)" 11
+build; plant "$PARTIAL"; B="$(dump)"; lockpair "$RSH"
+check "$FASKED" 1 "S21 the first repair waits at its question, holding the lock"
+check "$RC" 1 "S21 a second repair: refused"; has "$OUT" "$LOCK_TXT" "S21 … because another repair-093 is running"
+L1="$(ls "$SB/logs/"repair-093-repair-*.log 2>/dev/null)"
+check "$(printf '%s\n' "$L1" | grep -c .)|$(head -1 "$(printf '%s\n' "$L1" | head -1)" 2>/dev/null | cut -c1-20)" "1|== repair-093 repair" "S21 … before its own log: the first's log the only one, its head intact"
+O2="$(PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/logs" DNB_TTY_IN=/nonexistent/tty bash "$RSH" --status 2>&1 </dev/null)"; R2=$?
+check "$R2" 0 "S21 --status while a repair holds the lock: not refused (it takes none)"; has "$O2" "093 is REPAIRABLE" "S21 … and reads"
+lockend
+check "$FRC" 1 "S21 the first, answered no, ends"; has "$FOUT" "answered something other than REPAIR: nothing was changed" "S21 … with nothing changed"
+check "$(dump)|$(backups)" "$B|0" "S21 the book unchanged, no backup"
+run_one "$RSH" no; hasnt "$OUT" "$LOCK_TXT" "S21 the lock ended with the first: a later repair is not refused for it"
+has "$OUT" "answered something other than REPAIR" "S21 … and reaches its question"
+
+scen S22 "a backup of this second already exists → refused before the copy, nothing changed, those files kept" 4
+build; plant "$PARTIAL"; B="$(dump)"; stamps ""; N0="$(stampsum)"
+run_one "$RSH" REPAIR
+check "$RC" 1 "S22 refused"; has "$OUT" "a backup of this second already exists: no backup was made" "S22 … said"
+has "$OUT" "REFUSED — the backup could not be made. Nothing was changed." "S22 … nothing changed, said"
+check "$(dump)|$(stampsum)|$(cat "$D"/repair-093-before-* | wc -c | tr -d ' ')" "$B|$N0|0" "S22 the book unchanged; the files there before all there, all still empty"
+rm -f "$D"/repair-093-before-*
+
+scen S23 "VACUUM INTO cannot make the copy (a data folder its owner cannot write) → refused, nothing changed; what it leaves that cannot be removed → LEFT" 11
+build; plant "$PARTIAL"; B="$(dump)"; rofold "$RSH"
+check "$HOK|$HRC" "1|0" "S23 the book held open by a reader throughout (its -wal and -shm stand)"
+check "$RC" 1 "S23 a data folder its owner cannot write: refused"
+has "$OUT" "the copy (VACUUM INTO) failed: what it left was removed, so no backup was made" "S23 … at VACUUM INTO, nothing left behind"
+has "$OUT" "REFUSED — the backup could not be made. Nothing was changed." "S23 … nothing changed, said"
+check "$(dump)|$(stampsum)" "$B|0" "S23 … the book unchanged, no copy"
+build; plant "$PARTIAL"; B="$(dump)"; stamps -journal; N0="$(stampsum)"; rofold "$RSH"
+check "$HOK|$HRC" "1|0" "S23 … the reader held the book throughout again"
+check "$RC" 1 "S23 files of the copy's stamped name and -journal in that folder: refused"
+has "$OUT" "the copy (VACUUM INTO) failed, and what it left could not be removed: repair-093-before-" "S23 … the PHP names what it could not remove"
+has "$OUT" "The book was not changed, but what the failed copy left could not be removed from the data folder: repair-093-before-" "S23 … the wrapper's refusal says so, from the LEFT line"
+check "$(grep -c '^LEFT ' <<< "$OUT")" 0 "S23 … the LEFT line itself never printed"
+check "$(dump)|$(stampsum)" "$B|$N0" "S23 … the book unchanged, every planted file still there, no copy beside them"
+rm -f "$D"/repair-093-before-*
+
+scen S24 "a book whose own integrity check fails → its copy carries the fault, reads not ok, is removed; refused" 6
+build; p_ckviol; B="$(dump)"
+check "$(bookcheck)" "CHECK constraint failed in r093_planted" "S24 the plant: the book's own integrity check fails (a row against its table's CHECK)"
+run_one "$RSH" REPAIR
+check "$RC" 1 "S24 refused"; has "$OUT" "093 is REPAIRABLE" "S24 … after reading REPAIRABLE (the planted table is not 093's)"
+has "$OUT" "the copy does not read ok: what it left was removed, so no backup was made" "S24 … at the copy's check, the copy removed"
+has "$OUT" "REFUSED — the backup could not be made. Nothing was changed." "S24 … nothing changed, said"
+check "$(dump)|$(stampsum)" "$B|0" "S24 the book unchanged; nothing of the copy left (-wal, -shm and -journal included)"
+
+scen S25 "the book's write lock held by another connection beyond the repair's 15 seconds → nothing committed, the backup kept" 7
+build; plant "$PARTIAL"; B="$(dump)"; HOK=0; hold lock && HOK=1; run_one "$RSH" REPAIR; unhold
+check "$HOK|$HRC" "1|0" "S25 another connection held the write lock throughout (BEGIN IMMEDIATE, then ROLLBACK)"
+check "$RC" 1 "S25 refused"
+has "$OUT" "it could not take the book's write lock (another process held it for more than 15 seconds): nothing was changed" "S25 … the PHP: the lock not taken, nothing changed"
+has "$OUT" "NOT repaired: nothing was committed, so the book is as it was before this step" "S25 … the wrapper: nothing committed"
+check "$(dump)" "$B" "S25 the book unchanged"; check "$(backups)" 1 "S25 the backup from step 2, made beside the writer (VACUUM INTO only reads)"
+has "$OUT" "stays in the data folder" "S25 … and named as kept"
+
+scen S26 "wa_conversations missing; 093's self-check row 5 of 5 → each UNREPAIRABLE, the book unchanged" 8
+unrep S26 "wa_conversations missing" p_noconv "wa_conversations: ABSENT (the book is not the plugin's)"
+unrep S26 "093's self-check row 5 of 5" p_sc5 "its _schema_checks row: 5 of 5 (NOT 6 of 6)"
+
+scen S27 "the log folder, the log file and the lock file that cannot be made → each refused, nothing changed" 8
+build; plant "$PARTIAL"; B="$(dump)"; : > "$SB/afile"
+OUT="$(PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/afile/logs" DNB_TTY_IN=/nonexistent/tty bash "$RSH" --status 2>&1 </dev/null)"; RC=$?
+check "$RC" 1 "S27 a log folder that cannot be made (a file in its path): refused"; has "$OUT" "the log folder $SB/afile/logs could not be made" "S27 … said"
+T0="$(date -u +%s)"; for i in $(seq -2 120); do mkdir "$SB/logs/repair-093-status-$(date -u -d "@$((T0 + i))" +%Y%m%dT%H%M%SZ).log"; done
+OUT="$(PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_REPAIR_LOG_DIR="$SB/logs" DNB_TTY_IN=/nonexistent/tty bash "$RSH" --status 2>&1 </dev/null)"; RC=$?
+check "$RC" 1 "S27 a log file that cannot be made (a folder of its stamped name): refused"; has "$OUT" "REFUSED — the log file $SB/logs/repair-093-status-" "S27 … said"
+check "$(find "$SB/logs" -maxdepth 1 -type f -name 'repair-093-status-*' | wc -l | tr -d ' ')" 0 "S27 … no log written anywhere"
+rmdir "$SB/logs/"repair-093-status-*.log
+rm -f "$SB/logs/repair-093.lock"; mkdir "$SB/logs/repair-093.lock"; run_one "$RSH" REPAIR
+check "$RC" 1 "S27 a lock file that cannot be opened (a folder of its name): refused"; has "$OUT" "the lock file $SB/logs/repair-093.lock could not be opened" "S27 … said"
+rmdir "$SB/logs/repair-093.lock"
+check "$(dump)|$(backups)" "$B|0" "S27 the book unchanged through all three, no backup"
+
+scen S28 "committed, but the read-back after COMMIT not WHOLE → the wrapper's own ending (copies of the PHP; the wrapper HEAD's)" 8
+PHP_RB3='[$v3, $lines3] = standing(open_book($data), $ref);'
+if mkcopy F1 php "$PHP_RB3" "[\$v3, \$lines3] = ['REPAIRABLE', ['a fault copy: this read-back reads otherwise']];"; then build; plant "$PARTIAL"; run_one "$WS" REPAIR; fi
+check "$RC" 1 "S28 a read-back after COMMIT reading REPAIRABLE: exit 1"
+has "$OUT" "the repair was committed, but the read-back after it does not" "S28 … says the repair was committed"
+has "$OUT" "read WHOLE (REPAIRABLE). The backup from step 2" "S28 … names that read-back's verdict, and the backup kept"
+has "$OUT" "the log before anything else. Do not roll back for this. ==" "S28 … send the log first, do not roll back"
+check "$(objs)|$(backups)" "$(ref)|1" "S28 … the book whole beneath it (the commit happened), its one backup"
+if mkcopy F2 php "$PHP_RB3" "throw new RuntimeException('a fault copy: this read-back stops');"; then build; plant "$PARTIAL"; run_one "$WS" REPAIR; fi
+check "$RC" 1 "S28 a read-back after COMMIT that stops: exit 1"
+has "$OUT" "read WHOLE (it stopped before its verdict)" "S28 … says it stopped before its verdict"
+check "$(objs)" "$(ref)" "S28 … the book whole beneath it"
 scen_close
 
 echo "-- weakened copies (each must be caught)"
@@ -405,6 +608,22 @@ wc_case W5 "the repair made with no backup" w5
 wc_case W6 "the self-check row written twice when it exists" w6
 wc_case W8 "a running deploy not refused" w8
 wc_case W9 "the repair run without its transaction" w9
+# W10–W14 (review 2) each take out one of this round's fixes; the scenario built for it must catch the copy
+w10() { mkcopy W10 php "\$p->exec('BEGIN IMMEDIATE'); \$began = true;" "" "        foreach (\$stmts as \$s) {" "        \$p->exec('BEGIN IMMEDIATE'); \$began = true; foreach (\$stmts as \$s) {" || return 0
+        n2run "$WS"; ended || return 1; [ "$RC" != 0 ]; }
+w11() { mkcopy W11 php "    if (\$other > 0) return ['UNREPAIRABLE', \$lines];" "    if (\$rows === 0) return ['NOT_RUN', \$lines]; if (\$other > 0) return ['UNREPAIRABLE', \$lines];" || return 0
+        build; p_nr_type; run_one "$WS" REPAIR; ended || return 1; grep -q "093 has NOT RUN in this book yet" <<< "$OUT"; }
+w12() { mkcopy W12 php "if (file_exists(\$f) && !@unlink(\$f)) \$left[] = basename(\$f);" "if (false) \$left[] = basename(\$f);" || return 0
+        build; p_ckviol; run_one "$WS" REPAIR; ended || return 1; [ "$(stampsum)" != 0 ]; }
+w13() { mkcopy W13 sh 'flock -n 9 || refuse' ': || refuse' || return 0
+        build; plant "$PARTIAL"; lockpair "$WS"; lockend; [ "$FASKED" = 1 ] && ended && ! grep -qF "$LOCK_TXT" <<< "$OUT"; }
+w14() { mkcopy W14 php "        out('LEFT ' . implode(' ', \$left));" "" || return 0
+        build; plant "$PARTIAL"; stamps -journal; rofold "$WS"; ended || return 1; ! grep -qF "what the failed copy left could not be removed" <<< "$OUT"; }
+wc_case W10 "093's self-check row read before the write lock is taken (review 2, N2)" w10
+wc_case W11 "NOT_RUN judged before another shape (review 2, N1)" w11
+wc_case W12 "a copy that does not read ok left in the data folder" w12
+wc_case W13 "a second repair not refused while one runs (review 2, N2)" w13
+wc_case W14 "what a failed copy left, not removable, not passed to the wrapper (the LEFT line)" w14
 
 echo
 echo "$PASS passed, $FAIL failed; weakened copies caught $caught of $total"

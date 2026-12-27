@@ -63,19 +63,28 @@ ARMS = ["fw", "kb", "o15", "ck", "h0", "qf", "h0c"]          # the owner's steps
 RD35_V = "PASSED — 093 NOT WHOLE"
 RD35_HEAD = "DO NOT ROLL BACK FOR THIS — nothing reads 093"
 RD35_CLOSE = RD35_HEAD + "; $MG093_WHY; send the log"   # its reason keyed once, before the verdicts (WHY93)
-# RD35's three reasons, each verbatim in root docs/81 §R.6.5 as the derivation's review 1 amends RD35 (C1, R7): a
-# recorded 093 not whole established by this run (MG093_BROKEN, partMG's); 093 not read (MG093_SAY unread); 093 only not
-# yet applied (MG-CA1's wait, or R7's case alone)
+# RD35's four reasons, each verbatim in root docs/81 §R.6.6, which amends RD35 (the derivation's review 1: C1, R7; its
+# fix check: N1): a recorded 093 not whole established by this run (MG093_BROKEN, partMG's); MG-CA1's wait ended on a
+# ledger that did not answer (MG_WAIT unread: 093 not yet applied, or applied and not read); 093 not read (MG093_SAY
+# unread); 093 only not yet applied (MG-CA1's wait, or R7's case alone)
 RD35_WHY = ("a rollback cannot repair it and would block every redeploy until its repair",
+            "whether a boot has applied 093 is not established — not yet applied, the runner applies it at the next "
+            "boot under either release; applied and not whole, a rollback cannot repair it and every redeploy refuses "
+            "until its repair; --after-only reads it again",
             "whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy "
             "refuses until its repair; --after-only reads it again",
             "the runner applies it at the next boot under either release; --after-only reads it again")
-WHY93 = ("# 5.18.109 (root docs/81 §R.6.5 RD35, keyed by the derivation's review 1, C1 and R7): the closing line's reason —\n"
-         "# a recorded 093 not whole established in this run (MG093_BROKEN, partMG's), 093 not read (MG093_SAY unread), or\n"
-         "# 093 only not yet applied (MG-CA1's wait, or R7's case alone), which the runner applies at the next boot\n"
+WHY93 = ("# 5.18.109 (root docs/81 §R.6.5 RD35, keyed by the derivation's review 1, C1 and R7, and its fix check, N1, N2):\n"
+         "# the closing line's reason — a recorded 093 not whole established in this run (MG093_BROKEN, partMG's), MG-CA1's\n"
+         "# wait ended on a ledger that did not answer (MG_WAIT unread: 093 not yet applied, or applied and not read), 093\n"
+         "# not read (MG093_SAY unread), or 093 only not yet applied (MG-CA1's wait, or R7's case alone), which the runner\n"
+         "# applies at the next boot; and the lead's case (MG093_LEAD): MG093_SAY, the first failure, but partial where\n"
+         "# MG093_BROKEN stands without MG-CA1's not-whole reading, MG-CA2 having judged its PARTIAL line\n"
          'if [ "${MG093_BROKEN:-}" = "1" ]; then MG093_WHY="' + RD35_WHY[0] + '"\n'
-         'elif [ "${MG093_SAY:-}" = "unread" ]; then MG093_WHY="' + RD35_WHY[1] + '"\n'
-         'else MG093_WHY="' + RD35_WHY[2] + '"; fi\n')
+         'elif [ "${MG_WAIT:-}" = "unread" ]; then MG093_WHY="' + RD35_WHY[1] + '"\n'
+         'elif [ "${MG093_SAY:-}" = "unread" ]; then MG093_WHY="' + RD35_WHY[2] + '"\n'
+         'else MG093_WHY="' + RD35_WHY[3] + '"; fi\n'
+         'MG093_LEAD="${MG093_SAY:-}"; [ "${MG093_BROKEN:-}" != "1" ] || [ "$MG093_LEAD" = "whole" ] || MG093_LEAD=partial\n')
 RVS11_DOC = "the AI check's log holds every plan and product the assistant sees"   # RVS-11, narrowed by the review (S2)
 RVC14 = "applied by it if absent at a rollback"
 RD37 = "the dry run opens the live store"
@@ -212,14 +221,17 @@ VERDICT = r"""# 5.18.106 (root docs/75 §L.5, DL3), carried, with 5.18.109's fou
 # owner's steps printed, exit status 0 as PASSED); PASSED. A failure of 093's never takes the FAILED line's last
 # branch: it has one of its own. Two leads come first, facts only, nothing run: NA-CA1's first probe, the worker's own
 # read of the assistant-off list (5.18.107's 092), throwing — MG_SAY=na, set by mg_after alone (QD7, carried), in
-# capitals; and migration 093's (root docs/81 §R.6 RD6), by MG093_SAY, the first failure — wait, unread, whole or
-# partial, empty for R7's alone — naming the ledger fact: no shipped code reads 093, so no reply is affected; the runner
-# never re-runs a recorded file, and every redeploy is refused until it is whole — partMG's FAIL lines name the
-# engineer's repair (scripts/repair-093.sh: named there, never printed here as a command) for the one shape it repairs.
-# The closing line's reason is keyed once, before the leads (WHY93; review C1, R7): a rollback would block every
-# redeploy where partMG established a recorded 093 not whole (MG093_BROKEN); not established where 093 could not be
-# read; the runner applies it at the next boot where it was only not yet applied (a wait, R7's case). The checks line
-# counts 093's apart.
+# capitals; and migration 093's (root docs/81 §R.6 RD6), by MG093_LEAD — MG093_SAY, the first failure (wait, unread,
+# whole or partial, empty for R7's alone), but partial where a recorded 093 not whole stands without MG-CA1's
+# not-whole reading (review N2) — naming the ledger fact: no shipped code reads 093, so no reply is affected; the
+# runner never re-runs a recorded file, and every redeploy is refused until it is whole — partMG's FAIL lines name the
+# engineer's repair (scripts/repair-093.sh: named there, never printed here as a command) for the one shape it
+# repairs; where MG-CA1's wait ended on a ledger that did not answer (MG_WAIT unread), 093 may only be not yet
+# applied, and the unread lead says so (review N1). The closing line's reason and the lead's case are keyed once,
+# before the leads (WHY93; review C1, R7, N1, N2): a rollback would block every redeploy where partMG established a
+# recorded 093 not whole (MG093_BROKEN); whether a boot applied 093 is not established where the wait ended unread,
+# whether it is whole where 093 could not be read; the runner applies it at the next boot where it was only not yet
+# applied (a wait, R7's case). The checks line counts 093's apart.
 if [ "$FAIL" != "0" ] && [ "${MG_SAY:-}" = "na" ]; then
   echo
   echo "  NO UGANDA CUSTOMER GETS AN AI REPLY: THE ASSISTANT-OFF LIST (wa_no_ai, 5.18.107'S MIGRATION 092) CANNOT BE READ THE"
@@ -229,15 +241,21 @@ fi
 __WHY93__
 if [ "${MG093_FAIL:-0}" != "0" ]; then
   echo
-  case "${MG093_SAY:-}" in
+  case "$MG093_LEAD" in
     wait)
   echo "  MIGRATION 093 WAS NOT IN THE LIVE LEDGER WHEN MG-CA1 READ IT, AFTER ITS WAIT (ABOVE): NO BOOT HAD APPLIED IT YET. THE"
   echo "  RUNNER APPLIES IT AT THE NEXT BOOT, AND --after-only READS IT AGAIN." ;;
     unread)
+  if [ "${MG_WAIT:-}" = "unread" ]; then
+  echo "  MIGRATION 093 COULD NOT BE SEEN IN THE LIVE LEDGER AT THE END OF MG-CA1'S WAIT (ABOVE): WHETHER A BOOT HAS APPLIED"
+  echo "  IT IS NOT ESTABLISHED — NOT YET APPLIED, THE RUNNER APPLIES IT AT THE NEXT BOOT; APPLIED AND NOT WHOLE, EVERY LATER"
+  echo "  DEPLOY IS REFUSED UNTIL ITS REPAIR. --after-only READS IT AGAIN."
+  else
   echo "  MIGRATION 093 COULD NOT BE READ AFTER THE COPY (MG-CA1 ABOVE): WHETHER IT IS WHOLE IS NOT ESTABLISHED — --after-only"
-  echo "  READS IT AGAIN." ;;
+  echo "  READS IT AGAIN."
+  fi ;;
     whole|partial)
-  echo "  MIGRATION 093 IS NOT WHOLE ($( [ "$MG093_SAY" = "partial" ] && echo "migration.log HOLDS A PARTIAL LINE FOR IT — MG-CA2" || echo "ITS LEDGER ROW, CHECKSUM, _schema_checks ROW, OBJECTS OR COLUMN — MG-CA1") ABOVE): THE RUNNER"
+  echo "  MIGRATION 093 IS NOT WHOLE ($( [ "$MG093_LEAD" = "partial" ] && echo "migration.log HOLDS A PARTIAL LINE FOR IT — MG-CA2" || echo "ITS LEDGER ROW, CHECKSUM, _schema_checks ROW, OBJECTS OR COLUMN — MG-CA1") ABOVE): THE RUNNER"
   echo "  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS WHOLE — THAT FAIL LINE NAMES"
   echo "  THE ENGINEER'S REPAIR WHERE ONE OF THIS RELEASE CAN MAKE IT SO; SEND THE LOG FILE FIRST." ;;
     *)
@@ -863,13 +881,16 @@ def apply(doc, ctx):
         "and its column as the pin's 093 makes them on :memory: after 017 (a redeploy, which a rollback leaves) — and "
         "refuses 094, a partial 093 or anything else, nothing changed — naming the engineer's repair "
         "(scripts/repair-093.sh) for the one shape it repairs, and otherwise that no tool of this release repairs the "
-        "book. QF-G2's one trial through the pin's runner reads 093 applied, "
+        "book; a reading that did not answer is refused as NOT ESTABLISHED. QF-G2's one trial through the pin's "
+        "runner reads 093 applied, "
         f"{stmts} statements and {sc} of {sc} (a first deploy), or none pending (a redeploy), with neg093, on a copy of "
         "its own, its negative control; NA-G1 on QF-G2's trial copy through the pin's code. After the copy MG-CA1 waits "
         "up to 60 s, read-only, for 093 in the live ledger, then reads one fresh copy through the installed code (092 "
         "whole, 093 whole where the wait saw it), and NA-CA1 reads the assistant-off list (092) as the worker does, with "
         "its controls on a throwaway copy; MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 "
-        "did not read 093 whole in the same run; R7 (db_mig109) "
+        "did not read 093 whole in the same run — a FAIL where MG-CA1 read it not whole or the line can only be this "
+        "run's boot's, history where MG-G1 read 093 whole at stage A, NOT ESTABLISHED in --after-only otherwise; "
+        "R7 (db_mig109) "
         "reads 093 added to the ledger on a first deploy and the ledger the same on a redeploy, loose either in "
         "--after-only; LK-CA2 accepts exactly 093's row added where MG-G1 read it absent. A failure of 093's checks is "
         "counted apart (MG093_FAIL): nothing 5.18.109 ships reads 093, so none stops a reply, and a failure of 093's "
@@ -1498,15 +1519,18 @@ def _check(t, ctx, pre, mine, cat):
         _fail("the four verdicts are not PASSED, PASSED — 093 NOT WHOLE, NOT YET and FAILED, once each, in that order")
     if vo.count(RD35_CLOSE) != 3:
         _fail("RD35's closing is not in the 093 verdict, NOT YET's 093 line and FAILED's 093 branch")
-    if vo.count(WHY93) != 1 or t.count("MG093_WHY=") != 3 \
+    if vo.count(WHY93) != 1 or t.count("MG093_WHY=") != 4 or t.count("MG093_LEAD=") != 2 \
             or not 0 <= vo.find(WHY93) < vo.find('if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n'):
-        _fail("RD35's closing reason is not keyed once, before 093's lead, on MG093_BROKEN and MG093_SAY (review C1, R7)")
-    li = vo.find('if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n  case "${MG093_SAY:-}" in')
+        _fail("RD35's closing reason and the lead's case are not keyed once, before 093's lead, on MG093_BROKEN, MG_WAIT "
+              "and MG093_SAY (review C1, R7, N1, N2)")
+    li = vo.find('if [ "${MG093_FAIL:-0}" != "0" ]; then\n  echo\n  case "$MG093_LEAD" in')
     if li < 0 or vo.find("\nfi\n", li) < 0:
         _fail("093's lead is not there (RD6)")
     lead = vo[li:vo.index("\nfi\n", li)]
-    if re.search(r"AI REPL", lead, re.I) or any(lead.count(a) != 1 for a in ("    wait)", "    unread)", "    whole|partial)", "    *)")):
-        _fail("093's lead says the assistant stops, or does not key on MG093_SAY's four cases")
+    if re.search(r"AI REPL", lead, re.I) or any(lead.count(a) != 1 for a in ("    wait)", "    unread)", "    whole|partial)", "    *)")) \
+            or lead.count('    unread)\n  if [ "${MG_WAIT:-}" = "unread" ]; then\n') != 1:
+        _fail("093's lead says the assistant stops, or does not key on MG093_LEAD's four cases and, for unread, on "
+              "MG_WAIT (review N1)")
     if vo.count('[ "${MG_SAY:-}" = "na" ]') != 2:
         _fail("NA-CA1's lead and the FAILED line's na branch are not both there (QD7)")
     fl = [l for l in vo.split("\n") if l.startswith('else echo; echo "  $EXPECTED_VERSION ($MODE): $FAIL FAILED')]

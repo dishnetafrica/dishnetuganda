@@ -18,24 +18,29 @@
 #
 # The repair, in order; it stops at the first problem and says what it changed (normally nothing):
 #   1. checks that 5.18.109 is installed — or 5.18.108, where a rollback left 093's file on disk (a later redeploy's
-#      MG-G1 refuses a 093 that is not whole and names this script) — with 093 exactly as the release carries it, and
-#      that no deploy is running;
+#      MG-G1 refuses a 093 that is not whole and names this script) — with 093 exactly as the release carries it,
+#      that no deploy is running, and that no other repair-093 is (a lock on repair-093.lock in the log folder, held
+#      until this run ends, however it ends; --status reads only and takes none; review 2, N2);
 #   2. reads where 093 stands. It repairs only REPAIRABLE: the ledger as above, every object of 093 that exists
 #      exactly as 093 makes it, and some missing. A ledger that records 093 otherwise (other bytes, twice, not last,
-#      or a row after it) is UNREPAIRABLE, because this script never changes the ledger;
+#      or a row after it) is UNREPAIRABLE, because this script never changes the ledger; so is anything of 093 in
+#      another shape, recorded or not. NOT_RUN is a ledger without 093 and nothing of it in another shape, which the
+#      runner completes at its next boot (review 2, N1);
 #   3. asks you to type REPAIR, checks again that no deploy is running, then makes a backup of the book beside it in
 #      the plugin's data folder (VACUUM INTO, checked), only where that folder has twice the book's size plus 64 MiB
 #      free;
 #   4. checks again that no deploy is running, then runs 093's own statements again in one transaction, as the book's
 #      owner (never as root): what exists is left as it is, what is missing is made, and 093's self-check row is
-#      written. It reads back inside the transaction and rolls everything back unless 093 is whole; then it reads
-#      back again.
+#      written unless it is there — read under the write lock, so a repair another session committed while this one
+#      waited is seen (review 2, N2). It reads back inside the transaction and rolls everything back unless 093 is
+#      whole; then it reads back again.
 # It never changes the runner's ledger (_migrations), never alters an object that exists, and refuses one that exists
 # in another shape (UNREPAIRABLE: send the log). It prints words and counts only — no phone, no name, no amount.
 # Where 093 reads WHOLE, or has not run yet, it names the next step by the installed version (review R3, S3): under
 # 5.18.109 the deploy's --after-only; under 5.18.108 the 5.18.109 deploy again, its --check first, each its own command.
 #
 # The log: /root/dnb-5.18.109/repair-093-<mode>-<UTC>.log, mode 600. Send back the LOG FILE (cat it), not the terminal.
+# Beside it, repair-093.lock (empty, mode 600) is the repair's lock: a lock is held only while a repair runs.
 # Exit: 0 done, or nothing to do; 1 refused or failed (it says whether anything changed); 2 a wrong argument.
 set -uo pipefail
 umask 077
@@ -87,6 +92,14 @@ if [ "$MODE" = "repair" ]; then
 fi
 
 mkdir -p "$LOG_DIR" && chmod 700 "$LOG_DIR" || refuse "the log folder $LOG_DIR could not be made"
+if [ "$MODE" = "repair" ]; then
+  # One repair at a time (review 2, N2): an exclusive lock on a file in the log folder, taken before this run's log is
+  # made (a second run in the same second would reuse that log's name) and held on descriptor 9 until this script
+  # ends; what it starts inherits it, and its end, however it ends, releases it. The file stays, empty.
+  command -v flock >/dev/null 2>&1 || refuse "flock is not available here"
+  exec 9>>"$LOG_DIR/repair-093.lock" || refuse "the lock file $LOG_DIR/repair-093.lock could not be opened"
+  flock -n 9 || refuse "another repair-093 is running (it holds $LOG_DIR/repair-093.lock): let it end — it says what it changed — then run this again"
+fi
 LOGF="$LOG_DIR/repair-093-$MODE-$(date -u +%Y%m%dT%H%M%SZ).log"
 ( umask 077; : > "$LOGF" ) && chmod 600 "$LOGF" || refuse "the log file $LOGF could not be made"
 LOG="$LOGF"

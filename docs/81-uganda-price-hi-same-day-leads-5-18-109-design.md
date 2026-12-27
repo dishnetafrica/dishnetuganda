@@ -589,17 +589,23 @@ partMG, partH, partEVU, partR, partFW and partZ (keepcheck109 unchanged).
 
 | Amends | Now reads |
 |---|---|
-| RD35's closing line (C1, R7) | The head stays *DO NOT ROLL BACK FOR THIS — nothing reads 093* and the line still ends *send the log*, but its reason is keyed. Where the run established a recorded 093 that is not whole (MG-CA1 read it not whole, or MG-CA2 judged a PARTIAL line): *a rollback cannot repair it and would block every redeploy until its repair*. Where 093 could not be read: *whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy refuses until its repair; --after-only reads it again*. Where 093 was only not yet applied (MG-CA1's wait ended with the ledger read and 093 absent, or R7's case alone): *the runner applies it at the next boot under either release; --after-only reads it again*. The same keyed line closes PASSED — 093 NOT WHOLE, NOT YET's 093 line and FAILED's 093 branch. |
-| RD35, how the repair is named (R1, S7) | MG-G1's refusal, MG-CA1's not-whole FAIL and MG-CA2's PARTIAL FAIL name `scripts/repair-093.sh` only for the one shape it repairs: 093 recorded once with the reviewed checksum as the ledger's last row, no row after it, nothing of it in another shape, and something missing — the tool's REPAIRABLE, which the deploy reads as `mg093_fix` (mg093 now reads `objsql=part` where every present object is as 093 makes it and some are absent). In any other shape they say that no tool of this release repairs the book, and ask for the log file. Where MG-CA1 did not read 093 on a copy, MG-CA2's PARTIAL FAIL says it is not established whether the repair applies. |
-| RD5 and RD25, the PARTIAL rule (S1, R2) | MG-CA2 judges a PARTIAL line for 093 only where MG-CA1 did not read 093 whole in the same run. Under MG-CA1's whole reading the line is history — the runner never rewrites it and the repair writes no log — so it is a note, and the two "no OK line" notes say that a PARTIAL line explains the missing OK line. This keeps RD25's chain reachable: a PARTIAL 093 after the copy, its summary, the repair, then `--after-only` PASSED. |
+| RD35's closing line (C1, R7; the fix check's N1, N2) | The head stays *DO NOT ROLL BACK FOR THIS — nothing reads 093* and the line still ends *send the log*, but its reason is keyed. Where the run established a recorded 093 that is not whole (MG-CA1 read it not whole, or MG-CA2 judged a PARTIAL line a FAIL): *a rollback cannot repair it and would block every redeploy until its repair*, and 093's lead is the not-whole one, whatever failed first. Where MG-CA1's wait ended on a ledger that did not answer, so that 093 may only be not yet applied: *whether a boot has applied 093 is not established — not yet applied, the runner applies it at the next boot under either release; applied and not whole, a rollback cannot repair it and every redeploy refuses until its repair; --after-only reads it again*, and the lead says the same. Where 093 is in the ledger but could not be read: *whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy refuses until its repair; --after-only reads it again*. Where 093 was only not yet applied (MG-CA1's wait ended with the ledger read and 093 absent, or R7's case alone): *the runner applies it at the next boot under either release; --after-only reads it again*. The same keyed line closes PASSED — 093 NOT WHOLE, NOT YET's 093 line and FAILED's 093 branch. |
+| RD35, how the repair is named (R1, S7) | MG-G1's refusal, MG-CA1's not-whole FAIL and MG-CA2's PARTIAL FAIL name `scripts/repair-093.sh` only for the one shape it repairs: 093 recorded once with the reviewed checksum as the ledger's last row, no row after it, nothing of it in another shape, and something missing — the tool's REPAIRABLE, which the deploy reads as `mg093_fix` (mg093 now reads `objsql=part` where every present object is as 093 makes it and some are absent). In any other shape they say that no tool of this release repairs the book, and ask for the log file. Where MG-CA1 did not read 093 on a copy, MG-CA2's PARTIAL FAIL says it is not established whether the repair applies. MG-G1's 093 reading that did not answer is a NO-GO of its own — not established, nothing changed, send the log file — and asserts nothing about the ledger (the fix check's N6). |
+| RD5 and RD25, the PARTIAL rule (S1, R2; the fix check's N2–N4) | MG-CA2 judges a PARTIAL line for 093 only where MG-CA1 did not read 093 whole in the same run, and then by what was read. It is a FAIL that establishes a recorded 093 not whole where MG-CA1 read 093 not whole, or where the line can only be this run's boot's — a first deploy's own run: MG-G1 read 093 absent at stage A, and the repair refuses while a deploy runs. Where MG-G1 read 093 whole at stage A (a redeploy, or its `--after-only`), the line was written before then and is history. In `--after-only` otherwise, MG-CA1 not having read 093, whether it is still not whole is not established — a repair may have run since — a failure of 093's that establishes nothing. Under MG-CA1's whole reading the line is history — the runner never rewrites it and the repair writes no log — so it is a note: it names another boot that ran 093 whole at the same time where an OK line stands beside the PARTIAL one (the runner takes no lock), a repair by hand only where none does, and never a repair in a first deploy's own run, where how 093 was put whole is not established. The deploy run records a PARTIAL line read instead of an OK line (`MG_CA2_SEEN=partial`), and the "no OK line" notes — the deploy's, the redeploy's and `--after-only`'s — say that a PARTIAL line explains the missing OK line. This keeps RD25's chain reachable: a PARTIAL 093 after the copy, its summary, the repair, then `--after-only` PASSED, before or after halving drops the line. |
 | RVS-11 (S2) | The sentence about the fee's amount describes `fw-wording.sh`'s log alone. The AI check's log is described as it is: the AI check's log holds every plan and product the assistant sees, by name with its price, and recent customer messages with their replies (phone numbers, e-mails and kit numbers masked); the text says to read it on the server and send it only as its own header says. |
-| RD19, the rollback's readings (S5, S6) | The read-only reading of NS-G1 and EVU-G1 after a rollback is the deploy's `--check` with `--redeploy`: it changes nothing, stops before the backup and asks nothing. Where none of the five switches reads on but one or more could not be read, the rollback says that the reading will not change on its own, that ROLLBACK is typed once each printed command has run and printed its line, and to send the log first where p or d could not be read. |
+| RD19, the rollback's readings (S5, S6) | The read-only reading of NS-G1 and EVU-G1 after a rollback is the deploy's `--check` with `--redeploy`: it changes nothing, stops before the backup and asks nothing. Where none of the five switches reads on but one or more could not be read, the rollback says that the reading will not change on its own, that ROLLBACK is typed once each printed command has run and printed its line, and to send the log first where p or d could not be read — as none of the four places was where LK-RB0 is not whole or a switch rule's controls did not hold (the fix check's N5). |
 
 **Corrected in the derivation, with no design change:** the header no longer says NS-G1's refusal prints the off pair;
 it describes the pair and prints none, as partNS decided (S4). FW-CA1 stays a deploy-run check: the header marks it as a
 note in `--after-only`, as VN-CA4 is marked, and the stage R heading follows the mode (C2). An unread live reading
 never agrees in EVU-CA1's `--after-only` check (X1). The scope is no longer claimed from the copies, which never carry
 it; LK-CA1 judges it (X3). MG093_SAY reads `unread`, not `wait`, where the ledger did not answer (X2).
+
+**The fix check of review 1** (27 Dec) read the fixed derivation (`cf6d4e2`; parts A–H `e078fd2d…`) finding by
+ note still had no PARTIAL line to name;
+S6's sentence missed p and d where LK-RB0 read nothing — and six new minor findings, N1–N6, each with its scenario.
+Their fixes amend the rows above: N1 and N2 RD35's closing line, N6 how the repair is named, N2–N4 the PARTIAL rule,
+N5 RD19. They are edits to partMG, partH, partR and partZ; keepcheck109 is unchanged.
 
 **The repair tool** (`2a59ae0`; R1 on its side, R3, S3, R4, R5, R6):
 - Its WHOLE was not the deploy's. A 093 the runner recorded from other bytes during the copy (root docs/76 §T.6) read
@@ -620,8 +626,52 @@ it; LK-CA1 judges it (X3). MG093_SAY reads `unread`, not `wait`, where the ledge
 - The harness gains S11 — a statement that fails inside the transaction, everything rolled back — and W9, the repair
   with its transaction removed, which S11 must catch; S12–S18 cover the ledger states, other shapes, NOT_RUN under
   5.18.108, the data-folder gates, the argument errors, the free-space refusal and a deploy started while the question
-  waits. The copies are W1–W6, W8 and W9: no W7 was ever written. **Not yet run:** it runs alone once the release
-  suite's two passes have ended.
+  waits. The copies are W1–W6, W8 and W9: no W7 was ever written. The second round below extends the harness;
+  neither version has run yet.
+
+**The repair tool, second round** (the fix check of `2a59ae0`, 27 Dec: R1, R3, S3, R5 and R6 fixed, R4 partly, two new
+minor defects, N1 and N2):
+- **N1: NOT_RUN was judged too early.** standing() answered NOT_RUN for any book whose ledger lacked 093, before it
+  looked for another shape. So a book with 093 unrecorded and lead_ask_at as INTEGER, or idx_wph_due on (due_at), read
+  NOT_RUN, exited 0, said "it should then read WHOLE" and printed a next step. But the runner records an unrecorded 093
+  over such a shape at its next boot and never makes it whole. Now another shape is judged first, recorded or not:
+  UNREPAIRABLE, exit 1, no next step. NOT_RUN is now only a ledger without 093 and nothing of 093 in another shape.
+  Checked in memory on books made by the pin's runner: the runner's own next boot turns that book WHOLE, and leaves the
+  INTEGER column's book UNREPAIRABLE. REPAIRABLE and WHOLE are unchanged, so the equality with the deploy's mg093_fix
+  stands. NOT_RUN is still wider than MG-G1's `absent`, which needs nothing of 093 at all; the NOT_RUN text covers the
+  gap by its order: open a plugin page, run --status until it reads WHOLE, then take the next step.
+- **N2: two runs at once.** Whether 093's self-check row is there is now read inside the transaction, once BEGIN
+  IMMEDIATE holds the write lock. If another run's PHP, left running by a dropped session, commits while this one waits,
+  the row is seen and skipped, and the repair reads WHOLE. Before, the INSERT failed and the wrapper said "NOT repaired"
+  over a book that was whole. A second repair is also refused while one runs. The wrapper takes an exclusive `flock` on
+  `repair-093.lock` in the log folder before it makes its own log, and holds it until it ends; any ending releases it.
+  The file stays, empty, mode 600. --status takes no lock. The lock cannot cover a PHP whose wrapper has died; the read
+  under the write lock covers that case.
+- **R4: the paths never exercised.** The harness gains S19–S28. Each path is reached through a real state where one
+  exists:
+  - a second connection to the book as its owner: it completes 093 and commits while the repair waits (S20), holds the
+    write lock past 15 seconds (S25), or keeps the -wal and -shm while the data folder is read-only to its owner (S23);
+  - a first wrapper waiting at its question (S21);
+  - files named as the backup's copy of each second (S22), and the same names with -journal for the LEFT path (S23);
+  - a row against its table's CHECK, whose copy then fails integrity_check (S24);
+  - wa_conversations missing, and a self-check row of 5 of 5 (S26);
+  - a log folder, a log file and a lock file that cannot be made (S27).
+- **No test hook was added to the tool.** One path has no plant: "committed, but the read-back does not read WHOLE". The
+  read-back reads what the transaction read WHOLE just before COMMIT. S28 reaches it with two copies of the PHP whose
+  read-back after COMMIT reads REPAIRABLE or stops; the wrapper is HEAD's.
+- **Not planted, and why.** "The copy could not be read back": no state makes a file VACUUM INTO has just written
+  unreadable to the same process a moment later. A folder turning read-only between VACUUM INTO and the removal: S23
+  plants the files to be removed instead. disk_free_space() failing on a folder that exists. flock missing on the host
+  (util-linux, as setpriv is).
+- **Weakened copies W10–W14**, each caught by the scenario built for it: the row read before the lock (S20), NOT_RUN
+  judged before another shape (S19), a copy that reads not ok left in place (S24), the lock taken out (S21), the LEFT
+  line dropped (S23).
+- **Checked without writing:** php -l and bash -n of the three files and of every copy; every copy's anchor exactly
+  once; partMG's mirrored strings once each; standing() and repair() on in-memory books made by the pin's runner (N1's
+  states, N2 in sequence, a write lock held 15 s, S11, and S24's and S26's plants); each block's declared count against
+  its assertions (28 blocks, 232 assertions).
+- **Expected when the harness runs alone:** 275 passed, 0 failed, weakened copies caught 13 of 13 (was 174 and 8 of 8).
+  **Not yet run.**
 
 ### R.3 The re-map, part by part
 

@@ -35,6 +35,15 @@
 # that no tool of this release repairs the book (R1, S7); MG-CA2's PARTIAL line is judged only where MG-CA1 did not read
 # 093 whole in the same run (S1, R2); MG093_BROKEN, set where a recorded 093 not whole is established, keys partH's
 # closing line (C1, R7); the wait names its own ending, wait or unread (X2).
+# Review 1's fix check (27 Dec; N2–N4, N6): MG-CA2's PARTIAL line, where MG-CA1 did not read 093 whole, is a FAIL that
+# establishes a recorded 093 not whole (MG093_BROKEN) only where MG-CA1 read 093 not whole or the line can only be
+# this run's boot's (a first deploy's own run: the repair refuses while a deploy runs); where MG-G1 read 093 whole at
+# stage A it is history; in --after-only otherwise, MG-CA1 not having read 093, whether it is still not whole is NOT
+# ESTABLISHED (a repair may have run since: MG093_SAY unread, no MG093_BROKEN). The deploy run records a PARTIAL line
+# read instead of an OK line (MG_CA2_SEEN=partial), which --after-only names; the redeploy's "no OK line" note is keyed
+# on the PARTIAL line as the deploy's is. The history note names another boot that ran 093 whole at the same time
+# where an OK line stands beside it, a repair by hand only where none does, and never a repair in a first deploy's own
+# run. MG-G1's 093 reading that did not answer is a NO-GO of its own, NOT ESTABLISHED.
 import re, subprocess, textwrap
 from d109lib import git, sha_at, md5_at
 
@@ -190,7 +199,7 @@ MG_HEAD = """# ── 5.18.109 (root docs/81 §R.6.3 RD5, RD6; §R.6.5 RD27, RD3
 #    reading keyed on it is then NOT ESTABLISHED. MG-CA1 waits up to 60 s on the live ledger, read-only, for 093's row;
 #    then reads one fresh copy through the installed code whatever the wait read: 092 whole (5.18.108's reading — the
 #    worker reads 092), 093 whole where the wait saw it, NA-CA1 as in 5.18.107. 093's applied_at is dated against the
-#    copy's start in a note, never judged. MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 did not read 093 whole in this run. Every 093 failure is
+#    copy's start in a note, never judged. MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 did not read 093 whole in this run: a FAIL where MG-CA1 read 093 not whole or the line can only be this run's boot's, history where MG-G1 read 093 whole at stage A, NOT ESTABLISHED in --after-only otherwise. Every 093 failure is
 #    bad093's (MG093_FAIL, apart from FAIL): nothing this release ships reads 093, so none stops a reply, and none may send
 #    the owner to a rollback — a failure of 093's checks alone is "PASSED — 093 NOT WHOLE" (partH). ──"""
 MG_FN = r'''mg_after() {
@@ -277,15 +286,22 @@ MG_FN = r'''mg_after() {
   w9="$(sed -n '/--line1--/q;p' <<<"$log" | grep -c 'WARNING: 093_price_hi_lead_ask\.sql has been modified after being applied (checksum mismatch)')"
   l1="$(sed -n '/--line1--/{n;p;q}' <<<"$log")"; mk=""; mkt=""
   case "$l1" in "["*"] --- earlier entries trimmed ---") mk=1; mkt="$(date -u -d "$(sed -E 's/^\[([^]]*)\].*/\1/' <<<"$l1")" +%s 2>/dev/null)" ;; esac
+  # the deploy run's reading, for --after-only: the OK line (1), a PARTIAL line instead (partial; review N3),
+  # neither (0), or a wait that did not see 093 (nowait)
   if [ "$MODE" = "deploy" ]; then
-    if [ -z "$seen" ]; then printf 'MG_CA2_SEEN=nowait\n' >> "$STATE"; elif [ "$okl" -gt 0 ]; then printf 'MG_CA2_SEEN=1\n' >> "$STATE"; else printf 'MG_CA2_SEEN=0\n' >> "$STATE"; fi
+    if [ -z "$seen" ]; then printf 'MG_CA2_SEEN=nowait\n' >> "$STATE"; elif [ "$okl" -gt 0 ]; then printf 'MG_CA2_SEEN=1\n' >> "$STATE"; elif [ "$pl" != "0" ]; then printf 'MG_CA2_SEEN=partial\n' >> "$STATE"; else printf 'MG_CA2_SEEN=0\n' >> "$STATE"; fi
   fi
   MG_CA2_R=ok
-  # under MG-CA1's whole reading a PARTIAL line is history: the runner never rewrites it, and the engineer's repair
-  # writes no log, so it stays until halving drops it — RD35: a PARTIAL 093, its repair, then --after-only PASSED
-  # (review S1, R2)
-  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-partial}"; MG093_BROKEN=1; bad093 "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; $( case "$rp" in fix) echo "its repair is scripts/repair-093.sh (an engineer's step: send the log file first)" ;; other) echo "no tool of this release repairs this book (MG-CA1 above) — send the log file" ;; *) echo "whether scripts/repair-093.sh repairs it is not established, MG-CA1 not having read 093 on a copy (above) — send the log file first" ;; esac ). Nothing 5.18.109 ships reads 093, so no reply is affected"
-  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part: the runner never rewrites the line, and MG-CA1 reads 093 whole now (its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column, no row after it), so it was put whole since, by hand (scripts/repair-093.sh) — history, not judged"; fi
+  # a PARTIAL line is judged — a FAIL, MG093_BROKEN — where MG-CA1 read 093 not whole in this run (rp), or where the
+  # line can only be this run's boot's: a first deploy's own run (MG-G1 read 093 absent at stage A, and the repair
+  # refuses while a deploy runs). Under MG-CA1's whole reading, or MG-G1's at stage A, it is history: the runner never
+  # rewrites it and the engineer's repair writes no log, so it stays until halving drops it — RD35: a PARTIAL 093, its
+  # repair, then --after-only PASSED (review S1, R2). In --after-only otherwise, MG-CA1 not having read 093, whether it
+  # is still not whole is NOT ESTABLISHED: a repair may have run since (review N2). The history note names a repair by
+  # hand only where no OK line stands beside the PARTIAL one, and never in a first deploy's own run (review N4)
+  if [ "$pl" != "0" ] && [ -z "$ok3" ] && { [ -n "$rp" ] || [ "$MODE|$mg" = "deploy|absent" ]; }; then MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-partial}"; MG093_BROKEN=1; bad093 "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; $( case "$rp" in fix) echo "its repair is scripts/repair-093.sh (an engineer's step: send the log file first)" ;; other) echo "no tool of this release repairs this book (MG-CA1 above) — send the log file" ;; *) echo "whether scripts/repair-093.sh repairs it is not established, MG-CA1 not having read 093 on a copy (above) — send the log file first" ;; esac ). Nothing 5.18.109 ships reads 093, so no reply is affected"
+  elif [ "$pl" != "0" ] && [ -z "$ok3" ] && [ "$mg" != "present" ]; then MG_CA2_R=bad; MG093_SAY="${MG093_SAY:-unread}"; bad093 "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part, and MG-CA1 did not read 093 on a copy in this run (above): whether 093 is still not whole is NOT ESTABLISHED — a repair (scripts/repair-093.sh) may have run since the deploy. Nothing 5.18.109 ships reads 093, so no reply is affected — --after-only reads it again"
+  elif [ "$pl" != "0" ]; then note "MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part: the runner never rewrites the line, $( if [ -n "$ok3" ]; then echo "and MG-CA1 reads 093 whole now (its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column, no row after it), so $( if [ "$okl" -gt 0 ]; then echo "another boot ran it whole at the same time (its OK line)"; elif [ "$MODE|$mg" = "deploy|absent" ]; then echo "how it was put whole is not established: no repair runs while a deploy runs, and no OK line stands beside it"; else echo "it was put whole since, by hand (scripts/repair-093.sh)"; fi)"; else echo "and MG-G1 read 093 whole at $( [ "$MODE" = "after" ] && echo "the deploy's" || echo "this run's") stage A — the runner never runs a recorded file again, so the line was written before then (MG-CA1 did not read 093 on a copy in this run, above)"; fi) — history, not judged"; fi
   if [ "$w9" != "0" ]; then
     if [ -n "$seen" ] && [ -n "$ok3" ] && [ "$r9" = "ok" ]; then
       note "MG-CA2 migration.log holds 093's checksum WARNING ($w9): a read met bytes other than those recorded — the tar straddle (root docs/76 §T.6, TD12): tar rewrites a 093 already recorded whole, and a boot read it meanwhile. MG-CA1 (checksum, ${MIG109_SC##*:} of ${MIG109_SC##*:}, objects, column) and R1 (the installed file at the pin's sha256) hold, so the WARNING was transient"
@@ -293,7 +309,7 @@ MG_FN = r'''mg_after() {
   fi
   if [ "$okl" -gt 0 ]; then ok "MG-CA2 migration.log holds 093's OK line ($okl)$( [ "$pl" = "0" ] && echo " and no PARTIAL line for it")"
   elif [ -z "$mg" ]; then note "MG-CA2 NOT ESTABLISHED — THE STATE FILE HOLDS NO MG_G1 RECORD (an older state file): whether 093 was this deploy's to apply cannot be told, so its missing OK line is not judged"
-  elif [ "$mg" = "present" ]; then note "MG-CA2 no OK line for 093 in migration.log — a redeploy: 093 was applied by an earlier deploy, the runner writes nothing for an applied file, and halving may have dropped the line since"
+  elif [ "$mg" = "present" ]; then note "MG-CA2 no OK line for 093 in migration.log — a redeploy: 093 was applied by an earlier deploy, the runner writes nothing for an applied file, and $( [ "$pl" != "0" ] && echo "the boot that ran it logged a PARTIAL line for it instead ($pl, above)" || echo "halving may have dropped the line since")"
   elif [ "$MODE" = "deploy" ]; then
     if [ -z "$seen" ]; then note "MG-CA2 NOT ESTABLISHED — $( [ "$MG_WAIT" = "absent" ] && echo "NO BOOT HAD APPLIED 093 WHEN THE LOG WAS READ" || echo "093 COULD NOT BE SEEN IN THE LEDGER WHEN THE LOG WAS READ: THE LEDGER DID NOT ANSWER AT THE END OF THE WAIT") (MG-CA1's wait; its FAIL stands)"
     elif [ "$pl" != "0" ]; then note "MG-CA2 no OK line for 093 in migration.log: the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file"
@@ -304,6 +320,7 @@ MG_FN = r'''mg_after() {
       0) if [ "$pl" != "0" ]; then note "MG-CA2 no OK line for 093, and stage R of the deploy read none either (MG_CA2_SEEN=0): the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file"
          else note "MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093, AND STAGE R OF THE DEPLOY READ NONE EITHER (MG_CA2_SEEN=0), AFTER ITS WAIT SAW 093 IN THE LEDGER: the runner writes the ledger row and the OK line microseconds apart, so neither halving nor a later trim explains it"; fi ;;
       1) note "MG-CA2 no OK line for 093 now — stage R of the deploy read it after the first boot (MG_CA2_SEEN=1), and it is gone since: $( [ -n "$mk" ] && echo "the log's first line is the runner's trim marker — 071_dpo_payments.sql's checksum WARNING is logged on every boot, so the runner halves the log within hours" || echo "the log's first line is no trim marker, so halving is not the cause: the log was rewritten or replaced some other way")" ;;
+      partial) note "MG-CA2 no OK line for 093 — stage R of the deploy read a PARTIAL line for it instead (MG_CA2_SEEN=partial; the runner writes one or the other for a file)$( if [ "$pl" != "0" ]; then echo ", and migration.log still holds it ($pl, above)"; elif [ -n "$mk" ]; then echo ", and halving has dropped it since: the log's first line is the runner's trim marker — 071_dpo_payments.sql's checksum WARNING is logged on every boot, so the runner halves the log within hours"; else echo ", and it is gone since: the log's first line is no trim marker, so halving is not the cause — the log was rewritten or replaced some other way"; fi)" ;;
       nowait|"")
         if [ -n "$mk" ] && [ -n "$mkt" ] && [ -n "$au" ] && [ "$mkt" -ge "$au" ]; then
           note "MG-CA2 no OK line for 093 now — $( [ "$v" = "nowait" ] && echo "stage R's wait timed out (MG_CA2_SEEN=nowait), so its reading says nothing about the line;" || echo "the state file holds no MG_CA2_SEEN record;") the log's first line is a trim marker stamped (read as UTC) at or after 093's applied_at: 071_dpo_payments.sql's checksum WARNING is logged on every boot, and the runner halves the log within hours"
@@ -647,7 +664,7 @@ def apply(doc, ctx):
         "  # (a first deploy) — or present whole: its checksum, its row 6 of 6, its five objects and its column as the pin's 093\n"
         "  # makes them on :memory: after 017, 093 the last row (a redeploy after a rollback). Anything else is NO-GO and nothing\n"
         "  # is changed: a 093 the runner recorded partial, or with other bytes, is never re-run, and a stray column or object\n"
-        "  # without its row, or a row after 093 (094 or later), is no book this release was built for. Nothing 5.18.109 ships\n"
+        "  # without its row, or a row after 093 (094 or later), is no book this release was built for; a reading that did not answer is NO-GO too, NOT ESTABLISHED (review N6). Nothing 5.18.109 ships\n"
         "  # reads 093; its repair, for the one shape scripts/repair-093.sh repairs (mg093_fix), is an engineer's step, never this script's. The deploy run keeps the\n"
         "  # verdict (MG_G1, written to the state file at the DEPLOY step).\n", "MG-G1's 093 comment") + \
         '  o="$(qf_php mg093 "$sub/code" "$sub/plugin.sqlite3")"; MG_G1_LINE="$o"\n' \
@@ -656,6 +673,7 @@ def apply(doc, ctx):
         '      ok "MG-G1 the copy\'s migration ledger has no 093, and the book none of its objects and no column ($o) — a first deploy: 093 applies at the first boot after the copy (QF-G2 tries it on a copy first, with its negative control)" ;;\n' \
         '    "mig093=1 cks=${MIG109_LAST_MD5:0:16} sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 colsql=same table=1 last=$MIG109_LAST after=0 at="*) MG_G1=present\n' \
         '      ok "MG-G1 the copy\'s migration ledger holds 093 whole — its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column as the pin\'s 093 makes them, no row after it — a redeploy after a rollback: no boot applies it again" ;;\n' \
+        '    ""|"?"*) cih_drop "$sub"; stop "NO-GO (MG-G1): 093 could not be read on the copy (${o:-no answer}) — whether the book holds it whole is NOT ESTABLISHED. Nothing was changed. Send the log file" ;;\n' \
         '    *) cih_drop "$sub"; stop "NO-GO (MG-G1): the book holds a 093 that is not whole, or a book this release was not built for ($o) — a 093 present with other bytes, or without its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, or with objects or a column other than the pin\'s 093 makes; or its column or an object without its ledger row; or a migration after 093. The runner never re-runs a file it has recorded, so a deploy over it repairs nothing. Nothing 5.18.109 ships reads 093, so no reply is affected; $( mg093_fix "$o" && echo "its repair is an engineer\'s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first" || echo "no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape or without its ledger row — send the log file" ). Nothing was changed" ;;\n' \
         '  esac\n'
     doc.insert_before("  lk_g1                # LK-G1 — the ladder's keys as found (root docs/74 §H.4.3): a refusal stops here, nothing changed\n",
@@ -831,7 +849,11 @@ def apply(doc, ctx):
                  ("new MigrationRunner(", 5), ("qf_php mg093 ", 3), ("qf_php neg093 ", 1), ("qf_php mgledger ", 1),
                  ("bad093 ", None), ("db_mig109() {", 1), ('$(db_mig109 "', 1), ("$MIG109_LAST:ok:OK:$MIG109_STMTS", 1),
                  ("mg093_fix() {", 1), ('mg093_fix "$o"', 2), ("MG093_BROKEN=1", 2),
-                 ('  if [ "$pl" != "0" ] && [ -z "$ok3" ]; then MG_CA2_R=bad;', 1)):
+                 ('      partial) note "MG-CA2 no OK line for 093', 1), ("then printf 'MG_CA2_SEEN=partial", 1),
+                 ('  elif [ "$pl" != "0" ] && [ -z "$ok3" ] && [ "$mg" != "present" ]; then MG_CA2_R=bad;', 1),
+                 ("another boot ran it whole at the same time (its OK line)", 1),
+                 ('    ""|"?"*) cih_drop "$sub"; stop "NO-GO (MG-G1): 093 could not be read on the copy', 1),
+                 ('  if [ "$pl" != "0" ] && [ -z "$ok3" ] && { [ -n "$rp" ] || [ "$MODE|$mg" = "deploy|absent" ]; }; then MG_CA2_R=bad;', 1)):
         c = doc.t.count(s)
         if (n is None and c < 1) or (n is not None and c != n):
             raise SystemExit(f"PART MG: the result holds {s!r} {c} times, not {n if n is not None else '≥1'}")
