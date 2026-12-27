@@ -1,0 +1,1506 @@
+{
+ "prod": {
+  "method": "READ-ONLY sweep at 3767406 (5.18.108), each hit re-checked at d8aa5ce (5.18.109). Nothing was written and no test was run.\n\n1. PRODUCERS. I ran git grep over EVERY tracked file in dishnet-hybrid-sudan/ (php, html, js, mjs, twig, json, sql/migrations, sh, py, csv, md), with and without tests/ and docs/.\n   - -i 'accountBalance|accountOutstanding|accountCredit|account_balance|account_outstanding|account_credit'.\n   - -i 'accountStandings|StandingsBalance|creditBalance|client\\.balance|clientBalance|client_balance|crm_balance|crmBal|ucrm_balance'.\n   - The index key: \"\\['bal'\\]|\\.bal\\b|'bal'|\\\"bal\\\"\".\n   - Every balance-key assignment: \"'balance'\\s*=>|\\[.balance.\\]\\s*=\". I then followed each value to its readers by key name: balance, bal, account_balance, total_due, invoices_unpaid, crm_bal, crm_outstanding, crm_bal_raw, owes, in_credit, credit_remaining, outstanding.\n   - Whole-repo grep outside the plugin: accountBalance, accountOutstanding, customer_context.\n2. CONSUMERS. I traced every endpoint action that carries the value (wa_crm_client_info, wa_customer_360, customer_context, crm_search_customer/crm_search, customer_invoices, customer_360, customer_ledger, org7_status, sl_audit_suspended, crm_client_inspect, splynx_invoice_dryrun, debug_client_sample, client_search_index, ai_tools identify_customer/customer/account) into html/js/php callers, including pwa/support.html, retailer/index.html and the n8n workflow.\n3. LOCAL COPIES. I traced the store tables:\n   - ucrm_clients_cache, sp_client_index, org7_crm_cache and org7_crm_balance_cache (all BLOB tables);\n   - invoice_cache_<cid>;\n   - retailers.crm_bal_raw and crm_outstanding, and the postpone marker file;\n   - client_search_index.\n4. SINK SCAN. I scanned the 197 files mentioning balance|bal|outstanding for client-balance lines, excluding wallet, cashbook, SSP, imprest, staff-ledger, HRM and LTE/BlueCard contexts. I checked e-mail/WA templates, CustomerEmails, NotificationService, OverdueDunningHelpers, LegalContent, FcmPush, KnowledgeBase, profiles/*.json and the CSV exports (fputcsv: none carries a client balance). Migrations store no client-balance column.\n5. TENANT GATES. I grepped each sink file for TenantProfile, uganda, south_sudan and tenant. No balance path is tenant-gated.\n6. 5.18.109. git diff --stat 3767406 d8aa5ce shows only DishNetTools (+47 lines), DishNetAiBrain, AiReplyWorker and ai_tools changing among these files. No balance line's text changes; the shifted line numbers are given in each item.\n\nExcluded, not this field:\n- invoice and quote balances (QuotationService, QuotePdfService, templates/quote_dishnet.html, webhook invoice amountToPay, InvoiceReminders, DPO);\n- CashbookService::accountBalance and BankImport;\n- the retailer wallet newBalance (NotificationService:568, :614);\n- Splynx and BlueCard balances;\n- FtthCrmService and post_admin.php:572, which WRITE a wallet to uCRM.\n\nNot counted as sinks:\n- tests/, and the root-level test_fresh_crm_guards.php (accountOutstandingRaw);\n- prose only: SAFETY.md, tabs/admin/changelog.php:48, and the whatsapp.php:818-821 help text.\n\nKEY CAVEAT (from code, plus a partial live reading): on a store where client_search_index is the structured table, the index carries NO 'bal' and NO 'search' key.\n- The code: migration 054/074; ClientSearchIndex.php:7-10 says SqliteStore::save() \"silently discards\" the JSON rebuilds; save() returns early at SqliteStore.php:434. load() then returns SELECT * columns: id, name, phone, phone_norm, service, updated_at, email, flags.\n- The live reading: the 26 Sep journey audit read the Uganda index's name, email and is_lead columns through SELECT * (scripts/journey-audit.sh:324-325; docs/39:68 \"row updated 08:40:06\").\n- So every index-'bal' sink most likely reads undefined or 0 on Uganda: the collect-payment search labels, customer_lookup's list colour, the ceo_dashboard Overdue KPI, and customer_context.balance.\n- It also means collect_payment.php:930 c.search.indexOf throws, so the backwards search-result and selected-card labels are reachable only through the empty-index fallback (:420-430, or api_crm_sync.php:69-74). customer_lookup.php:248 x.search.indexOf throws the same way when a query is typed.\n- This should be confirmed on the server.\n\nWebhook payloads: no sink reads a balance from a posted uCRM body. client.* events refetch clients/{id} (\"From uCRM, never the posted body (5.18.37)\", webhook.php:2465-2466).\n\nn8n: customer_context.balance reaches n8n/DishNet_Uganda_AI_Bot_v1.0.json \"Ctx · Plugin Lookup\", but \"Ctx · Merge\" reads only found, customer.name, service and status, so the in-repo workflow discards it.\n\nOUT OF SCOPE but found: two copies outside the plugin carry the same backwards readers.\n- dishnet-ai/lib/DishNetTools.php:263-264 (owes and in_credit), reached by dishnet-ai/ai_tools.php:118 and dishnet-ai/workers/AiReplyWorker.php:175.\n- dishnet-ai/lib/DishNetAiBrain.php:306 (OWED for a positive balance).\n- hybrid-plugin/ has the same at lib/DishNetTools.php:263-264, ai_tools.php:116, workers/AiReplyWorker.php:175 and lib/DishNetAiBrain.php:306.\n- CLAUDE.md describes dishnet-ai as a plugin running on the DishNet server. I did not sweep these trees further.\n\nCorrection to notes.json: it says wa_customer_360 has \"no in-repo reader\", but pwa/support.html:1077-1081 reads it.\n\nTenancy: South Sudan's uCRM sign has never been read, so on South Sudan every \"right\" and \"backwards\" verdict below rests on Uganda's reading.",
+  "items": [
+   {
+    "where": "lib/DishNetTools.php:263-264",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{id}, :252-256), getAccount owes/in_credit",
+    "direction": "positive_as_owed",
+    "who_sees": "the external brain only, through ai_tools.php ?tool=account (:116-119), when ai_tools_token is set. The same data also lands in AiReplyWorker ctx['account'] (:647-648), but the in-process prompt never renders the flags, and ShopBotPayload NEVER_SENT lists account.owes and account.in_credit",
+    "tenant": "both (no tenant gate)",
+    "in_f_ac1_list": true,
+    "evidence": "'owes' => $balance > 0.01, 'in_credit' => $balance < -0.01. At d8aa5ce: :310-311, ai_tools :122-125"
+   },
+   {
+    "where": "lib/DishNetAiBrain.php:1918-1921",
+    "same_at_d8aa5ce": true,
+    "source": "getAccount 'balance' (uCRM accountBalance) via AiReplyWorker ctx['account']",
+    "direction": "positive_as_owed",
+    "who_sees": "the model on the accounts line, then the customer in its WhatsApp reply",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'- Balance: '.abs.($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed')).\n- Filled at AiReplyWorker:644-649 (CHANNEL_ACCOUNT, identified, not ambiguous).\n- The role says 'State amounts exactly as given' (:1146-1155), and Part K says answer 'how much do I owe' from ACCOUNT (:727-729).\n- d8aa5ce: :1969-1972"
+   },
+   {
+    "where": "lib/CustomerDataTools.php:382-389",
+    "same_at_d8aa5ce": true,
+    "source": "UcrmCustomerDataGateway::client() 'balance' = uCRM accountBalance (UcrmCustomerDataGateway.php:46, live clients/{id})",
+    "direction": "positive_as_owed",
+    "who_sees": "two readers:\n- the model, as the get_my_balance tool of ClaudeWaClient on the older WaAutoReplyService AI path (WaAutoReplyService.php:1163, 1194-1196; provider claude only, since GptWaClient gets no tools);\n- AiReplyWorker's shadow compare (:844), which only logs",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'state' => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear'). amount stays the signed value"
+   },
+   {
+    "where": "lib/WaAutoReplyService.php:542-559",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{id} via lookupCrmClient :677-681)",
+    "direction": "positive_as_owed",
+    "who_sees": "customers on the older WhatsApp accounts auto-reply. Triggered by '1' or balance/owe/bill words (:466-467, :491-492), sent from the accounts number",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "- $balance > 0.01 → 'your current balance is … Once paid, send 2'.\n- < -0.01 → 'you actually have a credit of …'.\n- else → '$0 balance'"
+   },
+   {
+    "where": "tabs/engage/wa_inbox.php:359-363",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint wa_crm_client_info field balance (api_whatsapp.php:382 = uCRM accountBalance, live)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff in the Inbox chat header, on every chat linked to a CRM client (RBAC admin/wa_inbox)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "if(bal>0.01) 'Owes' red; else if(bal<-0.01) 'Credit' green; else '$0 — clear'"
+   },
+   {
+    "where": "pwa/support.html:762-768",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint wa_crm_client_info field balance (api_whatsapp.php:382, uCRM accountBalance)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff using the support PWA, in the chat CRM bar (WhatsAppAccess.php:58 allows the action)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "`${bal>0?'red':'green'}` and bal>0 ? '⚠️ …owing' : '✅ Clear'. A real debt (negative) shows 'Clear' in green. Found by today's reviewer; it is not in notes.json or §AC.16"
+   },
+   {
+    "where": "pwa/support.html:1079-1081",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint wa_customer_360 field balance (api_whatsapp.php:969, uCRM accountBalance, live)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff using the support PWA, in the customer-360 panel ('Account Balance', :1051-1052)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "bal>0 ? '-'+CUR+abs (red) : CUR+'0.00' (green). An owing customer reads 0.00 and green, so the debt is hidden entirely. notes.json said wa_customer_360 had no in-repo reader"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:946-947",
+    "same_at_d8aa5ce": true,
+    "source": "client_search_index 'bal' (cron_sync.php:494, api_handlers.php:49). Fallback when the index is empty: ucrm_clients_cache accountBalance (:420-430)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff collecting money: Collect Payment search results (RBAC sales/collect_payment)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "c.bal > 0 → '-CUR x owes' red; c.bal < 0 → '+CUR x credit' green.\n- Caveat: on a structured client_search_index the rows have no bal and no search.\n- So :930 `c.search.indexOf` throws, and this label is reachable only through the empty-index fallback; where reached, bal undefined reads CUR0.00"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:1007-1008",
+    "same_at_d8aa5ce": true,
+    "source": "the same index 'bal', passed through crmPickResult(:957, :991-994)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff collecting money: the selected-customer card",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "balance > 0 red plus '(owes)'; otherwise green, no label. Same structured-index caveat as :946"
+   },
+   {
+    "where": "lib/GptWaClient.php:241",
+    "same_at_d8aa5ce": true,
+    "source": "ctx['balance'] (:201), which no caller sets",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody (dormant). WaAutoReplyService passes AiMinimalContext::build (identified, name, channel only), and FollowUpEvaluator passes []",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'- Outstanding balance: {$balance}' for any non-empty signed value. It would label a credit as outstanding if a caller ever fed accountBalance"
+   },
+   {
+    "where": "lib/ClaudeWaClient.php:373",
+    "same_at_d8aa5ce": true,
+    "source": "ctx['balance'] (:326), stripped by AiMinimalContext::enforce at :67",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody (dormant)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "The same 'Outstanding balance' line as GptWaClient. enforce() keeps only identified, name and channel"
+   },
+   {
+    "where": "webhook.php:449-456",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{id} at :1145, :2896 callers)",
+    "direction": "negative_as_owed",
+    "who_sees": "two readers:\n- customers: WhatsApp 'Invoice Auto-Paid' leftover-credit line, via NotificationService::invoiceAutoPaid (:728-750; called webhook.php:644);\n- the webhook_log.json entry (:645-647)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'// positive = credit'; credit_remaining = max(0, round($acctBal,2)). Reached only when the invoice is fully paid at creation"
+   },
+   {
+    "where": "cron_wallet_sync.php:176-177",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance of each retailer's Org-7 client (live)",
+    "direction": "negative_as_owed",
+    "who_sees": "a decision: it writes the retailer's wallet and crm_outstanding (:201-206) plus crm_bal_raw.\n- Accountants see the result as 'Outstanding Debts' in accounts_wallets.php:11-21 and :45.\n- Also log_msg_wallet_sync (:232) and org7_crm_balance_cache (:243, never read)",
+    "tenant": "both (only retailers with ftth_crm_client_id)",
+    "in_f_ac1_list": true,
+    "evidence": "$owesAmt = $crmBal < 0 ? round(-$crmBal,2) : 0"
+   },
+   {
+    "where": "main.php:371-372",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (Org-7 retailer clients, live)",
+    "direction": "negative_as_owed",
+    "who_sees": "a decision: retailer wallet, crm_outstanding and passbook entries (:384-400); mainLog (:404); org7_crm_balance_cache file (:419)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "The inline legacy copy of the wallet sync: $owesAmt = $crmBal < 0 ? -$crmBal : 0"
+   },
+   {
+    "where": "includes/post/post_sync.php:232-234",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (Org-7 retailer clients, live)",
+    "direction": "negative_as_owed",
+    "who_sees": "admin: 'Sync Wallets' preview and apply (the report in the session, shown at retailers.php:1110-1160); a decision writing wallet and crm_outstanding (:257-259)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'// UCRM: negative balance = retailer owes DishNet'; owesAmt = crmBal<0 ? -crmBal : 0"
+   },
+   {
+    "where": "tabs/admin/retailers.php:1133-1134",
+    "same_at_d8aa5ce": true,
+    "source": "the wallet report crm_bal (post_sync.php:242, uCRM accountBalance)",
+    "direction": "negative_as_owed",
+    "who_sees": "admin, on the Retailers tab: the 'CRM Balance' column of the wallet-sync preview",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "Colour #c0392b when crm_bal<0, green otherwise; the signed number is shown. The next column, 'Owes DishNet', is owes_amt"
+   },
+   {
+    "where": "tabs/admin/retailers.php:1308-1309",
+    "same_at_d8aa5ce": true,
+    "source": "org7_crm_cache clients[].balance (post_sync.php:69 = uCRM accountBalance; saved :98). The same values are served by the API org7_status clients[].balance (api_retailer.php:356-363), which no in-repo page reads",
+    "direction": "negative_as_owed",
+    "who_sees": "admin, on the Retailers tab: the Org-7 client list",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "Red when balance < 0, green when > 0; '$'.number_format(balance) shown signed. post_sync:69 was listed in the notes as a pass-through; this sink was not"
+   },
+   {
+    "where": "includes/api/api_retailer.php:108-115",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{custId})",
+    "direction": "negative_as_owed",
+    "who_sees": "admin, through the activity log ('credit_payment_warning'); a decision only (logs, payment still allowed)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'// Negative = owes money, Positive = has credit'; if ($accountBalance >= 0) log 'Payment to client with zero/credit balance'. This is the PWA collect_payment action"
+   },
+   {
+    "where": "includes/post/post_field.php:903-912",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live)",
+    "direction": "negative_as_owed",
+    "who_sees": "admin, through the activity log; a decision only",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "The same >= 0 'zero/credit balance' phantom-revenue warning, on the web collect form"
+   },
+   {
+    "where": "includes/api/api_retailer.php:792-808",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{cid}) in action customer_ledger",
+    "direction": "negative_as_owed",
+    "who_sees": "staff collecting money. On Collect Payment the invoice list shows a virtual 'BAL' card, 'Account balance due' (collect_payment.php:1054, :1105), and the full-amount button pre-fills total_due. Also cached to invoice_cache_<cid> (:821), read by the two items below",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "if (no open invoices && $accountBalance < 0) a virtual row with amountToPay = abs(balance), and total_due = abs(balance)"
+   },
+   {
+    "where": "includes/api/api_retailer.php:817",
+    "same_at_d8aa5ce": true,
+    "source": "customer_ledger field account_balance (raw signed uCRM accountBalance); also field client = the full raw uCRM record (:812)",
+    "direction": "sign_neutral",
+    "who_sees": "nobody in the repo. collect_payment reads only invoices_unpaid, total_due and payments; fiber_status reads client name and contacts. The value is stored in invoice_cache_<cid> (:821)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'account_balance' => $accountBalance passed through unchanged"
+   },
+   {
+    "where": "includes/widgets/fiber_status.php:32",
+    "same_at_d8aa5ce": true,
+    "source": "invoice_cache_<cid>.data.total_due (the customer_ledger cache, which includes abs(accountBalance) when the balance is negative)",
+    "direction": "negative_as_owed",
+    "who_sees": "staff on the accounts dashboard (accounts_dashboard.php:471) and the sales dashboard (sales_dashboard.php:354): the 'due' column",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "Line 177 shows total_due > 0 in red as CUR amount. The sign judgement is inherited from api_retailer.php:794"
+   },
+   {
+    "where": "lib/KycFunnelService.php:252-268",
+    "same_at_d8aa5ce": true,
+    "source": "invoice_cache_<cid>: invoices_unpaid (which includes the virtual BAL row) and total_due",
+    "direction": "negative_as_owed",
+    "who_sees": "staff on the KYC funnel widget (includes/widgets/kyc_funnel.php) and the cron-debug funnel; a decision (stage s6_paid)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "count($unpaid) === 0 is required for s6_paid. A negative balance with no open invoice adds the virtual row, so the client is not 'paid'"
+   },
+   {
+    "where": "tabs/admin/ceo_dashboard.php:84",
+    "same_at_d8aa5ce": true,
+    "source": "client_search_index 'bal' (cron_sync.php:494)",
+    "direction": "negative_as_owed",
+    "who_sees": "admin and the CEO: the 'Overdue' KPI (:455) and an alert over 500 (:246)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$overdue = abs(sum of bal where bal < 0). On a structured index bal is absent, so the KPI reads 0"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:261",
+    "same_at_d8aa5ce": true,
+    "source": "client_search_index 'bal' (loaded :24)",
+    "direction": "negative_as_owed",
+    "who_sees": "support staff in the customer list, BALANCE column (:269)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "bc = r.bal<0 ? red : r.bal>0 ? green; shows $(r.bal) signed.\n- Structured-index caveat: bal is absent, so the column renders no number.\n- And :248 x.search.indexOf throws when a query is typed"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:334",
+    "same_at_d8aa5ce": true,
+    "source": "customer_360 field client = raw uCRM record (api_retailer.php:705); reads c.accountBalance || c.accountStandingsBalance (:315)",
+    "direction": "negative_as_owed",
+    "who_sees": "admin or staff with the customer_financials permission (FIN, :7 and :226): the 360 header 'account balance'",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "bc2 = bl<0 ? red : bl>0 ? green; shows $(bl) signed"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:338",
+    "same_at_d8aa5ce": true,
+    "source": "the same c.accountBalance (:315)",
+    "direction": "negative_as_owed",
+    "who_sees": "the same FIN staff: the balance bar",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'Account Balance' green if bl>=0, red otherwise; 'Credit' = Math.max(0,bl). Its 'Outstanding' comes from invoices (summary.total_owed), not the balance"
+   },
+   {
+    "where": "tabs/support/service_status.php:34-38",
+    "same_at_d8aa5ce": true,
+    "source": "customer_invoices field client = raw uCRM record (api_retailer.php:604); reads client.accountBalance. The endpoint's own 'balance' field (:607) is not read",
+    "direction": "negative_as_owed",
+    "who_sees": "support staff: Service Status (RBAC support/service_status)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'Balance:' coloured (bal<0 ? '#dc3545' : '#28a745'), signed value shown"
+   },
+   {
+    "where": "tabs/accounts/accounts_ledger.php:421-439",
+    "same_at_d8aa5ce": true,
+    "source": "sp_client_index[].balance (api_crm_misc.php:392, :417, :438: uCRM accountBalance copied from ucrm_clients_cache at ucrm_sync_done; a BLOB table)",
+    "direction": "negative_as_owed",
+    "who_sees": "accountants on the Ledger tab: 'Recent UCRM customers' of the selected salesperson (route permission 'ledger')",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "if ($_ucBal != 0) shows abs() in red when <0, green otherwise. No label. New: the notes cite only :610-612"
+   },
+   {
+    "where": "tabs/accounts/accounts_ledger.php:577-612",
+    "same_at_d8aa5ce": true,
+    "source": "$_crmDetailCache[...]['accountBalance']",
+    "direction": "negative_as_owed",
+    "who_sees": "nobody (dead). $_crmDetailCache = [] at :145, so $_crmD is always null and the block never renders",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$_crmBal < 0 ? 'owes' : 'balance' — the notes list this as agreeing, but it cannot render"
+   },
+   {
+    "where": "lib/NotificationService.php:1144",
+    "same_at_d8aa5ce": true,
+    "source": "serviceEnded($balance) parameter; no caller supplies it",
+    "direction": "negative_as_owed",
+    "who_sees": "nobody (dormant). Its only caller, webhook.php:2448, passes no balance",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$balance > 0 → '💰 Account credit: …'"
+   },
+   {
+    "where": "webhook.php:1921-1925",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountOutstandingRaw, else accountOutstanding (live clients/{id}); never negative, positive = owed",
+    "direction": "positive_as_owed",
+    "who_sees": "a decision only: service.suspend WhatsApp skipped when nothing is outstanding",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "if ($outstandingRaw <= 0) skip. CORRECT for accountOutstanding (docs/37 §B: positive when owed). §AC.16 lists it as 'not affected'"
+   },
+   {
+    "where": "webhook.php:2226-2236",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountOutstandingRaw / accountOutstanding (live)",
+    "direction": "positive_as_owed",
+    "who_sees": "customers: the service_resumed e-mail's 'payment received' wording (the 'paid' flag)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'paid' => $recentPayment || $outstanding <= 0. Correct for accountOutstanding"
+   },
+   {
+    "where": "webhook.php:2328-2329",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountOutstanding (live)",
+    "direction": "positive_as_owed",
+    "who_sees": "customers: the WhatsApp 'Service Temporarily Restored' (service.postpone), line 'Outstanding balance: *X*' (:2399-2401), sent from accounts. Also stored in the recent_postpone_<cid>.marker file (:2381-2386), whose reader (:2136-2141) reads only ts",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$balanceLine = $outstanding > 0 ? 'Outstanding balance: …' : ''. Correct for accountOutstanding"
+   },
+   {
+    "where": "ucrm_email_templates/notification_invoice_new.html.twig:88-95",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM Twig variable client.accountOutstanding (a formatted string), rendered by uCRM's own mailer. Same block in notification_invoice_overdue.html.twig:88-95 and notification_payment_received.html.twig:84-91",
+    "direction": "positive_as_owed",
+    "who_sees": "customers by e-mail, if an admin has installed these templates in uCRM. The plugin does not wire them (docs/UGANDA-EMAIL-LIFECYCLE-AUDIT.md §1.1-1.3: uCRM mailer, Sudan-branded)",
+    "tenant": "unknown: not installed by plugin code; installed state on either uCRM not established",
+    "in_f_ac1_list": false,
+    "evidence": "{% if client.accountOutstanding and client.accountOutstanding != '$0.00' %} 'Total outstanding balance:'. The sign is right for this field. Side issue: the '$0.00' string test fails under a non-$ currency format, so the box may show a zero"
+   },
+   {
+    "where": "includes/api/api_whatsapp.php:382",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients/{id}) → action wa_crm_client_info, field balance",
+    "direction": "sign_neutral",
+    "who_sees": "passes the raw signed value to wa_inbox.php:359 and pwa/support.html:762 (both backwards)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$info['balance'] = (float)$cl['accountBalance']; it defaults to 0 on a failed lookup (:378), which renders as clear"
+   },
+   {
+    "where": "includes/api/api_whatsapp.php:969",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live) → action wa_customer_360, field balance",
+    "direction": "sign_neutral",
+    "who_sees": "passes it to pwa/support.html:1079-1081 (backwards)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$result['balance'] = (float)$cl['accountBalance']. notes.json says there is no in-repo reader; support.html:1077 calls it"
+   },
+   {
+    "where": "includes/api/api_public.php:96",
+    "same_at_d8aa5ce": true,
+    "source": "client_search_index 'bal' → action customer_context, field balance (n8n, webhook_secret)",
+    "direction": "sign_neutral",
+    "who_sees": "n8n. The repo's workflow (n8n/DishNet_Uganda_AI_Bot_v1.0.json, 'Ctx · Merge') ignores balance, so nobody sees it",
+    "tenant": "both (the workflow file is Uganda's)",
+    "in_f_ac1_list": true,
+    "evidence": "if (isset($ccHit['bal'])) $ccOut['balance'] = $ccHit['bal']. On a structured index this stays null"
+   },
+   {
+    "where": "cron_sync.php:494",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (clients pull) → client_search_index.json 'bal'",
+    "direction": "sign_neutral",
+    "who_sees": "the index readers above (collect_payment, customer_lookup, ceo_dashboard, customer_context). But the save at :502 is discarded on the structured table (ClientSearchIndex.php:7-10; SqliteStore.php:434), so they likely get no bal",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'bal' => (float)($c['accountBalance'] ?? 0); the SQLite upsert (ClientSearchIndex::rowFor) has no balance column"
+   },
+   {
+    "where": "includes/api_handlers.php:49",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (ucrm_clients_cache or a live pull) → _buildClientSearchIndex 'bal'",
+    "direction": "sign_neutral",
+    "who_sees": "the save is discarded as above. The in-memory result reaches a browser only through the client_search_index action's empty-index fallback (api_crm_sync.php:65-74) → collect_payment CRM_IDX (:473-480), stock_inout and stock_hub (which do not read bal)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "Callers: api_crm_misc.php:226, :236; api_crm_sync.php:59, :72"
+   },
+   {
+    "where": "lib/ClientInvoiceCacheRefresher.php:175-212",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance and accountOutstanding (live) → index account_balance and account_outstanding; also the full record into ucrm_clients_cache (:144-154)",
+    "direction": "sign_neutral",
+    "who_sees": "nobody: the index write is discarded on the structured table, and no code reads account_balance or account_outstanding from the index. The ucrm_clients_cache copy feeds the cache readers in the other items",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "Called from webhook.php:1223, 1630, 3883, api_customer_app.php:1058, 1421, CustomerAccountService.php:598, ReportingService.php:439"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:42",
+    "same_at_d8aa5ce": true,
+    "source": "index 'bal'",
+    "direction": "sign_neutral",
+    "who_sees": "staff in the Issue Credit/Refund customer search",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'CRM #id · CUR'+c.bal, signed, shown only when truthy"
+   },
+   {
+    "where": "includes/api/api_crm_misc.php:392",
+    "same_at_d8aa5ce": true,
+    "source": "ucrm_clients_cache accountBalance → sp_client_index[].balance (:417, saved :438) at action ucrm_sync_done",
+    "direction": "sign_neutral",
+    "who_sees": "feeds accounts_ledger.php:421-439 (negative_as_owed colour)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'balance' => $ccBal, raw"
+   },
+   {
+    "where": "includes/api/api_crm_misc.php:1900-1901",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance and accountOutstanding (live) → action crm_client_inspect, fields account_balance and account_outstanding",
+    "direction": "sign_neutral",
+    "who_sees": "admin only (:1762), as raw JSON; no in-repo caller",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "raw pass-through"
+   },
+   {
+    "where": "includes/api/api_crm_misc.php:1614",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountOutstanding (live) → action splynx_invoice_dryrun, field would_create.outstanding (:1634)",
+    "direction": "sign_neutral",
+    "who_sees": "admin only (:1540), as raw dry-run JSON; no in-repo caller",
+    "tenant": "both (Splynx fibre flow is South Sudan's)",
+    "in_f_ac1_list": false,
+    "evidence": "$outstanding = $crmClient['accountOutstanding'] ?? 'N/A'"
+   },
+   {
+    "where": "includes/api/api_crm_misc.php:2729",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (ucrm_clients_cache, else live) → action sl_audit_suspended rows[].balance (:2892)",
+    "direction": "sign_neutral",
+    "who_sees": "admin, accountant and support_leader (:2273-2274), through starlink_pauses.php and sl_manual_suspend.console.js. A decision? No: 'blockable' ignores balance",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'balance' => $balance, raw"
+   },
+   {
+    "where": "tabs/admin/starlink_pauses.php:315",
+    "same_at_d8aa5ce": true,
+    "source": "sl_audit_suspended rows[].balance",
+    "direction": "sign_neutral",
+    "who_sees": "admin/accountant/support_leader: the Balance column (:488, :545), the pause-confirm dialog (:700) and the result list (:975)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "fmtBal shows the signed value ('-' for negative). Class sbm-bal-neg (:93) colours every value red, whatever its sign"
+   },
+   {
+    "where": "sl_manual_suspend.console.js:199",
+    "same_at_d8aa5ce": true,
+    "source": "sl_audit_suspended rows[].balance",
+    "direction": "sign_neutral",
+    "who_sees": "an admin running the console script (console.table at :199 and :521)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'Balance': r.balance.toFixed(2), signed"
+   },
+   {
+    "where": "tabs/admin/starlink_suspensions.php:323",
+    "same_at_d8aa5ce": true,
+    "source": "ucrm_clients_cache accountBalance → page JSON candidates[].balance",
+    "direction": "sign_neutral",
+    "who_sees": "admin (RBAC admin/starlink_suspensions), through the console snippet console.table at :731",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'balance' => (float)$client['accountBalance'], raw"
+   },
+   {
+    "where": "includes/api/api_retailer.php:387",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live clients?search) → action crm_search_customer (alias crm_search, :14-18), field balance",
+    "direction": "sign_neutral",
+    "who_sees": "nobody renders it. Callers: retailer/index.html:968, retailers.php:1526, bulk_dispatch.php:298, scheduling.php:2245",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'balance' => $c['accountBalance'] ?? null"
+   },
+   {
+    "where": "includes/api/api_retailer.php:607",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (live) → action customer_invoices, field balance; plus the full raw client (:604)",
+    "direction": "sign_neutral",
+    "who_sees": "the balance field is not read. service_status.php reads client.accountBalance (its own item)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'balance' => $client['accountBalance'] ?? 0"
+   },
+   {
+    "where": "includes/api/api_retailer.php:705",
+    "same_at_d8aa5ce": true,
+    "source": "action customer_360, field client = full raw uCRM record (accountBalance and accountOutstanding included)",
+    "direction": "sign_neutral",
+    "who_sees": "passes it to customer_lookup.php:315/334/338",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'client'=>$client, raw; summary.total_owed comes from invoices"
+   },
+   {
+    "where": "includes/api/api_crm_misc.php:351-355",
+    "same_at_d8aa5ce": true,
+    "source": "ucrm_clients_cache raw records (accountBalance and accountOutstanding included) → action debug_client_sample. Also crm_deep_inspect (:2031+) returns raw clients/{id}",
+    "direction": "sign_neutral",
+    "who_sees": "admin only, as debug JSON",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'sample' => array_slice($clients,0,3)"
+   },
+   {
+    "where": "lib/DishNetTools.php:600-602",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance → normaliseCustomer 'balance', plus '_raw' (the full record with accountBalance and accountOutstanding)",
+    "direction": "sign_neutral",
+    "who_sees": "two readers:\n- the external caller of ai_tools.php ?tool=identify_customer (:101-104) and ?tool=customer (:106-109), raw and signed, token-gated;\n- in process, ctx['customer'] (AiReplyWorker:551), never rendered, walked by the guard (:1193-1194), and NEVER_SENT by ShopBotPayload (:91)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'balance' => isset($c['accountBalance']) ? (float)… At d8aa5ce: :647; ai_tools :107-114; AiReplyWorker :576"
+   },
+   {
+    "where": "lib/ShopBotPayload.php:191",
+    "same_at_d8aa5ce": true,
+    "source": "getAccount balance (uCRM accountBalance) → payload account.balance",
+    "direction": "sign_neutral",
+    "who_sees": "the external brain at shopbot_ai_url, if configured (AiReplyWorker askShopBot, :1364)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$a['balance'] = self::num($acct['balance']), raw signed; owes and in_credit are NEVER_SENT"
+   },
+   {
+    "where": "workers/AiReplyWorker.php:2405",
+    "same_at_d8aa5ce": true,
+    "source": "ctx['account']['balance'] (getAccount)",
+    "direction": "sign_neutral",
+    "who_sees": "a decision only: QuotedFloor's permitted amounts. The guard walk at :1193-1194 also permits the scalar",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$amounts[] = abs((float)$acct['balance']). The guard checks size, not direction. d8aa5ce: :2445 and :1231"
+   },
+   {
+    "where": "lib/ShadowCompare.php:277-283",
+    "same_at_d8aa5ce": true,
+    "source": "legacy ctx['account']['balance'] vs get_my_balance amount",
+    "direction": "sign_neutral",
+    "who_sees": "logs only: AiReplyWorker:844-849 'shadow' verdict codes",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "state() (:332-336) keeps the old positive=owed labels, but it only tests state(a) !== state(b), so the verdicts do not depend on the direction"
+   },
+   {
+    "where": "lib/NotificationService.php:787",
+    "same_at_d8aa5ce": true,
+    "source": "paymentReceived($newBalance); no caller supplies it",
+    "direction": "sign_neutral",
+    "who_sees": "nobody (dormant). Callers api_retailer.php:246, :249, post_field.php:1195, post_sales.php:104 and webhook.php:1425 all omit newBalance",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "$newBalance != 0 → '💼 Balance: CUR x', signed"
+   },
+   {
+    "where": "lib/CustomerEmails.php:234",
+    "same_at_d8aa5ce": true,
+    "source": "payment_received e-mail data 'balance'; no live caller supplies it",
+    "direction": "sign_neutral",
+    "who_sees": "nobody (dormant). webhook.php:1430-1434 passes amount, reference and paid_on only; email_preview and email_lifecycle_test pass 0. Same at :251 (text part)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'Balance now' => isset($d['balance']) ? amt(...) : ''"
+   }
+  ]
+ },
+ "cons": {
+  "method": "Read-only, all at commit 3767406 through `git grep`/`git show`. Nothing was run except greps, and nothing was written. Line numbers are at 3767406 and relative to dishnet-hybrid-sudan/. `../` marks a path elsewhere in the repository.\n\n(A) Sources. Across every file type in dishnet-hybrid-sudan/, excluding docs/** and *.md:\n- `accountBalance`\n- `accountOutstanding|accountCredit|accountStandings|account_balance|accountBal\\b`\n- `git grep -P \"(\\[\\s*['\\\"]bal['\\\"]\\s*\\]|['\\\"]bal['\\\"]\\s*(=>|:)|\\.bal\\b|\\bbal\\s*:)\"` (the index field `bal`)\n- `\\[\\s*['\\\"]balance['\\\"]\\s*\\]`, for every array read of `balance`.\n\n(B) Consumers, same scope, case-insensitive PCRE:\n- comparisons: `(bal|balance|outstanding|owed|owing|credit)\\w*[\\]'\")]*\\s*(<|>|<=|>=)\\s*-?\\s*(0|\\d)`. The 134 hits are all read in context.\n- `(Math\\.)?abs\\s*\\(\\s*[\\$\\w.\\[\\]'\"()]*(bal|balance|owed|outstanding)`\n- `(Math\\.)?(max|min)\\s*\\(\\s*0\\s*,\\s*…bal…`\n- labels: `\\bowing\\b|\\bowes\\b|\\bOwes\\b|\\bOWED\\b|\\bOwing\\b|in credit|in CREDIT|nothing owed|'Clear'|\"Clear\"|✅ Clear|— clear|in_credit|'owes'|\"owes\"`\n- sorts: `(sort|usort|uasort|ORDER BY).{0,80}(bal|balance|accountBalance)`\n- stated conventions: `negative (balance|=)|positive (balance|=)|balance is negative|negative means|…`\n\n(C) Every non-PHP file type, for `balance|owing|\\bowe|in credit|accountCredit`: *.twig, *.json (profiles, tools/knowledge_seed.json, ai_eval_questions.json, prompt-golden fixtures, manifests), *.js, *.mjs, *.html (pwa/support.html, retailer/index.html, prototypes, templates), *.sql (migrations), *.csv, *.sh, *.py, *.disabled and *.example. Both copies of pwa/support.html and the uCRM email and PDF Twig templates were read in full where they matched.\n\n(D) Every producer traced to every consumer:\n- by action name: wa_crm_client_info, wa_customer_360, customer_360, customer_invoices, crm_search(_customer), customer_ledger, crm_client_invoices, crm_client_inspect, org7_status, sl_audit_suspended, client_search_index, customer_context;\n- by store: client_search_index.json, ucrm_search_index.json, sp_client_index.json, org7_crm_cache.json, `$_SESSION['org7_wallet_report']`;\n- by the AI contexts: AiMinimalContext, FollowUpEvaluator/followup_run, ShopBotPayload.\n\n(E) Tests: tests/** and test_fresh_crm_guards.php, for `OWED|in CREDIT|'owed'|in_credit|Owes|owing|actually have a credit|account is all clear`.\n\n(F) Outside the plugin, over the whole repository excluding *.md and docs: `accountBalance|accountOutstanding`, which found dishnet-ai/, hybrid-plugin/ and scripts/journey-audit.sh. n8n/DishNet_Uganda_AI_Bot_v1.0.json was parsed node by node. dishnet-web*, dishnet-mail, dishnet-marketing and scripts were checked for `customer_context|wa_crm_client_info|.balance|['balance']`; nothing relevant matched.\n\n(G) d8aa5ce:\n- `git diff --quiet 3767406 d8aa5ce` per file. Only DishNetTools.php, DishNetAiBrain.php, ai_tools.php and AiReplyWorker.php differ (cron/followup_run.php also differs, but it carries no balance).\n- In those four files the sign lines are textually identical, only moved: DishNetTools :263-264→:310-311, DishNetAiBrain :1921→:1972, ai_tools :116→:122, AiReplyWorker :2405→:2445.\n- Every added line of `git diff 3767406 d8aa5ce -- dishnet-hybrid-sudan/` was grepped for `accountBalance|accountOutstanding|balance`: 0 hits. So d8aa5ce adds no new reader.\n\nGaps:\n- dishnet-mikrotik-control-plane/ has no uCRM reads and was not read further.\n- Values reached through dynamic keys were covered only through the context builders listed in (D).\n- Nothing was rendered in a browser.\n- The scope of a tenant comes from code alone: profiles/*.json carry no tab gating, and navigation gates none of these tabs by tenant. Only Uganda's uCRM sign has been measured.\n- in_f_ac1_list is true only where notes.json or §AC.16 name that reader. The support.html pair comes from review-3 (22d0a00), so it is false.",
+  "items": [
+   {
+    "where": "lib/DishNetTools.php:255-264 (getAccount 'owes'/'in_credit'); called by ai_tools.php:116-118",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (clients/{id}, fallback 'balance')",
+    "direction": "positive_as_owed",
+    "who_sees": "Only callers of ai_tools.php ?tool=account (the external brain, any client_id), gated by ai_tools_token. ShopBotPayload never sends account.owes/in_credit (ShopBotPayload.php:95-96), and the in-process ACCOUNT block does not read the flags",
+    "tenant": "both (no tenant gate)",
+    "in_f_ac1_list": true,
+    "evidence": "'owes' => $balance > 0.01, 'in_credit' => $balance < -0.01. Moved, text identical, to :310-311 at d8aa5ce"
+   },
+   {
+    "where": "lib/DishNetAiBrain.php:1915-1922 (dataBlock ACCOUNT); fed by workers/AiReplyWorker.php:647-648",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance, via getAccount's 'balance'",
+    "direction": "positive_as_owed",
+    "who_sees": "the model on the accounts line (in-process brain), then the customer reading its reply",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'- Balance: '.number_format(abs($bal),2).($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed')). At d8aa5ce :1971-1972"
+   },
+   {
+    "where": "lib/CustomerDataTools.php:382-389 (get_my_balance); source lib/UcrmCustomerDataGateway.php:46",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (gateway 'balance' = accountBalance ?? balance)",
+    "direction": "positive_as_owed",
+    "who_sees": "the older auto-reply AI (ClaudeWaClient tools, WaAutoReplyService.php:1163) wherever wa_bot_enabled/wa_auto_reply_enabled (+ accounts switch) is on; also the shadow compare (AiReplyWorker.php:838-845), which only logs",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'state' => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear'); 'amount' stays signed"
+   },
+   {
+    "where": "lib/ShadowCompare.php:224-226, 280-282, 332-336",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance on both sides (legacy account.balance vs get_my_balance amount)",
+    "direction": "sign_neutral",
+    "who_sees": "nobody (a log line; reason 'sign' or 'amount' only)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "state() uses the old labels (positive 'owed') but only tests two buckets for equality, so the verdict is the same either way; the labels are never printed"
+   },
+   {
+    "where": "lib/WaAutoReplyService.php:541-559 (accountsBalance); client from :665-681",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (full clients/{id} record via lookupCrmClient, fallback 'balance')",
+    "direction": "positive_as_owed",
+    "who_sees": "customers, on the older WASender/WhatsML accounts path, wherever its switches are on",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "balance > 0.01 → 'your current balance is …, Once paid, send 2'; < -0.01 → 'you actually have a credit of …'; else '$0 balance'"
+   },
+   {
+    "where": "tabs/engage/wa_inbox.php:349-363, fed by includes/api/api_whatsapp.php:375-382 (wa_crm_client_info)",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint field wa_crm_client_info.balance = (float)uCRM accountBalance",
+    "direction": "positive_as_owed",
+    "who_sees": "staff: Inbox chat header on every CRM-linked chat (wa_inbox, '*admin', WhatsAppAccess)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "bal>0.01 → red 'Owes'; bal<-0.01 → green 'Credit'; else '$0 — clear'. A failed lookup leaves balance 0 → 'clear'"
+   },
+   {
+    "where": "pwa/support.html:758-768 (loadCrmBar, the chat's CRM bar)",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint field wa_crm_client_info.balance (api_whatsapp.php:382) = uCRM accountBalance",
+    "direction": "positive_as_owed",
+    "who_sees": "staff in the support app (public.php?page=pwa, includes/routes.php:14-16; action in WhatsAppAccess::INBOX_ACTIONS)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "chip `${bal>0?'red':'green'}` / `bal>0 ? '⚠️ '+CUR+Math.abs(bal)+' owing' : '✅ Clear'`: an owing customer (negative) shows green 'Clear'. Found by review-3 (22d0a00), not in notes.json or §AC.16. The drafted fix redraws only wa_inbox"
+   },
+   {
+    "where": "pwa/support.html:1077-1081 (customer-360 panel)",
+    "same_at_d8aa5ce": true,
+    "source": "endpoint field wa_customer_360.balance (api_whatsapp.php:969) = uCRM accountBalance",
+    "direction": "positive_as_owed",
+    "who_sees": "staff in the support app (customer-360 sheet)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "bal>0 ? '-'+CUR+abs (class red) : CUR+'0.00' (green): an owing customer shows 0.00 in green. notes.json recorded wa_customer_360 as having 'no in-repo reader'"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:946-947 (search results; also :957 passes c.bal)",
+    "same_at_d8aa5ce": true,
+    "source": "index bal (window.CRM_IDX = client_search_index.json, cron_sync.php:494 / api_handlers.php:49; fallback built at :429)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff collecting money (nav if $can('collect_payment'))",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "c.bal > 0 → red '-CUR x owes'; c.bal < 0 → '+CUR x credit'"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:991-1008 (crmPickResult → cpSelectCustomer, the chosen customer's card)",
+    "same_at_d8aa5ce": true,
+    "source": "index bal (via :957)",
+    "direction": "positive_as_owed",
+    "who_sees": "staff collecting money",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "balance > 0 → red plus '(owes)'. The same screen then lists customer_ledger's unpaid items (:1038-1060), whose virtual 'Outstanding Balance' line reads NEGATIVE as owed (api_retailer.php:788-808), so the card and the invoice list contradict each other"
+   },
+   {
+    "where": "lib/ClaudeWaClient.php:326, 373; lib/GptWaClient.php:201, 241",
+    "same_at_d8aa5ce": true,
+    "source": "none today: $ctx['balance'] is never set. AiMinimalContext::build/enforce keeps only identified/name/channel (AiMinimalContext.php:46, 102-112), WaAutoReplyService.php:1162 passes that, and FollowUpEvaluator passes []",
+    "direction": "unclear",
+    "who_sees": "nobody (unreachable; ClaudeWaClient enforces it itself at :321)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'- Outstanding balance: '.number_format((float)$ctx['balance'],2) prints the signed figure under a label that implies positive = owed. Dead code; it would mislead if a balance were ever put back into the context"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:261, 269 (client table)",
+    "same_at_d8aa5ce": true,
+    "source": "index bal (client_search_index.json, :24, :235)",
+    "direction": "negative_as_owed",
+    "who_sees": "staff with customer_lookup (Support → Customers). The column is not gated by customer_financials",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "bc = r.bal<0 ? red : r.bal>0 ? green : grey; signed amount shown"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:209, 250 (sort by BALANCE)",
+    "same_at_d8aa5ce": true,
+    "source": "index bal",
+    "direction": "sign_neutral",
+    "who_sees": "staff with customer_lookup",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "numeric (va-vb)*dr on the signed value; descending puts the largest credits first"
+   },
+   {
+    "where": "tabs/support/customer_lookup.php:315, 334, 338 (360 header and balance bar)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (raw client from customer_360, api_retailer.php:612-708; fallback accountStandingsBalance)",
+    "direction": "negative_as_owed",
+    "who_sees": "staff with customer_financials or admin (FIN)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "header: bl<0 red, >0 green. Bar: bl>=0 green / red; 'Credit' = Math.max(0,bl); 'Outstanding' comes from invoices (summary.total_owed)"
+   },
+   {
+    "where": "tabs/support/service_status.php:34-38, fed by includes/api/api_retailer.php:596-608 (customer_invoices)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (client.accountBalance of the raw record; the endpoint's own 'balance' key at :607 is not read)",
+    "direction": "negative_as_owed",
+    "who_sees": "staff with service_status",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "Balance coloured bal<0 ? '#dc3545' : '#28a745'"
+   },
+   {
+    "where": "tabs/admin/ceo_dashboard.php:84, 246, 455",
+    "same_at_d8aa5ce": true,
+    "source": "index bal",
+    "direction": "negative_as_owed",
+    "who_sees": "admins (CEO Dashboard, '*admin')",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$overdue = abs(sum of bal where bal<0) → alert '… overdue balance' (:246) and the red 'Overdue' tile (:455)"
+   },
+   {
+    "where": "webhook.php:445-456 → :644 → lib/NotificationService.php:728-732",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (whInvoiceCreditScenario)",
+    "direction": "negative_as_owed",
+    "who_sees": "customer, by the WhatsApp auto-paid invoice notice ('Remaining credit'); in practice probably never reached (§AC.16)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "comment '// positive = credit'; credit_remaining = max(0, round($acctBal,2))"
+   },
+   {
+    "where": "includes/api/api_retailer.php:107-115; includes/post/post_field.php:902-912",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance",
+    "direction": "negative_as_owed",
+    "who_sees": "a decision only: logActivity 'credit_payment_warning' (phantom-revenue review, staff activity log)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'// Negative = owes money, Positive = has credit'; if ($accountBalance >= 0) log"
+   },
+   {
+    "where": "includes/api/api_retailer.php:788-818 (customer_ledger virtual 'BAL' line); consumers tabs/sales/collect_payment.php:1038-1060, 1175-1190; includes/widgets/fiber_status.php:31-32; lib/KycFunnelService.php:253-255",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance",
+    "direction": "negative_as_owed",
+    "who_sees": "staff collecting money (invoice list on collect-payment); counts on the fiber status widget and the KYC funnel",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "if no open invoices and $accountBalance < 0 → item 'Outstanding Balance', amountToPay = abs($accountBalance); account_balance returned raw (:817, no reader)"
+   },
+   {
+    "where": "cron_wallet_sync.php:15-18, 176-190, 251-253",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance of a retailer's Org-7 client",
+    "direction": "negative_as_owed",
+    "who_sees": "a decision: writes the retailer wallet / crm_outstanding; cron log",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'negative accountBalance = retailer owes DishNet'; $owesAmt = $crmBal < 0 ? round(-$crmBal,2) : 0.0"
+   },
+   {
+    "where": "main.php:371-378, 417-418",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance of a retailer's Org-7 client",
+    "direction": "negative_as_owed",
+    "who_sees": "a decision (wallet write); main log",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$owesAmt = $crmBal < 0 ? round(-$crmBal,2) : 0.0; 'owes' = $owesAmt > 0.005"
+   },
+   {
+    "where": "includes/post/post_sync.php:232-246, 279, 289-300 → tabs/admin/retailers.php:1092-1157",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance of a retailer's Org-7 client (crm_bal) and the derived owes/owes_amt",
+    "direction": "negative_as_owed",
+    "who_sees": "admins on Manage Retailers (sync_org7_wallets preview/apply); a flash with the debtors' total",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "retailers.php :1133 crm_bal<0 red; :1116/1136-1137 'Owes DishNet'; :1154-1157 '🔴 Unpaid' / '✅ Clear'. post_sync :231-233 is named in notes.json; the retailers.php display lines are not"
+   },
+   {
+    "where": "tabs/admin/retailers.php:1307-1309 (Org-7 CRM client list), fed by includes/post/post_sync.php:69 via org7_crm_cache.json (retailers.php:348-349)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (Org-7 clients)",
+    "direction": "negative_as_owed",
+    "who_sees": "admins (retailers_mgmt), Balance column",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "color: balance < 0 ? red : (> 0 ? green : grey); signed '$' amount. post_sync:69 is listed only as pass-through; this consumer is not named"
+   },
+   {
+    "where": "tabs/accounts/accounts_ledger.php:127-131, 421-438 ('Recent UCRM customers'), fed by includes/api/api_crm_misc.php:392, 417 → sp_client_index.json (:438)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (ucrm_clients_cache → sp_client_index 'balance')",
+    "direction": "negative_as_owed",
+    "who_sees": "staff with 'ledger' (Revenue Ledger), per sales person, colour only",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "if ($_ucBal != 0): colour $_ucBal<0 ? '#c0392b' : '#2E7D32', amount abs($_ucBal). api_crm_misc:392/417 are listed as pass-through; this consumer is not named"
+   },
+   {
+    "where": "tabs/accounts/accounts_ledger.php:577, 609-613",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (from $_crmDetailCache)",
+    "direction": "negative_as_owed",
+    "who_sees": "nobody: $_crmDetailCache = [] at :145, so $_crmBal is always null and the block never draws",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$_crmBal < 0 ? red, 'owes' : green, 'balance'"
+   },
+   {
+    "where": "tabs/admin/changelog.php:48",
+    "same_at_d8aa5ce": true,
+    "source": "text about uCRM accountBalance",
+    "direction": "negative_as_owed",
+    "who_sees": "staff (changelog page)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "'Negative CRM balance = debt owed to DishNet.'"
+   },
+   {
+    "where": "lib/NotificationService.php:1141-1144 (serviceEnded)",
+    "same_at_d8aa5ce": true,
+    "source": "a $balance parameter; the only caller (webhook.php:2448) passes none",
+    "direction": "negative_as_owed",
+    "who_sees": "nobody (dormant)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "$balance > 0 → '💰 Account credit: …'"
+   },
+   {
+    "where": "lib/NotificationService.php:783-787 (paymentReceived 'Balance'); lib/CustomerEmails.php:234, 251 ('Balance now')",
+    "same_at_d8aa5ce": true,
+    "source": "parameter/data key never supplied: all callers stop at txnId (webhook.php:1425, api_retailer.php:246/249, post_field.php:1195, post_sales.php:104); webhook.php:1430-1434 passes no 'balance'",
+    "direction": "sign_neutral",
+    "who_sees": "nobody (dormant)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "would print the signed number with no direction ($newBalance != 0 / isset($d['balance']))"
+   },
+   {
+    "where": "tabs/sales/collect_payment.php:42 (credit-note customer picker)",
+    "same_at_d8aa5ce": true,
+    "source": "index bal",
+    "direction": "sign_neutral",
+    "who_sees": "staff issuing a credit note",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "(c.bal ? ' · '+CUR+c.bal : ''): signed, no label or colour; a zero balance shows nothing"
+   },
+   {
+    "where": "tabs/admin/starlink_pauses.php:315, 488, 545, 700, 975, fed by includes/api/api_crm_misc.php:2729, 2892 (sl_audit_suspended)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance",
+    "direction": "sign_neutral",
+    "who_sees": "admin, accountant, support_leader (Starlink Block Manager)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "fmtBal shows '-' for negative; always drawn with class sbm-bal-neg (red) whatever the sign"
+   },
+   {
+    "where": "tabs/admin/starlink_suspensions.php:323, 731; sl_manual_suspend.console.js:199, 521",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (audit_suspended_starlink candidates)",
+    "direction": "sign_neutral",
+    "who_sees": "an admin running the console snippet (console.table)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "'Balance': r.balance.toFixed(2), signed, no judgement"
+   },
+   {
+    "where": "includes/api/api_public.php:96 (customer_context) → ../n8n/DishNet_Uganda_AI_Bot_v1.0.json, node 'Ctx · Merge'",
+    "same_at_d8aa5ce": true,
+    "source": "index bal",
+    "direction": "sign_neutral",
+    "who_sees": "nobody: the n8n Merge node reads only found, customer.name, service and status, and drops balance; the AI Agent prompt routes balance questions to Accounts",
+    "tenant": "uganda (n8n workflow); the endpoint itself serves both",
+    "in_f_ac1_list": true,
+    "evidence": "§AC.16 says what n8n does is 'outside this repository'. The workflow is in this repository, and it discards the field"
+   },
+   {
+    "where": "workers/AiReplyWorker.php:1186-1194 (permittedAmounts walk), 2405; lib/DishNetTools.php:600-601 (customer.balance)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance (account.balance and normaliseCustomer's customer.balance)",
+    "direction": "sign_neutral",
+    "who_sees": "a decision only (the reply guard's permitted amounts)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "permits abs((float)$acct['balance']) and the raw walked value; checks size, never direction. At d8aa5ce :2445"
+   },
+   {
+    "where": "lib/ShopBotPayload.php:191 (account.balance) → workers/AiReplyWorker.php:1352-1365 askShopBot",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance via getAccount",
+    "direction": "sign_neutral",
+    "who_sees": "the external ShopBot service (Option B, shopbot_ai_url); how it reads the sign is outside this repository",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "signed number passed through; owes/in_credit and customer.balance are NEVER_SENT (:91-96)"
+   },
+   {
+    "where": "cron_sync.php:494; includes/api_handlers.php:49; tabs/sales/collect_payment.php:429; lib/ClientInvoiceCacheRefresher.php:174-212; includes/api/api_crm_sync.php:65-68; tabs/engage/wa_inbox.php:245",
+    "same_at_d8aa5ce": true,
+    "source": "index bal (writers) and index account_balance",
+    "direction": "sign_neutral",
+    "who_sees": "nobody directly. The stock pages that load the index (stock_inout.php:659, stock_hub.php:632) and wa_inbox's clientIdx never read bal",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "The on-demand refresher writes account_balance/account_outstanding, which no reader uses, and never updates 'bal'. So 'bal' goes stale after a payment, and rows it appends have no 'bal' (shown as 0 / clear / grey by the readers above)"
+   },
+   {
+    "where": "includes/api/api_retailer.php:387 (crm_search_customer), :607 (customer_invoices 'balance'), :354-366 (org7_status); includes/api/api_crm_misc.php:1900-1901 (crm_client_inspect)",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance / accountOutstanding",
+    "direction": "sign_neutral",
+    "who_sees": "nobody: no in-repo consumer reads these keys. retailer/index.html:968, retailers.php:1526, bulk_dispatch.php:298 and scheduling.php:2245 never read .balance; org7_status and crm_client_inspect have no caller",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "pass-through only. org7_status (:354) is not in the lists; the other three are"
+   },
+   {
+    "where": "webhook.php:1920-1925, 2226-2236, 2327-2329, 2399-2401",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountOutstandingRaw / accountOutstanding (not the client balance)",
+    "direction": "positive_as_owed",
+    "who_sees": "a decision (skip the suspension notice when <= 0); the customer (WhatsApp 'Outstanding balance' line on restore; the resume e-mail's 'paid')",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "Correct for this field: accountOutstanding read positive for the owing client on 26 Sep (root docs/37 §B). §AC.16 calls these paths 'Not affected'"
+   },
+   {
+    "where": "ucrm_email_templates/notification_invoice_new.html.twig:88-95; notification_invoice_overdue.html.twig:88-95; notification_payment_received.html.twig:84-91",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM client.accountOutstanding (a formatted string, rendered by uCRM)",
+    "direction": "positive_as_owed",
+    "who_sees": "customers, by uCRM e-mail, if these templates are loaded into uCRM (the plugin does not serve them)",
+    "tenant": "south_sudan (footer 'DishNet Africa Ltd · South Sudan')",
+    "in_f_ac1_list": false,
+    "evidence": "{% if client.accountOutstanding and client.accountOutstanding != '$0.00' %} 'Total/Remaining outstanding balance'. Not the balance field; correct direction for outstanding"
+   },
+   {
+    "where": "test_fresh_crm_guards.php:341-345, 466-470",
+    "same_at_d8aa5ce": true,
+    "source": "accountOutstandingRaw fixtures",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody (manual test script)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "outstanding <= 0 → skip. Its label 'Balance = -20 (credit)' names an outstanding value as a balance"
+   },
+   {
+    "where": "tests/test_ai_brain.php:146-154",
+    "same_at_d8aa5ce": true,
+    "source": "fixture account.balance",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody (pins the ACCOUNT block's current direction)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "balance 45.0 → expects '45.00 OWED by the customer'; -20.0 → '20.00 in CREDIT'"
+   },
+   {
+    "where": "tests/test_brain_customer_tools.php:180-198",
+    "same_at_d8aa5ce": true,
+    "source": "fixture gateway balance",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody (pins get_my_balance)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "[249000,'owed'], [-5000,'credit'] and boundary table 0.02/0.011 → 'owed', -0.011/-0.02 → 'credit'"
+   },
+   {
+    "where": "tests/test_customer_data_tools.php:33, 108-109",
+    "same_at_d8aa5ce": true,
+    "source": "fixture gateway balance 249000.0",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "t('and which way round it is', …['state'], 'owed') for a positive balance"
+   },
+   {
+    "where": "tests/fixtures/fake_ucrm_shadow.php:74",
+    "same_at_d8aa5ce": true,
+    "source": "fake uCRM client record",
+    "direction": "negative_as_owed",
+    "who_sees": "nobody (fixture)",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "accountBalance negative with accountOutstandingRaw equal and positive: the measured shape"
+   },
+   {
+    "where": "../dishnet-ai/lib/DishNetTools.php:263-264; ../dishnet-ai/lib/DishNetAiBrain.php:306; ../dishnet-ai/tests/test_ai_brain.php:109-113",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance",
+    "direction": "positive_as_owed",
+    "who_sees": "unclear: a separate uCRM plugin ('dishnet-ai', manifest.json). CLAUDE.md's docs/98 note says it is installed on the DishNet server; whether its worker answers any number is not established here",
+    "tenant": "unclear",
+    "in_f_ac1_list": false,
+    "evidence": "Same backwards getAccount flags and ACCOUNT block text as the hybrid plugin, outside dishnet-hybrid-sudan/; its own test pins the direction"
+   },
+   {
+    "where": "../hybrid-plugin/lib/DishNetTools.php:263-264; ../hybrid-plugin/lib/DishNetAiBrain.php:306; ../hybrid-plugin/tests/test_ai_brain.php:109-113",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance",
+    "direction": "positive_as_owed",
+    "who_sees": "nobody as is: a staging copy of the AI layer (README-DEPLOY: files to copy into the hybrid plugin)",
+    "tenant": "unclear",
+    "in_f_ac1_list": false,
+    "evidence": "identical backwards lines; a stale source that could re-seed the defect"
+   },
+   {
+    "where": "../scripts/journey-audit.sh:355, 689, 702-713",
+    "same_at_d8aa5ce": true,
+    "source": "uCRM accountBalance and accountOutstanding",
+    "direction": "sign_neutral",
+    "who_sees": "the operator (read-only audit output; the instrument behind the 26 Sep reading)",
+    "tenant": "uganda (where it was run)",
+    "in_f_ac1_list": false,
+    "evidence": "prints the balance raw; cross-tabs 'accountOutstanding > 0 (unpaid)' (correct for outstanding)"
+   },
+   {
+    "where": "tabs/accounts/accounts_wallets.php:79-81",
+    "same_at_d8aa5ce": true,
+    "source": "retailers.json wallet / crm_outstanding, written as -accountBalance by the Org-7 sync (post_sync.php:255-258, main.php, cron_wallet_sync.php)",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "accounts staff (wallets)",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "a positive debt labelled 'owes DishNet'. The sign was already converted correctly upstream"
+   },
+   {
+    "where": "staff cash/advances: tabs/accounts/cash_advances.php:102-105,160-175,476-477; tabs/support/field_expenses.php:95,103,273; tabs/sales/my_account.php:74-81,500,620-631,773-774,884,895; tabs/sales/wallet.php:57,594-597; tabs/accounts/handover_queue.php:691,699; tabs/accounts/accounts_dashboard.php:630; lib/StaffCashPositionService.php:234,438,554; lib/DualReadCashPosition.php:173; lib/ExpenseAdvanceService.php:582,1119; cron/cashbook_reconcile.php:364-366,735",
+    "same_at_d8aa5ce": true,
+    "source": "other: staff advances and cash-in-hand",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "staff",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "pattern matches only (owes/abs/</> on balance names); none reads uCRM"
+   },
+   {
+    "where": "agent/retailer wallets: tabs/sales/kyc_form.php:989; tabs/sales/sales_dashboard.php:267-268,304; retailer/index.html:1002-1003,1055-1056,1205-1207; lib/NotificationService.php:568; tabs/admin/activity_log.php:71-74,107-109; main.php:246; includes/api/api_lte.php:719; tabs/accounts/accounts_settlement.php:349",
+    "same_at_d8aa5ce": true,
+    "source": "other: plugin wallet / passbook",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "agents and staff",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "low-balance thresholds, wallet deltas, 'Owes DishNet' agent settlement"
+   },
+   {
+    "where": "cashbook/bank/SSP: tabs/accounts/cashbook.php:227-233,265,1850; tabs/accounts/ssp_cashbook.php:248,386; tabs/accounts/ssp_overview.php:276,894,932,956; tabs/accounts/ssp_imprest.php:260; lib/SspAdvanceService.php:411,457; lib/SspImprestReportService.php:187,295,318-320; cron/staff_ssp_report.php:84-112; cron/cashbook_summary.php:144; includes/api/api_staff_ledger.php:281; lib/TransactionIntegrityGuard.php:818; lib/BankStatement.php:123; lib/CashbookService.php:297 accountBalance()",
+    "same_at_d8aa5ce": true,
+    "source": "other: cashbook, bank and SSP ledgers",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "accounts staff",
+    "tenant": "both (SSP screens South Sudan books only)",
+    "in_f_ac1_list": true,
+    "evidence": "pattern matches only. CashbookService::accountBalance is named 'not this field' in notes.json; the rest are not named"
+   },
+   {
+    "where": "payroll/HR: tabs/hrm/hrm_dashboard.php:74,273; tabs/hrm/hrm_employees.php:284,384,408; tabs/hrm/hrm_payroll.php:208,228; lib/PayrollService.php:500,572; lib/HrmService.php:906; lib/LeaveService.php:153",
+    "same_at_d8aa5ce": true,
+    "source": "other: loans, payroll balance_due, leave",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "HR staff",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "loan/payroll balance > 0 shown red; leave balances"
+   },
+   {
+    "where": "BlueCard/LTE: tabs/lte/lte_bluecard.php:1517,2178-2250; tabs/lte/bc_my_retailers.php:110",
+    "same_at_d8aa5ce": true,
+    "source": "other: BlueCard retailer outstanding / cash owed",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "staff",
+    "tenant": "both",
+    "in_f_ac1_list": false,
+    "evidence": "outstanding>0 red, 'CASH OWED TO BBC'"
+   },
+   {
+    "where": "invoice/quote/supplier: webhook.php:3543,3619; lib/QuotationService.php:548-550; lib/QuotePdfService.php:186-188; lib/ReportingService.php:159; lib/PurchaseService.php:473; tools/account_doctor.php:219; retailer/index.html:4094",
+    "same_at_d8aa5ce": true,
+    "source": "other: an invoice's or a quotation's balance, a supplier payable, invoice outstanding (CustomerAccountService), an advance balance",
+    "direction": "not_a_ucrm_balance",
+    "who_sees": "staff / customers (quotation PDF), as each screen",
+    "tenant": "both",
+    "in_f_ac1_list": true,
+    "evidence": "webhook 3542-3543/3619, QuotationService and QuotePdfService are named 'not this field' in notes.json; the rest match the patterns only"
+   }
+  ]
+ },
+ "critic": {
+  "readers": [
+   {
+    "where": "dishnet-hybrid-sudan/lib/DishNetTools.php:255-264 (getAccount owes/in_credit), served by dishnet-hybrid-sudan/ai_tools.php:116-119 (?tool=account)",
+    "direction": "positive_as_owed",
+    "who_sees": "ShopBot, the external assistant that calls ai_tools.php (ai_tools.php:10 'This is what ShopBot calls'), when ai_tools_token is set. The in-process AiReplyWorker also gets the flags in ctx['account'] (:647-648), but the ACCOUNT block never reads them, and ShopBotPayload NEVER_SENT lists account.owes and account.in_credit (:95-96).",
+    "tenant": "both (no tenant gate; the file's only TenantProfile use, :612-618, is about invoice numbers)",
+    "source": "uCRM accountBalance, live clients/{id} (:252-257), falling back to a 'balance' key uCRM does not have",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :263 'owes' => $balance > 0.01, :264 'in_credit' => $balance < -0.01; the raw signed 'balance' is :262. At d8aa5ce the text is identical at :310-311, and ai_tools 'account' is at :122-124."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/DishNetAiBrain.php:1914-1923 (dataBlock ACCOUNT), fed by dishnet-hybrid-sudan/workers/AiReplyWorker.php:644-649",
+    "direction": "positive_as_owed",
+    "who_sees": "The model on the accounts WhatsApp number, then the customer through its reply. The accounts channel skips BrainContext::build: AiReplyWorker:734-762 builds the twelve-key contract for sales only and returns the legacy $ctx with 'account' for support and accounts, so the block does reach the prompt. Part K (:719-729) tells the model to answer 'how much do I owe' from ACCOUNT.",
+    "tenant": "both",
+    "source": "getAccount 'balance' = uCRM accountBalance (live)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :1919 $bal = (float)$acct['balance']; :1920-1921 '- Balance: ' . number_format(abs($bal), 2) . ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed')). At d8aa5ce: :1970/:1972, and the fill moves to AiReplyWorker :677-681."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/CustomerDataTools.php:382-390 (get_my_balance); gateway dishnet-hybrid-sudan/lib/UcrmCustomerDataGateway.php:36-49",
+    "direction": "positive_as_owed",
+    "who_sees": "Two readers:\n- the model on the older auto-reply AI path, as a ClaudeWaClient tool (WaAutoReplyService.php:1163, :1194-1196). The tool is described as 'What this customer currently owes.' (:151-152). GptWaClient gets no tools (:1184).\n- AiReplyWorker's shadow compare (:839-845), which only logs.",
+    "tenant": "both",
+    "source": "uCRM accountBalance, live clients/{id} (gateway :41, :46)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :386 $amount = (float)($c['balance'] ?? 0); :389 'state' => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear'). The docblock at :377-380 says this exists so a model cannot get the sign backwards. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/WaAutoReplyService.php:532-566 (accountsBalance), triggered at :466-467 and :491-492",
+    "direction": "positive_as_owed",
+    "who_sees": "Customers on the older accounts auto-reply, triggered by '1' or by balance/owe/owing/bill/amount/how much, wherever its switches are on",
+    "tenant": "both",
+    "source": "uCRM accountBalance: the full live clients/{id} record fetched by lookupCrmClient (:665-686). If that fetch fails, the index row is used, and it carries no balance.",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :542 $balance = (float)($client['accountBalance'] ?? $client['balance'] ?? 0); :554 if ($balance > 0.01) → :555 'your current balance is {$balStr}… Once paid, send 2'; :556 elseif ($balance < -0.01) → :557 'you actually have a credit of {$balStr}'; :559 'your account is all clear — $0 balance'. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/engage/wa_inbox.php:349-368 (Inbox chat header)",
+    "direction": "positive_as_owed",
+    "who_sees": "Staff in the Inbox, on every chat linked to a CRM client",
+    "tenant": "both",
+    "source": "wa_crm_client_info.balance (dishnet-hybrid-sudan/includes/api/api_whatsapp.php:382) = (float) live uCRM accountBalance. It defaults to 0 at :378 when the lookup fails.",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :359 var bal=parseFloat(info.balance||0); :361 if(bal>0.01) red 'Owes '+bal; :362 else if(bal<-0.01) green 'Credit '+abs; :363 '$0 — clear'. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/pwa/support.html:758-770 (loadCrmBar, the chat's CRM bar)",
+    "direction": "positive_as_owed",
+    "who_sees": "Staff in the support PWA (public.php?page=pwa → includes/routes.php:14-16 readfile; WhatsAppAccess.php:58 allows the action)",
+    "tenant": "both",
+    "source": "wa_crm_client_info.balance (api_whatsapp.php:382), live uCRM accountBalance, default 0",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :760 api('wa_crm_client_info'); :762 const bal = parseFloat(d.balance||0); :768 `crm-chip ${bal>0?'red':'green'}` and `${bal>0?'⚠️ '+CUR+Math.abs(bal).toFixed(2)+' owing':'✅ Clear'}`. A debtor's negative balance shows a green '✅ Clear'. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/pwa/support.html:1046-1081 (customer-360 sheet, 'Account Balance')",
+    "direction": "positive_as_owed",
+    "who_sees": "Staff in the support PWA (WhatsAppAccess.php:59)",
+    "tenant": "both",
+    "source": "wa_customer_360.balance (api_whatsapp.php:969), live uCRM accountBalance, default 0 at :939",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :1052 label 'Account Balance'; :1077 api('wa_customer_360'); :1079 const bal = parseFloat(d.balance||0); :1081 textContent = bal>0?'-'+CUR+abs:CUR+'0.00', className (bal>0?'red':'green'). A debtor reads a green 0.00 and the debt is hidden. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/sales/collect_payment.php:929-967 (Collect Payment search results; c.bal is passed on at :957)",
+    "direction": "positive_as_owed",
+    "who_sees": "Staff collecting money (collect_payment)",
+    "tenant": "both",
+    "source": "window.CRM_IDX 'bal' (:417-419, :459), from client_search_index (cron_sync.php:494, api_handlers.php:49), or the fallback built from ucrm_clients_cache accountBalance when the index is empty (:420-430)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :946 balColor = c.bal > 0 ? '#DC2626' : '#16A34A'; :947 balLabel = c.bal > 0 ? '-'+CUR+abs+' owes' : c.bal < 0 ? '+'+CUR+abs+' credit' : CUR+'0.00'.\nReachability: :930 calls c.search.indexOf with no guard. Rows of the structured client_search_index (migration 054 columns, plus 074) have neither search nor bal, so the filter throws whenever such rows exist. Only the empty-index fallback reaches this label. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/sales/collect_payment.php:991-1009 (crmPickResult → cpSelectCustomer, the chosen customer's card)",
+    "direction": "positive_as_owed",
+    "who_sees": "Staff collecting money",
+    "tenant": "both",
+    "source": "the same index 'bal', passed at :957 → :994",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "3767406 :1007 balColor = balance > 0 ? '#dc3545' : '#28a745'; :1008 'Account Balance: '+CUR+balance.toFixed(2) + (balance > 0 ? ' (owes)' : ''). The invoice list below it, from customer_ledger, treats NEGATIVE as owed, so the two contradict each other on one screen. The same reachability caveat as :930 applies. Identical at d8aa5ce."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/GptWaClient.php:197-241 (buildSystemPrompt customer block)",
+    "direction": "positive_as_owed",
+    "who_sees": "Nobody today (dormant). Its callers are WaAutoReplyService:1162/1184, which passes AiMinimalContext::build (identified, name, channel only), and FollowUpEvaluator:115-117, which passes []. No caller sets ctx['balance'].",
+    "tenant": "both",
+    "source": "ctx['balance'] (:201); no producer",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": true,
+    "evidence": "3767406 :201 $balance = isset($ctx['balance']) ? cur . number_format((float)$ctx['balance'],2); :241 if ($balance) $customerBlock .= \"- Outstanding balance: {$balance}\\n\". Fed uCRM accountBalance, this would label a debtor's negative number and a credit's positive number both 'Outstanding'. The label assumes positive = owed."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/ClaudeWaClient.php:321-373",
+    "direction": "positive_as_owed",
+    "who_sees": "Nobody (dead by construction): :322 AiMinimalContext::enforce($ctx) keeps only identified, name and channel (AiMinimalContext.php:46, :102-112)",
+    "tenant": "both",
+    "source": "ctx['balance'] (:326), stripped before it is read",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": true,
+    "evidence": "3767406 :326 $balance = isset($ctx['balance']) ? … number_format((float)$ctx['balance'],2); :373 if ($balance) $customerBlock .= \"- Outstanding balance: {$balance}\\n\". The comment at :315-320 says these branches are kept but provably dead."
+   },
+   {
+    "where": "dishnet-ai/lib/DishNetTools.php:255-264 (+ dishnet-ai/ai_tools.php:116-118) and dishnet-ai/lib/DishNetAiBrain.php:300-306, fed by dishnet-ai/workers/AiReplyWorker.php:175-176",
+    "direction": "positive_as_owed",
+    "who_sees": "If the separate dishnet-ai plugin is installed and answering on the accounts number: the model, then customers; and its ai_tools caller. Root CLAUDE.md (docs/98) says dishnet-ai is 'already running on the DishNet server'. Whether its worker answers anyone is not established.",
+    "tenant": "unclear",
+    "source": "uCRM accountBalance, live clients/{id}",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": true,
+    "evidence": "3767406 dishnet-ai/lib/DishNetTools.php :263 'owes' => $balance > 0.01, :264 'in_credit' => $balance < -0.01; dishnet-ai/lib/DishNetAiBrain.php :306 ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : …)); dishnet-ai/tests/test_ai_brain.php:109 pins '45.00 OWED by the customer'. Fixing the eight in dishnet-hybrid-sudan/ does not touch this tree. Nothing outside the plugin changes between 3767406 and d8aa5ce."
+   },
+   {
+    "where": "hybrid-plugin/lib/DishNetTools.php:263-264 (+ hybrid-plugin/ai_tools.php:114-116) and hybrid-plugin/lib/DishNetAiBrain.php:300-306, fed by hybrid-plugin/workers/AiReplyWorker.php:175-176",
+    "direction": "positive_as_owed",
+    "who_sees": "Nobody as it stands: a staging copy of the AI layer meant to be copied into a plugin. It could re-seed the defect.",
+    "tenant": "unclear",
+    "source": "uCRM accountBalance",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": true,
+    "evidence": "The same text as the dishnet-ai copy: :263-264 owes/in_credit and :306 OWED for a positive balance. hybrid-plugin/tests/test_ai_brain.php:109 pins the direction."
+   },
+   {
+    "where": "dishnet-ai/hybrid copies aside, the committed root archive dishnet-hybrid-sudan.zip (plugin 5.2.3, added b384d44, 2026-09-02; build-zip.sh:13 writes its default output to this path)",
+    "direction": "positive_as_owed",
+    "who_sees": "Nobody unless this archive is uploaded as the plugin. It is a stale 5.2.3 build, not the live release.",
+    "tenant": "unclear",
+    "source": "uCRM accountBalance (the same producers in the old tree)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": true,
+    "evidence": "Read in memory from the zip: pwa/support.html:766 (bal>0 'owing' / '✅ Clear') and :1079 (bal>0 '-$' red, else '$0.00' green); tabs/engage/wa_inbox.php:335 'Owes' for bal>0.01; tabs/sales/collect_payment.php:942-943 and :1003-1004; lib/WaAutoReplyService.php:543; lib/DishNetTools.php:263-264; lib/DishNetAiBrain.php:347 'OWED by the customer'. These are old copies of known readers; git grep does not search inside the archive."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/webhook.php:445-457 (whInvoiceCreditScenario) → :643-647 → lib/NotificationService.php:728",
+    "direction": "negative_as_owed",
+    "who_sees": "Customers: the WhatsApp 'Invoice Auto-Paid' notice's remaining-credit line, only when an invoice is already fully paid when it is created. Also the webhook log (:645-647).",
+    "tenant": "both",
+    "source": "uCRM accountBalance, live client record",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":449 $acctBal = (float)($client['accountBalance'] ?? 0); // positive = credit; :454 $creditRemaining = max(0, round($acctBal, 2))"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/cron_wallet_sync.php:176-207; dishnet-hybrid-sudan/main.php:371-386; dishnet-hybrid-sudan/includes/post/post_sync.php:232-260",
+    "direction": "negative_as_owed",
+    "who_sees": "A decision: it writes the retailer's wallet, crm_outstanding and crm_bal_raw, plus a passbook entry. Accountants see the result as 'owes DishNet' (accounts_wallets.php:79-81). Admins see the Sync Wallets preview.",
+    "tenant": "both (only retailers with ftth_crm_client_id)",
+    "source": "uCRM accountBalance of each retailer's Org-7 client, live",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "cron_wallet_sync :15 'negative accountBalance = retailer owes DishNet', :177 $owesAmt = $crmBal < 0 ? round(-$crmBal,2) : 0.0; main.php :372 the same; post_sync :233-234 the same"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/admin/retailers.php:1092-1157 (wallet-sync preview) and :1275, :1307-1309 (Org-7 client list)",
+    "direction": "negative_as_owed",
+    "who_sees": "Admins on Manage Retailers",
+    "tenant": "both",
+    "source": "$_SESSION['org7_wallet_report'] crm_bal (post_sync.php:242, :279); org7_crm_cache clients[].balance (post_sync.php:69, saved :98; loaded retailers.php:348). The same cache is served by api_retailer.php:354 org7_status, which has no in-repo caller.",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":1133 colour crm_bal<0 ? '#c0392b' : '#2E7D32', :1134 the signed '$'.number_format(crm_bal); :1136-1137 'Owes DishNet' = owes_amt; :1308 colour balance < 0 red, > 0 green, :1309 signed"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/includes/api/api_retailer.php:105-117 and dishnet-hybrid-sudan/includes/post/post_field.php:902-913",
+    "direction": "negative_as_owed",
+    "who_sees": "A decision only: the activity log 'credit_payment_warning' when a collection goes to a client at zero or in credit (PWA and web collect)",
+    "tenant": "both",
+    "source": "uCRM accountBalance, live clients/{id}",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "api_retailer :109 '// Negative = owes money, Positive = has credit', :110 if ($accountBalance >= 0) log; post_field :904-905 the same"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/includes/api/api_retailer.php:790-821 (customer_ledger virtual 'BAL' line) → tabs/sales/collect_payment.php:1038-1105; includes/widgets/fiber_status.php:28-32, :177; lib/KycFunnelService.php:244-268",
+    "direction": "negative_as_owed",
+    "who_sees": "Staff collecting money: the 'Outstanding Balance' card and the full-amount pre-fill. Staff on the accounts and sales dashboards: the fiber widget's due column. The KYC funnel's s6_paid stage.",
+    "tenant": "both",
+    "source": "uCRM accountBalance, live; cached in invoice_cache_<cid> (:821)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "api_retailer :794 if (empty($unpaidList) && $accountBalance < 0) → :800 amountToPay = abs(), :805 '_label' => 'Outstanding Balance', :808 $totalDue = abs(); collect_payment :1078 label, :1105 'Account balance due'; fiber_status :177 total_due > 0 red; KycFunnel :267 requires count($unpaid) === 0"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/admin/ceo_dashboard.php:84, :246, :455",
+    "direction": "negative_as_owed",
+    "who_sees": "Admins on the CEO Dashboard: the 'Overdue' tile and an alert above 500",
+    "tenant": "both",
+    "source": "client_search_index 'bal' (:66), falling back to ucrm_search_index",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":84 $overdue = abs(array_sum(array_filter(…bal…, fn($b)=>$b<0))). On a structured index, bal is absent and the KPI reads 0."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/support/customer_lookup.php:209, :231, :250, :261, :269 (client list BALANCE column and its sort)",
+    "direction": "negative_as_owed",
+    "who_sees": "Staff with customer_lookup. The column is not gated by customer_financials.",
+    "tenant": "both",
+    "source": "client_search_index 'bal' (:24)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":261 bc = r.bal<0 ? red : r.bal>0 ? green : grey; :269 the signed $(r.bal); :250 sorts on the signed value. On a structured index bal is absent, so every row shows CUR0.00 in grey, and :248 x.search.indexOf throws once a query is typed."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/support/customer_lookup.php:315, :334, :338 (360 header and balance bar)",
+    "direction": "negative_as_owed",
+    "who_sees": "Staff with customer_financials, or admins (FIN)",
+    "tenant": "both",
+    "source": "customer_360 'client' = the raw live uCRM record (api_retailer.php:705); reads c.accountBalance || c.accountStandingsBalance",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":334 bc2 = bl<0 ? red : bl>0 ? green; :338 'Account Balance' green if bl>=0, else red; 'Credit' = Math.max(0,bl)"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/support/service_status.php:24-38",
+    "direction": "negative_as_owed",
+    "who_sees": "Staff with service_status",
+    "tenant": "both",
+    "source": "customer_invoices 'client'.accountBalance (api_retailer.php:604); the endpoint's own 'balance' key (:607) is not read",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":34 bal = parseFloat(client.accountBalance||0); :38 'Balance:' colour bal<0 ? '#dc3545' : '#28a745', signed value"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/accounts/accounts_ledger.php:419-439 ('Recent UCRM customers')",
+    "direction": "negative_as_owed",
+    "who_sees": "Staff with 'ledger', for the selected salesperson. Colour only; abs() is shown.",
+    "tenant": "both",
+    "source": "sp_client_index[].balance (api_crm_misc.php:392, :417, saved :438) = ucrm_clients_cache accountBalance",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":421 $_ucBal; :437-438 if ($_ucBal != 0) colour $_ucBal<0 ? '#c0392b' : '#2E7D32', number_format(abs($_ucBal))"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/accounts/accounts_ledger.php:577-613",
+    "direction": "negative_as_owed",
+    "who_sees": "Nobody (dead): $_crmDetailCache = [] at :145, so $_crmD is always null",
+    "tenant": "both",
+    "source": "$_crmDetailCache[...]['accountBalance']",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":577 $_crmBal = $_crmD ? … : null; :612 $_crmBal < 0 ? 'owes' : 'balance'"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/NotificationService.php:1141-1144 (serviceEnded)",
+    "direction": "negative_as_owed",
+    "who_sees": "Nobody (dormant): the only caller, webhook.php:2448, passes no balance",
+    "tenant": "both",
+    "source": "the $balance parameter; never supplied",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":1144 $balance > 0 ? '💰 Account credit: …'"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/webhook.php:1920-1925, :2226-2236, :2327-2329 with :2399-2401 (accountOutstanding, not accountBalance)",
+    "direction": "positive_as_owed",
+    "who_sees": "Three readers: a decision to skip the suspension WhatsApp; the resume e-mail's 'paid' wording; the 'Outstanding balance' line on service.postpone",
+    "tenant": "both",
+    "source": "uCRM accountOutstandingRaw / accountOutstanding, live; never negative",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "CORRECT for this field (root docs/37 §B: outstanding was positive for the owing client). :1921-1925 skip if <= 0; :2226 'paid' if <= 0; :2329 $outstanding > 0 ? 'Outstanding balance: …'"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/ucrm_email_templates/notification_invoice_new.html.twig:87-95, notification_invoice_overdue.html.twig:87-95, notification_payment_received.html.twig:83-91",
+    "direction": "positive_as_owed",
+    "who_sees": "Customers by uCRM's own mailer, if an admin installed these templates. The plugin does not serve them.",
+    "tenant": "South Sudan-branded (footer 'DishNet Africa Ltd · South Sudan' at :193, :179, :158); installed state on either uCRM not established",
+    "source": "Twig client.accountOutstanding (a formatted string)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "{% if client.accountOutstanding and client.accountOutstanding != '$0.00' %} 'Total/Remaining outstanding balance'. Correct direction for outstanding. Side issue: the '$0.00' literal fails under a non-$ format."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/sales/collect_payment.php:23-48 (credit-note customer picker, :42)",
+    "direction": "sign_neutral",
+    "who_sees": "Staff issuing a credit note or refund",
+    "tenant": "both",
+    "source": "index 'bal'",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":42 (c.bal ? ' · '+CUR+c.bal : ''), signed with no label. :29 guards c.search, so on a structured index only LTE rows match (bal 0) and this never shows for a CRM row."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/tabs/admin/starlink_pauses.php:315, :428, :488, :538, :545, :700, :975 (fed by includes/api/api_crm_misc.php:2729, :2892 sl_audit_suspended)",
+    "direction": "sign_neutral",
+    "who_sees": "Admin, accountant and support_leader in the Starlink Block Manager: the table, the pause confirm dialog ('balance …') and the result list",
+    "tenant": "both",
+    "source": "uCRM accountBalance (ucrm_clients_cache, else live)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":315 fmtBal shows the signed amount with '-' when negative; :488 and :545 always class sbm-bal-neg (red, :93), so a credit is also drawn red as if owed. No decision uses the balance."
+   },
+   {
+    "where": "dishnet-hybrid-sudan/sl_manual_suspend.console.js:199, :521; dishnet-hybrid-sudan/tabs/admin/starlink_suspensions.php:323, :731",
+    "direction": "sign_neutral",
+    "who_sees": "An admin running the console snippets (console.table)",
+    "tenant": "both",
+    "source": "sl_audit_suspended rows[].balance; audit_suspended_starlink candidates[].balance = uCRM accountBalance",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "'Balance': r.balance.toFixed(2): signed, with no direction"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/DishNetTools.php:592-603 (normaliseCustomer 'balance' and '_raw'), served by ai_tools.php:101-109 (?tool=identify_customer, ?tool=customer)",
+    "direction": "sign_neutral",
+    "who_sees": "ShopBot (external model), token-gated: the raw signed number with no direction. In-process, ctx['customer'] is never rendered (BrainContext keeps only name/is_lead/has_service) and is NEVER_SENT by ShopBotPayload (:91).",
+    "tenant": "both",
+    "source": "uCRM accountBalance (record from clients/{id} or search)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":600 'balance' => isset($c['accountBalance']) ? (float)$c['accountBalance'] : …; :602 '_raw' => $c. d8aa5ce :647-649; ai_tools :107-114"
+   },
+   {
+    "where": "dishnet-hybrid-sudan/lib/ShopBotPayload.php:188-191 → workers/AiReplyWorker.php askShopBot (Option B, shopbot_ai_url)",
+    "direction": "sign_neutral",
+    "who_sees": "The external ShopBot service, if configured. How it reads the sign is outside this repository.",
+    "tenant": "both",
+    "source": "getAccount 'balance' = uCRM accountBalance",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": ":191 $a['balance'] = self::num($acct['balance']): signed, while owes/in_credit are NEVER_SENT (:95-96), so the receiver gets the number with no direction"
+   },
+   {
+    "where": "Admin raw-JSON dumps: dishnet-hybrid-sudan/includes/api/api_crm_misc.php:351-355 (debug_client_sample), :1761-1901 (crm_client_inspect), :2031+ (crm_deep_inspect); dishnet-hybrid-sudan/tools/efris_invoice_probe.php:82-83 (CLI)",
+    "direction": "sign_neutral",
+    "who_sees": "Admins and operators reading raw JSON. None of these has an in-repo caller page.",
+    "tenant": "both",
+    "source": "the raw uCRM client record (accountBalance, accountOutstanding)",
+    "same_at_d8aa5ce": true,
+    "new_beyond_eight": false,
+    "evidence": "Verbatim pass-through under uCRM's own field names: crm_client_inspect :1900 'account_balance' => $client['accountBalance']; efris probe :83 echo json_encode($client). Low risk, but the reader must know the sign convention."
+   }
+  ],
+  "gaps_chased": [
+   "METHOD. Everything was read-only at 3767406 through git grep, git show and in-memory unzip. Nothing was written to the repository and no test was run.\n- Sources, across every tracked file of every type in the repository, docs and *.md excluded:\n  - accountBalance;\n  - accountOutstanding, accountCredit, accountStandings;\n  - account_balance, account_outstanding;\n  - the index key bal (PCRE for ['bal'], 'bal' =>, .bal);\n  - every 'balance' => and ['balance'] = assignment.\n- Labels and comparisons: owes, in_credit, OWED, 'owed', owing, Clear, and positive/negative near balance/owe/credit.\n- Action names, grepped across all file types: wa_crm_client_info, wa_customer_360, customer_context, crm_search(_customer), customer_invoices, customer_360, customer_ledger, org7_status, sl_audit_suspended, crm_client_inspect, crm_deep_inspect, splynx_invoice_dryrun, debug_client_sample, audit_suspended_starlink, crm_client_invoices, client_search_index.\n- Stores: client_search_index, ucrm_search_index, sp_client_index, invoice_cache_*, org7_crm_cache, org7_crm_balance_cache, crm_bal_raw, crm_outstanding, org7_wallet_report.\n- The n8n workflow was parsed node by node.\n- The twig, PDF twig, HTML, JS, MJS, JSON (profiles, manifests, knowledge seed) and SQL migrations were all grepped.\n- The website, mail and marketing trees were grepped for balance reads.\n- The root dishnet-hybrid-sudan.zip was unzipped in memory and grepped.\n- Each of the eight known backwards readers was re-read at 3767406 with exact lines, and its line was located again at d8aa5ce.\n- git diff 3767406 d8aa5ce: no added line mentions a balance, and nothing outside the plugin changes.",
+   "Producer sinks with no consumer item:\n- api_retailer.php:817 customer_ledger 'account_balance': no reader.\n- api_retailer.php:387 crm_search_customer and :607 customer_invoices 'balance': no reader. Callers retailer/index.html:968-969, retailers.php:1526, bulk_dispatch.php:298 and scheduling.php:2245 never read .balance.\n- org7_status (api_retailer.php:354): no caller.\n- crm_client_inspect, crm_deep_inspect, debug_client_sample and splynx_invoice_dryrun: no in-repo caller.\n- ClientInvoiceCacheRefresher.php:197-212 'account_balance'/'account_outstanding': no reader, and the write is discarded on the structured table.\n- api_public.php:96 customer_context.balance: the n8n 'Ctx · Merge' node keeps only found, customer.name, service and status. The AI Agent prompt only routes balance questions to Accounts.\n- NotificationService.php:787 paymentReceived($newBalance) and CustomerEmails.php:234/:251 'Balance now': dormant. Every caller omits the value, and whCustomerEmail (webhook.php:179) adds none.\nAll of these are left out of the reader list because nobody sees a number.",
+   "Verified that the ACCOUNT block really reaches the model. BrainContext::NEVER_PRESENT lists 'account' (BrainContext.php:113), which would suggest it is stripped. It is not: AiReplyWorker.php:734-762 calls BrainContext::build for the sales channel only, and returns the legacy $ctx, including 'account', for support and accounts. The backwards block is live on the accounts number.",
+   "Checked and cleared as not carrying a balance:\n- FollowUpEvaluator: cron/followup_run.php:169-176 passes only name and client id as account facts.\n- api_scheduling job detail: :287-297, 'safe subset only (no balance)'.\n- The customer app and portal (api_customer_app.php, portal.php, CustomerAccountService): invoice-derived outstanding only, no accountBalance.\n- The uCRM PDF invoice and quotation twig templates: no client balance field.\n- cron_maintenance lowBalanceWarning and cron_overdue_email / OverdueDunningHelpers: invoice amounts.\n- api/v2 'wallet/balance': the retailer wallet.\n- whatsapp.php:279 and wa_leads.php:34 ucrm_search_index readers: phone/id/name only.\n- wa_inbox.php:245 clientIdx: no bal.\n- DistributorNotifier, FcmPush, KnowledgeBase, LegalContent: prose only.\n- Migrations: no client-balance column. Migration 017 seeds a static 'check your balance' text pointing at the client zone.",
+   "Structured-index caveat confirmed in code (the server state is not confirmed):\n- Migration 054 creates client_search_index with id, name, phone, phone_norm, service and updated_at; 074 adds email and flags. There is no bal and no search column.\n- SqliteStore::save returns early for proper tables (:434). load() returns SELECT * (:358).\n- collect_payment.php:417-419 uses the loaded rows as-is.\n- So :930 c.search.indexOf throws on any CRM row, and customer_lookup.php:248 throws when a query is typed.\n- ceo_dashboard's Overdue tile and customer_context.balance get nothing.",
+   "New, sign-independent: a failed uCRM read renders as 'clear'.\n- api_whatsapp.php:378 and :939 default balance to 0, so the Inbox shows '$0 — clear', support.html shows '✅ Clear', and the 360 sheet shows a green 0.00 when the live read fails.\n- WaAutoReplyService.php:675-681: if the live clients/{id} fetch fails, the identity's index row is kept. It has no accountBalance and no balance, so :542 reads 0 and the customer is told 'your account is all clear — $0 balance'.\n- A sign fix keyed on the number alone (wip/f-ac1 BalanceSign: state('clear') for 0) would still draw 'clear' on these failures.",
+   "Tests that pin the backwards direction and must change with any fix:\n- dishnet-hybrid-sudan/tests/test_ai_brain.php:150 and :154;\n- tests/test_brain_customer_tools.php:180, :194-195;\n- tests/test_customer_data_tools.php:109;\n- dishnet-ai/tests/test_ai_brain.php:109-113;\n- hybrid-plugin/tests/test_ai_brain.php:109-113.\nThree more were seen:\n- tests/test_shopbot_payload.php:70 carries an owes fixture only; the flags are NEVER_SENT.\n- test_fresh_crm_guards.php:466-470 labels accountOutstanding values as 'Balance = -20 (credit)'. This is a naming slip, not a reader.\n- tests/fixtures/fake_ucrm_shadow.php:74 has the measured shape: negative accountBalance with a positive accountOutstandingRaw.",
+   "Root dishnet-hybrid-sudan.zip (plugin 5.2.3, b384d44) holds stale copies of six of the known backwards readers. build-zip.sh:13 writes its default output to that path. It is not the live release, and git grep cannot see inside it.",
+   "Adjacent, not a sign defect: the Org-7 wallet sync writes the retailer's debt into 'wallet' (post_sync.php:255-257, cron_wallet_sync.php:202-207, main.php:383-386). The retailer PWA shows 'wallet' as 'Wallet Balance' / 'Available to collect' (retailer/index.html:845, :1056). Meanwhile post_sync.php:204-205 and the Retailers tab copy (:1181, :1202) say the wallet float is NOT affected. The sign itself is converted correctly upstream."
+  ],
+  "disagreements": [
+   "GptWaClient:241 and ClaudeWaClient:373: the producers say positive_as_owed, the consumers say 'unclear'. Resolved as positive_as_owed. The label 'Outstanding balance:' printed over a signed value assumes positive = owed. Both are unreachable today: ClaudeWaClient strips the key at :322, and GptWaClient's only callers pass AiMinimalContext::build or [].",
+   "Reachability of the index-'bal' sinks (collect_payment :946-947/:1007-1008/:42, customer_lookup list, ceo_dashboard Overdue, customer_context): the producers say they are most likely dead or zero on a structured index. The consumers treat them as live. The code supports the producers (migration 054/074 columns, SqliteStore.php:434 and :358, unguarded c.search at collect_payment.php:930 and customer_lookup.php:248). The Uganda server's actual table state is not confirmed.",
+   "Twig e-mail templates' tenant: the producers say 'unknown', the consumers say 'south_sudan'. Both hold: the footer is South Sudan-branded (:193, :179, :158), but whether either uCRM has them installed is unknown. The direction is correct either way, since they read accountOutstanding.",
+   "Scope of items: the consumers list the tests, changelog.php:48 prose, test_fresh_crm_guards.php and scripts/journey-audit.sh as items. The producers exclude them. Here they are left out of the readers (none judges live data for a person or a model) and the tests are recorded under gaps_chased.",
+   "dishnet-ai: the producers say it runs on the DishNet server, per CLAUDE.md docs/98. The consumers say it is 'unclear'. CLAUDE.md does say it is 'already running', but neither search, nor this one, established whether its accounts worker answers customers. Its backwards readers are counted as new_beyond_eight because fixing the eight in dishnet-hybrid-sudan/ does not reach them.",
+   "Small bookkeeping differences that do not change any verdict:\n- The consumers fold fiber_status and KycFunnel into the customer_ledger item; the producers list them separately.\n- org7_status is called 'not in the lists' by the consumers, while the producers cite it inside the retailers.php:1308 item.\n- webhook.php:449 is 'probably never reached' (consumers, quoting §AC.16) versus 'reached only when the invoice is fully paid at creation' (producers). These are compatible.",
+   "notes.json says wa_customer_360 has 'no in-repo reader'. Both searches and this one find pwa/support.html:1077-1081 reading it, so that claim is refuted."
+  ],
+  "remaining_doubt": [
+   "South Sudan's uCRM sign has never been read. Every right or backwards verdict on South Sudan rests on Uganda's measurement (root docs/37 §B). No reader is tenant-gated.",
+   "Whether client_search_index on the Uganda server is the structured table, and therefore whether the collect-payment labels and the customer_lookup column ever render. This is inferred from code and the 26 Sep journey-audit reading, not observed in a browser.",
+   "Whether the customer-facing backwards paths are switched on in production was not established from the repository: AiReplyWorker on the accounts number, the older WaAutoReplyService accounts path, and the ClaudeWaClient tool path.",
+   "How ShopBot (the external ai_tools and ShopBotPayload consumer) reads a signed balance, and whether ai_tools_token or shopbot_ai_url is configured. Both are outside the repository.",
+   "Whether the dishnet-ai plugin is installed and answering on either uCRM. Whether the three ucrm_email_templates are loaded into either uCRM.",
+   "External API clients outside the repository (a mobile app or scripts with an admin bearer token) could read the raw signed field from customer_360, crm_search_customer, customer_invoices, customer_ledger or crm_client_inspect. api_docs.php lists these as admin endpoints; no external caller is visible here.",
+   "customer_lookup.php:315 falls back to c.accountStandingsBalance. Whether uCRM exposes that field, and its sign, was not verified. The fallback only applies when accountBalance is 0 or missing.",
+   "No page was rendered and no test was run. The runtime JS errors (c.search on structured rows) and the dormant or dead verdicts come from reading the code."
+  ]
+ }
+}
