@@ -200,6 +200,18 @@ marks where the pass resumed. Tested on a fake tree: a whole-group kill mid-file
 the cut file run once whole. `sched2.sh` starts E1 then E2 from Sun 27 Dec 21:00 UTC (Kampala Monday 00:00), and an
 hourly check-in starts it again after any restart.
 
+**E1 started at 21:00:01 UTC on 27 Dec, and the first real stop showed a defect.** At 21:04:44 the tracked task that
+keeps the machine awake reached its two-hour limit and was stopped, and E1 with it, 19 files in. The fake-tree test
+had not caught it: the old trap on TERM removed the vaults and then *let the loop go on*, so `test_bank_screen.php`,
+the file running, was recorded done with **rc 143**, and the resume at 21:05:41 skipped it. **Amended** (the runner's
+header says how): INT, TERM and HUP now exit before anything is recorded, and a file whose last record is 129, 130 or
+143 runs again on the next resume; 137 stays a result, since a SIGKILL on its own may be the kernel's. Tested on a
+fake tree, with a TERM to the whole group in the middle of a file and a stale 143 record: nothing was recorded for the
+cut file, and the resume ran both again and ended rc 0. Installed by rename, so the E1 run in progress keeps the old
+copy. The next stop (the tracked task's limit, about 23:05 UTC) resumes with the new one, which runs
+`test_bank_screen.php` again. **E1's record is not read for the release until that file's last record is a real
+result.**
+
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)

@@ -6,6 +6,10 @@
 # a restart, it skips the files done and runs the rest; the file a restart cut short runs again from its start, and the
 # log marks where the pass resumed. In the frozen world-readable worktree /home/user/r109-suite (cut 1, d8aa5ce);
 # refuses beside another run, on a dirty tree or on another commit; no ulimit -v (node must start for Playwright).
+# Amended 27 Dec 21:10 UTC: the stop at a tracked task's time limit sends TERM to the whole group; the old trap removed
+# the vaults and let the loop go on, so the file it cut was recorded done with rc 143 (test_bank_screen.php, E1). Now a
+# TERM, INT or HUP exits before anything is recorded, and a file whose last record is 129, 130 or 143 (cut by a stop)
+# runs again on the next resume. 137 stays a result: SIGKILL alone may be the kernel's, and that is a finding.
 set -u
 NAME="$1"; WT=/home/user/r109-suite; OUT=/tmp/claude-0/-home-user-dishnetuganda/24e2e11c-566f-5aa4-a11b-ebc146471ab5/scratchpad/cut109
 PIN=d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38
@@ -22,11 +26,13 @@ else echo "
 [ "$C" = "$PIN" ] || { echo "REFUSED: the worktree is not cut 1 ($PIN)" >> "$LOG"; exit 3; }
 touch "$DONE"; echo "$$ $(date -u +%FT%TZ)" > "$LOCK"
 ls /tmp > "$OUT/tmp.before-$NAME.$(date -u +%H%M%S)"
-VAULTS="$(mktemp -d -t dn-test-vaults.XXXXXX)"; trap 'rm -rf "$VAULTS"; rm -f "$LOCK"' EXIT INT TERM
+VAULTS="$(mktemp -d -t dn-test-vaults.XXXXXX)"; trap 'rm -rf "$VAULTS"; rm -f "$LOCK"' EXIT; trap 'echo "=== stopped by a signal $(date -u +%FT%TZ); the file running is not recorded ===" >> "$LOG"; exit 143' INT TERM HUP
 cd "$WT/dishnet-hybrid-sudan/tests" || exit 3
 fail=0
 for t in test_*.php; do
-  if grep -q "^$t " "$DONE"; then grep -q "^$t 0$" "$DONE" || fail=1; continue; fi
+  last="$(grep "^$t " "$DONE" | tail -1 | cut -d' ' -f2)"
+  case "$last" in '') ;; 129|130|143) echo "=== $t: its last record is rc $last, cut by a stop; it runs again ===" >> "$LOG" ;;
+    *) [ "$last" = "0" ] || fail=1; continue ;; esac
   printf '\n=== %s ===\n' "$t" >> "$LOG"
   export DN_VAULT_FILE="$VAULTS/${t%.php}.json"
   php "$t" >> "$LOG" 2>&1; rc=$?
