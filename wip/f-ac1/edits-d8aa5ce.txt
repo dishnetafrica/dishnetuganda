@@ -1,0 +1,235 @@
+F-AC1 (root docs/82 §AC.16): the edits to existing plugin files, for the tree at d8aa5ce (release/5.18.109).
+The two new files, lib/BalanceSign.php and tests/test_balance_sign.php, are returned whole beside this.
+
+How to apply, all or nothing: for each FILE, its sha256 must first equal BASE; apply its edits in order, where each OLD
+must occur exactly once in the text as it stands at that point and is replaced by NEW; the result's sha256 must then
+equal RESULT. Write nothing unless every file passes. A file whose sha256 is not BASE is not this base: stop.
+
+Format: a line beginning "##### " opens a part. FILE, BASE and RESULT carry their value on that line. OLD n and NEW n
+carry text: every line after the marker up to the next "##### " line, joined with newlines (so a text that ends with a
+newline shows an empty line before the next marker). END closes a file. Paths are from the repository root.
+
+The same edits apply unchanged to the development branch's tree (3d9be04), whose plugin is older; its BASE and RESULT
+hashes differ for five of the nine files and are given in the summary, not here.
+
+##### FILE dishnet-hybrid-sudan/lib/DishNetTools.php
+##### BASE 95bf8cdea99ad12102295b10b70ecf4d323d33b18ce920843c7bd9842537b0d7
+##### RESULT 40b701d4e97221c932d1e7ca32326691bb8cac4c856d4a89286e08e1ee74689c
+##### OLD 1
+            return $this->ok([
+                'client_id'    => $clientId,
+                'name'         => $this->displayName($client),
+                'balance'      => $balance,
+                'owes'         => $balance > 0.01,
+                'in_credit'    => $balance < -0.01,
+
+##### NEW 1
+            // 5.18.110 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's, never compared here — on this uCRM a
+            // NEGATIVE balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I)
+            if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+            return $this->ok([
+                'client_id'    => $clientId,
+                'name'         => $this->displayName($client),
+                'balance'      => $balance,
+                'owes'         => BalanceSign::owes($balance),
+                'in_credit'    => BalanceSign::inCredit($balance),
+
+##### END
+##### FILE dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+##### BASE d006f3c72338979c9bc78dc9d3ba83c424ae38616600ddb3fc2944c9d6eb901e
+##### RESULT a4f70e6131d1c4b1395a298631d71e868a69f909096f176a0fc02f1e169e838f
+##### OLD 1
+                $bal = (float)$acct['balance'];
+                $d .= '- Balance: ' . number_format(abs($bal), 2)
+                    . ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed'))
+
+##### NEW 1
+                $bal = (float)$acct['balance'];
+                // 5.18.110 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's — on this uCRM a NEGATIVE
+                // balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I)
+                if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+                $d .= '- Balance: ' . number_format(abs($bal), 2)
+                    . (BalanceSign::owes($bal) ? ' OWED by the customer' : (BalanceSign::inCredit($bal) ? ' in CREDIT' : ' — nothing owed'))
+
+##### END
+##### FILE dishnet-hybrid-sudan/lib/CustomerDataTools.php
+##### BASE 990618e638c9c59d67091b8a0632612d5e2152ab5379d269db15a5804dd67ce6
+##### RESULT fcedc9badae4d4a592aeb751a26c32562ce78778637de1d50fa5487b032009e5
+##### OLD 1
+require_once __DIR__ . '/CustomerIdentity.php';
+
+##### NEW 1
+require_once __DIR__ . '/CustomerIdentity.php';
+require_once __DIR__ . '/BalanceSign.php';   // 5.18.110 (root docs/82 §AC.16, F-AC1): which way round a balance is
+
+##### OLD 2
+     * legacy prompt already used, not new ones.
+     */
+    private function get_my_balance(): ?array
+
+##### NEW 2
+     * legacy prompt already used, not new ones.
+     *
+     * 5.18.110 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's.
+     * 'amount' is uCRM's own signed balance: on this uCRM a NEGATIVE amount is
+     * 'owed' and a positive one 'credit' (root docs/37 §B and §I).
+     */
+    private function get_my_balance(): ?array
+
+##### OLD 3
+                'state'    => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear')];
+##### NEW 3
+                'state'    => BalanceSign::owes($amount) ? 'owed' : (BalanceSign::inCredit($amount) ? 'credit' : 'clear')];
+##### END
+##### FILE dishnet-hybrid-sudan/lib/WaAutoReplyService.php
+##### BASE 264d798989aad541cdfb2374e7ce71ad6ab9c2392ba09e93f3c5db1c3070a740
+##### RESULT c0e47c83ae77f1205c2a2e8975cfec2273c345de8065f7067df4416a9299f843
+##### OLD 1
+require_once __DIR__ . '/CustomerDataTools.php';
+
+##### NEW 1
+require_once __DIR__ . '/CustomerDataTools.php';
+require_once __DIR__ . '/BalanceSign.php';        // 5.18.110 (root docs/82 §AC.16, F-AC1): which way round a balance is
+
+##### OLD 2
+        $balStr   = dn_cur($this->config) . number_format(abs($balance), 2);
+
+##### NEW 2
+        $cur      = dn_cur($this->config);   // 5.18.110 (root docs/82 §AC.16, F-AC1): the amount is worded in balanceReply()
+
+##### OLD 3
+        if ($balance > 0.01) {
+            $reply = "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm.";
+        } elseif ($balance < -0.01) {
+            $reply = "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!";
+        } else {
+            $reply = "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!";
+        }
+
+##### NEW 3
+        // 5.18.110 (root docs/82 §AC.16, F-AC1): the words by BalanceSign's rule — on this uCRM a NEGATIVE balance is owed
+        $reply = self::balanceReply($name, $balance, $cur, $svcLine);
+
+##### OLD 4
+        return ['replied' => true, 'reply' => $reply, 'action' => 'balance_lookup'];
+    }
+
+##### NEW 4
+        return ['replied' => true, 'reply' => $reply, 'action' => 'balance_lookup'];
+    }
+
+    /**
+     * 5.18.110 (root docs/82 §AC.16, F-AC1): the fixed balance answer, which way round by BalanceSign — on this uCRM a
+     * NEGATIVE accountBalance is what the customer owes (root docs/37 §B, §I). The words are the ones accountsBalance()
+     * always sent; until now an owing customer was told of a credit, and a customer in credit was asked to pay. $cur is
+     * dn_cur()'s prefix. Static and pure, so tests/test_balance_sign.php reads it each way round.
+     */
+    private static function balanceReply(string $name, float $balance, string $cur, string $svcLine): string
+    {
+        if (\BalanceSign::owes($balance)) {
+            $balStr = $cur . number_format(\BalanceSign::owedAmount($balance), 2);
+            return "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm.";
+        }
+        if (\BalanceSign::inCredit($balance)) {
+            $balStr = $cur . number_format(\BalanceSign::creditAmount($balance), 2);
+            return "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!";
+        }
+        return "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!";
+    }
+
+##### END
+##### FILE dishnet-hybrid-sudan/includes/api/api_whatsapp.php
+##### BASE 8aa744187740bb7712a9632682918a8843c71ffaadc69f9fc4637c963c64caf6
+##### RESULT 5b74524e0aefcff42a5acaceb1c84dd5f240131a47ac11ea914af9b81bdf8dbd
+##### OLD 1
+        } catch (Throwable $e) {}
+        $ok2($info);
+    }
+
+    // ── wa_link_client:
+##### NEW 1
+        } catch (Throwable $e) {}
+        // 5.18.110 (root docs/82 §AC.16, F-AC1): which way round, decided here by BalanceSign — on this uCRM a NEGATIVE
+        // balance is owed — and drawn by the Inbox header from balance_state; the page compares no number itself
+        if (!class_exists('BalanceSign')) require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';
+        $info['balance_state'] = BalanceSign::state((float)$info['balance']);
+        $ok2($info);
+    }
+
+    // ── wa_link_client:
+##### END
+##### FILE dishnet-hybrid-sudan/tabs/engage/wa_inbox.php
+##### BASE e366a6dddd3955630b9153473b626d686bc7a221f99ec51c5ea649a5a13b814d
+##### RESULT cb1e55bfca210e8a00e6451456fe3a141e620b69ff787ac08117daa218ad2ecf
+##### OLD 1
+            var bal=parseFloat(info.balance||0);
+            var parts=[];
+            if(bal>0.01) parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +bal.toFixed(2)+'</span>');
+            else if(bal<-0.01) parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +Math.abs(bal).toFixed(2)+'</span>');
+            else parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+
+##### NEW 1
+            // 5.18.110 (root docs/82 §AC.16, F-AC1): drawn from the state the API decided by BalanceSign (on this uCRM a
+            // NEGATIVE balance is owed); this page compares no balance with a number itself
+            var st=String(info.balance_state||'');
+            var amt=Math.abs(parseFloat(info.balance||0)).toFixed(2);
+            var parts=[];
+            if(st==='owes') parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='in_credit') parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='clear') parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_ai_brain.php
+##### BASE db0e159c00ed0465fb680b9aba1fd7d550d4db64cfe42628b2ef3f3ec785ce1e
+##### RESULT 062f756e59ef5a5061e9b79c457158e2a656025e4deb767ce7621d0b579a6dae
+##### OLD 1
+    'account'=>['balance'=>45.0,
+##### NEW 1
+    'account'=>['balance'=>-45.0,
+##### OLD 2
+has('balance stated as owed', $d, '45.00 OWED by the customer');
+##### NEW 2
+// 5.18.110 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
+has('balance stated as owed', $d, '45.00 OWED by the customer');
+##### OLD 3
+'account'=>['balance'=>-20.0]]]);
+##### NEW 3
+'account'=>['balance'=>20.0]]]);
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_brain_customer_tools.php
+##### BASE 2be955cd1c71820dd453a4a5967143c632b7bd6346aa9e69de63d38d9f46851e
+##### RESULT b6199e718e005d830b425b45d53561d389e4042cf86c990a0d82514afdb82adc
+##### OLD 1
+echo "\nBalance: the state is derived, not left to the model\n";
+
+##### NEW 1
+echo "\nBalance: the state is derived, not left to the model\n";
+// 5.18.110 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
+
+##### OLD 2
+, 'owed'], [-5000.0, 'credit']] as [$bal, $want]) {
+##### NEW 2
+, 'credit'], [-5000.0, 'owed']] as [$bal, $want]) {
+##### OLD 3
+// The boundaries, on the legacy thresholds exactly.
+
+##### NEW 3
+// The boundaries, on the legacy thresholds exactly.
+// 5.18.110 (root docs/82 §AC.16, F-AC1): turned round — below zero by more than a cent is owed
+
+##### OLD 4
+foreach ([[0.02, 'owed'], [0.011, 'owed'], [0.01, 'clear'], [0.0, 'clear'],
+          [-0.01, 'clear'], [-0.011, 'credit'], [-0.02, 'credit']] as [$b, $want]) {
+##### NEW 4
+foreach ([[0.02, 'credit'], [0.011, 'credit'], [0.01, 'clear'], [0.0, 'clear'],
+          [-0.01, 'clear'], [-0.011, 'owed'], [-0.02, 'owed']] as [$b, $want]) {
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_customer_data_tools.php
+##### BASE 9127819b3ce0c2124e14532d8a3136fdc1fa192a7bc6eb3b13e606a04129452d
+##### RESULT c4e76e5bfbd74c5c6718d3dea929855a4b782b0782451032f9432228991b169b
+##### OLD 1
+t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'owed');
+##### NEW 1
+// 5.18.110 (root docs/82 §AC.16, F-AC1): customer 7's balance is positive, which on this uCRM is a credit
+t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'credit');
+##### END
