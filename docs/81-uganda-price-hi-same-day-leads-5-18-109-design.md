@@ -1,6 +1,7 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
-**Status, 28 Dec 2026:** the release suite's two passes have run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
+**Status, 28 Dec 2026 (later):** re-cut for F-AC1 (the owner's AC-O15, "Inside 5.18.109"): cut 2 is `d351a5b` (§R.5), its
+cut check running; everything that read cut 1 runs again on it. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
 `3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
@@ -447,6 +448,27 @@ either pass; read-only review agents and the F-AC1 drafts' own php checks (scrat
 - **Leaks, as 5.18.108's passes had them:** `test_customer_pwa` left its `php -S` server once per pass; the three
   stand-in servers of a `test_quote_summary` run the first runner orphaned at 23:05 were left too. All five were stopped
   by pid after E2, and the cut runs' four `/tmp` folders removed by name.
+
+**Cut 2, `d351a5ba59990f8631aeeb27d6b46d489b88558c` (28 Dec 13:26 UTC) — the re-cut for F-AC1.** The owner answered AC-O15
+on 28 Dec: *"Inside 5.18.109"*. The balance-sign fix (root docs/82 §AC.16, F-AC1 and F-AC11) joins the release, and the
+owner approved its three new texts as drafted. The fix is `wip/f-ac1/v4`: v3 with its markers re-pointed to 5.18.109's,
+proved to differ from v3 in nothing else, plus one marker comment where the "4" branch's moved line was (section ZB's
+rule). It went onto the build series as **M6** (`c4eafbd`, then `3811be0`). There `R109_MARK` admits root docs/82,
+`R109_DECLARED` gains the 18 files, and SAFETY.md's 5.18.109 entry names F-AC1 on both tenants. Before the cut:
+`test_balance_sign` 224/0, the three amended tests 153/0, 110/0 and 72/0, `test_staff_jobs_south_sudan` 52/0, and
+sections ZB and YB with their copies 803/0. The first run read 798/5: one unmarked pure deletion, fixed by round 2.
+Cut 2 is one commit on `3767406`, its tree `3811be0`'s, **105 files** (cut 1's 89 and 16 more), keeping cut 1's author
+date. Its message is cut 1's with F-AC1's clause, since the scope changed. Cut 1 is kept as `refs/keep/5.18.109-cut1`.
+`release/5.18.109` and `refs/keep/5.18.109-wip` moved, locally; `wip/release-5.18.109.patch` is the diff of 3767406 and
+cut 2 (105 files). **F-AC1 is not tenant-gated:** South Sudan takes this release only after N-AC18 has read its sign
+there. Everything that read cut 1 runs again on cut 2:
+1. the cut check, every layer-reading and version-pinned runner plus F-AC1's own, each alone;
+2. partB's measurements (`measure109.sh`);
+3. the derivation on the new pin, PERSONA measured again;
+4. the rehearsal from 109.0;
+5. the suite's two passes.
+
+The suite's E1 and E2 above stand as cut 1's record.
 
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
