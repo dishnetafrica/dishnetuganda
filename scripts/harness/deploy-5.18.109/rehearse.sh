@@ -2727,6 +2727,7 @@ check "$( [ "${#B0X_109}" = 16 ] && echo read)|$( [ "${#L0X_109}" = 16 ] && echo
 # store row, Part QF's two switches '0' (108-9g's offs), the interim tax sentences, 092 last, no 093. Exit, S0:
 #   pre0   what 108-9 handed over, read; the eight new keys absent in p, d, k and s (the reading's control a planted copy)
 #   pre0d  $RECS/dnb-5.18.108 → 108's run folder, so that 5.18.109's PREV_STATE and A14 read 5.18.108's records
+#   pre0e  the quarantine's own --check after 5.18.108's copy, as production ran it (root docs/07, f28c1ce)
 #   pre1   Part QF's two switches ABSENT, as production has them (FX-9: production never wrote them; the switch-on was
 #          suspended): 5.18.108's own off commands, as 108-9 printed them, made their --clear form (asserted), full first.
 #          The chain's '0'-present form stays a variant (qf0_109, F5a) — never S0
@@ -2826,6 +2827,12 @@ check "$( [ "$(wc -w <<<"$EVU8_109")" = 8 ] && echo eight)|$KX0_109|$(cut -d, -f
 if [ -e "$RECS/dnb-$BV109" ] && [ ! -L "$RECS/dnb-$BV109" ]; then echo "rh109:records-dnb-$BV109-not-a-link" >> "$SB/anchor-missing"; else ln -sfn "$OUT108" "$RECS/dnb-$BV109"; fi
 check "$(readlink "$RECS/dnb-$BV109")|$(grep -c '^COPY_AT=[0-9]' "$RECS/dnb-$BV109/state-$BV109.env" 2>/dev/null | awk '{print ($1 > 0) ? "copyat" : "none"}')" "$OUT108|copyat" \
   "109-pre0d $RECS/dnb-$BV109 is 5.18.108's run folder, its state file carrying the copy's COPY_AT — where $V109's PREV_STATE and A14 read their baseline's records"
+
+# ── pre0e — the quarantine's own --check after 5.18.108's copy, as production holds it (round 7, 28 Dec): the owner ran it with
+# 5.18.108 serving, after its deploy (root docs/07, f28c1ce: 18 Dec 20:23 UTC, PASSED, 9 ok, 0 failed). The chain's last such
+# check (19:04:40Z on the sandbox clock) came before its last copy (19:10:42Z), so without this one A14 refuses every
+# deploy-mode run — the step's first trial read exactly that. Production's state, modelled; nothing worked around. ──
+qcheck106 "109-pre0e"
 
 # ── pre1 — Part QF's two switches made ABSENT (FX-9; MAP-seed pre0q). 5.18.108's own off commands, as 108-9 printed them
 # (cmd9_108's renderings, FULLOFFX9_108 and FEESOFFX9_108), each made the tool's own --clear form by asserted edits — its
