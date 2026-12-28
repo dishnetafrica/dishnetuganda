@@ -219,6 +219,21 @@ folder, then died, leaving `test_quote_summary.php` running with no parent. I st
 the runner now accepts. The resume at 23:06:24 is the first under the fixed runner: it runs `test_bank_screen.php`,
 `test_quote_from_ucrm.php`, `test_quote_pdf_token.php` and `test_quote_summary.php` again, in their order.
 
+**E1 complete, 28 Dec 01:27:56 UTC** (started 27 Dec 21:00:01, resumed at 21:05, 23:06 and 01:06 after each tracked
+task's limit; the tree clean before and after, commit `d8aa5ce`). By each file's last record: **317 files, 24,732 ok,
+16 FAIL**, in seven files:
+- **5.18.108's known 13** (root docs/77 §QF.14.1, E5/E6 line for line): the seven container-only checks
+  (`test_install_authorisation` ×2, `test_mail_quote`, `test_migration_integrity`, `test_secure_file` ×3) and
+  `test_voice_ack`'s six date-aged lines (L05, O05, P04, two each).
+- **Three more, one cause:** `test_cashbook_physical_list`'s control *"both the maintenance and the daily-report reads
+  hold cash and not-cash rows"* read the daily report empty (`got [true,["cash","noncash"],[],true]`), and
+  `test_cashbook_physical_list_mutants`' two lines fail because they first run that test. The test plants its rows on
+  Kampala dates (`date_default_timezone_set('Africa/Kampala')`, :117), but its reader (:657-658) takes today and
+  yesterday under PHP's default zone, UTC; from 21:00 to 24:00 UTC the two dates differ. E1 ran it at about 21:1x UTC
+  (Kampala Monday 00:1x). **E2 passed it at about 01:50 UTC**, both files 0. This is a time class of the test, not
+  the cut's; §R.5 names it only once `3767406` is shown to fail it in the same window, so both commits run it alone
+  inside 21:00-24:00 UTC on 28 Dec, after E2 has ended.
+
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)
