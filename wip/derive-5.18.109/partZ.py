@@ -1391,8 +1391,12 @@ def _base(ctx):
             show_cache[(c, f)] = git(repo, "show", f"{c}:{plugin}/{f}").decode()
         return show_cache[(c, f)]
     delta = set(ctx["added"]) | set(ctx["changed"])
+    # the LM claims are of the masked lines, counted as blocks: an LM file F-AC1 changes outside its block (partL's
+    # LM_IN_DELTA, cut 2) is judged by partL, which read each of its entries masked at 3767406 and at the pin
+    if ctx["lm_in_delta_masked"] != ["lib/WaAutoReplyService.php"] or not set(ctx["lm_in_delta_masked"]) <= set(ctx["lm_files"]):
+        raise SystemExit("PART Z: partL's LM files in the delta are not F-AC1's one, read masked at both commits")
     subj = dict(SUBJECT_FILES, catalogue=partT.REACH_NONE["catalogue"], cash=partT.REACH_NONE["cash"],
-                lm=list(ctx["lm_files"]))
+                lm=[f for f in ctx["lm_files"] if f not in ctx["lm_in_delta_masked"]])
     subj["tn"] = subj["tn"] + partT.REACH_NONE["owner rule"]
     if {s for _a, s, _n in CLAIMS} - set(subj) - {"delta", "script"}:
         raise SystemExit("PART Z: a subject of Z34's inventory has no files")
@@ -1461,7 +1465,7 @@ def _dv_sites(dv, fw):
 def apply(doc, ctx):
     for k in ("h_title", "h_steps", "h_own", "h_owner_head", "h_names", "h_verdict", "h_checks", "h_owner_cmds", "dv109", "evu",
               "fw", "rb109", "t109", "mg109", "named_ahead", "qf_interim_sha", "o15_ids", "grep_sweep", "defined_by_later_parts",
-              "mig_added", "lm_files"):
+              "mig_added", "lm_files", "lm_in_delta_masked"):
         if k not in ctx:
             raise SystemExit(f"PART Z: ctx[{k!r}] is not handed over — a part before this one did not run")
     mg = ctx["mg109"]

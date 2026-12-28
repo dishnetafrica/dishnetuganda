@@ -42,7 +42,7 @@ from d109lib import git, sha_at, delta
 CONT = "#            "
 DESIGN = "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md"
 FWDOC = "docs/80-uganda-fee-wording-5-18-109-design.md"
-LIB_ADDED = ["lib/CustomerStanding.php", "lib/ExistingCustomer.php"]
+LIB_ADDED = ["lib/BalanceSign.php", "lib/CustomerStanding.php", "lib/ExistingCustomer.php"]   # cut 2: F-AC1's BalanceSign
 MIG_ADDED = ["migrations/093_price_hi_lead_ask.sql"]
 SECTIONS = ["EX_existing", "FW_withhold", "PH_price_hi", "US_standing", "VB_winback", "ZB_boundary"]
 SECTIONS_108 = ["QB_build", "QG_prompt", "QT_followup", "QV_web", "QY_yes", "YB_boundary"]
@@ -644,7 +644,7 @@ def apply(doc, ctx):
     if sorted(f for f in added if f.startswith("lib/")) != LIB_ADDED \
             or sorted(f for f in added if f.startswith("migrations/")) != MIG_ADDED \
             or [f for f in changed if f.startswith("migrations/")] or n_t + len(LIB_ADDED) + len(MIG_ADDED) != n_a:
-        raise SystemExit("PART H: the added files are not tests, the two lib classes and migration 093 alone, or a "
+        raise SystemExit("PART H: the added files are not tests, the three lib classes and migration 093 alone, or a "
                          "migration is changed (root docs/81 §R.6 RD5)")
     sections = sorted(re.sub(r"\.php$", "", f.split("/")[-1]) for f in t_added
                       if re.fullmatch(r"tests/quote_followup/[A-Z]{1,2}_[a-z0-9_]+\.php", f))
@@ -711,10 +711,12 @@ def apply(doc, ctx):
     wk = git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/workers/AiReplyWorker.php").decode().split("\n")
     if any(("NoAi" in l or "noAiList" in l or "urst" in l) for l in wk if l[:1] in "+-" and l[:3] not in ("+++", "---")):
         raise SystemExit("PART H: 5.18.109 changes how the worker reads the assistant-off list, or its burst lines")
-    # LM's same-file rule (RD18): none of LM_HUNKS' files is in 5.18.109's delta
+    # LM's same-file rule (RD18): none of LM_HUNKS' files is in 5.18.109's delta but partL's LM_IN_DELTA (cut 2: F-AC1
+    # changes lib/WaAutoReplyService.php outside its masked block, which partL asserts at 3767406 and the pin)
+    import partL
     lmb = doc.t[doc.t.index('LM_HUNKS="$(cat <<\'HUNKS\'\n'):].split("\nHUNKS\n", 1)[0]
     lmf = {l.split("|")[0] for l in lmb.split("\n")[1:] if "|" in l}
-    if not lmf or lmf & d109:
+    if not lmf or sorted(lmf & d109) != sorted(partL.LM_IN_DELTA) or partL.LM_IN_DELTA != ["lib/WaAutoReplyService.php"]:
         raise SystemExit(f"PART H: LM's {len(lmf)} files and 5.18.109's delta meet: {sorted(lmf & d109)}")
     n_lm = len(lmf)
     for f in ("prices.php", "shop.php"):
@@ -799,7 +801,7 @@ def apply(doc, ctx):
     kb1_rows = ", ".join(kb1[:-1]) + " and " + kb1[-1]
     kb2_rows = ", ".join(kb2[:-1]) + (" and " if len(kb2) > 1 else "") + kb2[-1]
     kb_new = " and ".join(ctx["dv109"]["kb_new_rows"])
-    words = {2: "two"}
+    words = {2: "two", 3: "three"}
     if len(LIB_ADDED) not in words:
         raise SystemExit("PART H: the lib classes' count has no word here")
     added_say = f"{n_t} tests, {words[len(LIB_ADDED)]} lib classes and migration 093"
@@ -814,9 +816,10 @@ def apply(doc, ctx):
         return s
     # ── H1: the title and 5.18.109's paragraph (root docs/81 §R.6.2; RD23) ──
     title = para(w(
-        "deploy-5.18.109.sh — on Uganda, Part FW's quotation tax line and the support product it withholds, from the "
-        "copy; O15's plan list once the owner sets it; Parts E, V and U built and off; migration 093 — plugin 5.18.109, "
-        "Uganda; root docs/80 and root docs/81, 19–20 Dec — over 5.18.108 (live), every switch of the sales follow-up "
+        "deploy-5.18.109.sh — on Uganda, Part FW's quotation tax line and the support product it withholds, and "
+        "F-AC1's balance sign, from the copy; O15's plan list once the owner sets it; Parts E, V and U built and off; "
+        "migration 093 — plugin 5.18.109, Uganda; root docs/80 and root docs/81, 19–20 Dec, and root docs/82 §AC.16, "
+        "28 Dec — over 5.18.108 (live), every switch of the sales follow-up "
         "kept exactly as found and nothing written; or roll it back to 5.18.108, nothing written, after Part QF's two "
         "switches and Parts E, V and U's three are off where they read on (root docs/81 §R.6 RD19)."), first="# ", cont="# ")
     release = para(w(
@@ -826,7 +829,9 @@ def apply(doc, ctx):
         "(up to 10 minutes later: its cache, public_prices_cache.json), the shop, the tools API and the hardware import; "
         "the follow-up scan strips the plugin's own earlier tax sentences before it looks for an escalation word, so the "
         "enquiry follow-ups the old wording closed (about 300 a month, root docs/80 §FW.5.2) become due again; and the "
-        "prompt's two Uganda edits. O15 leaves the uCRM plans ai_plan_exclude_ids lists out of the assistant's prices, "
+        "prompt's two Uganda edits; and, from the copy too, with no switch and on both tenants, F-AC1 (root docs/82 §AC.16): the "
+        "eight places that read a uCRM client's balance read it the right way round — on this uCRM a negative balance is "
+        "owed — and a balance uCRM could not give is shown as not available, never as clear (F-AC11). O15 leaves the uCRM plans ai_plan_exclude_ids lists out of the assistant's prices, "
         "and does nothing while that key is absent. Built and OFF, each its own switch until the owner's own step after a "
         "PASSED --after-only (root docs/81 §R.6 RD22): existing_customer_enabled (Part E: one fixed reply to an existing "
         "customer, then staff), customer_standing_enabled (Part U: a customer's standing in the assistant's prompt, a "
@@ -835,7 +840,9 @@ def apply(doc, ctx):
         "each day for status 3, else 5. Part QF's two switches, quote_fees_enabled and connection_quote_full_enabled, "
         "stay off — its switch-on is suspended (root docs/77 §QF.15.9) — and are 5.18.109's too. K, Q and W.1 "
         "(quoted_no_prices_enabled, connection_quote_enabled, ai_burst_merge_enabled), on since 30 Nov–1 Dec, are "
-        "5.18.109's too, unchanged, kept as found and never judged. South Sudan unchanged. ONE MIGRATION, 093: additive, "
+        "5.18.109's too, unchanged, kept as found and never judged. South Sudan's code changes only by F-AC1, which is not "
+        "tenant-gated: South Sudan takes 5.18.109 only after N-AC18 has read its sign on that server (root docs/82 "
+        "§AC.16). ONE MIGRATION, 093: additive, "
         "read by nothing in this release, applied by the plugin's own runner at the copy's first boot (MG-G1, MG-CA1, "
         "MG-CA2, R7). The live tax texts hold O-9's sentence with the fee's amount; the owner's scripts/fw-wording.sh "
         "writes Part FW's, the amount read from uCRM, after the deploy (O-10). The new log lines carry no phone number, "
@@ -975,8 +982,9 @@ def apply(doc, ctx):
         "in the log. THE MASKED LINES (LM), 5.18.105's, still holding: LM-G1, stage A: in the pin's files from Git, in "
         "3767406's and as installed, each of 5.18.105's blocks (one per hunk, from Git, markers aside; counted as blocks "
         "of lines by sha256 — this script carries no source text) once and its old block nowhere, the control fixed on "
-        f"994d660 (5.18.104's release commit, before the lines were masked) — none of its {n_lm} files is one 5.18.109 "
-        "changes (root docs/81 §R.6 RD18); LM-G2: the on-chase precondition's two strings once each in the pin's "
+        f"994d660 (5.18.104's release commit, before the lines were masked) — of its {n_lm} files 5.18.109 changes "
+        "only lib/WaAutoReplyService.php, for F-AC1, outside its masked block, which reads the same at 3767406 and the "
+        "pin (root docs/81 §R.6 RD18); LM-G2: the on-chase precondition's two strings once each in the pin's "
         "evo_webhook.php; LM-CA1 the same on the installed files; LM-CA2 the PHP log's old-form opt-out lines 60 s or "
         "more after the copy (0, else FAIL) and the sinks' records with a run of 9 or more digits since then (a note), "
         "received_at read and zone-less stamps read in the plugin's zone, with a positive control; LM-ON in "
@@ -995,7 +1003,8 @@ def apply(doc, ctx):
              f"3767406 tracks names one of the {n_a} files 5.18.109 adds — their basenames, read off Git, none part of "
              "another and none naming a 3767406 file, so none qualified — every file 3767406 tracks swept, data/ aside, "
              f"beside its control on the pin ({ctx['qc_rb1_control']}); and what reaches them is said: the new test "
-             "sections by 3767406's test glob, tests only; the two lib classes required by nothing in 3767406; 093 "
+             "sections by 3767406's test glob and tests/test_balance_sign.php by its tests/run.sh glob, tests only; the "
+             "three lib classes required by nothing in 3767406; 093 "
              f"reached by 3767406's runner glob (MigrationRunner's migrations/ glob), and {RVC14} (root docs/81 §R.6.5 "
              "RVC-14); and the table ucrm_catalogue counted, 5.18.103's own; QC-RB2 the web-direct applications with no "
              "quotation, counted, their ids on the sheet (a note: the rollback changes none of them — 5.18.108, put "

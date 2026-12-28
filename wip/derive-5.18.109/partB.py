@@ -29,7 +29,7 @@
 #      and policyRefused lines, AlertService's $raw line) keep their presence form: R1 and Q-CA1 hold every installed
 #      file by its sha256, so a lost 5.18.89 line cannot pass behind its copy; the sweep reports them moved (1 → 2).
 #   B6 T1 and T4: their tests and every file T1 reads unchanged and outside the delta; their counts MEASURED on the
-#      release commit (measure109.sh). 5.18.109 changes one tab page and adds two lib classes, which T4 scans; 093 applies
+#      release commit (measure109.sh). 5.18.109 changes three tab pages and adds three lib classes (cut 2), which T4 scans; 093 applies
 #      on T1's books. Edits: comments.
 #   B7 Q-G1 and Q-CA1: their texts name what 5.18.109 keeps; Q-CA1 reads the installed catalogue's item, fee, withheld and
 #      kit counts — the pin's, from Git — so that the kit's one-time fee shows as its one fee item and the support product
@@ -195,7 +195,8 @@ def grep_sweep(doc, show, base, pin, delta):
     """Every literal grep of an installed file of the delta: (line number, file, judged at, polarity or count, needle,
     count at base, count at pin, holds)."""
     out = []
-    for no, line in enumerate(doc.t.split("\n"), 1):
+    lines = doc.t.split("\n")
+    for no, line in enumerate(lines, 1):
         for m in GREP_RX.finditer(line):
             flags, lit, f, _ = m.groups()
             if f not in delta:
@@ -204,16 +205,23 @@ def grep_sweep(doc, show, base, pin, delta):
             if needle is None:
                 continue            # a variable in the needle: read by its own check, not this sweep
             rest = line[m.end():]
-            if "RB_" in line or re.search(r"\bRB[A-Z]*=", line) or "RB_KEEP" in line:
+            # cut 2 (R6's Inbox route, now a delta file): a count assigned, NAME="$(grep -cF … "$DEST/F" …)", and compared
+            # on the next line, [ "$NAME" = "N" ]; that line is read with this one for where it is judged
+            two = None
+            am = re.search(r'\b([A-Z][A-Z0-9_]*)="\$\($', line[:m.start()])
+            if "c" in flags and am and not re.search(r'\)" = "([0-9]+)" \]', rest) and no < len(lines):
+                two = re.match(r'\s*\[ "\$' + am.group(1) + r'" = "([0-9]+)" \] \|\| ', lines[no])
+            judged = line + ("\n" + lines[no] if two else "")
+            if "RB_" in judged or re.search(r"\bRB[A-Z]*=", judged) or "RB_KEEP" in judged:
                 at = "base"         # after a rollback: 3767406's text
-            elif re.search(r"\b(R[0-9]+[a-z]?|CA[0-9]?|VN|LM|Q|OF|BK)_BAD\b", line):
+            elif re.search(r"\b(R[0-9]+[a-z]?|CA[0-9]?|VN|LM|Q|OF|BK)_BAD\b", judged):
                 at = "pin"          # after the copy
-            elif re.search(r"\bA[0-9]+[a-z]?_BAD\b", line):
+            elif re.search(r"\bA[0-9]+[a-z]?_BAD\b", judged):
                 at = "base"         # stage A: the live code
             else:
                 at = "either"
             if "c" in flags:
-                cm = re.search(r'\)" = "([0-9]+)" \]', rest)
+                cm = re.search(r'\)" = "([0-9]+)" \]', rest) or two
                 if not cm:
                     raise SystemExit(f"PART B: a counting grep at line {no} has no count to compare: {line[:100]!r}")
                 want = ("count", int(cm.group(1)))
@@ -552,9 +560,11 @@ def apply(doc, ctx):
         raise SystemExit("PART B: the files T1 reads are not kept as its comment says")
     tabs = sorted(f for f in d109 if f.startswith("tabs/"))
     libs_added = sorted(f for f in added if f.startswith("lib/"))
-    if tabs != ["tabs/help/training.php"] or len(libs_added) != 2 or [f for f in tabs if f in added]:
-        raise SystemExit(f"PART B: 5.18.109 changes {tabs} and adds {len(libs_added)} lib classes, not tabs/help/training.php "
-                         "and two")
+    # cut 2: F-AC1 changes two more tab pages (the Inbox header, the collect-payment screen) and adds lib/BalanceSign.php
+    if tabs != ["tabs/engage/wa_inbox.php", "tabs/help/training.php", "tabs/sales/collect_payment.php"] or len(libs_added) != 3 \
+            or [f for f in tabs if f in added]:
+        raise SystemExit(f"PART B: 5.18.109 changes {tabs} and adds {len(libs_added)} lib classes, not cut 2's three tab pages "
+                         "and three")
     t1v, t4v = MEASURED["T1_SIGNATURE"][0], MEASURED["T4_SIGNATURE"][0]
     if not re.fullmatch(r"[0-9]+ passed, 0 failed rc=0", t1v) or not re.fullmatch(r"[0-9]+ passed, 0 failed, 0 skipped rc=0", t4v):
         raise SystemExit("PART B: a measured T1 or T4 value is not in its signature's form")
@@ -570,14 +580,16 @@ def apply(doc, ctx):
     qf_new = [f.split("/")[-1] for f in tests_added if f.startswith("tests/quote_followup/") and not f.split("/")[-1].startswith("mutants_")]
     qf_mut = [f.split("/")[-1] for f in tests_added if f.startswith("tests/quote_followup/mutants_")]
     fx_new = [f.split("/")[-1] for f in tests_added if f.startswith("tests/fixtures/")]
-    if len(qf_new) + len(qf_mut) + len(fx_new) != len(tests_added):
-        raise SystemExit("PART B: an added test is outside tests/quote_followup/ and tests/fixtures/")
+    top_new = [f for f in tests_added if re.fullmatch(r"tests/test_[a-z0-9_]+\.php", f)]   # cut 2: F-AC1's test_balance_sign
+    if len(qf_new) + len(qf_mut) + len(fx_new) + len(top_new) != len(tests_added) or top_new != ["tests/test_balance_sign.php"]:
+        raise SystemExit("PART B: an added test is outside tests/quote_followup/ and tests/fixtures/, or the top-level one is not "
+                         "F-AC1's tests/test_balance_sign.php")
     from partA import wrap, enum
     notrun = wrap("tests/fixtures/r107_revert.php) and 5.18.108's (tests/quote_followup/QB_build.php, QG_prompt.php, "
                   "QT_followup.php, QV_web.php, QY_yes.php, YB_boundary.php and mutants_QF.php, and "
                   "tests/fixtures/r108_revert.php) and 5.18.109's (tests/quote_followup/" + enum(qf_new, "and")
-                  + ", their weakened copies " + enum(qf_mut, "and") + ", and tests/fixtures/" + enum(fx_new, "and")
-                  + ") too — they build their books, serve the plugin or a fake service on HTTP servers of their own, or start "
+                  + ", their weakened copies " + enum(qf_mut, "and") + ", tests/fixtures/" + enum(fx_new, "and")
+                  + ", and " + enum(top_new, "and") + ") too — they build their books, serve the plugin or a fake service on HTTP servers of their own, or start "
                   "the relay on a port of their own.", "# ")
     doc.sub("# 5.18.96 — the two of its tests the server runs under its own PHP, kept by 5.18.97 through 5.18.108 (which change\n",
             "# 5.18.96 — the two of its tests the server runs under its own PHP, kept by 5.18.97 through 5.18.109 (which change\n",
@@ -591,7 +603,7 @@ def apply(doc, ctx):
     doc.sub("# the tree judged (4), the allowed list against the SPEC (6). 5.18.108 changes no tab page and adds 3 lib\n"
             "# classes, which T4 scans: the count is measured on the release commit (root docs/77 §QF.15.3 QD23;\n"
             "# wip/derive-5.18.108/measure108.sh).\n",
-            f"# the tree judged (4), the allowed list against the SPEC (6). 5.18.109 changes one tab page and adds {len(libs_added)} lib\n"
+            f"# the tree judged (4), the allowed list against the SPEC (6). 5.18.109 changes three tab pages and adds {len(libs_added)} lib\n"
             "# classes, which T4 scans: the count is measured on the release commit (root docs/81 §R.6.1;\n"
             "# wip/derive-5.18.109/measure109.sh).\n", why="T4 comment")
     t1n = t1v.split(" ")[0]
@@ -628,7 +640,7 @@ def apply(doc, ctx):
         raise SystemExit(f"PART B: the pin's catalogue reads {want_cat} and 3767406's {base_cat} — Q-CA1's counts would not "
                          "show the Regulatory Fee as the one fee item and Support Charges withheld (docs/80 §FW.3.3)")
     ca1_prose = wrap(f"Q-CA1 — 5.18.99 (SPEC-quote-company §6), carried: the installed files are this release's by the sha256 THIS "
-                     f"SCRIPT pins for each of its {n_pin} (R1 compared them with Git), the {n_a} it adds among them (two lib "
+                     f"SCRIPT pins for each of its {n_pin} (R1 compared them with Git), the {n_a} it adds among them (three lib "
                      f"classes, migration 093 and its tests) and the {n_c} it changes; the {n_k} 5.18.108 files this release "
                      "must not touch — ECO Bank's module, its link on the CEO page, the Cashbook's service, its page, its tab, "
                      "its export, its routes and its post handler, api/index.php, cron_quote_wa.php, the quoting files 5.18.109 "

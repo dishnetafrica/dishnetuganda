@@ -33,9 +33,9 @@ from d109lib import git, sha_at, delta
 
 V108, V109 = "5.18.108", "5.18.109"
 # cut 1's figures (root docs/81 §R.6.1): expectations, asserted equal to Git's at the pin, never written from them
-N_ADDED, N_CHANGED, N_KEPT, N_TESTS = 17, 72, 487, 14
-LIB_ADDED = ["lib/CustomerStanding.php", "lib/ExistingCustomer.php"]
-NEW_CLASSES = ["ExistingCustomer", "CustomerStanding"]
+N_ADDED, N_CHANGED, N_KEPT, N_TESTS = 19, 86, 483, 15   # cut 2 (28 Dec): cut 1's 17, 72, 487 and 14, with F-AC1's 2 added (BalanceSign, test_balance_sign), 14 changed and 4 leaving the kept list
+LIB_ADDED = ["lib/BalanceSign.php", "lib/CustomerStanding.php", "lib/ExistingCustomer.php"]   # cut 2: F-AC1's BalanceSign
+NEW_CLASSES = ["ExistingCustomer", "CustomerStanding", "BalanceSign"]
 MIG = "migrations/093_price_hi_lead_ask.sql"
 FW_PROMPT = "tests/fixtures/fw_prompt.php"          # RD16: Part FW's two declared replacements, the pin's own file
 # files the new texts call kept by 5.18.109: each in the kept list, outside the delta, the same at 3767406 and the pin
@@ -50,7 +50,7 @@ KEPT_NAMED = ["lib/KycService.php", "lib/UcrmQuoteLines.php", "lib/KycCrmSync.ph
               "includes/post/post_kyc.php", "migrations/089_quote_followups.sql", "migrations/090_wa_voice.sql",
               "migrations/091_wa_offers.sql", "migrations/092_wa_no_ai.sql", "webhook.php", "prices.php", "shop.php",
               "lib/Handover.php", "lib/CustomerEmailDispatcher.php", "lib/DeliveryPdfService.php", "lib/InboxReplyRoute.php",
-              "tabs/engage/wa_inbox.php", "tests/test_quote_followup.php"]
+              "tests/test_quote_followup.php"]
 # files the new texts rest on that need not be in the kept list: outside the delta, the same at 3767406 and the pin
 SAME_NAMED = ["tests/quote_agent_copy/drive.php", "tests/fixtures/fake_smtp_server.php", "tabs/admin/ceo_dashboard.php",
               "tabs/sales/more_menu.php", "lib/CustomerEmails.php", "lib/MailService.php", "lib/EmailRecipients.php"]
@@ -101,7 +101,7 @@ PERSONA_PROV = ("root docs/81 §R.6 RD16, RD25 (QD23's rule): A10's, R16's and R
 # generic bans ("read by nothing" and its kin) are dropped — partA's and partMG's 093 texts use them rightly — and the
 # stale names in STALE are refused only in the lines this part writes, its own places.
 STALE = ("771a3c1", "5.18.107 here", "live 5.18.107")
-GONE = ("5.18.98 through 5.18.108 leave them", "the control. 5.18.107's code", "5.18.107's\n# code and 5.18.108's from Git",
+GONE = ("$EXPECTED_VERSION changes no Inbox file", "5.18.98 through 5.18.108 leave them", "the control. 5.18.107's code", "5.18.107's\n# code and 5.18.108's from Git",
         "5.18.107's and 5.18.108's code from Git", "project: 5.18.108 does not change cash in hand", "# 5.18.107 classes (G3)",
         "5.18.108 changes none of the files they are read through", "carried: 5.18.107's code and 5.18.108's, both from Git",
         "5.18.108 changes no file of the Cashbook's", "# code (5.18.107's, from Git)", "— 5.18.108 changes no figure",
@@ -403,7 +403,7 @@ def apply(doc, ctx):
     libs = sorted(f for f in added if f.startswith("lib/"))
     if len(tests) != N_TESTS or libs != sorted(LIB_ADDED) or sorted(tests + libs + [MIG]) != sorted(added):
         raise SystemExit(f"PART T: the added files are {len(tests)} tests, {libs} and the rest — not {N_TESTS} tests, the "
-                         "two classes and 093")
+                         "three classes and 093")
     if [f for f in sorted(d109) if f.startswith("migrations/")] != [MIG] or MIG not in added:
         raise SystemExit("PART T: the delta's one migration is not 093, added (RD5) — the texts below say so")
     mig_num, mig_label = re.fullmatch(r"migrations/(\d{3})_([a-z0-9_]+)\.sql", MIG).groups()
@@ -411,8 +411,9 @@ def apply(doc, ctx):
         raise SystemExit("PART T: 093 names a bank table — 088's, BA1's and the ECO texts say it writes none")
     t_qf = [f for f in tests if re.fullmatch(r"tests/quote_followup/[A-Za-z_]+\.php", f)]
     t_fx = [f for f in tests if f.startswith("tests/fixtures/")]
-    if sorted(t_qf + t_fx) != tests or FW_PROMPT not in t_fx:
-        raise SystemExit("PART T: the added tests are not those under tests/quote_followup/ and the fixtures")
+    t_top = [f for f in tests if re.fullmatch(r"tests/test_[a-z0-9_]+\.php", f)]   # cut 2: F-AC1's tests/test_balance_sign.php
+    if sorted(t_qf + t_fx + t_top) != tests or FW_PROMPT not in t_fx or t_top != ["tests/test_balance_sign.php"]:
+        raise SystemExit("PART T: the added tests are not those under tests/quote_followup/, the fixtures and F-AC1's one")
     runner0 = show(base, "tests/test_quote_followup.php")
     if "foreach (glob(__DIR__ . '/quote_followup/*.php') ?: [] as $f) {" not in runner0 or \
             "foreach (glob(__DIR__ . '/quote_followup/mutants_*.php') ?: [] as $f) {" not in runner0:
@@ -436,8 +437,18 @@ def apply(doc, ctx):
         raise SystemExit("PART T: 5.18.109 changes a Cashbook, cash or bank file — the texts below say it changes none")
     if any(re.search(r"login|portal", f) for f in d109):
         raise SystemExit("PART T: 5.18.109 changes a sign-in or portal file — V6's note says the rollback target's page is the same")
-    if any(re.search(r"inbox", f, re.I) for f in d109):
-        raise SystemExit("PART T: 5.18.109 changes an Inbox file — the Inbox note says it changes none")
+    # F-AC1 (root docs/82 §AC.16) changes one Inbox file, the chat header's balance, and nothing else of it
+    if sorted(f for f in d109 if re.search(r"inbox", f, re.I)) != ["tabs/engage/wa_inbox.php"]:
+        raise SystemExit("PART T: 5.18.109's Inbox files are not tabs/engage/wa_inbox.php alone — the Inbox note says so")
+    ib_d = [l for l in git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/tabs/engage/wa_inbox.php").decode().split("\n")
+            if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
+    ib_old = sorted(l[1:].strip()[:24] for l in ib_d if l[0] == "-")
+    ib_new = [l[1:].strip() for l in ib_d if l[0] == "+"]
+    if ib_old != ["else if(bal<-0.01) parts", "else parts.push('<span s", "if(bal>0.01) parts.push(",
+                  "var bal=parseFloat(info."] or len(ib_new) != 9 or \
+            not all(l.startswith("//") or "st===" in l or l.startswith(("var st=", "var amt=", "else parts.push('<span style=\"color:#94a3b8;\">balance not available"))
+                    for l in ib_new) or sum(bool(re.search(r"F-AC1(?!\d)", l)) for l in ib_new) != 1:
+        raise SystemExit("PART T: tabs/engage/wa_inbox.php's change is not F-AC1's balance header alone — the Inbox note would be wrong")
     for what, start in REACH_NONE.items():
         hit = sorted(_closure(show, pin, start) & d109)
         if hit:
@@ -460,7 +471,7 @@ def apply(doc, ctx):
         raise SystemExit("PART T: 5.18.104's own script does not call the transcript its one Inbox change")
     # set_config.php: no bank line; nothing where it reaches uCRM; its FLAGS gain exactly RD8's eight keys, lose none
     scd = git(repo, "diff", base, pin, "--", f"{plugin}/tools/set_config.php").decode().split("\n")
-    sc = [l for l in scd if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    sc = [l for l in scd if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
     if any(re.search(r"bank|ucrm_quote_organization_id|QuoteOrganization|CrmApiClient|\$crm\b", l, re.I) for l in sc):
         raise SystemExit("PART T: set_config.php's change touches a bank line or the way it reaches uCRM")
 
@@ -987,8 +998,9 @@ def apply(doc, ctx):
               "some of them, manifest.json or not; the deploy and the rollback each refuse then, and print the put-back (the "
               "tenth and eleventh reviews). Files the release adds are not asked about: a rollback leaves them on disk, and no "
               f"5.18.108 file names any of them (EXPECTED_ADDED: 5.18.109's {n_a} — {nt_w} test files, the {len(t_qf)} under "
-              f"tests/quote_followup/ reached by {b7}'s test runner's globs alone and its {WORDS[len(t_fx)]} fixtures by no "
-              f"file; {two} lib classes nothing in {b7} requires; and {mig_num}, which {b7}'s runner reaches by its glob "
+              f"tests/quote_followup/ reached by {b7}'s test runner's globs alone, its {WORDS[len(t_fx)]} fixtures by no "
+              f"file and {', '.join(t_top)} by {b7}'s tests/run.sh glob (test_*.php) alone; {two} lib classes nothing in {b7} "
+              f"requires; and {mig_num}, which {b7}'s runner reaches by its glob "
               "alone; QC-RB1 shows it after a rollback) — and BR1 counts the ones an earlier rollback left."),
         why="BASE_DIFFERS' comment")
     doc.lines_between(
@@ -1033,6 +1045,11 @@ def apply(doc, ctx):
             f"quoted by the same KycService, KycCrmSync and UcrmQuoteLines, whose {WORDS[len(WEB_DIRECT_CALLS)]} calls into a "
             "class $EXPECTED_VERSION changes answer alike — so the rollback adds none",
             why="MODE_NOTE's web-direct sentence, re-verified (partR's open question)")
+    doc.sub("$EXPECTED_VERSION changes no Inbox file, nor how the Inbox routes or refuses a reply (lib/InboxReplyRoute.php is kept byte for byte)",
+            "$EXPECTED_VERSION changes one Inbox file, and in it only the chat header's balance, which now says which way round "
+            "uCRM holds it (F-AC1, root docs/82 §AC.16); it changes neither how the Inbox routes a reply nor how it refuses one "
+            "(lib/InboxReplyRoute.php is kept byte for byte)",
+            why="the Inbox note: F-AC1's header balance, the one Inbox change")
     doc.sub("$BASELINE_VERSION's one Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says",
             "5.18.104's Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says, and 5.18.107's, the Inbox button that turns the assistant off for one number, stays as it is",
             why="the Inbox note: 5.18.104's and 5.18.107's changes, named")

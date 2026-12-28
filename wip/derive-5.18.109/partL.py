@@ -4,7 +4,8 @@
 # its Git assertions are reused, re-pointed (wip/derive-5.18.109/MAP.md, partL). LM_HUNKS is kept byte for byte, with
 # LM_CONTROL_COMMIT 994d660: the derivation recomputes 5.18.105's hunks exactly as wip/derive-5.18.106/partL.py did
 # (994d660 → 7835906, diff -U0, 5.18.105's runtime files) and asserts the script's LM_HUNKS equal to it.
-# RD18 — the same-file rule re-pointed: none of LM_HUNKS' 21 files is in 5.18.109's delta; webhook.php (changed by
+# RD18 — the same-file rule re-pointed: none of LM_HUNKS' 21 files is in 5.18.109's delta but lib/WaAutoReplyService.php
+# (cut 2, F-AC1: changed outside its masked block LN-04, which reads masked at 3767406 and the pin, asserted); webhook.php (changed by
 # 5.18.108) rejoins the kept list; all 21, and lib/SalesFollowupChecks.php, are the same file at 3767406 and the pin, each
 # kept by sha256; no runtime file of the delta holds an old block or a masked one; a delta test that holds a block holds it
 # exactly as at 3767406 (none does at cut 1). The on-chase precondition's two strings are re-read at 3767406 and the pin.
@@ -27,6 +28,7 @@ B105_FULL = "7835906a0e4af49557f7c0eb994cb9129637ca00"          # 5.18.105's rel
 N_LM_FILES = 21
 KEPT_BACK = ["webhook.php"]   # 5.18.108's one changed LM file: in the kept list again (RD18)
 CHECKS = "lib/SalesFollowupChecks.php"
+LM_IN_DELTA = ["lib/WaAutoReplyService.php"]   # cut 2: F-AC1 changes it outside its masked block (LN-04), asserted below
 MARK = re.compile(r"5\.18\.105.{0,40}root docs/74 §")
 KIND = {"lib/PluginLog.php": "tail", "tools/sales_followup_report.php": "report", "webhook.php": "loader"}
 # the new log lines: a log call in an added line of a runtime file of the delta — log( and WinBack's ($this->log)( —
@@ -159,10 +161,12 @@ HEAD_FIRST = "# 5.18.108 (root docs/77 §QF.15.3 QD21; root docs/76 §T.2 and ro
 HEAD_LAST = "# installed (LM-G1), after the copy (LM-CA1, LM-ON) and after a rollback to $BASELINE_COMMIT (LM-RB1)."
 HEAD_109 = ("5.18.109 (root docs/81 §R.6.3 RD18; root docs/77 §QF.15.3 QD21, root docs/76 §T.2 and root docs/75 §L.6 before it) — "
             "5.18.105's masking still holds: the list is 5.18.105's, kept byte for byte, and derive109.py asserts it equal to "
-            "Git's 994d660 → 7835906 diff, recomputed as above (7835906 was 5.18.105's pin). None of its {nf} files is in "
-            "5.18.109's delta: all {nf}, and lib/SalesFollowupChecks.php, are the same file at {b7} and at the pin (PREV_KEPT "
-            "holds them by sha256) — webhook.php, which 5.18.108 changed, among them. No runtime file of the delta holds an old "
-            "block or a masked one. 5.18.109 adds log lines LM cannot see — it counts 5.18.105's blocks, never a new line — in "
+            "Git's 994d660 → 7835906 diff, recomputed as above (7835906 was 5.18.105's pin). Of its {nf} files only "
+            "lib/WaAutoReplyService.php is in 5.18.109's delta — its balance answer changes (root docs/82 §AC.16), and its "
+            "masked block stands once at the pin and its old block nowhere, as at {b7} (derive109.py asserts it); the other "
+            "{nf1}, and lib/SalesFollowupChecks.php, are the same file at {b7} and at the pin (PREV_KEPT holds them by sha256) — "
+            "webhook.php, which 5.18.108 changed, among them. No other runtime file of the delta holds an old block or a masked "
+            "one. 5.18.109 adds log lines LM cannot see — it counts 5.18.105's blocks, never a new line — in "
             "{lf}: they name no phone number, no name and no price. The worker's name the conversation id, counts, a fixed code "
             "and an exception's class, never its message; WinBack's name counts and, on its new skip line, a uCRM client id, as "
             "its held and sent lines already did (derive109.py reads every variable of those lines off Git). LM-G1's control is "
@@ -213,14 +217,24 @@ def apply(doc, ctx):
     if len(lmf) != N_LM_FILES or any(f not in rt105 for f in lmf):
         raise SystemExit(f"PART L: LM_HUNKS names {len(lmf)} files, not {N_LM_FILES} of 5.18.105's runtime files")
 
-    # ── RD18: none of LM's files changes; all kept by sha256, webhook.php back among them ──
+    # ── RD18: none of LM's files changes but LM_IN_DELTA's (cut 2: F-AC1 changes lib/WaAutoReplyService.php, outside its
+    #    masked block); every other one kept by sha256, webhook.php back among them ──
     in_delta = sorted(set(lmf) & set(d109))
-    if in_delta:
-        raise SystemExit(f"PART L: 5.18.109 changes LM files {in_delta} — RD18 says none")
+    if in_delta != sorted(LM_IN_DELTA):
+        raise SystemExit(f"PART L: 5.18.109 changes LM files {in_delta} — RD18 says only {LM_IN_DELTA} (cut 2, F-AC1)")
     for f in KEPT_BACK:
         if f in d109 or f not in kept or f not in lmf:
             raise SystemExit(f"PART L: {f} is not an LM file back in the kept list (RD18)")
-    for f in lmf + [CHECKS]:
+    for f in LM_IN_DELTA:                        # changed, so not kept: each of its entries masked at the pin as at 3767406
+        mine = [(g, label, ob, nb) for g, label, ob, nb in blocks if g == f]
+        if not mine:
+            raise SystemExit(f"PART L: {f} has no LM entry")
+        for c in (base, pin):
+            t = show(c, f).split("\n")
+            for g, label, ob, nb in mine:
+                if (runs(t, ob) if ob else 0, runs(t, nb)) != (0, 1):
+                    raise SystemExit(f"PART L: {f} {label} at {c[:7]} does not read the masked form (RD18, cut 2)")
+    for f in [x for x in lmf if x not in LM_IN_DELTA] + [CHECKS]:
         if f not in kept or sha_at(repo, base, f"{plugin}/{f}") != sha_at(repo, pin, f"{plugin}/{f}"):
             raise SystemExit(f"PART L: {f} is not kept by sha256, or differs between {b7} and the pin")
     for f, label, ob, nb in blocks:              # at 3767406 (and so at the pin) each entry reads its masked form
@@ -236,12 +250,15 @@ def apply(doc, ctx):
             if got == (0, 0):
                 continue
             if not f.startswith("tests/"):
+                if f in LM_IN_DELTA and g == f and got == (0, 1):
+                    continue                     # its own masked block, asserted above at 3767406 and the pin (cut 2)
                 raise SystemExit(f"PART L: 5.18.109's runtime file {f} holds LM's {g} {label} block {got} — none may")
             was = (runs(bt, ob) if ob else 0, runs(bt, nb)) if bt else (0, 0)
             if got != was:
                 raise SystemExit(f"PART L: 5.18.109's test {f} holds LM's {g} {label} block {got}, not as at {b7} {was}")
             held_in_tests.append(f"{f}:{g}:{label}")
-    ctx.update(lm_n=len(entries), lm_ln_n=ln_n, lm_files=lmf, lm_held_in_tests=held_in_tests)
+    ctx.update(lm_n=len(entries), lm_ln_n=ln_n, lm_files=lmf, lm_held_in_tests=held_in_tests,
+               lm_in_delta_masked=list(LM_IN_DELTA))   # each entry of these read masked at 3767406 and the pin, above
 
     # ── the new log lines: which runtime files add a log call, and every variable those lines name ──
     rt = [f for f in d109 if not f.startswith("tests/") and f not in ("SAFETY.md", "manifest.json")]
@@ -324,7 +341,7 @@ def apply(doc, ctx):
 
     # ── the texts ──
     lf = " and ".join(sorted(adds))
-    head109 = "\n".join(textwrap.wrap(HEAD_109.format(nf=len(lmf), b7=b7, lf=lf), width=120, initial_indent="# ",
+    head109 = "\n".join(textwrap.wrap(HEAD_109.format(nf=len(lmf), nf1=len(lmf) - len(LM_IN_DELTA), b7=b7, lf=lf), width=120, initial_indent="# ",
                                       subsequent_indent="# ", break_long_words=False, break_on_hyphens=False))
     doc.lines_between(HEAD_FIRST, HEAD_LAST, head109, why="LM header (RD18)")
     doc.must(head109 + "\nLM_HUNKS=\"$(cat <<'HUNKS'\n", 1, why="the header ends on LM_HUNKS")

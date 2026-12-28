@@ -337,9 +337,19 @@ def apply(doc, ctx):
         for s in ("public static function mapServicePlan(array $p): array", "            '_raw'           => $p,",
                   "                if (isset($p['isActive']) && !$p['isActive']) continue;"):
             once(dt, s, f"DishNetTools at {c[:7]} (mapServicePlan, getProducts' isActive rule)")
-    if any(l.startswith("-") and not l.startswith("---")
-           for l in git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/lib/DishNetTools.php").decode().split("\n")):
-        raise SystemExit("PART SA: 5.18.109 removes a line of lib/DishNetTools.php — mapServicePlan and getProducts are read as 3767406's")
+    # cut 2: F-AC1 rewrites lines of getAccount, so "adds and removes nothing" no longer holds for the file; what SA relies on
+    # is narrower and is asserted directly — mapServicePlan and getProducts, each from its signature to the next method's,
+    # byte for byte the same at 3767406 and the pin
+    def _method(t, sig):
+        i = t.find(sig)
+        j = re.compile(r"\n    (?:public|private|protected)(?: static)? function ").search(t, i + len(sig)) if i >= 0 else None
+        if i < 0 or t.count(sig) != 1 or not j:
+            raise SystemExit(f"PART SA: DishNetTools' {sig.strip()[:60]!r} is not found once, or is the last method")
+        return t[i:j.start()]
+    dtb, dtp = show(base, "lib/DishNetTools.php"), show(pin, "lib/DishNetTools.php")
+    for sig in ("    public static function mapServicePlan(array $p): array", "    public function getProducts(int $limit = 200): array"):
+        if _method(dtb, sig) != _method(dtp, sig):
+            raise SystemExit(f"PART SA: 5.18.109 changes DishNetTools' {sig.strip()[:50]!r} — mapServicePlan and getProducts are read as 3767406's")
 
     # ── what StaffJobsGate gates at the pin, as SA's two notes name it: Parts E and U directly, Part V's win-back through
     #    NotifyGate's reminders (which ask StaffJobsGate, and nothing else), FW's strip through followup_run's $ugRun ──

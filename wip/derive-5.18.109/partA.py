@@ -14,7 +14,7 @@
 #                        pin: 487 — 5.18.108's 492 kept less the 19 that 5.18.109 changes, its 52 pinned less the 38
 #   PREV_CHANGED_SHA256S exactly 5.18.109's 72 changed files, at 3767406's sha (Q-G1 reads them as live 5.18.108; RB puts
 #                        them back): 19 of 5.18.108's kept, 38 of its delta, 15 in neither
-#   PIN_SHA256S          5.18.109's 89 at the pin: 72 changed, 17 added (two lib classes, migration 093 and 14 tests —
+#   PIN_SHA256S          5.18.109's 105 at the pin (cut 2): 86 changed, 19 added (three lib classes, migration 093 and 15 tests —
 #                        asserted)
 # The source's own lists are asserted first — 492, 52 and 41, each file at the sha Git gives it (771a3c1's for the kept
 # and the changed, 3767406's for the pinned), its EXPECTED_ADDED and EXPECTED_CHANGED Git's 771a3c1 → 3767406 delta — so
@@ -27,14 +27,14 @@ from d109lib import sha_at, delta, git
 
 N_KEPT_108, N_PIN_108, N_CHANGED_108 = 492, 52, 41      # 5.18.108's own lists, as its derivation left them (asserted)
 N_ADDED_108_SRC = 11                                    # 5.18.108's own added files (three lib classes, 8 tests)
-N_FROM_KEPT, N_FROM_PIN, N_NEITHER, N_KEPT_109 = 19, 38, 15, 487  # the 72 changed are 19 kept, 38 delta, 15 neither (cut 1)
-N_ADDED_109, N_CHANGED_109 = 17, 72                     # the delta at the pin (cut 1, 20 Dec)
-N_RT_CHANGED, N_RT_ADDED = 27, 3                        # 30 of the 89 are runtime files (SAFETY.md and manifest.json aside)
+N_FROM_KEPT, N_FROM_PIN, N_NEITHER, N_KEPT_109 = 23, 38, 25, 483  # the 86 changed are 23 kept, 38 delta, 25 neither (cut 2: cut 1's 19, 38, 15 and 487; F-AC1 adds 4 kept and 10 in neither)
+N_ADDED_109, N_CHANGED_109 = 19, 86                     # the delta at the pin (cut 2, 28 Dec: cut 1's 17 and 72, and F-AC1's 2 and 14)
+N_RT_CHANGED, N_RT_ADDED = 36, 4                        # 40 of the 105 are runtime files (SAFETY.md and manifest.json aside); cut 2: F-AC1's 9 changed (CustomerDataTools, UcrmCustomerDataGateway, WaAutoReplyService, api_whatsapp, wa_inbox, pwa/support.html, collect_payment, api_crm_sync, ShadowCompare) and BalanceSign
 VERSIONS = ("5.18.107", "5.18.108", "5.18.109")         # the source's baseline, the source, the pin (asserted)
 SRC_BASE_FULL = "771a3c12fd92cf195ed51b480becd8e21b9939ed"   # 5.18.107's release commit: the source's own baseline (RD1)
-# the two lib classes and the migration 5.18.109 adds (RD5); every other added file is a test, and nothing under
+# the three lib classes and the migration 5.18.109 adds (RD5); every other added file is a test, and nothing under
 # migrations/ is changed (089–092 carried, unchanged since 771a3c1)
-LIB_ADDED = ["lib/CustomerStanding.php", "lib/ExistingCustomer.php"]
+LIB_ADDED = ["lib/BalanceSign.php", "lib/CustomerStanding.php", "lib/ExistingCustomer.php"]   # cut 2: F-AC1's BalanceSign
 MIG_ADDED = "migrations/093_price_hi_lead_ask.sql"
 # 5.18.108's three, for the kept prose: the two 5.18.109 does not change stay held by their sha256
 LIB_108 = ["lib/FeeProducts.php", "lib/PaymentClaim.php", "lib/QuoteYes.php"]
@@ -45,6 +45,10 @@ COPY_MARK = "workers/AiReplyWorker.php"                 # QD1, kept (RD2): in 5.
 # QC-RB1's words are the 17 basenames, read off Git; none names a 3767406 file and none is part of another, so none is
 # qualified
 QC_CONTROL = "tests/fixtures/r109_revert.php"
+# cut 2, F-AC1: the one added test outside quote_followup/ and fixtures/, reached at 3767406 only by tests/run.sh's own glob
+# (asserted from Git below) — a test run, never the server's own jobs, and never by name (the sweep: no 3767406 file names it)
+TOP_TESTS_ADDED = ["tests/test_balance_sign.php"]
+RUN_SH_GLOB = ("tests/run.sh", "for t in test_*.php; do")
 # the loaders at 3767406 that reach the added files by glob, never by name: the quote_followup runner (tests only), and
 # — revived from 5.18.107 (RD4, RVC-14) — MigrationRunner's migrations glob, which reaches 093
 QC_TEST_GLOBS = {
@@ -66,7 +70,7 @@ HELD = ["cron/master.php", "lib/MigrationRunner.php", "lib/SqliteStore.php", "li
         "lib/CashbookService.php", "tests/test_quote_followup.php", "lib/PluginLog.php", "cron/followup_close.php",
         "lib/FollowUpService.php", "cron/event_processor.php", "lib/NotificationService.php", "evo_webhook.php",
         "cron/wa_watchdog.php", "lib/SalesFollowupLadder.php", "public.php", "tabs/engage/wa_ai_setup.php",
-        "includes/navigation.php", "includes/api/api_whatsapp.php", "lib/EvolutionApiService.php",
+        "includes/navigation.php", "lib/EvolutionApiService.php",
         "lib/QuoteAgentCopy.php", "lib/QuotationService.php", "lib/CustomerEmailDispatcher.php", "lib/BurstMerge.php",
         "cron/followup_send.php"]
 # beside HELD, not in it (RVC-14 keeps HELD 5.18.108's list): the files later parts' carried statements rely on being
@@ -74,9 +78,12 @@ HELD = ["cron/master.php", "lib/MigrationRunner.php", "lib/SqliteStore.php", "li
 # lib/QuoteInPlay.php and 5.18.108's two lib classes 5.18.109 keeps (the kept prose names them): each asserted in the new
 # kept list and outside the delta
 KEPT_ALSO = ["webhook.php", "lib/QuoteInPlay.php", "lib/PaymentClaim.php", "lib/QuoteYes.php"]
-# the four that leave HELD (RD4): each must be in the delta — the reason they leave
+# the four that leave HELD (RD4): each must be in the delta — the reason they leave; and, since cut 2, a fifth: F-AC1
+# changes includes/api/api_whatsapp.php (it loads lib/BalanceSign.php and wa_crm_client_info and wa_customer_360 carry a
+# state). The carried statements on it are R6's two greps — InboxReplyRoute::decide four times, 5.18.85's sender line
+# absent — and both hold at cut 2 exactly as at 3767406 (measured, 28 Dec; partB's grep sweep and partZ's Z33 judge them)
 HELD_LEAVES = ["lib/QuoteTaxLine.php", "tools/sales_followup.php", "tests/test_catalogue_direct.php",
-               "tests/test_wa_send_budget.php"]
+               "tests/test_wa_send_budget.php", "includes/api/api_whatsapp.php"]
 # held by constants of their own, not by the kept list (MAIN_PIN_SHA256, T1's own file): never in the delta either
 HELD_ELSEWHERE = ["main.php", "tests/test_cash_in_hand_p3b.php"]
 # what leaves the kept list (changed by 5.18.109, so re-pointed): exactly the files of 5.18.108's kept list in the delta
@@ -85,7 +92,11 @@ LEAVES = ["tests/test_master_104.php", "tests/test_wa_send_budget.php", "tests/t
           "lib/WinBack.php", "tests/catalogue_direct/E_send_quote.php", "tests/quote_followup/mutants_N.php",
           "tests/quote_followup/mutants_U.php", "tests/quote_from_ucrm/F_send_quote.php", "tests/test_airtel_money.php",
           "tests/test_bank_store.php", "tests/test_kit_tax_note.php", "tests/test_sales_numbers.php",
-          "tools/sales_followup.php", "tests/quote_followup/QP_prompt.php", "tests/quote_followup/X_noai.php"]
+          "tools/sales_followup.php", "tests/quote_followup/QP_prompt.php", "tests/quote_followup/X_noai.php",
+          # cut 2, F-AC1: four more files of 5.18.108's kept list in the delta. LM's LN-04 block in WaAutoReplyService
+          # stands once at cut 2 and its old block nowhere, as at 3767406 (measured, 28 Dec); R6's api_whatsapp greps hold
+          "includes/api/api_whatsapp.php", "lib/WaAutoReplyService.php", "tabs/engage/wa_inbox.php",
+          "tests/wa_offers/J_south_sudan.php"]
 # the files the carried comments below speak for as unchanged (BK3's CEO page and More menu, the cash-in-hand tool, the
 # Cashbook, master, and A22's five — A22's comment says 5.18.109 changes none of them): none may be in the delta
 NOT_IN_DELTA = ["tabs/admin/ceo_dashboard.php", "tabs/sales/more_menu.php", "tools/cash_in_hand.php", "lib/CashbookService.php",
@@ -236,7 +247,7 @@ def apply(doc, ctx):
     if (len(added), len(changed)) != (N_ADDED_109, N_CHANGED_109):
         raise SystemExit(f"PART A: Git reports {len(added)} added and {len(changed)} changed, not {N_ADDED_109} and {N_CHANGED_109}")
     if sorted(f for f in added if not f.startswith("tests/")) != sorted(LIB_ADDED + [MIG_ADDED]):
-        raise SystemExit(f"PART A: 5.18.109's added files outside tests/ are not the two lib classes and migration 093: "
+        raise SystemExit(f"PART A: 5.18.109's added files outside tests/ are not the three lib classes and migration 093: "
                          f"{sorted(f for f in added if not f.startswith('tests/'))}")
     if [f for f in added + changed if f.startswith("migrations/")] != [MIG_ADDED] or MIG_ADDED not in added:
         raise SystemExit("PART A: 5.18.109's migrations/ paths are not exactly 093, added (RD5: one additive migration; "
@@ -314,7 +325,7 @@ def apply(doc, ctx):
     n_a, n_c, n_k = len(added), len(changed), len(kept_all)
     n_tests_added = n_a - len(LIB_ADDED) - 1
     if n_tests_added != len([f for f in added if f.startswith("tests/")]):
-        raise SystemExit("PART A: the added files are not the two lib classes, migration 093 and tests")
+        raise SystemExit("PART A: the added files are not the three lib classes, migration 093 and tests")
     ctx.update(added=added, changed=changed, kept=kept_all, n_added=n_a, n_changed=n_c, n_kept=n_k, n_pin=n_a + n_c,
                from_kept=from_kept, from_pin=from_pin, neither=neither, runtime_changed=rt_c, runtime_added=rt_a,
                base_src=base_src, v_older=v_older, v_old=v_old, v_new=v_new, mig_added=MIG_ADDED, lib_added=LIB_ADDED,
@@ -332,7 +343,7 @@ def apply(doc, ctx):
 
     # ── the pin and the baseline (RD1) ──
     doc.line(f'EXPECTED_PLUGIN_COMMIT="{base[:7]}"',
-             f'EXPECTED_PLUGIN_COMMIT="{pin[:7]}"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation\'s tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan\'s strip, the prompt\'s two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today\'s win-back makes no uCRM request (5.18.108\'s asks uCRM each day); {len(rt_c)} runtime files changed and {len(rt_a)} added (two lib classes and migration 093, applied at the copy\'s first boot and read by nothing); Part QF\'s two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting',
+             f'EXPECTED_PLUGIN_COMMIT="{pin[:7]}"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation\'s tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan\'s strip, the prompt\'s two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; on both tenants, uCRM\'s balance read the right way round by lib/BalanceSign.php (F-AC1, root docs/82 §AC.16: South Sudan takes it only after N-AC18); Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today\'s win-back makes no uCRM request (5.18.108\'s asks uCRM each day); {len(rt_c)} runtime files changed and {len(rt_a)} added (three lib classes and migration 093, applied at the copy\'s first boot and read by nothing); Part QF\'s two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting',
              why="EXPECTED_PLUGIN_COMMIT")
     doc.line(f'EXPECTED_PLUGIN_COMMIT_FULL="{base}"',
              f'EXPECTED_PLUGIN_COMMIT_FULL="{pin}"   # the same commit in full: A0 refuses a short hash that names any other',
@@ -403,7 +414,7 @@ def apply(doc, ctx):
              "the live plugin must hold before anything changes (Q-G1: live 5.18.108), and what a rollback must put back (RB). "
              f"A0 finds them in 5.18.108's release commit from Git: {len(from_kept)} of them were in 5.18.108's kept list, "
              f"{len(from_pin)} in its delta and {len(neither)} in neither. The {n_a} files 5.18.109 adds "
-             f"({n_tests_added} tests, two lib classes and migration 093) have no 5.18.108 form (A0 refuses one listed here).",
+             f"({n_tests_added} tests, three lib classes and migration 093) have no 5.18.108 form (A0 refuses one listed here).",
              "# "),
         why="changed prose")
     doc.must("here).\nPREV_CHANGED_SHA256S=\"$(cat <<'SUMS'\n", 1, why="changed prose ends on the list")
@@ -412,7 +423,7 @@ def apply(doc, ctx):
     doc.lines_between(f"# 5.18.108 — the release's own files, each with the sha256 the release commit ({base[:7]}) gives it: the delta,",
                       "# R1 and Q-CA1 installed.",
         f"# 5.18.109 — the release's own files, each with the sha256 the release commit ({pin[:7]}) gives it: the delta,\n"
-        f"# exactly, its {n_a} added files (two lib classes, migration 093 and {n_tests_added} tests) among them — A0 reads them\n"
+        f"# exactly, its {n_a} added files (three lib classes, migration 093 and {n_tests_added} tests) among them — A0 reads them\n"
         "# in Git, R1 and Q-CA1 installed.", why="pin prose")
     doc.must("# in Git, R1 and Q-CA1 installed.\nPIN_SHA256S=\"$(cat <<'SUMS'\n", 1, why="pin prose ends on the list")
     doc.lines_between(f"# The release's own files, and nothing else: {len(a108)} added, {len(c108)} changed — {len(a108) + len(c108)}, each by its sha256",
@@ -570,7 +581,7 @@ def apply(doc, ctx):
     # what reaches the added files at 3767406 — naming is not reaching: the quote_followup runner loads the new sections by
     # glob (tests only), 3767406's MigrationRunner globs migrations/*.sql (093 is applied by it at its first boot when
     # absent — a rollback before the copy's first boot — and passed over once applied), and no 3767406 file requires one of
-    # the two lib classes (the sweep above: no 3767406 file names one)
+    # the three lib classes (the sweep above: no 3767406 file names one)
     for f, globs in QC_TEST_GLOBS.items():
         gl = git(repo, "show", f"{base}:{plugin}/{f}").decode().split("\n")
         if any(gl.count(g) != 1 for g in globs) or f not in kept_all:
@@ -584,8 +595,13 @@ def apply(doc, ctx):
         if f.startswith("tests/quote_followup/") and not (re.fullmatch(r"[A-Z]{1,2}_[a-z0-9_]+\.php", b)
                                                           or re.fullmatch(r"mutants_[A-Z]{1,2}\.php", b)):
             raise SystemExit(f"PART A: {f} is not reached by the runner's two globs")
-        if not (f.startswith("tests/quote_followup/") or f.startswith("tests/fixtures/")):
+        if not (f.startswith("tests/quote_followup/") or f.startswith("tests/fixtures/") or f in TOP_TESTS_ADDED):
             raise SystemExit(f"PART A: {f} is a test outside quote_followup/ and fixtures/ — the reach note would be wrong")
+    if sorted(f for f in test_added if f.startswith("tests/test_")) != sorted(TOP_TESTS_ADDED) \
+            or any(not re.fullmatch(r"tests/test_[a-z0-9_]+\.php", f) for f in TOP_TESTS_ADDED):
+        raise SystemExit("PART A: the added top-level tests are not TOP_TESTS_ADDED, or one is not a test_*.php")
+    if git(repo, "show", f"{base}:{plugin}/{RUN_SH_GLOB[0]}").decode().split("\n").count(RUN_SH_GLOB[1]) != 1:
+        raise SystemExit("PART A: 3767406's tests/run.sh does not glob test_*.php once — the reach note would be wrong")
     r = subprocess.run(["git", "-C", repo, "grep", "-l", "-E", "-e", "quote_followup/|catalogue_direct/", base, "--",
                         f"{plugin}/*.php", f":(exclude){plugin}/tests"], capture_output=True)
     if r.returncode != 1 or r.stdout.strip():
@@ -599,7 +615,7 @@ def apply(doc, ctx):
     ctx.update(qc_rb1_words=words, qc_rb1_ctl=ctl_n, qc_rb1_control=QC_CONTROL)
     new_block = (
         wrap(f"QC-RB1 — carried from 5.18.103, re-pointed to 5.18.109 (root docs/81 §R.6 RD4): no file {base[:7]} tracks names "
-             f"what 5.18.109 adds and leaves. 5.18.109 adds {n_a} files — {len(test_added)} tests, two lib classes and "
+             f"what 5.18.109 adds and leaves. 5.18.109 adds {n_a} files — {len(test_added)} tests, three lib classes and "
              f"{MIG_ADDED} — and they stay on disk (deploy-hybrid.sh never deletes; counted above). The words are their "
              "basenames, read off Git by the derivation (derive109.py, partA); none names a "
              f"{base[:7]} file and none is part of another, so none is qualified; the derivation also asserts that no file "
@@ -609,8 +625,9 @@ def apply(doc, ctx):
              f"{QC_CONTROL} from Git (its sha256 pinned in PIN_SHA256S), which names them on its pinned count of lines "
              f"({ctl_n}). Fixed words and counts only. Naming is not reaching: 093 is reached by {base[:7]}'s MigrationRunner "
              "glob (migrations/*.sql), passed over once applied, and applied by it if absent at a rollback (RVC-14); the new "
-             f"test sections are reached by {base[:7]}'s test glob (tests/test_quote_followup.php) — "
-             f"tests only; the two lib classes are required by no file of {base[:7]}'s (the sweep shows none names one); no "
+             f"test sections are reached by {base[:7]}'s test glob (tests/test_quote_followup.php), and "
+             f"{', '.join(TOP_TESTS_ADDED)} by {base[:7]}'s {RUN_SH_GLOB[0]} glob (test_*.php) — "
+             f"tests only; the three lib classes are required by no file of {base[:7]}'s (the sweep shows none names one); no "
              "server-run test (T1, T4) names a 5.18.109 test file (the derivation asserts these from Git), and the ok line "
              "says so.", "# ") + "\n"
         "QC_RB1_WORDS=\"$(cat <<'WORDS'\n" + "\n".join(words) + "\nWORDS\n)\"\n"
@@ -634,8 +651,8 @@ def apply(doc, ctx):
         "    [ \"$QCRB1_SW_MISS\" -le 5 ] || QCRB1_BAD=\"$QCRB1_BAD sweep:$QCRB1_SW_MISS-files-missing-in-all\" ;;\n"
         f"  *) QCRB1_BAD=\"$QCRB1_BAD sweep(the-control:the-pin-{QC_CONTROL}-reads-${{qr1_ctl:-?}}-not-{ctl_n})\" ;;\n"
         "esac\n"
-        "if [ -z \"$QCRB1_BAD\" ]; then ok \"QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the $QCRB1_SW_N files $BASELINE_COMMIT tracks, as installed, names one of its $(printf '%s\\n' \"$QC_RB1_WORDS\" | grep -c .) words (the basenames of its two lib classes, migration 093 and its tests), each read as text — beside the control, the pin's "
-        f"{QC_CONTROL}, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob — tests only; the two lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file\"\n"
+        "if [ -z \"$QCRB1_BAD\" ]; then ok \"QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the $QCRB1_SW_N files $BASELINE_COMMIT tracks, as installed, names one of its $(printf '%s\\n' \"$QC_RB1_WORDS\" | grep -c .) words (the basenames of its three lib classes, migration 093 and its tests), each read as text — beside the control, the pin's "
+        f"{QC_CONTROL}, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob — tests only; the three lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file\"\n"
         "else bad \"QC-RB1 $BASELINE_VERSION's installed code names what $EXPECTED_VERSION leaves, or its readers could not see the release:$QCRB1_BAD — the rollback leaves the files $EXPECTED_VERSION adds in place, so nothing installed may name them. Send the log file\"; fi\n")
     doc.between("# QC-RB1 — carried from 5.18.103, re-pointed to 5.18.108 (root docs/77 §QF.15.1): no file 771a3c1 tracks names what\n",
                 "# The quoting records, as they are: quote_refused* on applications,",

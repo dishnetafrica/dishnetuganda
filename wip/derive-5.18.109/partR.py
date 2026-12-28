@@ -128,7 +128,7 @@ HEAD = ("# ── 5.18.109: the rollback writes nothing; the five switches off b
               "paragraph. No product name, plan name, amount or phone number in it (the header's log rule).", "#   "))
 
 STATEMENT = r'''RB_PRE_SAY=""; RB_PRE_QW=""
-RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
+RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; F-AC1's eight balance readers backwards again (root docs/82 §AC.16): a customer who owes shown as in credit or clear on the staff screens and in the assistant's account answers, and, where the older WhatsApp auto-reply answers, told they have a credit, and a balance uCRM could not give shown as clear; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
 RB_STAYS="What stays: 093's table, column, ledger row and file — where 093 is not yet applied, $BASELINE_VERSION's own runner applies it at its next boot (it reads migrations/ by its glob), and nothing reads it; the Knowledge Base rows, as the owner refreshed them; the owner's acts in uCRM, as the owner left them — the template's clause 2, the standard quotation records, the support product kept off the forms — each true under $BASELINE_VERSION; the three tax texts as found, with no restore (O-PAUSE), and the kept copy scripts/fw-wording.sh made; v10 of the settings text, $BASELINE_VERSION's own; K, Q and W.1 as found; the open YES windows, counted before ROLLBACK (rb_pre109); Part QF's two switches, $BASELINE_VERSION's own, which its set_config manages; and Parts E, V and U's three switches, Part E's four settings and ai_plan_exclude_ids, which $BASELINE_VERSION neither reads nor manages — a switch of Parts E, V or U left on blocks every redeploy (EVU-G1) until its repair, which RB109 prints"
 '''
 
@@ -486,7 +486,7 @@ RB_LAST = ("note \"RB the code is $BASELINE_VERSION's again where $EXPECTED_VERS
     "step of the sales follow-up keeps running as its switch says, K, Q and W.1 stay as found, $BASELINE_VERSION's own, "
     "and 5.18.105's masked log lines stay masked (LM-RB1). Every close $EXPECTED_VERSION made stays (nothing reopens "
     "one), and so does every hand-over it sent. $ADDED_LEFT of the $N_ADDED files $EXPECTED_VERSION adds are on disk "
-    "(deploy-hybrid.sh never deletes; counted above) — its two classes and $MIG109_LAST among them — named by nothing "
+    "(deploy-hybrid.sh never deletes; counted above) — its three classes and $MIG109_LAST among them — named by nothing "
     "$BASELINE_COMMIT tracks (QC-RB1). $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with "
     "its command). ECO Bank, the uCRM catalogue's settings, the channel registry and every number's owner stay as they "
     "were (RB above). A14 of any later deploy needs the quarantine's --check begun after this rollback's copy "
@@ -504,7 +504,7 @@ MEANS_OLD = ("the steps that were on keep running, and K, Q and W.1 stay as the 
     "docs/77 §QF.16 step 2, the renamed old plans beside the new ones, whose remedy is step 2's undo (QD30).")
 MEANS_NEW = ("the steps that were on keep running, and K, Q and W.1 stay as the owner left them, $BASELINE_VERSION's own; "
     "5.18.105's masked lines stay masked (LM-RB1); every close $EXPECTED_VERSION made stays (nothing reopens one), and so "
-    "does every hand-over it sent; the two classes $EXPECTED_VERSION adds stay on disk, required by no $BASELINE_VERSION "
+    "does every hand-over it sent; the three classes $EXPECTED_VERSION adds stay on disk, required by no $BASELINE_VERSION "
     "file. $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with its command).")
 SUM_START = '  echo "  Only if it is ever needed. A fault in Part QF after the switch-on — the quotation block, the fees or the YES"\n'
 SUM_END = '  echo "      $PUTBACK_CMD"\n'
@@ -755,6 +755,14 @@ def apply(doc, ctx):
     if _grep_l(repo, base, plugin, r"ExistingCustomer|CustomerStanding") \
             or show(pin, "lib/ExistingCustomer.php").count("const LOCK_FILE  = 'existing_customer_locks.json';") != 1:
         raise SystemExit("PART R: Parts E and U are named by a 3767406 file, or the pin's lock file is not as said")
+    # F-AC1 (root docs/82 §AC.16): nothing at 3767406 names BalanceSign and its tools read a positive balance as owed; at the
+    # pin the eight readers' files all read it through BalanceSign
+    fac1 = {"lib/DishNetTools.php", "lib/DishNetAiBrain.php", "lib/CustomerDataTools.php", "lib/WaAutoReplyService.php",
+            "tabs/engage/wa_inbox.php", "tabs/sales/collect_payment.php", "pwa/support.html"}
+    if _grep_l(repo, base, plugin, r"BalanceSign") or not fac1 <= set(_grep_l(repo, pin, plugin, r"BalanceSign")) \
+            or show(base, "lib/DishNetTools.php").count("'owes'         => $balance > 0.01,") != 1 \
+            or "'owes'         => $balance > 0.01," in show(pin, "lib/DishNetTools.php"):
+        raise SystemExit("PART R: F-AC1's readers are not 3767406's positive-as-owed and the pin's BalanceSign — 'backwards again' rests on it")
     wbb, wbp = show(base, "lib/WinBack.php"), show(pin, "lib/WinBack.php")
     if wbb.count("$this->crm->get('clients/services?statuses[]=3&limit=500')") != 1 \
             or wbb.count("$this->crm->get('clients/services?statuses[]=5&limit=500')") != 1 \
@@ -1020,14 +1028,15 @@ def apply(doc, ctx):
     libs = ", ".join(f[4:-4] for f in ctx["lib_added"])
     n_c, n_a, n_k = len(changed), len(added), ctx["n_kept"]
     n_t = n_a - len(ctx["lib_added"]) - 1
-    if n_t != len([f for f in added if f.startswith("tests/")]) or ctx["mig_added"] not in added or doc.count('MIG109_LAST="093_price_hi_lead_ask.sql"') != 1:
-        raise SystemExit("PART R: the added files are not two classes, 093 and tests, or MIG109_LAST is not 093's (partMG)")
+    if n_t != len([f for f in added if f.startswith("tests/")]) or ctx["mig_added"] not in added or doc.count('MIG109_LAST="093_price_hi_lead_ask.sql"') != 1 \
+            or len(ctx["lib_added"]) != 3:
+        raise SystemExit("PART R: the added files are not three classes, 093 and tests, or MIG109_LAST is not 093's (partMG)")
     doc.sub(f"# 5.18.108's change is gone (below: {o7}'s files by sha256 where 5.18.108 changed them ({c_src}) and the {k_src} it keeps\n"
             f"# by theirs; the {a_src} files it adds left on disk — three classes nothing in {o7} requires and {a_src - libs_src} tests — named by\n"
             f"# nothing {o7} tracks, QC-RB1; every ladder key as before, RB108, Part QF's two switches read, and nothing written;\n"
             "# no drain (root docs/77 §QF.15.3 QD15);\n",
             _cw(f"5.18.109's change is gone (below: {b7}'s files by sha256 where 5.18.109 changed them ({n_c}) and the {n_k} it "
-                f"keeps by theirs; the {n_a} files it adds left on disk — two classes nothing in {b7} requires, 093 (reached "
+                f"keeps by theirs; the {n_a} files it adds left on disk — three classes nothing in {b7} requires, 093 (reached "
                 f"by its runner's glob, applied by it where absent) and {n_t} tests — named by nothing {b7} tracks, QC-RB1; "
                 "every ladder key as before, RB109, the five switches read, and nothing written; no drain (root docs/81 §R.6 "
                 "RD21);"), why="the RB section's comment")
@@ -1038,12 +1047,12 @@ def apply(doc, ctx):
             "# The files 5.18.108 adds, as they are on disk now —\n",
             _cw(f"5.18.109's files are {b7}'s again, each byte for byte — by Git's sha256 and by the one THIS SCRIPT pins for "
                 f"each (PREV_CHANGED_SHA256S, Q-G1's set read again: {n_c}) — and the {n_a} files it added stay on disk "
-                f"(deploy-hybrid.sh never deletes, nor can the by-hand put-back): two classes nothing in {b7} requires, 093 "
+                f"(deploy-hybrid.sh never deletes, nor can the by-hand put-back): three classes nothing in {b7} requires, 093 "
                 f"and {n_t} tests. Git's loop below passes over them, since {b7} has none of them; QC-RB1 (below) shows that "
                 f"no file {b7} tracks names them (093 is reached by its runner's glob).")
             + "# The files 5.18.109 adds, as they are on disk now —\n", why="the RB files' comment")
     doc.sub("— three classes nothing in $BASELINE_COMMIT requires (FeeProducts, PaymentClaim, QuoteYes) and the release's tests —",
-            f"— two classes nothing in $BASELINE_COMMIT requires ({libs}), $MIG109_LAST and the release's tests —",
+            f"— three classes nothing in $BASELINE_COMMIT requires ({libs}), $MIG109_LAST and the release's tests —",
             why="the RB files' line names what stays")
     doc.sub(f"# RB108 — 5.18.108 (root docs/77 §QF.15.3 QD14, QD16): master as {o7} has it, the ladder's keys and the tool's show as\n"
             "# before the rollback (LK-RB1), no table's rows fell, Part QF's two switches (in capitals, with the repair, where\n"
