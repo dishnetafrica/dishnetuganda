@@ -46,7 +46,8 @@
 # recorded is re-tried with --retry <id> above) → VB109_WANT and VBX109_WANT written from the readers' output on the final
 # script, commit → the record (this sequence, record: part 2, then part 3) → post109.sh record.
 # The steps, in §7.2's order: part 2 — P2.1 … P2.6 (5.18.108's own sections through the 109 cut, from snap2), then part 3 —
-# 109.0 (109-0, 109-infra, 109-pre, S0), A1, A2, A3, B1, B2, B3, B4, C, D, E, F, G, H1, H2, I, Z. For each:
+# 109.0 (109-0, 109-infra, 109-pre, S0), A1, A1b, A2, A3, B1, B2, B2b, B3, B4, C, C2, D, E, F, F2, G, H1, H2, H2b, I, Z.
+# For each:
 #   - a step whose record ($REC/step-<id>.done) exists is skipped: it is never run again, whatever its FAILs (§7.4) — in
 #     development only --retry moves a record aside;
 #   - before it, an attempt whose devres109 still runs (an orphan step a killed sequence left) is waited for, named at once
@@ -129,7 +130,7 @@ esac
 RH109_HOME="${RH109_HOME:-/home/user/rh109}"
 mkdir -p "$RH109_HOME" || { echo "seq109: $RH109_HOME could not be made"; exit 2; }
 RH109_HOME="$(cd "$RH109_HOME" && pwd -P)"
-STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A2 A3 B1 B2 B3 B4 C D E F G H1 H2 I Z"
+STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A1b A2 A3 B1 B2 B2b B3 B4 C C2 D E F F2 G H1 H2 H2b I Z"
 BASE="$RH109_HOME/$MODE"; SNAPS="$BASE/snaps"; REC="$BASE/rec"; LOGS="$BASE/logs"; OUTD="$BASE/out"; ATT="$BASE/att"; ST="$BASE/seq109.status"
 mkdir -p "$SNAPS" "$REC" "$LOGS" "$OUTD" "$ATT" "$RH109_HOME/attempts" || { echo "seq109: $BASE could not be made"; exit 2; }
 say() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$ST"; }

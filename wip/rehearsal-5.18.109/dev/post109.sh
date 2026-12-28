@@ -38,7 +38,7 @@ if [ "$MODE" = record ]; then
 fi
 BASE="$RH109_HOME/$MODE"; REC="$BASE/rec"; LOGS="$BASE/logs"; OUTD="$BASE/out"
 [ -d "$REC" ] || { echo "post109: no records folder ($REC)"; exit 2; }
-STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A2 A3 B1 B2 B3 B4 C D E F G H1 H2 I Z"
+STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A1b A2 A3 B1 B2 B2b B3 B4 C C2 D E F F2 G H1 H2 H2b I Z"
 kv() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -n1; }
 num() { case "${1:-}" in ''|*[!0-9]*) echo x ;; *) echo "$1" ;; esac; }
 C="$(cat "$SNAP2/chain.counts" 2>/dev/null)"   # devsnap108's: PASS=… FAILN=… FAIL_PRE107=…

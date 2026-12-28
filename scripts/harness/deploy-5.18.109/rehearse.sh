@@ -867,6 +867,378 @@ qt109 inf109.fwt 'about 300 enquiry follow-ups a month that the old wording clos
 qt109 inf109.wbcw '$c claim(s) (WB<service id>) in the last 45 days, the most the maintenance job keeps ($ca in all)' 1
 qt109 sacall109 '  sa_stage "$sub"   # ' 1
 qt109 fwcall109 '  fw_stage "$sub"   # ' 1
+qt109 p4.hazard 'The put-back below copies 5.18.108'\''s files and counts nothing. It changes nothing of the uCRM catalogue (its files are the same in both releases; its settings and its switch stay as an admin left them) and nothing of the web-direct applications: 5.18.108 quotes each itself, by its stored uCRM ids, and one it refuses says why on its Orders card. Quote none of them in uCRM by hand because of this put-back. It runs no switch tool and writes no setting: every step of the sales follow-up keeps running as its switch says.' 1
+qt109 p4.pbhead '  BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): the switches off where one reads on, in this order — Part QF'\''"'\''"'\''s two, connection_quote_full_enabled first, then Parts E, V and U'\''"'\''"'\''s three — each its own command, alone, each with its own log in %s (root docs/81 §R.6 RD19, RD31). tools/set_config.php installed now, by sha256 on the host against the pin'\''"'\''"'\''s and %s'\''"'\''"'\''s: %s.' 1
+qt109 p4.pbqfrun '  %s %s (the run'\''"'\''"'\''s latest reading of the keys): its own command, alone, with its own log — it runs on either release'\''"'\''"'\''s set_config:' 1
+qt109 p4.pbqfmay '  %s %s (the run'\''"'\''"'\''s latest reading of the keys): its own command, alone, with its own log — it may be refused, the installed set_config being neither release'\''"'\''"'\''s; a refusal changes nothing and saves nothing, so then send the log file:' 1
+qt109 p4.pbevpin '  %s %s (the run'\''"'\''"'\''s latest reading of the keys): its own command, alone, with its own log — it runs on the installed set_config, %s'\''"'\''"'\''s, and is to run before the put-back, since %s'\''"'\''"'\''s refuses it (unmanaged):' 1
+qt109 p4.pbevrep '  %s %s (the run'\''"'\''"'\''s latest reading of the keys): the installed set_config %s, so the repair, %s'\''"'\''"'\''s own set_config from the release commit, against the data folder, value 0 — it writes the KYC file and the store row together; never a hand edit of one file — its own command, alone, with its own log:' 1
+qt109 p4.pbevw '"$( [ "$s" = "base" ] && echo "refuses it (unmanaged)" || echo "may refuse it")"' 1
+qt109 p4.pbfeesref ' It is refused, with nothing saved, while connection_quote_full_enabled reads on.' 1
+qt109 p4.pbnorest '  No wording restore is printed (root docs/81 §R.6 RD19, RD39): Part FW'\''"'\''"'\''s sentence, with an amount or without, O-9'\''"'\''"'\''s and the interim sentence are true under %s'\''"'\''"'\''s live block too%s.' 1
+qt109 p4.pbpre ' (Stage A refused before the pin was staged: the keys were not read, so the five switches'\''"'\''"'\'' lines print.)' 1
+qt109 p4.pbtool 'if [ -n "$p" ] && [ "$h" = "$p" ]; then printf '\''pin'\''; elif [ -n "$b" ] && [ "$h" = "$b" ]; then printf '\''base'\''; else printf '\''neither'\''; fi' 1
+qt109 rbv.head 'rb_var() {' 1
+qt109 p4.mgprlab '"mig092=1 cks=${MIG107_LAST_MD5:0:16} sc=5/5 objects=5/5 objsql=same table=1 at="*)' 1
+qt109 mg1b109 ' UTC by the ledger'\''s own record: $EXPECTED_VERSION adds only 093, and no boot applies 092 again' 1
+qt109 qfg2092 '092 already in the copy'\''s ledger since 5.18.107'\''s first boot (MG-G1), passed over, no line logged, and whole on the copy (' 1
+qt109 p4.qfg2no 'NO-GO (QF-G2): the one migration trial (089 → 090 → 091 → 092 → 093 through the pin'\''s runner, on a copy), its list readings or its negative controls did not read as reviewed:' 1
+qt109 mg9.nwline 'NO-GO (MG-G1): the book holds a 093 that is not whole, or a book this release was not built for ($o) — a 093 present with other bytes, or without its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, or with objects or a column other than the pin'\''s 093 makes; or its column or an object without its ledger row; or a migration after 093. The runner never re-runs a file it has recorded, so a deploy over it repairs nothing. Nothing 5.18.109 ships reads 093, so no reply is affected; $( mg093_fix "$o" && echo "its repair is an engineer'\''s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first" || echo "no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape or without its ledger row — send the log file" ). Nothing was changed' 1
+qt109 mg9.fixexpr '$( mg093_fix "$o" && echo "its repair is an engineer'\''s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first" || echo "no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape or without its ledger row — send the log file" )' 1
+qt109 neg093r0 'reset=0 status=partial partial=1 check=1 row=0' 1
+qt109 qfg2pres 'already in the copy'\''s ledger, applied by an earlier deploy (MG-G1), no line logged' 1
+qt109 mg9.fixanc 'mg093_fix() {' 1
+qt109 mg9.unr 'NO-GO (MG-G1): 093 could not be read on the copy (${o:-no answer}) — whether the book holds it whole is NOT ESTABLISHED. Nothing was changed. Send the log file' 1
+qt109 mg9.unranc '""|"?"*) cih_drop "$sub"; stop "NO-GO (MG-G1): 093 could not be read' 1
+qt109 mg9.negcall 'o="$(qf_php neg093 "$sub/code" "$sub")"; cih_drop "$sub"' 1
+qt109 neg093r1 'reset=1 status=partial partial=1 check=1 row=0' 1
+qt109 mg9.repname 'scripts/repair-093.sh' 12
+qt109 mg9.negbad '093-negative-control(${o:-unread})' 1
+qt109 p4.nsline 'NO-GO ($c): $(ns_say "$n") reads on (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s the store row; no value is read out). Part QF'\''s two switches stay off at the deploy and are turned on after it — quote_fees_enabled, then connection_quote_full_enabled — only once the owner'\''s uCRM steps 1–3 are done and an --after-only has PASSED, as its owner'\''s steps print them (root docs/80 §FW.3.10; root docs/81 §R.6 RD22). $(case ",$n," in *:p*|*:d*|*+p*|*+d*) printf '\''%s'\'' "WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). " ;; esac)The repair is the installed set_config — $BASELINE_VERSION'\''s manages both switches, as $EXPECTED_VERSION'\''s does — as the book'\''s owner against the data folder; it writes the KYC file and the store row together: connection_quote_full_enabled 0 first, then quote_fees_enabled 0 (it refuses the other order), each its own command (root docs/81 §R.6 RD7); never a hand edit of one file, which would leave the store row on; never this script$( [ "$c" = "NS-B1" ] && echo "; it was turned on during this run, after stage A"). $done. Send the log file' 1
+qt109 evu.caps '$c $(ns_say "$n") READS ON (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s THE STORE ROW; NO VALUE IS READ OUT): A SWITCH OF PARTS E, V OR U ON AT THE COPY WOULD PUT ITS PART IN FORCE WITHOUT THE OWNER'\''S STEP — EACH IS TURNED ON AFTER THE DEPLOY, ONLY AS ITS OWN STEP PRINTS IT (H0, H0b, H0c; root docs/81 §R.6 RD8, RD22). NO $BASELINE_VERSION FILE NAMES ANY OF THE THREE: ITS set_config REFUSES EACH AS NOT ONE OF THE SETTINGS IT MANAGES, AND ITS SWITCH TOOL'\''S set AS UNDECLARED, SO WHILE $BASELINE_VERSION IS INSTALLED A SWITCH READS ON ONLY WHERE A GENERIC WRITER SET IT, OR $EXPECTED_VERSION'\''S OWN set_config BEFORE A ROLLBACK, AND $BASELINE_VERSION'\''S TOOLS CANNOT TURN IT OFF. THE REPAIR IS $EXPECTED_VERSION'\''S OWN set_config FROM THE RELEASE COMMIT, RUN AS THE BOOK'\''S OWNER IN A FOLDER OF ITS OWN IN THE CONTAINER'\''S /tmp, REMOVED AFTER, AGAINST THE DATA FOLDER — VALUE 0, EACH SWITCH THAT READS ON ITS OWN COMMAND, ALONE; IT WRITES THE KYC FILE AND THE STORE ROW TOGETHER. NEVER A HAND EDIT OF ONE FILE, WHICH WOULD LEAVE THE STORE ROW ON; NEVER THIS SCRIPT (root docs/81 §R.6.5 RVC-4, RD31):' 1
+qt109 evu.pd '$c WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/81 §R.6.5 RVC-4)' 1
+qt109 evu.saved '$1 it prints the line \"  $k = 0\" once it has saved; without that line take nothing as saved' 1
+qt109 evu.nogo 'NO-GO ($c): $(ns_say "$n") reads on (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s the store row; no value is read out). Parts E, V and U stay off at the deploy and are turned on after it, each by its own step as the summary prints it (root docs/81 §R.6 RD8, RD22); the repair is printed above, each command alone$( [ "$c" = "EVU-B1" ] && echo "; it was turned on during this run, after stage A"). $nd. Send the log file' 1
+qt109 evu.b1p '$( [ "$c" = "EVU-B1" ] && echo "; it was turned on during this run, after stage A")' 1
+qt109 evu.nd 'nd="$( [ "$c" = "EVU-B1" ] && echo "Nothing was copied" || echo "Nothing was changed")"' 1
+qt109 evu.ctlno 'NO-GO ($c): NOT ESTABLISHED — THE SWITCH RULE'\''S CONTROLS DID NOT HOLD (evuctl=$(qf_kv "$o" evuctl))' 1
+qt109 evu.x5set 'set — $(ns_say "$x")' 1
+qt109 evu.x5none 'none is set in any place' 1
+qt109 evu.exnn '$x plan id(s) set: O15 acts from the copy, leaving them out of the assistant'\''s prices (a count, never an id)' 1
+qt109 evu.exn0 'no plan id is set: O15 leaves nothing out from the copy' 1
+qt109 evu.b1call 'evu_check EVU-B1 "$o"' 1
+qt109 evu.onanc '$evuOn = function (array $docs) use ($nsOn, $EVU, $NSP): array { return $nsOn($EVU, $docs, $NSP); };' 1
+qt109 evu.ctlanc 'if ($evuOn($evOff) !== []) $evuctl = '\''bad'\'';' 1
+qt109 evu.evxhead '$evx = [];' 1
+qt109 inf109.evub1 'EVU-B1' 28
+qt109 saplanst109 ': $rows, $t archived exactly true (ids $ids), $li of them not isActive false (getProducts'\'' own rule would keep those; the archived plans'\'' skip leaves them out)' 1
+qt109 sag1none109 'SA-G1 none of the $t plan(s) read archived exactly true is a plan Part Q'\''s catalogue gives a kit (its $SA_KITS kits'\'' plans' 1
+qt109 sag1kit109 'SA-G1 THE uCRM SERVICE PLAN(S) #$(printf '\''%s'\'' "$k" | sed '\''s/,/, #/g'\'') READ archived EXACTLY true AND CARRY THE NAME OF A PLAN PART Q'\''S CATALOGUE GIVES A KIT — ON UGANDA THE LIVE $BASELINE_VERSION ALREADY LEAVES THEM OUT OF THE ASSISTANT'\''S PLAN LIST' 1
+qt109 sag1kitt109 'By id, never the name — a note, never a refusal (root docs/81 §R.6 RD11)' 1
+qt109 sag1ne109 'SA-G1 NOT ESTABLISHED — $t uCRM SERVICE PLAN(S) READ archived EXACTLY true (IDS $ids), AND PART Q'\''S CATALOGUE COULD NOT BE READ TO SAY WHETHER ONE OF THEM IS A KIT'\''S PLAN (its kits'\'' plans read: ${kn:-none}, $SA_KITS expected' 1
+qt109 sag1net109 '— A NOTE, NEVER A REFUSAL (root docs/81 §R.6 RD11)' 1
+qt109 sag1nogo109 'NO-GO (SA-G1)' 0
+qt109 sanr3_109 ') — NOT ESTABLISHED, SA-G1 TOO: N-QF13 (scripts/part-e-readings.sh, read-only) SAYS WHICH PLANS READ archived EXACTLY true; SA-CA1 judges nothing after the copy' 2
+qt109 fw.word 'rb_qw_word() { case "$1" in fwamt) printf "Part FW'\''s sentence with an amount" ;; fw) printf "Part FW'\''s sentence" ;; o9) printf "O-9'\''s sentence with an amount" ;; interim) printf '\''the interim sentence of 11 Dec'\'' ;; legacy) printf '\''an earlier wording that names UCC'\'' ;; absent) printf '\''absent'\'' ;; mixed) printf '\''not one text'\'' ;; *) printf '\''another text'\'' ;; esac; }' 1
+qt109 fw.one 'echo "one text" || echo "not one text"' 1
+qt109 fw.same ' — the copy changes none of them; after the deploy the owner'\''s scripts/fw-wording.sh writes Part FW'\''s sentence with the kit'\''s one-time fee'\''s amount, read from uCRM when it runs (O-10); reported, never the amount (root docs/81 §R.6 RD12 (a), RD22)' 1
+qt109 fw.amt ' — Part FW'\''s sentence with an amount already; reported, never the amount (root docs/81 §R.6 RD12 (a))' 1
+qt109 fw.caps 'FW-G1 (a) THE THREE TAX TEXTS ARE NOT ONE TEXT scripts/fw-wording.sh KNOWS, AS THE WORKERS READ THEM (' 1
+qt109 fw.capst '): IT REFUSES SUCH A SET, SO THE OWNER'\''S WORDING STEP AFTER THE DEPLOY STOPS UNTIL THEY ARE — SEND THE LOG FILE. A note, never a refusal (root docs/81 §R.6 RD12 (a); §R.6.5 RD32)' 1
+qt109 fw.b0 'no product in uCRM bears the name of the support product Part FW withholds' 1
+qt109 fw.bcne 'FW-G1 (b), (c) NOT ESTABLISHED — QL-G1'\''S PRODUCT ROWS WERE NOT READ AS REQUIRED (' 1
+qt109 fw.ont ', AND THEY ARE SENT WITHOUT APPROVAL, paced by followup_daily_cap (QF-N1 above)' 1
+qt109 fw.draftt ', each drafted for approval' 1
+qt109 fw.yabs 'the hardware list: no kyc_devices table on the copy' 1
+qt109 evu.wbsend 'WB-N1 TODAY'\''S WIN-BACK IS SENDING — ' 1
+qt109 evu.wbsendt ': H0c IS PRINTED IN THE DEPLOY RUN'\''S SUMMARY RIGHT AFTER A PASSED DEPLOY, NOT LAST' 1
+qt109 evu.wbledon 'the ledger: $l winback row(s) in the last 60 days' 1
+qt109 evu.wbledoff 'the ledger is off (wa_send_ledger, as the workers read it), so it records no win-back' 1
+qt109 evu.wbne 'WB-N1 WIN-BACK TODAY IS NOT ESTABLISHED: ' 1
+qt109 evu.wbndabs 'the claims'\'' table (notification_dedup) is absent' 1
+qt109 evu.wbndabs2 ', so no claim can be counted; ' 1
+qt109 evu.wbnv3 ' — N-V3 (scripts/part-e-readings.sh, read-only) READS IT.' 1
+qt109 evu.wbunread 'WB-N1 WIN-BACK TODAY COULD NOT BE READ ON QF-G1'\''S COPY (' 1
+qt109 evu.wbctlbad 'WB-N1 NOT ESTABLISHED — THE CONTROLS DID NOT HOLD (claims $cc, ledger $cl): ' 1
+qt109 evu.wbctlheld 'the controls held (one WB row and one winback row planted today in a throwaway in-memory copy of each table counted once each, the older ones left out)' 1
+qt109 evu.wblast ': H0c stays last among the owner'\''s steps' 1
+qt109 evu.wbsql45 'datetime('\''now'\'', '\''-45 days'\'')' 1
+qt109 evu.wboread '        $o = ['\''wb=read'\'', '\''claims='\'' . $n['\''c'\''], '\''claimsall='\'' . $n['\''ca'\'']];' 1
+qt109 tag109.notaggedw 'no client in uCRM carries the \"No Auto Reply\" tag' 1
+qt109 tag109.listedw 'every client uCRM tags \"No Auto Reply\" has its WhatsApp numbers on \"Numbers the assistant never answers\"' 1
+qt109 tag109.fruncmd 'cd $REPO && git pull origin $BRANCH && git fetch origin $RELEASE_BRANCH && mkdir -p $OUT && bash scripts/deploy-$EXPECTED_VERSION.sh$F_FLAGS $(LOGW "$( [ -n "$REDEPLOY" ] && echo redeploy || echo deploy)")' 1
+qt109 tag109.okat 'FW-G1 (e) attested $a at $at — typed by the owner, never computed: ' 1
+qt109 tag109.runbook 'cd $REPO && git pull origin $BRANCH && git fetch origin $RELEASE_BRANCH && mkdir -p $OUT && bash scripts/deploy-$EXPECTED_VERSION.sh $(LOGW deploy)' 1
+qt109 evu.wbctl50 '('\''WB1'\'', datetime('\''now'\'', '\''-50 days'\''))' 1
+qt109 b1.pbhead 'BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): the switches off where one reads on, in this order' 1
+qt109 b1.pbkeys 'latest reading of the keys)' 4
+qt109 b1.pbnorest 'No wording restore is printed (root docs/81 §R.6 RD19, RD39): Part FW' 1
+qt109 b1.pbdep ' NS-G1 and NS-B1 read quote_fees_enabled and connection_quote_full_enabled off before the copy, and EVU-G1 and EVU-B1 Parts E, V and U' 1
+qt109 b1.hazard 'The put-back below copies 5.18.108'\''s files and counts nothing.' 1
+qt109 b1.rbmaster 'RB109 the installed $MASTER is $BASELINE_VERSION'\''s byte for byte (sha256 ${MASTER_BASE_SHA256:0:16}…)' 1
+qt109 b1.rb5off 'RB109 the five switches read off in every place after the rollback (NS-G1'\''s and EVU-G1'\''s rule, their controls held): nothing is left on, and a later --redeploy is not refused for them' 1
+qt109 b1.rbqwlive ' as one text $1, as the workers read them: true under $BASELINE_VERSION'\''s live block too — nothing to restore (root docs/81 §R.6 RD19; root docs/80 §FW.3.9)' 1
+qt109 b1.mg93ok 'MG-CA1 093 on a fresh copy after the copy: in the migration ledger with its checksum ' 1
+qt109 b1.mg93pre 'MG-CA1 093 was applied before this copy began (' 1
+qt109 b1.mg93a0 '): a process ran the runner after stage A — A0 makes such a 093 harmless, and MG-G1 (absent at stage A) and R7 (applied) show it is this release'\''s' 1
+qt109 b1.ca2ok 'MG-CA2 migration.log holds 093'\''s OK line (' 1
+qt109 b1.lkadd ' but one added, exactly ${MIG109_SC%%:*}:${MIG109_SC##*:}/${MIG109_SC##*:} — 093'\''s self-check at the first boot (' 1
+qt109 b1.strad 'MG-CA2 migration.log holds 093'\''s checksum WARNING ($w9): a read met bytes other than those recorded — the tar straddle (root docs/76 §T.6, TD12)' 1
+qt109 b1.ca2ne 'MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093 IN migration.log, THOUGH THE LEDGER HOLDS IT' 1
+qt109 b1.ca2hist 'MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part: the runner never rewrites the line, ' 1
+qt109 b1.whole93 'and MG-CA1 reads 093 whole now (its checksum ' 1
+qt109 b1.ca2nost 'how it was put whole is not established: no repair runs while a deploy runs, and no OK line stands beside it' 1
+qt109 b1.ca2same 'another boot ran it whole at the same time (its OK line)' 1
+qt109 b1.byhand 'it was put whole since, by hand (scripts/repair-093.sh)' 1
+qt109 b1.ca2inst 'MG-CA2 no OK line for 093 in migration.log: the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file' 1
+qt109 b1.hist ' — history, not judged' 1
+qt109 b1.rbqwarg 'rb_qw_note "after the rollback" "$(rb_qw)"' 1
+qt109 b1.fwtool 'scripts/fw-wording.sh' 16
+qt109 b2.qca1 'Q-CA1 installed = ' 1
+qt109 b2.waitabs 'MG-CA1 093 is not in the live migration ledger after a wait of 60 s (its last reading: mig093=0): no boot has applied it since the copy.' 1
+qt109 b2.waitunr 'the live migration ledger could not be read in a wait of 60 s' 1
+qt109 b2.waitne '): whether a boot has applied 093 since the copy is NOT ESTABLISHED (nothing 5.18.109 ships reads 093)' 1
+qt109 b2.r7dnm '$1 the migration ledger DID NOT MOVE $4 (' 1
+qt109 b2.r7nyet ', and it is not yet (MG-CA1 above). Nothing 5.18.109 ships reads 093, so no reply waits on it; the next boot applies it — --after-only reads it again' 1
+qt109 b2.r7rec 'since the deploy'\''s stage A (its state file)' 1
+qt109 b2.ca2noboot 'NO BOOT HAD APPLIED 093 WHEN THE LOG WAS READ' 1
+qt109 b2.ca2unseen '093 COULD NOT BE SEEN IN THE LEDGER WHEN THE LOG WAS READ: THE LEDGER DID NOT ANSWER AT THE END OF THE WAIT' 1
+qt109 b2.leadwait '  MIGRATION 093 WAS NOT IN THE LIVE LEDGER WHEN MG-CA1 READ IT, AFTER ITS WAIT (ABOVE): NO BOOT HAD APPLIED IT YET. THE' 1
+qt109 b2.leadunseen '  MIGRATION 093 COULD NOT BE SEEN IN THE LIVE LEDGER AT THE END OF MG-CA1'\''S WAIT (ABOVE): WHETHER A BOOT HAS APPLIED' 1
+qt109 b2.leadunread '  MIGRATION 093 COULD NOT BE READ AFTER THE COPY (MG-CA1 ABOVE): WHETHER IT IS WHOLE IS NOT ESTABLISHED — --after-only' 1
+qt109 b2.leadnw '  MIGRATION 093 IS NOT WHOLE (' 1
+qt109 b2.leadmg1 'ITS LEDGER ROW, CHECKSUM, _schema_checks ROW, OBJECTS OR COLUMN — MG-CA1' 1
+qt109 b2.f093 ', and $MG093_FAIL of migration 093'\''s besides — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected by the others, and never for 093'\''s: DO NOT ROLL BACK FOR THIS — nothing reads 093; ' 1
+qt109 b2.v1code 'V1 the sign-in page on the public address → $HTTP_CODE after $HTTP_REDIRECTS redirect(s) ' 1
+qt109 b2.nocopy 'MG-CA1 a fresh copy to read 092 and 093 on could not be made — ' 1
+qt109 b2.unread93 'MG-CA1 093 could not be read on a fresh copy after the copy (' 1
+qt109 b2.unread93t '): whether its ledger row, checksum, _schema_checks row, objects and column are whole is NOT ESTABLISHED (nothing 5.18.109 ships reads 093)' 1
+qt109 b2.nw93 'MG-CA1 093 on a fresh copy after the copy is not whole (' 1
+qt109 b2.norepair 'no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape — send the log file' 1
+qt109 b2.repfix 'its repair is scripts/repair-093.sh (an engineer'\''s step: send the log file first)' 2
+qt109 b2.ca2part 'MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it' 1
+qt109 b2.ca2other 'no tool of this release repairs this book (MG-CA1 above) — send the log file' 1
+qt109 b2.why1 'if [ "${MG093_BROKEN:-}" = "1" ]; then MG093_WHY="a rollback cannot repair it and would block every redeploy until its repair"' 1
+qt109 b2.r1man 'R1 the installed manifest says $IV' 1
+qt109 b2b.failna ' — a failure after the copy means the rollback (root docs/76 §M, carried; root docs/77 §QF.15.3 QD7), never an automatic one: the five switches off first where one reads on (root docs/81 §R.6 RD19), then the rollback command, each alone, at the end of this summary' 1
+qt109 b2b.lkfail ' a _schema_checks row changed $w (' 1
+qt109 b2b.lkonly ' — only ${MIG109_SC%%:*}:${MIG109_SC##*:}/${MIG109_SC##*:} may be added, 093'\''s self-check at the first boot' 1
+qt109 b2b.na093 '; migration 093'\''s failures are not its reason (the lead above)' 1
+qt109 mg9.b3ca1mid '; the reviewed checksum ${MIG109_LAST_MD5:0:16}…, ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column): the runner never re-runs a file it has recorded, and every later deploy refuses until it is whole — ' 1
+qt109 mg9.b3norep '. Nothing 5.18.109 ships reads 093, so no reply is affected' 4
+qt109 mg9.b3ca2pj 'MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; ' 1
+qt109 mg9.b3ca2ne 'MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part, and MG-CA1 did not read 093 on a copy in this run (above): whether 093 is still not whole is NOT ESTABLISHED' 1
+qt109 mg9.b3ca2hw 'and MG-CA1 reads 093 whole now (its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column, no row after it), so ' 1
+qt109 mg9.b3ca2sp 'MG-CA2 no OK line for 093 — stage R of the deploy read a PARTIAL line for it instead (MG_CA2_SEEN=partial; the runner writes one or the other for a file)' 1
+qt109 mg9.b3still ', and migration.log still holds it ($pl, above)' 1
+qt109 mg9.b3mgg1 'MG-G1' 62
+qt109 mg9.b3abs ' read 093 absent)' 1
+qt109 mg9.b3lead1t ' ABOVE): THE RUNNER' 1
+qt109 mg9.b3lead2 '  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS WHOLE — THAT FAIL LINE NAMES' 1
+qt109 mg9.b3lead3 '  THE ENGINEER'\''S REPAIR WHERE ONE OF THIS RELEASE CAN MAKE IT SO; SEND THE LOG FILE FIRST.' 1
+qt109 mg9.b3lead4 '  NOTHING $EXPECTED_VERSION SHIPS READS 093 — ITS TABLE OR ITS COLUMN — SO NO REPLY IS AFFECTED BY IT.' 1
+qt109 mg9.b3nalead '  NO UGANDA CUSTOMER GETS AN AI REPLY' 1
+qt109 v109.b3nwline '  $EXPECTED_VERSION ($MODE): PASSED — 093 NOT WHOLE: every other check passed, and $MG093_FAIL of migration 093'\''s failed (the lead above).' 1
+qt109 v109.b3close '  DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log file (not a copy of the terminal, and never the cash sheet).' 1
+qt109 v109.b3ny093 '  093: $MG093_FAIL of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log file.' 1
+qt109 v109.b3nyafter ' The owner'\''s steps (root docs/81 §R.6 RD22) wait for a PASSED --after-only. Then --after-only again, its own command, alone, with its own log:' 1
+qt109 v109.b3fl093 ', and $MG093_FAIL of migration 093'\''s besides — send the log file (never the cash sheet); do not roll back on your own unless staff or customers are affected by the others, and never for 093'\''s: DO NOT ROLL BACK FOR THIS — nothing reads 093; $MG093_WHY; send the log.' 1
+qt109 v109.b3checks '  checks            $PASS ok, $FAIL failed' 4
+qt109 v109.b3chk093 ' and $MG093_FAIL of migration 093'\''s, counted apart (never a reason to roll back)' 1
+qt109 ow.b3head '  the owner'\''s steps root docs/81 §R.6 RD22 — ' 2
+qt109 ow.b3n93 ' (093 NOT WHOLE above: none of these steps waits on 093, and nothing reads it)' 1
+qt109 mg9.b3naok '      "p1=none any="[01]" active="[0-9]*" scan=1 p2=listed,none p3=PDOException gate="*) NA_CA1_R=ok; ok2=1' 1
+qt109 mg9.b3narest 'NA-CA1 wa_no_ai reads the way the worker reads it (probe 1: a number nobody holds is not listed), but the rest of NA-CA1 did not hold (' 1
+qt109 mg9.b3rparm '{ [ -n "$rp" ] || [ "$MODE|$mg" = "deploy|absent" ]; }' 1
+qt109 mg9.b3ok3arm '  elif [ "$pl" != "0" ] && [ -z "$ok3" ] && [ "$mg" != "present" ]; then MG_CA2_R=bad;' 1
+qt109 mg9.b3halved ', and halving has dropped it since: the log'\''s first line is the runner'\''s trim marker — 071_dpo_payments.sql'\''s checksum WARNING is logged on every boot, so the runner halves the log within hours' 1
+qt109 rb9.b4redir ' after $HTTP_REDIRECTS redirect(s) ' 1
+qt109 rb9.b4lkrb1 'LK-RB1' 34
+qt109 rb9.b4rbst 'this rollback'\''s stage-A ledger' 1
+qt109 rb9.b4v1ok 'V1 the sign-in page on the public address answers 200 with zero redirects (no loop)' 1
+qt109 rb9.b4rbid 'RB' 1064
+qt109 rb9.b4pbhead 'BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): the switches off where one reads on, in this order — Part QF' 1
+qt109 rb9.b4latest 'latest reading of the keys' 7
+qt109 rb9.b4norest '  No wording restore is printed (root docs/81 §R.6 RD19, RD39): Part FW' 1
+qt109 rb9.b4bhand 'Put $BASELINE_VERSION back by hand, with its own command — then send this log file and that command'\''s log:' 1
+qt109 rb9.b4dnm 'the migration ledger DID NOT MOVE ' 1
+qt109 rb9.b4notyet ', and it is not yet (MG-CA1 above)' 1
+qt109 rb9.b4ca2ne 'MG-CA2 NOT ESTABLISHED — ' 6
+qt109 rb9.b4dbj '$1 the database' 7
+qt109 rb9.b4dbm '$1 the migration ledger ' 2
+qt109 mg9.ca1ok 'MG-CA1 093 on a fresh copy after the copy: in the migration ledger with its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column ${MIG109_COLUMN} as the pin'\''s 093 makes them, no row after it (' 1
+qt109 mg9.ca2okt ' and no PARTIAL line for it' 1
+qt109 evu9.ca1off 'EVU-CA1 after the copy, Parts E, V and U'\''s switches read off: in all four places on a fresh reading' 1
+qt109 evu9.showoff 'the installed tool'\''s show reading each off' 1
+qt109 evu9.ca1offt ', Part E'\''s line the same as stage A'\''s through the pin'\''s tool' 1
+qt109 evu9.live 'EVU-CA1 the installed ExistingCustomer::LIVE_STATUSES is [1, 3] — 1 active and 3 suspended, compared whole and in order' 1
+qt109 evu9.five 'EVU-CA1 the other five new keys are judged by LK-CA1 with every kept key — equal to LK-B1'\''s, key by key and place by place' 1
+qt109 evu9.stagea 'EVU-CA1 stage A: the pin'\''s tool'\''s show on QF-G1'\''s copy — ' 1
+qt109 fw9.plant 'FW-CA1 on planted hardware rows, through the INSTALLED code on a fresh copy' 1
+qt109 fw9.real 'FW-CA1 on stage A'\''s own rows (' 2
+qt109 fw9.text 'FW-CA1 QuoteTaxLine::TEXT is the sentence of 19 Dec; KitTaxNote::DEFAULT_NOTE and ConnectionQuote::DEFAULT_TAX_LINE are Part FW'\''s plain sentence' 1
+qt109 fw9.strip 'FW-CA1 the follow-up scan'\''s strip, through the installed FollowUpPolicy::threadText on Uganda' 1
+qt109 fw9.cache 'FW-CA1 the public price feed: prices.php serves public_prices_cache.json for up to 600 seconds' 1
+qt109 fw9.after 'FW-CA1 judges Part FW in the deploy run, on stage A'\''s own product and plan rows and on planted ones' 1
+qt109 fw9.again 'FW-G1 (b)–(d) again, on a fresh copy through the installed code, by the product ids the deploy'\''s stage A recorded' 1
+qt109 o15.plant 'O15-CA1 planted plan rows (their ids above every id read, never typed), through the INSTALLED code on a fresh copy' 1
+qt109 o15.absent 'O15-CA1 ai_plan_exclude_ids is absent on a fresh copy: FeeProducts::excludePlans changes nothing' 1
+qt109 sc9.scope 'SC-CA1 the installed tools/set_config.php, from the copy of the installed code on an empty throwaway data folder of its own (never the live one), refuses existing_customer_scope everyone' 1
+qt109 sc9.hours 'SC-CA1 the installed set_config refuses existing_customer_reply_hours and existing_customer_alert_cooldown_hours at 0 and at 169' 1
+qt109 sc9.text 'SC-CA1 the installed set_config refuses existing_customer_reply_text of 301 characters' 1
+qt109 sc9.ids 'SC-CA1 the installed set_config refuses ai_plan_exclude_ids \"12,x\" — \"is not a list of uCRM plan ids\", exit 1: the throwaway folder still empty' 1
+qt109 sc9.ctl 'SC-CA1 the control: on an empty throwaway data folder of its own the installed set_config accepts ai_plan_exclude_ids \"7, 41\"' 1
+qt109 sc9.qf 'SC-CA1 Part QF'\''s order still holds: on an empty throwaway data folder the installed set_config refuses connection_quote_full_enabled 1' 1
+qt109 sc9.dir 'd="/tmp/dnb-$EXPECTED_VERSION-scca1-' 1
+qt109 sc9.741 '  ai_plan_exclude_ids = 7,41' 4
+qt109 rb9.alloff '  all five read off in every place by the run'\''s latest reading of the keys — nothing to switch off now.' 1
+qt109 rb9.chg '  What a rollback to $BASELINE_VERSION ($BASELINE_COMMIT) changes, before you choose one (root docs/81 §R.6 RD20):' 1
+qt109 rb9.backp 'What comes back is $BASELINE_VERSION'\''s, whatever a switch reads: ' 1
+qt109 rb9.staysp 'What stays: 093'\''s table, column, ledger row and file — ' 1
+qt109 rb9.never '  The rollback, never pasted together with any other command (root docs/44 §16.9). First the switches off, in this' 1
+qt109 ow.deployhd '  the owner'\''s steps root docs/81 §R.6 RD22 — one now, in this deploy'\''s own summary (root docs/81 §R.6.5 RD33,' 1
+qt109 ow.wbne '  win-back today    NOT ESTABLISHED (WB-N1 above): stage A could not read whether $BASELINE_VERSION'\''s win-back was' 1
+qt109 ow.afterhd '  the owner'\''s steps root docs/81 §R.6 RD22 — $EXPECTED_VERSION serves and this --after-only PASSED' 1
+qt109 ow.fwhd '  the same day      Part FW (root docs/80 §FW.3.10 steps 4–6) and O15.' 1
+qt109 ow.fw4 '                    4. The wording. The three tax texts, as the workers read them now: ' 1
+qt109 ow.fwrvs11 'carries the fee'\''s amount, a price from uCRM, never a name or a number:' 1
+qt109 ow.fwdone1 '                    Done: one text, Part FW'\''s sentence with an amount. The price was not compared: no reading of this' 1
+qt109 ow.kbhd '                    5. The Knowledge Base'\''s first part — its fee and tax notes, the rows TBC_REGULATORY, RULE_NEVER_CALCULATE_TAX and FEE_REGULATORY —' 1
+qt109 ow.o15hd '                    O15. The two plans that are not internet plans, out of the assistant'\''s prices: ai_plan_exclude_ids' 1
+qt109 ow.o15not2 'PLAN ID(S) SET, NOT TWO (O15-CA1 ABOVE NAMES EACH)' 1
+qt109 ow.ckhd '                    6. The checks, once 4, 5 and O15 are done: --after-only again (check it, above); the AI check,' 1
+qt109 ow.h0hd '  next              Parts E and U, together (root docs/81 §K H0, H0b), each tested from a staff member'\''s own phone —' 1
+qt109 ow.h0rvs13 '                    staff-only test client, never a customer'\''s number (root docs/81 §R.6.5 RVS-13); that client'\''s test' 1
+qt109 ow.h0off '                    H0. Part E: existing_customer_enabled 1 — nothing else is set: its four settings stay as they read' 1
+qt109 ow.h0boff '                    H0b. Part U, right after H0: customer_standing_enabled 1. Its own command, alone:' 1
+qt109 ow.qfhd '  then              Part QF'\''s switch-on (root docs/80 §FW.3.10 steps 7–9), when you choose, in one session — once' 1
+qt109 ow.qfno '                    NOT YET: FW-G1 (b)–(d) READS THE SUPPORT PRODUCT PART FW WITHHOLDS NOT KEPT OFF THE FORMS (ABOVE),' 1
+qt109 ow.qfnocmd '                    it — then --after-only again. No command is printed.' 1
+qt109 ow.h0clast '  last              Part V (root docs/81 §K H0c; the owner'\''s O-5) — WB-N1 read no win-back sent at stage A, so' 1
+qt109 ow.partx '                    Before it, two things, each yours: Part X'\''s list (\"Numbers the assistant never answers\") is the' 1
+qt109 ow.onlyif '  Only if it is ever needed. A fault in Part QF after its switch-on — the quotation block, the fees or the YES check' 1
+qt109 p7.nyowner9 'The owner'\''s steps (root docs/81 §R.6 RD22) wait for a PASSED --after-only.' 1
+qt109 p7.me2jobs9 'ME2_JOBS="ai_reply inbound_mail customer_reminders"' 1
+qt109 p7.whycr 'cron/customer_reminders.php, which loads and runs lib/WinBack.php, changed by $EXPECTED_VERSION' 1
+qt109 p7.crwin '; master runs it once a day, at its first cycle between 09:00 and 17:00 local time (run_hour and run_until; reminder_hour and reminder_until_hour override them), so its run after the copy may not have come yet' 1
+qt109 o15.leaves 'O15-CA1 the plans ai_plan_exclude_ids leaves out of the assistant'\''s prices: ' 1
+qt109 r7.blnl '($bl → $nl; rows:last migration:checksum — MG-CA1 judges it by its _schema_checks row)' 1
+qt109 p7.crguard '[ "$j" = "customer_reminders" ] && echo "; master runs it once a day' 1
+qt109 ow.fwdone2 '                    uCRM each time it runs and says there is nothing to do while the three carry it: run it again if' 1
+qt109 ow.fwdone3 '                    the fee'\''s price changes in uCRM.' 1
+qt109 ow.o15done '                    Done: LK-AO reads two plan ids set (a count, never an id). O15-CA1 above names each against the two' 1
+qt109 lk9.aosame 'LK-AO the ladder'\''s keys read exactly as the deploy left them at ' 1
+qt109 o15.live 'O15-CA1 ai_plan_exclude_ids as a fresh copy holds it: each of its plan ids leaves FeeProducts::split, PublicPriceFeed::build and the tools API' 1
+qt109 o15.nokit 'O15-CA1 none of the listed ids is a plan Part Q'\''s catalogue gives a kit: stage A'\''s kit plans (' 1
+qt109 o15.setline 'ai_plan_exclude_ids = $FW_O15_IDS' 1
+qt109 o15.notlist 'is not a list of uCRM plan ids' 2
+qt109 o15.confi ', #$i (one of the two the owner confirmed)' 1
+qt109 e109.rvs13 'staff-only test client, never a customer'\''s number (root docs/81 §R.6.5 RVS-13)' 1
+qt109 e109.h0done '                    H0. Part E: done — LK-AO reads existing_customer_enabled on (EVU-ON above judged it).' 1
+qt109 e109.h0bdone '                    H0b. Part U: done — LK-AO reads customer_standing_enabled on (EVU-ON above judged it).' 1
+qt109 e109.econ1 '  existing_customer_enabled = 1' 1
+qt109 e109.cson1 '  customer_standing_enabled = 1' 1
+qt109 e109.econf '--key existing_customer_enabled --value 1' 1
+qt109 e109.csonf '--key customer_standing_enabled --value 1' 1
+qt109 e109.ecpromise '                    It prints the line \"  existing_customer_enabled = 1\" once it has saved; without that line take' 1
+qt109 e109.cspromise '                    It prints the line \"  customer_standing_enabled = 1\" once it has saved; without that line take' 1
+qt109 e109.evuon 'EVU-ON $1 on ($2): its reader reads it on — through the pin'\''s code on the live places, and through the installed code on a fresh copy — and the installed tool'\''s show reads it on' 1
+qt109 e109.evuonls '; who it counts, ExistingCustomer::LIVE_STATUSES, is judged above' 1
+qt109 e109.evuoff 'EVU-CA1 $1 off ($2): its reader reads it off, on the live places and on a fresh copy, and the installed tool'\''s show reads it off' 1
+qt109 e109.livest 'EVU-CA1 the installed ExistingCustomer::LIVE_STATUSES is [1, 3] — 1 active and 3 suspended, compared whole and in order (root docs/81 §R.6 RD15); KNOWN_STATUSES [1, 2, 3], the control that the class read is the one shipped' 1
+qt109 e109.bcdpre '                    the deploy'\''s state file: no uCRM request is added): ' 1
+qt109 e109.koff ' — kept off the forms: ${FW_OFFFORMS:-unread}.' 1
+qt109 e109.qfck3a '                    Before step 7, the AI check (scripts/dnb-ai-check.sh, read-only, its log in /root/dnb-ai): its' 1
+qt109 e109.qfck3b '                    QF-CK3 must read clean — the gate for the standard records (root docs/81 §R.6.5 RVS-12).' 1
+qt109 e109.step7 '                    7. Switch on: quote_fees_enabled, then connection_quote_full_enabled — each its own command, alone,' 1
+qt109 e109.qnoton '                    PART Q'\''S SWITCH, connection_quote_enabled, DOES NOT READ ON (LK-AO: $OW_Q), AND Q MUST BE ON' 1
+qt109 e109.refonly '                    run it from that --after-only'\''s own steps, together with the second. For reference only:' 1
+qt109 e109.step8w '                    8. The Knowledge Base'\''s second part (the total) waits for both lines: the --after-only of step 9' 1
+qt109 e109.qfunread '                    NOT ESTABLISHED — FW-G1 (b)–(d) COULD NOT BE READ AGAIN (ABOVE): NO SWITCH COMMAND IS PRINTED.' 1
+qt109 e109.ondone '                    7. Done: LK-AO reads quote_fees_enabled and connection_quote_full_enabled both on; no switch' 1
+qt109 e109.step8 '                    8. The Knowledge Base'\''s second part — the total, the row TOTAL_TO_GET_CONNECTED — its dry run first,' 1
+qt109 e109.kb2only 'tools/seed_knowledge.php --refresh-seeded --only=TOTAL_TO_GET_CONNECTED' 2
+qt109 e109.kb2dryf '--only=TOTAL_TO_GET_CONNECTED --dry-run' 1
+qt109 e109.half '                    The switch-on is half done (step 7), or a fault was remedied by connection_quote_full_enabled 0' 1
+qt109 e109.halfno '                    alone: no command is printed here. Finish or undo it only as root docs/80 §FW.3.10 gives it.' 1
+qt109 e109.rbkey ' by the run'\''s latest reading of the keys (a switch already off, set to 0 again, stays' 1
+qt109 e109.rbon '&& echo "reads on" || echo "could not be read")' 1
+qt109 e109.w45a 'echo "  $rbk $( [ "$rbq" = "on" ] && echo "reads on" || echo "could not be read") by the run'\''s latest reading of the keys (a switch already off, set to 0 again, stays"' 1
+qt109 e109.w45b 'echo "  off). It prints the line \"  $rbk = 0\" once it has saved$( [ "$rbk" = "quote_fees_enabled" ] && echo ", and is refused, with nothing saved, while connection_quote_full_enabled reads on"):"' 1
+qt109 e109.fwread '$o = ['\''fw=read'\''];' 1
+qt109 e109.fwagno 'FW-G1 (b)–(d) AGAIN COULD NOT BE READ AS REQUIRED (' 1
+qt109 e109.fwnoids 'the deploy'\''s state file holds no product ids' 1
+qt109 e109.qgate 'if [ "$OW_Q" = "on" ]; then' 1
+qt109 e109.scny 'Not yet: quote_fees_enabled is off. Switch quote_fees_enabled on first, then this. Nothing was saved.' 1
+qt109 wbF.anc '  o="$(qf_php wb "$1/code" "$1")"' 1
+qt109 wbF.recok 'WB-N1 as the deploy'\''s stage A read it (its state file): win-back ' 1
+qt109 wbF.recno 'WB-N1 THE DEPLOY'\''S STATE FILE HOLDS NO WIN-BACK READING — NOT ESTABLISHED: N-V3 (scripts/part-e-readings.sh, read-only) READS IT (root docs/81 §R.6.5 RD33)' 1
+qt109 owF.first '  first             Part V (root docs/81 §K H0c; the owner'\''s O-5) — WB-N1 READ $BASELINE_VERSION'\''S WIN-BACK SENDING' 1
+qt109 owF.lastun '  last              Part V (root docs/81 §K H0c; the owner'\''s O-5) — ITS PLACE IS NOT ESTABLISHED: WB-N1 COULD NOT' 1
+qt109 owF.wbdone '                    Done: LK-AO reads winback_ended_enabled on (EVU-ON above judged it).' 1
+qt109 owF.wbon1 '  winback_ended_enabled = 1' 1
+qt109 owF.sarow '                    set in the store row alone reads on to the worker and off in the tool'\''s show, and --after-only' 1
+qt109 owF.nocmd1 '                    NO COMMAND CAN BE PRINTED: THE OWNER OF plugin.sqlite3 (DB_OWNER) OR THE DATA FOLDER IS NOT KNOWN' 7
+qt109 owF.nocmd2 '                    — A SETTINGS OR KNOWLEDGE BASE WRITE RUNS AS THAT USER, NEVER AS ROOT; SEND THE LOG FILE.' 7
+qt109 owF.rbno ' not read off: no command is printed — the owner of plugin.sqlite3 (DB_OWNER) or the data folder is not' 1
+qt109 owF.rbno2 '  known; a settings write runs as that user, never as root.' 1
+qt109 owF.pbno ': no command can be printed — the owner of plugin.sqlite3 or the data folder is not known.' 1
+qt109 owF.anc '  [ -n "${DB_OWNER:-}" ] && [ -n "${PDD_IN:-}" ] || return 1' 1
+qt109 owF.exn '                    LK-AO READS $OW_EXN PLAN ID(S) SET, NOT TWO (O15-CA1 ABOVE NAMES EACH): THE COMMAND BELOW SETS THE TWO YOU CONFIRMED.' 1
+qt109 fwF.cmdp '                    Part FW'\''s sentence with the fee'\''s amount, read from uCRM when it runs, never typed (O-10): its own' 1
+qt109 fwF.unr '                    NOT ESTABLISHED — THE THREE TAX TEXTS COULD NOT BE READ, SO NO WORDING COMMAND IS PRINTED:' 1
+qt109 fwF.caps1 '                    THE THREE TAX TEXTS ARE NOT ONE TEXT THIS STEP KNOWS (ABOVE) — NO COMMAND IS PRINTED, AND' 1
+qt109 fwF.caps2 '                    scripts/fw-wording.sh REFUSES SUCH A SET TOO: SEND THE LOG FILE FIRST (root docs/81 §R.6.5 RD32).' 1
+qt109 fwF.amtd ', their amounts different' 1
+qt109 fwF.anc '    OW_QW="$(rb_qw)"' 1
+qt109 o15F.kit1 'O15-CA1 ai_plan_exclude_ids leaves out the plan(s) #' 1
+qt109 o15F.kit2 ', which Part Q'\''s catalogue gives a kit: through the installed split() that kit'\''s plan is gone, so Part Q refuses the kit'\''s quotation on every turn (root docs/81 §R.6.5 RD34). The remedy clears the key, its own command, alone; set the ids again afterwards without that plan:' 1
+qt109 o15F.clrnote 'O15-CA1 it prints the line \"  ai_plan_exclude_ids cleared — back to the default.\" once it has saved; without that line take nothing as saved' 1
+qt109 o15F.notconf ' (NOT ONE OF THE TWO THE OWNER CONFIRMED)' 1
+qt109 o15F.absent 'O15-CA1 ai_plan_exclude_ids is absent on a fresh copy: FeeProducts::excludePlans changes nothing, so the assistant'\''s plan list, the public feed and the tools API are Part FW'\''s withhold alone — O15 leaves nothing out until the owner'\''s step sets it (root docs/81 §R.6 RD15; §R.6.5 RD30)' 1
+qt109 o15F.set1 '  ai_plan_exclude_ids = $FW_O15_IDS' 1
+qt109 evuF.ca1bad 'EVU-CA1 $1 ($2) reads ${3:-not read} through the pin'\''s code on the live places, ${4:-not read} through the installed code on a fresh copy, and ${5:-not read} in the installed tool'\''s show — they must agree (1 on, 0 off; no value)' 1
+qt109 rb9.capspre ' (NS-G1'\''S AND EVU-G1'\''S RULE, ON LK-RB0). ANSWER ANYTHING BUT ROLLBACK BELOW — NOTHING HAS BEEN CHANGED — TURN EACH OFF NOW WITH $EXPECTED_VERSION'\''S OWN set_config, IN THE ORDER BELOW, EACH ITS OWN COMMAND, ALONE, EACH WITH ITS OWN LOG IN $OUT, THEN RUN THE ROLLBACK AGAIN (root docs/81 §R.6 RD19):' 1
+qt109 rb9.capson '$k READS ON IN $(rb_at "$l" "$k")' 1
+qt109 rb9.qfpre 'RB109 PART QF'\''S: $BASELINE_VERSION'\''S OWN set_config MANAGES BOTH, BUT TURN THEM OFF NOW, connection_quote_full_enabled FIRST: WITH THEM ON, $BASELINE_VERSION'\''S QUOTATION WOULD CARRY THE SUPPORT PRODUCT PART FW WITHHOLDS AS A MONTHLY FEE AGAIN, AND A REDEPLOY REFUSES WHILE ONE READS ON (NS-G1)' 1
+qt109 rb9.evupre 'RB109 PARTS E, V AND U'\''S: ONCE $BASELINE_VERSION'\''S TOOLS ARE INSTALLED NONE CAN TURN THEM OFF — ITS set_config DOES NOT MANAGE THEM — AND A REDEPLOY REFUSES WHILE ONE READS ON (EVU-G1)' 1
+qt109 rb9.pdpre 'RB109 THE COMMANDS BELOW WRITE k AND s ONLY: WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE — RUNNING THE ROLLBACK AGAIN WILL READ IT ON AGAIN (root docs/81 §R.6.5 RVC-4)' 1
+qt109 rb9.saved 'RB109 it prints the line \"  $1 = 0\" once it has saved; without that line take nothing as saved' 1
+qt109 rb9.savedfees ' — it is refused, with nothing saved, while connection_quote_full_enabled reads on: run it after that one'\''s command has printed its line' 1
+qt109 rb9.offnone 'RB109 the five switches read off in every place (NS-G1'\''s and EVU-G1'\''s rule, on LK-RB0; their controls held): nothing to turn off before the rollback' 1
+qt109 rb9.unrd 'RB109 NONE OF THE FIVE READS ON, BUT ONE OR MORE COULD NOT BE READ: THIS READING WILL NOT CHANGE ON ITS OWN, WHATEVER THE COMMANDS ABOVE DO. WHERE EACH OF THEM HAS ALREADY BEEN RUN, ON AN EARLIER ATTEMPT, AND HAS PRINTED THE LINE ITS NOTE NAMES, TYPE ROLLBACK BELOW AND SEND THE LOG FILE' 1
+qt109 rb9.unrdpd ' — BUT HERE p OR d (<plugin>/data/config.json, <data>/config.json) COULD NOT BE READ, AND THE COMMANDS WRITE k AND s ONLY: SEND THE LOG FILE BEFORE TYPING ROLLBACK' 1
+qt109 rb9.rd19 ' (root docs/81 §R.6 RD19)' 14
+qt109 rb9.say0 'RB_PRE_SAY="the switches as LK-RB0 read them:"' 1
+qt109 rb9.sayk 'RB_PRE_SAY="$RB_PRE_SAY $k $q,"' 1
+qt109 rb9.sayend 'RB_PRE_SAY="${RB_PRE_SAY%,}; K, Q and W.1 kept as they are"' 1
+qt109 rb9.saydef '${RB_PRE_SAY:-the switches not read}' 1
+qt109 rb9.qwlive 'RB109 the three tax texts read $(rb_qw_word "$st") as one text $1, as the workers read them: true under $BASELINE_VERSION'\''s live block too — nothing to restore (root docs/81 §R.6 RD19; root docs/80 §FW.3.9)' 1
+qt109 rb9.qwmixed 'RB109 the three tax texts are not one text $1 ($(rb_qw_say "$w")): under either release the assistant may then say two different things about the kit'\''s one-time fee — reported as found; this script prints no wording command (root docs/81 §R.6 RD19)' 1
+qt109 rb9.wfwamt 'fwamt) printf "Part FW'\''s sentence with an amount" ;;' 1
+qt109 rb9.wo9 'o9) printf "O-9'\''s sentence with an amount" ;;' 1
+qt109 rb9.wint 'interim) printf '\''the interim sentence of 11 Dec'\'' ;;' 1
+qt109 rb9.qwbefore 'rb_qw_note "before the rollback" "$w"' 1
+qt109 rb9.txtother 'RB109 the settings text does not read v10 as the workers read it (${RB_PRE_TXT:-not read}): a note — v10 is $BASELINE_VERSION'\''s own, and the rollback changes nothing of it; this script prints no command that writes bot_custom_instructions' 1
+qt109 rb9.yesn 'RB109 the open YES windows: $(kv "$o" nyes) of the assistant'\''s $(kv "$o" ctl) replies in the last $yh hours (connection_quote_yes_hours: $yhs) carry a quotation record (cq), in $(kv "$o" convs) conversation(s)$( [ "$(kv "$o" unparsed)" = "0" ] || echo "; $(kv "$o" unparsed) whose time does not parse, not counted") — under either release, while connection_quote_full_enabled reads off, as it must before the rollback, a YES or a payment claim to these is answered by the model and handed to no one (root docs/81 §R.6 RD19, RD20). A note: counts only' 1
+qt109 rb9.yesind 'RB109 the open YES windows are INDETERMINATE: no reply of the assistant'\''s at all in the last $yh hours (connection_quote_yes_hours: $yhs), so a count of $(kv "$o" nyes) says nothing' 1
+qt109 rb9.pdanc 'case "$a+" in *[+]p[+]*|*[+]d[+]*) return 0 ;; esac; return 1; }' 1
+qt109 rb9.unrdanc '," in *,p,*|*,d,*) echo " — BUT HERE p OR d' 1
+qt109 rb9.norst1 'qf-wording-restore' 0
+qt109 rb9.norst2 'QF_RESTORE_CMD' 0
+qt109 rb9.norst3 'INTERIM SENTENCE AFTER THE ROLLBACK' 0
+qt109 rb9.txtv10 'RB109 the settings text reads v10 as the workers read it (its sha256 prefix the recorded $SA_TXT_V10): v10 is $BASELINE_VERSION'\''s own — nothing to restore' 1
+qt109 rb9.capspost ' AFTER THE ROLLBACK (NS-G1'\''S AND EVU-G1'\''S RULE; p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s THE STORE ROW): A REDEPLOY OF $EXPECTED_VERSION REFUSES WHILE ONE READS ON. EACH COMMAND BELOW ITS OWN, ALONE, EACH WITH ITS OWN LOG IN $OUT, IN THIS ORDER (root docs/81 §R.6.5 RD31):' 1
+qt109 rb9.qfpost 'RB109 PART QF'\''S: $BASELINE_VERSION'\''S OWN set_config, NOW INSTALLED, MANAGES BOTH — TURN THEM OFF WITH IT, connection_quote_full_enabled FIRST' 1
+qt109 rb9.evupost 'RB109 PARTS E, V AND U'\''S: $BASELINE_VERSION'\''S set_config CANNOT TURN THEM OFF — IT IS NOT ONE OF THE SETTINGS THAT TOOL MANAGES. THE REPAIR IS $EXPECTED_VERSION'\''S OWN set_config, FROM THE RELEASE COMMIT, AGAINST THE DATA FOLDER, VALUE 0: IT WRITES THE KYC FILE AND THE STORE ROW TOGETHER. NEVER A HAND EDIT OF ONE FILE — THE STORE ROW WOULD STAY ON' 1
+qt109 rb9.pdpost 'RB109 THE COMMANDS BELOW WRITE k AND s ONLY: WHERE A SWITCH READS ON IN p OR d AS WELL, SEND THE LOG FILE BEFORE ANYTHING ELSE — THIS SCRIPT NEVER WRITES EITHER' 1
+qt109 rb9.then 'note "RB109 then $( [ "$MODE" = "rollback" ] && echo "' 1
+qt109 rb9.thenrb 'after the quarantine'\''s own --check (next, at the end of this log), the deploy'\''s --check, with --redeploy, reads NS-G1 and EVU-G1 at its stage A and changes nothing — it stops before the backup and asks no question; the --redeploy printed there deploys, and only once the cause of the rollback is understood —' 1
+qt109 rb9.thenend '—") and send every log"' 1
+qt109 rb9.master 'RB109 the installed $MASTER is $BASELINE_VERSION'\''s byte for byte (sha256 ${MASTER_BASE_SHA256:0:16}…): 5.18.92'\''s lock, and quote_chase, quote_daily_list, ai_media and offers_send registered last, as $EXPECTED_VERSION kept it' 1
+qt109 rb9.scrbsay 'echo "this rollback'\''s stage-A ledger"' 1
+qt109 rb9.scabs '|| echo "MG-G1") read 093 absent)"' 1
+qt109 rb9.dbrb 'db_judge RB "${DBS_A:-}" "$DBS_RB" "across the rollback" strict "$(case "${DBS_A:-}" in *" ledger="*":$MIG107_LAST:"*) echo either ;; *) echo same ;; esac)"' 1
+qt109 rb9.qcrb1 'QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the ' 1
+qt109 rb9.qcrb1g 'A note: 093 is reached by $BASELINE_COMMIT'\''s MigrationRunner glob, and applied by it if absent at a rollback;' 1
+qt109 rb9.qcrb2 'QC-RB2 after the rollback, on a copy of the book: ' 2
+qt109 rb9.d2a 'RB cash in hand reads exactly as before the deploy on a copy of the book: the installed $BASELINE_VERSION cashInHand(), its rule A in force, equals D2 = A'\''s SQL' 1
+qt109 rb9.rbback 'What comes back is $BASELINE_VERSION'"'"'s, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app'"'"'s quotations — while the uCRM PDF'"'"'s clause 2 keeps the owner'"'"'s own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant'"'"'s lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt'"'"'s TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant'"'"'s whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant'"'"'s plan list, the tools API and the feed; F-AC1'"'"'s eight balance readers backwards again (root docs/82 §AC.16): a customer who owes shown as in credit or clear on the staff screens and in the assistant'"'"'s account answers, and, where the older WhatsApp auto-reply answers, told they have a credit, and a balance uCRM could not give shown as clear; Parts E and U with no effect, since nothing of $BASELINE_VERSION'"'"'s reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X'"'"'s list still holds' 1
+qt109 rb9.mgca1rd 'MG-CA1 093 was applied by an earlier deploy, before this copy (' 1
+qt109 rb9.mgca2rd 'MG-CA2 no OK line for 093 in migration.log — a redeploy: 093 was applied by an earlier deploy, the runner writes nothing for an applied file, and ' 1
+qt109 rb9.o15sep '; O15: $(evu_exn "$o")"' 3
+qt109 rb9.evux5 '*) echo "set — $(ns_say "$x")" ;; esac; }' 1
+qt109 rb9.mgca2st 'printf '\''MG_CA2_SEEN=1\n'\'' >> "$STATE"; elif [ "$pl" != "0" ]; then printf '\''MG_CA2_SEEN=partial\n'\'' >> "$STATE"; else printf '\''MG_CA2_SEEN=0\n'\'' >> "$STATE"; fi' 1
+qt109 rb9.evunogo 'Parts E, V and U stay off at the deploy and are turned on after it, each by its own step as the summary prints it (root docs/81 §R.6 RD8, RD22); the repair is printed above, each command alone' 1
+qt109 rb9.pbhead '\n\n  BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): the switches off where one reads on, in this order — Part QF'\''"'\''"'\''s two, connection_quote_full_enabled first, then Parts E, V and U'\''"'\''"'\''s three — each its own command, alone, each with its own log in %s (root docs/81 §R.6 RD19, RD31). ' 1
+qt109 rb9.pbeither '(the run'\''"'\''"'\''s latest reading of the keys): its own command, alone, with its own log — it runs on either release'\''"'\''"'\''s set_config:' 1
+qt109 rb9.pbrepair '(the run'\''"'\''"'\''s latest reading of the keys): the installed set_config %s, so the repair, %s'\''"'\''"'\''s own set_config from the release commit, against the data folder, value 0 — it writes the KYC file and the store row together; never a hand edit of one file — its own command, alone, with its own log:' 1
+qt109 rb9.pbunmg 'echo "refuses it (unmanaged)"' 1
+qt109 rb9.pbtexts '\n  The three tax texts read %s as one text (rb_pre109): true under %s'\''"'\''"'\''s live block — nothing to restore.' 1
+qt109 rb9.pbrb ' rb_pre109 printed the off commands before ROLLBACK; where a switch of Parts E, V or U was left on and %s'\''"'\''"'\''s tools are now installed, the repair — %s'\''"'\''"'\''s own set_config from the release commit, printed above — is the route that remains; Part QF'\''"'\''"'\''s two are %s'\''"'\''"'\''s own, turned off with its set_config.' 1
+qt109 rb9.pbput ' Put $BASELINE_VERSION back by hand, with its own command:$PUTBACK_SHOW"; fi' 1
+qt109 i109.fwreads 'scripts/fee-wording-readings.sh' 10
+qt109 i109.evuonp 'EVU-ON ' 9
 # ┄┄ 109-0q the registry ends ┄┄
 QTR109="$(qtcheck109 "$SRC109")"
 case "$QTR109" in
@@ -1618,7 +1990,7 @@ last109() { cat "$R109/rc/last" 2>/dev/null || echo none; }
 rc109() { cat "$R109/rc/run-$(last109).rc" 2>/dev/null || echo none; }
 secs109() { local t="$(last109)"; echo $(( $(cat "$R109/rc/run-$t.t1" 2>/dev/null || echo 0) - $(cat "$R109/rc/run-$t.t0" 2>/dev/null || echo 0) )); }
 stream109() { cat "$(cat "$R109/rc/run-${1:-$(last109)}.stream" 2>/dev/null)" 2>/dev/null; }   # stream109 [TAG] — the run's own stream, as the typist read it
-unans109() { local f="$R109/rc/run-${1:-$(last109)}.unanswered"; [ -f "$f" ] || { echo unread; return 0; }; tr '\n' ',' < "$f" | sed 's/,$//; s/^$/none/'; }   # unans109 [TAG] — the answers a run did not reach: none, or ahead,hold,key<n>=…
+unans109() { local f="$R109/rc/run-${1:-$(last109)}.unanswered" s; [ -f "$f" ] || { echo unread; return 0; }; s="$(tr '\n' ',' < "$f" | sed 's/,$//')"; printf '%s\n' "${s:-none}"; }   # unans109 [TAG] — the answers a run did not reach: none, or ahead,hold,key<n>=…
 fresh109() {   # the run folder as a new run finds it: the state files, the key files and the row digests kept; every log and sheet moved aside
   find "$OUT109" -mindepth 1 -maxdepth 1 -name '*.log' -exec mv -t "$R109/logs/" {} + 2>/dev/null
   find "$OUT109" -mindepth 1 -maxdepth 1 -name 'cash-*.txt' -exec mv -t "$R109/sheets/" {} + 2>/dev/null
@@ -2551,7 +2923,8 @@ reset109() {   # reset109 LABEL — S0 from anywhere (MAP-rehearse §3.4): 37674
   d="$R109/case/$(tag106 "$lab")"; rb="$(find "$DATA" -maxdepth 1 -name 'repair-093-before-*' 2>/dev/null | grep -c .)"
   if [ "$rb" != 0 ]; then mkdir -p "$d/repair-backups"; find "$DATA" -maxdepth 1 -name 'repair-093-before-*' -exec mv -t "$d/repair-backups/" {} +
     echo "  note  RH-NOTE $lab: reset109 found $rb repair-093 backup(s) beside the book; moved, for the record, to $d/repair-backups"; fi
-  dr="$(drest104 pre109 2>/dev/null)"
+  dr="$(drest104 pre109 2>/dev/null)"   # B-3 (part 3's integration): drest104 prints data|vault|tables — one field, "same" only when all three are
+  [ "$dr" = "same|same|same" ] && dr=same || dr="drest:${dr//|/,}"
   i=0; while IFS= read -r f; do i=$((i+1))
     if [ "$(sed -n "${i}p" "$SNAP109/shas")" = absent ]; then rm -f "$f"; else cp -p "$SNAP109/$(sha256sum <<<"$f" | cut -c1-16)" "$f"; fi
   done < "$SNAP109/paths"
@@ -3557,10 +3930,10 @@ check "$MW12_109|$( [ -n "$M104A_109" ] && [ "$(declare -f master104_s0 | tail -
   "109-pre12″ F16's per-case rule from S0 on (round 3): master104 — which master106 calls — wrapped once (a second wrap changes nothing), the chain's own kept whole as master104_s0 and called by the wrapper alone, so every master pass from here records its window and Evolution's calls ($MPL109), asserted at every reset109 and at 109-10 (mpcheck109); the bracket's own reading at S0, taken on a control file and removed: no candidate, nothing due, no approved draft live, Evolution read twice the same; no pass recorded yet and no follow-up send declared ($EVX109 empty), the bracket reading no send where none was declared (sends=- fus=-: round 4); Evolution's count at S0 $EVOS0_109, the run counter $RUNS0_109"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-# Part 3's steps after 109.0 (MAP-rehearse §6 N1–N46, §7.2's table). Each is marked by its own top-level line and holds, for
-# now, only its heading and unbuilt109: build step 3 (§7.3 item 3) writes each one, tried from its development snapshot.
-# Reached — by a whole run, or by devres109 STEP=<id> — a placeholder FAILs and stops the run (exit 70): no step passes by
-# being empty, and seq109.sh writes no .done for a step that stopped so.
+# Part 3's steps after 109.0 (MAP-rehearse §6 N1–N46, §7.2's table): 21 steps, each marked by its own top-level line —
+# A1 A1b A2 A3 B1 B2 B2b B3 B4 C C2 D E F F2 G H1 H2 H2b I Z — written by build step 3 (§7.3 item 3), checked adversarially,
+# and integrated together (the five split at case boundaries before the first trial). unbuilt109 is kept for a step a
+# later change empties: reached, it FAILs and stops the run (exit 70), and seq109.sh writes no .done for it.
 # What the cases built here must keep (rounds 2 and 3; FIXTURES §1, §3, §5 — the seed half's interface binds):
 #   - a refusal of rh109-seed.php is matched by its CODE — seedcode109 ANSWER reads it from seed109's none(…) — never by its
 #     prose. The complete list (FIXTURES §1): (bootsafe:apply:<f>) (bootsafe:warn:<f>) (bootsafe:noledger)
@@ -3646,66 +4019,6489 @@ check "$MW12_109|$( [ -n "$M104A_109" ] && [ "$(declare -f master104_s0 | tail -
 #     epoch holding the same digits is never read as a price.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # ══ STEP109 A1 ══
-# F16: none — N1–N3 bring no inbound message: tree swaps, ledger092/ledger093 plants (the ledger and schema, never wa_messages), --checks and refused deploys
-echo; echo "== 109-A1. stage A: BASE_DIFFERS and MG-G1 (S0 → S0; N1–N3) =="
-unbuilt109 A1 "stage A: BASE_DIFFERS and MG-G1 (N1–N3)"
+# F16: none — N1, N2 bring no inbound message: tree swaps, ledger092 plants (the ledger and schema, never wa_messages), --checks and refused deploys
+echo; echo "== 109-A1. stage A: BASE_DIFFERS and MG-G1 on 092 (S0 → S0; N1, N2) =="
+echo "  note  RH-NOTE 109-A1: N3 (MG-G1 on 093) runs in its own step, A1b, split off before the first trial (A1-I3: one step of N1–N3 was over §7.2's 60 minutes by its run count)"
+# MAP-rehearse §6 step A1, its N1 and N2 (N1 S108H 108-1 :2403–2532; N2 108-2 :2558–2652), one release on; N3 is step A1b.
+# Every case is a run that stops in stage A — a --check, a deploy, a --rollback or --move-list-only refused before any
+# question — or a --check GO (N2a, N2b′). Each plant is kept first and put back before the next: a plugin file by pk109
+# (STK109), rh109-seed's ledger092 in KEEP109, rh107-seed's forms of 092 (partial, checksum, rename) in KEEP107; kept109,
+# kept107 and stk109 read 0 after every undo. Every expected text is a registered quoted text (p4.*, mg9.*, …, each counted
+# at 109-0q), rendered with this rehearsal's values (qtr109, pf109, qtc109, cmd109); every weakened copy's anchor a
+# registered text of count 1 (anc109). A --check is MODE=deploy with CHECK_ONLY (I109:2014, 2026), so every --check and
+# deploy that gets past BASE_DIFFERS meets A14 first (I109:14943–14957), which needs a passing quarantine --check begun after
+# 5.18.108's copy — 109-pre0e's (08926a5), or a later reset109's: pre0e109 reads it as A14 reads it, and the step refuses
+# before any case where it does not hold (A1-I1), so that no group of cases fails together at A14. The step ends in S0 by
+# reset109.
+for f109 in seedk107 sd107 kept107 pinroot107 nskept107 boot109 nb109 armdh109 dhunblock109 mg093r109 ledgerx109 ledger109 logmig109 \
+            qtr109 qtv109 cmd109 pk109 pb109 stk109 mutant109 anc109 weak109 ancc109 nogo109 checkgo109 reset109 dep109 tidy109 sget109 \
+            a13keep109 run109c run_line109c fresh109 last109 rc109 unans109 went109 tagged109 quiet109 installed109 left109 bookdig109 \
+            logsha109 digest109 dgr109 snapeq109 LEFT109 kept109 seedk109 sd109 kv109 LOGW109 rbset109 states109 backups109 keysum109 \
+            check has okline noteline fails n103 live inst_ver data94 owner104 dk104 tag106 u99_state_102 pinroot109 pin093_109 sv109 sqx; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step A1 needs $f109(), which 109.0 or the chain did not define"; exit 2; }
+done
+for v109 in B109 B109F BV109 V109 P109 P109F CHANGED109 CM109 MIG109P PIN092SHA109 PIN092MD5_109 PIN093SHA109 PIN093MD5_109 SC093_109 \
+            OUT109 STATE109 R109 H109 AN109 KEEP109 STK109 CTR109 DHB109 R107 DEPLOY109 SB REPO P PD DATA SNAP109 RECS; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step A1 needs $v109, which 109.0 did not set"; exit 2; }
+done
+
+# ── A1's own helpers (S108H 2331–2440's, one release on; each defined once, available to every later step) ──
+pf109() {   # pf109 KEY ARG… — a registered printf format of the script's (single-quoted there, its ' written '"'"'), rendered as
+            # printf prints it: each %s the next ARG, exactly as many ARGs as it holds (S108H's pf108 on this registry)
+  local k="$1" t; shift
+  t="$(qtv109 "$k")" || { printf '<pf109 %s unregistered>' "$k"; return 1; }
+  python3 -I - "$t" "$@" <<'PY' 2>/dev/null || { echo "pf109:$k" >> "$SB/anchor-missing"; printf '<pf109 %s unrendered>' "$k"; return 1; }
+import sys
+t, a = sys.argv[1].replace("'\"'\"'", "'"), sys.argv[2:]
+parts = t.split('%s')
+assert len(parts) - 1 == len(a), (len(parts) - 1, len(a))
+assert all('%' not in p and '\\' not in p and '$' not in p for p in parts), 'another conversion, an escape or a $'
+sys.stdout.write(parts[0] + ''.join(x + p for x, p in zip(a, parts[1:])))
+PY
+}
+qtc109() {  # qtc109 KEY PLACEHOLDER VALUE… — a registered NAME="…" assignment rendered as bash assigns it (S108H's qtc108 on this registry)
+  local k="$1" t; shift
+  t="$(qtv109 "$k")" || { printf '<qtc109 %s unregistered>' "$k"; return 1; }
+  python3 -I - "$t" "$@" <<'PY' 2>/dev/null || { echo "qtc109:$k" >> "$SB/anchor-missing"; printf '<qtc109 %s unrendered>' "$k"; return 1; }
+import re, sys
+t, a = sys.argv[1], sys.argv[2:]
+m = re.fullmatch(r'[A-Z][A-Z0-9_]*="(.*)"', t, re.S)
+assert m and a and len(a) % 2 == 0, 'one assignment, placeholder and value pairs'
+t = m.group(1)
+ph = dict(zip(a[0::2], a[1::2]))
+assert len(ph) == len(a) // 2 and all(p.startswith('$') and t.count(p) >= 1 for p in ph), 'a placeholder not in it'
+seg = re.split('(' + '|'.join(re.escape(p) for p in sorted(ph, key=len, reverse=True)) + ')', t)
+out = []
+for i, x in enumerate(seg):
+    if i % 2:
+        out.append(ph[x])
+        continue
+    assert not re.search(r'(?<!\\)[$`]', x), 'an unescaped $ or ` left'
+    out.append(re.sub(r'\\([$`"\\])', r'\1', x))
+sys.stdout.write(''.join(out))
+PY
+}
+stopblk109() { awk -v s="$(qtv109 inf109.stopp)" -v e="$(qtv109 inf109.nochg)" '!f && index($0, s) == 1 { f = 1 } f { print } f && $0 == e { exit }' <<<"$1"; }   # stopblk109 OUTPUT — the stop's block, its "  STOP: " line to the "Nothing was changed" line
+six109() { awk -v s="$(qtv109 inf109.stopp)" 'index($0, s) == 1 { f = 1 } f && /^      / { n++ } END { print n + 0 }' <<<"$1"; }   # six109 OUTPUT — the six-space (command) lines from the stop's block on
+cmdn109() { grep -cxF -- "      $(cmd109 "$2")" <<<"$1"; }   # cmdn109 OUTPUT VAR — how many lines print that display variable alone, as the script assigns it
+blkcmp109() {   # blkcmp109 GOT WANT — same, or the first line that differs, where, and a few characters of each
+  python3 -I -c 'import sys
+a, b = sys.argv[1].split("\n"), sys.argv[2].split("\n")
+if a == b:
+    print("same"); sys.exit(0)
+i = next((i for i in range(min(len(a), len(b))) if a[i] != b[i]), min(len(a), len(b)))
+g = a[i] if i < len(a) else "<none>"; w = b[i] if i < len(b) else "<none>"
+j = next((k for k in range(min(len(g), len(w))) if g[k] != w[k]), min(len(g), len(w)))
+print("line%d@%d:got[%s]want[%s]" % (i + 1, j, g[max(0, j - 24):j + 40], w[max(0, j - 24):j + 40]))' "$1" "$2"
+}
+iso109() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%S 2>/dev/null || echo unread; }   # iso109 EPOCH — the ledger's applied_at as the mg reading writes it
+# execw109 TAG WORD — how many docker calls of run TAG (its FAKE_EXEC_LOG record: fields \037, calls \036) carry WORD as an
+# argument of their own — qf_php's mode word (an exec of the reading), never a word inside QF_PHP's text
+execw109() {
+  python3 -I -c 'import sys
+try:
+    b = open(sys.argv[1], "rb").read().decode("utf-8", "replace")
+except OSError:
+    print("unread"); sys.exit(0)
+print(sum(1 for r in b.split("\x1e") if sys.argv[2] in r.split("\x1f")))' "$R109/exec/run-$1.rec" "$2"
+}
+# The put-back paragraph as 5.18.109 prints it (I109's pb_para, 10784; the p4.pb* texts re-registered from it): the tools
+# reading's words (pb_word), "cannot be read" (stage A: no LK reading yet), each switch's line by RD31's rule per key and per
+# reading, its one command (rb_var's map, read from the script's own text, never typed), the saved line; no wording
+# restore; then the site's own sentence and PUTBACK_CMD alone.
+PBWD109="$(qtv109 p4.pbword)"
+PBWPIN109="$(sed -nE 's/^.* pin\) printf "([^"]+)" ;;.*$/\1/p' <<<"$PBWD109")"; PBWBASE109="$(sed -nE 's/^.* base\) printf "%s([^"]+)" .*$/\1/p' <<<"$PBWD109")"
+PBWNEI109="$(sed -nE "s/^.* neither\\) printf '([^']+)' ;;.*\$/\\1/p" <<<"$PBWD109")"
+PBKQNO109="$(sed -nE 's/^.*\|\| echo "([^"]+)"\)"$/\1/p' <<<"$(qtv109 p4.pbkq)")"
+PBEVBASE109="$(sed -nE 's/^.*&& echo "([^"]+)" \|\| echo "[^"]+"\)"$/\1/p' <<<"$(qtv109 p4.pbevw)")"; PBEVMAY109="$(sed -nE 's/^.*\|\| echo "([^"]+)"\)"$/\1/p' <<<"$(qtv109 p4.pbevw)")"
+declare -A RBV109=()
+while IFS='|' read -r k109 v109; do [ -n "$k109" ] && RBV109[$k109]="$v109"; done < <(python3 -I - "$DEPLOY109" "$(qtv109 rbv.head)" <<'PY' 2>/dev/null
+import re, sys
+L = open(sys.argv[1], encoding='utf-8').read().split('\n')
+at = [i for i, l in enumerate(L) if l == sys.argv[2]]
+assert len(at) == 1, len(at)
+out = []
+for l in L[at[0] + 1:]:
+    if l == '}':
+        break
+    m = re.fullmatch(r'\s+(off|repair):([a-z_]+)\) printf \x27%s\x27 "\$([A-Z0-9_]+)" ;;', l)
+    if m:
+        out.append('%s:%s|%s' % m.groups())
+print('\n'.join(out))
+PY
+)
+PD092_109="$PD/migrations/092_wa_no_ai.sql"   # the installed 092 (109.0 reads it so: reset109)
+SW5_109="connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled"   # pb_para's own loop order, asserted below against its text
+CPUT109="$(qtc109 p4.putcmd '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109" '$(LOGW putback)' "$(LOGW109 putback)")"
+HAZ109="$(qtv109 p4.hazard)"
+pbkey109() {   # pbkey109 KEY READING — one switch's three lines in pb_para pre (stage A: "cannot be read"), by RD31's rule
+  local k="$1" rd="$2" f how kk
+  case "$k:$rd" in
+    connection_quote_full_enabled:pin|connection_quote_full_enabled:base|quote_fees_enabled:pin|quote_fees_enabled:base) f="$(pf109 p4.pbqfrun "$k" "$PBKQNO109")"; how=off ;;
+    connection_quote_full_enabled:*|quote_fees_enabled:*) f="$(pf109 p4.pbqfmay "$k" "$PBKQNO109")"; how=off ;;
+    *:pin) f="$(pf109 p4.pbevpin "$k" "$PBKQNO109" "$V109" "$BV109")"; how=off ;;
+    *) f="$(pf109 p4.pbevrep "$k" "$PBKQNO109" "$( [ "$rd" = base ] && printf '%s' "$PBEVBASE109" || printf '%s' "$PBEVMAY109")" "$V109")"; how=repair ;;
+  esac
+  kk="$how:$k"
+  printf '%s\n' "$f" "      $(cmd109 "${RBV109[$kk]:-NONE}")" "$(pf109 p4.pbsaved "$k")$( [ "$k" = quote_fees_enabled ] && qtv109 p4.pbfeesref)"
+}
+pbx109() {   # pbx109 KIND DIFFERS READING — the block stage A prints from "  STOP: " to "Nothing was changed": KIND dep, mv or rb
+             # (BASE_DIFFERS in a deploy or --check, --move-list-only, --rollback) or mf (the manifest says $V109); DIFFERS the files
+             # it names; READING pin, base or neither (tools/set_config.php by sha256: pb_tool)
+  local kind="$1" dif="$2" rd="$3" w l1 tl k
+  case "$rd" in pin) w="$PBWPIN109" ;; base) w="${B109:0:7}$PBWBASE109" ;; *) w="$PBWNEI109" ;; esac
+  case "$kind" in
+    dep) l1="$(qtr109 p4.bdl1 '$BASE_DIFFERS' "$dif" '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109" '$PUTBACK_HAZARD' "$HAZ109")"; tl=p4.putdep ;;
+    mv) l1="$(qtr109 p4.bdmv '$BASE_DIFFERS' "$dif" '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109" '$PUTBACK_HAZARD' "$HAZ109")"; tl=p4.putmv ;;
+    rb) l1="$(qtr109 p4.bdrb '$BASE_DIFFERS' "$dif" '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109" '$PUTBACK_HAZARD' "$HAZ109")"; tl=p4.putrb ;;
+    mf) l1="$(qtr109 p4.mfl1 '$BASELINE_COMMIT' "$B109" '$EXPECTED_VERSION' "$V109" '$PUTBACK_HAZARD' "$HAZ109")"; tl=p4.putdep ;;
+    *) l1="<pbx109 $kind>"; tl=p4.putdep ;;
+  esac
+  printf '%s\n' "$(qtv109 inf109.stopp)$l1" "" "$(pf109 p4.pbhead "$OUT109" "${B109:0:7}" "$w")"
+  for k in $SW5_109; do pbkey109 "$k" "$rd"; done
+  printf '%s\n' "$(pf109 p4.pbnorest "$BV109" "")$(qtv109 p4.pbpre)$(qtr109 "$tl" '$BASELINE_VERSION' "$BV109" '$PUTBACK_SHOW' '')" "      $CPUT109" "$(qtv109 inf109.nochg)"
+}
+# the pb_tool weakened copy (S108H's pbswap108 on 5.18.109's reading): the pin's and the baseline's readings swapped
+PBTSW109="$(python3 -I -c 'import sys
+a = sys.argv[1]
+assert a.count("printf \x27pin\x27") == 1 and a.count("printf \x27base\x27") == 1
+print(a.replace("printf \x27pin\x27", "@P@").replace("printf \x27base\x27", "printf \x27pin\x27").replace("@P@", "printf \x27base\x27"))' "$(qtv109 p4.pbtool)" 2>/dev/null)"
+# the first file the release changes other than COPY_MARK, set_config and the manifest, that 3767406 has (RD17: webhook.php
+# is no longer in the delta) — read from EXPECTED_CHANGED and Git, never typed
+OTH109="$(for f109 in $CHANGED109; do case "$f109" in "$CM109"|tools/set_config.php|manifest.json) continue ;; esac; git -C "$REPO" cat-file -e "$B109F:$P/$f109" 2>/dev/null && { echo "$f109"; break; }; done)"
+# MG-G1's 093 refusal (I109:10052), defined here because N2b-w meets it (A1-B1) and step A1b's N3 is all of it: its two tails
+# (the repair named, no tool) read from the script's one expression, never typed
+FIX93E109="$(qtv109 mg9.fixexpr)"
+FIXY109="$(python3 -I -c 'import re, sys; m = re.fullmatch(r"\$\( mg093_fix \"\$o\" && echo \"([^\"]+)\" \|\| echo \"([^\"]+)\" \)", sys.argv[1]); print(m.group(1) if m else "")' "$FIX93E109")"
+FIXN109="$(python3 -I -c 'import re, sys; m = re.fullmatch(r"\$\( mg093_fix \"\$o\" && echo \"([^\"]+)\" \|\| echo \"([^\"]+)\" \)", sys.argv[1]); print(m.group(2) if m else "")' "$FIX93E109")"
+mg93no109() {   # mg93no109 READING y|n — MG-G1's 093 refusal as the script words it: the reading, the repair named (y) or no tool (n)
+  printf '%s%s' "$(qtv109 inf109.stopp)" "$(qtr109 mg9.nwline "$FIX93E109" "$( [ "$2" = y ] && printf '%s' "$FIXY109" || printf '%s' "$FIXN109")" '$o' "$1" '${MIG109_SC##*:}' "$SC093_109")"
+}
+# pre0e109 — A14's precondition for a --check or a deploy past BASE_DIFFERS (A1-I1), read as I109's A14 reads it
+# (q_check_log, I109's PREV_COPY loop; never written): the newest check-<UTC>.own.log in the quarantine's folder
+# ($RECS/dnb-stray-quarantine, the script's Q_DIR under DNB_RECORDS) that began at least Q_CHECK_GAP (the script's own) after
+# the move (Q_AT, the record's last line of the key) — 109-pre0e's, or a later reset109's qcheck106 — PASSED with "the
+# quarantine holds", and began after 5.18.108's latest copy (COPY_AT in $RECS/dnb-$BV109's state file or beside it: pre0d's
+# link). Prints "passed <its begin> after <the copy>", or why not: noqat, nocheck, notpassed:<log>, nocopy,
+# before <its begin> <the copy>, unread.
+pre0e109() {
+  python3 -I - "$RECS/dnb-stray-quarantine" "$RECS/dnb-$BV109/state-$BV109.env" "$(sv109 "" Q_CHECK_GAP)" <<'PY' 2>/dev/null || echo unread
+import calendar, glob, os, re, sys, time
+qd, st, gap = sys.argv[1:4]
+def last(f, k):
+    v = None
+    for l in open(f, encoding='utf-8', errors='replace').read().split('\n'):
+        if l.startswith(k + '='):
+            v = l[len(k) + 1:]
+    return v
+try:
+    qa = last(os.path.join(qd, 'quarantine.env'), 'Q_AT')
+except OSError:
+    qa = None
+if not gap.isdigit() or qa is None or not qa.isdigit():
+    print('noqat'); sys.exit(0)
+best, be = None, 0
+for f in sorted(glob.glob(os.path.join(glob.escape(qd), 'check-*.own.log'))):
+    b = os.path.basename(f)[len('check-'):-len('.own.log')]
+    if not os.path.isfile(f) or not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z', b):
+        continue
+    e = calendar.timegm(time.strptime(b, '%Y%m%dT%H%M%SZ'))
+    if e >= int(qa) + int(gap) and e > be:
+        best, be = f, e
+if best is None:
+    print('nocheck'); sys.exit(0)
+t = open(best, encoding='utf-8', errors='replace').read()
+if not ('stray-store quarantine (check): PASSED.' in t and re.search(r'(?m)^  checks +[0-9]+ ok, 0 failed, [0-9]+ notes$', t) and ': the quarantine holds' in t):
+    print('notpassed:' + os.path.basename(best)); sys.exit(0)
+cp = []
+for f in [st] + sorted(glob.glob(glob.escape(st) + '.prev-*')):
+    if os.path.isfile(f):
+        cp += [int(l[8:]) for l in open(f, encoding='utf-8', errors='replace').read().split('\n') if l.startswith('COPY_AT=') and l[8:].isdigit()]
+if not cp:
+    print('nocopy'); sys.exit(0)
+print(('passed %d after %d' % (be, max(cp))) if be > max(cp) else ('before %d %d' % (be, max(cp))))
+PY
+}
+pre0eguard109() {   # pre0eguard109 STEP — refuse the step, before any case, where pre0e109 does not read passed (A1-I1); else note the reading
+  local r; r="$(pre0e109)"
+  case "$r" in
+    "passed "*) echo "  note  RH-NOTE 109-$1: A14's precondition for this step's --checks and deploys, read as A14 reads it (pre0e109): $r" ;;
+    *) echo "refusing: step $1's --checks and deploys meet A14 past BASE_DIFFERS, and the quarantine's --check A14 needs after $BV109's copy does not hold ($r) — 109-pre0e (08926a5) did not make it, or this snapshot was made by a rehearse.sh without it; every case past BASE_DIFFERS would refuse together at A14"; exit 2 ;;
+  esac
+}
+pre0eguard109 A1
+
+# ── 109-N1-0 the entry: S0, as 109.0's snapshot left it — read once here; each later "as at S0" is against these ──
+D0_109="$(data94)"; B0_109="$(bookdig109)"; L0_109="$(logsha109)"; LX0_109="$(ledgerx109)"; DG0_109="$(digest109)"; DGR0_109="$(dgr109)"; LM0_109="$(logmig109)"
+check "$(live)|$(inst_ver)|$(installed109 "$B109F")|$(sha256sum < "$PD092_109" | cut -c1-64)|$( [ -e "$PD/$MIG109P" ] && echo 093file || echo no093)|$(snapeq109)|$(kv109 "$LX0_109" mig092)|$(kv109 "$LX0_109" sc092)|$(kv109 "$LX0_109" obj092)|$(kv109 "$LX0_109" mig093)|$(kept109)|$(kept107)|$(nskept107)|$(stk109)|$(LEFT109)|$(u99_state_102)|$( [ "${#B0_109}" = 16 ] && [ "${#L0_109}" = 16 ] && [ "${#DG0_109}" = 16 ] && echo read)|${DGR0_109#*:}" \
+      "$B109|$BV109|0|$PIN092SHA109|no093|same|1|5/5|5|0|0|0|0|0|none|base|read|-:k" \
+  "109-N1-0 the entry, S0 (109.0's end): $B109 ($BV109) serving, every file $V109 changes $BV109's, 092 on disk at the pin's sha256 and whole in the book (its ledger row, 5/5, its five objects), no 093 file and no 093 in the ledger, the snapshot's files, nothing kept in any keep folder, no trigger armed, the stand-in uCRM at its base; the book's, migration.log's and the LK reading's digests read — no place unread (dgr109: unread -, its undecodable control k)"
+PBL109="$(python3 -I - "$DEPLOY109" "$SW5_109" <<'PY' 2>/dev/null || echo unread
+import sys
+L = open(sys.argv[1], encoding='utf-8').read().split('\n')
+heads = [i for i, l in enumerate(L) if l == 'pb_para() {']
+assert len(heads) == 1, len(heads)
+j = next(k for k in range(heads[0] + 1, len(L)) if L[k] == '}')
+print('loop' if sum(1 for l in L[heads[0] + 1:j] if l == '  for k in ' + sys.argv[2] + '; do') == 1 else 'otherorder')
+PY
+)"   # pb_para's own loop, in RD19's order — the order pbx109 composes in, read from the script's body, never assumed
+check "$( [ -n "$PBWPIN109" ] && [ -n "$PBWBASE109" ] && [ -n "$PBWNEI109" ] && echo words)|$( [ -n "$PBKQNO109" ] && echo kq)|$( [ -n "$PBEVBASE109" ] && [ -n "$PBEVMAY109" ] && [ "$PBEVBASE109" != "$PBEVMAY109" ] && echo evw)|${#RBV109[@]}|$(for k109 in off:connection_quote_full_enabled off:quote_fees_enabled off:existing_customer_enabled off:winback_ended_enabled off:customer_standing_enabled repair:existing_customer_enabled repair:winback_ended_enabled repair:customer_standing_enabled; do c109="$(cmd109 "${RBV109[$k109]:-NONE}")"; case "$c109" in ''|'<'*) echo x ;; esac; done | grep -c .)|$( { for v109 in "${RBV109[@]}"; do cmd109 "$v109"; echo; done; echo "$CPUT109"; } | grep . | sort -u | grep -c .)|$PBL109|$(case "$CPUT109" in '<'*|'') echo unrendered ;; *"$B109"*) echo put ;; esac)|$( [ -n "$PBTSW109" ] && [ "$PBTSW109" != "$(qtv109 p4.pbtool)" ] && echo swap)|$( [ -n "$OTH109" ] && echo other)" \
+      "words|kq|evw|8|0|9|loop|put|swap|other" \
+  "109-N1-0' the put-back paragraph's words and commands read from the script's own registered lines: the tools reading's three words, 'cannot be read' for a stage-A refusal, the repair arm's two words; rb_var's eight pairs read from its own text, each rendered as the script assigns it, all distinct beside PUTBACK_CMD; pb_para's switch loop in RD19's order (its one loop line); the pb_tool weakened copy built; the other changed file ${OTH109:-none} (the first EXPECTED_CHANGED entry other than COPY_MARK, set_config and the manifest that $BV109 has)"
+check "$(for f109 in tools/set_config.php "$OTH109" manifest.json; do tr ' ' '\n' <<<"$CHANGED109" | grep -cxF -- "$f109"; done | paste -sd, -)|$(for f109 in tools/set_config.php "$OTH109" manifest.json; do git -C "$REPO" cat-file -e "$B109F:$P/$f109" 2>/dev/null && [ "$(sha256sum < "$(pinroot109)/$f109" | cut -c1-64)" = "$(git -C "$REPO" show "$P109F:$P/$f109" | sha256sum | cut -c1-64)" ] && [ "$(git -C "$REPO" show "$B109F:$P/$f109" | sha256sum | cut -c1-64)" != "$(git -C "$REPO" show "$P109F:$P/$f109" | sha256sum | cut -c1-64)" ] && echo x; done | grep -c .)" \
+      "1,1,1|3" \
+  "109-N1-0'' tools/set_config.php, $OTH109 and manifest.json each a file $V109 changes (EXPECTED_CHANGED, Git's delta): $BV109 has each, and the pin's tree in the sandbox each as Git has it at $P109 — the plants below are Git's own bytes"
+
+# ── N1a — tools/set_config.php the pin's (a part-way copy that replaced it): the deploy stops at BASE_DIFFERS before any question,
+# nothing changed; the reading the pin's: Part QF's two run on either release's set_config, Parts E, V and U's three by the
+# installed (the pin's) set_config — five off commands, no repair. Its weakened copy swaps pb_tool's pin and base readings: it
+# prints the three repairs here and none on N1b's tree — caught on both. ──
+pk109 n1a "$PD/tools/set_config.php"; cp -p "$(pinroot109)/tools/set_config.php" "$PD/tools/set_config.php"
+D94_109="$(data94)"; fresh109; O1A109="$(run109c)"; a13keep109 "109-N1a" "$O1A109" >/dev/null; X1A109="$(pbx109 dep " tools/set_config.php" pin)"
+nogo109 "109-N1a tools/set_config.php the pin's: the deploy refused at BASE_DIFFERS (NO-GO, exit 1), never a question, nothing changed" "$(head -n1 <<<"$X1A109")" "$O1A109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1A109")" "$X1A109")|$(for v109 in QF_FULL_OFF_CMD QF_FEES_OFF_CMD EC_OFF_CMD WB_OFF_CMD CS_OFF_CMD; do cmdn109 "$O1A109" "$v109"; done | paste -sd, -)|$(for v109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do cmdn109 "$O1A109" "$v109"; done | paste -sd, -)|$(six109 "$O1A109")" \
+      "same|1,1,1,1,1|0,0,0|6" \
+  "109-N1a' its block line for line as composed from the script's own texts: the NO-GO naming tools/set_config.php and PUTBACK_HAZARD; pb_para pre — the tools reading 'the pin's'; each of the five switches 'cannot be read', in RD19's order, connection_quote_full_enabled first, Part QF's two 'it runs on either release's set_config', Parts E, V and U's three on the installed set_config ($V109's); each its own off command alone and its saved line, the fees line refused while the first reads on; no repair, no wording restore, the stage-A sentence; then PUTBACK_CMD alone — six command lines, each on its own"
+anc109 n1pbswap "$(qtv109 p4.pbtool)" "$PBTSW109"
+mutant109 w109-N1a-swap n1pbswap --; a13keep109 "109-N1a-w" "$MUT109" >/dev/null
+check "$(blkcmp109 "$(stopblk109 "$MUT109")" "$(pbx109 dep " tools/set_config.php" base)")|$(for v109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do cmdn109 "$MUT109" "$v109"; done | paste -sd, -)|$(for v109 in EC_OFF_CMD WB_OFF_CMD CS_OFF_CMD; do cmdn109 "$MUT109" "$v109"; done | paste -sd, -)|$MUTRC109" \
+      "same|1,1,1|0,0,0|1" "109-N1a-w a weakened copy swapping pb_tool's pin and $BV109 readings words the pin's set_config '${B109:0:7}$PBWBASE109' and prints the three repairs of Parts E, V and U over this tree — caught (the script prints their off commands)"
+check "$(pb109 n1a)|$(installed109 "$B109F")|$(data94)" "same|0|$D0_109" "109-N1a* put back: tools/set_config.php $BV109's again (bytes, owner, mode), every file $BV109's, the data as at S0"
+# ── N1b — set_config the baseline's, another changed file the pin's ($OTH109; RD17): the reading ${B109:0:7}'s — Part QF's two still
+# run on either release's set_config, Parts E, V and U's three 'refused (unmanaged)', so their repair ($V109's set_config from the
+# release commit) is printed in place of their off command; the weakened copy prints their off commands — caught. ──
+pk109 n1b "$PD/$OTH109"; cp -p "$(pinroot109)/$OTH109" "$PD/$OTH109"
+D94_109="$(data94)"; fresh109; O1B109="$(run109c)"; a13keep109 "109-N1b" "$O1B109" >/dev/null; X1B109="$(pbx109 dep " $OTH109" base)"
+nogo109 "109-N1b $OTH109 the pin's, set_config $BV109's: the deploy refused at BASE_DIFFERS, nothing changed" "$(head -n1 <<<"$X1B109")" "$O1B109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1B109")" "$X1B109")|$(for v109 in QF_FULL_OFF_CMD QF_FEES_OFF_CMD EC_OFF_CMD WB_OFF_CMD CS_OFF_CMD; do cmdn109 "$O1B109" "$v109"; done | paste -sd, -)|$(for v109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do cmdn109 "$O1B109" "$v109"; done | paste -sd, -)|$(grep -cF -- "$PBEVBASE109" <<<"$(stopblk109 "$O1B109")")|$(six109 "$O1B109")" \
+      "same|1,1,0,0,0|1,1,1|3|6" \
+  "109-N1b' its block line for line: the NO-GO naming $OTH109; the tools reading '${B109:0:7}$PBWBASE109'; Part QF's two each with its off command (it runs on either release's set_config); Parts E, V and U's three each 'the installed set_config $PBEVBASE109', so the repair — $V109's own set_config from the release commit, value 0 — alone, with its saved line; PUTBACK_CMD — six command lines, each on its own"
+mutant109 w109-N1b-swap n1pbswap --; a13keep109 "109-N1b-w" "$MUT109" >/dev/null
+check "$(blkcmp109 "$(stopblk109 "$MUT109")" "$(pbx109 dep " $OTH109" pin)")|$(for v109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do cmdn109 "$MUT109" "$v109"; done | paste -sd, -)|$(for v109 in EC_OFF_CMD WB_OFF_CMD CS_OFF_CMD; do cmdn109 "$MUT109" "$v109"; done | paste -sd, -)|$MUTRC109" \
+      "same|0,0,0|1,1,1|1" "109-N1b-w the same weakened copy over this tree reads $BV109's set_config as the pin's and prints Parts E, V and U's off commands, which $BV109's set_config refuses — caught (the script prints their repair)"
+check "$(pb109 n1b)|$(installed109 "$B109F")|$(data94)" "same|0|$D0_109" "109-N1b* put back: $OTH109 $BV109's again, every file $BV109's, the data as at S0"
+# ── N1c — tools/set_config.php edited by hand (one line appended, RH109SECRET-): neither; Part QF's two 'may be refused', Parts E, V
+# and U's three 'the installed set_config may refuse it', their repair ──
+pk109 n1c "$PD/tools/set_config.php"; printf '\n// RH109SECRET- an edit by hand (109-N1c)\n' >> "$PD/tools/set_config.php"
+D94_109="$(data94)"; fresh109; O1C109="$(run109c)"; a13keep109 "109-N1c" "$O1C109" >/dev/null; X1C109="$(pbx109 dep " tools/set_config.php" neither)"
+nogo109 "109-N1c tools/set_config.php edited by hand: the deploy refused at BASE_DIFFERS, nothing changed" "$(head -n1 <<<"$X1C109")" "$O1C109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1C109")" "$X1C109")|$(for v109 in QF_FULL_OFF_CMD QF_FEES_OFF_CMD; do cmdn109 "$O1C109" "$v109"; done | paste -sd, -)|$(for v109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do cmdn109 "$O1C109" "$v109"; done | paste -sd, -)|$(grep -cF -- "$PBEVMAY109" <<<"$(stopblk109 "$O1C109")")|$(grep -c 'RH109SECRET-' <<<"$O1C109")" "same|1,1|1,1,1|3|0" \
+  "109-N1c' its block line for line: the tools reading '$PBWNEI109'; Part QF's two 'it may be refused … so then send the log file', each its off command; Parts E, V and U's three 'the installed set_config $PBEVMAY109', each its repair; the edit itself printed nowhere"
+check "$(pb109 n1c)|$(installed109 "$B109F")|$(data94)" "same|0|$D0_109" "109-N1c* put back: tools/set_config.php $BV109's again"
+# ── N1d, N1f — over N1a's tree: --rollback (the record names $B109: nothing to roll back, and it changes nothing here) and
+# --move-list-only (Q-G1: nothing read), each with the same paragraph, the reading the pin's ──
+pk109 n1d "$PD/tools/set_config.php"; cp -p "$(pinroot109)/tools/set_config.php" "$PD/tools/set_config.php"
+D94_109="$(data94)"; RS0_109="$(rbset109)"; fresh109; O1D109="$(run109c --rollback)"; a13keep109 "109-N1d" "$O1D109" >/dev/null; X1D109="$(pbx109 rb " tools/set_config.php" pin)"
+nogo109 "109-N1d the rollback over N1a's tree: stopped (exit 1), nothing changed" "$(head -n1 <<<"$X1D109")" "$O1D109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1D109")" "$X1D109")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 p4.rbnote '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")" <<<"$O1D109")|$(( $(rbset109) - RS0_109 ))|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$O1D109")" \
+      "same|1|0|0" "109-N1d' the rollback first notes $B109 already serving (nothing to roll back), then refuses the part-way tree — 'this command rolls back only a deploy the record shows, so it changes nothing here' — with the same paragraph (pb_para pre) and PUTBACK_CMD alone, line for line; no rollback record written; no restore line (RD39)"
+D94_109="$(data94)"; fresh109; O1F109="$(run109c --move-list-only)"; a13keep109 "109-N1f" "$O1F109" >/dev/null; X1F109="$(pbx109 mv " tools/set_config.php" pin)"
+nogo109 "109-N1f --move-list-only over N1a's tree: NO-GO (Q-G1), nothing changed" "$(head -n1 <<<"$X1F109")" "$O1F109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1F109")" "$X1F109")" "same" \
+  "109-N1f' --move-list-only: NO-GO (Q-G1) in its carried form — nothing was read and nothing was changed — with the same paragraph and PUTBACK_CMD alone, line for line"
+check "$(pb109 n1d)|$(installed109 "$B109F")|$(data94)" "same|0|$D0_109" "109-N1d* put back: tools/set_config.php $BV109's again"
+# ── N1e — the manifest says $V109 (the pin's manifest.json), the record still $B109: refused before BASE_DIFFERS, the paragraph
+# beside it, the reading $BV109's set_config ──
+pk109 n1e "$PD/manifest.json"; cp -p "$(pinroot109)/manifest.json" "$PD/manifest.json"
+check "$(inst_ver)|$(live)" "$V109|$B109" "109-N1e0 the pin's manifest.json installed over $BV109's (Git's bytes): the installed manifest says $V109, the record still $B109"
+D94_109="$(data94)"; fresh109; O1E109="$(run109c)"; a13keep109 "109-N1e" "$O1E109" >/dev/null; X1E109="$(pbx109 mf "" base)"
+nogo109 "109-N1e the manifest says $V109: the deploy refused, nothing changed" "$(head -n1 <<<"$X1E109")" "$O1E109" "$D94_109" "$B109"
+check "$(blkcmp109 "$(stopblk109 "$O1E109")" "$X1E109")|$(has "$O1E109" "$(head -n1 <<<"$(pbx109 dep " manifest.json" base)")")" "same|no" \
+  "109-N1e' 'the installed manifest says $V109: a copy of $V109 that did not complete', with the paragraph (set_config $BV109's: Parts E, V and U's repair) and PUTBACK_CMD alone, line for line — this stop comes before BASE_DIFFERS, which is never printed"
+check "$(pb109 n1e)|$(inst_ver)|$(installed109 "$B109F")|$(data94)" "same|$BV109|0|$D0_109" "109-N1e* put back: manifest.json $BV109's again"
+check "$(installed109 "$B109F")|$(inst_ver)|$(live)|$(stk109)|$(data94)|$(snapeq109)|$(ancc109)" "0|$BV109|$B109|0|$D0_109|same|0|$(ls "$AN109"/*.a 2>/dev/null | grep -c .)|-" \
+  "109-N1z S0 again: every file $BV109's, $B109 serving, nothing kept, the data and the snapshot's files as at S0; every anchor so far the script's own text, found once, its replacement different (the control of the controls)"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N2 — MG-G1 on 092 (S108H 108-2 :2558–2652, carried): 092 present and whole, or a refusal that changes nothing. Each plant
+# a FIXTURE, the book kept first and put back; H1′ (.noboot109) armed wherever a boot of $BV109's runner would apply 092
+# again or run it over the objects, so each plant holds through its run — asserted after every one. 5.18.109's MG-G1 then
+# reads 093 (N3); MG_G1 is 093's verdict (I109:10027), so 092's refusals no longer pair with anything at QF-G2.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+MGA109="$(qtr109 mg1a109 '${MIG107_LAST_MD5:0:16}' "${PIN092MD5_109:0:16}")"; MGB109="$(qtr109 mg1b109 '$EXPECTED_VERSION' "$V109")"   # MG-G1's 092 ok line, before and after its time
+MGNO109="$(t="$(qtv109 p4.mgnot)"; printf '%s' "${t%%: the book*}:")"   # every MG-G1 refusal's common head
+STMTS109="$(sv109 "" MIG109_STMTS)"
+mgat109() {   # mgat109 OUTPUT — the time MG-G1's 092 ok line says 092 was applied at, or none
+  local l; l="$(grep -F -- "$(qtv109 inf109.okp)$MGA109" <<<"$1" | head -n1)"; [ -n "$l" ] || { echo none; return 0; }
+  l="${l#*"$MGA109"}"; printf '%s' "${l%%"$MGB109"*}"
+}
+mgo109() {   # mgo109 OUTPUT KEY… — the reading ("$o") a refusal names, cut at the registered texts' own "($o)", or none
+  local o="$1" a=() k; shift
+  for k in "$@"; do a+=("$(qtv109 "$k")"); done
+  python3 -I -c 'import sys
+out, stp = sys.argv[1], sys.argv[2]
+pre = [stp + t[:t.index("($o)") + 1] for t in sys.argv[3:]]
+for l in out.split("\n"):
+    for p in pre:
+        if l.startswith(p):
+            r = l[len(p):]
+            print(r[:r.index(")")] if ")" in r else "unclosed"); sys.exit(0)
+print("none")' "$o" "$(qtv109 inf109.stopp)" "${a[@]}" 2>/dev/null || echo unread
+}
+# ── N2a — present and whole (S0): GO; MG-G1's 092 ok line names the ledger's own applied_at; 093 absent its first-deploy ok
+# line; QF-G2 applies 093 on its trial, passes 092 over, 093's negative control reset=0; no 'negative control (092)' line
+# (retired, QD5: the script holds none, 109-0q; the same reading finds it in 5.18.107's own runs); LK-G1 disagrees on no key ──
+fresh109; O2A109="$(run109c --check)"; T2A109="$(last109)"; a13keep109 "109-N2a" "$O2A109" >/dev/null
+AT2A109="$(mgat109 "$O2A109")"
+check "$(checkgo109 "$O2A109")|$(okline "$O2A109" MG-G1 "$MGA109$AT2A109$MGB109")|$( [ "$AT2A109" = "$(iso109 "$(kv109 "$LX0_109" at092)")" ] && echo ledger)|$(okline "$O2A109" MG-G1 "$(qtv109 inf109.mg1abs)")|$(okline "$O2A109" QF-G2 "$(qtv109 inf109.qfg2a)$(qtr109 inf109.qfg2b '$MIG109_STMTS' "$STMTS109")" "$(qtv109 qfg2092)")|$(has "$O2A109" "$(qtv109 inf109.neg093)$(qtv109 neg093r0)")|$(grep -cF -- "$(qtv109 neg092109)" <<<"$O2A109")|$( [ "$(grep -lF -- "$(qtv109 neg092109)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)|$(noteline "$O2A109" LK-G1 "$(pf109 p4.lkdis -)")" \
+      "yesyesnonono0|0|0|samekey|0|yes|ledger|yes|yes|yes|0|read107|yes" \
+  "109-N2a 092 present and whole (S0): GO, nothing changed; MG-G1's 092 ok line — its checksum, 5 of 5, its five objects — names the ledger's own applied_at ($AT2A109, this rehearsal's reader's); MG-G1 093 absent (a first deploy); QF-G2 applies 093 on its trial ($STMTS109 statements), passes 092 over and reads it whole, 093's negative control reset=0; no 'negative control (092)' line ($BV109's 5.18.107 reading, retired: the same reading finds it in 5.18.107's own runs); LK-G1: file and store disagree on no key"
+# ── N2a′ — inverted (MAP-rehearse §1 fact 3): 5.18.109 writes MG_G1= and MG_CA2_SEEN= again (p4.mgg1w 1, p4.mgca2w 4, as
+# registered); a --check writes neither (no state file); D1's state file carries them (N18, step C) ──
+check "$(grep -cF -- "$(qtv109 p4.mgg1w)" "$DEPLOY109")|$(grep -cF -- "$(qtv109 p4.mgca2w)" "$DEPLOY109")|$(grep -cF -- "$(qtv109 mg9.state)" "$DEPLOY109")|$(states109)|$( [ -e "$STATE109" ] && echo statefile || echo none)" "1|4|1|0|none" \
+  "109-N2a' 5.18.109's script writes MG_G1= once (with QF_COPY_UNIX, past DEPLOY) and MG_CA2_SEEN= in four places — 5.18.108's 0, inverted — and the --check left no state file (N18 reads D1's)"
+# ── N2b — absent (rh109-seed ledger092 absent: the five objects dropped, the two rows deleted, the book kept first), H1′ armed so
+# no boot of $BV109's runner applies it again during the run: MG-G1's "open the plugin in uCRM once", nothing changed, the plant
+# held. Its weakened copy (the stop made a no-op, the copy kept) no longer reaches QF-G2 as 5.18.108's did (S108H 108-2b-w
+# :2588–2592): MG-G1's 093 reading runs next on the same copy (I109:10045–10053), and its absent arm demands 092 the ledger's
+# last row (last=$MIG107_LAST, I109:10047), which the plant took away — so the copy stops at MG-G1's 093 arm, the second floor
+# (A1-B1). The planted book's 093 reading is read once, right after the plant, through this rehearsal's reader (mg093's words). ──
+nb109 on
+X2B109="$(seedk109 "$PD" ledger092 n2b '"what":"absent"')"
+check "$(sd109 "$X2B109" fixture)|$(sd109 "$X2B109" kept)|$(sd109 "$X2B109" mig092)|$(sd109 "$X2B109" sc)|$(sd109 "$X2B109" objects)|$(sd109 "$X2B109" table)|$(ledger109)|$(logsha109)|$(kept109)" \
+      "1|book|0|missing|0/5|0|mig092=0 wa_no_ai=none mig093=0 wa_price_hi=none|$L0_109|$(sd109 "$X2B109" kept_files)" "109-N2b0 092 absent, a FIXTURE: its five objects dropped, its _schema_checks row and ledger row deleted, the book kept first (kept109 the keep's own files); migration.log untouched; H1′ armed (no boot)"
+RD2BW109="$(mg093r109)"; LXB2W109="$(ledgerx109)"   # the planted book's 093 reading (mg093's words) and its ledger, read once, before any run
+LST2BW109="$( [ "$(kv109 "$RD2BW109" last | cut -c1-3)" = "$(kv109 "$LXB2W109" last)" ] && [ "$(kv109 "$RD2BW109" last)" != "$(sv109 "" MIG107_LAST)" ] && echo notlast092 || echo "last:$(kv109 "$RD2BW109" last):$(kv109 "$LXB2W109" last)")"
+RD2B109="$(sed -nE 's/^"(.*)"\)$/\1/p' <<<"$(qtv109 p4.mgabslab)")"   # the reading the script's own case takes as absent
+D94_109="$(data94)"; fresh109; O2B109="$(run109c --check)"; a13keep109 "109-N2b" "$O2B109" >/dev/null
+nogo109 "109-N2b MG-G1 refuses 092 absent: 'its code has not opened this book yet … Open the plugin in uCRM once, then run this again', naming its reading, nothing changed" \
+  "$(qtv109 inf109.stopp)$(qtr109 p4.mgabs '$o' "$RD2B109" '$BASELINE_VERSION' "$BV109")" "$O2B109" "$D94_109" "$B109"
+check "$(mgo109 "$O2B109" p4.mgabs p4.mgnot)|$(ledger109)|$(logsha109)" "$RD2B109|mig092=0 wa_no_ai=none mig093=0 wa_price_hi=none|$L0_109" "109-N2b-read the reading named is the one the script's own case takes as absent; after the run 092 is still absent and migration.log unchanged: the plant held — no boot during the run"
+MGABSW109="$(python3 -I -c 'import sys; a = sys.argv[1]; i = a.index("stop \""); print("MG_G1=absent; : " + a[i + 5:])' "$(qtv109 p4.mgabsa)")"
+anc109 n2mgabs "$(qtv109 p4.mgabsa)" "$MGABSW109"
+mutant109 w109-N2b-mg n2mgabs -- --check; a13keep109 "109-N2b-w" "$MUT109" >/dev/null
+check "$(has "$MUT109" "$(mg93no109 "$RD2BW109" n)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.mgabs '$o' "$RD2B109" '$BASELINE_VERSION' "$BV109")")|$(has "$MUT109" "$(qtv109 inf109.okp)$(qtv109 inf109.mg1abs)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 p4.qfg2no)")|$MUTRC109|$(ledger109)|${RD2BW109% last=*}|$LST2BW109" \
+      "yes|no|no|no|1|mig092=0 wa_no_ai=none mig093=0 wa_price_hi=none|mig093=0 cks=- sc=missing objects=0/5 objsql=none col=0 colsql=none table=0|notlast092" \
+  "109-N2b-w a weakened copy whose 092-absent branch stops nothing (MG_G1 set absent, the copy kept): MG-G1's 093 reading runs next on the same copy and reads no 093, none of its objects and no column — but the ledger's last row the one before 092 (the plant took 092's away), never \$MIG107_LAST, which its absent arm demands — so it refuses 'a 093 that is not whole, or a book this release was not built for', naming that reading, no tool; neither 'open the plugin once', nor 093's absent ok line, nor QF-G2: caught by MG-G1's 093 arm, its last=092 the second floor (5.18.108's copy reached QF-G2's trial; 5.18.109's cannot); the live book untouched (the reading is on a copy)"
+# ── N2b′ — the remedy as worded: H1′ disarmed, the plugin opened once (boot109: $BV109's runner on the live book) — 092 applied
+# again, one OK line logged, a later applied_at; the --check GO, naming that time. Then the plant's keep put back (the book as
+# kept — moved since: the boot changed it) and reset109 (migration.log's added line goes with the snapshot). ──
+nb109 off
+OKN0_109="$(kv109 "$(logmig109)" ok092)"
+BT2B109="$(boot109 "109-N2b-remedy")"; LX2B109="$(ledgerx109)"
+check "$BT2B109|$(kv109 "$LX2B109" mig092)|$(kv109 "$LX2B109" sc092)|$(kv109 "$LX2B109" obj092)|$( [ "$(n103 "$(kv109 "$LX2B109" at092)")" -gt "$(n103 "$(kv109 "$LX0_109" at092)")" ] && echo later)|$(( $(n103 "$(kv109 "$(logmig109)" ok092)") - $(n103 "$OKN0_109") ))|$(kv109 "$LX2B109" mig093)" \
+      "booted|1|5/5|5|later|1|0" "109-N2b'0 'open the plugin once': one boot of the installed store ($BV109's runner) applies 092 again — one ledger row, its _schema_checks row 5/5, its five objects, a later applied_at — logs one OK line, and applies no 093 (none on disk)"
+fresh109; O2BB109="$(run109c --check)"; a13keep109 "109-N2b-remedy" "$O2BB109" >/dev/null
+check "$(checkgo109 "$O2BB109")|$(okline "$O2BB109" MG-G1 "$MGA109$(iso109 "$(kv109 "$LX2B109" at092)")$MGB109")|$(mgat109 "$O2BB109" | grep -cxF -- "$AT2A109")" \
+      "yesyesnonono0|0|0|samekey|0|yes|0" "109-N2b' the remedy as worded holds: the --check GO, MG-G1 whole, naming the new applied_at — never S0's"
+U2B109="$(seedk109 "$PD" ledger092_undo n2b '"what":"absent"')"
+check "$(sd109 "$U2B109" put_back)|$(sd109 "$U2B109" since)|$(sd109 "$U2B109" kept_files)|$(kept109)" "book|moved|0|0" "109-N2b'* the plant's keep put back: the book as kept (since=moved — the boot changed it after the plant, as the remedy does), nothing kept"
+reset109 "109-N2b-reset"
+check "$(bookdig109)|$(logsha109)|$(ledgerx109)|$(kept109)|$(LEFT109)" "$B0_109|$L0_109|$LX0_109|0|none" "109-N2b'** S0 again by reset109: the book, migration.log (its added OK line gone with the snapshot) and the ledger as at S0, nothing kept, no trigger armed"
+# ── N2c, N2c′ — a 092 that is not whole without a ledger row (never "open the plugin once"): its objects kept (N2c), or only the
+# table and its index (N2c′); H1′ armed. N2c's weakened copy widens the absent branch to any object count — caught. ──
+nb109 on
+X2C109="$(seedk109 "$PD" ledger092 n2c '"what":"noledger"')"
+RD2C109="mig092=$(sd109 "$X2C109" mig092) cks=- sc=$(sd109 "$X2C109" sc) objects=$(sd109 "$X2C109" objects) objsql=same table=$(sd109 "$X2C109" table) at=-"
+check "$(sd109 "$X2C109" fixture)|$(sd109 "$X2C109" objects)|$(sd109 "$X2C109" table)|$(ledger109)" "1|5/5|1|mig092=0 wa_no_ai=table mig093=0 wa_price_hi=none" "109-N2c0 092's objects with no ledger row and no _schema_checks row, a FIXTURE, the book kept first"
+D94_109="$(data94)"; fresh109; O2C109="$(run109c --check)"; a13keep109 "109-N2c" "$O2C109" >/dev/null
+nogo109 "109-N2c MG-G1 refuses objects without a ledger row as not whole — never 'open the plugin once' — naming its reading, nothing changed" "$(qtv109 inf109.stopp)$(qtr109 p4.mgnot '$o' "$RD2C109")" "$O2C109" "$D94_109" "$B109"
+check "$(mgo109 "$O2C109" p4.mgabs p4.mgnot)|$(ledger109)|$(logsha109)" "$RD2C109|mig092=0 wa_no_ai=table mig093=0 wa_price_hi=none|$L0_109" "109-N2c-read the reading named ($RD2C109); the plant held, migration.log unchanged"
+anc109 n2mglab "$(qtv109 p4.mgabslab)" "$(sed -E 's/objects=.*$/objects="*)/' <<<"$(qtv109 p4.mgabslab)")"
+mutant109 w109-N2c-lab n2mglab -- --check; a13keep109 "109-N2c-w" "$MUT109" >/dev/null
+check "$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.mgabs '$o' "$RD2C109" '$BASELINE_VERSION' "$BV109")")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.mgnot '$o' "$RD2C109")")|$MUTRC109" \
+      "yes|no|1" "109-N2c-w a weakened copy whose absent branch takes any object count reads 'open the plugin in uCRM once' over objects that exist — caught (the script says not whole)"
+U2C109="$(seedk109 "$PD" ledger092_undo n2c '"what":"noledger"')"
+check "$(sd109 "$U2C109" since)|$(ledger109)|$(bookdig109)|$(kept109)" "as-planted|mig092=1 wa_no_ai=table mig093=0 wa_price_hi=none|$B0_109|0" "109-N2c* put back: the book as kept, as at S0"
+X2CC109="$(seedk109 "$PD" ledger092 n2cc '"what":"someobjects"')"
+RD2CC109="mig092=$(sd109 "$X2CC109" mig092) cks=- sc=$(sd109 "$X2CC109" sc) objects=$(sd109 "$X2CC109" objects) objsql=differs table=$(sd109 "$X2CC109" table) at=-"
+check "$(sd109 "$X2CC109" fixture)|$(sd109 "$X2CC109" objects)|$(sd109 "$X2CC109" table)|$(ledger109)" "1|2/5|1|mig092=0 wa_no_ai=table mig093=0 wa_price_hi=none" "109-N2c'0 092's three triggers dropped and its two rows deleted, its table and index kept, a FIXTURE"
+D94_109="$(data94)"; fresh109; O2CC109="$(run109c --check)"; a13keep109 "109-N2c2" "$O2CC109" >/dev/null
+nogo109 "109-N2c' MG-G1 refuses some objects as not whole, nothing changed" "$(qtv109 inf109.stopp)$(qtr109 p4.mgnot '$o' "$RD2CC109")" "$O2CC109" "$D94_109" "$B109"
+check "$(mgo109 "$O2CC109" p4.mgabs p4.mgnot)|$(ledger109)" "$RD2CC109|mig092=0 wa_no_ai=table mig093=0 wa_price_hi=none" "109-N2c'' the reading named ($RD2CC109); the plant held"
+U2CC109="$(seedk109 "$PD" ledger092_undo n2cc '"what":"someobjects"')"
+check "$(sd109 "$U2CC109" since)|$(ledger109)|$(bookdig109)|$(kept109)" "as-planted|mig092=1 wa_no_ai=table mig093=0 wa_price_hi=none|$B0_109|0" "109-N2c'* put back: as at S0"
+# ── N2d, N2e, N2f — a 092 the runner recorded: its _schema_checks row taken out (partial), its ledger checksum another md5, its
+# table renamed — rh107-seed.php's own forms (the book or the row kept first in KEEP107). Each refused as not whole, naming its
+# reading. The weakened copy accepts any recorded 092 as whole: MG-G1 then reads ok and QF-G2 stops on its trial copy's
+# reading, the same reading — caught on all three (the trial copy a second floor). ──
+anc109 n2mgpr "$(qtv109 p4.mgprlab)" "$(python3 -I -c 'import sys; a = sys.argv[1]; print(a[:a.index(" ") + 1] + a[a.index("\"*)"):])' "$(qtv109 p4.mgprlab)")"
+for c109 in partial:d checksum:e rename:f; do
+  w109="${c109%%:*}"; l109="109-N2${c109##*:}"
+  X109="$(seedk107 "$(pinroot107)" ledger092 "f109-${c109##*:}" "\"what\":\"$w109\"")"; LXF109="$(ledgerx109)"
+  case "$w109" in
+    partial) RD109="mig092=1 cks=${PIN092MD5_109:0:16} sc=missing objects=5/5 objsql=same table=1 at=$AT2A109"; P109W="$(kv109 "$LXF109" sc092)|$(sd107 "$X109" removed)"; P109E="missing|1" ;;
+    checksum) RD109="mig092=1 cks=$(sd107 "$X109" now) sc=5/5 objects=5/5 objsql=same table=1 at=$AT2A109"; P109W="$(sd107 "$X109" was)|$(kv109 "$LXF109" cks092)"; P109E="${PIN092MD5_109:0:16}|$(sd107 "$X109" now)" ;;
+    rename) RD109="mig092=1 cks=${PIN092MD5_109:0:16} sc=5/5 objects=$(kv109 "$LXF109" obj092)/5 objsql=differs table=0 at=$AT2A109"; P109W="$(sd107 "$X109" table)|$(ledger109)|$(kv109 "$LXF109" obj092)"; P109E="0|mig092=1 wa_no_ai=renamed mig093=0 wa_price_hi=none|4" ;;
+  esac
+  check "$(sd107 "$X109" fixture)|$P109W|$(kv109 "$LXF109" mig092)" "1|$P109E|1" "${l109}0 092 $( case "$w109" in partial) echo "recorded without its _schema_checks row" ;; checksum) echo "recorded with another md5 in the ledger" ;; *) echo "recorded, its table renamed (its index and three triggers kept: 4 of the five names)" ;; esac ), a FIXTURE of rh107-seed.php's (the book or the row kept first)"
+  D94_109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  nogo109 "$l109 MG-G1 refuses a recorded 092 that is not whole, naming its reading, nothing changed" "$(qtv109 inf109.stopp)$(qtr109 p4.mgnot '$o' "$RD109")" "$O109" "$D94_109" "$B109"
+  check "$(mgo109 "$O109" p4.mgabs p4.mgnot)|$(kv109 "$RD109" mig092)|$(kv109 "$RD109" cks)|$(kv109 "$RD109" sc)|$(kv109 "$RD109" table)|$(kv109 "$RD109" at)" \
+        "$RD109|1|$( [ "$w109" = checksum ] && sd107 "$X109" now || echo "${PIN092MD5_109:0:16}")|$( [ "$w109" = partial ] && echo missing || echo 5/5)|$( [ "$w109" = rename ] && echo 0 || echo 1)|$AT2A109" \
+    "${l109}' the reading named: mig092=1, the checksum the ledger holds, $( [ "$w109" = partial ] && echo "sc=missing" || echo "sc=5/5"), $( [ "$w109" = rename ] && echo "table=0" || echo "table=1"), applied at S0's time"
+  mutant109 "w109-N2${c109##*:}-pr" n2mgpr -- --check; a13keep109 "$l109-w" "$MUT109" >/dev/null
+  check "$(has "$MUT109" "$(qtv109 inf109.stopp)$MGNO109")|$(okline "$MUT109" MG-G1 "$MGA109")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 p4.qfg2no)")|$(has "$MUT109" "$(qtr109 p4.qfg2trial '${QF_G2_MG:-unread}' "$RD109")")|$MUTRC109" \
+        "no|yes|yes|yes|1" "${l109}-w a weakened copy accepting any recorded 092 as whole: MG-G1 reads ok over it, and QF-G2 stops on 092 on its trial copy, the same reading — caught; the trial copy's reading is a second floor"
+  U109="$(seedk107 "$(pinroot107)" ledger092_undo "f109-${c109##*:}" "\"what\":\"$w109\"")"
+  check "$(sd107 "$U109" fixture)|$(ledgerx109)|$(bookdig109)|$(logsha109)|$(kept107)" "1|$LX0_109|$B0_109|$L0_109|0" "${l109}* put back: the ledger, the book and migration.log as at S0, nothing kept"
+done
+nb109 off
+check "$(ledgerx109)|$(bookdig109)|$(logsha109)|$(kept109)|$(kept107)|$(snapeq109)|$(LEFT109)|$(live)|$(ancc109)" "$LX0_109|$B0_109|$L0_109|0|0|same|none|$B109|0|$(ls "$AN109"/*.a 2>/dev/null | grep -c .)|-" \
+  "109-N2z S0 again: 092 whole as at S0, the book and migration.log as at S0, nothing kept, the snapshot's files, H1′ disarmed, $B109 serving; every anchor so far the script's own text, once"
+reset109 "109-A1-end"
+check "$(installed109 "$B109F")|$(kept109)|$(kept107)|$(nskept107)|$(stk109)|$(LEFT109)|$(bookdig109)|$(logsha109)" "0|0|0|0|0|none|$B0_109|$L0_109" "109-A1z the step's end: S0 by reset109 — every file $BV109's, nothing kept in any keep folder, no trigger, the book and migration.log as at S0"
+# ══ STEP109 A1b ══
+# F16: none — N3 brings no inbound message: ledger093 plants (the ledger and schema, never wa_messages), one boot of the installed store applying the pin's 093, --checks, refused deploys and repair-093.sh --status
+echo; echo "== 109-A1b. stage A: MG-G1 on 093 (S0 → S0; N3) =="
+# MAP-rehearse §6 step A1's N3 (new; root docs/81 §R.6 RD5, §R.6.6 N6), split from A1 before the first trial (A1-I3: one step of
+# N1–N3 was over §7.2's 60 minutes by its run count); every helper and value A1 set is in the shell this step is restored with
+# (devres109: A1's snapshot), asserted below. Each case is a --check then a deploy, both refused at stage A (nogo109), except
+# N3a (GO) and N3a″, one deploy stopped by H8′ (.dhfail109) after DEPLOY so that the state file it writes is read (MG_G1=present:
+# I109 writes it only past DEPLOY, after qf_keep_and_baseline). Each plant is kept first and put back before the next:
+# rh109-seed's ledger093 in KEEP109, the 093 file and migration.log by pk109 (STK109); kept109 and stk109 read 0 after every
+# undo. A one-shot trigger a case arms is disarmed by that case whether or not its run spent it (H8′: reset109 removes none,
+# and one left armed would outlive this step's snapshot and stop a later step's first real copy: A1-I2). Every --check and
+# deploy here meets A14 (pre0eguard109, A1's). Order (said, not silent): the cases that start from 093 WHOLE (a, b, d, e, e′,
+# then a″, which leaves the tree part-way) run first, then reset109, then those that start from 093 ABSENT on S0 (c, f, g, the
+# neg093 weakened copies) — never a plant over another's state. The step ends in S0 by reset109.
+for f109 in mg93no109 pre0e109 pre0eguard109 execw109 seedk109 sd109 kept109 kept107 nskept107 boot109 armdh109 dhunblock109 mg093r109 \
+            ledgerx109 logmig109 qtr109 qtv109 pk109 pb109 stk109 mutant109 anc109 ancc109 nogo109 checkgo109 reset109 dep109 tidy109 \
+            sget109 a13keep109 run109c run_line109c fresh109 last109 rc109 unans109 went109 tagged109 installed109 left109 bookdig109 \
+            logsha109 snapeq109 LEFT109 kv109 states109 check has okline n103 live data94 pinroot109 pin093_109 sv109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step A1b needs $f109(), which 109.0, step A1 or the chain did not define"; exit 2; }
+done
+for v109 in B109 B109F BV109 V109 P109 P109F MIG109P PIN093SHA109 PIN093MD5_109 SC093_109 OUT109 STATE109 R109 KEEP109 STK109 DHB109 \
+            DEPLOY109 SB REPO P PD DATA SNAP109 RECS AN109 FIX93E109 FIXY109 FIXN109 B0_109 L0_109 LX0_109 O2A109 T2A109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step A1b needs $v109, which 109.0 or step A1 did not set"; exit 2; }
+done
+pre0eguard109 A1b
+# ── 109-N3-e the entry: S0 as A1 read it at 109-N1-0 (A1 ends by reset109; this step starts from A1's snapshot) ──
+check "$(bookdig109)|$(logsha109)|$(ledgerx109)|$(kept109)|$(kept107)|$(stk109)|$(LEFT109)|$(installed109 "$B109F")|$(snapeq109)|$(live)|$( [ -e "$PD/$MIG109P" ] && echo 093file || echo no093)" \
+      "$B0_109|$L0_109|$LX0_109|0|0|0|none|0|same|$B109|no093" \
+  "109-N3-e the entry, S0 as A1 read it at 109-N1-0: the book, migration.log and the ledger the same (092 whole, no 093), nothing kept, no trigger armed, every file $BV109's, the snapshot's files, $B109 serving, no 093 file"
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N3 — MG-G1 on 093 (new; root docs/81 §R.6 RD5, §R.6.6 N6). Each case is a --check then a deploy, both refused at stage A
+# (nogo109), every plant through rh109-seed ledger093 on the live book (kept first), under 5.18.108. 093 WHOLE is first made the
+# way a rollback leaves it (N3a0): the pin's 093 file put where its deploy copies it, then one boot of the installed store — whose
+# runner and store are the pin's byte for byte (asserted from Git) — applies it. A repairable shape's NO-GO names
+# scripts/repair-093.sh, and repair-093.sh --status on the same book agrees (REPAIRABLE, nothing changed); every other shape names
+# no tool and reads UNREPAIRABLE. A reading that does not answer is NOT ESTABLISHED and claims nothing of the ledger (N6).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+MG9HEAD109="$(qtv109 inf109.stopp)$(t="$(qtv109 mg9.nwline)"; printf '%s' "${t%% (\$o)*}")"   # the "not whole" refusal's head, up to its reading
+MG9MD5_109="$(grep -oE 'MIG109_LAST_MD5="[0-9a-f]{32}"' "$DEPLOY109" | grep -oE '[0-9a-f]{32}')"   # the 093 md5 the script states (I109:997), the one its ok line renders — read, never typed
+MG1PRE109="$(qtr109 inf109.mg1pre '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109")"
+RT093_109='093 is REPAIRABLE: recorded by the runner from the installed file, part of it missing, nothing of it'   # repair-093.sh's own words (a tool's text, quoted as 108-pre quotes set_config's)
+UT093_109='093 is UNREPAIRABLE by this script: something of it exists in another shape, or the runner'"'"'s ledger'
+RO093_109='== read only: nothing was changed =='
+status093_109() {   # status093_109 LABEL — scripts/repair-093.sh --status run as its header prints it, under the clock: STO109 its output,
+                    # STORC109 its exit status, STOLOG109 its log (in $OUT109, DNB_REPAIR_LOG_DIR); the book's digest before and after
+  local b0 n0 lk0; b0="$(bookdig109)"; n0="$(ls -1 "$OUT109"/repair-093-status-*.log 2>/dev/null | LC_ALL=C sort)"; lk0="$(ls "$OUT109/repair-093.lock" 2>/dev/null | grep -c .)"
+  STO109="$(run_line109c "" "cd $REPO && bash scripts/repair-093.sh --status")"; STORC109="$(rc109)"; a13keep109 "$1" "$STO109" >/dev/null
+  STOLOG109="$(ls -1 "$OUT109"/repair-093-status-*.log 2>/dev/null | LC_ALL=C sort | grep -vxF -f <(printf '%s\n' "$n0") | tail -1)"
+  STOX109="$( [ "$(bookdig109)" = "$b0" ] && echo samebook || echo bookmoved)|$( [ -n "$STOLOG109" ] && [ "$(stat -c %a "$STOLOG109")" = 600 ] && echo log600)|$( [ "$(ls "$OUT109/repair-093.lock" 2>/dev/null | grep -c .)" = "$lk0" ] && echo nolock)"
+}
+check "$(git -C "$REPO" diff --quiet "$B109F" "$P109F" -- "$P/lib/MigrationRunner.php" "$P/lib/SqliteStore.php" && echo samerunner)|$(grep -cF -- "$RT093_109" "$REPO/scripts/repair-093.sh")|$(grep -cF -- "$UT093_109" "$REPO/scripts/repair-093.sh")|$(grep -cF -- "$RO093_109" "$REPO/scripts/repair-093.sh")|$(grep -oE 'MIG093_SHA256="[0-9a-f]{64}"' "$REPO/scripts/repair-093.sh" | grep -oE '[0-9a-f]{64}')|$( [ -n "$FIXY109" ] && [ -n "$FIXN109" ] && [ "$FIXY109" != "$FIXN109" ] && echo fix)|$(case "$MG1PRE109" in '<'*|'') echo unrendered ;; *) echo rendered ;; esac)|$( [ -n "$MG9MD5_109" ] && [ "$MG9MD5_109" = "$PIN093MD5_109" ] && echo pre || echo "md5:${MG9MD5_109:-unread}")" \
+      "samerunner|1|1|1|$PIN093SHA109|fix|rendered|pre" \
+  "109-N3-0 the means, each read from Git or the script: $BV109's MigrationRunner and SqliteStore are the pin's byte for byte (so a boot of the installed store applies 093 as the pin's runner would); repair-093.sh's own REPAIRABLE, UNREPAIRABLE and read-only words, once each in HEAD's tool, and the 093 it carries the pin's (its MIG093_SHA256); MG-G1's two refusal tails (the repair named, no tool) read from the script's one expression (A1's FIXY109, FIXN109); the present ok line rendered, and the 093 md5 the script states (MIG109_LAST_MD5) the pin's 093's — the link that rendering rests on (A1-M3)"
+# ── N3a0 — 093 whole as a rollback leaves it: the pin's 093 file into the installed migrations/ (kept first: absent), migration.log
+# kept first, one boot of the installed store applies it — one ledger row at the pin's md5, the last; 6/6; its five objects and
+# its column as the pin's 093 makes them; no row after it ──
+pk109 n3file "$PD/$MIG109P"; pk109 n3mlog "$DATA/migration.log"
+install -o "$(stat -c %u "$PD092_109")" -g "$(stat -c %g "$PD092_109")" -m "$(stat -c %a "$PD092_109")" "$(pin093_109)" "$PD/$MIG109P"
+OK93_0_109="$(kv109 "$(logmig109)" ok093)"
+BT3A109="$(boot109 "109-N3a0")"; LX3A109="$(ledgerx109)"; MG3A109="$(mg093r109)"
+check "$(sha256sum < "$PD/$MIG109P" | cut -c1-64)|$(diff <(ls "$PD/migrations") <(ls "$(pinroot109)/migrations") >/dev/null && echo pinfolder)|$(left109)|$BT3A109|$(kv109 "$LX3A109" mig093)|$(kv109 "$LX3A109" cks093)|$(kv109 "$LX3A109" sc093)|$(kv109 "$LX3A109" obj093)|$(kv109 "$LX3A109" typed093)|$(kv109 "$LX3A109" col093)|$(kv109 "$LX3A109" after093)|$(kv109 "$LX3A109" last)|$(( $(n103 "$(kv109 "$(logmig109)" ok093)") - $(n103 "$OK93_0_109") ))|${MG3A109% at=*}" \
+      "$PIN093SHA109|pinfolder|1|booted|1|${PIN093MD5_109:0:16}|$SC093_109/$SC093_109|5|5|1|0|${MIG109P:11:3}|1|mig093=1 cks=${PIN093MD5_109:0:16} sc=$SC093_109/$SC093_109 objects=5/5 objsql=same col=1 colsql=same table=1 last=${MIG109P#migrations/} after=0" \
+  "109-N3a0 093 whole, as a rollback leaves it (a FIXTURE of the state, by the runner itself): the pin's 093 file in the installed migrations/ (now the pin's folder, name for name; the one added file of $V109 on disk), one boot of the installed store applies it — one ledger row at the pin's md5, the ledger's last, $SC093_109/$SC093_109, its five objects typed as 093 makes them, its column, no row after it, one OK line — and this rehearsal's reader (mg093r, in mg093's words) reads it whole"
+# ── N3a — present and whole: GO; MG-G1's "a redeploy after a rollback" ok line; QF-G2 passes 093 over (applied by an earlier
+# deploy), 093's negative control reset=1 ──
+fresh109; O3A109="$(run109c --check)"; a13keep109 "109-N3a" "$O3A109" >/dev/null
+check "$(checkgo109 "$O3A109")|$(has "$O3A109" "$(qtv109 inf109.okp)$MG1PRE109")|$(has "$O3A109" "$(qtv109 inf109.okp)$(qtv109 inf109.mg1abs)")|$(okline "$O3A109" QF-G2 "$(qtv109 inf109.qfg2a)$(qtv109 qfg2pres)")|$(has "$O3A109" "$(qtv109 inf109.neg093)$(qtv109 neg093r1)")|$(states109)" \
+      "yesyesnonono0|0|0|samekey|0|yes|no|yes|yes|0" \
+  "109-N3a 093 present and whole (a rollback's book): GO, nothing changed — MG-G1 'holds 093 whole … a redeploy after a rollback: no boot applies it again'; QF-G2 '093 already in the copy's ledger, applied by an earlier deploy (MG-G1), no line logged'; 093's negative control reset=1 (it took 093 off its own copy first); MG_G1=present is written past DEPLOY only (N3a″ reads it)"
+# ── N3b — 094 after a whole 093 (a ledger row 094_a_later_file.sql): NO-GO in the "…or a migration after 093" wording, no tool ──
+O109C=""; O109D=""; X3B109="$(seedk109 "$PD" ledger093 n3b '"what":"rowafter"')"; RD3B109="$(mg093r109)"
+check "$(sd109 "$X3B109" fixture)|$(sd109 "$X3B109" mig093)|$(sd109 "$X3B109" last)|$(sd109 "$X3B109" after)|$(kv109 "$RD3B109" after)|$(kept109)" "1|1|094|1|1|$(sd109 "$X3B109" kept_files)" \
+  "109-N3b0 a ledger row for 094 after a whole 093, a FIXTURE (the book kept first): the reader reads 093 recorded and a row after it"
+for m109 in --check ""; do
+  D94_109="$(data94)"; fresh109; O109="$(run109c $m109)"; a13keep109 "109-N3b$( [ -z "$m109" ] && echo -dep)" "$O109" >/dev/null; if [ -n "$m109" ]; then O109C="$O109"; else O109D="$O109"; fi
+  nogo109 "109-N3b$( [ -z "$m109" ] && echo -dep) MG-G1 refuses a migration after 093 ($( [ -n "$m109" ] && echo --check || echo 'a deploy')): 'or a migration after 093', no tool named — nothing changed" "$(mg93no109 "$RD3B109" n)" "$O109" "$D94_109" "$B109"
+done
+check "$(has "$O109C" "$FIXY109")|$(has "$O109C" "$(qtv109 mg9.repname)")|$(has "$O109D" "$FIXY109")|$(has "$O109D" "$(qtv109 mg9.repname)")" "no|no|no|no" "109-N3b'' neither run — the --check nor the deploy — names scripts/repair-093.sh: a row after 093 is no shape the repair takes"
+U3B109="$(seedk109 "$PD" ledger093_undo n3b '"what":"rowafter"')"
+check "$(sd109 "$U3B109" since)|$(sd109 "$U3B109" mig093)|$(sd109 "$U3B109" last)|$(kept109)|$(mg093r109)" "as-planted|1|093|0|$MG3A109" "109-N3b* put back: 093 whole again, the ledger's last, nothing kept"
+# ── N3d — a partial 093 in the repairable shape (recorded at the pin's md5, the last; idx_wph_due and its trigger dropped, its
+# _schema_checks row deleted): NO-GO naming scripts/repair-093.sh; repair-093.sh --status on the same book reads REPAIRABLE and
+# changes nothing — the two agree ──
+O109C=""; O109D=""; X3D109="$(seedk109 "$PD" ledger093 n3d '"what":"partial"')"; RD3D109="$(mg093r109)"
+check "$(sd109 "$X3D109" fixture)|$(sd109 "$X3D109" sc)|$(sd109 "$X3D109" objects)|$(kv109 "$RD3D109" objsql)|$(kv109 "$RD3D109" sc)|$(kept109)" "1|missing|3/5|part|missing|$(sd109 "$X3D109" kept_files)" \
+  "109-N3d0 093 recorded, two of its objects and its self-check row taken out (rh109-seed ledger093 partial, a FIXTURE): the reader reads objsql=part sc=missing — the one shape the repair takes"
+for m109 in --check ""; do
+  D94_109="$(data94)"; fresh109; O109="$(run109c $m109)"; a13keep109 "109-N3d$( [ -z "$m109" ] && echo -dep)" "$O109" >/dev/null; if [ -n "$m109" ]; then O109C="$O109"; else O109D="$O109"; fi
+  nogo109 "109-N3d$( [ -z "$m109" ] && echo -dep) MG-G1 refuses a partial 093 in the repairable shape ($( [ -n "$m109" ] && echo --check || echo 'a deploy')), naming scripts/repair-093.sh as an engineer's step — nothing changed" "$(mg93no109 "$RD3D109" y)" "$O109" "$D94_109" "$B109"
+done
+check "$(has "$O109C" "$(qtv109 mg9.repname)")|$(has "$O109D" "$(qtv109 mg9.repname)")" "yes|yes" \
+  "109-N3d'' the needle's control: both runs over the repairable shape — the --check and the deploy — name scripts/repair-093.sh (the reading N3b'', N3e'', N3e2'' and N3g' find absent)"
+status093_109 "109-N3d-status"
+check "$STORC109|$(grep -cxF -- "$RT093_109" <<<"$STO109")|$(grep -cxF -- "$RO093_109" <<<"$STO109")|$(grep -cF -- "${UT093_109%%:*}" <<<"$STO109")|$STOX109|$(grep -cxF -- "$RT093_109" "$STOLOG109" 2>/dev/null)" \
+      "0|1|1|0|samebook|log600|nolock|1" \
+  "109-N3d' repair-093.sh --status, as its header prints it, on the same book: REPAIRABLE, read only — nothing was changed (the book's digest the same), exit 0, its log in the run folder at mode 600 holding the verdict, no lock taken — the script's NO-GO and the repair agree"
+U3D109="$(seedk109 "$PD" ledger093_undo n3d '"what":"partial"')"
+check "$(sd109 "$U3D109" since)|$(kept109)|$(mg093r109)" "as-planted|0|$MG3A109" "109-N3d* put back: 093 whole again, nothing kept"
+# ── N3e, N3e′ — a partial 093 in another shape: its column INTEGER (coltype), or recorded from other bytes (cks): NO-GO saying no tool
+# of this release repairs the book, the repair not named; --status reads UNREPAIRABLE. The weakened copy makes mg093_fix always
+# true: on the coltype book it names the repair — caught. ──
+anc109 n3fix "$(qtv109 mg9.fixanc)" "$(qtv109 mg9.fixanc) return 0;"
+for c109 in coltype:e cks:e2; do
+  w109="${c109%%:*}"; l109="109-N3${c109##*:}"
+  O109C=""; O109D=""; X109="$(seedk109 "$PD" ledger093 "n3${c109##*:}" "\"what\":\"$w109\"")"; RD109="$(mg093r109)"
+  case "$w109" in coltype) P109W="$(sd109 "$X109" coltype)|$(kv109 "$RD109" colsql)"; P109E="INTEGER|differs" ;; *) P109W="$( [ "$(kv109 "$RD109" cks)" != "${PIN093MD5_109:0:16}" ] && [ "$(kv109 "$RD109" cks)" != - ] && echo other)|$(kv109 "$RD109" sc)"; P109E="other|$SC093_109/$SC093_109" ;; esac
+  check "$(sd109 "$X109" fixture)|$P109W|$(kv109 "$RD109" mig093)|$(kept109)" "1|$P109E|1|$(sd109 "$X109" kept_files)" \
+    "${l109}0 093 $( [ "$w109" = coltype ] && echo "with its column made INTEGER (the views made again byte for byte)" || echo "recorded at a checksum no file has (not the pin's md5)"), a FIXTURE of rh109-seed's (the book kept first)"
+  for m109 in --check ""; do
+    D94_109="$(data94)"; fresh109; O109="$(run109c $m109)"; a13keep109 "$l109$( [ -z "$m109" ] && echo -dep)" "$O109" >/dev/null; if [ -n "$m109" ]; then O109C="$O109"; else O109D="$O109"; fi
+    nogo109 "$l109$( [ -z "$m109" ] && echo -dep) MG-G1 refuses 093 in another shape ($( [ -n "$m109" ] && echo --check || echo 'a deploy')): no tool of this release repairs this book, the repair not named — nothing changed" "$(mg93no109 "$RD109" n)" "$O109" "$D94_109" "$B109"
+  done
+  check "$(has "$O109C" "$FIXY109")|$(has "$O109C" "$(qtv109 mg9.repname)")|$(has "$O109D" "$FIXY109")|$(has "$O109D" "$(qtv109 mg9.repname)")" "no|no|no|no" "$l109'' the repair is named in neither run — the --check nor the deploy"
+  status093_109 "$l109-status"
+  check "$STORC109|$(grep -cF -- "${UT093_109%%:*}" <<<"$STO109")|$(grep -cxF -- "$RT093_109" <<<"$STO109")|$STOX109" "1|1|0|samebook|log600|nolock" \
+    "$l109' repair-093.sh --status on the same book: UNREPAIRABLE (exit 1), nothing changed, its log at mode 600, no lock — the script's NO-GO and the repair agree"
+  if [ "$w109" = coltype ]; then
+    mutant109 w109-N3e-fix n3fix -- --check; a13keep109 "109-N3e-w" "$MUT109" >/dev/null
+    check "$(has "$MUT109" "$(mg93no109 "$RD109" y)")|$(has "$MUT109" "$(mg93no109 "$RD109" n)")|$MUTRC109" "yes|no|1" \
+      "109-N3e-w a weakened copy whose mg093_fix is always true names scripts/repair-093.sh over a column of another shape — caught (the script says no tool of this release repairs it)"
+  fi
+  U109="$(seedk109 "$PD" ledger093_undo "n3${c109##*:}" "\"what\":\"$w109\"")"
+  check "$(sd109 "$U109" since)|$(kept109)|$(mg093r109)" "as-planted|0|$MG3A109" "${l109}* put back: 093 whole again, nothing kept"
+done
+# ── N3a″ — MG_G1=present in the state file: a deploy over the same book, NOTAGGED and DEPLOY typed at their prompts, stopped by
+# H8′ (.dhfail109) inside deploy-hybrid, before its record — I109 writes MG_G1 past DEPLOY (15597), after qf_keep_and_baseline;
+# the stop is "the copy itself did not complete", nothing to roll back. The tree is then part-way: put back by reset109 below ──
+DF0A_109="$(n103 "$(grep -c . "$SB/dhfail109.fired" 2>/dev/null)")"
+armdh109; dep109; a13keep109 "109-N3a2" "$DEP109" >/dev/null
+check "$DEPRC109|$(unans109 "$DEPT109")|$(sget109 "$STATE109" MG_G1)|$(has "$DEP109" "$(qtv109 inf109.stopp)$(qtr109 p5.dhnoverify '$RC' 2 '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")")|$(has "$DEP109" "$(qtv109 inf109.okp)$MG1PRE109")|$(live)|$(( $(n103 "$(grep -c . "$SB/dhfail109.fired" 2>/dev/null)") - DF0A_109 ))|$( [ -e "$SB/.dhfail109" ] && echo unspent || echo spent)|$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)" \
+      "1|none|present|yes|yes|$B109|1|spent|NOTAGGED" \
+  "109-N3a'' a deploy over the rollback's book, NOTAGGED and DEPLOY each typed at its own prompt (no answer unreached): MG-G1 093 present, and its verdict in the state file, MG_G1=present (the last line wins); H8′ stopped deploy-hybrid before its record, once — 'deploy did not verify … the copy itself did not complete', exit 1, $B109 still recorded"
+rm -f "$SB/.dhfail109"   # H8′ disarmed whether or not deploy-hybrid spent it (A1-I2): reset109 removes no trigger, and one left armed would stop a later step's first real copy
+tidy109 "109-N3a2"; DHU3A109="$(dhunblock109)"; : > "$SB/dhfail109.fired"; : > "$SB/dhfail109.passed"
+check "$DHU3A109|$(pb109 n3file)|$(pb109 n3mlog)" "removed|same|same" "109-N3a''* H8′'s blocker removed; the 093 file taken away (it was absent) and migration.log put back as kept; the deploy's records in its case folder"
+reset109 "109-N3-whole-reset"
+check "$(bookdig109)|$(logsha109)|$(ledgerx109)|$(left109)|$(installed109 "$B109F")|$(kept109)|$(stk109)|$(LEFT109)" "$B0_109|$L0_109|$LX0_109|0|0|0|0|none" \
+  "109-N3-0' S0 again by reset109 after the whole-093 cases: the book, migration.log and the ledger as at S0 (093 absent), none of $V109's files on disk, every file $BV109's, nothing kept, no trigger"
+# ── N3c — 094 with 093 absent (a ledger row 094_a_later_file.sql after 092): NO-GO, no tool ──
+X3C109="$(seedk109 "$PD" ledger093 n3c '"what":"row094"')"; RD3C109="$(mg093r109)"
+check "$(sd109 "$X3C109" fixture)|$(sd109 "$X3C109" mig093)|$(sd109 "$X3C109" last)|$(sd109 "$X3C109" after)|$(kv109 "$RD3C109" objects)|$(kept109)" "1|0|094|1|0/5|$(sd109 "$X3C109" kept_files)" \
+  "109-N3c0 a ledger row for 094 after 092, 093 absent, a FIXTURE (the book kept first)"
+for m109 in --check ""; do
+  D94_109="$(data94)"; fresh109; O109="$(run109c $m109)"; a13keep109 "109-N3c$( [ -z "$m109" ] && echo -dep)" "$O109" >/dev/null
+  nogo109 "109-N3c$( [ -z "$m109" ] && echo -dep) MG-G1 refuses a migration after 092 with 093 absent ($( [ -n "$m109" ] && echo --check || echo 'a deploy')): no book this release was built for, no tool — nothing changed" "$(mg93no109 "$RD3C109" n)" "$O109" "$D94_109" "$B109"
+done
+U3C109="$(seedk109 "$PD" ledger093_undo n3c '"what":"row094"')"
+check "$(sd109 "$U3C109" since)|$(kept109)|$(ledgerx109)|$(bookdig109)" "as-planted|0|$LX0_109|$B0_109" "109-N3c* put back: the ledger and the book as at S0, nothing kept"
+# ── N3f — 093's column alone, with no ledger row (093's own ALTER, alone): NO-GO, no tool ──
+X3F109="$(seedk109 "$PD" ledger093 n3f '"what":"colonly"')"; RD3F109="$(mg093r109)"
+check "$(sd109 "$X3F109" fixture)|$(sd109 "$X3F109" mig093)|$(sd109 "$X3F109" col)|$(kv109 "$RD3F109" colsql)|$(kv109 "$RD3F109" objects)|$(kept109)" "1|0|1|same|0/5|$(sd109 "$X3F109" kept_files)" \
+  "109-N3f0 093's column alone, as its ALTER adds it, no ledger row and none of its objects, a FIXTURE (the book kept first)"
+for m109 in --check ""; do
+  D94_109="$(data94)"; fresh109; O109="$(run109c $m109)"; a13keep109 "109-N3f$( [ -z "$m109" ] && echo -dep)" "$O109" >/dev/null
+  nogo109 "109-N3f$( [ -z "$m109" ] && echo -dep) MG-G1 refuses 093's column without its ledger row ($( [ -n "$m109" ] && echo --check || echo 'a deploy')), no tool — nothing changed" "$(mg93no109 "$RD3F109" n)" "$O109" "$D94_109" "$B109"
+done
+U3F109="$(seedk109 "$PD" ledger093_undo n3f '"what":"colonly"')"
+check "$(sd109 "$U3F109" since)|$(kept109)|$(ledgerx109)|$(bookdig109)" "as-planted|0|$LX0_109|$B0_109" "109-N3f* put back: as at S0, nothing kept"
+# ── N3g — 093 unread: stage A's mg093 reading answers '?x', once (N3G109's docker shim, this step's own: first on the run's PATH,
+# it answers the first call carrying the argv word mg093 while armed and hands every other call to the stand-in docker unchanged).
+# NO-GO "NOT ESTABLISHED", no claim about the ledger (N6). Its weakened copy drops MG-G1's ""|"?"* arm: the same answer falls to
+# the "not whole" wording — caught. MAP-rehearse §3.3's docker hooks are withdrawn (binding rules): the shim is per run, armed by a
+# file, never inserted into the stand-in, its control below ──
+N3G109="$R109/n3g"; rm -rf "$N3G109"; mkdir -p "$N3G109"; chmod 755 "$N3G109"
+case "$N3G109|$SB" in *[[:space:]\'\"\\]*) echo "n3g109:path" >> "$SB/anchor-missing" ;; esac
+cat > "$N3G109/docker" <<SH
+#!/usr/bin/env bash
+# 109-N3g's shim: the first call carrying the argument mg093 while armed answers ?x (exit 3), once; every other call the stand-in's
+for _rh9_a in "\$@"; do
+  if [ "\$_rh9_a" = mg093 ] && [ -f '$N3G109/.arm' ]; then rm -f '$N3G109/.arm'; echo fired >> '$N3G109/fired'; printf '?x'; exit 3; fi
+done
+exec '$SB/bin/docker' "\$@"
+SH
+chmod 755 "$N3G109/docker"; : > "$N3G109/fired"
+SHP109="$N3G109:$SB/datebin:$SB/bin:$PATH"
+G0_109="$(env PATH="$SHP109" docker exec ucrm echo mg093 2>/dev/null)"
+: > "$N3G109/.arm"
+G1_109="$(env PATH="$SHP109" docker exec ucrm echo rh109-other 2>/dev/null)|$( [ -e "$N3G109/.arm" ] && echo armed)"
+G2_109="$(env PATH="$SHP109" docker exec ucrm echo mg093 2>/dev/null; echo ":$?")|$( [ -e "$N3G109/.arm" ] && echo armed || echo spent)"
+G3_109="$(env PATH="$SHP109" docker exec ucrm echo mg093 2>/dev/null)"
+check "$(bash -n "$N3G109/docker" && echo parses)|$G0_109|$G1_109|$G2_109|$G3_109|$(grep -c . "$N3G109/fired")" "parses|mg093|rh109-other|armed|?x:3|spent|mg093|1" \
+  "109-N3g-0 the shim's control: unarmed, a call carrying mg093 is the stand-in's (it answers the word); armed, a call without it is the stand-in's and leaves it armed, the first carrying it answers ?x with exit 3, once, and the next is the stand-in's again"
+: > "$N3G109/.arm"; D94_109="$(data94)"; fresh109; O3G109="$(run109c --env "PATH=$SHP109" --check)"; a13keep109 "109-N3g" "$O3G109" >/dev/null
+nogo109 "109-N3g MG-G1 refuses 093 unread (--check): NOT ESTABLISHED — whether the book holds it whole is not claimed, nothing changed" "$(qtv109 inf109.stopp)$(qtr109 mg9.unr '${o:-no answer}' '?x')" "$O3G109" "$D94_109" "$B109"
+check "$(grep -c . "$N3G109/fired")|$( [ -e "$N3G109/.arm" ] && echo armed || echo spent)|$(has "$O3G109" "$MG9HEAD109")|$(has "$O3G109" "$(qtv109 inf109.mg1abs)")|$(has "$O3G109" "$(qtv109 inf109.okp)$MG1PRE109")|$(has "$O3G109" "$(qtv109 mg9.repname)")" "2|spent|no|no|no|no" \
+  "109-N3g' the shim fired once in the run (MG-G1's stage-A reading the first mg093 call); no claim about the ledger — neither 093's absent nor its whole ok line, no 'not whole' wording, no tool named (N6)"
+: > "$N3G109/.arm"; D94_109="$(data94)"; fresh109; O109="$(run109c --env "PATH=$SHP109")"; a13keep109 "109-N3g-deploy" "$O109" >/dev/null
+nogo109 "109-N3g'' the deploy refuses 093 unread at stage A the same way, nothing changed" "$(qtv109 inf109.stopp)$(qtr109 mg9.unr '${o:-no answer}' '?x')" "$O109" "$D94_109" "$B109"
+anc109 n3unr "$(qtv109 mg9.unranc)" "$(python3 -I -c 'import sys; a = sys.argv[1]; assert a.startswith("\"\"|\"?\"*)"); print("\"rh109-never-matches\")" + a[len("\"\"|\"?\"*)"):])' "$(qtv109 mg9.unranc)")"
+: > "$N3G109/.arm"; mutant109 w109-N3g-unr n3unr -- --env "PATH=$SHP109" --check; a13keep109 "109-N3g-w" "$MUT109" >/dev/null
+check "$(has "$MUT109" "$(mg93no109 '?x' n)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 mg9.unr '${o:-no answer}' '?x')")|$MUTRC109|$(grep -c . "$N3G109/fired")" "yes|no|1|4" \
+  "109-N3g-w a weakened copy without MG-G1's \"\"|\"?\"* arm reads the same unanswered reading as 'a 093 that is not whole … (?x)' — a claim about the ledger it never read — caught (the script says NOT ESTABLISHED)"
+rm -rf "${N3G109:?}"
+# ── the third weakened copy (MAP-rehearse N3: QF-G2's neg093 not run), in two forms on S0 (A1-M1). (1) faked: the call replaced
+# by the reading it should give — the line is printed with that value and the run reads GO, so the script cannot tell it apart;
+# the harness's exec reading does: the copy's run made no neg093 call, where N2a's --check (S0, step A1) made one — the control
+# of that reading. (2) MAP's literal form: the call replaced by nothing, o left empty — the line has no reading, and QF-G2's own
+# case refuses it: NO-GO (QF-G2) naming 093-negative-control(unread), nothing changed — caught by the script. ──
+anc109 n3negc "$(qtv109 mg9.negcall)" "o=\"$(qtv109 neg093r0)\"; cih_drop \"\$sub\""
+mutant109 w109-N3-neg n3negc -- --check; a13keep109 "109-N3-neg-w" "$MUT109" >/dev/null
+check "$(checkgo109 "$MUT109")|$(has "$MUT109" "$(qtv109 inf109.neg093)$(qtv109 neg093r0)")|$MUTRC109|$(execw109 "$MUTT109" neg093)|$(has "$O2A109" "$(qtv109 inf109.neg093)$(qtv109 neg093r0)")|$( [ "$(n103 "$(execw109 "$T2A109" neg093)")" -ge 1 ] && echo ran)" \
+      "yesyesnonono0|0|0|samekey|0|yes|0|0|yes|ran" \
+  "109-N3-neg-w a weakened copy that never runs QF-G2's neg093, its reading faked as it should read: GO on S0, nothing changed, exit 0, the line printed with the faked value — the script cannot tell it apart; the exec record can: the copy's run made no neg093 call, where N2a's --check (step A1) printed the same line and made one (its control)"
+anc109 n3negl "$(qtv109 mg9.negcall)" "o=\"\"; cih_drop \"\$sub\""
+D94_109="$(data94)"; mutant109 w109-N3-neg-lit n3negl -- --check; a13keep109 "109-N3-neg-w2" "$MUT109" >/dev/null
+nogo109 "109-N3-neg-w2 a weakened copy that never runs QF-G2's neg093 and leaves its reading empty (MAP's form): QF-G2 refuses, naming 093-negative-control(unread) alone — caught (the script runs it and reads reset=0) — nothing changed" \
+  "$(qtv109 inf109.stopp)$(qtv109 p4.qfg2no) $(qtr109 mg9.negbad '${o:-unread}' unread)." "$MUT109" "$D94_109" "$B109"
+check "$MUTRC109|$(execw109 "$MUTT109" neg093)|$(has "$MUT109" "$(qtv109 inf109.neg093)$(qtv109 neg093r0)")" "1|0|no" \
+  "109-N3-neg-w2' the copy's run made no neg093 call and printed no reading on 093's negative control line"
+check "$(ledgerx109)|$(bookdig109)|$(logsha109)|$(left109)|$( [ -e "$PD/$MIG109P" ] && echo 093file || echo no093)|$(kept109)|$(stk109)|$(snapeq109)|$(LEFT109)|$(live)|$(ancc109)" \
+      "$LX0_109|$B0_109|$L0_109|0|no093|0|0|same|none|$B109|0|$(ls "$AN109"/*.a 2>/dev/null | grep -c .)|-" \
+  "109-N3z S0 again: no 093 in the ledger or on disk, the book and migration.log as at S0, nothing kept, the snapshot's files, no trigger, $B109 serving; every anchor so far the script's own text, once"
+reset109 "109-A1b-end"
+check "$(installed109 "$B109F")|$(kept109)|$(kept107)|$(nskept107)|$(stk109)|$(LEFT109)|$(bookdig109)|$(logsha109)|$( [ -e "$SB/.dhfail109" ] && echo armed || echo disarmed)" "0|0|0|0|0|none|$B0_109|$L0_109|disarmed" \
+  "109-A1bz the step's end: S0 by reset109 — every file $BV109's, nothing kept in any keep folder, no trigger (H8′ disarmed), the book and migration.log as at S0"
 # ══ STEP109 A2 ══
 # F16: none — N4, N5 bring no inbound message: the switches through setk109, store_keys109 and the printed tools; Part E's four settings planted (F8), never a reply
 echo; echo "== 109-A2. the switches (S0 → S0; N4–N5) =="
-unbuilt109 A2 "the switches (N4–N5)"
+# MAP-rehearse §6 step A2 (N4 S108H 108-3 :2673–2781, carried; N5 new, RD7, RD8, RVC-4, RD31), one release on. Every case is a
+# --check, a deploy held at "Type DEPLOY" after NOTAGGED was typed (NS-B1, EVU-B1: nogo109b), or a printed command run as
+# printed. Every plant is a FIXTURE, said so, kept first and put back: the settings files by the chain's fx_file (fxs107,
+# NSK107), k and s together by rh109-seed setk109, the store row alone by store_keys109 (KEEP109); migration.log kept by pk109
+# around every accepted setk109, whose boot appends its WARNING lines (FIXTURES §1: its undo never takes them away). K's switch
+# is turned off and on by its printed lines (KOFF107, KON107 — the only printed K lines; they run the INSTALLED set_config,
+# $BV109's, which manages K). Part QF's switches are turned off by 5.18.108's own printed off pair (cmd9_108), full first
+# (RD7); Parts E, V and U's by the repair EVU-G1 prints, run exactly as printed (RD31), which writes k and s only (RVC-4).
+# kept109, nskept107 and stk109 read 0 after every undo; the step ends in S0 by reset109.
+for f109 in fxs107 fxb107 fxsh107 nskept107 seedk109 sd109 kept109 pk109 pb109 stk109 hold109 csb1run109 nogo109 nogo109b checkgo109 \
+            reset109 tidy109 mutant109 anc109 weak109 ancc109 run109c run_line109c fresh109 last109 rc109 unans109 a13keep109 places109 \
+            qtr109 qtv109 cmd109 cmd9_108 printed109 digest109 dgr109 data94 bookdig109 logsha109 ledgerx109 jv109 js109 kvs109 \
+            installed109 states109 backups109 keysum109 snapeq109 LEFT109 live owner104 dk104 has okline noteline check n103 kv109 \
+            pf109 stopblk109 six109 cmdn109 sd106 sqx sv109 pre0e109 pre0eguard109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step A2 needs $f109(), which 109.0, step A1 or the chain did not define"; exit 2; }
+done
+for v109 in KOFF107 KON107 B109 B109F BV109 V109 P109 DEPLOY109 OUT109 STATE109 R109 SB REPO P PD DATA CTR109 PDD104_IN NSFCSV109 \
+            ALLCSV109 SETX109 VAULT AFTER94 RECS WEB_OK PLUGIN_BASE SALES104 REPORT104 CLKPRE104 CLKF104 OUT108 DV109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step A2 needs $v109, which 109.0 or the chain did not set"; exit 2; }
+done
+pre0eguard109 A2   # A14 reads the quarantine's --check after 5.18.108's copy (109-pre0e): refused here, before any case, where it does not hold (A1-I1)
+
+# ── A2's own helpers ──
+NSCAPS109="$(qtv109 p4.nscaps)"; NSB1T109="$(qtv109 p4.nsb1t)"
+NSCOPIED109="$(sed -nE 's/^.*&& echo "([^"]+)" \|\| echo "[^"]+"\)"$/\1/p' <<<"$(qtv109 p4.nsdone)")"; NSCHANGED109="$(sed -nE 's/^.*\|\| echo "([^"]+)"\)"$/\1/p' <<<"$(qtv109 p4.nsdone)")"
+EVCOPIED109="$(sed -nE 's/^.*&& echo "([^"]+)" \|\| echo "[^"]+"\)"$/\1/p' <<<"$(qtv109 evu.nd)")"; EVCHANGED109="$(sed -nE 's/^.*\|\| echo "([^"]+)"\)"$/\1/p' <<<"$(qtv109 evu.nd)")"
+nsno109() {   # nsno109 CODE NS-SAY caps|nocaps — NS-G1's (or NS-B1's) refusal of a switch on, as the script words it (p4.nsline):
+              # the places as ns_say says them, the p/d capitals sentence or none, NS-B1's tail, its own "$done"
+  qtr109 p4.nsline "$(qtv109 p4.nscasep)" "$( [ "$3" = caps ] && printf '%s' "$NSCAPS109")" "$(qtv109 p4.nsb1p)" "$( [ "$1" = NS-B1 ] && printf '%s' "$NSB1T109")" \
+         '$(ns_say "$n")' "$2" '$EXPECTED_VERSION' "$V109" '$BASELINE_VERSION' "$BV109" '$done' "$( if [ "$1" = NS-B1 ]; then printf '%s' "$NSCOPIED109"; else printf '%s' "$NSCHANGED109"; fi)" '$c' "$1"
+}
+evuno109() {   # evuno109 CODE EVU-SAY — EVU-G1's (or EVU-B1's) refusal as the script words it (evu.nogo)
+  qtr109 evu.nogo "$(qtv109 evu.b1p)" "$( [ "$1" = EVU-B1 ] && printf '%s' "$NSB1T109")" '$(ns_say "$n")' "$2" '$nd' "$( if [ "$1" = EVU-B1 ]; then printf '%s' "$EVCOPIED109"; else printf '%s' "$EVCHANGED109"; fi)" '$c' "$1"
+}
+evucaps109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 evu.caps '$c' "$1" '$(ns_say "$n")' "$2" '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")"; }   # evucaps109 CODE EVU-SAY — its capitals note, whole
+evupd109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 evu.pd '$c' "$1")"; }   # evupd109 CODE — its p/d note, whole
+evusaved109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 evu.saved '$1' "$1" '$k' "$2" | sed 's/\\"/"/g')"; }   # evusaved109 CODE KEY — the note after each repair
+EVREP109() { case "$1" in existing_customer_enabled) echo EC_REPAIR_CMD ;; winback_ended_enabled) echo WB_REPAIR_CMD ;; customer_standing_enabled) echo CS_REPAIR_CMD ;; *) echo NONE ;; esac; }   # evu_repair's own map (I109 8549–8551), as rb_var's repair arm reads (A1's RBV109)
+line109() {   # line109 LINE — a printed command line run as run_line109c runs it (its environment, under the clock), with nothing typed
+              # and none of the run bookkeeping: the ACTION of a held run (S108H's line108, on this release's folders)
+  env PATH="$SB/datebin:$SB/bin:$PATH" FAKE_TODAY="$AFTER94" DNB_OUT="$OUT109" DNB_RECORDS="$RECS" DNB_WEBSITE="$WEB_OK" GUARD_SECONDS=3 \
+      DN_DATA_DIR="$DATA" PLUGIN_BASE="$PLUGIN_BASE" DNB_SALES_LOG_DIR="$SALES104" DNB_REPAIR_LOG_DIR="$OUT109" DNB_REPORT_DIR="$REPORT104" LD_PRELOAD="$CLKPRE104" \
+      RH104_CLOCK_FILE="$CLKF104" RH106_TOUCH=1 bash -c "$1" </dev/null 2>&1
+}
+lkx109() { local k p; for k in "$@"; do for p in k s; do echo "$k@$p"; done; done | LC_ALL=C sort | paste -sd' ' -; }   # lkx109 KEY… — each KEY in the file and the store row, as lk_diff names them
+nsfsay109() {   # nsfsay109 KEY… — ns_say's words for each KEY read on in p, d, k, s (this rehearsal's places109; not off: neither absent, empty, v0, null nor norow), "; " between — K's, Q's and W.1's note as found, never typed
+  local k l o="" pl c x
+  for k in "$@"; do
+    l="$(kv109 "$(places109 "$k")" "$k")"; pl=""
+    for c in p d k s; do x="$(tr ',' '\n' <<<"$l" | sed -n "s/^$c://p")"; case "$x" in ''|absent|empty|v0|null|norow) ;; *) pl="$pl, $c" ;; esac; done
+    [ -z "$pl" ] || o="$o; $k in ${pl#, }"
+  done
+  printf '%s' "${o#; }"
+}
+# What a printed command changes in the four places (map-cases 8k3's "at that key alone"): every key of the LK reading — the
+# ladder's and the script's $X list, the eight new keys among them (ALLCSV109, SETX109) — in k, s, p and d, each as
+# key@place=<sha256 prefix of its JSON value>, sorted; never a value (S108H's rbkmap108 on 109's lists). And what a repair could
+# leave behind (8k5): S108H's rblb108 on 109's readers.
+km109() {
+  sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
+  python3 -I - "$DATA/kyc_config.json" "$DATA/plugin.sqlite3" "$PD/data/config.json" "$DATA/config.json" "$ALLCSV109,$SETX109" <<'PY' 2>/dev/null || echo unread
+import hashlib, json, os, sqlite3, sys
+kf, db, pf, df, names = sys.argv[1:6]
+want = set(n for n in names.split(',') if n)
+def fread(f):
+    if not os.path.exists(f):
+        return {}
+    d = json.load(open(f, encoding='utf-8'))
+    assert isinstance(d, dict)
+    return d
+c = sqlite3.connect('file:%s?mode=ro' % db, uri=True, timeout=15)
+c.execute('PRAGMA query_only = ON')
+r = c.execute('SELECT data FROM kyc_config WHERE id = 0').fetchone()
+s = json.loads(r[0]) if r else {}
+assert want and isinstance(s, dict)
+out = []
+for p, d in (('k', fread(kf)), ('s', s), ('p', fread(pf)), ('d', fread(df))):
+    for k in d:
+        if k in want:
+            out.append('%s@%s=%s' % (k, p, hashlib.sha256(json.dumps(d[k], sort_keys=True).encode('utf-8')).hexdigest()[:16]))
+print('\n'.join(sorted(out)))
+PY
+}
+kmoved109() { comm -3 <(printf '%s\n' "$1" | LC_ALL=C sort) <(printf '%s\n' "$2" | LC_ALL=C sort) | tr -d '\t' | sed 's/=.*$//' | grep . | LC_ALL=C sort -u | paste -sd' ' -; }   # kmoved109 BEFORE AFTER — the key@place entries that differ
+lb109() {   # lb109 — "N|D|V|S|M|F|L": the book's owner's tmp.* folders in the stand-in exec's TMPDIR and their names' digest, vault.json
+            # files under them, the live vault's sha256 prefix and mtime, the data folder's file names' digest, the ledger's digest
+  local t="${TMPDIR:-/tmp}" u l; u="$(owner104)"; u="${u%%:*}"
+  l="$(find "$t" -mindepth 1 -maxdepth 1 -type d -name 'tmp.*' -uid "$u" 2>/dev/null | LC_ALL=C sort)"
+  sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
+  printf '%s|%s|%s|%s|%s|%s|%s' "$(grep -c . <<<"$l")" "$(sha256sum <<<"$l" | cut -c1-16)" \
+    "$(find "$t" -mindepth 2 -maxdepth 2 -path "$t/tmp.*/vault.json" 2>/dev/null | grep -c .)" \
+    "$(sha256sum < "$VAULT" 2>/dev/null | cut -c1-16)" "$(stat -c %Y "$VAULT" 2>/dev/null)" \
+    "$(find "$DATA" -mindepth 1 -printf '%P\n' 2>/dev/null | LC_ALL=C sort | sha256sum | cut -c1-16)" "$(ledgerx109 | sha256sum | cut -c1-16)"
+}
+replog109() { ls -1t "$OUT109"/repair-"$1"-*.log 2>/dev/null | head -1; }   # replog109 KEY — the newest log a printed repair of KEY wrote (its LOGW, in the run folder)
+# partNS S4's "no command printed", over the WHOLE output (A2-M1): 5.18.109 prints its repairs BEFORE the STOP (evu_repair,
+# I109:8541–8555), so six109 — the six-space lines from the stop on — cannot see a regression of that shape. DVL109 is the twenty
+# display commands (DV109: owner_cmds' nineteen and FW_WORDING_CMD) each as printed alone (cmd109), read once; dvn109 counts the
+# lines of an output that print one of them.
+DVL109="$(for v109 in $(tr ',' ' ' <<<"$DV109"); do printf '      %s\n' "$(cmd109 "$v109")"; done)"
+dvn109() { grep -cxF -f <(printf '%s\n' "$DVL109") <<<"$1"; }   # dvn109 OUTPUT — how many lines of OUTPUT print one of the twenty display commands alone
+
+# ── 109-N4-0 the entry: S0 (A1's end) read once; a --check GO — NS-G1 ok on Part QF's two (absent in all four places, pre1), K's,
+# Q's and W.1's switches noted as found, EVU-G1 ok, EVU-N1 none set and no plan id ──
+D0A2_109="$(data94)"; B0A2_109="$(bookdig109)"; L0A2_109="$(logsha109)"; DG0A2_109="$(digest109)"; KM0A2_109="$(km109)"
+NSFALL109="$(nsfsay109 $(tr ',' ' ' <<<"$NSFCSV109"))"
+fresh109; O4E109="$(run109c --check)"; a13keep109 "109-N4-0" "$O4E109" >/dev/null
+check "$(checkgo109 "$O4E109")|$(okline "$O4E109" NS-G1 "$(qtv109 inf109.nsok)")|$(noteline "$O4E109" NS-G1 "$(qtr109 nsfnote109 '$c' NS-G1)$(qtr109 nsfon109 '$(ns_say "$f")' "$NSFALL109")")|$(okline "$O4E109" EVU-G1 "$(qtv109 inf109.evuok)")|$(noteline "$O4E109" EVU-N1 "$(qtv109 evu.x5none)" "$(qtv109 evu.exn0)")|$(kv109 "$(places109 quote_fees_enabled)" quote_fees_enabled)|$(grep -c '@' <<<"$KM0A2_109" | grep -cv '^0$')" \
+      "yesyesnonono0|0|0|samekey|0|yes|yes|yes|yes|k:absent,s:absent,p:absent,d:absent|1" \
+  "109-N4-0 the entry, S0: a --check GO, nothing changed — NS-G1 reads Part QF's two off in all four places (absent, as production has them); K's, Q's and W.1's switches noted as found ($NSFALL109); EVU-G1 reads Parts E, V and U's three off; EVU-N1 'none is set in any place' and no plan id (O15 leaves nothing out); the LK key map read (km109)"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N4 — NS-G1 and NS-B1 on Part QF's two switches (S108H 108-3 :2673–2781, carried): in each of the four places, a NO-GO with no
+# command printed (partNS S4), the p/d capitals where a switch reads on in p or d; K, Q and W.1 reported, never judged; NS-B1 at
+# the DEPLOY hold; then the remedy run (RD7): 5.18.108's own off pair, full first.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+check "$( [ -n "$NSCOPIED109" ] && [ -n "$NSCHANGED109" ] && [ "$NSCOPIED109" != "$NSCHANGED109" ] && echo words)|$(case "$(qtv109 p4.nscasep)" in *"$NSCAPS109"*) echo caps ;; esac)|$(case "$(qtv109 p4.nsb1p)" in *"$NSB1T109"*) echo tail ;; esac)|$(case "$(qtv109 p4.nscasep)" in "$(qtv109 p4.nspdanc)"*) echo anchor ;; esac)|$(case "$(qtv109 p4.nsline)" in *"$(qtv109 p4.nscasep)"*"$(qtv109 p4.nsb1p)"*) echo line ;; esac)|$(case "$(nsno109 NS-G1 'quote_fees_enabled in p' caps)" in '<'*|*'$'*) echo unrendered ;; *"$NSCAPS109"*) echo rendered ;; esac)|$(case "$(evuno109 EVU-B1 'existing_customer_enabled in k')" in '<'*|*'$'*) echo unrendered ;; *"$NSB1T109"*"$EVCOPIED109"*) echo evrendered ;; esac)|$(grep -c . <<<"$DVL109")|$(grep -c '<cmd109' <<<"$DVL109")|$(dvn109 "$(printf '%s\n' x "$(sed -n 1p <<<"$DVL109")" "  $(sed -n 1p <<<"$DVL109")" y)")" \
+      "words|caps|tail|anchor|line|rendered|evrendered|20|0|1" \
+  "109-N4-0' NS-G1's and NS-B1's refusal line read from the script's one registered line, its p/d capitals sentence and NS-B1's tail inside it, its 'Nothing was copied'/'Nothing was changed' its own; the p/d weakened copy's anchor the start of that sentence's case; the line renders whole; EVU-B1's renders likewise; the twenty display commands each rendered (dvn109's list), and its control: a line printing one alone counts once, the same line indented otherwise not"
+NSPDW109="$(t="$(qtv109 p4.nspdanc)"; printf '%s' "${t%% in *} in *:x*) printf")"   # the p/d wording's weakened copy: the capitals sentence keyed on no place
+anc109 n4nspd "$(qtv109 p4.nspdanc)" "$NSPDW109"
+# ── N4a, N4b — a switch on in p, in d (each a FIXTURE: no release writes these files, and 5.18.108's set_config manages both keys
+# in k and s only): NO-GO naming key and place, never a value, with the capitals sentence (send the log first: the repair writes
+# k and s only), no command printed; LK-G1 holds the setting as a note. Their weakened copy loses the capitals sentence — caught. ──
+for c109 in p:quote_fees_enabled:a d:connection_quote_full_enabled:b; do
+  pl109="${c109%%:*}"; k109="${c109#*:}"; k109="${k109%%:*}"; l109="109-N4${c109##*:}"
+  X109="$(fxs107 "$pl109" "ns109${c109##*:}" "{\"$k109\":\"1\"}")"
+  D94_109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  nogo109 "$l109 NS-G1 refuses $k109 on in $pl109 (a FIXTURE, '1'): naming the key and the place, never a value, nothing changed" \
+    "$(qtv109 inf109.stopp)$(nsno109 NS-G1 "$k109 in $pl109" caps)" "$O109" "$D94_109" "$B109"
+  check "$(sd106 "$X109" 0 fixture)|$(noteline "$O109" LK-G1 "$(qtv109 p4.lkheld)")|$(six109 "$O109")|$(dvn109 "$O109")" "true|yes|0|0" \
+    "${l109}' the capitals sentence (WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE), the repair named in prose and no command line printed (partNS S4) — none from the stop on, and none of the twenty display commands anywhere in the run (dvn109: 5.18.109 prints its repairs before the STOP); LK-G1 notes the setting held by a config.json, compared after the copy"
+  mutant109 "w109-N4${c109##*:}-pd" n4nspd -- --check; a13keep109 "$l109-w" "$MUT109" >/dev/null
+  check "$(has "$MUT109" "$(qtv109 inf109.stopp)$(nsno109 NS-G1 "$k109 in $pl109" nocaps)")|$(grep -cF -- "$NSCAPS109" <<<"$MUT109")|$MUTRC109" "yes|0|1" \
+    "${l109}-w a weakened copy keying the capitals sentence on no place refuses the same plant without it — caught (the script prints it)"
+  check "$(sd106 "$(fxb107 "$pl109" "ns109${c109##*:}")" 0 fixture)|$(nskept107)|$(snapeq109)|$(data94)" "true|0|same|$D0A2_109" "${l109}* put back: the file byte for byte, nothing kept"
+done
+# ── N4c — k alone ('yes': on): NO-GO without the capitals sentence; LK-G1 names the one key where the file and the store row disagree ──
+X4C109="$(fxs107 k ns109c '{"quote_fees_enabled":"yes"}')"
+D94_109="$(data94)"; fresh109; O4C109="$(run109c --check)"; a13keep109 "109-N4c" "$O4C109" >/dev/null
+nogo109 "109-N4c NS-G1 refuses quote_fees_enabled on in k alone (a FIXTURE, 'yes'), nothing changed" "$(qtv109 inf109.stopp)$(nsno109 NS-G1 'quote_fees_enabled in k' nocaps)" "$O4C109" "$D94_109" "$B109"
+check "$(sd106 "$X4C109" 0 fixture)|$(noteline "$O4C109" LK-G1 "$(pf109 p4.lkdis quote_fees_enabled)")|$(grep -cF -- "$NSCAPS109" <<<"$O4C109")|$(six109 "$O4C109")|$(dvn109 "$O4C109")" "true|yes|0|0|0" \
+  "109-N4c' no capitals sentence (k and s are the repair's own places), no command line — none from the stop on and none of the twenty anywhere in the run (dvn109); LK-G1: file and store disagree on quote_fees_enabled alone"
+check "$(sd106 "$(fxb107 k ns109c)" 0 fixture)|$(nskept107)|$(snapeq109)|$(data94)" "true|0|same|$D0A2_109" "109-N4c* put back"
+# ── N4d — the store row alone, an integer (rh109-seed store_keys109, through the store's own save(): a FIXTURE) ──
+X4D109="$(seedk109 "$PD" store_keys109 ns109d '"keys":{"connection_quote_full_enabled":1}')"
+check "$(sd109 "$X4D109" fixture)|$(sd109 "$X4D109" places)|$(sd109 "$X4D109" file)|$(js109 connection_quote_full_enabled)|$(jv109 connection_quote_full_enabled)|$(kept109)" "1|s|unchanged|1|absent|$(sd109 "$X4D109" kept_files)" \
+  "109-N4d0 connection_quote_full_enabled 1 (an integer) in the store row alone, a FIXTURE: kyc_config.json unchanged"
+D94_109="$(data94)"; fresh109; O4D109="$(run109c --check)"; a13keep109 "109-N4d" "$O4D109" >/dev/null
+nogo109 "109-N4d NS-G1 refuses connection_quote_full_enabled on in s (the store row the staff summary reads first), nothing changed" "$(qtv109 inf109.stopp)$(nsno109 NS-G1 'connection_quote_full_enabled in s' nocaps)" "$O4D109" "$D94_109" "$B109"
+U4D109="$(seedk109 "$PD" store_keys109_undo ns109d)"
+check "$(sd109 "$U4D109" since)|$(js109 connection_quote_full_enabled)|$(bookdig109)|$(kept109)|$(snapeq109)" "as-planted|absent|$B0A2_109|0|same" "109-N4d* put back: the store row's text byte for byte (the book's digest as at S0)"
+# ── N4e — both switches on in k and s through PluginConfig::saveOverrides — the generic writer (rh109-seed setk109; its boot may log
+# a WARNING line: migration.log kept first and put back) ──
+pk109 mlog4e "$DATA/migration.log"
+X4E109="$(seedk109 "$PD" setk109 ns109e '"keys":{"quote_fees_enabled":"1","connection_quote_full_enabled":"1"}')"
+check "$(sd109 "$X4E109" fixture)|$(sd109 "$X4E109" places)|$(jv109 quote_fees_enabled)|$(js109 quote_fees_enabled)|$(jv109 connection_quote_full_enabled)|$(js109 connection_quote_full_enabled)|$(kept109)" "0|k,s|\"1\"|\"1\"|\"1\"|\"1\"|$(sd109 "$X4E109" kept_files)" \
+  "109-N4e0 both switches '1' in kyc_config.json and the store row together, through the release's own saveOverrides ($(sd109 "$X4E109" boot_warnings) carried WARNING line(s) its boot logged, mlog=$(sd109 "$X4E109" mlog); migration.log kept first)"
+D94_109="$(data94)"; fresh109; O4E2_109="$(run109c --check)"; a13keep109 "109-N4e" "$O4E2_109" >/dev/null
+nogo109 "109-N4e NS-G1 refuses both switches on in k and s, by key and place, nothing changed" "$(qtv109 inf109.stopp)$(nsno109 NS-G1 'quote_fees_enabled in k, s; connection_quote_full_enabled in k, s' nocaps)" "$O4E2_109" "$D94_109" "$B109"
+U4E109="$(seedk109 "$PD" setk109_undo ns109e)"
+check "$(sd109 "$U4E109" since_k)|$(sd109 "$U4E109" since_s)|$(pb109 mlog4e)|$(logsha109)|$(jv109 quote_fees_enabled)|$(js109 quote_fees_enabled)|$(bookdig109)|$(snapeq109)|$(kept109)" \
+      "as-planted|as-planted|same|$L0A2_109|absent|absent|$B0A2_109|same|0" "109-N4e* put back: kyc_config.json and the store row byte for byte, migration.log as at S0, nothing kept"
+# ── N4f — off values left present, each place by its own writer: p '0', d 'off', k 'false' and '', s 0 for both: NS-G1 ok (not
+# presence), GO; LK-G1 holds the settings in p and d as notes ──
+X4FP109="$(fxs107 p ns109fp '{"quote_fees_enabled":"0"}')"; X4FD109="$(fxs107 d ns109fd '{"connection_quote_full_enabled":"off"}')"
+X4FK109="$(fxs107 k ns109fk '{"quote_fees_enabled":"false","connection_quote_full_enabled":""}')"
+X4FS109="$(seedk109 "$PD" store_keys109 ns109fs '"keys":{"quote_fees_enabled":0,"connection_quote_full_enabled":0}')"
+fresh109; O4F109="$(run109c --check)"; a13keep109 "109-N4f" "$O4F109" >/dev/null
+check "$(sd106 "$X4FP109" 0 fixture)$(sd106 "$X4FD109" 0 fixture)$(sd106 "$X4FK109" 0 fixture)|$(sd109 "$X4FS109" places)|$(checkgo109 "$O4F109")|$(okline "$O4F109" NS-G1 "$(qtv109 inf109.nsok)")|$(noteline "$O4F109" LK-G1 "$(qtv109 p4.lkheld)")" \
+      "truetruetrue|s|yesyesnonono0|0|0|samekey|0|yes|yes" \
+  "109-N4f off values left present — p '0', d 'off', k 'false' and '', s 0 (each place's own FIXTURE writer): NS-G1 reads both off in all four places (an off value present is off), GO, nothing changed; LK-G1 notes the settings held by a config.json"
+U4FS109="$(seedk109 "$PD" store_keys109_undo ns109fs)"
+check "$(sd109 "$U4FS109" since)|$(sd106 "$(fxb107 k ns109fk)" 0 fixture)$(sd106 "$(fxb107 d ns109fd)" 0 fixture)$(sd106 "$(fxb107 p ns109fp)" 0 fixture)|$(nskept107)|$(kept109)|$(snapeq109)|$(bookdig109)" "as-planted|truetruetrue|0|0|same|$B0A2_109" "109-N4f* put back, each place byte for byte"
+# ── N4g — the rule's control: a weakened copy counting '1' among the off values — its in-memory '1' then reads off and NS-G1 refuses
+# NOT ESTABLISHED on S0, which N4-0's --check read GO: the GO depends on the control ──
+anc109 n4nsctl "$(qtv109 p4.nsctlanc)" "$(python3 -I -c 'import sys; a = sys.argv[1]; assert a.endswith("; };"); print(a[:-4] + " || $v === \x271\x27; };")' "$(qtv109 p4.nsctlanc)")"
+mutant109 w109-N4g-ctl n4nsctl -- --check; a13keep109 "109-N4g" "$MUT109" >/dev/null
+check "$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.nsctlno '$(qf_kv "$o" nsctl)' bad '$c' NS-G1)")|$(has "$MUT109" "  $V109$(qtv109 inf109.checkgo)")|$MUTRC109|$(has "$O4E109" "  $V109$(qtv109 inf109.checkgo)")" \
+      "yes|no|1|yes" "109-N4g a weakened copy counting '1' as off: NS-G1 refuses NOT ESTABLISHED — the switch rule's controls did not hold (nsctl=bad) — on the state N4-0 read GO: caught, and the GO rests on the control"
+# ── N4i — a YES setting set (connection_quote_yes_hours, k and s, through saveOverrides): GO, noted per place by key name ──
+pk109 mlog4i "$DATA/migration.log"
+X4I109="$(seedk109 "$PD" setk109 ns109i '"keys":{"connection_quote_yes_hours":"24"}')"
+fresh109; O4I109="$(run109c --check)"; a13keep109 "109-N4i" "$O4I109" >/dev/null
+check "$(sd109 "$X4I109" places)|$(checkgo109 "$O4I109")|$(noteline "$O4I109" NS-G1 "$(qtr109 nsyes109 '$( [ "$t" = "-" ] && echo "none set" || ns_say "$t")' 'connection_quote_yes_hours in k, s')")" "k,s|yesyesnonono0|0|0|samekey|0|yes" \
+  "109-N4i a YES setting set in k and s (connection_quote_yes_hours): GO — none acts while connection_quote_full_enabled is off — and NS-G1 notes it by key name and place, never a value"
+U4I109="$(seedk109 "$PD" setk109_undo ns109i)"
+check "$(sd109 "$U4I109" since_k)|$(sd109 "$U4I109" since_s)|$(pb109 mlog4i)|$(logsha109)|$(snapeq109)|$(bookdig109)|$(kept109)" "as-planted|as-planted|same|$L0A2_109|same|$B0A2_109|0" "109-N4i* put back"
+# ── N4h — K off by its printed line (KOFF107, the one printed K off line: it runs the INSTALLED set_config, $BV109's, which manages
+# K), never judged (QD10): GO, K's switch gone from the note of the three as found. Then K on again by its printed line (KON107):
+# every key's value and the data as at S0 (after N4i, so that no byte-level reading follows it before the step's reset) ──
+OK4H109="$(run_line109c "" "$KOFF107")"; RK4H109="$(rc109)"
+check "$RK4H109|$(has "$OK4H109" '  quoted_no_prices_enabled = 0')|$(jv109 quoted_no_prices_enabled)|$(kvs109 sjv quoted_no_prices_enabled)" '0|yes|"0"|"0"' "109-N4h0 K off by $BV109's installed set_config, its printed line run as printed: '  quoted_no_prices_enabled = 0', exit 0, '0' in kyc_config.json and in the store row"
+fresh109; O4H109="$(run109c --check)"; a13keep109 "109-N4h" "$O4H109" >/dev/null
+NSFQW109="$(nsfsay109 $(tr ',' '\n' <<<"$NSFCSV109" | grep -vx quoted_no_prices_enabled))"
+check "$(checkgo109 "$O4H109")|$(okline "$O4H109" NS-G1 "$(qtv109 inf109.nsok)")|$(noteline "$O4H109" NS-G1 "$(qtr109 nsfnote109 '$c' NS-G1)$(qtr109 nsfon109 '$(ns_say "$f")' "$NSFQW109")")|$(grep -cF -- 'quoted_no_prices_enabled in ' <<<"$(grep -F -- "$(qtr109 nsfnote109 '$c' NS-G1)" <<<"$O4H109")")" \
+      "yesyesnonono0|0|0|samekey|0|yes|yes|0" "109-N4h K off is the owner's, never judged: GO, NS-G1 ok on Part QF's two switches, and the note of K's, Q's and W.1's switches as found lists Q's and W.1's alone ($NSFQW109)"
+OK4HB109="$(run_line109c "" "$KON107")"
+check "$(rc109)|$(has "$OK4HB109" '  quoted_no_prices_enabled = 1')|$(jv109 quoted_no_prices_enabled)|$(kvs109 sjv quoted_no_prices_enabled)|$(digest109)|$(data94)|$(r="$(dgr109)"; echo "${r#*:}")" "0|yes|\"1\"|\"1\"|$DG0A2_109|$D0A2_109|-:k" \
+  "109-N4h* K on again by its printed line: '1' in both places; every ladder and \$X key's value in the four places and the data as at S0, no place unread (dgr109)"
+# ── N4j — NS-B1 at the DEPLOY hold (ns_check NS-B1 in qf_keep_and_baseline, before EVU-B1 and LK-B1's comparison and its 6 s
+# pause): Part QF's switch turned on in k while the run waits at Type DEPLOY, NOTAGGED already typed at its prompt (a FIXTURE
+# writer: nothing the release ships writes it so) ──
+LKB1P109="$(sed -E 's/\$\{d:-.*$//' <<<"$(qtv109 p4.lkb1line)")"   # LK-B1's refusal, up to its list of keys
+D94_109="$(data94)"
+csb1run109 "109-N4j" "$DEPLOY109" -- fxsh107 k nsb1109 '{"connection_quote_full_enabled":"1"}'; a13keep109 "109-N4j" "$HOLDOUT109" >/dev/null
+nogo109b "109-N4j NS-B1: connection_quote_full_enabled on in k after stage A (a FIXTURE at Type DEPLOY): refused after DEPLOY — 'it was turned on during this run, after stage A. Nothing was copied' — 'Nothing further was done', exit 1, $B109 serving, no file of $V109 on disk" \
+  "$(qtv109 inf109.stopp)$(nsno109 NS-B1 'connection_quote_full_enabled in k' nocaps)" "$HOLDOUT109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(has "$HOLDOUT109" "$(qtv109 p4.lkb1ok)")|$(has "$HOLDOUT109" "$LKB1P109")|$(has "$HOLDOUT109" "$(qtv109 p4.wait6)")|$(has "$HOLDOUT109" "$(qtv109 inf109.okp)$(qtv109 inf109.evub1) $(qtv109 inf109.evuok)")" \
+      "yes|0|none|no|no|no|no" "109-N4j-hold the plant made at the hold (exit 0), every answer typed at its prompt; no LK-B1 line, no 6 s pause, and no EVU-B1 line: NS-B1 stops first"
+tidy109 "109-N4j"
+check "$(sd106 "$(fxb107 k nsb1109)" 0 fixture)|$(nskept107)|$(data94)|$(states109)|$(backups109)|$(keysum109)" "true|0|$D94_109|0|0|nokey" "109-N4j* put back: the data as before the run; the refused deploy's state file, backup and LK key moved into its case folder"
+anc109 n4nsb1 "$(qtv109 p4.nsb1call)" ": $(qtv109 p4.nsb1call)"
+WK4J109="$(weak109 w109-N4j-nsb1 n4nsb1)"; D94_109="$(data94)"
+R109_MUTANT_OUT=1 csb1run109 "109-N4j-w" "$WK4J109" -- fxsh107 k nsb1w109 '{"connection_quote_full_enabled":"1"}'
+rm -f -- "${WK4J109:?}"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(has "$HOLDOUT109" "$(qtv109 inf109.stopp)$(nsno109 NS-B1 'connection_quote_full_enabled in k' nocaps)")|$(okline "$HOLDOUT109" "$(qtv109 inf109.evub1)" "$(qtv109 inf109.evuok)" "$(qtv109 inf109.nsb1tail)")|$(has "$HOLDOUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.lkb1line '${d:-the readings differ}' 'connection_quote_full_enabled@k')")|$(rc109)|$(live)|$(installed109 "$B109F")" \
+      "yes|0|none|no|yes|yes|1|$B109|0" "109-N4j-w a weakened copy with NS-B1 made a no-op: EVU-B1, which runs next (I109:8800), reads its own three off — its ok line, read again after DEPLOY — and the same plant is then refused by LK-B1's words (connection_quote_full_enabled@k), the next floor — caught (the script refuses it as NS-B1); nothing copied"
+tidy109 "109-N4j-w"
+check "$(sd106 "$(fxb107 k nsb1w109)" 0 fixture)|$(nskept107)|$(data94)|$(states109)|$(backups109)" "true|0|$D94_109|0|0" "109-N4j-w* put back"
+# ── N4j′ — the control: K off by its printed line at the same hold — NS-B1 and EVU-B1 ok, then LK-B1 refuses the ladder key that
+# changed (K, file and store row), nothing copied; K on again by its printed line after ──
+csb1run109 "109-N4jp" "$DEPLOY109" -- line109 "$KOFF107"; a13keep109 "109-N4jp" "$HOLDOUT109" >/dev/null
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(grep -cxF '  quoted_no_prices_enabled = 0' "$R109/logs/act-$(tag106 "109-N4jp").txt" 2>/dev/null)|$(has "$HOLDOUT109" "$(qtv109 inf109.okp)$(qtv109 inf109.nsb1)$(qtv109 inf109.nsok)$(qtv109 inf109.nsb1tail)")|$(okline "$HOLDOUT109" "$(qtv109 inf109.evub1)" "$(qtv109 inf109.evuok)" "$(qtv109 inf109.nsb1tail)")|$(has "$HOLDOUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.lkb1line '${d:-the readings differ}' "$(lkx109 quoted_no_prices_enabled)")")|$(has "$HOLDOUT109" "$(qtv109 p4.wait6)")|$(rc109)|$(live)|$(installed109 "$B109F")" \
+      "yes|0|none|1|yes|yes|yes|no|1|$B109|0" \
+  "109-N4j' K off by its printed line at the DEPLOY hold ('  quoted_no_prices_enabled = 0'): NS-B1 ok on Part QF's two switches and EVU-B1 ok on its three, each read again after DEPLOY, never judging K; LK-B1 then refuses the ladder key that changed, in the file and the store row — nothing copied, exit 1, $B109 serving"
+tidy109 "109-N4jp"
+OK4J109="$(run_line109c "" "$KON107")"
+check "$(rc109)|$(has "$OK4J109" '  quoted_no_prices_enabled = 1')|$(jv109 quoted_no_prices_enabled)|$(kvs109 sjv quoted_no_prices_enabled)|$(digest109)|$(data94)|$(states109)|$(backups109)|$(r="$(dgr109)"; echo "${r#*:}")" "0|yes|\"1\"|\"1\"|$DG0A2_109|$D0A2_109|0|0|-:k" \
+  "109-N4j'* K on again by its printed line; every key's value and the data as at S0, no place unread (dgr109); the refused deploy's records in its case folder"
+# ── N4r — the remedy as NS-G1 names it (RD7): both on in k and s again (setk109), the refusal, then 5.18.108's own printed off pair,
+# rendered from its own assignments (cmd9_108): the refused order first — fees before full, refused by the installed set_config
+# with nothing saved — then full, then fees, each moving its key alone in k and s; then a --check GO with '0' present ──
+NYT109='Not yet: connection_quote_full_enabled is on. Switch it off first, then this. Nothing was saved.'   # 5.18.108's set_config's own words (a tool's text, counted in Git below)
+check "$(git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$NYT109")|$(cmd9_108 p8.asgfulloff | grep -cF -- '--key connection_quote_full_enabled --value 0')|$(cmd9_108 p8.asgfeesoff | grep -cF -- '--key quote_fees_enabled --value 0')" "1|1|1" \
+  "109-N4r-0 the remedy's means: $BV109's set_config's order rule in its own words (counted in Git), and 5.18.108's own off pair rendered from its assignments"
+pk109 mlog4r "$DATA/migration.log"
+X4R109="$(seedk109 "$PD" setk109 ns109r '"keys":{"quote_fees_enabled":"1","connection_quote_full_enabled":"1"}')"
+D94_109="$(data94)"; fresh109; O4R109="$(run109c --check)"; a13keep109 "109-N4r" "$O4R109" >/dev/null
+nogo109 "109-N4r both on in k and s (setk109, a FIXTURE): NS-G1 refuses, naming the installed set_config's off pair in prose, full first, and printing no command" "$(qtv109 inf109.stopp)$(nsno109 NS-G1 'quote_fees_enabled in k, s; connection_quote_full_enabled in k, s' nocaps)" "$O4R109" "$D94_109" "$B109"
+KM4R0_109="$(km109)"; O4R1_109="$(run_line109c "" "$(cmd9_108 p8.asgfeesoff)")"; KM4R1_109="$(km109)"
+check "$(grep -cxF -- "  $NYT109" <<<"$O4R1_109")|$(has "$O4R1_109" '  quote_fees_enabled = 0')|$(kmoved109 "$KM4R0_109" "$KM4R1_109")|$( [ "$(grep -c '@k=' <<<"$KM4R0_109")" -ge 3 ] && [ "$(grep -c '@k=' <<<"$KM4R1_109")" -ge 3 ] && echo read)|$(jv109 quote_fees_enabled)" '1|no||read|"1"' \
+  "109-N4r1 5.18.108's QF_FEES_OFF_CMD first (the refused order): '$NYT109' — nothing saved, no LK key moved in k, s, p or d, both readings read"
+O4R2_109="$(run_line109c "" "$(cmd9_108 p8.asgfulloff)")"; KM4R2_109="$(km109)"
+check "$(has "$O4R2_109" '  connection_quote_full_enabled = 0')|$(kmoved109 "$KM4R1_109" "$KM4R2_109")|$(jv109 connection_quote_full_enabled)|$(js109 connection_quote_full_enabled)" \
+      "yes|$(lkx109 connection_quote_full_enabled)|\"0\"|\"0\"" "109-N4r2 5.18.108's QF_FULL_OFF_CMD as rendered: '  connection_quote_full_enabled = 0' — that key alone moves, in k and s"
+O4R3_109="$(run_line109c "" "$(cmd9_108 p8.asgfeesoff)")"; KM4R3_109="$(km109)"
+check "$(has "$O4R3_109" '  quote_fees_enabled = 0')|$(kmoved109 "$KM4R2_109" "$KM4R3_109")|$(jv109 quote_fees_enabled)|$(js109 quote_fees_enabled)" \
+      "yes|$(lkx109 quote_fees_enabled)|\"0\"|\"0\"" "109-N4r3 5.18.108's QF_FEES_OFF_CMD, now in its order: '  quote_fees_enabled = 0' — that key alone moves, in k and s; both '0'"
+fresh109; O4R4_109="$(run109c --check)"; a13keep109 "109-N4r4" "$O4R4_109" >/dev/null
+check "$(checkgo109 "$O4R4_109")|$(okline "$O4R4_109" NS-G1 "$(qtv109 inf109.nsok)")|$(kv109 "$(places109 connection_quote_full_enabled)" connection_quote_full_enabled)" "yesyesnonono0|0|0|samekey|0|yes|k:v0,s:v0,p:absent,d:absent" \
+  "109-N4r4 the remedy holds: a --check with '0' present in k and s — NS-G1 ok, GO, nothing changed"
+U4R109="$(seedk109 "$PD" setk109_undo ns109r)"
+check "$(sd109 "$U4R109" since_k)|$(sd109 "$U4R109" since_s)|$(pb109 mlog4r)|$(jv109 quote_fees_enabled)|$(js109 connection_quote_full_enabled)|$(kept109)|$(snapeq109)" "moved|moved|same|absent|absent|0|same" \
+  "109-N4r* put back: k and the store row as kept (since=moved: the off pair wrote them after the plant), migration.log as at S0, nothing kept — both keys absent again"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N5 — EVU-G1, EVU-B1, EVU-N1 (new; root docs/81 §R.6 RD8, §R.6.5 RVC-4, RD31). Parts E, V and U's three switches: on in any of
+# the four places is NO-GO, the refusal naming key and place, never a value, with EC_REPAIR_CMD (WB_…, CS_…) printed alone before
+# it — 5.18.109's own set_config from the release commit, since 5.18.108's refuses the keys — and run here exactly as printed,
+# under 5.18.108, which writes k and s only (8l's shape: a p plant still refuses after it). Off values present are off. EVU-B1 at
+# the DEPLOY hold; EVU-N1 reports the other five new keys, never judged.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+check "$(for k109 in existing_customer_enabled winback_ended_enabled customer_standing_enabled; do git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$k109"; done | paste -sd, -)|$(for k109 in existing_customer_enabled winback_ended_enabled customer_standing_enabled; do [ "$(git -C "$REPO" show "$P109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "'$k109' => ['bool'")" = 1 ] && echo m; done | grep -c .)|$(git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- ' is not one of the settings this tool manages.')|$(for k109 in existing_customer_enabled winback_ended_enabled customer_standing_enabled; do case "$(cmd109 "$(EVREP109 "$k109")")" in *" _ $PDD104_IN $P $k109 2>&1 "*) echo r ;; esac; done | grep -c .)" \
+      "0,0,0|3|1|3" \
+  "109-N5-0 why the repair: $BV109's set_config names none of the three switches (it refuses each as 'not one of the settings this tool manages', counted in Git) while the pin's manages each as a bool; each repair, as the script assigns it, runs the pin's set_config against the data folder for its own key"
+# 8k5's reading and its control: a folder made by mktemp -d as the book's owner through the stand-in's own exec path is seen, and
+# after its removal the reading is as before (S108H 108-8k5-0)
+LB0_109="$(lb109)"; CTD109="$(dk104 exec -u "$(owner104)" "$CTR109" sh -c 'mktemp -d' 2>/dev/null)"; LBC_109="$(lb109)"
+CTU109="$(case "$CTD109" in "${TMPDIR:-/tmp}"/tmp.?*) echo under ;; *) echo "elsewhere:${CTD109:-none}" ;; esac)"   # where lb109 reads (its TMPDIR), or the other place named
+if [ "$(grep -c . <<<"$CTD109")" = 1 ] && [ -d "$CTD109" ] && [ "$(stat -c %u "$CTD109" 2>/dev/null)" = "$(owner104 | cut -d: -f1)" ]; then
+  case "$CTD109" in /*/tmp.?*) rm -rf -- "$CTD109" ;; esac   # removed wherever mktemp put it (A2-M2): never left behind for the step's /tmp rule
+fi
+check "$(( $(n103 "$(cut -d'|' -f1 <<<"$LBC_109")") - $(n103 "$(cut -d'|' -f1 <<<"$LB0_109")") ))|$( [ "$(cut -d'|' -f2 <<<"$LBC_109")" != "$(cut -d'|' -f2 <<<"$LB0_109")" ] && echo seen)|$( [ "$(lb109)" = "$LB0_109" ] && echo back)|$(for x109 in 4 5 6 7; do [ -n "$(cut -d'|' -f"$x109" <<<"$LB0_109")" ] && echo r; done | grep -c .)|$CTU109|$( [ -n "$CTD109" ] && [ ! -e "$CTD109" ] && echo gone || echo "left:${CTD109:-none}")" "1|seen|back|4|under|gone" \
+  "109-N5-0' 8k5's reading and its control: a folder made by mktemp -d as the book's owner through the stand-in's own exec path is seen (one more, the list moved) — it lay under the TMPDIR lb109 reads — and after its removal the reading is as before and the folder gone; the live vault, the data folder's names and the ledger each read"
+# ── N5a–N5c — each switch on in k and s (setk109, a FIXTURE: 5.18.108's tools refuse the keys): NO-GO naming key:k+s, its repair
+# printed alone with its saved line noted, no p/d note; the repair run exactly as printed — '  <key> = 0', exit 0, only that key
+# moved in k and s, nothing left behind, its own log in the run folder at mode 600 holding the line it printed; then a --check GO
+# with '0' present ──
+for c109 in existing_customer_enabled:a winback_ended_enabled:b customer_standing_enabled:c; do
+  k109="${c109%%:*}"; l109="109-N5${c109##*:}"; v109="$(EVREP109 "$k109")"
+  pk109 "mlog5${c109##*:}" "$DATA/migration.log"
+  X109="$(seedk109 "$PD" setk109 "evu5${c109##*:}" "\"keys\":{\"$k109\":\"1\"}")"
+  check "$(sd109 "$X109" places)|$(jv109 "$k109")|$(js109 "$k109")|$(kv109 "$(places109 "$k109")" "$k109")|$(kept109)" "k,s|\"1\"|\"1\"|k:v1,s:v1,p:absent,d:absent|$(sd109 "$X109" kept_files)" \
+    "${l109}0 $k109 '1' in kyc_config.json and the store row (setk109, a FIXTURE: no tool of $BV109 writes it; migration.log kept first)"
+  D94_109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  nogo109 "$l109 EVU-G1 refuses $k109 on in k and s, naming key and places, never a value, nothing changed" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 "$k109 in k, s")" "$O109" "$D94_109" "$B109"
+  P5L109="$(printed109 "$O109" " _ $PDD104_IN $P $k109 2>&1 ")"
+  check "$(has "$O109" "$(evucaps109 EVU-G1 "$k109 in k, s")")|$(has "$O109" "$(evupd109 EVU-G1)")|$(cmdn109 "$O109" "$v109")|$( [ -n "$P5L109" ] && [ "$P5L109" = "$(cmd109 "$v109")" ] && echo asassigned)|$(has "$O109" "$(evusaved109 EVU-G1 "$k109")")|$(for w109 in EC_REPAIR_CMD WB_REPAIR_CMD CS_REPAIR_CMD; do [ "$w109" = "$v109" ] || cmdn109 "$O109" "$w109"; done | awk '{ s += $1 } END { print s + 0 }')|$(awk -v s="$(qtv109 inf109.stopp)" -v c="      $(cmd109 "$v109")" '$0 == c { a = NR } index($0, s) == 1 && !b { b = NR } END { print (a && b && a < b) ? "before" : "after" }' <<<"$O109")" \
+        "yes|no|1|asassigned|yes|0|before" \
+    "${l109}' its capitals note (no $BV109 file names the three; the repair is $V109's own set_config from the release commit), no p/d note (k and s only), then $v109 printed alone — as the script assigns it — with its saved line noted, before the STOP; no other switch's repair"
+  KM0_109="$(km109)"; LB1_109="$(lb109)"; LG0_109="$(replog109 "$k109")"
+  O5R109="$(run_line109c "" "$P5L109")"; R5R109="$(rc109)"; LG1_109="$(replog109 "$k109")"
+  check "$R5R109|$(grep -cxF -- "  $k109 = 0" <<<"$O5R109")|$(kmoved109 "$KM0_109" "$(km109)")|$( [ "$(lb109)" = "$LB1_109" ] && echo nothing)|$( [ -n "$LG1_109" ] && [ "$LG1_109" != "$LG0_109" ] && [ "$(stat -c %a "$LG1_109")" = 600 ] && grep -qxF -- "  $k109 = 0" "$LG1_109" && echo log600)|$(jv109 "$k109")|$(js109 "$k109")" \
+        "0|1|$(lkx109 "$k109")|nothing|log600|\"0\"|\"0\"" \
+    "${l109}r $v109 run exactly as printed, under $BV109: '  $k109 = 0', exit 0 — the LK reading moves at that key alone, in k and s; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before; its own log in the run folder at mode 600 holding the saved line; '0' in both places"
+  fresh109; O109="$(run109c --check)"; a13keep109 "$l109-go" "$O109" >/dev/null
+  check "$(checkgo109 "$O109")|$(okline "$O109" EVU-G1 "$(qtv109 inf109.evuok)")|$(kv109 "$(places109 "$k109")" "$k109")" "yesyesnonono0|0|0|samekey|0|yes|k:v0,s:v0,p:absent,d:absent" \
+    "${l109}g after the repair a --check GO: EVU-G1 reads $k109 off with '0' present in k and s, nothing changed"
+  U109="$(seedk109 "$PD" setk109_undo "evu5${c109##*:}")"
+  check "$(sd109 "$U109" since_k)|$(sd109 "$U109" since_s)|$(pb109 "mlog5${c109##*:}")|$(kv109 "$(places109 "$k109")" "$k109")|$(kept109)|$(snapeq109)" "moved|moved|same|k:absent,s:absent,p:absent,d:absent|0|same" \
+    "${l109}* put back: k and the store row as kept (since=moved: the repair wrote them after the plant), migration.log as at S0, the key absent again, nothing kept"
+done
+# ── N5s — the same switch in the store row alone (store_keys109, an integer 1): NO-GO naming it in s, its repair printed ──
+X5S109="$(seedk109 "$PD" store_keys109 evu5s '"keys":{"existing_customer_enabled":1}')"
+D94_109="$(data94)"; fresh109; O5S109="$(run109c --check)"; a13keep109 "109-N5s" "$O5S109" >/dev/null
+nogo109 "109-N5s EVU-G1 refuses existing_customer_enabled on in s alone (an integer 1, a FIXTURE), nothing changed" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 'existing_customer_enabled in s')" "$O5S109" "$D94_109" "$B109"
+check "$(sd109 "$X5S109" places)|$(has "$O5S109" "$(evupd109 EVU-G1)")|$(cmdn109 "$O5S109" EC_REPAIR_CMD)" "s|no|1" "109-N5s' no p/d note; EC_REPAIR_CMD printed alone"
+U5S109="$(seedk109 "$PD" store_keys109_undo evu5s)"
+check "$(sd109 "$U5S109" since)|$(kept109)|$(bookdig109)" "as-planted|0|$B0A2_109" "109-N5s* put back: the store row's text byte for byte"
+# ── N5d — a switch in d (winback_ended_enabled 'true'), N5k — in k alone (customer_standing_enabled 'yes') (FIXTURES F4): the p/d
+# capitals for d, none for k; each its own repair printed ──
+for c109 in d:winback_ended_enabled:true:d k:customer_standing_enabled:yes:k; do
+  IFS=: read -r pl109 k109 x109 t109 <<<"$c109"; l109="109-N5$t109"
+  X109="$(fxs107 "$pl109" "evu5$t109" "{\"$k109\":\"$x109\"}")"
+  D94_109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  nogo109 "$l109 EVU-G1 refuses $k109 on in $pl109 ('$x109', a FIXTURE), nothing changed" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 "$k109 in $pl109")" "$O109" "$D94_109" "$B109"
+  check "$(sd106 "$X109" 0 fixture)|$(has "$O109" "$(evupd109 EVU-G1)")|$(cmdn109 "$O109" "$(EVREP109 "$k109")")" "true|$( [ "$pl109" = d ] && echo yes || echo no)|1" \
+    "${l109}' $( [ "$pl109" = d ] && echo "the p/d note (WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair writes k and s only)" || echo "no p/d note (k is the repair's own place)"); $(EVREP109 "$k109") printed alone"
+  check "$(sd106 "$(fxb107 "$pl109" "evu5$t109")" 0 fixture)|$(nskept107)|$(snapeq109)|$(data94)" "true|0|same|$D0A2_109" "${l109}* put back: the file byte for byte, nothing kept"
+done
+# ── N5p — a switch in p (existing_customer_enabled '1'): the p/d capitals, the repair printed and run as printed — it writes k and s
+# '0' and nothing of p, so a --check still refuses on p (8l's shape); then p put back, and S0 by reset109 (the repair's '0' in k and
+# s is no plant of this rehearsal's: the snapshot takes it away) ──
+X5P109="$(fxs107 p evu5p '{"existing_customer_enabled":"1"}')"
+D94_109="$(data94)"; fresh109; O5P109="$(run109c --check)"; a13keep109 "109-N5p" "$O5P109" >/dev/null
+nogo109 "109-N5p EVU-G1 refuses existing_customer_enabled on in p ('1', a FIXTURE), nothing changed" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 'existing_customer_enabled in p')" "$O5P109" "$D94_109" "$B109"
+P5PL109="$(printed109 "$O5P109" " _ $PDD104_IN $P existing_customer_enabled 2>&1 ")"
+check "$(sd106 "$X5P109" 0 fixture)|$(has "$O5P109" "$(evupd109 EVU-G1)")|$( [ "$P5PL109" = "$(cmd109 EC_REPAIR_CMD)" ] && echo asassigned)" "true|yes|asassigned" \
+  "109-N5p' the p/d note (SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair writes k and s only), EC_REPAIR_CMD printed alone, as assigned"
+KM5P0_109="$(km109)"; O5PR109="$(run_line109c "" "$P5PL109")"
+check "$(rc109)|$(grep -cxF -- '  existing_customer_enabled = 0' <<<"$O5PR109")|$(kmoved109 "$KM5P0_109" "$(km109)")|$(kv109 "$(places109 existing_customer_enabled)" existing_customer_enabled)" \
+      "0|1|$(lkx109 existing_customer_enabled)|k:v0,s:v0,p:v1,d:absent" "109-N5p'' the repair run as printed writes k and s ('0') and nothing of p, which still reads on"
+D94_109="$(data94)"; fresh109; O5PC109="$(run109c --check)"; a13keep109 "109-N5p-check" "$O5PC109" >/dev/null
+nogo109 "109-N5p''' after the repair a --check still refuses on p — the repair writes k and s only, and this script writes neither (RVC-4)" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 'existing_customer_enabled in p')" "$O5PC109" "$D94_109" "$B109"
+check "$(has "$O5PC109" "$(evupd109 EVU-G1)")|$(sd106 "$(fxb107 p evu5p)" 0 fixture)|$(nskept107)" "yes|true|0" "109-N5p* the p/d note again; p put back by the fixture, nothing kept"
+reset109 "109-N5p-reset"
+check "$(kv109 "$(places109 existing_customer_enabled)" existing_customer_enabled)|$(bookdig109)|$(kept109)|$(nskept107)" "k:absent,s:absent,p:absent,d:absent|$B0A2_109|0|0" "109-N5p** S0 by reset109: the repair's '0' gone with the snapshot's k and store row"
+# ── N5o — off values present (0, false, off; no, '' in p and d): EVU-G1 ok, GO ──
+pk109 mlog5o "$DATA/migration.log"
+X5OK109="$(seedk109 "$PD" setk109 evu5o '"keys":{"existing_customer_enabled":"0","winback_ended_enabled":"false","customer_standing_enabled":"off"}')"
+X5OP109="$(fxs107 p evu5op '{"existing_customer_enabled":"no"}')"; X5OD109="$(fxs107 d evu5od '{"customer_standing_enabled":""}')"
+fresh109; O5O109="$(run109c --check)"; a13keep109 "109-N5o" "$O5O109" >/dev/null
+check "$(sd109 "$X5OK109" places)|$(sd106 "$X5OP109" 0 fixture)$(sd106 "$X5OD109" 0 fixture)|$(checkgo109 "$O5O109")|$(okline "$O5O109" EVU-G1 "$(qtv109 inf109.evuok)")" "k,s|truetrue|yesyesnonono0|0|0|samekey|0|yes" \
+  "109-N5o off values left present — k and s '0', 'false', 'off' (setk109), p 'no', d '' (fx_file), each a FIXTURE: EVU-G1 reads all three off in all four places (an off value present is off), GO, nothing changed"
+U5O109="$(seedk109 "$PD" setk109_undo evu5o)"
+check "$(sd109 "$U5O109" since_k)|$(sd109 "$U5O109" since_s)|$(sd106 "$(fxb107 d evu5od)" 0 fixture)$(sd106 "$(fxb107 p evu5op)" 0 fixture)|$(pb109 mlog5o)|$(kept109)|$(nskept107)|$(snapeq109)" "as-planted|as-planted|truetrue|same|0|0|same" "109-N5o* put back, each place byte for byte"
+# ── N5b1 — EVU-B1: existing_customer_enabled turned on in k at the DEPLOY hold, NOTAGGED typed first: refused after DEPLOY, the
+# repair printed, 'Nothing was copied' (nogo109b). Its weakened copy (EVU-B1 made a no-op) is refused by LK-B1's words instead ──
+D94_109="$(data94)"
+csb1run109 "109-N5b1" "$DEPLOY109" -- fxsh107 k evub1 '{"existing_customer_enabled":"1"}'; a13keep109 "109-N5b1" "$HOLDOUT109" >/dev/null
+nogo109b "109-N5b1 EVU-B1: existing_customer_enabled on in k after stage A (a FIXTURE at Type DEPLOY): refused after DEPLOY — 'it was turned on during this run, after stage A. Nothing was copied' — 'Nothing further was done', exit 1" \
+  "$(qtv109 inf109.stopp)$(evuno109 EVU-B1 'existing_customer_enabled in k')" "$HOLDOUT109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(has "$HOLDOUT109" "$(qtv109 inf109.okp)$(qtv109 inf109.nsb1)$(qtv109 inf109.nsok)$(qtv109 inf109.nsb1tail)")|$(has "$HOLDOUT109" "$(evucaps109 EVU-B1 'existing_customer_enabled in k')")|$(cmdn109 "$HOLDOUT109" EC_REPAIR_CMD)|$(has "$HOLDOUT109" "$(qtv109 p4.lkb1ok)")|$(has "$HOLDOUT109" "$(qtv109 p4.wait6)")" \
+      "yes|0|none|yes|yes|1|no|no" "109-N5b1' the plant made at the hold, every answer typed at its prompt; NS-B1 ok first, then EVU-B1's capitals note and EC_REPAIR_CMD printed alone; no LK-B1 line, no 6 s pause"
+tidy109 "109-N5b1"
+check "$(sd106 "$(fxb107 k evub1)" 0 fixture)|$(nskept107)|$(data94)|$(states109)|$(backups109)|$(keysum109)" "true|0|$D94_109|0|0|nokey" "109-N5b1* put back: the data as before the run; the refused deploy's records in its case folder"
+anc109 n5evub1 "$(qtv109 evu.b1call)" ": $(qtv109 evu.b1call)"
+WK5B109="$(weak109 w109-N5b1-evub1 n5evub1)"; D94_109="$(data94)"
+R109_MUTANT_OUT=1 csb1run109 "109-N5b1-w" "$WK5B109" -- fxsh107 k evub1w '{"existing_customer_enabled":"1"}'
+rm -f -- "${WK5B109:?}"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(has "$HOLDOUT109" "$(qtv109 inf109.okp)$(qtv109 inf109.nsb1)$(qtv109 inf109.nsok)$(qtv109 inf109.nsb1tail)")|$(has "$HOLDOUT109" "$(qtv109 inf109.stopp)$(evuno109 EVU-B1 'existing_customer_enabled in k')")|$(has "$HOLDOUT109" "$(qtv109 inf109.stopp)$(qtr109 p4.lkb1line '${d:-the readings differ}' 'existing_customer_enabled@k')")|$(rc109)|$(live)|$(installed109 "$B109F")" \
+      "yes|0|none|yes|no|yes|1|$B109|0" "109-N5b1-w a weakened copy with EVU-B1 made a no-op: NS-B1, which runs before it (I109:8799), reads Part QF's two off — its ok line — and the same plant is then refused by LK-B1's words (existing_customer_enabled@k: the eight new keys are in the LK reading, RD10), the next floor — caught (the script refuses it as EVU-B1); nothing copied"
+tidy109 "109-N5b1-w"
+check "$(sd106 "$(fxb107 k evub1w)" 0 fixture)|$(nskept107)|$(data94)|$(states109)|$(backups109)" "true|0|$D94_109|0|0" "109-N5b1-w* put back"
+# ── N5n — EVU-N1: Part E's four settings and ai_plan_exclude_ids planted (setk109, FIXTURES F8; the ids fictitious — 7 and 41, the
+# shape of the script's own SC-CA1 control (I109:8759), which rh109_keybad accepts — never the script's FW_O15_IDS: EVU-N1 reports
+# only a count, so a real id adds nothing, A2-M4): reported with their places and O15's id count, never judged — GO ──
+O15IDS109='7,41'; NIDS109="$(tr ',' '\n' <<<"$O15IDS109" | grep -c .)"   # the count from the literal's own ids
+pk109 mlog5n "$DATA/migration.log"
+X5N109="$(seedk109 "$PD" setk109 evu5n "\"keys\":{\"existing_customer_scope\":\"sales\",\"existing_customer_reply_hours\":\"24\",\"existing_customer_alert_cooldown_hours\":\"6\",\"existing_customer_reply_text\":\"RH109SECRET- a fixed reply of the rehearsal\",\"ai_plan_exclude_ids\":\"$O15IDS109\"}")"
+fresh109; O5N109="$(run109c --check)"; a13keep109 "109-N5n" "$O5N109" >/dev/null
+EVX5_109="$(python3 -I -c 'import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+assert s.count(sys.argv[2]) == 1
+t = s[s.index(sys.argv[2]):]
+t = t[:t.index("] as $k)")]
+print("; ".join("%s in k, s" % n for n in re.findall(r"\x27([a-z_]+)\x27", t[t.index("foreach (["):])))' "$DEPLOY109" "$(qtv109 evu.evxhead)" 2>/dev/null)"   # evux= in the lk mode's own key order (read from its text), each planted in k and s
+check "$(sd109 "$X5N109" places)|$(checkgo109 "$O5N109")|$(okline "$O5N109" EVU-G1 "$(qtv109 inf109.evuok)")|$(noteline "$O5N109" EVU-N1 "$(qtr109 evu.x5set '$(ns_say "$x")' "$EVX5_109")" "$(qtr109 evu.exnn '$x' "$NIDS109")")|$(grep -c 'RH109SECRET-' <<<"$O5N109")" \
+      "k,s|yesyesnonono0|0|0|samekey|0|yes|yes|0" \
+  "109-N5n EVU-N1 reports Part E's four settings and ai_plan_exclude_ids by key and place ($EVX5_109) and O15's id count ($NIDS109: a count, never an id), never judged — EVU-G1 ok, GO, nothing changed; the reply text printed nowhere"
+U5N109="$(seedk109 "$PD" setk109_undo evu5n)"
+check "$(sd109 "$U5N109" since_k)|$(sd109 "$U5N109" since_s)|$(pb109 mlog5n)|$(kept109)|$(snapeq109)" "as-planted|as-planted|same|0|same" "109-N5n* put back"
+# ── N5w — the rule's weakened copies: evuctl forced ok with the rule's in-memory '1' read as off — over existing_customer_enabled
+# '1' in k and s it reads GO where the script refuses: caught; and the '1'-as-off part alone — its controls then fail, EVU-G1
+# refuses NOT ESTABLISHED on the same plant: the refusal rests on the control too ──
+EVONW109="$(python3 -I -c 'import sys; a = sys.argv[1]; b = "return $nsOn($EVU, $docs, $NSP);"; assert a.count(b) == 1; print(a.replace(b, "return $nsOn($EVU, array_map(function ($d) { return is_array($d) ? array_filter($d, function ($v) { return $v !== \x271\x27; }) : $d; }, $docs), $NSP);"))' "$(qtv109 evu.onanc)")"
+anc109 n5evon "$(qtv109 evu.onanc)" "$EVONW109"
+anc109 n5evctl "$(qtv109 evu.ctlanc)" "$(qtv109 evu.ctlanc) \$evuctl = 'ok';"
+pk109 mlog5w "$DATA/migration.log"
+X5W109="$(seedk109 "$PD" setk109 evu5w '"keys":{"existing_customer_enabled":"1"}')"
+D94_109="$(data94)"; fresh109; O5W109="$(run109c --check)"; a13keep109 "109-N5w0" "$O5W109" >/dev/null
+nogo109 "109-N5w0 the script over existing_customer_enabled '1' in k and s (setk109, a FIXTURE): EVU-G1 refuses, nothing changed" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 'existing_customer_enabled in k, s')" "$O5W109" "$D94_109" "$B109"
+mutant109 w109-N5w-ctl n5evon n5evctl -- --check; a13keep109 "109-N5w" "$MUT109" >/dev/null
+check "$(has "$MUT109" "  $V109$(qtv109 inf109.checkgo)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(evuno109 EVU-G1 'existing_customer_enabled in k, s')")|$(okline "$MUT109" EVU-G1 "$(qtv109 inf109.evuok)")|$MUTRC109" "yes|no|yes|0" \
+  "109-N5w a weakened copy with the rule's in-memory '1' read as off and evuctl forced ok reads GO over the plant in k and s — caught (the script refuses it)"
+mutant109 w109-N5w2-on n5evon -- --check; a13keep109 "109-N5w2" "$MUT109" >/dev/null
+check "$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtr109 evu.ctlno '$c' EVU-G1 '$(qf_kv "$o" evuctl)' bad)")|$(has "$MUT109" "  $V109$(qtv109 inf109.checkgo)")|$MUTRC109" "yes|no|1" \
+  "109-N5w2 the '1'-as-off part alone: EVU-G1 refuses NOT ESTABLISHED — the switch rule's controls did not hold (evuctl=bad) — so the refusal and the GO alike rest on the control"
+U5W109="$(seedk109 "$PD" setk109_undo evu5w)"
+check "$(sd109 "$U5W109" since_k)|$(sd109 "$U5W109" since_s)|$(pb109 mlog5w)|$(kept109)|$(snapeq109)|$(ancc109)" "as-planted|as-planted|same|0|same|0|$(ls "$AN109"/*.a 2>/dev/null | grep -c .)|-" \
+  "109-N5w* put back, nothing kept; every anchor so far the script's own text, found once, its replacement different"
+reset109 "109-A2-end"
+check "$(installed109 "$B109F")|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)|$(bookdig109)|$(logsha109)|$(digest109)" "0|0|0|0|none|$B0A2_109|$L0A2_109|$DG0A2_109" \
+  "109-A2z the step's end: S0 by reset109 — every file $BV109's, nothing kept in any keep folder, no trigger, the book, migration.log and every LK key as at S0"
 # ══ STEP109 A3 ══
 # F16: none — N6–N10 bring no inbound message: SA's plans (the stand-in), the tax texts (taxtext109), wb_add (notification_dedup claims, wa_auto_sends rows), F13's switch variants, the attestation
 echo; echo "== 109-A3. stage A readings and the attestation (S0 → S0; N6–N10) =="
-unbuilt109 A3 "stage A readings and the attestation (N6–N10)"
+# Step A3 (MAP-rehearse §6 "Step A3", §7.2): stage A's readings that never refuse, and the one question a deploy asks before
+# DEPLOY. Its start is A2's end, S0; its end is S0 again by reset109, asserted (109-N10z). Every plant is kept first and put
+# back by its own undo (kept109 0 after each), the stand-in uCRM's state back to its base after each case (u99_set), plugin.log
+# kept first wherever a case or a writer may touch it (pk109/pb109); every weakened copy run once through mutant109, its output
+# kept apart, the copy removed. Every text a case expects is a registered quoted text (109-0q; this step's are in reg-A3,
+# counted on the script), never typed; every id and count is read (the stand-in by SA's own rule, uplans109; the seed's
+# answers; the harness's readers), every name only in 0600 files and never printed.
+#   N6  SA (S108H 108-3k … 3n, 3q, carried on 5.18.109's texts; RD11 — SA-G1 a capitals note, never a refusal; 3m′ new in meaning)
+#   N7  QF-N5 (S108H 108-3o … 3p′ and its weakened copy, carried)
+#   N8  FW-G1 (a)–(d) and FW-N1 (RD12, RD14, RD28): one --check per tax-text state; the support product present, archived,
+#       absent; the standard records; hardware-list rows; FW-N1 on:on, on:off, off (F13's variants by 5.18.108's own tool)
+#   N9  WB-N1 (RD13, RD33): none, sending, the claims' table absent, a reader control; and MAP-seed F14's 50-day claim with its
+#       weakened copy (the 45-day window read as 60, the in-memory control's old row moved to 70: the claim counts), that copy's
+#       own control after wb_back, and the window alone as 60 (caught by the in-memory control first: a control on the control)
+#   N10 FW-G1 (e), the attestation (RD12 e, RD40): --check and --check --redeploy, declined, type-ahead drained, no terminal,
+#       LISTED, the weakened copy with the drain taken out; N10f is N11 5a's run (step B1), never run twice
+# One --check on S0 opens the step (O6K109): N6's 3k, N8's S0 readings, N9's (none) and N10a's plain --check are read on it.
+# Each --check over a plant compares the data folder with its reading just before the run (data94, dsame109: nothing changed).
+# Timing (MAP-rehearse §7.2): about forty-two runs of the script; the first development trial measures the step, and one over
+# 60 minutes is split at a case boundary — between N7 and N8, or between N8 and N9 (notes-A3).
+for f109 in check has okline noteline fails n103 live data94 fnow104 mstamp107 u99_set u99_state_102 loose108 setcfg106 setrc106 \
+            qtv109 qtr109 unq109 kv109 sv109 uplans109 ureq109 prods109 ucat109 kyc109 wb109 qw109 places109 seedk109 sd109 seedcode109 \
+            kept109 run109c fresh109 last109 rc109 unans109 quiet109 went109 tagged109 checkgo109 printed109 a13keep109 tidy109 \
+            states109 backups109 keysum109 anc109 mutant109 ancc109 pk109 pb109 stk109 snapeq109 LEFT109 installed109 logsha109 \
+            reset109 LOGW109 kvs109 wleft108 stream109 tag106; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step A3 needs $f109(), which neither 109.0 nor the chain defined"; exit 2; }
+done
+for v109 in DEPLOY109 V109 BV109 B109 B109F P109F REPO R P PD DATA U99 R109 STK109 KEEP109 OUT109 STATE109 BRANCH109 REL109 AN109 SB \
+            PA108 PB108 NAMES108 NAMES109 FWN109 AMOUNTS109 AMT1_109 TX107 PL12_109 PRODIDS109 TZ7_107; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step A3 needs $v109, which neither 109.0 nor the chain set"; exit 2; }
+done
+for f109 in "$FWN109" "$AMOUNTS109" "$NAMES108" "$NAMES109"; do
+  [ -s "$f109" ] || { echo "refusing: step A3 needs the 0600 names and amounts files of 109-pre2, and $f109 is not there"; exit 2; }
+done
+GOA3_109="yesyesnonono0|0|0|samekey|0"   # checkgo109's reading of a GO (109-pre11's): the GO line, the "will be asked" sentence, no question asked, no FAIL; nothing changed
+
+# ── 109-A3's helpers (each defined here once; a helper a step defines is available to every later step) ──
+amtn109() {   # amtn109 TEXT — how many times AMOUNTS109's fictitious amounts stand in TEXT as WHOLE numbers (a digit on neither side,
+              # the binding rule's "never printed" form: a hash or an epoch holding the same digits is never read as a price); a
+              # count, never an amount; unread where the file cannot be read
+  python3 -I -c 'import re, sys
+a = [l for l in open(sys.argv[1], encoding="utf-8").read().split("\n") if l]
+assert a
+t = sys.stdin.read()
+print(sum(len(re.findall(r"(?<![0-9])%s(?![0-9])" % re.escape(x), t)) for x in a))' "$AMOUNTS109" <<<"$1" 2>/dev/null || echo unread
+}
+qword109() {   # qword109 CLASS — the words rb_qw_word gives a tax-text class (fwamt fw o9 interim legacy absent mixed; any other: its
+               # default), read from its registered line (fw.word), never typed; ? where it cannot be read
+  python3 -I -c 'import re, sys
+t, c = sys.argv[1], sys.argv[2]
+m = re.search(r"(?:in |;; )%s\) printf ([\x22\x27])(.*?)\1 ;;" % re.escape(c), t)
+d = re.search(r";; \*\) printf ([\x22\x27])(.*?)\1 ;;", t)
+print(m.group(2) if m else (d.group(2) if d else "?"))' "$(qtv109 fw.word)" "$1" 2>/dev/null || echo '?'
+}
+qone109() {   # qone109 yes|no — fw_stage's words for whether the three texts are one text, read from its registered line (fw.one)
+  python3 -I -c 'import re, sys
+m = re.fullmatch(r"echo \x22([^\x22]*)\x22 \|\| echo \x22([^\x22]*)\x22", sys.argv[1])
+print(m.group(1) if sys.argv[2] == "yes" else m.group(2))' "$(qtv109 fw.one)" "$1" 2>/dev/null || echo '?'
+}
+fwsay109() {   # fwsay109 KT FP TL ONE — the middle of FW-G1 (a)'s line as fw_stage words it: rb_qw_say's three classes (p5.qwsay, the
+               # script's own format) and the one-text words: "<say>, one text" or "<say>, not one text"
+  local f; f="$(qtv109 p5.qwsay)"
+  printf "$f, %s" "$(qword109 "$1")" "$(qword109 "$2")" "$(qword109 "$3")" "$(qone109 "$4")"
+}
+sapl109() {   # sapl109 PLANS-READING [TRUE-READING] — SA's plans note where a plan reads archived exactly true, as sa_arch words it
+              # (saplans109, saplanst109, sanoflag109 rendered); the archived-true counts from TRUE-READING where given (S108H's sapl108)
+  local r="$1" t="${2:-$1}"
+  printf '%s' "$(qtv109 saplans109)$(qtr109 saplanst109 '$rows' "$(kv109 "$r" rows)" '$ids' "$(kv109 "$t" trueids)" '$li' "$(kv109 "$t" listed)" '$t' "$(kv109 "$t" true)")$(qtr109 sanoflag109 '$nf' "$(kv109 "$r" noflag)")"
+}
+pl3_109() {   # pl3_109 none|kit|kitvar|kit1 — S108H's pl3_108 one release on: the stand-in's plans for N6's 3l and 3m — its base
+              # without 108's A and B; or the base with plan C (PC109), a copy of a base row with no flag, carrying the plan the
+              # 5.18.109 PIN's standard kit names (KITN109; kitvar its spelling variant) archived exactly true (kit1: archived 1).
+              # JSON, for u99_set; never printed
+  python3 -I - "$U99/base.json" "$KITN109" "$PA108" "$PB108" "$PC109" "$1" <<'PY' 2>/dev/null
+import json, sys
+base, kn, ia, ib, ic, form = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
+rows = json.load(open(base, encoding='utf-8'))['plans']
+assert isinstance(rows, list) and sum(1 for r in rows if isinstance(r, dict) and r.get('id') in (ia, ib)) == 2 and all(r.get('id') != ic for r in rows if isinstance(r, dict))
+if form == 'none':
+    print(json.dumps([r for r in rows if not (isinstance(r, dict) and r.get('id') in (ia, ib))]))
+    sys.exit(0)
+assert form in ('kit', 'kitvar', 'kit1'), form
+names = [l for l in open(kn, encoding='utf-8').read().split('\n') if l]
+assert len(names) == 2
+src = [r for r in rows if isinstance(r, dict) and 'archived' not in r and 'isActive' not in r][0]
+print(json.dumps(rows + [dict(src, id=ic, name=names[1] if form == 'kitvar' else names[0], archived=1 if form == 'kit1' else True)]))
+PY
+}
+prw109() {   # prw109 arch|gone — the stand-in's products for FW-G1 (b): its base's, with the withheld support product's row (109-pre2's,
+             # found by FWN109's second name — never typed — and the id PRODIDS109 records) archived exactly true, or taken out. JSON,
+             # for u99_set; never printed
+  python3 -I - "$U99/base.json" "$FWN109" "$WID109" "$1" <<'PY' 2>/dev/null
+import json, re, sys
+base, fwn, wid, form = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+nk = lambda x: re.sub(r'\s+', ' ', str(x)).strip().lower()
+names = [l for l in open(fwn, encoding='utf-8').read().split('\n') if l]
+assert len(names) == 4
+rows = json.load(open(base, encoding='utf-8'))['products']
+w = [r for r in rows if isinstance(r, dict) and nk(r.get('name', '')) == nk(names[1])]
+assert len(w) == 1 and w[0].get('id') == wid and 'archived' not in w[0], len(w)
+assert form in ('arch', 'gone'), form
+print(json.dumps([dict(r, archived=True) if r is w[0] else r for r in rows] if form == 'arch' else [r for r in rows if r is not w[0]]))
+PY
+}
+tagat109() {   # tagat109 OUTPUT HEAD — the time the run printed right after HEAD (a registered text, and the word typed) on its first line
+               # holding HEAD: utc (the form date -u +%Y-%m-%dT%H:%M:%SZ prints), badtime, or none. OUTPUT on standard input, never
+               # as an argument: a deploy run's whole output can pass Linux's one-argument limit (MAX_ARG_STRLEN, 131,072 bytes),
+               # as the script's own QF_PHP did (68a020f); unread only where python itself fails
+  python3 -I -c 'import re, sys
+o, h = sys.stdin.read(), sys.argv[1]
+for l in o.split("\n"):
+    i = l.find(h)
+    if i >= 0:
+        print("utc" if re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", l[i + len(h):]) else "badtime")
+        sys.exit(0)
+print("none")' "$2" <<<"$1" 2>/dev/null || echo unread
+}
+runcmd109() {   # runcmd109 OUTPUT deploy|redeploy — the deploy command a --check printed under its GO (six spaces), judged against the
+                # script's own source for that run, rendered with this rehearsal's values: a plain --check (F_FLAGS empty) prints
+                # RUNBOOK_CMD (tag109.runbook, I109:1939; chosen at I109:17745), a --check --redeploy the F_RUN_CMD template
+                # (tag109.fruncmd, I109:17746) with its flags exactly ' --redeploy' (S0 needs no other flag — every deploy run of this
+                # rehearsal on S0 is typed without one); its log the run's own form (LOGW109 deploy|redeploy); matched as a whole line.
+                # ok, or what differs: template (not rendered), noline (no printed line holds the head), flags:<what stands between
+                # head and log>, shape
+  local h l mid tail
+  case "$2" in
+    deploy) h="$(qtr109 tag109.runbook '$(LOGW deploy)' '@L@' '$REPO' "$REPO" '$BRANCH' "$BRANCH109" '$RELEASE_BRANCH' "$REL109" '$OUT' "$OUT109" '$EXPECTED_VERSION' "$V109")"
+            case "$h" in *' @L@') h="${h% @L@}"; mid='' ;; *) echo "template:${h:0:40}"; return 0 ;; esac ;;
+    redeploy) h="$(qtr109 tag109.fruncmd '$(LOGW "$( [ -n "$REDEPLOY" ] && echo redeploy || echo deploy)")' '@L@' '$REPO' "$REPO" '$BRANCH' "$BRANCH109" '$RELEASE_BRANCH' "$REL109" '$OUT' "$OUT109" '$EXPECTED_VERSION' "$V109" '$F_FLAGS' '@F@')"
+              case "$h" in *'@F@ @L@') h="${h%%@F@*}"; mid=' --redeploy' ;; *) echo "template:${h:0:40}"; return 0 ;; esac ;;
+    *) echo "mode:$2"; return 0 ;;
+  esac
+  tail=" $(LOGW109 "$2")"
+  grep -qxF -- "      $h$mid$tail" <<<"$1" && { echo ok; return 0; }
+  l="$(printed109 "$1" "$h")"
+  [ -n "$l" ] || { echo noline; return 0; }
+  case "$l" in "$h"*"$tail") mid="${l#"$h"}"; echo "flags:${mid%"$tail"}" ;; *) echo shape ;; esac
+}
+fwn1p109() {   # fwn1p109 — followup_enabled's and followup_auto_send's classes in k and s (rh109q.py places109), "key:k:s,…"
+  tr ' ' '\n' <<<"$(places109 followup_enabled followup_auto_send)" | sed -E 's/^([a-z_]+)=k:([a-z0-9]+),s:([a-z0-9]+),.*/\1:\2:\3/' | paste -sd, -
+}
+pfxn109() {   # pfxn109 OUTPUT PREFIX — how many of OUTPUT's lines begin with PREFIX, read literally: PREFIX is a registered text (and a
+              # check's id), never a typed '^  note  …' pattern
+  local l n=0; while IFS= read -r l; do case "$l" in "$2"*) n=$((n + 1)) ;; esac; done <<<"$1"; echo "$n"
+}
+okat109() {   # okat109 WORD head|tail — FW-G1 (e)'s attested ok line on either side of its time, from its one registered text
+              # (tag109.okat: 'FW-G1 (e) attested $a at $at — typed by the owner, never computed: '), WORD standing for $a: head ends
+              # in ' at ', tail is what follows the time; never typed
+  local t; t="$(qtr109 tag109.okat '$at' '@T@' '$a' "$1")" || { printf '<okat109 unrendered>'; return 1; }
+  case "$t:$2" in *'@T@'*:head) printf '%s' "${t%%@T@*}" ;; *'@T@'*:tail) printf '%s' "${t#*@T@}" ;; *) printf '<okat109 %s>' "$2"; return 1 ;; esac
+}
+dsame109() {   # dsame109 DIGEST — the data folder against DIGEST (data94, taken just before a run): same, moved, or unread where DIGEST is not one
+  case "$1" in ????????????????) [ "$(data94)" = "$1" ] && echo same || echo moved ;; *) echo unread ;; esac
+}
+qlk109() {   # qlk109 — the QL key files in the run folder by name and sha256 prefix (never a key), comma-joined, or none
+  local f out=""; for f in "$OUT109"/ql-key-*; do [ -e "$f" ] && out="$out,${f##*/}:$(sha256sum < "$f" | cut -c1-16)"; done
+  echo "${out#,}" | sed 's/^$/none/'
+}
+qlkeep109() { pk109 "qlk-$1" "$OUT109/ql-key-$V109"; }   # qlkeep109 CASE-TAG — the run folder's QL key file kept (or its absence) before a deploy-mode run
+qltidy109() {   # qltidy109 CASE CASE-TAG — tidy109 CASE (stage A's backup, state file and LK key into the case's folder), then what the run
+                # made of the QL key files — ql-key-$V109 as it (re)wrote it and every ql-key-* N10 did not start with (QLK0N109; its
+                # .prev-<TS> copy) — moved beside them, and ql-key-$V109 put back as qlkeep109 kept it: pb109's same, or what differs.
+                # tidy109 (109.0) moves no QL key file and fresh109 keeps them, so without this each declined deploy would leave one
+  local d f n; d="$R109/case/$(tag106 "$1")"
+  tidy109 "$1"; mkdir -p "$d"
+  for f in "$OUT109"/ql-key-*; do [ -e "$f" ] || continue; n="${f##*/}"
+    if [ "$n" = "ql-key-$V109" ] || ! grep -qxF -- "$n" <<<"$QLK0N109"; then mv -f -- "$f" "$d/"; fi
+  done
+  pb109 "qlk-$2"
+}
+sord109() {   # sord109 TAG WORD — where the typed-ahead WORD stands in run TAG's own stream (stream109, raw), against GO's line
+              # (inf109.goev) and the attestation's question (tag109.q, printed right after the drain): its echo before the question
+              # (it reached the terminal before the drain ended: the drain's to take), after it (late: the typist's timing, never the
+              # script's), or silent (not echoed: read by one of the drain's -s reads); the offsets with it. A record, never a verdict
+  stream109 "$1" | python3 -I -c 'import sys
+s = sys.stdin.buffer.read().decode("utf-8", "replace"); go, q, w = sys.argv[1], sys.argv[2], sys.argv[3]
+g = s.find(go)
+if g < 0:
+    print("unread:no-GO-line"); sys.exit(0)
+k = s.find(q, g)
+e = [i for i in (s.find(w + "\r\n", g), s.find(w + "\n", g)) if i >= 0]
+e = min(e) if e else -1
+where = "silent" if e < 0 else ("noquestion" if k < 0 else ("before-question" if e < k else "after-question"))
+print("go@%d question@%s echo@%s %s" % (g, k if k >= 0 else "-", e if e >= 0 else "-", where))' "$(qtv109 inf109.goev)" "$(qtv109 tag109.q)" "$2" 2>/dev/null || echo unread
+}
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N6 — SA (S108H 108-3k … 3n, 3q, one release on; MAP-rehearse §6 N6; root docs/81 §R.6 RD11). SA's readings stay readings;
+# SA-G1's refusal is a capitals note since 5.18.109: the archived plans' skip is live under 3767406, so a 5.18.109 copy changes
+# nothing there — 3m′ is new in meaning (a capitals note and GO where 5.18.108 refused; partSA's open question 6). The stand-in's
+# plans by u99_set, its base back after each case; the kits' plans the PIN's (5.18.109's assets/shop/catalogue.json from Git, as
+# sa_stage puts it beside the copy): the standard kit's plan and its spelling variant read here into a 0600 KITN109, never typed
+# (KITN108 is 5.18.108's pin's and is not used). The registered texts 5.18.108 refused with (p4.sag1kit, p4.sakitno, sag1108)
+# are gone; RD11's notes are registered in reg-A3 (sag1kit109, sag1ne109, sag1none109), and 'NO-GO (SA-G1)' at 0.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+SAK109="$(grep -oE "$(qtv109 p4.sakitsa)[0-9]+;" "$DEPLOY109" | grep -oE '[0-9]+' | head -1)"   # the script's SA_KITS, read off its one line
+KITS109="$(git -C "$REPO" show "$P109F:$P/assets/shop/catalogue.json" 2>/dev/null | python3 -I -c 'import json, sys
+d = json.load(sys.stdin); it = d.get("items") if isinstance(d, dict) else None
+print(sum(1 for i in it if isinstance(i, dict) and i.get("kind") == "kit" and i.get("option") in ("standard", "mini") and isinstance(i.get("plan"), str) and i["plan"].strip()) if isinstance(it, list) else "unread")' 2>/dev/null)"
+SATV109="$(sv109 "" SA_TXT_V10)"
+PC109=1083   # plan C's id, beside 108-pre8's A and B (S108H's PC108; pl3_109 asserts the base holds no row of it)
+KITN109="$R109/kitn109.pat"   # the 0600 file of the pin's standard kit's plan name and its variant: named here (pl3_109 reads it, set -u), written at 109-N6m-kitn
+PL0S109="$(uplans109)"
+check "$PL0S109|$(u99_state_102)|$(grep -cFf "$NAMES108" "$U99/state.json" 2>/dev/null)|$(grep -cFf "$NAMES109" "$U99/state.json" 2>/dev/null)|$(n103 "$SAK109"):$( [ "$SAK109" = "$KITS109" ] && echo kits)|$( [ "$(n103 "$KITS109")" -ge 1 ] && echo read)|${#SATV109}" \
+      "$PL12_109|base|1|1|$(n103 "$KITS109"):kits|read|12" \
+  "109-N6k0 the stand-in at S0's plans (109-pre12's reading: 108's #$PA108 archived exactly true and #$PB108 archived 1, O15's two plans with no flag), its base; the plants' names in its state (the control of every 'none printed' below); the script's SA_KITS ($SAK109, read off its one line) the pin's catalogue's kits with an option and a plan, read from Git; its recorded v10 prefix read"
+# ── the step's opening run: a --check on S0 (N6's 3k; N8's, N9's and N10a's S0 readings are read on it too) ──
+D6K0_109="$(data94)"; fresh109; O6K109="$(run109c --check)"; T6K109="$(last109)"; GO6K109="$(checkgo109 "$O6K109")"; U6K109="$(unans109)"; D6K1_109="$(data94)"
+a13keep109 "109-N6k" "$O6K109" >/dev/null
+# ── 3k — production's form: A by id in the plans note, B in the capitals of the other forms, SA-G1 ok on the pin's kits' plans; no
+# plan name printed. Two copies on the same state: SA_KITS one more (a READER CONTROL: since RD11 its NOT ESTABLISHED is a
+# capitals note and the run goes on — FW-G1 (b),(c) read NOT ESTABLISHED by the same constant, FIXTURES F2's weakened copy), and
+# archived read loosely (B counted true) — each caught ──
+check "$GO6K109|$(noteline "$O6K109" SA "$(sapl109 "$PL0S109")")|$(noteline "$O6K109" SA "$(qtr109 saother109 '$(kv "$o" otherids)' "$(kv109 "$PL0S109" otherids)" '$ot' "$(kv109 "$PL0S109" other)")")|$(okline "$O6K109" SA-G1 "$(qtr109 sag1none109 '$t' "$(kv109 "$PL0S109" true)" '$SA_KITS' "$SAK109")")|$(noteline "$O6K109" SA-G1)|$(grep -cF -- "$(qtv109 sag1nogo109)" <<<"$O6K109")|$( [ "$(n103 "$(grep -cF -- "$(qtv109 sag1nogo109)" "$DEPLOY108" 2>/dev/null)")" -ge 1 ] && echo read108)|$(grep -cFf "$NAMES108" <<<"$O6K109")|$(grep -cFf "$NAMES109" <<<"$O6K109")|$(grep -c 'RH109SECRET-' <<<"$O6K109")" \
+      "$GOA3_109|yes|yes|yes|no|0|read108|0|0|0" \
+  "109-N6k production's form (the step's opening --check, S0): GO; SA's plans note names #$PA108 archived exactly true and in the plan list today, the rows with no flag counted; #$PB108 in capitals, archived in another form; SA-G1's ok line on the pin's $SAK109 kits' plans and no SA-G1 note; no 'NO-GO (SA-G1)' (registered at 0 — RD11 retired the refusal; the same reading finds it in $BV109's own script, the positive control of this and every later absence of it); no plant name and no RH109SECRET- text printed"
+anc109 n6kits109 "$(qtv109 p4.sakitsa)" "$(qtv109 p4.sakitsa)$(( $(n103 "$SAK109") + 1 )); : "
+fresh109; mutant109 w109-n6-kits n6kits109 -- --check; a13keep109 "109-N6kc" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" SA-G1 "$(qtr109 sag1ne109 '${kn:-none}' "$KITS109" '$SA_KITS' "$(( $(n103 "$SAK109") + 1 ))" '$ids' "$(kv109 "$PL0S109" trueids)" '$t' "$(kv109 "$PL0S109" true)")" "$(qtv109 sag1net109)")|$(okline "$MUT109" SA-G1)|$(noteline "$MUT109" FW-G1 "$(qtv109 fw.bcne)")|$(grep -cF -- "$(qtv109 sag1nogo109)" <<<"$MUT109")|$(checkgo109 "$MUT109")|$MUTRC109" \
+      "yes|no|yes|0|$GOA3_109|0" \
+  "109-N6kc a READER CONTROL (SA_KITS one more than the catalogue's kits): SA-G1 NOT ESTABLISHED where a plan reads archived exactly true — the catalogue's count is the reading's positive control, and it bites — said in capitals and the run goes on (GO, exit 0: RD11, never a refusal); FW-G1 (b),(c) NOT ESTABLISHED by the same constant (FIXTURES F2's weakened copy)"
+anc109 n6true109 "$(qtv109 p4.satrue)" "$(t="$(qtv109 p4.satrue)"; printf '%s' "${t/===/==}")"
+fresh109; mutant109 w109-n6-true n6true109 -- --check; a13keep109 "109-N6kw" "$MUT109" >/dev/null; LO6K109="$(loose108)"
+check "$(noteline "$MUT109" SA "$(sapl109 "$PL0S109" "$LO6K109")")|$(grep -cF -- "$(qtv109 p4.saotherw)" <<<"$MUT109")|$(okline "$MUT109" SA-G1 "$(qtr109 sag1none109 '$t' "$(kv109 "$LO6K109" true)" '$SA_KITS' "$SAK109")")|$(checkgo109 "$MUT109")|$( [ "$(n103 "$(kv109 "$LO6K109" true)")" -gt "$(n103 "$(kv109 "$PL0S109" true)")" ] && echo more)" \
+      "yes|0|yes|$GOA3_109|more" \
+  "109-N6kw a weakened copy reading archived loosely (== true): #$PB108's 1 counts as true — $(kv109 "$LO6K109" trueids) — and the other forms' capitals vanish: caught (the script counts exactly true)"
+# ── 3l — none archived: SA's 'none archived exactly true' note and SA-G1's ok; the reader control does not bite here ──
+u99_set "plans=$(pl3_109 none)"; PL6L109="$(uplans109)"
+check "$(u99_state_102)|$(kv109 "$PL6L109" true)|$(kv109 "$PL6L109" other)|$(kv109 "$PL6L109" rows)" "changed|0|0|$(kv109 "$PL0S109" noflag)" \
+  "109-N6l0 the stand-in serves the base's plans without #$PA108 and #$PB108: none with an archived flag"
+D6L109="$(data94)"; fresh109; O6L109="$(run109c --check)"; a13keep109 "109-N6l" "$O6L109" >/dev/null
+check "$(checkgo109 "$O6L109")|$(noteline "$O6L109" SA "$(qtr109 p4.sanone '$rows' "$(kv109 "$PL6L109" rows)")$(qtr109 sanoflag109 '$nf' "$(kv109 "$PL6L109" noflag)")")|$(okline "$O6L109" SA-G1 "$(qtv109 inf109.sag1zero)")|$(grep -cF -- "$(qtv109 p4.saotherw)" <<<"$O6L109")|$(noteline "$O6L109" SA-G1)|$(dsame109 "$D6L109")" \
+      "$GOA3_109|yes|yes|0|no|same" \
+  "109-N6l none archived: GO; SA 'none archived exactly true', the rows with no flag counted; SA-G1 ok — no plan reads archived exactly true; no capitals of either kind; the data folder as just before the run (data94)"
+fresh109; mutant109 w109-n6-lkits n6kits109 -- --check; a13keep109 "109-N6lc" "$MUT109" >/dev/null
+check "$(checkgo109 "$MUT109")|$(okline "$MUT109" SA-G1 "$(qtv109 inf109.sag1zero)")|$(noteline "$MUT109" SA-G1)" "$GOA3_109|yes|no" \
+  "109-N6lc the same READER CONTROL here: GO, SA-G1 ok and no SA-G1 note — it bites only where a plan reads archived exactly true"
+u99_set
+check "$(u99_state_102)|$(uplans109)" "base|$PL0S109" "109-N6l* the stand-in at its base, its plans as at S0"
+# ── 3m, 3m′, 3m″ — plan C archived exactly true carrying the standard kit's plan name (KITN109, read from the pin's catalogue in
+# Git; 3m′ its spelling varied — case changed, spaces doubled: ShopCatalogue::nameKey's matter): a capitals note naming #C by id
+# and GO (RD11 — 5.18.108 refused here); then C archived 1 — named among the other forms, SA-G1 ok — and the loose weakened copy
+# over it, which reads C true and says the kit capitals: caught. The stand-in at its base after each. ──
+KN6_109="$(python3 -I - "$KITN109" <(git -C "$REPO" show "$P109F:$P/assets/shop/catalogue.json" 2>/dev/null) <<'PY' 2>/dev/null
+import json, os, sys
+dst, cat = sys.argv[1], sys.argv[2]
+d = json.load(open(cat, encoding='utf-8'))
+it = [i for i in d.get('items', []) if isinstance(i, dict) and i.get('kind') == 'kit' and i.get('option') == 'standard' and isinstance(i.get('plan'), str) and i['plan'].strip()]
+assert len(it) == 1, len(it)
+n = it[0]['plan'].strip()
+v = n.swapcase().replace(' ', '  ')
+assert v != n and '\n' not in n and 'RH109SECRET' not in n
+fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+os.write(fd, (n + '\n' + v + '\n').encode('utf-8')); os.close(fd)
+print('written=2')
+PY
+)"
+check "$KN6_109|$(stat -c %a "$KITN109" 2>/dev/null)|$(grep -c . "$KITN109" 2>/dev/null)|$(grep -cFf "$KITN109" "$U99/state.json" 2>/dev/null)" "written=2|600|2|0" \
+  "109-N6m-kitn the plan the 5.18.109 pin's one standard kit names (the script's own kit rule, p4.katal: kind kit, option standard or mini), read from its catalogue in Git, and its spelling variant, into a 0600 file — never typed, never printed; not in the stand-in at S0"
+for c109 in kit:m kitvar:m2 kit1:m3; do
+  f109="${c109%%:*}"; l109="109-N6${c109##*:}"
+  u99_set "plans=$(pl3_109 "$f109")"; PL109="$(uplans109)"
+  check "$(u99_state_102)|$(kv109 "$PL109" true)|$(kv109 "$PL109" trueids)|$(kv109 "$PL109" otherids)|$( [ "$(grep -cFf "$KITN109" "$U99/state.json")" -ge 1 ] && echo planted)" \
+        "changed|$( [ "$f109" = kit1 ] && echo "1|$PA108|$PB108,$PC109" || echo "2|$PA108,$PC109|$PB108")|planted" \
+    "${l109}-0 plan #$PC109 planted in the stand-in, carrying the kit's plan name$( [ "$f109" = kitvar ] && echo ' spelled otherwise (case, spaces)'), archived $( [ "$f109" = kit1 ] && echo 1 || echo 'exactly true')"
+  D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  if [ "$f109" = kit1 ]; then
+    check "$(checkgo109 "$O109")|$(noteline "$O109" SA "$(qtr109 saother109 '$(kv "$o" otherids)' "$(kv109 "$PL109" otherids)" '$ot' "$(kv109 "$PL109" other)")")|$(okline "$O109" SA-G1 "$(qtr109 sag1none109 '$t' "$(kv109 "$PL109" true)" '$SA_KITS' "$SAK109")")|$(noteline "$O109" SA-G1)|$(grep -cFf "$KITN109" <<<"$O109")|$(grep -cFf "$NAMES108" <<<"$O109")|$(dsame109 "$D109")" \
+          "$GOA3_109|yes|yes|no|0|0|same" \
+      "${l109} the kit's plan name archived 1: no SA-G1 note — #$PC109 named among the other forms in capitals, SA-G1 ok on the plans read exactly true; no plan name printed; the data folder as just before the run (data94)"
+    D109="$(data94)"; fresh109; mutant109 w109-n6-m3true n6true109 -- --check; a13keep109 "${l109}w" "$MUT109" >/dev/null
+    check "$(noteline "$MUT109" SA-G1 "$(qtr109 sag1kit109 "$(qtv109 p4.sag1kp)" "$PC109" '$BASELINE_VERSION' "$BV109")" "$(qtv109 sag1kitt109)")|$(okline "$MUT109" SA-G1)|$(checkgo109 "$MUT109")|$(grep -cFf "$KITN109" <<<"$MUT109")|$(dsame109 "$D109")" \
+          "yes|no|$GOA3_109|0|same" \
+      "${l109}w the loose weakened copy over the same plans reads #$PC109 archived true and says the kit capitals by id (still GO, never a refusal) — caught (the script leaves archived 1 to the owner: SA-G1 ok above)"
+  else
+    check "$(checkgo109 "$O109")|$(noteline "$O109" SA-G1 "$(qtr109 sag1kit109 "$(qtv109 p4.sag1kp)" "$PC109" '$BASELINE_VERSION' "$BV109")" "$(qtv109 sag1kitt109)")|$(okline "$O109" SA-G1)|$(grep -cF -- "$(qtv109 sag1nogo109)" <<<"$O109")|$(grep -cFf "$KITN109" <<<"$O109")|$(grep -cFf "$NAMES108" <<<"$O109")|$(dsame109 "$D109")" \
+          "$GOA3_109|yes|no|0|0|0|same" \
+      "${l109} an archived-true plan carrying a kit's plan name$( [ "$f109" = kitvar ] && echo ', spelled otherwise'): SA-G1's capitals note naming #$PC109 by id, never the name — and GO, exit 0 (RD11: 5.18.108 refused here; 3m′'s new meaning); no 'NO-GO (SA-G1)' (its control at 109-N6k); the data folder as just before the run (data94)"
+    check "$(noteline "$O109" SA "$(sapl109 "$PL109")")|$(noteline "$O109" SA "$(qtr109 saother109 '$(kv "$o" otherids)' "$(kv109 "$PL109" otherids)" '$ot' "$(kv109 "$PL109" other)")")" "yes|yes" \
+      "${l109}' SA's plans note names #$PA108 and #$PC109 by id; #$PB108 still in the other forms' capitals; neither the kit's plan name nor a plant's name printed (above; the control: both in the stand-in's state)"
+  fi
+  u99_set
+  check "$(u99_state_102)|$(grep -cFf "$KITN109" "$U99/state.json")" "base|0" "${l109}* the stand-in at its base at once: the kit's plan name nowhere in its state"
+done
+# ── 3n — the rows not read: the plugin's own client's second service-plans request of the run (QL-G1's raw read; its first is the
+# resolver's), measured on the step's opening --check and compared with 109-pre11's, never typed, answers 500 (plans_500_nth,
+# 109-infra h H11): SA's capitals NOT READ AT STAGE A, NOT ESTABLISHED, SA-G1 TOO, N-QF13 named — no SA-G1 line; GO ──
+UR6K109="$(ureq109 "$T6K109")"; UR11_109="$(ureq109 "${T11_109:-none}")"
+N6N109="$(python3 -I -c 'import sys
+r = sys.argv[1]
+seq = r.split(" seq=", 1)[1].split(",") if " seq=" in r else []
+app = [i + 1 for i, e in enumerate(seq) if e.endswith(":app-key")]
+print(app[1] if len(app) >= 2 else "unread")' "$UR6K109" 2>/dev/null)"
+check "$( [ "$UR6K109" = "$UR11_109" ] && echo pre11)|$(case "$N6N109" in [1-9]*) echo read ;; *) echo "unread:$N6N109" ;; esac)" "pre11|read" \
+  "109-N6n0 the run's service-plans requests read from the opening --check's record ($UR6K109), the same as 109-pre11's; the plugin's own client's second — QL-G1's raw read — is the run's request number $N6N109"
+u99_set "plans_500_nth=$N6N109"
+check "$(kv109 "$(uplans109)" nth)" "$N6N109" "109-N6n1 the stand-in answers 500 to that request alone (plans_500_nth=$N6N109)"
+D6N109="$(data94)"; fresh109; O6N109="$(run109c --check)"; T6N109="$(last109)"; a13keep109 "109-N6n" "$O6N109" >/dev/null
+check "$(checkgo109 "$O6N109")|$(noteline "$O6N109" SA "$(qtv109 p4.sanr1)$(qtv109 p4.sanr2)$(qtv109 sanr3_109)")|$(pfxn109 "$O6N109" "$(qtv109 inf109.okp)SA-G1 ")|$(pfxn109 "$O6N109" "$(qtv109 inf109.notep)SA-G1 ")|$( [ "$(pfxn109 "$O6K109" "$(qtv109 inf109.okp)SA-G1 ")" -ge 1 ] && echo read)|$( [ "$(n103 "$(kv109 "$(ureq109 "$T6N109")" n)")" -ge "$(n103 "$N6N109")" ] && echo asked)|$(dsame109 "$D6N109")" \
+      "$GOA3_109|yes|0|0|read|asked|same" \
+  "109-N6n QL-G1's raw read of the plans answered 500: SA's capitals — the archived flags NOT READ AT STAGE A, NOT ESTABLISHED, SA-G1 TOO, N-QF13 named — and no SA-G1 line of either kind (lines counted from the registered '  ok    ' and '  note  ' prefixes; the same count finds the opening run's SA-G1 ok line, the control); GO (never a refusal); the data folder as just before the run (data94)"
+u99_set
+check "$(u99_state_102)|$(uplans109)" "base|$PL0S109" "109-N6n* the stand-in at its base, its plans as at S0"
+# ── 3q — the settings text 'not v10' as the workers read it and in the store row, a plain note in lower case, on the opening --check;
+# 5.18.107's capitals 'NOT v9' nowhere in 5.18.109's script or output (the same reading finds them in 5.18.107's own script). 3q′ a
+# READER CONTROL: a copy whose recorded prefix is the planted text's reads v10 in both places, GO ──
+check "$(noteline "$O6K109" SA "$(qtv109 satxt109)$(qtr109 echo:satxto109 '$SA_TXT_V10' "$SATV109")$(qtv109 sarow109)$(qtr109 echo:sarowo109)$(qtr109 satail109 '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")")|$(grep -cF -- "$(qtv109 p4.notv9)" <<<"$O6K109")|$(grep -cF -- "$(qtv109 p4.notv9)" "$DEPLOY109")|$( [ "$(n103 "$(grep -cF -- "$(qtv109 p4.notv9)" "${DEPLOY107:-$REPO/scripts/deploy-5.18.107.sh}" 2>/dev/null)")" -ge 1 ] && echo read107)" \
+      "yes|0|0|read107" \
+  "109-N6q the settings text 'not v10' as the workers read it and in the store row — a plain note, lower case (QD17); no 'NOT v9' anywhere in $V109's script or output (5.18.107's capitals, found in its own script)"
+check "$(kvs109 ksha bot_custom_instructions)|$(kvs109 ssha bot_custom_instructions)" "${TX107:0:12}|${TX107:0:12}" \
+  "109-N6q0 the premise of 109-N6qc (S108H 108-pre2's reading, 108:1986): the settings text at S0 is still the RH107SECRET- text 107-pre5 planted, in kyc_config.json and in the store row (its sha256 prefix, never the text) — so a copy recording that prefix must read v10 in both places"
+anc109 n6v10109 "$(qtv109 p4.satv10a)" "$(qtv109 p4.satv10a)${TX107:0:12}\"; : \""
+fresh109; mutant109 w109-n6-v10 n6v10109 -- --check; a13keep109 "109-N6qc" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" SA "$(qtv109 satxt109)$(qtr109 echo:p4.satxtv10 '$SA_TXT_V10' "${TX107:0:12}")$(qtv109 sarow109)$(qtr109 echo:p4.sarowv10)$(qtr109 satail109 '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")")|$(checkgo109 "$MUT109")" "yes|$GOA3_109" \
+  "109-N6qc a READER CONTROL (a copy recording the planted text's prefix, ${TX107:0:12}): the same reading says v10 as the workers read it and in the store row — the comparison is live; GO"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N7 — QF-N5 (QD19): master's own lines alone count (S108H 108-3o … 3p′ and its weakened copy, carried; MAP-rehearse §6 N7).
+# plugin.log ($IN_CONTAINER/data/plugin.log, the live plugin folder's), kept first (pk109) and put back (pb109); master's stamp in
+# master's own zone (mstamp107). o as found (one line of another job where there is none); o2 a SLOW JOB line in another's form
+# (the 30 Nov defect); p two [master] lines; p2 both. The weakened copy takes the "continue" line out: every line then counts, and
+# p2's log reads the other form's slow job too — caught. p4.n5echo and p4.n5echo2 tie the reading's field names and its
+# NOT-ESTABLISHED rule to the script (registered, 109-0q).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+PLOG109="$PD/data/plugin.log"; pk109 plog109 "$PLOG109"
+P5F109="$( [ -e "$PLOG109" ] && echo found || echo absent)"
+[ -e "$PLOG109" ] || { printf '[%s] [sales_followup] RH109SECRET- a line of another job (109-N7o)\n' "$(mstamp107 "$(fnow104)")" > "$PLOG109"; chown --reference="$PD/data" "$PLOG109"; }
+cp -p "$PLOG109" "$STK109/plog-n7"
+MK109="$(python3 -I -c 'import re, sys; m = re.search(r"strpos\(\$l, \x27([^\x27]+)\x27\)", sys.argv[1]); print(m.group(1) if m else "")' "$(qtv109 p4.n5cont)")"   # master_log()'s own form, as the script's reader keys on it
+S5F109="$(grep -c 'SLOW JOB' "$STK109/plog-n7" 2>/dev/null)"
+ST5_109="$(mstamp107 "$(fnow104)")"
+L5X109="[$ST5_109] [cron] SLOW JOB followup_run 400s"; L5C109="[${ST5_109}${MK109}Cycle complete in 7.5s"; L5S109="[${ST5_109}${MK109}SLOW JOB followup_run 412s"
+plog109() { cp -p "$STK109/plog-n7" "$PLOG109"; [ "$#" -eq 0 ] || printf '%s\n' "$@" >> "$PLOG109"; }   # plog109 [LINE…] — N7o's log with LINE… appended
+check "$P5F109:$( [ -n "$MK109" ] && echo marker)|$(grep -cF -- "$MK109" "$PLOG109")|$(grep -c . "$PLOG109" | sed 's/^[1-9][0-9]*$/lines/')|$(grep -cF -- "$MK109" <<<"$L5X109")$(grep -cF -- "$MK109" <<<"$L5C109")$(grep -cF -- "$MK109" <<<"$L5S109")" \
+      "$P5F109:marker|0|lines|011" \
+  "109-N7-0 plugin.log as found ($P5F109$( [ "$P5F109" = absent ] && echo ', one line of another job written'): kept first, no line in master's own form; the planted SLOW JOB line in another's form, the two in master's"
+N5T109="$(qtv109 p4.n5tail)"
+for c109 in o: o2:X p:CS p2:CSX; do
+  l109="109-N7${c109%%:*}"; a109=()
+  case "${c109#*:}" in *C*) a109+=("$L5C109") ;; esac; case "${c109#*:}" in *S*) a109+=("$L5S109") ;; esac; case "${c109#*:}" in *X*) a109+=("$L5X109") ;; esac
+  plog109 ${a109[@]+"${a109[@]}"}
+  D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  case "${c109#*:}" in *C*) w109=" log=read master_lines=2 max_cycle_s=7.5 slow_jobs=1$N5T109" ;; *) w109=" log=read master_lines=0 max_cycle_s=NOT-ESTABLISHED slow_jobs=NOT-ESTABLISHED$N5T109" ;; esac
+  check "$(checkgo109 "$O109")|$(noteline "$O109" QF-N5 "$w109")|$(dsame109 "$D109")" "$GOA3_109|yes|same" \
+    "$l109 QF-N5 with $( case "${c109#*:}" in '') echo 'no [master] line: master_lines=0 and both readings NOT-ESTABLISHED' ;; X) echo "a SLOW JOB line in another's form alone: still master_lines=0, NOT-ESTABLISHED" ;; CS) echo 'two [master] lines: master_lines=2 max_cycle_s=7.5 slow_jobs=1' ;; *) echo "both [master] lines and the other form's: slow_jobs=1 — only master's own lines count" ;; esac); a note, GO; the data folder as just before the run (data94)"
+done
+anc109 n7cont109 "$(qtv109 p4.n5cont)" '// rh109: the continue line taken out (109-N7w)'
+fresh109; mutant109 w109-n7-cont n7cont109 -- --check; a13keep109 "109-N7w" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" QF-N5 " slow_jobs=$(( 2 + $(n103 "$S5F109") ))$N5T109")|$(checkgo109 "$MUT109")" "yes|$GOA3_109" \
+  "109-N7w a weakened copy counting every line as master's reads the other form's slow job too ($(( 2 + $(n103 "$S5F109") )) over p2's log) — caught (the script counts master's one)"
+rm -f -- "${STK109:?}/plog-n7"
+check "$(pb109 plog109)|$(stk109)" "same|0" "109-N7* plugin.log back as found ($P5F109)"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N8 — FW-G1 (a)–(d) and FW-N1 (root docs/81 §R.6 RD12 (a)–(d), RD14; §R.6.5 RD28; MAP-rehearse §6 N8). Notes, never a refusal,
+# never an amount, never a name. One --check per text state (F12): S0's O-9 (the opening run), then through the generic writer —
+# rh109-seed.php taxtext109 on 3767406's root ($PD; FIXTURES F12), kept first and put back by taxtext109_undo: the interim
+# sentence; Part FW's plain sentence (the script's 'fw' class, KitTaxNote::DEFAULT_NOTE — MAP-rehearse's "QuoteTaxLine::TEXT"
+# read as that class: notes-A3); Part FW's sentence with an amount; a recorded UCC form (QuoteTaxLine::LEGACY[0], one of the
+# script's own class list); an RH109SECRET- text; empty; mixed (one key the interim sentence, the other two O-9's). Each class
+# read the same by this rehearsal's own reader (qw109 — "readers disagree" is a FAIL) and said in the script's own words (fw.word,
+# never typed). Each accepted taxtext109 boots 3767406's store, whose WARNING lines stay in migration.log (the answer's mlog):
+# read first here; reset109 puts the log back. (b) the support product present (S0), archived, absent (u99_set, its base back);
+# (c) the standard records (S0); (d) hardware-list rows named like it (kyc_add, put back by kyc_back). FW-N1: on:on at S0, then
+# on:off and off (F13: 5.18.108's own set_config as the book's owner — setcfg106 — each put back to 1 by the same tool).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+QW8_0_109="$(qw109 "$AMT1_109")"; LOG8_109="$(logsha109):$(stat -c %s "$DATA/migration.log" 2>/dev/null)"
+check "$(noteline "$O6K109" FW-G1 "$(qtv109 inf109.fwa)$(fwsay109 o9 o9 o9 yes)$(qtv109 fw.same)")|$(kv109 "$QW8_0_109" kt):$(kv109 "$QW8_0_109" fp):$(kv109 "$QW8_0_109" tl)|$(kv109 "$QW8_0_109" st)|$(kv109 "$QW8_0_109" sts)|$(kv109 "$QW8_0_109" ks)|$(kv109 "$QW8_0_109" one)|$(kv109 "$QW8_0_109" ref)|$(amtn109 "$O6K109")|$(grep -cFf "$FWN109" <<<"$O6K109")|$( [ "$(n103 "$(amtn109 "$(cat "${FAL3_109:-/nonexistent}" 2>/dev/null)")")" -ge 1 ] && echo found)" \
+      "yes|o9:o9:o9|o9|o9|same|yes|eq|0|0|found" \
+  "109-N8a0 FW-G1 (a) on S0 (the opening --check): the three tax texts O-9's sentence with an amount, one text, the copy changing none of them — the same class by this rehearsal's reader in k and s, one text, its amount the stand-in's fee price (compared, never printed); no amount (AMOUNTS109, as whole numbers) and no product name in the output — the control: the same amount reading finds the amount in 109-pre3's fee-amount-now log"
+echo "  note  RH-NOTE 109-N8a: migration.log before the first accepted taxtext109 of this step: $LOG8_109 (sha256 prefix:size) — each one's boot leaves its WARNING lines there (the answer's mlog, said per case); reset109 puts the log back"
+P8A_109="$(tr ' ' '\n' <<<"$(places109 ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)" | sed -E 's/^([a-z_]+)=.*,p:([a-z0-9]+),d:([a-z0-9]+)$/\1:\2:\3/' | paste -sd, -)"
+check "$P8A_109" "ai_fact_kit_taxes:absent:absent,ai_fact_prices:absent:absent,connection_quote_tax_line:absent:absent" \
+  "109-N8a-p0 the premise of every 109-N8a case: FW-G1 (a)'s rb_qw reads the three tax texts through the pin's PluginConfig::read (RBQW_PHP, I109:10414), which merges <plugin>/data/config.json (p) and <data>/config.json (d) beneath kyc_config.json (k) and never reads the store row (pin d8aa5ce lib/PluginConfig.php files(); ConfigVault fills none of the three); the seed's taxtext109 and this rehearsal's qw109 read k and s only — so the readers can agree only where p and d hold none of the three keys: places109 reads each absent in both"
+MK8_0_109="$(grep -o 'RH109SECRET-' "$DATA/kyc_config.json" 2>/dev/null | wc -l | tr -d ' ')"   # the mark's count in k at S0: the base of the 'other' state's control
+for e109 in "interim interim interim interim yes same" "fw fw fw fw yes same" "fwamt fwamt fwamt fwamt yes amt" "legacy legacy legacy legacy yes same" "other other other other yes caps" "absent absent absent absent yes same" "mixed o9 o9 interim no caps"; do
+  read -r w109 xk109 xf109 xt109 xo109 xl109 <<<"$e109"; l109="109-N8a-$w109"
+  xs109="$( [ "$w109" = mixed ] && echo mixed || echo "$xk109")"
+  TX8_109="$(seedk109 "$PD" taxtext109 n8tx "\"what\":\"$w109\"")"; QW8_109="$(qw109 "$AMT1_109")"
+  check "$(sd109 "$TX8_109" op)|$(sd109 "$TX8_109" kt):$(sd109 "$TX8_109" fp):$(sd109 "$TX8_109" tl)|$(sd109 "$TX8_109" st)|$(kv109 "$QW8_109" kt):$(kv109 "$QW8_109" fp):$(kv109 "$QW8_109" tl)|$(kv109 "$QW8_109" st)|$(kv109 "$QW8_109" sts)|$(kv109 "$QW8_109" ks)|$(kv109 "$QW8_109" one)|$(( $(n103 "$(grep -o 'RH109SECRET-' "$DATA/kyc_config.json" 2>/dev/null | wc -l | tr -d ' ')") - $(n103 "$MK8_0_109") ))|$( [ "$(kept109)" = "$(sd109 "$TX8_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(seedcode109 "$TX8_109")" \
+        "taxtext109|$xk109:$xf109:$xt109|$xs109|$xk109:$xf109:$xt109|$xs109|$xs109|same|$xo109|$( [ "$w109" = other ] && echo 3 || echo 0)|kept|" \
+    "${l109}-0 the three tax texts planted $w109 through PluginConfig::saveOverrides (rh109-seed.php taxtext109 on $BV109's root, k and s together, kept first): read back in rb_qw's classes by the seed and by this rehearsal's reader alike, in k and s, one text $( [ "$xo109" = yes ] && echo yes || echo no); $( [ "$w109" = other ] && echo "the planted text carries the mark — 3 more RH109SECRET- in kyc_config.json, one a key: the positive control of 'never the text' below" || echo "no RH109SECRET- added to kyc_config.json")$( [ "$w109" = absent ] && echo " (MAP's 'empty': saveOverrides removes a key written '', so an empty string present is not plantable, and rb_qw reads '' and a missing key alike as absent)"); kept109 the answer's own kept_files (the boot's migration.log: $(sd109 "$TX8_109" mlog))"
+  D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  case "$xl109" in
+    same) F8_109="$(qtv109 inf109.fwa)$(fwsay109 "$xk109" "$xf109" "$xt109" "$xo109")$(qtv109 fw.same)" ;;
+    amt) F8_109="$(qtv109 inf109.fwa)$(fwsay109 "$xk109" "$xf109" "$xt109" "$xo109")$(qtv109 fw.amt)" ;;
+    *) F8_109="$(qtv109 fw.caps)$(fwsay109 "$xk109" "$xf109" "$xt109" "$xo109")$(qtv109 fw.capst)" ;;
+  esac
+  check "$(checkgo109 "$O109")|$(noteline "$O109" FW-G1 "$F8_109")|$(( $(pfxn109 "$O109" "$(qtv109 inf109.notep)$(qtv109 inf109.fwa)") + $(pfxn109 "$O109" "$(qtv109 inf109.notep)$(qtv109 fw.caps)") ))|$(amtn109 "$O109")|$(grep -cFf "$FWN109" <<<"$O109")|$(grep -c 'RH109SECRET-' <<<"$O109")|$(dsame109 "$D109")" \
+        "$GOA3_109|yes|1|0|0|0|same" \
+    "$l109 FW-G1 (a) reports the $w109 state as its class ($( case "$xl109" in same) echo "one text, 'the copy changes none of them'" ;; amt) echo "one text, Part FW's sentence with an amount already" ;; *) echo "in capitals: not one text scripts/fw-wording.sh knows — SEND THE LOG FILE" ;; esac)), once (its two forms' registered heads counted) — a note, GO, never a refusal; never the amount (AMOUNTS109 as whole numbers), never a product name, never the text (no RH109SECRET- in any line); the data folder as just before the run (data94)"
+  TB8_109="$(seedk109 "$PD" taxtext109_undo n8tx)"; QB8_109="$(qw109 "$AMT1_109")"
+  check "$(sd109 "$TB8_109" op)|$(sd109 "$TB8_109" since_k)|$(sd109 "$TB8_109" since_s)|$(sd109 "$TB8_109" kept_files)|$(kept109)|$(kv109 "$QB8_109" st)|$(kv109 "$QB8_109" sts)|$(kv109 "$QB8_109" ref)" \
+        "taxtext109_undo|as-planted|as-planted|0|0|o9|o9|eq" \
+    "${l109}* taxtext109_undo: kyc_config.json and the store row put back byte for byte (each as planted: the --check wrote neither), nothing kept; the three texts O-9's again, their amount the fee's price"
+done
+# ── (b) the support product: present at S0 (the opening run, below with (c) and (d)), archived exactly true, absent ──
+WID109="$(sed -nE 's/^w=([0-9]+);.*/\1/p' <<<"$PRODIDS109")"   # the withheld support product's fictitious id, as 109-pre2 recorded it
+PR8_0_109="$(prods109)"; UC8_109="$(ucat109)"; KY8_0_109="$(kyc109)"
+S8_109="$(kv109 "$UC8_109" std)"; KP8_109="$(kv109 "$UC8_109" kept)"; WH8_109="$(kv109 "$PR8_0_109" wh)"
+case "$KY8_0_109" in kyc=absent) Y8F_109="$(qtv109 fw.yabs)" ;; *) Y8F_109="$(qtr109 inf109.fwyw '$y3' "${KY8_0_109##*:}" '$y0' 0 '$y1' 0 '$y2' 0)" ;; esac   # (d) as S0's book holds it: no kyc_devices table (its own words), or the table's rows
+check "$WH8_109|$KP8_109|$S8_109|$(case "$KY8_0_109" in kyc=0:0:0:[0-9]*|kyc=absent) echo none ;; *) echo "$KY8_0_109" ;; esac)|$(noteline "$O6K109" FW-G1 "$(qtr109 inf109.fwbw '$n' "${WH8_109%%:*}" '$a' "${WH8_109#*:}")" "$(qtr109 inf109.fwkw '$kh' "${KP8_109%%/*}" '$kt' "${KP8_109#*/}")" "$(qtr109 inf109.fwcw '$s0' "$(cut -d: -f1 <<<"$S8_109")" '$s1' "$(cut -d: -f2 <<<"$S8_109")" '$s2' "$(cut -d: -f3 <<<"$S8_109")" '$s3' "$(cut -d: -f4 <<<"$S8_109")")")|$(noteline "$O6K109" FW-G1 "$Y8F_109")|$(grep -cF -- "$(qtv109 inf109.notep)$(qtv109 inf109.fwoff)" <<<"$O6K109")" \
+      "1:0|0/1|2:2:0:0|none|yes|yes|1" \
+  "109-N8c FW-G1 (b)–(d) on S0 (the opening --check), the script's counts this rehearsal's readers' own (prods109, ucat109, kyc109: the readers agree): (b) the support product present once, archived 0, kept off the forms 0 of 1; (c) the standard records in force 2 — 2 carrying a kit, neither the kit's one-time fee nor the withheld product; (d) no hardware-list row named like it — so its capitals note, kept off the forms it is not (FW_OFFFORMS no)"
+for b109 in arch gone; do
+  l109="109-N8b-$b109"
+  u99_set "products=$(prw109 "$b109")"; PR8_109="$(prods109)"
+  check "$(u99_state_102)|$(kv109 "$PR8_109" wh)|$(kv109 "$PR8_109" whp)" "changed|$( [ "$b109" = arch ] && echo "1:1|$WID109" || echo '0:0|-')" \
+    "${l109}-0 the stand-in's support product (#$WID109) $( [ "$b109" = arch ] && echo 'archived exactly true' || echo 'taken out'), by FW-G1's name rule (prods109)"
+  D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "$l109" "$O109" >/dev/null
+  if [ "$b109" = arch ]; then
+    check "$(checkgo109 "$O109")|$(noteline "$O109" FW-G1 "$(qtr109 inf109.fwbw '$n' 1 '$a' 1)" "$(qtr109 inf109.fwkw '$kh' 0 '$kt' 1)")|$(grep -cF -- "$(qtv109 inf109.notep)$(qtv109 inf109.fwoff)" <<<"$O109")|$(grep -cFf "$FWN109" <<<"$O109")|$(amtn109 "$O109")|$(dsame109 "$D109")" \
+          "$GOA3_109|yes|1|0|0|same" \
+      "$l109 FW-G1 (b) archived: '1 product(s) … 1 of them archived exactly true', kept off the forms 0 of 1 — still not kept off the forms (its capitals note); GO, no name, no amount; the data folder as just before the run (data94)"
+  else
+    check "$(checkgo109 "$O109")|$(noteline "$O109" FW-G1 "$(qtv109 fw.b0)" "$(qtr109 inf109.fwkw '$kh' 0 '$kt' 0)")|$(grep -cF -- "$(qtv109 inf109.notep)$(qtv109 inf109.fwoff)" <<<"$O109")|$(grep -cFf "$FWN109" <<<"$O109")|$(amtn109 "$O109")|$(dsame109 "$D109")" \
+          "$GOA3_109|yes|0|0|0|same" \
+      "$l109 FW-G1 (b) absent: 'no product in uCRM bears the name of the support product Part FW withholds', kept off the forms 0 of 0 — nothing to keep off, so no capitals note (FW_OFFFORMS yes); GO, no name, no amount; the data folder as just before the run (data94)"
+  fi
+  u99_set
+  check "$(u99_state_102)|$(prods109)" "base|$PR8_0_109" "${l109}* the stand-in at its base, its products as at S0"
+done
+# ── (d) hardware-list rows named like the support product (F7): one active, one with no is_active (api/index.php counts it), one
+# inactive — the two counters differ; through SqliteStore::appendWithId (kyc_add), the book kept first, put back by kyc_back ──
+KA8_109="$(seedk109 "$PD" kyc_add n8kyc '"rows":[{"as":"withheld","active":true},{"as":"withheld","active":null},{"as":"withheld","active":false}]')"
+KY8_1_109="$(kyc109)"
+check "$(sd109 "$KA8_109" op)|$(sd109 "$KA8_109" rows)|$(sd109 "$KA8_109" withheld_rows)|$(sd109 "$KA8_109" active_api_retailer)|$(sd109 "$KA8_109" active_api_index)|$(sed -E 's/:[0-9]+$//' <<<"$KY8_1_109")|$( [ "$(kept109)" = "$(sd109 "$KA8_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(seedcode109 "$KA8_109")" \
+      "kyc_add|3|3|1|2|kyc=3:1:2|kept|" \
+  "109-N8d-0 three hardware-list rows titled as the withheld support product (the pin's catalogue name, never typed) — is_active true, missing, false: the seed's counters and this rehearsal's reader alike, one active as includes/api/api_retailer.php reads them, two as api/index.php reads them; the book kept"
+D8D_109="$(data94)"; fresh109; O8D_109="$(run109c --check)"; a13keep109 "109-N8d" "$O8D_109" >/dev/null
+check "$(checkgo109 "$O8D_109")|$(noteline "$O8D_109" FW-G1 "$(qtr109 inf109.fwyw '$y3' "${KY8_1_109##*:}" '$y0' 3 '$y1' 1 '$y2' 2)")|$(grep -cF -- "$(qtv109 inf109.notep)$(qtv109 inf109.fwoff)" <<<"$O8D_109")|$(grep -cFf "$FWN109" <<<"$O8D_109")|$(dsame109 "$D8D_109")" \
+      "$GOA3_109|yes|1|0|same" \
+  "109-N8d FW-G1 (d) on QF-G1's copy: the hardware list's rows named like the withheld product — 3, 1 active as the retailer API reads them, 2 as api/index.php reads them (a missing is_active counts); kept off the forms it is not (capitals); GO, no name; the data folder as just before the run (data94)"
+KB8_109="$(seedk109 "$PD" kyc_back n8kyc)"
+check "$(sd109 "$KB8_109" op)|$(sd109 "$KB8_109" for)|$(sd109 "$KB8_109" kept_files)|$(kept109)|$(kyc109)" "kyc_back|kyc_add|0|0|$KY8_0_109" \
+  "109-N8d* kyc_back: the book put back, nothing kept; the hardware list as at S0"
+# ── FW-N1 — names followup_auto_send and "about 300 follow-ups a month": on:on at S0 (the opening run, production's: capitals),
+# then on:off and off through 5.18.108's own set_config (F13), each put back to 1 by the same tool ──
+check "$(noteline "$O6K109" FW-N1 "$(qtv109 inf109.fwn1on)$(qtv109 inf109.fwt)" "$(qtv109 fw.ont)")|$(fwn1p109)" "yes|followup_enabled:v1:v1,followup_auto_send:v1:v1" \
+  "109-N8n1 FW-N1 on S0 (the opening --check), both follow-up switches on in k and s as production runs them: its capitals, FOLLOWUP_AUTO_SEND named, about 300 enquiry follow-ups a month due again from the copy and sent without approval"
+O8NA_109="$(setcfg106 followup_auto_send 0)"
+check "$(setrc106)|$(grep -cxF '  followup_auto_send = 0' <<<"$O8NA_109")|$(fwn1p109)" "0|1|followup_enabled:v1:v1,followup_auto_send:v0:v0" \
+  "109-N8n1-draft-0 followup_auto_send set 0 by $BV109's installed set_config.php as the book's owner (F13): its line '  followup_auto_send = 0', exit 0; '0' in k and s"
+D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "109-N8n1-draft" "$O109" >/dev/null
+check "$(checkgo109 "$O109")|$(noteline "$O109" FW-N1 "$(qtv109 inf109.fwn1draft)$(qtv109 inf109.fwt)" "$(qtv109 fw.draftt)")|$(grep -cF -- "$(qtv109 inf109.fwn1on)" <<<"$O109")|$(dsame109 "$D109")" "$GOA3_109|yes|0|same" \
+  "109-N8n1-draft FW-N1 followup_enabled on and followup_auto_send off: 'about 300 enquiry follow-ups a month … each drafted for approval', a plain note; GO; the data folder as just before the run (data94)"
+O8NB_109="$(setcfg106 followup_auto_send 1)"
+check "$(setrc106)|$(grep -cxF '  followup_auto_send = 1' <<<"$O8NB_109")|$(fwn1p109)" "0|1|followup_enabled:v1:v1,followup_auto_send:v1:v1" \
+  "109-N8n1-draft* followup_auto_send on again by the same tool: '1' in k and s"
+O8NC_109="$(setcfg106 followup_enabled 0)"
+check "$(setrc106)|$(grep -cxF '  followup_enabled = 0' <<<"$O8NC_109")|$(fwn1p109)" "0|1|followup_enabled:v0:v0,followup_auto_send:v1:v1" \
+  "109-N8n1-off-0 followup_enabled set 0 by the same tool: its line, exit 0; '0' in k and s"
+D109="$(data94)"; fresh109; O109="$(run109c --check)"; a13keep109 "109-N8n1-off" "$O109" >/dev/null
+check "$(checkgo109 "$O109")|$(noteline "$O109" FW-N1 "$(qtv109 inf109.fwn1off)$(qtv109 inf109.fwt)")|$(grep -cF -- "$(qtv109 inf109.fwn1on)" <<<"$O109")$(grep -cF -- "$(qtv109 inf109.fwn1draft)" <<<"$O109")|$(dsame109 "$D109")" "$GOA3_109|yes|00|same" \
+  "109-N8n1-off FW-N1 followup_enabled off: 'no enquiry follow-up is drafted or sent while it stays off — about 300 enquiry follow-ups a month …', a plain note; GO; the data folder as just before the run (data94)"
+O8ND_109="$(setcfg106 followup_enabled 1)"
+check "$(setrc106)|$(grep -cxF '  followup_enabled = 1' <<<"$O8ND_109")|$(fwn1p109)" "0|1|followup_enabled:v1:v1,followup_auto_send:v1:v1" \
+  "109-N8n1-off* followup_enabled on again by the same tool: both switches '1' in k and s, S0's (F16: no master pass ran between)"
+check "$(kv109 "$(qw109 "$AMT1_109")" st)|$(prods109)|$(kyc109)|$(u99_state_102)|$(kept109)" "o9|$PR8_0_109|$KY8_0_109|base|0" \
+  "109-N8* N8 leaves S0's readings: the three texts O-9's, the stand-in's products and the hardware list as at S0, nothing kept"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N9 — WB-N1 (root docs/81 §R.6 RD13; §R.6.5 RD33; MAP-rehearse §6 N9; FIXTURES F14). Counts and fixed words only. (none) S0;
+# (sending) one WB<id> claim through NotificationService::dedupMark, dated now on the clock, beside one winback ledger row through
+# WaSendBudget::recordNotify (rh109-seed.php wb_add on $PD, the book kept first) — where the seed refuses the ledger half by its
+# code (wbadd:ledger:off: S0's wa_send_ledger not on), the claim half alone, and the script must read the ledger off too; (table
+# absent) notification_dedup renamed (wb_drop); (reader control) a copy whose wb mode answers ?x; and MAP-seed F14's: a claim 50
+# days old, outside the 45-day window; the window alone read as 60, which the wb mode's own in-memory control catches first (a
+# control on the control, 109-N9wc); and F14's weakened copy itself — the window as 60 with that control's old row moved to 70 so
+# it still holds — under which the 50-day claim counts: SENDING, caught (109-N9w), its own control the same copy after wb_back
+# reading none (109-N9w′). Each plant put back by wb_back; plugin.log kept first around them (recordNotify's code root writes its
+# own log). Each --check over a plant compares the data folder (data94) with its reading just before the run.
+# WB_A is written only by a deploy: asserted at N28.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+WB9_0_109="$(wb109)"
+check "$(noteline "$O6K109" WB-N1 "$(qtv109 inf109.wbnone)" "$(qtr109 inf109.wbcw '$ca' 0 '$c' 0)" "$(qtv109 evu.wbctlheld)" "$(qtv109 evu.wblast)")|$(pfxn109 "$O6K109" "$(qtv109 inf109.notep)WB-N1 ")|$(kv109 "$WB9_0_109" table)|$(kv109 "$WB9_0_109" claims)|$(kv109 "$WB9_0_109" claimsall)|$(kv109 "$WB9_0_109" ledgern)|$(kv109 "$WB9_0_109" sql)|$(kv109 "$WB9_0_109" now)" \
+      "yes|1|present|0|0|0|same|clock" \
+  "109-N9a (none) WB-N1 on S0 (the opening --check): 'win-back today … controls held', 0 claims in 45 days, 0 in all — H0c stays last; once; this rehearsal's reader the same under the clock (wb109, the wb mode's own SQL)"
+PLOG9_109="$PD/data/plugin.log"; pk109 plog9 "$PLOG9_109"
+WB9B_109="$(seedk109 "$PD" wb_add n9wb '"claims":1,"ago_d":0,"ledger":1')"
+WBC9B_109="$(grep -oE '\(wbadd:ledger:[a-z]+' <<<"$WB9B_109" | head -1 | tr -d '(')"   # wb_add's three-word code: seedcode109 reads its first two (family:word), the same code in the same none(…)
+case "$(sd109 "$WB9B_109" op):${WBC9B_109:-}" in
+  wb_add:*) L9B_109=on ;;
+  *:wbadd:ledger:off)
+    L9B_109=off
+    check "$(seedcode109 "$WB9B_109")|$WBC9B_109|$(kept109)" "wbadd:ledger|wbadd:ledger:off|0" \
+      "109-N9b0' wb_add refused the ledger half BEFORE its keep, by its code (wbadd:ledger:off): wa_send_ledger is not on at S0, so the release records no winback row — nothing kept; the claim half planted alone below, and the script must read the ledger off too (the two readers' agreement is the case's control)"
+    WB9B_109="$(seedk109 "$PD" wb_add n9wb '"claims":1,"ago_d":0,"ledger":0')" ;;
+  *)
+    L9B_109=bad
+    check "refused:${WBC9B_109:-$(seedcode109 "$WB9B_109" | grep . || echo nocode)}" "accepted, or (wbadd:ledger:off) before its keep" \
+      "109-N9b0'' wb_add's claim and ledger row refused otherwise (rh109-seed.php's refusal, by its code: ${WB9B_109:0:120}) — one FAIL; the claim half planted alone below"
+    [ "$(kept109)" = 0 ] || echo "  note  RH-NOTE 109-N9b0'': $(kept109) file(s) kept after the refusal (wbadd:ledger:recorded leaves its keep) — wb_back: $(sd109 "$(seedk109 "$PD" wb_back n9wb)" op); kept now $(kept109)"
+    WB9B_109="$(seedk109 "$PD" wb_add n9wb '"claims":1,"ago_d":0,"ledger":0')" ;;
+esac
+WB9B1_109="$(wb109)"
+check "$(sd109 "$WB9B_109" op)|$(sd109 "$WB9B_109" claims)|$(sd109 "$WB9B_109" ledger)|$( [ "$(kept109)" = "$(sd109 "$WB9B_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(kv109 "$WB9B1_109" claims)|$(kv109 "$WB9B1_109" claimsall)|$(kv109 "$WB9B1_109" ledgern)" \
+      "wb_add|1|$( [ "$L9B_109" = on ] && echo 1 || echo none)|kept|1|1|$( [ "$L9B_109" = on ] && echo 1 || echo 0)" \
+  "109-N9b0 (sending) one WB claim through dedupMark, dated now on the clock$( [ "$L9B_109" = on ] && echo ', and one winback ledger row through recordNotify') (wb_add, the book kept first): this rehearsal's reader counts it in the 45-day window and in all$( [ "$L9B_109" = on ] && echo ', and the ledger row in 60 days')"
+D9B_109="$(data94)"; fresh109; O9B_109="$(run109c --check)"; a13keep109 "109-N9b" "$O9B_109" >/dev/null
+F9B_109=("$(qtv109 evu.wbsend)$(qtr109 inf109.wbcw '$ca' 1 '$c' 1)" "$(qtv109 evu.wbsendt)")
+case "$L9B_109" in on) F9B_109+=("$(qtr109 evu.wbledon '$l' 1)") ;; off) F9B_109+=("$(qtv109 evu.wbledoff)") ;; esac
+check "$(checkgo109 "$O9B_109")|$(noteline "$O9B_109" WB-N1 "${F9B_109[@]}")|$(pfxn109 "$O9B_109" "$(qtv109 inf109.notep)WB-N1 ")|$(grep -cF -- "$(qtv109 inf109.wbnone)" <<<"$O9B_109")|$(dsame109 "$D9B_109")" \
+      "$GOA3_109|yes|1|0|same" \
+  "109-N9b (sending) WB-N1 in capitals: TODAY'S WIN-BACK IS SENDING — 1 claim in 45 days (1 in all); $( case "$L9B_109" in on) echo 'the ledger: 1 winback row in 60 days' ;; off) echo 'the ledger off, as the seed found it' ;; *) echo 'the ledger not judged (the seed refused otherwise)' ;; esac) — H0c printed right after a PASSED deploy, not last; a note, GO; the data folder as just before the run (data94)"
+WBB9B_109="$(seedk109 "$PD" wb_back n9wb)"; WB9B2_109="$(wb109)"
+check "$(sd109 "$WBB9B_109" op)|$(sd109 "$WBB9B_109" for)|$(sd109 "$WBB9B_109" kept_files)|$(kept109)|$(kv109 "$WB9B2_109" claims)|$(kv109 "$WB9B2_109" claimsall)|$(kv109 "$WB9B2_109" ledgern)" "wb_back|wb_add|0|0|0|0|0" \
+  "109-N9b* wb_back: the book put back, nothing kept; no claim and no winback row again"
+WD9C_109="$(seedk109 "$PD" wb_drop n9wbx)"; WB9C1_109="$(wb109)"
+check "$(sd109 "$WD9C_109" op)|$( [ "$(kept109)" = "$(sd109 "$WD9C_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(kv109 "$WB9C1_109" table)|$(kv109 "$WB9C1_109" claims)" "wb_drop|kept|absent|absent" \
+  "109-N9c0 (table absent) notification_dedup renamed in the live book (wb_drop, the book kept first): this rehearsal's reader finds no claims' table"
+D9C_109="$(data94)"; fresh109; O9C_109="$(run109c --check)"; a13keep109 "109-N9c" "$O9C_109" >/dev/null
+check "$(checkgo109 "$O9C_109")|$(noteline "$O9C_109" WB-N1 "$(qtv109 evu.wbne)$(qtv109 evu.wbndabs)$(qtv109 evu.wbndabs2)" "$(qtv109 evu.wbnv3)")|$(pfxn109 "$O9C_109" "$(qtv109 inf109.notep)WB-N1 ")|$(grep -cF -- "$(qtv109 inf109.wbnone)" <<<"$O9C_109")|$(dsame109 "$D9C_109")" \
+      "$GOA3_109|yes|1|0|same" \
+  "109-N9c (table absent) WB-N1 in capitals: WIN-BACK TODAY IS NOT ESTABLISHED — the claims' table is absent, so no claim can be counted — N-V3 named; never 0, never 'none'; a note, GO; the data folder as just before the run (data94)"
+WBB9C_109="$(seedk109 "$PD" wb_back n9wbx)"; WB9C2_109="$(wb109)"
+check "$(sd109 "$WBB9C_109" op)|$(sd109 "$WBB9C_109" for)|$(sd109 "$WBB9C_109" kept_files)|$(kept109)|$(kv109 "$WB9C2_109" table)|$(kv109 "$WB9C2_109" claims)" "wb_back|wb_drop|0|0|present|0" \
+  "109-N9c* wb_back: notification_dedup back, nothing kept"
+anc109 n9read109 "$(qtv109 evu.wboread)" "        echo '?x'; exit(0);   // rh109 109-N9d: the wb mode answers ?x"
+D9D_109="$(data94)"; fresh109; mutant109 w109-n9-wbread n9read109 -- --check; a13keep109 "109-N9d" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" WB-N1 "$(qtv109 evu.wbunread)?x)")|$(pfxn109 "$MUT109" "$(qtv109 inf109.notep)WB-N1 ")|$(checkgo109 "$MUT109")|$(dsame109 "$D9D_109")" "yes|1|$GOA3_109|same" \
+  "109-N9d (reader control) a copy whose wb mode answers ?x: WB-N1 COULD NOT BE READ ON QF-G1'S COPY (?x) — NOT ESTABLISHED, N-V3 named; a note, GO; the data folder as just before the run (data94)"
+WB9E_109="$(seedk109 "$PD" wb_add n9wb50 '"claims":1,"ago_d":50,"ledger":0')"; WB9E1_109="$(wb109)"
+check "$(sd109 "$WB9E_109" op)|$(sd109 "$WB9E_109" claims)|$(sd109 "$WB9E_109" ago_d)|$( [ "$(kept109)" = "$(sd109 "$WB9E_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(kv109 "$WB9E1_109" claims)|$(kv109 "$WB9E1_109" claimsall)" "wb_add|1|50|kept|0|1" \
+  "109-N9e0 (MAP-seed F14) one WB claim 50 days old (wb_add, the book kept first): outside the 45-day window the maintenance job keeps, counted in all — this rehearsal's reader under the clock"
+D9E_109="$(data94)"; fresh109; O9E_109="$(run109c --check)"; a13keep109 "109-N9e" "$O9E_109" >/dev/null
+check "$(checkgo109 "$O9E_109")|$(noteline "$O9E_109" WB-N1 "$(qtv109 inf109.wbnone)" "$(qtr109 inf109.wbcw '$ca' 1 '$c' 0)" "$(qtv109 evu.wbctlheld)")|$(grep -cF -- "$(qtv109 evu.wbsend)" <<<"$O9E_109")|$(dsame109 "$D9E_109")" "$GOA3_109|yes|0|same" \
+  "109-N9e (MAP-seed F14) the 50-day claim is not today's win-back: '0 claim(s) … in the last 45 days (1 in all)', the controls held, never SENDING; GO; the data folder as just before the run (data94)"
+anc109 n9sql109 "$(qtv109 evu.wbsql45)" "datetime('now', '-60 days')"
+D9WC_109="$(data94)"; fresh109; mutant109 w109-n9-sql60 n9sql109 -- --check; a13keep109 "109-N9wc" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" WB-N1 "$(qtr109 evu.wbctlbad '$cc' bad '$cl' ok)")|$(grep -cF -- "$(qtv109 inf109.wbnone)" <<<"$MUT109")|$(grep -cF -- "$(qtv109 evu.wbsend)" <<<"$MUT109")|$(checkgo109 "$MUT109")|$(dsame109 "$D9WC_109")" "yes|0|0|$GOA3_109|same" \
+  "109-N9wc a control on the control (the claims' 45-day window alone read as 60 days, over the 50-day claim): the wb mode's own in-memory control — a WB row 50 days old must not count (I109:7894) — notices the changed window first: WB-N1 NOT ESTABLISHED, THE CONTROLS DID NOT HOLD (claims bad, ledger ok), never 'none', never SENDING; this does not show that the window keeps the planted claim out — 109-N9w does"
+# ── 109-N9w — MAP-seed F14's weakened copy as FIXTURES F14 names it ("the wb mode's 45 days as 60 → the 50-day claim counts:
+# caught"): two anchors — the claims' window read as 60 days, and the in-memory control's old row moved from 50 to 70 days so
+# that the control still holds at 60 — over the 50-day claim, which then counts; its own control the same copy after wb_back ──
+anc109 n9ctl109 "$(qtv109 evu.wbctl50)" "('WB1', datetime('now', '-70 days'))"
+F9W_109=("$(qtv109 evu.wbsend)$(qtr109 inf109.wbcw '$ca' 1 '$c' 1)" "$(qtv109 evu.wbsendt)")
+case "$L9B_109" in on) F9W_109+=("$(qtr109 evu.wbledon '$l' 0)") ;; off) F9W_109+=("$(qtv109 evu.wbledoff)") ;; esac
+D9W_109="$(data94)"; fresh109; mutant109 w109-n9-sql60c70 n9sql109 n9ctl109 -- --check; a13keep109 "109-N9w" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" WB-N1 "${F9W_109[@]}")|$(grep -cF -- "$(qtv109 inf109.wbnone)" <<<"$MUT109")|$(grep -cF -- "$(qtr109 evu.wbctlbad '$cc' bad '$cl' ok)" <<<"$MUT109")|$(checkgo109 "$MUT109")|$(dsame109 "$D9W_109")" "yes|0|0|$GOA3_109|same" \
+  "109-N9w (MAP-seed F14's weakened copy; FIXTURES F14) the claims' window read as 60 days and the in-memory control's old row at 70, so the control still holds — over the 50-day claim: WB-N1 TODAY'S WIN-BACK IS SENDING — 1 claim (1 in all)$( case "$L9B_109" in on) echo ', the ledger: 0 winback rows' ;; off) echo ', the ledger off' ;; *) echo ', the ledger not judged' ;; esac); never 'none', no failed control: caught (the script's 45-day window keeps the planted claim out: 109-N9e)"
+WBB9E_109="$(seedk109 "$PD" wb_back n9wb50)"
+check "$(sd109 "$WBB9E_109" op)|$(sd109 "$WBB9E_109" for)|$(sd109 "$WBB9E_109" kept_files)|$(kept109)|$(kv109 "$(wb109)" claimsall)" "wb_back|wb_add|0|0|0" \
+  "109-N9e* wb_back: the book put back, nothing kept, no claim at all"
+D9W2_109="$(data94)"; fresh109; mutant109 w109-n9-sql60c70 n9sql109 n9ctl109 -- --check; a13keep109 "109-N9w′" "$MUT109" >/dev/null
+check "$(noteline "$MUT109" WB-N1 "$(qtv109 inf109.wbnone)" "$(qtr109 inf109.wbcw '$ca' 0 '$c' 0)" "$(qtv109 evu.wbctlheld)")|$(grep -cF -- "$(qtv109 evu.wbsend)" <<<"$MUT109")|$(checkgo109 "$MUT109")|$(dsame109 "$D9W2_109")" "yes|0|$GOA3_109|same" \
+  "109-N9w′ 109-N9w's own control: the same two-anchor copy over the book with no claim (after wb_back) reads 'none' — 0 claim(s) in 45 days (0 in all), the controls held — so the SENDING above is the planted claim's, not the copy's"
+PLM9_109="$( [ -e "$STK109/plog9.absent" ] && { [ -e "$PLOG9_109" ] && echo made || echo unmoved; } || { cmp -s "$STK109/plog9" "$PLOG9_109" && echo unmoved || echo moved; })"   # how N9's plants left plugin.log, read before it is put back
+check "$(pb109 plog9)|$(stk109)" "same|0" \
+  "109-N9* plugin.log put back as kept before N9's plants (N9's plants left it $PLM9_109); nothing kept in the step's keep"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N10 — FW-G1 (e), the "No Auto Reply" attestation (root docs/81 §R.6 RD12 (e); §R.6.5 RD40; MAP-rehearse §6 N10; FIXTURES F10).
+# Each run from S0, each a deploy unless named; every answer typed by prompt (run109's typist), never at the start. a: --check
+# (the opening run) and --check --redeploy — the "will be asked" sentence, no question, GO, nothing changed, the deploy command
+# each prints its own form (RUNBOOK_CMD for a plain --check, the F_RUN_CMD template with --redeploy); b: no at the question; c:
+# NOTAGGED typed ahead at GO, then no at the question — the early word drained; d: no terminal at all; e: LISTED, then no at Type
+# DEPLOY. A declined run: its note with the time, NO-GO (FW-G1 e), "Nothing was changed", exit 1, never the DEPLOY question, no
+# FW_TAG in the state file (its printf is after DEPLOY) — the backup, the state file, the LK key and the QL key stage A writes
+# before GO in a deploy run are its own, before the question (nogo109b's reading: one backup, none after it; quiet109's 4th
+# field keymoved), moved into the case's folder by qltidy109 (tidy109, and the QL key files tidy109 leaves), the run folder then
+# as N10 found it. The weakened copy: the drain loop taken out — under c's typing it reads attested NOTAGGED, then the no lands at
+# Type DEPLOY: not confirmed — caught. c's and the copy's typed-ahead word is located in the run's stream (sord109, an RH-NOTE),
+# so that a timing FAIL is told from a script defect. N10f (NOTAGGED, then not DEPLOY) is N11 5a's run.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── 109-N10u0 — unans109's own reading, the premise of every 'none' below (finding A3-1, measured: 109.0's unans109 pipes tr into
+# sed, and GNU sed given no input line prints nothing, so a run that reached every answer — its .unanswered written empty by the
+# typist's finish(), truncated by --notty — read '' and never 'none'). The fix is 109.0's (notes-A3, OPEN 15); until it lands,
+# this one FAIL names the cause of 109-N10a's, a2's, d's and e's ──
+: > "$R109/rc/run-n10u0e.unanswered"; printf 'ahead\nkey2=x\n' > "$R109/rc/run-n10u0t.unanswered"; rm -f "$R109/rc/run-n10u0m.unanswered"
+check "$(unans109 n10u0e)|$(unans109 n10u0t)|$(unans109 n10u0m)" "none|ahead,key2=x|unread" \
+  "109-N10u0 unans109 itself: an empty .unanswered (every answer reached) reads none, a two-line one ahead,key2=x, a missing one unread — the premise of the 'none' that 109-N10a, a2, d and e expect (the part-3 rules' form, never '')"
+rm -f "$R109/rc/run-n10u0e.unanswered" "$R109/rc/run-n10u0t.unanswered"
+check "$GO6K109|$(has "$O6K109" "$(qtv109 tag109.q)")|$U6K109|$(runcmd109 "$O6K109" deploy)|$( [ "$D6K0_109" = "$D6K1_109" ] && echo same)" "$GOA3_109|no|none|ok|same" \
+  "109-N10a --check (the opening run, S0): GO; the \"will be asked\" sentence (I109:17748) and neither question asked — no Type NOTAGGED prompt, no 'Type NOTAGGED if no client…' line, no answer typed or waited for; the deploy command printed as RUNBOOK_CMD (a plain --check's F_RUN_CMD, I109:17745) with its deploy log and no flag, the whole line; the data folder as before"
+D10A_109="$(data94)"; fresh109; O10A_109="$(run109c --check --redeploy)"; a13keep109 "109-N10a2" "$O10A_109" >/dev/null
+check "$(checkgo109 "$O10A_109")|$(has "$O10A_109" "$(qtv109 tag109.q)")|$(unans109)|$(runcmd109 "$O10A_109" redeploy)|$( [ "$(data94)" = "$D10A_109" ] && echo same)" "$GOA3_109|no|none|ok|same" \
+  "109-N10a2 --check --redeploy (S0): the same — GO, the sentence, no question asked; the deploy command printed in the F_RUN_CMD template's form with --redeploy and its redeploy log, the whole line; nothing changed"
+# ── the run folder before the declined deploys: no LK key, no state file, no backup (S0's, asserted again at 109-N10z′); the QL key
+# files N10 starts with read by name — each declined deploy below writes stage A's LK key and QL key before GO (I109:15530,
+# I109:15539), and qltidy109 puts the run folder back as found after each ──
+QLK0N109="$(find "$OUT109" -mindepth 1 -maxdepth 1 -name 'ql-key-*' -printf '%f\n' 2>/dev/null | sort)"; QLK0_109="$(qlk109)"
+check "$(keysum109)|$(states109)|$(backups109)" "nokey|0|0" \
+  "109-N10k0 the run folder before N10's deploy-mode runs: no LK key, no state file, no backup — so each run below is a first deploy, whose stage A makes its own LK key before the question (quiet109: keymoved); $(grep -c . <<<"$QLK0N109") QL key file(s) found here, each put back as found after every case"
+qlkeep109 n10b; D10B_109="$(data94)"; fresh109; O10B_109="$(run109c --type "$(qtv109 tag109.prompt)=no" --type "$(qtv109 inf109.typedeploy)=no")"; Q10B_109="$(quiet109)"; RC10B_109="$(rc109)"; U10B_109="$(unans109)"
+a13keep109 "109-N10b" "$O10B_109" >/dev/null
+check "$(has "$O10B_109" "$(qtv109 tag109.q)")$(noteline "$O10B_109" FW-G1 "$(qtv109 tag109.decl)")$(has "$O10B_109" "$(qtv109 inf109.stopp)$(qtv109 tag109.nogo)")$(has "$O10B_109" "$(qtv109 inf109.nochg)")|$(went109 "$O10B_109")$(tagged109 "$O10B_109")|$(okline "$O10B_109" FW-G1 "$(qtv109 tag109.ok)")|$RC10B_109|$U10B_109|$(cut -d'|' -f1-4 <<<"$Q10B_109")|$(cut -d'|' -f5 <<<"$Q10B_109")|$(installed109 "$B109F")|$(grep -c '^FW_TAG=' "$STATE109" 2>/dev/null)|$(tagat109 "$O10B_109" "$(qtv109 tag109.decl)")" \
+      "yesyesyesyes|yesnoyes|no|1|key2=$(qtv109 inf109.typedeploy)|$B109|1|1|keymoved|$D10B_109|0|0|utc" \
+  "109-N10b no at the question: asked once in RD40's words; 'FW-G1 (e) declined at <UTC>' noted, NO-GO (FW-G1 e), 'Nothing was changed', exit 1; never the DEPLOY question (its typed answer never reached); $B109 serving, no file of $V109's; no FW_TAG in the state file; of backups and state files only stage A's (made at GO, before the question), and stage A's own LK key (keymoved); the data folder as before"
+QT10B_109="$(qltidy109 "109-N10b" n10b)"
+check "$QT10B_109|$(qlk109)|$(keysum109)|$(states109)|$(backups109)" "same|$QLK0_109|nokey|0|0" \
+  "109-N10b* the case's deploy records moved into its folder — tidy109's backup, state file and LK key, and the QL key files the run (re)wrote (ql-key-$V109, any .prev- copy) beside them; ql-key-$V109 put back as found: the run folder as N10 found it"
+qlkeep109 n10c; D10C_109="$(data94)"; fresh109; O10C_109="$(run109c --ahead NOTAGGED --type "$(qtv109 tag109.prompt)=no" --type "$(qtv109 inf109.typedeploy)=no")"; T10C_109="$(last109)"; Q10C_109="$(quiet109)"; RC10C_109="$(rc109)"; U10C_109="$(unans109)"
+a13keep109 "109-N10c" "$O10C_109" >/dev/null
+check "$(has "$O10C_109" "$(qtv109 tag109.q)")$(noteline "$O10C_109" FW-G1 "$(qtv109 tag109.decl)")$(has "$O10C_109" "$(qtv109 inf109.stopp)$(qtv109 tag109.nogo)")$(has "$O10C_109" "$(qtv109 inf109.nochg)")|$(went109 "$O10C_109")$(tagged109 "$O10C_109")|$(okline "$O10C_109" FW-G1 "$(qtv109 tag109.ok)")|$RC10C_109|$U10C_109|$(cut -d'|' -f1-4 <<<"$Q10C_109")|$(cut -d'|' -f5 <<<"$Q10C_109")|$(installed109 "$B109F")|$(grep -c '^FW_TAG=' "$STATE109" 2>/dev/null)" \
+      "yesyesyesyes|yesnoyes|no|1|key2=$(qtv109 inf109.typedeploy)|$B109|1|1|keymoved|$D10C_109|0|0" \
+  "109-N10c NOTAGGED typed ahead the moment GO was printed (written: 'ahead' not among the answers left), then no at the question: DECLINED — the early NOTAGGED was drained, never taken as the answer; NO-GO (FW-G1 e), nothing changed, exit 1, no FW_TAG, never the DEPLOY question; stage A's own LK key (keymoved)"
+echo "  note  RH-NOTE 109-N10c: the typed-ahead NOTAGGED in run $T10C_109's own stream — $(sord109 "$T10C_109" NOTAGGED) (before-question or silent: the drain's to take; after-question: the typist was late, so a FAIL of 109-N10c is the timing's, not the script's; typist109.py records no write time — notes-A3 OPEN 16)"
+QT10C_109="$(qltidy109 "109-N10c" n10c)"
+check "$QT10C_109|$(qlk109)|$(keysum109)|$(states109)|$(backups109)" "same|$QLK0_109|nokey|0|0" \
+  "109-N10c* the case's deploy records and QL key files moved into its folder, ql-key-$V109 put back as found: the run folder as N10 found it"
+qlkeep109 n10d; D10D_109="$(data94)"; fresh109; O10D_109="$(run109c --notty)"; Q10D_109="$(quiet109)"; RC10D_109="$(rc109)"; U10D_109="$(unans109)"
+a13keep109 "109-N10d" "$O10D_109" >/dev/null
+check "$(has "$O10D_109" "$(qtv109 tag109.q)")$(noteline "$O10D_109" FW-G1 "$(qtv109 tag109.decl)")$(has "$O10D_109" "$(qtv109 inf109.stopp)$(qtv109 tag109.nogo)")$(has "$O10D_109" "$(qtv109 inf109.nochg)")|$(went109 "$O10D_109")$(tagged109 "$O10D_109")|$(okline "$O10D_109" FW-G1 "$(qtv109 tag109.ok)")|$RC10D_109|$U10D_109|$(cut -d'|' -f1-4 <<<"$Q10D_109")|$(cut -d'|' -f5 <<<"$Q10D_109")|$(installed109 "$B109F")|$(grep -c '^FW_TAG=' "$STATE109" 2>/dev/null)" \
+      "yesyesyesyes|yesnoyes|no|1|none|$B109|1|1|keymoved|$D10D_109|0|0" \
+  "109-N10d no terminal (run under setsid, stdin /dev/null: /dev/tty cannot be opened): DECLINED — no terminal is no answer; NO-GO (FW-G1 e), nothing changed, exit 1, no FW_TAG, never the DEPLOY question; stage A's own LK key (keymoved)"
+QT10D_109="$(qltidy109 "109-N10d" n10d)"
+check "$QT10D_109|$(qlk109)|$(keysum109)|$(states109)|$(backups109)" "same|$QLK0_109|nokey|0|0" \
+  "109-N10d* the case's deploy records and QL key files moved into its folder, ql-key-$V109 put back as found: the run folder as N10 found it"
+qlkeep109 n10e; D10E_109="$(data94)"; fresh109; O10E_109="$(run109c --type "$(qtv109 tag109.prompt)=LISTED" --type "$(qtv109 inf109.typedeploy)=no")"; Q10E_109="$(quiet109)"; RC10E_109="$(rc109)"; U10E_109="$(unans109)"
+a13keep109 "109-N10e" "$O10E_109" >/dev/null
+check "$(okline "$O10E_109" FW-G1 "$(okat109 LISTED head)" "$(okat109 LISTED tail)$(unq109 tag109.listedw)")|$(tagat109 "$O10E_109" "$(okat109 LISTED head)")|$(has "$O10E_109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")$(has "$O10E_109" "$(qtv109 inf109.nochg)")|$(went109 "$O10E_109")$(tagged109 "$O10E_109")|$(noteline "$O10E_109" FW-G1 "$(qtv109 tag109.decl)")|$RC10E_109|$U10E_109|$(cut -d'|' -f1-4 <<<"$Q10E_109")|$(cut -d'|' -f5 <<<"$Q10E_109")|$(installed109 "$B109F")|$(grep -c '^FW_TAG=' "$STATE109" 2>/dev/null)" \
+      "yes|utc|yesyes|yesyesyes|no|1|none|$B109|1|1|keymoved|$D10E_109|0|0" \
+  "109-N10e LISTED at the question, then no at Type DEPLOY: the ok line 'FW-G1 (e) attested LISTED at <UTC> — typed by the owner, never computed', in LISTED's own words (its registered text, tag109.okat, either side of the time); then 'STOP: not confirmed', 'Nothing was changed', exit 1; no FW_TAG in the state file (written only after DEPLOY); $B109 serving, no file of $V109's; stage A's own LK key (keymoved)"
+QT10E_109="$(qltidy109 "109-N10e" n10e)"
+check "$QT10E_109|$(qlk109)|$(keysum109)|$(states109)|$(backups109)" "same|$QLK0_109|nokey|0|0" \
+  "109-N10e* the case's deploy records and QL key files moved into its folder, ql-key-$V109 put back as found: the run folder as N10 found it"
+anc109 n10drain109 "$(qtv109 tag109.drain)" ':   # rh109 109-N10w: the type-ahead drain taken out'
+qlkeep109 n10w; fresh109; mutant109 w109-n10-drain n10drain109 -- --ahead NOTAGGED --type "$(qtv109 tag109.prompt)=no" --type "$(qtv109 inf109.typedeploy)=no"; a13keep109 "109-N10w" "$MUT109" >/dev/null
+check "$(okline "$MUT109" FW-G1 "$(okat109 NOTAGGED head)" "$(okat109 NOTAGGED tail)$(unq109 tag109.notaggedw)")|$(tagat109 "$MUT109" "$(okat109 NOTAGGED head)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")|$(noteline "$MUT109" FW-G1 "$(qtv109 tag109.decl)")|$MUTRC109|$(u="$(unans109 "$MUTT109")"; case "$u" in unread) printf unread ;; *) case ",$u," in *,ahead,*) printf unwritten ;; *) printf written ;; esac; case ",$u," in *,key1=*) printf ':unreached' ;; *) printf ':reached' ;; esac ;; esac)|$(live)|$(installed109 "$B109F")" \
+      "yes|utc|yes|no|1|written:reached|$B109|0" \
+  "109-N10w a weakened copy with the drain loop taken out, under 109-N10c's typing: it reads 'attested NOTAGGED at <UTC>' — the early word taken as the answer — and the no typed at the question lands at Type DEPLOY: not confirmed — caught (the script drains first); the typed-ahead word written and the question's answer (key1) reached — key2's is not pinned, since its write races the script's exit after 'not confirmed'; nothing copied, $B109 serving"
+echo "  note  RH-NOTE 109-N10w: the typed-ahead NOTAGGED in run $MUTT109's own stream — $(sord109 "$MUTT109" NOTAGGED) (the copy has no drain, so wherever it was echoed it was read as the answer)"
+QT10W_109="$(qltidy109 "109-N10w" n10w)"
+check "$QT10W_109|$(qlk109)|$(keysum109)|$(states109)|$(backups109)" "same|$QLK0_109|nokey|0|0" \
+  "109-N10w* the weakened copy's deploy records and QL key files moved into its folder, ql-key-$V109 put back as found: the run folder as N10 found it"
+echo "  note  RH-NOTE 109-N10f: NOTAGGED, then not DEPLOY (MAP-rehearse §6 N10f '= N11 5a') is run once, at step B1 as 109-N11's 5a — never twice"
+
+# ── 109-N10z — S0 again: reset109 (it asserts S0 by its own --check, the follow-up window and every master pass), then every keep
+# empty, no trigger, no weakened copy left (wleft108: by name, never -newer; its control a copy planted and counted — 0:1), every
+# anchor of this step the script's own text once, the stand-in at its base with no plan name of the pin's in it, S0's readings of
+# N6–N10's subjects as they were, the QL key files as N10 found them ──
+reset109 "109-N10z"
+check "$(snapeq109)|$(kept109)|$(stk109)|$(LEFT109)|$(u99_state_102)|$(uplans109)|$(grep -cFf "$KITN109" "$U99/state.json" 2>/dev/null)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(kv109 "$(wb109)" claimsall)|$(kv109 "$(prods109)" wh)|$(kyc109)|$(fwn1p109)|$(states109)|$(backups109)|$(keysum109)|$(wleft108)|$(ancc109)|$(qlk109)" \
+      "same|0|0|none|base|$PL12_109|0|o9|0|1:0|$KY8_0_109|followup_enabled:v1:v1,followup_auto_send:v1:v1|0|0|nokey|0:1|0|$(ls "$AN109"/*.a 2>/dev/null | grep -c .)|-|$QLK0_109" \
+  "109-N10z' the exit, S0 (MAP-rehearse §6 Step A3, S0 → S0): the snapshot's files as at S0; nothing kept in any keep folder, no trigger armed; the stand-in uCRM at its base, its plans as at S0, no plan name of the pin's in its state; the three tax texts O-9's, no win-back claim, the support product present and not archived, the hardware list as at S0, both follow-up switches on; no deploy record left in the run folder (tidied), no LK key, the QL key files as N10 found them; no weakened copy left in the clone (wleft108, its control counted); every anchor set so far the script's own text, once"
 # ══ STEP109 B1 ══
-# F16: none — N11, N12 bring no inbound message: deploys with hooks; boots by master106 (each pass bracketed: mpcheck109 at reset109)
+# F16: none — N11, N12 bring no inbound message: deploys with hooks, mlog_add/mlog_back, a boot of the installed store at the hold (boot109); no master pass
 echo; echo "== 109-B1. variant first deploys (S0 → deploy → reset, each; N11, N12) =="
-unbuilt109 B1 "variant first deploys (N11, N12)"
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step B1 (MAP-rehearse §6 Step B, N11 and N12; §7.2): each case from S0 (reset109), one deploy-mode run of 5.18.109 with
+# its plant, judged, every plant kept first and put back before the next reset109; the step ends at S0. Each case begins
+# with its own reset109 "<case>-S0", whose S0 check reads whatever the case before left (a trigger, a keep, a file), so no
+# case ends with a reset of its own but the last (109-N12f**, before 109-B1-z): one --check run and one install less a
+# case (fixer round, B12-4). Every trigger a case arms is taken away by bdisarm109 once the case has read it spent or
+# unspent — reset109 asserts LEFT109 none but removes nothing, so a trigger a run never reached would fire in the next
+# case (B12-2). F16 line: kept verbatim as the placeholder had it (the build's rule); its reason names master106, which no
+# B1 case runs — the true reason is in notes-B1.md for the integrator (B12-12).
+#   N11 — S108H 108-5 part one (:3023–3070), one release on: 5a NOTAGGED then no at Type DEPLOY; 5d --after-only while
+#         3767406 serves; 5e --rollback while 3767406 serves (RB_NOTHING: nothing to roll back, no restore line, the five
+#         switches read off); 5h .dhfail109 at the DEPLOY hold (H8′: the copy did not complete, pb_para deploy).
+#   N12 — 093's first apply, 5.18.107's D2–D10 revived for 093 (S107H 1540–1750 one release on, as MAP-rehearse's table
+#         sets them): N12a H2′ at stamp_copy; N12b the pin's runner over the live book at the DEPLOY hold; N12c a 093
+#         checksum WARNING planted at the hold; N12d migration.log unwritable at the hold; N12e a PARTIAL line planted before
+#         the run with the log unwritable at the hold (no OK line beside it); N12f a PARTIAL line planted before the run,
+#         the boot's OK line beside it.
+# Where MAP-rehearse and the script differ the script is right (S108H 108-5's rule): every expected text below is a
+# registered quoted text (109-0q; this step's own are b1.*), rendered with this rehearsal's values where the script's holds
+# a variable (qtr109). No case brings an inbound message and none runs a master pass (F16: none; reset109's mpcheck109
+# reads that no pass ran). Every deploy-mode run keeps A13's lines under its case's name and asserts them held, every run
+# that reaches stage R R18's (design §B.10: no case is re-run; a locks=dropped is that case's FAIL).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# What this step calls from 109.0 and the chain — said once, before any run (S108H 108-5's form).
+for f109 in reset109 fresh109 tidy109 run109c csb1run109 hold109 a13keep109 r18keep109 verd109 p093n109 why109 went109 tagged109 \
+            quiet109 sget109 installed109 seedk109 sd109 seedcode109 kept109 logmig109 ledger109 ledgerx109 mg093r109 LEFT109 qtr109 \
+            qtv109 unans109 armdh109 armpl109 dhunblock109 pk109 pb109 stk109 last109 rc109 bookdig109 sv109 pinroot109 pin093_109 blk109 \
+            printed109 LOGW109 logsha109 boot109 run109 dep109 kv109 check has okline noteline failline fails n103 live data94 tag106 fnow104 owner104; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step B1 needs $f109(), which 109.0 and the chain did not define"; exit 2; }
+done
+for v109 in DEPLOY109 STATE109 OUT109 R109 KEEP109 STK109 P109 P109F V109 B109 B109F BV109 MW_DEP109 MW_RB109 MW_AFTER109 \
+            PIN093MD5_109 SC093_109 MIG109P DHB109 H109 H107 SB DATA PD PHPBIN CLKPRE104 CLKF104 REPO P; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step B1 needs $v109, which 109.0 did not set"; exit 2; }
+done
+
+# ── this step's own small helpers and renderings (each defined once; available to every later step, B2 among them) ──
+bfc109() { n103 "$(grep -c . "$SB/$1.fired" 2>/dev/null)"; }   # bfc109 HOOK — how many times a stand-in hook has recorded firing (S108H's fc108)
+bhl109() {   # bhl109 NAME CMD… — a hold action's one seed call, its one line kept in $R109/logs/hold-NAME.json; succeeds only on a
+             # line of JSON (S108H's hl108)
+  local n="$1"; shift
+  "$@" > "$R109/logs/hold-$n.json" 2>&1
+  case "$(head -c1 "$R109/logs/hold-$n.json" 2>/dev/null)" in '{') return 0 ;; *) return 1 ;; esac
+}
+bhj109() { head -n1 "$R109/logs/hold-$1.json" 2>/dev/null; }   # bhj109 NAME — the line bhl109 kept
+bdisarm109() {   # bdisarm109 TRIGGER-FILE… — each trigger taken away after its case has read it spent or unspent: reset109
+                 # asserts LEFT109 none but removes no trigger, so one a run never reached (a NO-GO, a hold that never
+                 # fired, a copy that never reached stamp_copy) would fire at the NEXT case's moment. One still there is
+                 # named in $R109/logs/disarmed; the case's own spent check before the call is its FAIL
+  local f; for f in "$@"; do [ -e "$f" ] && echo "$f" >> "$R109/logs/disarmed"; rm -f "$f"; done; return 0
+}
+bvd109() { case "$(verd109 "$1")" in FAILED:[1-9]*) echo failed ;; *) verd109 "$1" ;; esac; }   # bvd109 OUTPUT — failed for any FAILED verdict, else the verdict as read
+bat93_109() {   # bat93_109 — 093's applied_at in the live book (rh109q.py mg093r's at=, UTC as SQLite's datetime('now') wrote it) as an epoch, or unread
+  local a; a="$(kv109 "$(mg093r109)" at)"
+  case "$a" in [0-9][0-9][0-9][0-9]-*) date -u -d "${a/T/ }" +%s 2>/dev/null || echo unread ;; *) echo unread ;; esac
+}
+bpbv109() {   # bpbv109 OUTPUT — the put-back paragraph after a copy (pb_para deploy): its head | a switch's command line (none
+              # where LK-B1 read the five off) | no wording restore | the deploy sentence (NS-G1, NS-B1, EVU-G1, EVU-B1 read the
+              # switches off before the copy) | PUTBACK_CMD alone on its line | PUTBACK_HAZARD — expected yes|no|yes|yes|alone|yes
+  echo "$(has "$1" "$(qtv109 b1.pbhead)")|$(has "$1" "$(qtv109 b1.pbkeys)")|$(has "$1" "$(qtv109 b1.pbnorest)")|$(has "$1" "$(qtv109 b1.pbdep)")|$( [ "$(printed109 "$1" "$(qtr109 p5.pbcmd '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109")")" = "$PBX109" ] && echo alone || echo other)|$(has "$1" "$(qtv109 b1.hazard)")"
+}
+GS109="$(declare -f run109 | grep -oE 'GUARD_SECONDS=[0-9]+' | head -1 | cut -d= -f2)"   # run109's own GUARD_SECONDS (109-infra), read, never typed
+GW109="$(qtv109 p5.guard)"; GW109="${GW109%%"%s"*}$GS109${GW109#*"%s"}"                # the GUARD line as the script prints it under run109
+PBX109="$(qtr109 p5.pbcmd '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109")$(LOGW109 putback)"   # PUTBACK_CMD as the script prints it (its LOGW tail)
+R7APP109="$(qtv109 inf109.okp)$(qtv109 inf109.r7id)$(qtv109 inf109.dbthe)$(qtv109 inf109.r7when)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)"   # R7's ok on a first deploy: moved by exactly 093
+LKADD109="$(qtv109 inf109.okp)$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy)$(qtr109 b1.lkadd '${MIG109_SC%%:*}' "${MIG109P#migrations/}" '${MIG109_SC##*:}' "$SC093_109")"   # LK-CA2 +093:6/6 exactly
+LKSAME109="$(qtv109 inf109.okp)$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy)"   # LK-CA2's head (unchanged, with or without the one 093 row)
+RBQW109="$(sed -nE 's/^rb_qw_note "([^"]+)" .*/\1/p' <<<"$(qtv109 b1.rbqwarg)")"   # rb109's own words for its tax-text note's moment
+check "$( [ -n "$GS109" ] && case "$GW109" in *'%s'*) echo unrendered ;; *) echo guard ;; esac)|$(case "$PBX109" in *'<qtr109'*|'') echo unrendered ;; *) echo putback ;; esac)|$(case "$R7APP109$LKADD109" in *'<qtv109'*|*'<qtr109'*) echo unregistered ;; *) echo r7lk ;; esac)|$RBQW109|$(for c109 in "$B109F" "$P109F"; do for f109 in MigrationRunner SqliteStore; do git -C "$REPO" cat-file -e "$c109:$P/lib/$f109.php" 2>/dev/null && echo x; done; done | grep -c x)|$(git -C "$REPO" diff --quiet "$B109F" "$P109F" -- "$P/lib/MigrationRunner.php" "$P/lib/SqliteStore.php" && echo samerunner)|$(kept109)|$(stk109)|$(LEFT109)" \
+      "guard|putback|r7lk|after the rollback|4|samerunner|0|0|none" \
+  "109-B1-0 this step's renderings from registered texts: the GUARD line with run109's own ${GS109:-?} s, PUTBACK_CMD with the clone, $B109 and LOGW109's tail, R7's applied ok and LK-CA2's exact +093 line, rb109's tax-text moment read from its own call; $BV109's MigrationRunner and SqliteStore the pin's byte for byte (a boot of the installed store applies 093 as the pin's runner would) — the comparison's positive control: both files present in both commits (4), so an empty pathspec cannot read as the same; nothing kept, no trigger armed as the step begins"
+
+reset109 "109-N11-S0"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N11 — S108H 108-5 part one (:3023–3070), one release on: from S0, nothing deployed.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N11a (5a) — NOTAGGED typed at the attestation, then no at Type DEPLOY (= N10f): stage A runs whole (A13 among it), the
+# backup, the state file and the LK key are written before the question (the run's own records), FW-G1 (e) attested, then
+# "not confirmed" — nothing changed: 3767406 serving, every file 5.18.109 changes still 3767406's, the data as before; no
+# LK-B1 pause; no FW_TAG line in the state file (fw_tag's answer is written only once DEPLOY is typed, I109:15604). ──
+D11A109="$(data94)"
+fresh109; O11A109="$(run109c --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=no")"
+check "$(has "$O11A109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")$(has "$O11A109" "$(qtv109 inf109.nochg)")$(went109 "$O11A109")$(tagged109 "$O11A109")|$(has "$O11A109" "$(qtv109 inf109.okp)$(qtv109 tag109.ok)NOTAGGED")|$(fails "$O11A109")|$(rc109)|$(quiet109)|$(installed109 "$B109F")|$(has "$O11A109" "$(qtv109 p5.wait6)")|$(sget109 "$STATE109" FW_TAG | grep -c .)|$(unans109)|$(a13keep109 "109-N11a" "$O11A109")" \
+      "yesyesyesyesyes|yes|0|1|$B109|1|1|keymoved|$D11A109|0|no|0|none|held" \
+  "109-N11a (5a, = N10f) NOTAGGED at its prompt, then no at Type DEPLOY: FW-G1 (e) attested NOTAGGED, then 'not confirmed' and 'Nothing was changed', exit 1, after the GO line and both questions — $B109 serving, every file $V109 changes still $BV109's, the data as before, no LK-B1 pause, no FW_TAG line in the state file (it is written only after DEPLOY); the backup, the state file and the LK key it wrote before the question are its own records; both answers reached; A13's lines kept, held"
+tidy109 "109-N11a"   # its records into its case folder: what follows reads a run folder as a first run finds it
+
+# ── N11d (5d) — --after-only while 3767406 serves: the mode's own stop, before stage A's readings. ──
+D11D109="$(data94)"
+fresh109; O11D109="$(run109c --after-only)"
+check "$(has "$O11D109" "$(qtv109 inf109.stopp)$(qtr109 p5.serves '${LIVE_BEFORE:-?}' "$B109" '$EXPECTED_PLUGIN_COMMIT' "$P109")")$(has "$O11D109" "$(qtv109 inf109.nochg)")$(went109 "$O11D109")$(tagged109 "$O11D109")|$(fails "$O11D109")|$(rc109)|$(quiet109)|$(unans109)|$(a13keep109 "109-N11d" "$O11D109")" \
+      "yesyesnonono|0|1|$B109|0|0|samekey|$D11D109|none|none" \
+  "109-N11d (5d) --after-only while $B109 serves: '$(qtr109 p5.serves '${LIVE_BEFORE:-?}' "$B109" '$EXPECTED_PLUGIN_COMMIT' "$P109")', 'Nothing was changed', exit 1 — no question of either kind, no backup, no state file, the LK key as it was, the data as before; A13 not reached"
+
+# ── N11e (5e) — --rollback while 3767406 serves (RB_NOTHING, I109:15643): nothing to roll back, no question, no backup and
+# so no GUARD, no record; rb109 says LK-RB1 is not judged and reads master, the five switches (off in every place) and the
+# three tax texts absolutely; no restore line (RD39); RB's PERSONA its form (the script's PERSONA_RB_SIGNATURE). PASSED,
+# exit 0. ──
+D11E109="$(data94)"
+fresh109; O11E109="$(run109c --rollback)"
+check "$(rc109)|$(verd109 "$O11E109")|$(fails "$O11E109")|$(has "$O11E109" "$(qtv109 inf109.notep)$(qtr109 p5.rbnothing '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")")|$(has "$O11E109" "$(qtv109 inf109.notep)$(qtr109 p5.lkrb1nj '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")")|$(has "$O11E109" "$(qtv109 inf109.typerb)")|$(has "$O11E109" "$GW109")|$(quiet109)|$(unans109)|$(a13keep109 "109-N11e" "$O11E109")" \
+      "0|PASSED|0|yes|yes|no|no|$B109|0|0|samekey|$D11E109|none|none" \
+  "109-N11e (5e) --rollback while $B109 serves (RB_NOTHING): 'nothing to roll back; running the rollback checks', LK-RB1 not judged (no ROLLBACK typed, no reading from before a put-back), no question, no GUARD wait (no backup), no record written, the data as before — PASSED, exit 0"
+check "$(okline "$O11E109" RB109 "$(qtr109 b1.rbmaster '${MASTER_BASE_SHA256:0:16}' "$(sv109 "" MASTER_BASE_SHA256 | cut -c1-16)" '$MASTER' "$(sv109 "" MASTER)" '$BASELINE_VERSION' "$BV109")")|$(has "$O11E109" "$(qtv109 inf109.notep)$(qtv109 b1.rb5off)")|$(noteline "$O11E109" RB109 "$(qtr109 b1.rbqwlive '$1' "$RBQW109" '$BASELINE_VERSION' "$BV109")")|$(okline "$O11E109" LM-RB1 "$(qtr109 p5.lmrb1 '$BASELINE_VERSION' "$BV109")")|$(okline "$O11E109" RB "$(qtr109 p5.rbps '$BASELINE_VERSION' "$BV109" '$PS_RB' "$(sv109 "" PERSONA_RB_SIGNATURE)")")|$(kv109 "$(blk109 "$R109/run-$(last109).txt")" restore)|$(printed109 "$O11E109" "$(qtv109 b1.fwtool)" | grep -c .)" \
+      "yes|yes|yes|yes|yes|0|0" \
+  "109-N11e' rb109 with nothing rolled back: master $BV109's byte for byte; the five switches (Part QF's two, Parts E, V and U's three) read off in every place; the three tax texts O-9's one text, true under $BV109's live block, nothing to restore; LM-RB1 the masked lines in place; RB's PERSONA $BV109's prompt, its form the script's PERSONA_RB_SIGNATURE; no restore line (RD39): this run's kept output read by the one-block reader (rh109q.py blocks109: restore=0, a reading that must answer), and no six-space command line names the wording tool (scripts/fw-wording.sh — FW_WORDING_CMD's; its positive control is a run that prints that command: N14 step 4, N18, N21)"
+
+# ── N11h (5h) — the copy did not complete (5.18.91's rc=2 precedent): .dhfail109 armed at the DEPLOY hold, after NOTAGGED
+# (H8′: at deploy-hybrid's own read of the /data mount it makes one folder where the release adds its first runtime file,
+# so the copy's tar fails on that file, goes on with the rest and exits 2, and deploy-hybrid — set -euo pipefail — stops
+# before it writes the record). The script says so at once, takes no wait on the container, and stops with
+# PUTBACK_HAZARD, the put-back paragraph (pb_para deploy: no switch line, LK-B1 having read the five off; no wording
+# restore; the deploy sentence) and PUTBACK_CMD alone. No GUARD (stopped before V). FW_TAG is in the state file (written
+# once DEPLOY was typed, before the copy). ──
+DH11H0_109="$(bfc109 dhfail109)"
+csb1run109 "109-N11h" "$DEPLOY109" -- armdh109; O11H109="$HOLDOUT109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(( $(bfc109 dhfail109) - DH11H0_109 ))|$( [ -e "$SB/.dhfail109" ] && echo unspent || echo spent)|$( [ -f "$DHB109/.rh109-dhfail-blocker" ] && echo blocked || echo absent)|$(rc109)|$(fails "$O11H109")|$(live)|$(went109 "$O11H109")|$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)|$(a13keep109 "109-N11h" "$O11H109")" \
+      "yes|0|none|1|spent|blocked|1|0|$B109|yesyes|NOTAGGED|held" \
+  "109-N11h (5h) .dhfail109 armed at the DEPLOY hold, after NOTAGGED (H8′): it fires once, at deploy-hybrid's read of the mount, and is spent — the copy's tar meets the folder at ${DHB109#$PD/} and deploy-hybrid stops before its record: exit 1, no FAIL line, the record still names $B109; FW_TAG NOTAGGED recorded (DEPLOY was typed); A13 held"
+bdisarm109 "$SB/.dhfail109"   # read spent or unspent above: never left for the next case's deploy-hybrid
+check "$(has "$O11H109" "$(qtv109 inf109.notep)$(qtv109 p5.dhstop)")|$(has "$O11H109" "$(qtv109 inf109.stopp)$(qtr109 p5.dhnoverify '$RC' 2 '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")")|$(has "$O11H109" "$(qtv109 p5.further)")|$(bpbv109 "$O11H109")|$(has "$O11H109" "$(qtv109 inf109.okp)$(qtr109 p5.servesok '$LIVE_AFTER' "$P109")")|$(has "$O11H109" "$GW109")" \
+      "yes|yes|yes|yes|no|yes|yes|alone|yes|no|no" \
+  "109-N11h' 'deploy-hybrid.sh stopped before it wrote the container's record', then the stop 'deploy did not verify (rc=2): the container's record still names $B109 ($BV109), so the copy itself did not complete …' and 'Nothing further was done'; PUTBACK_HAZARD; pb_para deploy — its head, no switch line (LK-B1 read the five off), no wording restore, the deploy sentence; PUTBACK_CMD alone on its line; no 'container serves', no GUARD wait"
+echo "  note  RH-NOTE 109-N11h: the partial copy as the blocker left it — $(installed109 "$B109F") file(s) $V109 changes or adds now not $BV109's (GNU tar went on past the one file it could not write, then exited 2; deploy-hybrid stopped before its record) — 5.18.91's 1ad; the owner's put-back is the printed command, the harness's is reset109 (install_commit)"
+check "$(dhunblock109)|$(LEFT109)|$(kept109)" "removed|none|0" "109-N11h* the blocker taken away (the hook's own folder, only its marker inside); no trigger left armed; nothing kept"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N12 — 093's first apply (S107H's D2–D10 revived for 093; MAP-rehearse N12a–N12f). Each a deploy from S0, NOTAGGED and
+# DEPLOY typed at their prompts, judged on MG-CA1 (its dated note), MG-CA2 (its OK line, its notes), R7 (applied) and
+# LK-CA2 (+093:6/6, or unchanged where 093's row predates the copy's baseline); every plant kept first and put back.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N12a — H2′ (.plant093touch109) armed before the run: at stamp_copy's touch it boots the installed 5.18.109 store once
+# (093 applied, after the tar, before V1) and moves the clock 3 s on; PASSED; QF_COPY_UNIX ≤ 093's applied_at < COPY_AT
+# (no dated note: its bound is QF_COPY_UNIX, never COPY_AT); MG-CA1 ok, MG-CA2 its OK line, R7 applied, LK-CA2 +093:6/6. ──
+reset109 "109-N12a-S0"
+PL12A0_109="$(bfc109 plant093touch109)"; : > "$R109/boot/h2.out"; armpl109
+dep109; O12A109="$DEP109"
+AT12A109="$(bat93_109)"; CU12A109="$(sget109 "$STATE109" QF_COPY_UNIX)"; CA12A109="$(sget109 "$STATE109" COPY_AT)"; LM12A109="$(logmig109)"
+check "$(verd109 "$O12A109")|$DEPRC109|$(live)|$(unans109 "$DEPT109")|$(( $(bfc109 plant093touch109) - PL12A0_109 ))|$( [ -e "$SB/.plant093touch109" ] && echo unspent || echo spent)|$(grep -c '^booted$' "$R109/boot/h2.out")|$(why109 "$O12A109")|$(a13keep109 "109-N12a" "$O12A109")|$(r18keep109 "109-N12a" "$O12A109")" \
+      "PASSED|0|$P109|none|1|spent|1|none|held|held" \
+  "109-N12a the trigger set before the run: H2′ fires once, at stamp_copy's touch (after the tar, before V1), boots the installed store and is spent; the deploy PASSED, $P109 serving, both answers reached, no 093 line; A13 and R18 held"
+bdisarm109 "$SB/.plant093touch109"   # read spent or unspent above: never left for the next case's stamp_copy
+check "$(case "$AT12A109|$CU12A109|$CA12A109" in *[!0-9\|]*|*'||'*|'|'*|*'|') echo unread ;; *) [ "$CU12A109" -le "$AT12A109" ] && [ "$AT12A109" -lt "$CA12A109" ] && echo between || echo outside ;; esac)|$(has "$O12A109" "$(qtv109 b1.mg93pre)")|$(has "$O12A109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O12A109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O12A109" "$R7APP109")|$(has "$O12A109" "$LKADD109")|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(kv109 "$LM12A109" ok093)|$(kv109 "$LM12A109" partial093)" \
+      "between|no|yes|yes|yes|yes|absent|1|1|0" \
+  "109-N12a' QF_COPY_UNIX ($CU12A109) ≤ 093's applied_at ($AT12A109) < COPY_AT ($CA12A109): MG-CA1 ok with no dated note — the note's bound is QF_COPY_UNIX, never COPY_AT; MG-CA2 093's OK line; R7 the ledger moved by exactly 093; LK-CA2 every row unchanged but exactly 093's 6/6 added; MG_G1=absent, MG_CA2_SEEN=1; migration.log one OK line for 093, no PARTIAL"
+check "$(kept109)|$(stk109)|$(LEFT109)" "0|0|none" "109-N12a* nothing kept, no trigger left (H2′ spent)"
+
+# ── N12b — the pin's runner at the DEPLOY hold (csb1run109's action, after NOTAGGED; 5.18.107's D3 for 093): the pin's 093
+# put into the installed 5.18.108 migrations/ (kept first by pk109: absent there), then one boot of the installed store —
+# 5.18.108's runner is the pin's (109-B1-0), so this is the pin's runner with the pin's migrations — applies 093 over the
+# live book after stage A and before QF_BASE. applied_at < QF_COPY_UNIX; MG-CA1's dated note ("093 was applied before this
+# copy began … A0 makes such a 093 harmless"); R7 applied (its baseline is stage A's); LK-CA2 unchanged (its baseline,
+# taken after the hold, holds 093's row already); MG-CA2 the boot's OK line. PASSED. ──
+reset109 "109-N12b-S0"
+b12b109() {   # N12b's hold action: the pin's 093 into the installed migrations/ (kept first), one boot of the installed store
+  pk109 n12bf "$PD/$MIG109P" || return 1
+  install -o "$(stat -c %u "$PD/migrations/092_wa_no_ai.sql")" -g "$(stat -c %g "$PD/migrations/092_wa_no_ai.sql")" -m "$(stat -c %a "$PD/migrations/092_wa_no_ai.sql")" "$(pin093_109)" "$PD/$MIG109P" || return 1
+  boot109 "109-N12b-hold" > "$R109/logs/hold-n12b.boot"; [ "$(cat "$R109/logs/hold-n12b.boot")" = booted ]
+}
+OK12B0_109="$(n103 "$(kv109 "$(logmig109)" ok093)")"
+csb1run109 "109-N12b" "$DEPLOY109" -- b12b109; O12B109="$HOLDOUT109"
+AT12B109="$(bat93_109)"; CU12B109="$(sget109 "$STATE109" QF_COPY_UNIX)"; LM12B109="$(logmig109)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(cat "$R109/logs/hold-n12b.boot" 2>/dev/null)|$(verd109 "$O12B109")|$(rc109)|$(live)|$(installed109 "$P109F")|$(why109 "$O12B109")|$(a13keep109 "109-N12b" "$O12B109")|$(r18keep109 "109-N12b" "$O12B109")" \
+      "yes|0|none|booted|PASSED|0|$P109|0|none|held|held" \
+  "109-N12b held at Type DEPLOY, after NOTAGGED, the action (its own exit status 0): the pin's 093 on disk in the installed migrations/ and one boot of the installed store — the pin's runner over the live book — booted; the deploy PASSED, $P109 serving, every file as the pin has it; A13 and R18 held"
+check "$(case "$AT12B109|$CU12B109" in *[!0-9\|]*|'|'*|*'|') echo unread ;; *) [ "$AT12B109" -lt "$CU12B109" ] && echo before || echo after ;; esac)|$(sget109 "$STATE109" MG_G1)|$(noteline "$O12B109" MG-CA1 "$(qtv109 b1.mg93pre)" "$(qtv109 b1.mg93a0)")|$(has "$O12B109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O12B109" "$R7APP109")|$(has "$O12B109" "$LKSAME109")|$(has "$O12B109" "$LKADD109")|$(has "$O12B109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(( $(n103 "$(kv109 "$LM12B109" ok093)") - OK12B0_109 ))" \
+      "before|absent|yes|yes|yes|yes|no|yes|1|1" \
+  "109-N12b' applied_at ($AT12B109) < QF_COPY_UNIX ($CU12B109), MG_G1=absent at stage A: MG-CA1's dated note — a process ran the runner after stage A, A0 makes such a 093 harmless, MG-G1 (absent) and R7 (applied) show it is this release's; MG-CA1 093 whole; R7 the ledger moved by exactly 093 since stage A; LK-CA2 every row unchanged across the copy, none added (its baseline, taken after the hold, holds 093's row already); MG-CA2 the hold's boot's OK line, MG_CA2_SEEN=1; one OK line for 093 more than before the run"
+check "$(pb109 n12bf)|$(stk109)|$(kept109)|$(LEFT109)" "same|0|0|none" \
+  "109-N12b* the installed 093 put back as kept — taken away, as it was absent when kept (reset109 installs $B109 next); nothing kept, no trigger armed"
+
+# ── N12c — 093's checksum WARNING appended to migration.log at the DEPLOY hold (rh109-seed mlog_add, the runner's own shape,
+# the log kept first — a FIXTURE, said so): V1's boot applies 093 and logs its OK line beside it. MG-CA1 (093 whole), R1 and
+# the installed 093 at the pin's sha256 hold, so MG-CA2 names the WARNING as the tar straddle's, transient — a note. PASSED. ──
+reset109 "109-N12c-S0"
+csb1run109 "109-N12c" "$DEPLOY109" -- bhl109 n12c seedk109 "$PD" mlog_add n12c '"lines":[{"kind":"warning","file":"093","ago_s":0}]'; O12C109="$HOLDOUT109"
+LM12C109="$(logmig109)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(sd109 "$(bhj109 n12c)" op)|$(sd109 "$(bhj109 n12c)" lines)|$( [ -n "$(sd109 "$(bhj109 n12c)" kept_files)" ] && [ "$(kept109)" = "$(sd109 "$(bhj109 n12c)" kept_files)" ] && echo sum)|$(verd109 "$O12C109")|$(rc109)|$(live)|$(why109 "$O12C109")|$(a13keep109 "109-N12c" "$O12C109")|$(r18keep109 "109-N12c" "$O12C109")" \
+      "yes|0|none|mlog_add|warning:093|sum|PASSED|0|$P109|none|held|held" \
+  "109-N12c held at Type DEPLOY, after NOTAGGED: one checksum WARNING for 093 appended to migration.log in the runner's own shape (rh109-seed mlog_add, a FIXTURE, the log kept first: kept109 the keep's own kept_files, $(sd109 "$(bhj109 n12c)" kept_files), read from the answer); the deploy PASSED, $P109 serving; A13 and R18 held"
+check "$(kv109 "$LM12C109" warning093)|$(kv109 "$LM12C109" ok093)|$(noteline "$O12C109" MG-CA2 "$(qtr109 b1.strad '$w9' 1)")|$(has "$O12C109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O12C109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O12C109" "$R7APP109")|$(has "$O12C109" "$LKADD109")|$(sget109 "$STATE109" MG_CA2_SEEN)" \
+      "1|1|yes|yes|yes|yes|yes|1" \
+  "109-N12c' migration.log holds the planted WARNING and V1's boot's OK line for 093: MG-CA2's note names the tar straddle (MG-CA1 whole, the installed 093 at the pin's sha256), its OK line ok; R7 applied; LK-CA2 +093:6/6; MG_CA2_SEEN=1"
+B12C109="$(seedk109 "$PD" mlog_back n12c)"
+check "$(sd109 "$B12C109" op)|$(sd109 "$B12C109" since)|$(sd109 "$B12C109" kept_files)|$(kept109)|$(LEFT109)" "mlog_back|moved|0|0|none" \
+  "109-N12c* migration.log back from its keep — since=moved (the boot wrote its OK line after the plant); nothing kept"
+
+# ── N12d — migration.log unwritable to the book's owner at the DEPLOY hold (kept first by pk109, then mode 0444: the boot's
+# @file_put_contents fails silently; restored after the run): V1's boot applies 093 and logs nothing — stage R's MG-CA2
+# NOT ESTABLISHED in capitals, MG_CA2_SEEN=0, the log unchanged across the run; a note, PASSED. ──
+reset109 "109-N12d-S0"
+M12D0_109="$(stat -c %a "$DATA/migration.log")"   # the log's mode at S0, before the plant
+b12ro109() { pk109 "$1" "$DATA/migration.log" && logsha109 > "$R109/logs/hold-$1.sha" && chmod 0444 "$DATA/migration.log"; }   # b12ro109 TAG — the log kept, its sha read, then made unwritable
+csb1run109 "109-N12d" "$DEPLOY109" -- b12ro109 n12d; O12D109="$HOLDOUT109"
+LS12D109="$(logsha109)"; LX12D109="$(ledgerx109)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(stat -c %a "$DATA/migration.log")|$( [ -n "$LS12D109" ] && [ "$LS12D109" = "$(cat "$R109/logs/hold-n12d.sha" 2>/dev/null)" ] && echo unwritten)|$(kv109 "$LX12D109" mig093)|$(verd109 "$O12D109")|$(rc109)|$(live)|$(why109 "$O12D109")|$(a13keep109 "109-N12d" "$O12D109")|$(r18keep109 "109-N12d" "$O12D109")" \
+      "yes|0|none|444|unwritten|1|PASSED|0|$P109|none|held|held" \
+  "109-N12d migration.log made unwritable at the DEPLOY hold (0444, a FIXTURE, kept first): V1's boot applies 093 — the ledger holds it — and writes nothing to the log, its bytes the same across the run; the deploy PASSED, $P109 serving; A13 and R18 held"
+check "$(noteline "$O12D109" MG-CA2 "$(qtv109 b1.ca2ne)")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(has "$O12D109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O12D109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O12D109" "$R7APP109")|$(has "$O12D109" "$LKADD109")" \
+      "yes|0|no|yes|yes|yes" \
+  "109-N12d' stage R's 'MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093 IN migration.log, THOUGH THE LEDGER HOLDS IT' (a note), MG_CA2_SEEN=0, no OK line; MG-CA1 093 whole; R7 applied; LK-CA2 +093:6/6"
+check "$(pb109 n12d)|$(stat -c %a "$DATA/migration.log")|$(stk109)|$(kept109)|$(LEFT109)" "same|$M12D0_109|0|0|none" \
+  "109-N12d* migration.log put back as kept, writable again (its bytes, owner and mode as at the hold — S0's mode); nothing kept"
+
+# ── N12e — a PARTIAL line for 093 planted before the run (rh109-seed mlog_add, the runner's own shape, a FIXTURE, the log
+# kept first), then the log made unwritable at the DEPLOY hold: V1's boot applies 093 WHOLE and logs no OK line. MG-CA1
+# reads 093 whole, so MG-CA2 judges the PARTIAL line history — a note that names no OK line beside it and, in a first
+# deploy's own run, never a repair by hand ("how it was put whole is not established: no repair runs while a deploy runs,
+# and no OK line stands beside it"; review N4) — and its "no OK line" note says the PARTIAL line explains the missing OK
+# line; MG_CA2_SEEN=partial. PASSED. ──
+reset109 "109-N12e-S0"
+A12E109="$(seedk109 "$PD" mlog_add n12e '"lines":[{"kind":"partial","file":"093","ago_s":60}]')"
+check "$(sd109 "$A12E109" op)|$(sd109 "$A12E109" lines)|$( [ -n "$(sd109 "$A12E109" kept_files)" ] && [ "$(kept109)" = "$(sd109 "$A12E109" kept_files)" ] && echo sum)|$(kv109 "$(logmig109)" partial093)|$(kv109 "$(logmig109)" pcause093)|$(kv109 "$(ledger109)" mig093)" \
+      "mlog_add|partial:093|sum|1|planted|0" \
+  "109-N12e0 a PARTIAL line for 093 planted in migration.log before the run (rh109-seed mlog_add, a FIXTURE, the log kept first: kept109 the keep's own kept_files, $(sd109 "$A12E109" kept_files), read from the answer); the ledger holds no 093"
+csb1run109 "109-N12e" "$DEPLOY109" -- b12ro109 n12e; O12E109="$HOLDOUT109"
+LM12E109="$(logmig109)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(kv109 "$LM12E109" partial093)|$(kv109 "$LM12E109" ok093)|$(kv109 "$(ledger109)" mig093)|$(verd109 "$O12E109")|$(rc109)|$(live)|$(why109 "$O12E109")|$(a13keep109 "109-N12e" "$O12E109")|$(r18keep109 "109-N12e" "$O12E109")" \
+      "yes|0|none|1|0|1|PASSED|0|$P109|none|held|held" \
+  "109-N12e the log made unwritable at the DEPLOY hold: V1's boot applies 093 whole and logs nothing — migration.log still the planted PARTIAL line and no OK line; the deploy PASSED, $P109 serving; A13 and R18 held"
+check "$(noteline "$O12E109" MG-CA2 "$(qtr109 b1.ca2hist '$pl' 1)$(qtv109 b1.whole93)" "$(qtv109 b1.ca2nost)" "$(qtv109 b1.hist)")|$(has "$O12E109" "$(qtv109 b1.ca2same)")|$(has "$O12E109" "$(qtv109 b1.byhand)")|$(noteline "$O12E109" MG-CA2 "$(qtr109 b1.ca2inst '$pl' 1)")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(has "$O12E109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O12E109" "$R7APP109")|$(has "$O12E109" "$LKADD109")" \
+      "yes|no|no|yes|partial|yes|yes|yes" \
+  "109-N12e' MG-CA1 reads 093 whole, so MG-CA2's PARTIAL line is history, a note — how it was put whole is not established: no repair runs while a deploy runs, and no OK line stands beside it; it names neither another boot nor a repair by hand (review N4); its 'no OK line' note: the boot that ran 093 logged a PARTIAL line instead; MG_CA2_SEEN=partial; R7 applied; LK-CA2 +093:6/6"
+B12E109="$(pb109 n12e)"; C12E109="$(seedk109 "$PD" mlog_back n12e)"
+check "$B12E109|$(sd109 "$C12E109" op)|$(sd109 "$C12E109" since)|$(sd109 "$C12E109" kept_files)|$(stk109)|$(kept109)|$(LEFT109)" "same|mlog_back|as-planted|0|0|0|none" \
+  "109-N12e* migration.log put back writable as at the hold (pb109), then back from its PARTIAL plant's keep — since=as-planted: nothing wrote the log after the plant; nothing kept"
+
+# ── N12f — the PARTIAL line planted before the run as in N12e, the log writable: V1's boot applies 093 whole and logs its
+# OK line beside the planted PARTIAL one. MG-CA2's OK line ok, and its history note names another boot that ran 093 whole
+# at the same time (the runner takes no lock); MG_CA2_SEEN=1. PASSED. ──
+reset109 "109-N12f-S0"
+A12F109="$(seedk109 "$PD" mlog_add n12f '"lines":[{"kind":"partial","file":"093","ago_s":60}]')"
+check "$(sd109 "$A12F109" op)|$( [ -n "$(sd109 "$A12F109" kept_files)" ] && [ "$(kept109)" = "$(sd109 "$A12F109" kept_files)" ] && echo sum)|$(kv109 "$(logmig109)" partial093)" "mlog_add|sum|1" \
+  "109-N12f0 a PARTIAL line for 093 planted in migration.log before the run (a FIXTURE, the log kept first: kept109 the keep's own kept_files, $(sd109 "$A12F109" kept_files), read from the answer)"
+dep109; O12F109="$DEP109"; LM12F109="$(logmig109)"
+check "$(verd109 "$O12F109")|$DEPRC109|$(live)|$(unans109 "$DEPT109")|$(kv109 "$LM12F109" partial093)|$(kv109 "$LM12F109" ok093)|$(noteline "$O12F109" MG-CA2 "$(qtr109 b1.ca2hist '$pl' 1)$(qtv109 b1.whole93)" "$(qtv109 b1.ca2same)" "$(qtv109 b1.hist)")|$(has "$O12F109" "$(qtv109 b1.ca2nost)")|$(has "$O12F109" "$(qtv109 b1.byhand)")|$(has "$O12F109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(why109 "$O12F109")|$(a13keep109 "109-N12f" "$O12F109")|$(r18keep109 "109-N12f" "$O12F109")" \
+      "PASSED|0|$P109|none|1|1|yes|no|no|yes|1|none|held|held" \
+  "109-N12f a plain first deploy over the planted PARTIAL line: V1's boot logs 093's OK line beside it — MG-CA2 its OK line ok, its history note naming another boot that ran 093 whole at the same time (its OK line), never a repair; MG_CA2_SEEN=1; PASSED, $P109 serving; A13 and R18 held"
+C12F109="$(seedk109 "$PD" mlog_back n12f)"
+check "$(sd109 "$C12F109" op)|$(sd109 "$C12F109" since)|$(sd109 "$C12F109" kept_files)|$(kept109)|$(LEFT109)" "mlog_back|moved|0|0|none" \
+  "109-N12f* migration.log back from its keep — since=moved (the boot wrote its OK line after the plant); nothing kept"
+reset109 "109-N12f**"
+check "$(kept109)|$(stk109)|$(LEFT109)|$(live)" "0|0|none|$B109" "109-B1-z the step's exit: S0 — $B109 serving, nothing kept, no trigger armed"
 # ══ STEP109 B2 ══
-# F16: none — N13, N15, N16 bring no inbound message: deploys with hooks, mlog_add/mlog_pad, stray093
-echo; echo "== 109-B2. variant first deploys (S0 → deploy → reset, each; N13, N15, N16) =="
-unbuilt109 B2 "variant first deploys (N13, N15, N16)"
+# F16: none — N13, N15 bring no inbound message: deploys with hooks, ledger093 (absent) and stray093 and their undos; two master passes (N13a, N13a2: master106, bracketed, mpcheck109 at the next reset109)
+echo; echo "== 109-B2. variant first deploys (S0 → deploy → reset, each; N13, N15) =="
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step B2 (MAP-rehearse §6 Step B, N13 and N15; §7.2): each case from S0 (reset109), one deploy of 5.18.109 with its plant,
+# judged, every plant kept first and put back; the step ends at S0. N16 (S108H 108-4 part one) is step B2b's since the
+# fixer round (B12-4): the two together held some 18 deploy-mode runs, a master pass, two --after-only runs, a repair
+# --status and 21 reset109 passes (each an install, the quarantine's --check and a --check of 5.18.109), well past §7.2's
+# 60 minutes — split at the N16 banner, a case boundary, each half from S0 to S0. The heading and the F16 line above are
+# the placeholder's, kept verbatim (the build's rule): both still name N16, and the F16 line's "mlog_pad" is no B2 case's
+# — the corrected lines are in notes-B2.md for the integrator.
+#   N13 — the keyed closing line's forms (docs/81 §R.6.6 N1/N2; MG093_WHY, I109:17964–17967), each a deploy from S0:
+#         (W) twice — N13a .noboot109 armed at the hold, then master106 and --after-only (the script's FAILED under H1′'s
+#         503, recorded as its truth), and N13a2, MAP-rehearse's own expectation (PASSED — 093 NOT WHOLE, exit 0, the
+#         closing line (W)) by MAP-seed F20 (d)'s means: 093 taken off the live book after the run's last boot and before
+#         MG-CA1's wait; (U) MG-CA1's wait ending on a ledger that does not answer — a lock-holder, MAP-seed F20 (b)'s
+#         means; (R) 093 in the ledger but unread on the fresh copy — 017 at mode 000 where mg093 reads it, MAP-seed F20
+#         (c)'s means; (B) is N14's (step B3). The weakened copy (WHY93's first arm on a misspelled name) on N14's own
+#         setup, H12 at the hold, gated on H12OK109.
+#   N15 — the other shape after the copy: H12 with .part093keep109 (the stray table stays), then repair-093.sh --status.
+# Binding (rehearse.sh's build-step-3 rules): a case needing H12 runs only where H12OK109 is held, else ONE explicit FAIL;
+# kept109 reads 0 after every undo (a hook's own keep included); every typed run asserts the answers it did not reach
+# (unans109); every expected text a registered quoted text (b2.*, and step B1's b1.*). No case brings an inbound message;
+# two master passes (N13a's, N13a2's), each bracketed by mwrap109 and read by the next reset109's mpcheck109. Each case
+# begins with its own reset109 "<case>-S0", whose S0 check reads whatever the case before left, so no case ends with a
+# reset of its own; the step's one closing reset is 109-B2-end, before 109-B2-z, whatever H12OK109 reads. Every trigger a
+# case arms is taken away by bdisarm109 (step B1) once read spent or unspent. Where the map and the script differ the
+# script is right — each such place is said at its case.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in reset109 fresh109 run109c csb1run109 hold109 a13keep109 r18keep109 verd109 p093n109 why109 went109 quiet109 sget109 \
+            installed109 seedk109 sd109 kept109 logmig109 ledger109 ledgerx109 mg093r109 LEFT109 qtr109 qtv109 unans109 nb109 armpt109 \
+            stray109 pk109 pb109 stk109 last109 rc109 bookdig109 aft109 weak109 anc109 kv109 boot109 bfc109 bhl109 bhj109 bdisarm109 \
+            status093_109 kept107 wleft108 master106 check has okline noteline failline fails n103 live tag106 fnow104; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step B2 needs $f109(), which 109.0, steps A1 and B1 and the chain did not define"; exit 2; }
+done
+for v109 in DEPLOY109 STATE109 OUT109 R109 R104 KEEP109 KEEP107 H107 H109 STK109 P109 P109F V109 B109 BV109 MW_DEP109 MW_AFTER109 \
+            PIN093MD5_109 SC093_109 MIG109P SB DATA PD L2ON109 REPO P R7APP109 LKADD109 LKSAME109 UT093_109 RO093_109 H12OK109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step B2 needs $v109, which 109.0 and steps A1 and B1 did not set"; exit 2; }
+done
+
+# ── this step's own helpers (each defined once; available to every later step, B2b among them) ──
+# batline109 LABEL KEY [--type K=A]… [--script S] [--opt OPTION] -- ACTION… — a run whose ACTION starts once KEY (a registered
+# text) is in the run's own stream, WITHOUT holding any answer: hold109 delays the last typed answer until its action has
+# ended, so a key printed after DEPLOY (stage R's) can never be held on. The watcher stops when the run ends; ACTION is
+# given BATDONE109, the file that exists once the run has ended, so that a long action can stop with it. BATOUT109 the
+# run's output, BATRC109 the action's exit status (or ended, noline), BATSAW109 whether KEY was seen.
+batline109() {
+  local lab="$1" key="$2" scr="$DEPLOY109" opt="" st op t pass=(); shift 2
+  while :; do case "${1:-}" in --type) pass+=(--type "$2"); shift 2 ;; --script) scr="$2"; shift 2 ;; --opt) opt="$2"; shift 2 ;; --) shift; break ;; *) break ;; esac; done
+  t="$(tag106 "$lab")"; st="$R109/logs/stream-$t.txt"; rm -f "$R109/logs/bact-$t.rc" "$R109/logs/bsaw-$t" "$R109/logs/bdone-$t"; : > "$st"
+  ( i=0; while ! grep -qF -- "$key" "$st" 2>/dev/null && [ ! -e "$R109/logs/bdone-$t" ] && [ "$i" -lt 18000 ]; do sleep 0.05; i=$((i+1)); done
+    if grep -qF -- "$key" "$st" 2>/dev/null; then : > "$R109/logs/bsaw-$t"
+      BATDONE109="$R109/logs/bdone-$t" "$@" > "$R109/logs/bact-$t.txt" 2>&1; echo "$?" > "$R109/logs/bact-$t.rc"
+    elif [ -e "$R109/logs/bdone-$t" ]; then echo ended > "$R109/logs/bact-$t.rc"
+    else echo "batline109:$lab:noline" >> "$R104/wait104.fail"; echo noline > "$R109/logs/bact-$t.rc"; fi ) & op=$!
+  fresh109
+  if [ -n "$opt" ]; then BATOUT109="$(R109_STREAM="$st" run109c ${pass[@]+"${pass[@]}"} --script "$scr" "$opt")"
+  else BATOUT109="$(R109_STREAM="$st" run109c ${pass[@]+"${pass[@]}"} --script "$scr")"; fi
+  : > "$R109/logs/bdone-$t"; wait "$op" 2>/dev/null
+  BATRC109="$(cat "$R109/logs/bact-$t.rc" 2>/dev/null)"; BATSAW109="$( [ -e "$R109/logs/bsaw-$t" ] && echo yes || echo no)"; BATACT109="$(cat "$R109/logs/bact-$t.txt" 2>/dev/null)"
+}
+# blk93hold109 — MAP-seed F20 (b)'s lock-holder, in two halves, so that the book's owner reads nothing of root's: no path
+# 109.0 makes for root (the run folder, docker.log) is made readable for uid 1000, and a holder that could not read them
+# would hold to its cap (fixer round, B2-3). The HOLD is the book's owner's (uid 1000, in its own working folder "$H109/v",
+# 109-infra b's: 700, its own): the live book opened, locking_mode EXCLUSIVE and BEGIN EXCLUSIVE (the book is WAL: a plain
+# BEGIN EXCLUSIVE or IMMEDIATE — the repair harness's hold() — leaves a WAL reader reading, so the connection takes the
+# file's exclusive lock in exclusive locking mode, which blocks every other reader); it prints held, then polls ONE file,
+# its stop file "$H109/v/blk93.stop", and lets go when it stands (or at its own 480 s cap). The WATCH is root's, a Python
+# that starts the holder (setpriv, as boot109 does) and reads docker.log — the stand-in docker writes one line per call,
+# its arguments (printf '%s\n' "$*", the chain's stand-in since 5.18.90) — for MG-CA1's thirteenth mgledger reading of the
+# live book followed by another call (the reading after the wait: qf_copy's db_state, whose 15 s busy timeout outlasts
+# the release), or BATDONE109, or 420 s; it then makes the stop file and waits for the holder. Prints held (as soon as the
+# holder holds), released:<read13|done|cap|gone> (the watch's reason) and holder:<the holder's own reason>:<ms from the
+# stop file to its exit> — or notheld:<the holder's first line> where it never held. Every reading of the wait (13,
+# busy_timeout 15 s each) answers no answer, so the last one decides unread (I109:9883)
+blk93hold109() {
+  local stop="$H109/v/blk93.stop"; rm -f "$stop"
+  python3 -I - "$DATA/plugin.sqlite3" "$SB/docker.log" "${BATDONE109:-$R109/logs/blk93-nodone}" "$stop" "$H109/v" <<'PY'
+import os, re, subprocess, sys, time
+db, dlog, done, stop, cwd = sys.argv[1:6]
+holder = r"""
+import os, sqlite3, sys, time
+db, stop = sys.argv[1:3]
+c = sqlite3.connect(db, timeout=15, isolation_level=None)
+c.execute('PRAGMA locking_mode = EXCLUSIVE')
+c.execute('BEGIN EXCLUSIVE')
+c.execute('SELECT count(*) FROM sqlite_master').fetchone()
+print('held', flush=True)
+t0 = time.time(); why = 'cap'
+while time.time() - t0 < 480:
+    if os.path.exists(stop):
+        why = 'stop'; break
+    time.sleep(0.02)
+c.execute('ROLLBACK'); c.close()
+print('released:' + why, flush=True)
+"""
+p = subprocess.Popen(['setpriv', '--reuid', '1000', '--regid', '1000', '--clear-groups', '--', 'python3', '-I', '-c', holder, db, stop],
+                     cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+first = (p.stdout.readline() or '').strip()
+if first != 'held':
+    p.kill(); p.wait()
+    print('notheld:' + (first or 'none')[:60], flush=True)
+    sys.exit(1)
+print('held', flush=True)
+needle = re.compile(r' mgledger /\S*/plugin\.sqlite3\n')
+t0 = time.time(); why = 'cap'
+while time.time() - t0 < 420:
+    if os.path.exists(done):
+        why = 'done'; break
+    if p.poll() is not None:
+        why = 'gone'; break
+    try:
+        s = open(dlog, 'rb').read().decode('utf-8', 'replace')
+    except OSError:
+        s = ''
+    m = list(needle.finditer(s))
+    if len(m) >= 13 and s[m[12].end():].strip():
+        why = 'read13'; break
+    time.sleep(0.05)
+open(stop, 'w').close(); ts = time.time()
+try:
+    rest = p.communicate(timeout=30)[0]
+except subprocess.TimeoutExpired:
+    p.kill(); rest = p.communicate()[0] + '\nreleased:killed'
+ms = int((time.time() - ts) * 1000)
+last = [l for l in rest.split('\n') if l.startswith('released:')]
+os.remove(stop)
+print('released:' + why, flush=True)
+print('holder:%s:%d' % (last[-1][len('released:'):] if last else 'none', ms), flush=True)
+PY
+}
+bhstop109() {   # bhstop109 OUTPUT — stop2s where blk93hold109's holder let go by its stop file within 2 s of it, else what its line says
+  local h; h="$(sed -n 's/^holder://p' <<<"$1" | tail -n1)"
+  case "$h" in stop:[0-9]*) [ "${h#stop:}" -le 2000 ] && echo stop2s || echo "slow:${h#stop:}ms" ;; '') echo noline ;; *) echo "$h" ;; esac
+}
+# b017w109 — MAP-seed F20 (c)'s means where mg093 reads it: the first reading folder MG-CA1 makes after the action starts
+# (the run's own /tmp/dnb-<version>-cih-…/qf-mg-<n>/, qf_root's copy of the installed code, I109:9890), its
+# migrations/017_wa_conversation_store.sql made unreadable (mode 000) the moment it stands — before mg093 reads it (MG-CA1
+# reads 092 on the same copy first); the folder is the script's own and its cih_drop removes it; nothing is made in /tmp.
+# Stops at BATDONE109 or after 900 s. Prints chmod:<folder>:<mode>, failed:<error> or none
+b017w109() {
+  python3 -I - "$V109" "${BATDONE109:-$R109/logs/b017-nodone}" <<'PY'
+import glob, os, sys, time
+v, done = sys.argv[1:3]
+pat = '/tmp/dnb-%s-cih-*/qf-mg-*/code/migrations/017_wa_conversation_store.sql' % v
+seen = set(glob.glob(pat))
+t0 = time.time(); out = 'none'
+while time.time() - t0 < 900 and not os.path.exists(done):
+    new = sorted(f for f in glob.glob(pat) if f not in seen)
+    if new:
+        f = new[0]
+        try:
+            os.chmod(f, 0)
+            out = 'chmod:%s:%03o' % (os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f)))), os.stat(f).st_mode & 0o777)
+        except OSError as e:
+            out = 'failed:%s' % type(e).__name__
+        break
+    time.sleep(0.01)
+print(out, flush=True)
+PY
+}
+bf093n109() {   # bf093n109 OUTPUT — the count of migration 093's failures FAILED's verdict line names (its ", and N of migration 093's besides" clause, b2.f093), or nothing
+  python3 -I -c 'import re, sys
+o, v, m, fw, t = sys.argv[1:6]
+pre, suf = t.split("$MG093_FAIL")
+rx = re.compile(re.escape(fw + pre) + r"([0-9]+)" + re.escape(suf))
+for l in o.split("\n"):
+    if l.startswith("  %s (%s): " % (v, m)):
+        x = rx.search(l)
+        if x:
+            print(x.group(1)); break' "$1" "$V109" "$MW_DEP109" "$(qtv109 inf109.failedw)" "$(qtv109 b2.f093)" 2>/dev/null
+}
+bfids109() { grep -E '^  FAIL  ' <<<"$1" | awk '{print $2}' | sort | uniq -c | awk '{printf "%s%s×%s", (NR > 1 ? "," : ""), $2, $1}'; }   # bfids109 OUTPUT — each FAIL line's check id, with its count
+I017_109="$PD/migrations/017_wa_conversation_store.sql"
+QCA1K109="$(qtv109 inf109.okp)$(qtv109 b2.qca1)"   # Q-CA1's ok line, the last line stage R prints before MG-CA1's wait (I109:16194–16199)
+R1K109="$(qtv109 inf109.okp)$(qtr109 b2.r1man '$IV' "$V109")"   # R1's manifest ok line (I109:16157): after the run's last page request (V13's, I109:16004–16006), before Q-CA1's reading
+WHYW109="$(sed -nE 's/^MG093_WHY="(.*)"$/\1/p' <<<"$(qtv109 mg9.whyw)")"   # (W)'s reason as the script's MG093_WHY writes it (why109's own reading)
+check "$(case "$QCA1K109$R1K109" in *'<qtv109'*|*'<qtr109'*) echo unregistered ;; *) echo key ;; esac)|$(case "$R1K109" in *'$IV'*) echo unrendered ;; *"$V109") echo r1 ;; *) echo other ;; esac)|$( [ -n "$WHYW109" ] && echo whyw)|$( [ -f "$I017_109" ] && echo 017)|$( [ -d "$KEEP107" ] && echo keepdir)|$(kept109)|$(kept107)|$(stk109)|$(LEFT109)" "key|r1|whyw|017|keepdir|0|0|0|none" \
+  "109-B2-0 this step's renderings: stage R's Q-CA1 line, the key the (U) and (R) actions start at (no line is printed at MG-CA1's wait itself), and R1's manifest line rendered with $V109, the (W) plant's key; (W)'s reason read from the script's own MG093_WHY; the installed 017 there; 5.18.107's keep folder there (kept107 reads files in it: an unset or absent folder would read 0 for anything), nothing kept in either keep, no trigger armed as the step begins"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N13 — the keyed closing line's forms (docs/81 §R.6.6 N1/N2).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N13a (W) — .noboot109 (H1′) armed at the DEPLOY hold, after NOTAGGED, disarmed after the run: no boot during the run, so
+# MG-CA1's wait reads the ledger without 093 to its end (MG_WAIT absent) — "not in the live migration ledger after a wait of
+# 60 s", MG093_SAY wait; MG-CA2 NOT ESTABLISHED (no boot had applied 093), MG_CA2_SEEN=nowait; R7 "DID NOT MOVE" as 093's
+# failure (bad093); LK-CA2 unchanged (no boot, no 093 row); the lead "WAS NOT IN THE LIVE LEDGER …"; the closing line (W).
+# THE SCRIPT IS RIGHT HERE, NOT THE MAP: H1′ answers every page 503 (it stands before the stand-in's boot line), so V1 and
+# the public-address checks after it FAIL as plain FAILs — not a redirect, so no automatic rollback — and the verdict is
+# FAILED, its 093 clause keyed (W) ("…, and 2 of migration 093's besides … DO NOT ROLL BACK FOR THIS — nothing reads 093;
+# the runner applies it at the next boot …"): MAP-rehearse's "PASSED — 093 NOT WHOLE, exit 0" cannot hold under a 503 (S107H's
+# D9 read FAILED the same way); recorded, the FAIL ids named — MAP-rehearse's own expectation is N13a2's, below, by another
+# means. Then master106 boots the store (093 applied, its OK line), and --after-only reads PASSED: MG-CA1 whole, MG-CA2 its
+# OK line now, R7 against the deploy's record (loose, either) applied. ──
+reset109 "109-N13a-S0"
+L13A0_109="$(ledger109)"; OK13A0_109="$(n103 "$(kv109 "$(logmig109)" ok093)")"
+csb1run109 "109-N13a" "$DEPLOY109" -- nb109 on; O13A109="$HOLDOUT109"
+nb109 off
+V13A109="$(verd109 "$O13A109")"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(rc109)|$(live)|${V13A109%%:*}|$(bf093n109 "$O13A109")|$(why109 "$O13A109")|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(kv109 "$(ledger109)" mig093)|$(kv109 "$L13A0_109" mig093)|$( [ -e "$SB/web/.noboot109" ] && echo armed || echo off)|$(a13keep109 "109-N13a" "$O13A109")|$(r18keep109 "109-N13a" "$O13A109")" \
+      "yes|0|none|1|$P109|FAILED|2|W|absent|nowait|0|0|off|held|held" \
+  "109-N13a (W) .noboot109 armed at the DEPLOY hold, after NOTAGGED, disarmed after the run: no boot in the run — the ledger still without 093; FAILED (exit 1, the public-address checks under H1′'s 503; MAP-rehearse's PASSED — 093 NOT WHOLE cannot hold, the script is right), its 093 clause naming migration 093's two failures and keyed (W); MG_G1=absent, MG_CA2_SEEN=nowait; $P109 serving; A13 and R18 held"
+check "$(failline "$O13A109" MG-CA1 "$(qtv109 b2.waitabs)")|$(has "$O13A109" "$(qtv109 inf109.failp)$(qtr109 b2.r7dnm '$1' R7 '$4' "$(qtv109 inf109.r7when)")")|$(has "$O13A109" "$(qtv109 b2.r7nyet)")|$(noteline "$O13A109" MG-CA2 "$(qtv109 b2.ca2noboot)")|$(grep -cxF -- "$(qtv109 b2.leadwait)" <<<"$O13A109")|$(has "$O13A109" "$(qtv109 inf109.failp)$(qtr109 b2.v1code '$HTTP_CODE' 503 '$HTTP_REDIRECTS' 0)")|$(has "$O13A109" "$(qtv109 inf109.rollhd)")|$(has "$O13A109" "$(qtv109 v109.p093a)")|$(has "$O13A109" "$(qtv109 inf109.okp)$(qtv109 inf109.mgca1ok)")|$(has "$O13A109" "$LKSAME109")|$(has "$O13A109" "$LKADD109")|$(has "$O13A109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")" \
+      "yes|yes|yes|yes|1|yes|no|no|yes|yes|no|no" \
+  "109-N13a' MG-CA1 'not in the live migration ledger after a wait of 60 s … no boot has applied it since the copy'; R7 'the migration ledger DID NOT MOVE since this run's stage A … it is not yet (MG-CA1 above)' (bad093); MG-CA2 NOT ESTABLISHED — no boot had applied 093; the lead 'MIGRATION 093 WAS NOT IN THE LIVE LEDGER …' once; V1 → 503 after 0 redirects and no ROLLING BACK; no NOT WHOLE line (a FAILED verdict); MG-CA1 092 whole on the copy; LK-CA2 unchanged, no 093 row; 093 not read on a copy"
+echo "  note  RH-NOTE 109-N13a: the FAIL lines of the deploy under H1′, by check (recorded, not judged beyond V1's): $(bfids109 "$O13A109")"
+master106 "109-N13a0"
+check "$(kv109 "$(ledger109)" mig093)|$(( $(n103 "$(kv109 "$(logmig109)" ok093)") - OK13A0_109 ))" "1|1" \
+  "109-N13a0' H1′ disarmed: one master pass (bracketed, F16) boots the installed store — 093 applied, its OK line logged"
+aft109 "109-N13a*" PASSED $L2ON109
+check "$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 inf109.r7id)$(qtv109 inf109.dbthe)$(qtv109 b2.r7rec)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)")|$(why109 "$AFT109")|$(has "$AFT109" "$(qtv109 b1.mg93pre)")" \
+      "yes|yes|yes|none|no" \
+  "109-N13a** the --after-only: MG-CA1 093 whole, MG-CA2 its OK line now, R7 against the deploy's stage A (its state file; loose, either) moved by exactly 093; no 093 line; no dated note (applied after the copy)"
+check "$(kept109)|$(stk109)|$(LEFT109)" "0|0|none" "109-N13a*** nothing kept, no trigger armed"
+
+# ── N13a2 (W) — MAP-rehearse's N13a expectation, PASSED — 093 NOT WHOLE, exit 0, the lead "WAS NOT IN THE LIVE LEDGER" and
+# the closing line (W), by MAP-seed F20 (d)'s means (fixer round, B2-1): N13a cannot reach it — under H1′'s 503, V1 is a
+# FAIL — so V1's boot applies 093 here, and 093 is taken off the live book (rh109-seed ledger093 absent, the book kept
+# first: its trigger, three indexes, table and column, its two rows) after the run's last boot and before MG-CA1's wait.
+# The action starts at R1's manifest line, NOT at Q-CA1's: every page request boots the store and would apply 093 again,
+# and V13's three (I109:16004–16006) are the run's last; between R1's line and MG-CA1's first reading lie Q-CA1's reading
+# (a sha256 for every pinned file, php -l over every changed PHP file — none of it the book) and icode_build. No answer is
+# held (batline109). MG-CA1's thirteen readings answer mig093=0 — MG_WAIT absent, MG093_SAY wait, its FAIL bad093's; the
+# copy made (092 whole), 093 not read on it; MG-CA2 V1's boot's OK line, still in migration.log; MG_CA2_SEEN=nowait; R7 the
+# ledger DID NOT MOVE (bad093); LK-CA2 unchanged (its baseline, taken before the copy, has no 093 row, and the plant took
+# the boot's away). FAIL 0, MG093_FAIL 2: PASSED — 093 NOT WHOLE. Then boot109 applies 093 again (F20 (d)), one master
+# pass (the cycle ME-CA1 waits for: aft109's own rule, as N13a's), --after-only reads PASSED, and the book goes back from
+# its keep (since=moved). ──
+reset109 "109-N13a2-S0"
+batline109 "109-N13a2" "$R1K109" --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY" -- bhl109 n13a2 seedk109 "$PD" ledger093 n13a2 '"what":"absent"'; O13A2_109="$BATOUT109"
+A13A2_109="$(bhj109 n13a2)"
+check "$BATSAW109|$BATRC109|$(sd109 "$A13A2_109" op)|$(sd109 "$A13A2_109" mig093)|$(sd109 "$A13A2_109" objects)|$(sd109 "$A13A2_109" col)|$(sd109 "$A13A2_109" last)|$( [ -n "$(sd109 "$A13A2_109" kept_files)" ] && [ "$(kept109)" = "$(sd109 "$A13A2_109" kept_files)" ] && echo sum)|$(unans109)|$(verd109 "$O13A2_109")|$(p093n109 "$O13A2_109")|$(rc109)|$(live)|$(why109 "$O13A2_109")|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(kv109 "$(ledger109)" mig093)|$(a13keep109 "109-N13a2" "$O13A2_109")|$(r18keep109 "109-N13a2" "$O13A2_109")" \
+      "yes|0|ledger093|0|0/5|0|092|sum|none|PASSED093|2|0|$P109|W|absent|nowait|0|held|held" \
+  "109-N13a2 (W) 093 taken off the live book at R1's manifest line, after the run's last boot (rh109-seed ledger093 absent, the book kept first: kept109 the keep's own kept_files, $(sd109 "$A13A2_109" kept_files), read from the answer), nothing held: PASSED — 093 NOT WHOLE, two of 093's failing, exit 0, the closing line (W); MG_G1=absent, MG_CA2_SEEN=nowait; the ledger still without 093; $P109 serving; A13 and R18 held"
+check "$(failline "$O13A2_109" MG-CA1 "$(qtv109 b2.waitabs)")|$(has "$O13A2_109" "$(qtv109 inf109.failp)$(qtr109 b2.r7dnm '$1' R7 '$4' "$(qtv109 inf109.r7when)")")|$(has "$O13A2_109" "$(qtv109 b2.r7nyet)")|$(grep -cxF -- "$(qtv109 b2.leadwait)" <<<"$O13A2_109")|$(grep -cxF -- "$(qtv109 v109.dnrb)$WHYW109$(qtv109 v109.dnrbt)" <<<"$O13A2_109")|$(has "$O13A2_109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O13A2_109" "$(qtv109 b2.ca2noboot)")|$(has "$O13A2_109" "$(qtv109 inf109.okp)$(qtv109 inf109.mgca1ok)")|$(has "$O13A2_109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O13A2_109" "$LKSAME109")|$(has "$O13A2_109" "$LKADD109")|$(has "$O13A2_109" "$R7APP109")|$(fails "$O13A2_109")|$(bfids109 "$O13A2_109")" \
+      "yes|yes|yes|1|1|yes|no|yes|no|yes|no|no|2|MG-CA1×1,R7×1" \
+  "109-N13a2' MG-CA1 'not in the live migration ledger after a wait of 60 s … no boot has applied it since the copy' (bad093); R7 'the migration ledger DID NOT MOVE since this run's stage A … it is not yet (MG-CA1 above)' (bad093); the lead 'MIGRATION 093 WAS NOT IN THE LIVE LEDGER …' once; the closing line '  DO NOT ROLL BACK FOR THIS — nothing reads 093; <(W)'s reason>; send the log file …' exactly, once; MG-CA2 V1's boot's OK line (so not its 'NO BOOT HAD APPLIED 093' note: that arm has no OK line); MG-CA1 092 whole on the copy, 093 not read on it; LK-CA2 every row unchanged, none added; R7 not applied; two FAIL lines, MG-CA1's and R7's, both 093's"
+BT13A2_109="$(boot109 "109-N13a2-boot")"; L13A2_109="$(ledgerx109)"
+check "$BT13A2_109|$(kv109 "$L13A2_109" mig093)|$(kv109 "$L13A2_109" sc093)|$(kv109 "$L13A2_109" col093)" "booted|1|6/6|1" \
+  "109-N13a2b one boot of the installed store (boot109, MAP-seed F20 (d)'s boot, before any master pass): the runner applies 093 again from the file on disk — in the ledger, its _schema_checks row 6/6, its column"
+master106 "109-N13a2m"   # the master cycle ME-CA1 waits for (aft109 asks for one first, else NOT YET); bracketed (F16), read by the next reset109's mpcheck109
+aft109 "109-N13a2*" PASSED $L2ON109
+check "$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 inf109.r7id)$(qtv109 inf109.dbthe)$(qtv109 b2.r7rec)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)")|$(why109 "$AFT109")|$(has "$AFT109" "$(qtv109 b1.mg93pre)")" \
+      "yes|yes|yes|none|no" \
+  "109-N13a2** the --after-only after the boot: MG-CA1 093 whole, MG-CA2 its OK line, R7 against the deploy's stage A (its state file; loose, either) moved by exactly 093; no 093 line; no dated note (applied after the copy)"
+U13A2_109="$(seedk109 "$PD" ledger093_undo n13a2 '"what":"absent"')"
+check "$(sd109 "$U13A2_109" op)|$(sd109 "$U13A2_109" since)|$(sd109 "$U13A2_109" kept_files)|$(sd109 "$U13A2_109" mig093)|$(kept109)|$(stk109)|$(LEFT109)" "ledger093_undo|moved|0|1|0|0|none" \
+  "109-N13a2*** the book back from its keep (ledger093_undo, tag n13a2) — since=moved: the boot wrote the book after the plant; the book as kept, 093 whole as V1's boot left it; nothing kept, no trigger armed"
+
+# ── N13b (U) — MG-CA1's wait ending on a ledger that does not answer (MAP-seed F20 (b): a lock-holder; MAP-rehearse's
+# .mgread109 is withdrawn). No line is printed at MG-CA1's wait, so the action starts at stage R's Q-CA1 line, the last
+# before it (no answer is held: batline109); the holder (blk93hold109) holds the live book exclusively through all
+# thirteen readings of the wait and lets go as the copy's first reading begins. V1's boot applied 093 before stage R, so
+# the ledger holds it; MG-CA1: the ledger could not be read in its wait — NOT ESTABLISHED (MG_WAIT unread; 093 not read on
+# the copy); MG-CA2 its OK line ok (V1's boot logged it: the 'could not be seen' note is the arm with no OK line, not reached
+# here); MG_CA2_SEEN=nowait; R7 applied;
+# LK-CA2 +093:6/6; the lead "COULD NOT BE SEEN … AT THE END OF MG-CA1'S WAIT"; closing (U); PASSED — 093 NOT WHOLE, exit 0.
+# First the holder's own control: held, a read-only reader of the live book (rh109q.py ledger, busy timeout 15 s) answers
+# unread while it holds and the ledger once it lets go. ──
+reset109 "109-N13b-S0"
+rm -f "$R109/logs/lk13c.stop"; : > "$R109/logs/lk13c.out"
+BATDONE109="$R109/logs/lk13c.stop" blk93hold109 >> "$R109/logs/lk13c.out" 2>&1 &
+LK13P109=$!
+i109=0; until grep -qx held "$R109/logs/lk13c.out" || [ "$i109" -ge 300 ]; do sleep 0.1; i109=$((i109 + 1)); done
+LK13T0_109="$(date -u +%s)"; LK13R109="$(ledger109)"; LK13T1_109="$(date -u +%s)"
+: > "$R109/logs/lk13c.stop"; wait "$LK13P109"; LK13C109=$?; LK13A109="$(ledger109)"; rm -f "$R109/logs/lk13c.stop"
+check "$(grep -cx held "$R109/logs/lk13c.out")|$(case "$LK13R109" in unread*) echo unread ;; *) echo "read:${LK13R109:0:40}" ;; esac)|$( [ $(( LK13T1_109 - LK13T0_109 )) -ge 10 ] && echo waited || echo "$(( LK13T1_109 - LK13T0_109 ))s")|$(grep -cx 'released:done' "$R109/logs/lk13c.out")|$(bhstop109 "$(cat "$R109/logs/lk13c.out")")|$( [ -e "$H109/v/blk93.stop" ] && echo stopleft || echo stopgone)|$LK13C109|$(case "$LK13A109" in mig092=1*) echo read ;; *) echo "${LK13A109:0:40}" ;; esac)|$(kv109 "$LK13A109" mig093)" \
+      "1|unread|waited|1|stop2s|stopgone|0|read|0" \
+  "109-N13b0 the lock-holder's control (its positive control, before any run relies on it): as the book's owner it holds the live WAL book exclusively — a read-only reader waits out its busy timeout and answers unread — and, stopped, it lets go: root's watch saw its done file, made the holder's stop file in uid 1000's own folder, and the holder let go by that file within 2 s (the holder reads no path of root's), the stop file then removed; the same reader reads the ledger (S0's: no 093)"
+batline109 "109-N13b" "$QCA1K109" --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY" -- blk93hold109; O13B109="$BATOUT109"
+check "$BATSAW109|$BATRC109|$(grep -cx held <<<"$BATACT109")|$(grep -cx 'released:read13' <<<"$BATACT109")|$(bhstop109 "$BATACT109")|$(unans109)|$(verd109 "$O13B109")|$(p093n109 "$O13B109")|$(rc109)|$(live)|$(why109 "$O13B109")|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(kv109 "$(ledger109)" mig093)|$(a13keep109 "109-N13b" "$O13B109")|$(r18keep109 "109-N13b" "$O13B109")" \
+      "yes|0|1|1|stop2s|none|PASSED093|1|0|$P109|U|absent|nowait|1|held|held" \
+  "109-N13b (U) the holder started at stage R's Q-CA1 line, nothing held: it held the live book through MG-CA1's thirteen readings and let go as the copy's first reading began (read13: root's watch on docker.log, the holder released by its stop file within 2 s); PASSED — 093 NOT WHOLE, one of 093's failing, exit 0, the closing line (U); MG_G1=absent, MG_CA2_SEEN=nowait; 093 in the ledger (V1's boot); $P109 serving; A13 and R18 held"
+check "$(failline "$O13B109" MG-CA1 "$(qtv109 b2.waitunr)" "$(qtv109 b2.waitne)")|$(has "$O13B109" "$(qtv109 b2.ca2unseen)")|$(grep -cxF -- "$(qtv109 b2.leadunseen)" <<<"$O13B109")|$(has "$O13B109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O13B109" "$(qtv109 inf109.okp)$(qtv109 inf109.mgca1ok)")|$(has "$O13B109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O13B109" "$(qtv109 b2.nocopy)")|$(has "$O13B109" "$R7APP109")|$(has "$O13B109" "$LKADD109")|$(fails "$O13B109")" \
+      "yes|no|1|yes|yes|no|no|yes|yes|1" \
+  "109-N13b' MG-CA1 'the live migration ledger could not be read in a wait of 60 s … NOT ESTABLISHED' (093 not read on the copy); MG-CA2 its OK line ok — V1's boot logged it, so its 'could not be seen' note (the arm for a log with no OK line) is not reached; the lead 'COULD NOT BE SEEN IN THE LIVE LEDGER AT THE END OF MG-CA1'S WAIT' once; the copy made (MG-CA1 092 whole: the holder let go in time); R7 applied; LK-CA2 +093:6/6; one FAIL line, 093's"
+check "$(kept109)|$(stk109)|$(LEFT109)" "0|0|none" "109-N13b* nothing kept, no trigger armed; the holder ended with the run"
+
+# ── N13c (R) — 093 in the ledger but unread on the fresh copy (MAP-seed F20 (c); MAP-rehearse's .mg093read109 is withdrawn).
+# MAP-seed's "the installed 017 at mode 000, kept by pk109" cannot reach mg093 — measured from the script: icode_build
+# copies the installed tree as root and makes it a+rX (I109:13615–13631), and qf_root copies that tree for the reading
+# (cp -R) — so the 017 made unreadable is the one mg093 reads: the reading folder's own copy (b017w109, from Q-CA1's line),
+# the moment qf_root has made it; the installed 017 is left as it is (asserted). MG-CA1 reads 092 on that copy (no 017),
+# then mg093 answers ?nofile: "093 could not be read on a fresh copy after the copy … NOT ESTABLISHED", MG093_SAY unread;
+# MG-CA2 its OK line; the lead "COULD NOT BE READ AFTER THE COPY"; closing (R); PASSED — 093 NOT WHOLE, exit 0. ──
+reset109 "109-N13c-S0"
+S017_109="$(sha256sum < "$I017_109" | cut -c1-64):$(stat -c '%u:%g:%a' "$I017_109")"; CIH13C0_109="$(ls -d /tmp/dnb-"$V109"-cih-* 2>/dev/null | grep -c .)"
+batline109 "109-N13c" "$QCA1K109" --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY" -- b017w109; O13C109="$BATOUT109"
+check "$BATSAW109|$BATRC109|$(case "$BATACT109" in chmod:qf-mg-*:000) echo chmod ;; *) echo "${BATACT109:0:40}" ;; esac)|$( [ "$(sha256sum < "$I017_109" | cut -c1-64):$(stat -c '%u:%g:%a' "$I017_109")" = "$S017_109" ] && echo installed-same)|$(unans109)|$(verd109 "$O13C109")|$(p093n109 "$O13C109")|$(rc109)|$(live)|$(why109 "$O13C109")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(( $(ls -d /tmp/dnb-"$V109"-cih-* 2>/dev/null | grep -c .) - CIH13C0_109 ))|$(a13keep109 "109-N13c" "$O13C109")|$(r18keep109 "109-N13c" "$O13C109")" \
+      "yes|0|chmod|installed-same|none|PASSED093|1|0|$P109|R|1|0|held|held" \
+  "109-N13c (R) the watcher started at Q-CA1's line made 017 unreadable (000) in MG-CA1's reading folder as qf_root made it, the installed 017 untouched; PASSED — 093 NOT WHOLE, one of 093's failing, exit 0, the closing line (R); MG_CA2_SEEN=1; the run's own /tmp folder removed by the script itself (as many as before the run); $P109 serving; A13 and R18 held"
+check "$(failline "$O13C109" MG-CA1 "$(qtv109 b2.unread93)" "?nofile" "$(qtv109 b2.unread93t)")|$(grep -cxF -- "$(qtv109 b2.leadunread)" <<<"$O13C109")|$(has "$O13C109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(has "$O13C109" "$(qtv109 inf109.okp)$(qtv109 inf109.mgca1ok)")|$(has "$O13C109" "$(qtv109 b2.waitunr)")|$(has "$O13C109" "$R7APP109")|$(has "$O13C109" "$LKADD109")|$(fails "$O13C109")" \
+      "yes|1|yes|yes|no|yes|yes|1" \
+  "109-N13c' MG-CA1 '093 could not be read on a fresh copy after the copy (?nofile): … NOT ESTABLISHED'; the lead 'MIGRATION 093 COULD NOT BE READ AFTER THE COPY' once; MG-CA2 its OK line; MG-CA1 092 whole on the same copy; the wait saw 093; R7 applied; LK-CA2 +093:6/6; one FAIL line, 093's"
+check "$(kept109)|$(stk109)|$(LEFT109)" "0|0|none" "109-N13c* nothing kept, no trigger armed"
+
+# ── N13w — the weakened copy (MAP-rehearse N13): WHY93's first arm reading MG093_BROKEN from a misspelled name, run on N14's
+# own setup — H12 (.part093touch109) armed at the DEPLOY hold: 093 PARTIAL by the runner itself, its stray table dropped by
+# the hook, the repairable shape — where (B) is due: MG-CA1 not whole (objsql=part), naming the repair, MG-CA2's PARTIAL a
+# FAIL; the copy prints (W): caught. (B)'s own run is N14's (step B3); N15 below reads (B) in this step through the same arm.
+# Gated on H12's proof (H12OK109): otherwise ONE explicit FAIL, never a silent skip. ──
+if [ "$H12OK109" = held ]; then
+  reset109 "109-N13w-S0"
+  anc109 n13why "$(qtv109 b2.why1)" "$(printf '%s' "$(qtv109 b2.why1)" | sed 's/MG093_BROKEN:-/MG093_BROKN:-/')"
+  WK13109="$(weak109 n13-why n13why)"; PT13W0_109="$(bfc109 part093touch109)"
+  R109_MUTANT_OUT=1 csb1run109 "109-N13w" "$WK13109" -- armpt109; O13W109="$HOLDOUT109"; WL13109="$(wleft108)"; rm -f "$WK13109"
+  check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(( $(bfc109 part093touch109) - PT13W0_109 ))|$( [ -e "$SB/.part093touch109" ] && echo unspent || echo spent)|$(tail -n1 "$SB/part093touch109.fired")|$(stray109)|$(kept109)|$(verd109 "$O13W109")|$(rc109)|$(why109 "$O13W109")|$(grep -cF -- "$(qtv109 b2.leadnw)$(qtv109 b2.leadmg1)" <<<"$O13W109")|$(failline "$O13W109" MG-CA1 "$(qtv109 b2.nw93)" "objsql=part" "$(qtv109 b2.repfix)")|$(failline "$O13W109" MG-CA2 "$(qtr109 b2.ca2part '$pl' 1)" "$(qtv109 b2.repfix)")|$(a13keep109 "109-N13w" "$O13W109")" \
+        "yes|0|none|1|spent|fired|absent|0|PASSED093|0|W|1|yes|yes|held" \
+    "109-N13w the weakened copy (WHY93 reading MG093_BROKEN from a misspelled name) on N14's setup, both answers reached: H12 fired once at stamp_copy's touch and is spent, its table dropped again, nothing kept; MG-CA1 not whole (objsql=part) naming scripts/repair-093.sh, MG-CA2's PARTIAL a FAIL naming it, the lead 'MIGRATION 093 IS NOT WHOLE (… MG-CA1)' — and the closing line (W) where (B) is due: caught"
+  bdisarm109 "$SB/.part093touch109" "$SB/.part093keep109"   # read spent or unspent above: never left for the next case's stamp_copy
+  check "$WL13109|$(wleft108)|$(LEFT109)|$(kept109)" "1:1|0:1|none|0" \
+    "109-N13w' no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted; no trigger, nothing kept"
+else
+  check "H12 not built: its proof did not hold ($H12OK109)" "H12 built" \
+    "109-N13w-notrun the weakened copy of WHY93's first arm, on N14's setup, NOT RUN — H12 (.part093touch109) was not built at 109-infra h, its proof did not hold (one explicit FAIL, never a silent skip)"
+fi
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N15 — the other shape after the copy: H12 with .part093keep109 at the DEPLOY hold — the runner's own PARTIAL for 093
+# (there is already a table named idx_wph_conv), 093 recorded, and the stray TABLE left standing: mg093 reads objsql=differs,
+# MG-CA1 FAIL WITHOUT naming the repair ("no tool of this release repairs this book"), MG-CA2's PARTIAL a FAIL ("no tool …
+# (MG-CA1 above)"), the lead (B)'s not-whole one, closing (B); LK-CA2 +093:6/6 (the self-check counts the name, FS-4);
+# PASSED — 093 NOT WHOLE, exit 0. Then repair-093.sh --status as its header prints it, git pull left out (step A1's
+# status093_109): UNREPAIRABLE, exit 1, nothing changed, no lock taken. The stray table taken away (stray093_undo) before
+# reset109. Gated on H12OK109.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+if [ "$H12OK109" = held ]; then
+  reset109 "109-N15-S0"
+  PT15_0_109="$(bfc109 part093touch109)"
+  csb1run109 "109-N15" "$DEPLOY109" -- armpt109 keep; O15_109="$HOLDOUT109"
+  LM15_109="$(logmig109)"; MG15_109="$(mg093r109)"; SH15_109="$(grep -F '"op":"stray093"' "$R109/boot/h12.out" 2>/dev/null | tail -n1)"
+  check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(( $(bfc109 part093touch109) - PT15_0_109 ))|$( [ -e "$SB/.part093touch109" ] || [ -e "$SB/.part093keep109" ] && echo unspent || echo spent)|$(tail -n1 "$SB/part093touch109.fired")|$(stray109)|$(sd109 "$SH15_109" op)|$(kept109)|$(verd109 "$O15_109")|$(p093n109 "$O15_109")|$(rc109)|$(why109 "$O15_109")|$(live)|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(kv109 "$LM15_109" partial093)|$(kv109 "$LM15_109" ok093)|$(kv109 "$LM15_109" pcause093)|$(a13keep109 "109-N15" "$O15_109")|$(r18keep109 "109-N15" "$O15_109")" \
+        "yes|0|none|1|spent|fired:keep|present|stray093|$(sd109 "$SH15_109" kept_files)|PASSED093|2|0|B|$P109|absent|partial|1|0|stray|held|held" \
+    "109-N15 H12 with .part093keep109 at the DEPLOY hold: fired once (keep) and spent (both its files), the stray table standing, its keep the seed's own ($(sd109 "$SH15_109" kept_files) files); the runner's own PARTIAL line for 093 (there is already a table named …), no OK line; PASSED — 093 NOT WHOLE, two of 093's failing, exit 0, the closing line (B); MG_G1=absent, MG_CA2_SEEN=partial; $P109 serving; A13 and R18 held"
+  check "${MG15_109% at=*}|$(failline "$O15_109" MG-CA1 "$(qtv109 b2.nw93)" "objsql=differs" "$(qtv109 b2.norepair)")|$(failline "$O15_109" MG-CA1 "$(qtv109 b2.repfix)")|$(failline "$O15_109" MG-CA2 "$(qtr109 b2.ca2part '$pl' 1)" "$(qtv109 b2.ca2other)")|$(grep -cF -- "$(qtv109 b2.leadnw)$(qtv109 b2.leadmg1)" <<<"$O15_109")|$(has "$O15_109" "$LKADD109")|$(has "$O15_109" "$R7APP109")|$(fails "$O15_109")" \
+        "mig093=1 cks=${PIN093MD5_109:0:16} sc=$SC093_109/$SC093_109 objects=5/5 objsql=differs col=1 colsql=same table=1 last=${MIG109P#migrations/} after=0|yes|no|yes|1|yes|yes|2" \
+    "109-N15' this rehearsal's reader: 093 recorded once at the pin's md5, the last, 6/6, all five names but idx_wph_conv a TABLE (objsql=differs); MG-CA1 FAIL not whole, naming no tool ('no tool of this release repairs this book …') and not scripts/repair-093.sh; MG-CA2's PARTIAL a FAIL, no tool (MG-CA1 above); the lead 'MIGRATION 093 IS NOT WHOLE (ITS LEDGER ROW … — MG-CA1)'; LK-CA2 +093:6/6; R7 applied; two FAIL lines, both 093's"
+  bdisarm109 "$SB/.part093touch109" "$SB/.part093keep109"   # read spent or unspent above: never left for the next case's stamp_copy
+  status093_109 "109-N15s"
+  check "$STORC109|$(has "$STO109" "$UT093_109")|$(has "$STO109" "$RO093_109")|$STOX109|$(stray109)" "1|yes|no|samebook|log600|nolock|present" \
+    "109-N15s scripts/repair-093.sh --status as its header prints it (git pull left out), under the clock: UNREPAIRABLE (something of 093 in another shape), exit 1 — nothing changed (the book's digest the same), its log in the run folder at 600, no lock taken; the stray table still there"
+  U15_109="$(seedk109 "$PD" stray093_undo h12)"
+  check "$(sd109 "$U15_109" op)|$(sd109 "$U15_109" since)|$(sd109 "$U15_109" kept_files)|$(stray109)|$(kept109)|$(LEFT109)" "stray093_undo|as-planted|0|absent|0|none" \
+    "109-N15* the stray table taken away (stray093_undo, tag h12: that one table dropped and nothing else), as planted; nothing kept, no trigger and no plant left"
+else
+  check "H12 not built: its proof did not hold ($H12OK109)" "H12 built" \
+    "109-N15-notrun the other shape after the copy (.part093keep109) NOT RUN — H12 was not built at 109-infra h, its proof did not hold (one explicit FAIL, never a silent skip)"
+fi
+
+# ── the step's end: one reset, whatever H12OK109 reads (each case's own -S0 reset reads the one before it) ──
+reset109 "109-B2-end"
+check "$(kept109)|$(kept107)|$(stk109)|$(LEFT109)|$(live)|$(wleft108)" "0|0|0|none|$B109|0:1" "109-B2-z the step's exit: S0 — $B109 serving, nothing kept in either keep, no trigger armed, no weakened copy in the clone"
+# ══ STEP109 B2b ══
+# F16: none — N16 brings no inbound message: deploys with hooks (.sc109touch, 5.18.107's .alter092touch107), mlog_add, rh107-seed's ledger092, the stand-in's plans (u99_set); no master pass
+echo; echo "== 109-B2b. variant first deploys (S0 → deploy → reset, each; N16) =="
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step B2b (MAP-rehearse §6 Step B, N16; §7.2): step B2's second half since the fixer round (B12-4: B2 whole held some 18
+# deploy-mode runs and 21 reset109 passes, past §7.2's 60 minutes) — split at the N16 banner, a case boundary; it starts
+# from B2's end (S0) and ends at S0. Its marker needs the integrator's three lines elsewhere: this placeholder in
+# rehearse.sh between B2's and B3's, B2b in devres109.sh's DR109_STEPS, seq109.sh's and post109.sh's STEPS (after B2), and
+# its row in MAP-rehearse §7.2 (notes-B2.md says each).
+#   N16 — S108H 108-4 part one (:3078–3224) carried on 092 and SA-CA1, one release on: 4c, 4c′ and its weakened copy; 4d1–4d3
+#         (weakened copies) and 4d4; 4e, its weakened copy, 4e′; 4f with .sc109touch (LK-CA2: only +093:6/6 may be added).
+# N16cp and N16cw arm 5.18.107's H2 second trigger, .alter092touch107, still in the touch hook (107-infra h; asserted at
+# 109-B2b-0): THE ONE SANCTIONED USE OF A 107 HOOK UNDER 109 — 109-infra h's "107's and 108's hooks never fire under 109"
+# holds for every other hook, and step Z's never-fired list (109-N46f′) must keep leaving .alter092touch107 out.
+# Binding (rehearse.sh's build-step-3 rules): kept109 reads 0 after every undo (and kept107 for rh107-seed's plants); every
+# typed run asserts the answers it did not reach (unans109); every expected text a registered quoted text (b2b.*, B1's b1.*
+# and 109.0's); every trigger a case arms taken away by bdisarm109 (step B1) once read spent or unspent; each case begins
+# with its own reset109 "<case>-S0", the step's one closing reset 109-N16f**. No case brings an inbound message, and none
+# runs a master pass. Where the map and the script differ the script is right — each such place is said at its case.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in reset109 fresh109 run109c csb1run109 hold109 a13keep109 r18keep109 verd109 went109 sget109 installed109 seedk109 sd109 \
+            kept109 logmig109 ledger109 ledgerx109 LEFT109 qtr109 qtv109 unans109 armsc109 pk109 pb109 stk109 last109 rc109 dep109 \
+            mutant109 weak109 anc109 kv109 uplans109 bfc109 bhl109 bhj109 bvd109 bdisarm109 bfids109 seedk107 sd107 kept107 pinroot107 \
+            pinroot109 u99_set u99_state_102 wleft108 check has okline noteline failline fails n103 live tag106; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step B2b needs $f109(), which 109.0, steps B1 and B2 and the chain did not define"; exit 2; }
+done
+for v109 in DEPLOY109 STATE109 R109 KEEP109 KEEP107 H107 STK109 P109 P109F V109 B109 MW_DEP109 PIN092SHA109 PIN092MD5_109 SC093_109 \
+            MIG109P SB DATA PD U99 PA108 PB108 R7APP109 LKADD109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step B2b needs $v109, which 109.0 and steps B1 and B2 did not set"; exit 2; }
+done
+check "$(grep -o '\.alter092touch107' "$SB/datebin/touch" 2>/dev/null | grep -c .)|$(bash -n "$SB/datebin/touch" 2>/dev/null && echo parses)|$( [ -d "$KEEP107" ] && echo keepdir)|$(kept109)|$(kept107)|$(stk109)|$(LEFT109)|$(live)" "2|parses|keepdir|0|0|0|none|$B109" \
+  "109-B2b-0 as the step begins: 5.18.107's H2 second trigger still in the touch hook (.alter092touch107 twice, its test and its removal — S108H 1546's reading, carried; 109-infra h asserts .plant092touch107 only), the hook parsing; 5.18.107's keep folder there (kept107 reads files in it: an unset or absent folder would read 0 for anything); nothing kept in either keep, no trigger armed; $B109 serving (S0)"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N16 — S108H 108-4 part one (:3078–3224), carried on 092 and SA-CA1, one release on: each a deploy from S0, NOTAGGED and
+# DEPLOY typed, judged, every plant kept first and put back. One release on, the copy's first boot (V1's) applies 093 in
+# each run, so R7 reads the ledger moved by exactly 093 (applied) where 5.18.108's read it the same, and LK-CA2 allows
+# exactly +093:6/6 — said at each case. A FAILED deploy leaves 5.18.109 serving (no automatic rollback); reset109 follows.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N16c (4c) — MG-CA1's transient-WARNING note for 092 (QD6): one checksum WARNING for 092 appended to migration.log at
+# the DEPLOY hold (rh109-seed mlog_add, the runner's own shape, the log kept first). MG-CA1's 092 reading and NA-CA1 hold
+# and the installed 092 reads the pin's sha256, so the note names the count — the planted line beside those before it.
+# PASSED. ──
+reset109 "109-N16c-S0"
+N16C0_109="$(n103 "$(kv109 "$(logmig109)" warning092)")"
+csb1run109 "109-N16c" "$DEPLOY109" -- bhl109 n16c seedk109 "$PD" mlog_add n16c '"lines":[{"kind":"warning","file":"092","ago_s":0}]'; O16C109="$HOLDOUT109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(sd109 "$(bhj109 n16c)" fixture)|$(sd109 "$(bhj109 n16c)" lines)|$(verd109 "$O16C109")|$(rc109)|$(live)|$(installed109 "$P109F")|$(a13keep109 "109-N16c" "$O16C109")|$(r18keep109 "109-N16c" "$O16C109")" \
+      "yes|0|none|1|warning:092|PASSED|0|$P109|0|held|held" \
+  "109-N16c (4c) migration.log kept, one checksum WARNING for 092 appended at the DEPLOY hold (rh109-seed mlog_add, a FIXTURE): the deploy PASSED (exit 0), $P109 serving, every file as the pin has it; A13 and R18 held"
+check "$(okline "$O16C109" MG-CA1 "$(qtv109 inf109.mgca1ok)")|$(okline "$O16C109" NA-CA1 "$(qtv109 p5.naok)")|$(noteline "$O16C109" MG-CA1 "$(qtr109 p5.mgwarn '$wl' "$(( N16C0_109 + 1 ))")")|$(has "$O16C109" "$R7APP109")" \
+      "yes|yes|yes|yes" \
+  "109-N16c' MG-CA1 (092) and NA-CA1 ok on a fresh copy, so the note names migration.log's $(( N16C0_109 + 1 )) checksum WARNING line(s) for 092 ($N16C0_109 before the plant, one planted) as the copy's own rewrite of the same bytes — the installed 092 at the pin's sha256, the note's own reading; R7 the ledger moved by exactly 093 (one release on: 5.18.108's read it the same)"
+B16C109="$(seedk109 "$PD" mlog_back n16c)"
+check "$(sd109 "$B16C109" op)|$(sd109 "$B16C109" since)|$(sd109 "$B16C109" kept_files)|$(kept109)" "mlog_back|moved|0|0" \
+  "109-N16c* migration.log back from its keep — since=moved (V1's boot logged 093's OK line after the plant); nothing kept"
+
+# ── N16cp (4c′) — the note withheld (QD6; design §B.16, a known limit): 4c's plant at the hold, and 5.18.107's H2 second
+# trigger (.alter092touch107, carried: still in the touch hook, 107-infra h) armed beside it, so that at stamp_copy's touch
+# one comment line is appended to the installed 092 — the note's own reading (r1) is bad and the note withheld while MG-CA1
+# and NA-CA1 hold. Asserted: the note withheld; recorded: the verdict. The installed 092 kept by pk109 first. ──
+reset109 "109-N16cp-S0"
+b16alt109() { bhl109 "$1" seedk109 "$PD" mlog_add "$1" '"lines":[{"kind":"warning","file":"092","ago_s":0}]' && : > "$SB/.alter092touch107"; }   # b16alt109 TAG — 4c′'s hold action: 4c's plant, and H2's alter trigger armed
+N16P0_109="$(n103 "$(kv109 "$(logmig109)" warning092)")"; AF16P0_109="$(bfc109 alter092touch107)"; pk109 n16p092 "$PD/migrations/092_wa_no_ai.sql"
+csb1run109 "109-N16cp" "$DEPLOY109" -- b16alt109 n16cp; O16P109="$HOLDOUT109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(sd109 "$(bhj109 n16cp)" fixture)|$(( $(bfc109 alter092touch107) - AF16P0_109 ))|$(tail -n1 "$SB/alter092touch107.fired")|$( [ -e "$SB/.alter092touch107" ] && echo unspent || echo spent)|$( [ "$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)" != "$PIN092SHA109" ] && echo altered)|$(tail -n1 "$PD/migrations/092_wa_no_ai.sql" | grep -c '^-- RH107SECRET-')|$(live)|$(a13keep109 "109-N16cp" "$O16P109")" \
+      "yes|0|none|1|1|fired|spent|altered|1|$P109|held" \
+  "109-N16cp0 (4c′) 4c's plant at the hold and H2's alter trigger beside it, both answers reached: it lands once at stamp_copy's touch and is spent — the installed 092 one comment line longer, not the pin's sha256; $P109 serving; A13 held"
+bdisarm109 "$SB/.alter092touch107"   # read spent or unspent above: never left for the next case's stamp_copy
+check "$(noteline "$O16P109" MG-CA1 "$(qtv109 p5.mgwarnt)")|$(okline "$O16P109" MG-CA1 "$(qtv109 inf109.mgca1ok)")|$(okline "$O16P109" NA-CA1 "$(qtv109 p5.naok)")" "no|yes|yes" \
+  "109-N16cp (4c′) the note withheld (QD6): MG-CA1 (092) and NA-CA1 hold on a fresh copy, so the one condition that failed is the note's own reading of the installed 092 (r1) — design §B.16"
+echo "  note  RH-NOTE 109-N16cp (design §B.16; root docs/77 §QF.15.3 QD6, a known limit): with the installed 092 changed after the copy the run reads $(verd109 "$O16P109") (exit $(rc109)), $(fails "$O16P109") FAIL line(s)$( [ "$(n103 "$(fails "$O16P109")")" = 0 ] || echo " ($(bfids109 "$O16P109"))"); migration.log holds $(kv109 "$(logmig109)" warning092) checksum WARNING line(s) for 092 ($N16P0_109 before, one planted; the rest the boots' own over the changed file) — the ledger and the reader bind the book, the file binds only the withheld note; R1 reads only the delta"
+check "$(pb109 n16p092)|$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)|$(sd109 "$(seedk109 "$PD" mlog_back n16cp)" since)|$(kept109)|$(stk109)|$(LEFT109)" "same|$PIN092SHA109|moved|0|0|none" \
+  "109-N16cp* the installed 092 put back as kept (the pin's sha256), migration.log back from its keep (since=moved); nothing kept, no trigger left"
+# its weakened copy (S108H 4c′'s): the note's condition without r1 — the same plants print the note: caught
+reset109 "109-N16cw-S0"
+anc109 n16r1 "$(qtv109 p5.r1anchor)" '  if [ -n "$ok1" ] && [ -n "$ok2" ]; then'
+pk109 n16w092 "$PD/migrations/092_wa_no_ai.sql"; WK16C109="$(weak109 n16c-r1 n16r1)"
+R109_MUTANT_OUT=1 csb1run109 "109-N16cw" "$WK16C109" -- b16alt109 n16cw; O16W109="$HOLDOUT109"; WL16C109="$(wleft108)"; rm -f "$WK16C109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$( [ -e "$SB/.alter092touch107" ] && echo unspent || echo spent)|$( [ "$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)" != "$PIN092SHA109" ] && echo altered)|$(noteline "$O16W109" MG-CA1 "$(qtv109 p5.mgwarnt)")|$(a13keep109 "109-N16cw" "$O16W109")" "yes|0|none|spent|altered|yes|held" \
+  "109-N16cw a weakened copy whose note no longer asks r1 prints the note over the same changed 092 (H2's alter trigger spent at its touch, both answers reached) — caught: r1 is what withholds it"
+bdisarm109 "$SB/.alter092touch107"   # read spent or unspent above: never left for the next case's stamp_copy
+check "$(pb109 n16w092)|$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" | cut -c1-64)|$(sd109 "$(seedk109 "$PD" mlog_back n16cw)" since)|$(kept109)|$(stk109)|$(LEFT109)|$WL16C109|$(wleft108)" "same|$PIN092SHA109|moved|0|0|none|1:1|0:1" \
+  "109-N16cw' the installed 092 and migration.log back; nothing kept, no trigger left, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted"
+
+# ── N16d1–N16d3 (4d1–4d3) — SA-CA1's controls and its comparison, weakened: each a deploy from S0 (mutant109, no hold) that
+# FAILS on exactly SA-CA1's one line, the copy's anchor the script's own registered line. ──
+SA1_109="$(qtv109 p5.sa1on)"; anc109 n16d1 "$SA1_109" "$(printf '%s' "$SA1_109" | sed "s/'archived' => true]/'archived' => false]/")"
+SA2_109="$(qtv109 p5.sa2on)"; anc109 n16d2 "$SA2_109" "$(printf '%s' "$SA2_109" | sed "s/'archived' => 1]/'archived' => true]/")"
+anc109 n16d3 "$(qtv109 p5.saw)" '  w="-1"; : "$SA_ARCH"'   # never a prefix of its own anchor (weak109 asserts the replacement once more after it); count 0 in the script
+reset109 "109-N16d1-S0"
+fresh109; mutant109 n16d1-sa1 n16d1 -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"
+check "$(failline "${MUT109:-}" SA-CA1 "$(qtv109 p5.sactl1)")|$(verd109 "${MUT109:-}")|$(fails "${MUT109:-}")|${MUTRC109:-}|$(live)|$(unans109 "${MUTT109:-}")|$(a13keep109 "109-N16d1" "${MUT109:-}")" "yes|FAILED:1|1|1|$P109|none|held" \
+  "109-N16d1 (4d1) SA-CA1's positive control weakened (its planted archived true row made false): the deploy FAILS on SA-CA1 alone — 'the planted row read archived true was not left out' — caught"
+reset109 "109-N16d2-S0"
+fresh109; mutant109 n16d2-sa2 n16d2 -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"
+check "$(failline "${MUT109:-}" SA-CA1 "$(qtv109 p5.sactl2)")|$(verd109 "${MUT109:-}")|$(fails "${MUT109:-}")|${MUTRC109:-}|$(live)|$(unans109 "${MUTT109:-}")|$(a13keep109 "109-N16d2" "${MUT109:-}")" "yes|FAILED:1|1|1|$P109|none|held" \
+  "109-N16d2 (4d2) SA-CA1's negative control weakened (its planted archived 1 row made true): the deploy FAILS on SA-CA1 alone — 'the planted row read archived 1 was left out' (only true may count) — caught"
+reset109 "109-N16d3-S0"
+TID16D3_109="$(kv109 "$(uplans109)" trueids)"
+fresh109; mutant109 n16d3-saw n16d3 -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"
+check "$(failline "${MUT109:-}" SA-CA1 "$(qtr109 p5.sanot '$SA_ARCH' "$TID16D3_109")")|$(verd109 "${MUT109:-}")|$(fails "${MUT109:-}")|${MUTRC109:-}|$(live)|$(unans109 "${MUTT109:-}")|$(a13keep109 "109-N16d3" "${MUT109:-}")" "yes|FAILED:1|1|1|$P109|none|held" \
+  "109-N16d3 (4d3) SA-CA1's comparison weakened (the expected list the planted control alone): the deploy FAILS on SA-CA1 alone — the installed code leaves out #$TID16D3_109 too, beside -1 — caught"
+check "$(wleft108)|$(kept109)|$(LEFT109)" "0:1|0|none" "109-N16d* no weakened copy left in the clone (mutant109 removed each after its run); nothing kept, no trigger"
+
+# ── N16d4 (4d4) — none archived (108-3l's uCRM state): the snapshot's plans without the two archived rows 108-pre8 planted
+# (#PA108 archived exactly true, #PB108 archived 1; the rows read from base.json), then a deploy: SA's 'none archived', SA-G1
+# ok, SA-CA1 ok on 0 plan(s) (no ids: split and feed leave out only the planted control). PASSED. The stand-in's state back to
+# its base. ──
+reset109 "109-N16d4-S0"
+PL16D4_109="$(python3 -I - "$U99/base.json" "$PA108" "$PB108" <<'PY' 2>/dev/null
+import json, sys
+d = json.loads(open(sys.argv[1], 'rb').read().decode('utf-8'))
+ids = (int(sys.argv[2]), int(sys.argv[3]))
+p = d.get('plans') if isinstance(d, dict) else None
+assert isinstance(p, list) and sum(1 for r in p if isinstance(r, dict) and r.get('id') in ids) == 2, 'plans'
+q = [r for r in p if not (isinstance(r, dict) and r.get('id') in ids)]
+assert len(q) == len(p) - 2 and all('archived' not in r for r in q if isinstance(r, dict)), 'rows'
+print(json.dumps(q))
+PY
+)" || echo "b2:n16d4-plans" >> "$SB/anchor-missing"
+UB16D4_109="$(uplans109 "$U99/base.json")"
+u99_set "plans=$PL16D4_109"; UP16D4_109="$(uplans109)"; N16D4_109="$(kv109 "$UP16D4_109" rows)"
+check "$(u99_state_102)|$N16D4_109|$(kv109 "$UP16D4_109" true)|$(kv109 "$UP16D4_109" other)|$(kv109 "$UP16D4_109" noflag)" \
+      "changed|$(( $(n103 "$(kv109 "$UB16D4_109" rows)") - 2 ))|0|0|$(( $(n103 "$(kv109 "$UB16D4_109" rows)") - 2 ))" \
+  "109-N16d4-0 108-3l's uCRM state: the snapshot's plans without #$PA108 and #$PB108 — $N16D4_109 plans, none archived, every one with no flag (this rehearsal's reader of SA's rule)"
+dep109; O16D4_109="$DEP109"
+check "$(verd109 "$O16D4_109")|$DEPRC109|$(live)|$(unans109 "$DEPT109")|$(noteline "$O16D4_109" SA "$(qtr109 p4.sanone '$rows' "$N16D4_109")$(qtr109 sanoflag109 '$nf' "$N16D4_109")")|$(has "$O16D4_109" "$(qtv109 inf109.okp)$(qtv109 inf109.sag1zero)")|$(okline "$O16D4_109" SA-CA1 "$(qtv109 p5.saok)" "$(qtr109 p5.saokn '${SA_ARCH_N:-?}' 0)$(qtv109 p5.saokkeep)")|$(a13keep109 "109-N16d4" "$O16D4_109")|$(r18keep109 "109-N16d4" "$O16D4_109")" \
+      "PASSED|0|$P109|none|yes|yes|yes|held|held" \
+  "109-N16d4 (4d4) none archived: SA reads $N16D4_109 plans, none archived exactly true, every one with no flag; SA-G1 no plan reads archived exactly true; SA-CA1 the installed code leaves out exactly the 0 plan(s) and keeps every other, its two controls holding — PASSED, $P109 serving; A13 and R18 held"
+u99_set
+check "$(u99_state_102)|$(uplans109)" "base|$UB16D4_109" "109-N16d4* the stand-in uCRM's state back to its base (u99_set): the archived rows as 108-pre8 planted them"
+
+# ── N16e (4e) — NA-CA1 throws: the one lead kept (QD7). wa_no_ai renamed at the hold (the chain's rh107-seed ledger092
+# rename — rh109-seed's ledger092 offers none — the book kept first in 107's keep): stage A read 092 whole; after the copy
+# MG-CA1 reads 092 not whole (table=0), NA-CA1's probe 1 throws; R7 applied (one release on: V1's boot applies 093); the
+# FAILED summary leads in capitals — no Uganda customer gets an AI reply — and its verdict names the rollback, never an
+# automatic one. The book back from its keep: 107's undo puts the WHOLE book back as kept at the hold, so 093 (applied
+# after it) goes with it — reset109 follows. ──
+reset109 "109-N16e-S0"
+csb1run109 "109-N16e" "$DEPLOY109" -- bhl109 n16e seedk107 "$(pinroot107)" ledger092 n16e '"what":"rename"'; O16E109="$HOLDOUT109"
+V16E109="$(verd109 "$O16E109")"; N16E109="${V16E109#FAILED:}"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(sd107 "$(bhj109 n16e)" fixture)|$(sd107 "$(bhj109 n16e)" table)|$(bvd109 "$O16E109")|$(rc109)|$(live)|$(a13keep109 "109-N16e" "$O16E109")|$(r18keep109 "109-N16e" "$O16E109")" \
+      "yes|0|none|1|0|failed|1|$P109|held|held" \
+  "109-N16e (4e) wa_no_ai renamed at the DEPLOY hold (rh107-seed, the book kept first): the deploy FAILED after the copy, exit 1, $P109 serving; A13 and R18 held"
+check "$(failline "$O16E109" MG-CA1 "$(qtv109 p5.mgnotwhole)" 'table=0')|$(failline "$O16E109" NA-CA1 "$(qtv109 p5.nathrew)" "$(qtv109 p5.nathrewt)")|$(has "$O16E109" "$R7APP109")|$(grep -cxF -- "$(qtv109 p5.lead)" <<<"$O16E109")|$(has "$O16E109" "  $V109 ($MW_DEP109): $N16E109$(qtv109 inf109.failedw)$(qtv109 b2b.failna)")|$(has "$O16E109" "$(qtv109 v109.dnrb)")|$(has "$O16E109" "$(qtv109 b2b.na093)")|$(has "$O16E109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)")|$(has "$O16E109" "$LKADD109")" \
+      "yes|yes|yes|1|yes|no|no|yes|yes" \
+  "109-N16e' MG-CA1 092 not whole on a fresh copy (table=0); NA-CA1 'does not read the way the worker reads it … probe 1 threw'; R7 the ledger moved by exactly 093 (5.18.108's read it the same: one release on); the summary's capitals 'NO UGANDA CUSTOMER GETS AN AI REPLY …' (QD7) and the verdict '$N16E109 FAILED — a failure after the copy means the rollback …, never an automatic one …'; and 093 whole, so the na arm's own 093 sentence (\"; migration 093's failures are not its reason\" — the one place this verdict names 093) is absent: MG-CA1 093 whole on the copy, LK-CA2 every row unchanged but 093's 6/6 added; no closing 093 line"
+check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo n16e '"what":"rename"')" fixture)|$(ledger109)|$(kept107)|$(kept109)" "1|mig092=1 wa_no_ai=table mig093=0 wa_price_hi=none|0|0" \
+  "109-N16e* the book back from its keep (107's whole-book put-back, as kept at the hold: wa_no_ai with it, and 093 — applied after the hold — not); nothing kept"
+# its weakened copy (S108H 4e's): MG_SAY never set — the same plant, NA-CA1 still FAILS, and the lead is gone: caught
+reset109 "109-N16ew-S0"
+anc109 n16esay "$(qtv109 p5.mgsay)" '  case "$NA_CA1_R|$NA_P1" in "bad|?"*) MG_SAY="" ;; esac'
+WK16E109="$(weak109 n16e-say n16esay)"
+R109_MUTANT_OUT=1 csb1run109 "109-N16ew" "$WK16E109" -- bhl109 n16ew seedk107 "$(pinroot107)" ledger092 n16ew '"what":"rename"'; O16EW109="$HOLDOUT109"; WL16E109="$(wleft108)"; rm -f "$WK16E109"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(failline "$O16EW109" NA-CA1 "$(qtv109 p5.nathrew)" "$(qtv109 p5.nathrewt)")|$(grep -cxF -- "$(qtv109 p5.lead)" <<<"$O16EW109")|$(has "$O16EW109" "$(qtv109 b2b.failna)")|$(has "$O16EW109" "$(qtv109 p5.failplain)")|$(a13keep109 "109-N16ew" "$O16EW109")" \
+      "yes|0|none|yes|0|no|yes|held" \
+  "109-N16ew a weakened copy that never sets the lead, both answers reached: NA-CA1's probe 1 still throws, but no capitals and the plain verdict — caught"
+check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo n16ew '"what":"rename"')" fixture)|$(kv109 "$(ledger109)" wa_no_ai)|$(kept107)|$(kept109)|$WL16E109|$(wleft108)" "1|table|0|0|1:1|0:1" \
+  "109-N16ew' the book back from its keep; nothing kept, no weakened copy left in the clone — read by name (the copy counted after its run's checkout, before its rm), each reading's planted control counted"
+
+# ── N16ec (4e′) — a checksum change, no lead: 092's ledger checksum rewritten at the hold (rh107-seed ledger092 checksum, the
+# original kept): MG-CA1 092 not whole (its cks the planted one), NA-CA1 ok, no capitals, the plain verdict. ONE RELEASE ON,
+# R7 IS NOT "CHANGED" AS 5.18.108'S WAS: R7 reads the ledger's row count and LAST row (DBS_PHP, db_mig109), and V1's boot
+# makes 093 the last row with the reviewed checksum — exactly 093 added: applied, ok. The checksum back (a row UPDATE: 093
+# stays). ──
+reset109 "109-N16ec-S0"
+csb1run109 "109-N16ec" "$DEPLOY109" -- bhl109 n16ec seedk107 "$(pinroot107)" ledger092 n16ec '"what":"checksum"'; O16EC109="$HOLDOUT109"
+X16EC109="$(bhj109 n16ec)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(sd107 "$X16EC109" fixture)|$( [ "$(sd107 "$X16EC109" was)" = "${PIN092MD5_109:0:16}" ] && [ -n "$(sd107 "$X16EC109" now)" ] && [ "$(sd107 "$X16EC109" now)" != "$(sd107 "$X16EC109" was)" ] && echo other)|$(bvd109 "$O16EC109")|$(rc109)|$(live)|$(a13keep109 "109-N16ec" "$O16EC109")" \
+      "yes|0|none|1|other|failed|1|$P109|held" \
+  "109-N16ec (4e′) 092's ledger checksum rewritten at the DEPLOY hold from the pin's md5 to another (rh107-seed, the original kept), both answers reached: the deploy FAILED after the copy, exit 1, $P109 serving; A13 held"
+check "$(failline "$O16EC109" MG-CA1 "$(qtv109 p5.mgnotwhole)" "cks=$(sd107 "$X16EC109" now)")|$(has "$O16EC109" "$R7APP109")|$(failline "$O16EC109" R7)|$(okline "$O16EC109" NA-CA1 "$(qtv109 p5.naok)")|$(grep -cxF -- "$(qtv109 p5.lead)" <<<"$O16EC109")|$(has "$O16EC109" "$(qtv109 p5.failplain)")" \
+      "yes|yes|no|yes|0|yes" \
+  "109-N16ec' MG-CA1 092 not whole (cks the planted one); R7 the ledger moved by exactly 093 — not CHANGED: 093 is its last row now; NA-CA1 ok; no capitals, the plain verdict ('do not roll back on your own unless staff or customers are affected')"
+check "$(sd107 "$(seedk107 "$(pinroot107)" ledger092_undo n16ec '"what":"checksum"')" fixture)|$(kv109 "$(ledgerx109)" cks092)|$(kv109 "$(ledgerx109)" mig093)|$(kept107)|$(kept109)" "1|${PIN092MD5_109:0:16}|1|0|0" \
+  "109-N16ec* 092's ledger checksum back (the pin's md5; 093 stays, a row UPDATE); nothing kept"
+
+# ── N16f (4f) — LK-CA2 exact (QD5; RD5's one exception): .sc109touch armed at the hold (H10′: at stamp_copy's touch, after the
+# copy's baseline, one _schema_checks row through rh109-seed sc_add, the table kept first): LK-CA2 FAILS — "a _schema_checks
+# row changed across the copy", where only +093:6/6 may be added — the planted row in its after-list and not its
+# before-list, beside 093's own 6/6 (V1's boot). R7 applied. sc_back after: the table put back row for row as kept at the
+# touch, so 093's own row (written after it) goes too — since=moved — and reset109 follows. ──
+reset109 "109-N16f-S0"
+SC16F0_109="$(bfc109 sc109touch)"
+csb1run109 "109-N16f" "$DEPLOY109" -- armsc109; O16F109="$HOLDOUT109"
+SC16F109="$(grep . "$R109/boot/sc109touch.out" 2>/dev/null | tail -n1)"; SCR16F109="$(sd109 "$SC16F109" row)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109)|$(( $(bfc109 sc109touch) - SC16F0_109 ))|$( [ -e "$SB/.sc109touch" ] && echo unspent || echo spent)|$(sd109 "$SC16F109" op)|$(sd109 "$SC16F109" kept)|$( [ -n "$SCR16F109" ] && echo row)|$(kept109)|$(bvd109 "$O16F109")|$(rc109)|$(live)|$(a13keep109 "109-N16f" "$O16F109")|$(r18keep109 "109-N16f" "$O16F109")" \
+      "yes|0|none|1|spent|sc_add|_schema_checks|row|$(sd109 "$SC16F109" kept_files)|failed|1|$P109|held|held" \
+  "109-N16f (4f) .sc109touch armed at the DEPLOY hold: H10′ fires once at stamp_copy's touch and is spent — one _schema_checks row through sc_add ($SCR16F109), the table kept first (its keep standing: kept109 its own kept_files); the deploy FAILED, exit 1, $P109 serving; A13 and R18 held"
+bdisarm109 "$SB/.sc109touch"   # read spent or unspent above: never left for the next case's stamp_copy
+LK16F109="$(grep -F -- "$(qtv109 inf109.failp)$(qtv109 inf109.lkca2)$(qtr109 b2b.lkfail '$w' "$(qtv109 inf109.acrosscopy)")" <<<"$O16F109" | head -1)"
+SCX16F109="${LK16F109#*"$(qtr109 b2b.lkfail '$w' "$(qtv109 inf109.acrosscopy)")"}"; SCX16F109="${SCX16F109%%"$(qtr109 b2b.lkonly '${MIG109_SC%%:*}' "${MIG109P#migrations/}" '${MIG109_SC##*:}' "$SC093_109")"*}"; SCX16F109="${SCX16F109%)}"   # the list's own closing parenthesis (the script's, between the after-list and the " — only" clause) taken off
+SCS109="$(qtv109 p5.scsep)"
+check "$( [ -n "$LK16F109" ] && echo fail)|$(has "$LK16F109" "$(qtr109 b2b.lkonly '${MIG109_SC%%:*}' "${MIG109P#migrations/}" '${MIG109_SC##*:}' "$SC093_109")")|$(tr ' ' '\n' <<<"${SCX16F109#*"$SCS109"}" | grep -cxF -- "${SCR16F109:-none}")|$(tr ' ' '\n' <<<"${SCX16F109%%"$SCS109"*}" | grep -cxF -- "${SCR16F109:-none}")|$(tr ' ' '\n' <<<"${SCX16F109#*"$SCS109"}" | grep -cxF -- "${MIG109P#migrations/}:$SC093_109/$SC093_109")|$(tr ' ' '\n' <<<"${SCX16F109%%"$SCS109"*}" | grep -cxF -- "${MIG109P#migrations/}:$SC093_109/$SC093_109")|$(has "$O16F109" "$R7APP109")|$(has "$O16F109" "$LKADD109")" \
+      "fail|yes|1|0|1|0|yes|no" \
+  "109-N16f' (FAIL lines: $(bfids109 "$O16F109")) LK-CA2 'a _schema_checks row changed across the copy (…) — only ${MIG109P#migrations/}:$SC093_109/$SC093_109 may be added, 093's self-check at the first boot' — the planted row in its after-list and not its before-list, 093's own 6/6 beside it (added by V1's boot, which alone may be); no '+093' ok line; R7 applied"
+SB16F109="$(seedk109 "$(pinroot109)" sc_back sc109touch)"
+check "$(sd109 "$SB16F109" op)|$(sd109 "$SB16F109" since)|$(sd109 "$SB16F109" kept_files)|$(kept109)|$(LEFT109)" "sc_back|moved|0|0|none" \
+  "109-N16f* _schema_checks put back row for row as kept at the touch (sc_back) — since=moved: V1's boot added 093's own row after it, which the put-back takes too (reset109 next); nothing kept, no trigger left"
+reset109 "109-N16f**"
+check "$(kept109)|$(kept107)|$(stk109)|$(LEFT109)|$(live)|$(wleft108)" "0|0|0|none|$B109|0:1" "109-B2b-z the step's exit: S0 — $B109 serving, nothing kept in either keep, no trigger armed, no weakened copy in the clone"
 # ══ STEP109 B3 ══
 # F16: none — N14 brings no inbound message: a deploy with H12, stray093 and its undo
 echo; echo "== 109-B3. variant first deploys (S0 → deploy → reset; N14) =="
-unbuilt109 B3 "variant first deploys (N14)"
+# MAP-rehearse §6 step B, N14 — the PARTIAL chain (review 1; RVS-1; RD35; §R.6.6; FIXTURES F17, the main chain, in
+# MAP-rehearse §3.3's H12 shape), one chain from S0, then reset109 (S0 → S0). Its seven steps, each a case:
+#   N14a  the deploy, H12 (.part093touch109) armed at the DEPLOY hold after NOTAGGED: at stamp_copy's touch H12 makes a TABLE
+#         named as 093's last index (rh109-seed stray093, as the book's owner), boots the installed store once — the pin's
+#         runner applies 093 and logs its OWN PARTIAL line — and drops that table again (stray093_undo): 093 recorded at the
+#         pin's md5, 6 of 6, its last index absent (objsql=part) — repair-093's REPAIRABLE. PASSED — 093 NOT WHOLE, exit 0,
+#         keyed (B); MG_G1=absent, MG_CA2_SEEN=partial; no owner's step in the deploy run (WB_A none); "nothing to switch off".
+#   N14b  --after-only before master's pass: NOT YET, exit 3, its "093: N of its checks failed …" line keyed (B), AFTER_CMD alone.
+#   N14c  the FAILED form: a weakened copy whose NA-CA1 positive control is flipped, as --after-only: FAILED, exit 1, "…, and
+#         N of migration 093's besides … (B) …".
+#   N14d  master106, then --after-only PASSED — 093 NOT WHOLE: the owner's steps printed with "(093 NOT WHOLE above: …)",
+#         FW_WORDING_CMD among them (the three texts O-9's).
+#   N14w1  a weakened copy as --after-only on the book N14d left (093 not whole): MG-CA2's judged arm keyed on the first
+#         deploy alone (rp ignored) — caught. (N13's weakened copy, WHY93 on a misspelled name, is step B2's 109-N13w.)
+#   N14e  scripts/repair-093.sh --status as its header gives it, git pull left out: REPAIRABLE, exit 0, nothing changed, no lock.
+#   N14f  scripts/repair-093.sh, REPAIR typed: the backup beside the book (VACUUM INTO, checked), three PHP runs as the book's
+#         owner and none as root beyond the two JSON reads, WHOLE read back, its next step 5.18.109's --after-only (its own
+#         command), its log and lock in $OUT109 at mode 600, the ledger unchanged.
+#   N14g  --after-only PASSED: MG-CA1 ok; MG-CA2 a note — the PARTIAL line from a boot that ran it in part, MG-CA1 reading 093
+#         whole now, put whole by hand, no OK line beside it — and "stage R of the deploy read a PARTIAL line for it instead
+#         (MG_CA2_SEEN=partial)".
+#   N14w2, N14w1s  MG-CA2's second arm without [ -z "$ok3" ] → N14g's state FAILS on MG-CA2 (PASSED093 where PASSED is due):
+#         caught; and N14w1's copy again on N14g's state — the note reads as the script's (MAP: "in step 7 the note still
+#         reads"), the control that N14g's reading does not ride on rp (it is caught at N14w1, before the repair).
+#   N14h  FIXTURES F17a, the halving, on N14g's book (step B2 names mlog_pad on its F16 line and leaves F17a to this chain):
+#         071's ledger checksum against its file decides whether a boot writes a line at all; rounds of mlog_pad (pad, pad2,
+#         pad3) and boot109 f17a-<k>, each following its pad's own answer; --after-only PASSED with MG-CA2's "halving has
+#         dropped it since" note; always undone in reverse order. NOT ESTABLISHED, in one explicit line, where no boot writes
+#         a line or three rounds keep 093's PARTIAL line — never a pass, never a FAIL of the script.
+# Every expected text a registered quoted text (mg9.b3*, v109.b3*, ow.b3*, rb9.b3*, beside 109.0's and S108H's), rendered with
+# this rehearsal's values (qtr109, cmd109); the repair tool's own words are the TOOL's, quoted as A1 quotes them and each
+# asserted once in HEAD's tool (N14-0). Every weakened copy's anchor a registered text of count 1 (anc109), run by mutant109
+# (its output apart, the copy removed). Gated on H12's two proofs (H12OK109, 109-infra h): where they did not hold, the chain
+# is not run and ONE explicit FAIL says so (binding rules). Each typed run asserts the answers it did not reach (unans109) and
+# each held run its HOLDRC109. No master pass but N14d's (mpcheck109 right after it, and at reset109).
+for f109 in check has okline noteline failline fails n103 live inst_ver data94 owner104 tag106 sqx dk104 idle104 fnow104 evo_calls \
+            kv109 qtv109 qtr109 sv109 seedk109 sd109 seedcode109 kept109 stk109 LEFT109 left109 installed109 hold109 csb1run109 aft109 \
+            run109c run_line109c fresh109 last109 rc109 unans109 a13keep109 r18keep109 verd109 p093n109 why109 sget109 logmig109 \
+            ledgerx109 ledger109 mg093r109 bookdig109 stray109 armpt109 mutant109 anc109 ancc109 weak109 wleft108 master106 mpcheck109 \
+            reset109 cmd109 LOGW109 pinroot109 boot109 n103; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step B3 needs $f109(), which 109.0 or the chain did not define"; exit 2; }
+done
+for v109 in H12OK109 STATE109 OUT109 R109 DATA PD REPO SB DEPLOY109 F109 V109 P109 P109F B109 B109F BV109 MW_DEP109 MW_AFTER109 \
+            PIN093MD5_109 SC093_109 MIG109P EXP_AFTER109 KEEP109 L2ON109 AN109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step B3 needs $v109, which 109.0 did not set"; exit 2; }
+done
+
+# ── B3's own helpers (each defined once, available to every later step: B4 reads N14's repair runner and renderings) ──
+hk109b3() { n103 "$(grep -c . "$SB/$1.fired" 2>/dev/null)"; }   # hk109b3 HOOK — how many times a stand-in hook has recorded firing ($SB/HOOK.fired)
+mgo109b3() {   # mgo109b3 OUTPUT — the mg093 reading MG-CA1's "not whole" FAIL line names, cut between its registered head and the
+               # head of its registered middle ("; the reviewed checksum "), or none
+  local t; t="$(qtv109 mg9.b3ca1mid)"
+  python3 -I -c 'import sys
+o, h, m = sys.argv[1:4]
+for l in o.split("\n"):
+    if l.startswith(h) and m in l[len(h):]:
+        print(l[len(h):len(h) + l[len(h):].index(m)]); sys.exit(0)
+print("none")' "$1" "$(qtv109 inf109.failp)$(qtv109 b2.nw93)" "${t%%\$*}" 2>/dev/null || echo none
+}
+ca1f109b3() {   # ca1f109b3 READING — MG-CA1's "not whole" FAIL line, whole, as the script words it for READING in the shape repair-093.sh repairs
+  printf '%s%s%s%s%s%s' "$(qtv109 inf109.failp)" "$(qtv109 b2.nw93)" "$1" \
+    "$(qtr109 mg9.b3ca1mid '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109")" "$(qtv109 b2.repfix)" "$(qtv109 mg9.b3norep)"
+}
+ca2f109b3() { printf '%s%s%s%s' "$(qtv109 inf109.failp)" "$(qtr109 mg9.b3ca2pj '$pl' "$1")" "$(qtv109 b2.repfix)" "$(qtv109 mg9.b3norep)"; }   # ca2f109b3 N — MG-CA2's judged FAIL line, whole, for N PARTIAL lines, the repair named
+lead109b3() {   # lead109b3 OUTPUT — the NOT WHOLE lead in MG-CA1's case (MG093_LEAD whole): how many times each of its four lines stands, whole
+  local l1 l4; l1="$(qtv109 b2.leadnw)$(qtv109 b2.leadmg1)$(qtv109 mg9.b3lead1t)"; l4="$(qtr109 mg9.b3lead4 '$EXPECTED_VERSION' "$V109")"
+  echo "$(grep -cxF -- "$l1" <<<"$1")$(grep -cxF -- "$(qtv109 mg9.b3lead2)" <<<"$1")$(grep -cxF -- "$(qtv109 mg9.b3lead3)" <<<"$1")$(grep -cxF -- "$l4" <<<"$1")"
+}
+WHYB109B3="$(qtv109 mg9.whyb)"                                                       # (B)'s reason, the script's MG093_WHY first arm
+WHYW109B3="$(sed -nE 's/^MG093_WHY="(.*)"$/\1/p' <<<"$(qtv109 mg9.whyw)")"           # (W)'s, read from its registered assignment
+close109b3() { grep -cxF -- "$(qtr109 v109.b3close '$MG093_WHY' "$1")" <<<"$2"; }   # close109b3 WHY OUTPUT — the NOT WHOLE closing line keyed WHY, whole: how many times
+nw109b3() { grep -cxF -- "$(qtr109 v109.b3nwline '$EXPECTED_VERSION' "$V109" '$MODE' "$1" '$MG093_FAIL' "$2")" <<<"$3"; }   # nw109b3 MODEWORD N OUTPUT — PASSED — 093 NOT WHOLE's line, whole
+ny109b3() { grep -cxF -- "$(qtr109 v109.b3ny093 '$MG093_FAIL' "$1" '$MG093_WHY' "$2")" <<<"$3"; }   # ny109b3 N WHY OUTPUT — NOT YET's 093 line, whole
+fl109b3() {   # fl109b3 MODEWORD F N WHY OUTPUT — FAILED's verdict line with migration 093's clause, whole: how many times
+  grep -cxF -- "  $V109 ($1): $2$(qtv109 inf109.failedw)$(qtr109 v109.b3fl093 '$MG093_FAIL' "$3" '$MG093_WHY' "$4")" <<<"$5"
+}
+chk109b3() {   # chk109b3 N OUTPUT — the checks line counting N of 093's apart (its head, 0 failed, then the registered clause): yes or no
+  local t; t="$(qtv109 v109.b3checks)"
+  python3 -I -c 'import re, sys
+pre, mid, post, c, o = sys.argv[1:6]
+r = re.compile("^" + re.escape(pre) + "[0-9]+" + re.escape(mid) + "0" + re.escape(post) + re.escape(c))
+print("yes" if sum(1 for l in o.split("\n") if r.match(l)) == 1 else "no")' "${t%%\$PASS*}" "$(x="${t#*\$PASS}"; printf '%s' "${x%%\$FAIL*}")" "${t##*\$FAIL}" \
+    "$(qtr109 v109.b3chk093 '$MG093_FAIL' "$1")" "$2" 2>/dev/null || echo no
+}
+ow93_109b3() { has "$1" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")$(qtv109 ow.b3n93)"; }   # ow93_109b3 OUTPUT — the owner's steps' head with 093's clause
+air109b3() { grep -F -- '093' <<<"$1" | grep -ciE 'ai repl'; }   # air109b3 OUTPUT — lines naming 093 that speak of an AI reply (RD6/RD35: none may say one stops)
+R7AP109B3="$(qtv109 inf109.okp)$(qtv109 inf109.r7id)$(qtv109 inf109.dbthe)$(qtv109 inf109.r7when)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)"   # R7's "moved by exactly 093" (dredeploy109's composition, the applied arm)
+SCF109B3="$(sv109 "" MIG109_SC)"   # 093_price_hi_lead_ask.sql:6, read from the script
+PLUS109B3="$(qtr109 b1.lkadd '${MIG109_SC%%:*}' "${SCF109B3%%:*}" '${MIG109_SC##*:}' "$SC093_109")"
+LKP109B3="$(qtv109 inf109.okp)$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy)$PLUS109B3$(qtv109 mg9.b3mgg1)$(qtv109 mg9.b3abs)"   # LK-CA2's "but one added, exactly 093:6/6" line, whole
+WHOLE109B3="mig093=1 cks=${PIN093MD5_109:0:16} sc=$SC093_109/$SC093_109 objects=5/5 objsql=same col=1 colsql=same table=1 last=${MIG109P#migrations/} after=0"   # mg093's whole, its at= aside
+# The repair tool, as HEAD has it in the clone (109-infra a): its two command forms read from its own header — the --status form
+# with the header's git pull taken out (asserted once), and the repair the same without --status — never typed; its own words
+# quoted as A1 quotes them, each asserted once in the tool at N14-0; its next step for 5.18.109 (AFTER_CMD) rendered from its
+# own assignment with the clone and the log folder this rehearsal gives it (DNB_REPAIR_LOG_DIR=$OUT109)
+RPF109B3="$(python3 -I - "$REPO/scripts/repair-093.sh" "$REPO" "$OUT109" <<'PY' 2>/dev/null
+import re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+m = re.findall(r'^#   cd /opt/dishnet( && git pull origin \S+)( && bash scripts/repair-093\.sh --status)$', s, re.M)
+assert len(m) == 1, len(m)
+st = 'cd ' + sys.argv[2] + m[0][1]
+assert st.endswith(' --status') and st.count(' --status') == 1 and ' git pull ' not in st and st.count(' && ') == 1
+a = re.findall(r'^AFTER_CMD="(.*)"$', s, re.M)
+assert len(a) == 1 and a[0].count('$REPO') == 1 and a[0].count('$LOG_DIR') == 1 and a[0].count('\\$') == 1, a
+t = a[0].replace('$REPO', sys.argv[2]).replace('$LOG_DIR', sys.argv[3]).replace('\\$', '$')
+print(st); print(st[:-len(' --status')]); print('    ' + t)
+PY
+)"
+RPS109B3="$(sed -n 1p <<<"$RPF109B3")"; RPR109B3="$(sed -n 2p <<<"$RPF109B3")"; RPA109B3="$(sed -n 3p <<<"$RPF109B3")"
+RT1_109B3='093 is REPAIRABLE: recorded by the runner from the installed file, part of it missing, nothing of it'
+RT2_109B3='== read only: nothing was changed =='
+RT3_109B3='  Type REPAIR to back up the book and put 093 whole (anything else stops, with nothing changed): '
+RT4_109B3='  answered REPAIR'
+RT5_109B3='== 093 is WHOLE. The backup from step 2, '; RT6_109B3=', stays in the data folder. =='
+RT7_109B3="Next, its own command: the 5.18.109 deploy's --after-only again; it judges 093 itself:"
+RT8_109B3='== NOT repaired: nothing was committed, so the book is as it was before this step. The backup from step 2,'
+RT9_109B3='  the backup: '; RT10_109B3=" in the plugin's data folder, "; RT11_109B3=' bytes, integrity ok'
+RT12_109B3=' — send it back with:  cat '
+lk109b3() { if [ -e "$OUT109/repair-093.lock" ]; then stat -c '%s:%a' "$OUT109/repair-093.lock"; else echo absent; fi; }   # the repair's lock file: absent, or SIZE:MODE
+bk109b3() { ls -1 "$DATA"/repair-093-before-*.sqlite3 2>/dev/null | LC_ALL=C sort; }                                       # the repair's backups beside the book
+bkok109b3() {   # bkok109b3 FILE — a backup read back on its own: its integrity check and its mode, "ok:600" when sound
+  python3 -I -c 'import os, sqlite3, stat, sys
+f = sys.argv[1]
+c = sqlite3.connect("file:%s?mode=ro" % f, uri=True, timeout=15); c.execute("PRAGMA query_only = ON")
+print("%s:%o" % (c.execute("PRAGMA integrity_check").fetchone()[0], stat.S_IMODE(os.stat(f).st_mode)))' "$1" 2>/dev/null || echo unread
+}
+rpx109b3() {   # rpx109b3 TAG — the PHP the stand-in docker ran in run TAG (FAKE_EXEC_LOG's record: fields \037, records \036): as the
+               # book's owner (-u), their DN_R093_MODE in order, as root, and the last argument of each root run (its basename)
+  python3 -I - "$R109/exec/run-$1.rec" "$(owner104)" <<'PY' 2>/dev/null || echo unread
+import sys
+b = open(sys.argv[1], 'rb').read()
+own = root = other = 0; modes = []; reads = []
+for r in b.split(b'\x1e'):
+    a = r.split(b'\x1f')
+    if a and a[-1] == b'':
+        a = a[:-1]
+    if not a or a[0] != b'exec' or b'php' not in a:
+        continue
+    if b'-u' in a:
+        if a[a.index(b'-u') + 1].decode() == sys.argv[2]:
+            own += 1
+        else:
+            other += 1
+        m = [x.decode() for x in a if x.startswith(b'DN_R093_MODE=')]
+        modes.append(m[0].split('=', 1)[1] if len(m) == 1 else '?')
+    else:
+        root += 1; reads.append(a[-1].decode().rsplit('/', 1)[-1])
+print('own=%d root=%d other=%d modes=%s rootreads=%s' % (own, root, other, ','.join(modes) or '-', ','.join(sorted(reads)) or '-'))
+PY
+}
+rp109b3() {   # rp109b3 LABEL status|repair — scripts/repair-093.sh run as its header names it (RPS109B3 or RPR109B3), under the clock,
+              # through run_line109c: REPAIR written at the start for the repair (the tool reads its one word from DNB_TTY_IN, the pty,
+              # with no drain), nothing for --status. RP109B3 its output, RPRC109B3 its exit status, RPT109B3 its run's tag, RPLOG109B3
+              # the log it made in $OUT109 (or none), RPB109B3 samebook|bookmoved, RPK109B3 the lock file before>after, RPNB109B3 the
+              # backups it added beside the book, RPX109B3 its PHP (rpx109b3)
+  local m="$2" l0 b0 k0 bk0 w=""
+  [ "$m" = repair ] && w=REPAIR
+  l0="$(ls -1 "$OUT109"/repair-093-"$m"-*.log 2>/dev/null | LC_ALL=C sort)"; b0="$(bookdig109)"; k0="$(lk109b3)"; bk0="$(bk109b3)"
+  RP109B3="$(run_line109c "$w" "$( [ "$m" = status ] && printf '%s' "$RPS109B3" || printf '%s' "$RPR109B3")")"; RPRC109B3="$(rc109)"; RPT109B3="$(last109)"
+  RPLOG109B3="$(ls -1 "$OUT109"/repair-093-"$m"-*.log 2>/dev/null | LC_ALL=C sort | grep -vxF -f <(printf '%s\n' "$l0") | tail -1)"; RPLOG109B3="${RPLOG109B3:-none}"
+  RPB109B3="$( [ "$(bookdig109)" = "$b0" ] && echo samebook || echo bookmoved)"; RPK109B3="$k0>$(lk109b3)"
+  RPNB109B3="$(LC_ALL=C comm -13 <(printf '%s\n' "$bk0" | grep .) <(bk109b3) | grep .)"; RPX109B3="$(rpx109b3 "$RPT109B3")"
+  a13keep109 "$1" "$RP109B3" >/dev/null
+}
+rplog109b3() {   # rplog109b3 — the repair's log, as the tool makes it: mode 600, its last line naming itself ("The log: <log> — send it back with:  cat <log>")
+  [ -f "$RPLOG109B3" ] || { echo nolog; return 0; }
+  echo "$(stat -c %a "$RPLOG109B3")|$( [ "$(grep . "$RPLOG109B3" | tail -n1)" = "The log: $RPLOG109B3$RT12_109B3$RPLOG109B3" ] && echo named)"
+}
+deployers109b3() { pgrep -f 'deploy-5\.18\.[0-9]+\.sh' 2>/dev/null | grep -c . | tr -d ' '; }   # the tools' own pattern (fw-wording.sh, repair-093.sh): how many processes match it now
+hl109b3() {   # hl109b3 NAME CMD… — a hold action's one seed call, its one line kept in $R109/logs/hold-NAME.json; succeeds only on a line of JSON (S108H's hl108)
+  local n="$1"; shift
+  "$@" > "$R109/logs/hold-$n.json" 2>&1
+  case "$(head -c1 "$R109/logs/hold-$n.json" 2>/dev/null)" in '{') return 0 ;; *) return 1 ;; esac
+}
+hj109b3() { head -n1 "$R109/logs/hold-$1.json" 2>/dev/null; }   # hj109b3 NAME — the line hl109b3 kept
+disarm109b3() {   # disarm109b3 LABEL NAME… — each $SB/NAME a case armed and its check found still there is recorded in $SB/unspent99
+                  # ("TAG:NAME", spent99's record, S99 451–455) and taken away AFTER that check has read it, so its FAIL stands and an
+                  # unspent trigger never fires in a later case or step (reset109 takes none away; the snapshot carries $SB). B4 uses it too
+  local lab="$1" n; shift
+  for n in "$@"; do if [ -e "$SB/$n" ]; then echo "$(tag106 "$lab"):$n" >> "$SB/unspent99"; rm -f "$SB/$n"; fi; done
+  return 0
+}
+check "$( [ "$(grep -c . <<<"$RPF109B3")" = 3 ] && case "$RPS109B3" in "cd $REPO && bash scripts/repair-093.sh --status") echo status ;; esac)|$( [ "$RPR109B3" = "cd $REPO && bash scripts/repair-093.sh" ] && echo repair)|$(for t109 in "$RT1_109B3" "$RT2_109B3" "$RT3_109B3" "$RT4_109B3" "$RT5_109B3" "$RT6_109B3" "$RT7_109B3" "$RT8_109B3"; do grep -cF -- "$t109" "$REPO/scripts/repair-093.sh"; done | paste -sd, -)|$(for t109 in "$RT9_109B3" " in the plugin\\'s data folder, " "$RT11_109B3"; do grep -cF -- "$t109" "$REPO/scripts/repair-093.php"; done | paste -sd, -)|$(grep -cF -- "$RT12_109B3" "$REPO/scripts/repair-093.sh")|$( [ -n "$WHYW109B3" ] && [ "$WHYW109B3" != "$WHYB109B3" ] && echo whys)|$(case "$LKP109B3$R7AP109B3$(ca2f109b3 1)" in *'<qtr109'*|*'<qtv109'*) echo unrendered ;; *) echo rendered ;; esac)|$(case "$RPA109B3" in "    cd $REPO && bash $F109 --after-only 2>&1 | ( umask 077; exec tee $OUT109/after-"*) echo next ;; esac)" \
+      "status|repair|1,1,1,1,1,1,1,1|1,1,1|2|whys|rendered|next" \
+  "109-N14-0 the chain's means, each read: repair-093.sh's two command forms from its own header (the --status form with the header's git pull taken out, once; the repair the same without --status); its REPAIRABLE, read-only, question, answer, WHOLE, next-step and not-repaired words once each in HEAD's tool, and its backup line's three pieces in repair-093.php (its log line's tail twice: the refusal's and the finish's); its next step for $V109 rendered from its own AFTER_CMD with the clone and \$OUT109; the keyed reasons (B) and (W) read from the script; LK-CA2's, R7's and MG-CA2's lines rendered from registered texts"
+
+if [ "$H12OK109" != held ]; then
+  check "H12 not built: its proof did not hold ($H12OK109)" "H12 built" \
+    "109-N14 the PARTIAL chain not run — H12 (.part093touch109) was not built at 109-infra h because its proof did not hold; N14a–N14h, N14w1 and N14w2 record this one FAIL instead (binding rules: never a silent skip)"
+else
+# ── N14a — the deploy with H12 armed at the hold (NOTAGGED, then the hold at Type DEPLOY: armpt109, then DEPLOY). S0 first:
+# 3767406 serving, no 093 in the ledger, no PARTIAL or OK line for it in migration.log, nothing kept, nothing armed ──
+LM0_109B3="$(logmig109)"; HF0_109B3="$(hk109b3 part093touch109)"
+check "$(live)|$(kv109 "$(ledger109)" mig093)|$(kv109 "$LM0_109B3" partial093):$(kv109 "$LM0_109B3" ok093)|$(left109)|$(kept109)|$(stk109)|$(LEFT109)|$(stray109)" \
+      "$B109|0|0:0|0|0|0|none|absent" \
+  "109-N14a-0 S0 as the chain begins: $B109 serving, 093 in neither the ledger nor migration.log (no OK line, no PARTIAL line), none of $V109's added files on disk, nothing kept, no trigger armed, no stray table (the repair's lock in \$OUT109: $(lk109b3) — only a repair makes it, none has run before this chain, so N14e reads it absent before and after; fresh109 and reset109 leave it once N14f has made it, so B4's repairs read it relative to itself)"
+csb1run109 "109-N14a" "$DEPLOY109" -- armpt109; O14A_109B3="$HOLDOUT109"; T14A_109B3="$(last109)"
+LM14A_109B3="$(logmig109)"; MG14A_109B3="$(mg093r109)"; LX14A_109B3="$(ledgerx109)"; MGO14A_109B3="$(mgo109b3 "$O14A_109B3")"
+check "$HOLDSAW109|$HOLDRC109|$(unans109 "$T14A_109B3")|$(( $(hk109b3 part093touch109) - HF0_109B3 ))|$(tail -n1 "$SB/part093touch109.fired" 2>/dev/null)|$( [ -e "$SB/.part093touch109" ] && echo unspent || echo spent)|$(stray109)|$(kept109)|$(verd109 "$O14A_109B3")|$(rc109)|$(live)|$(installed109 "$P109F")|$(a13keep109 "109-N14a" "$O14A_109B3")|$(r18keep109 "109-N14a" "$O14A_109B3")" \
+      "yes|0|none|1|fired|spent|absent|0|PASSED093|0|$P109|0|held|held" \
+  "109-N14a H12 armed at the DEPLOY hold (NOTAGGED typed at its prompt, then the hold, then DEPLOY; no answer left unreached): it fires once at stamp_copy's touch and is spent — its stray table made, the store booted, the table dropped again (none left, nothing kept); PASSED — 093 NOT WHOLE, exit 0, $P109 serving, every file installed as the pin has it; A13 and R18 held"
+disarm109b3 "109-N14a" .part093touch109 .part093keep109   # H12's markers, where the hook did not spend them (the FAIL above stands): recorded and taken away, never left to fire at a later stamp_copy (B4's N17a on)
+check "$(kv109 "$LM14A_109B3" partial093):$(kv109 "$LM14A_109B3" ok093):$(kv109 "$LM14A_109B3" pcause093)|${MG14A_109B3% at=*}|$( [ "${MGO14A_109B3% at=*}" = "${MG14A_109B3% at=*}" ] && echo agree || echo "readers disagree:${MGO14A_109B3:0:60}")|$(case "$MGO14A_109B3" in *" at="[0-9]*) echo at ;; esac)|$(kv109 "$LX14A_109B3" obj093):$(kv109 "$LX14A_109B3" typed093):$(kv109 "$LX14A_109B3" last)" \
+      "1:0:stray|mig093=1 cks=${PIN093MD5_109:0:16} sc=$SC093_109/$SC093_109 objects=4/5 objsql=part col=1 colsql=same table=1 last=${MIG109P#migrations/} after=0|agree|at|4:4:${MIG109P:11:3}" \
+  "109-N14a1 the PARTIAL line is the runner's own (rh109q.py logmig: partial093=1 ok093=0, its cause the runner's own 'there is already a table named'); 093 recorded once at the pin's md5, the ledger's last row, no row after it, its self-check $SC093_109 of $SC093_109 (the stray table counted when it ran), four of its five objects, as 093 makes them, its last index absent (objsql=part), its column as 093 makes it — this rehearsal's reader (mg093r) and the deploy's own mg093 reading named in MG-CA1's line agree field by field, each dated (at=)"
+check "$(grep -cxF -- "$(ca1f109b3 "$MGO14A_109B3")" <<<"$O14A_109B3")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$O14A_109B3")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 b1.ca2inst '$pl' 1)" <<<"$O14A_109B3")|$(has "$O14A_109B3" "$R7AP109B3")|$(grep -cxF -- "$LKP109B3" <<<"$O14A_109B3")|$(grep -cF -- "$(qtv109 inf109.failp)$(qtv109 inf109.lkca2)" <<<"$O14A_109B3")|$(has "$O14A_109B3" "$(qtv109 inf109.okp)$(qtv109 p5.naok)")" \
+      "1|1|1|yes|1|0|yes" \
+  "109-N14a2 MG-CA1 FAIL '093 on a fresh copy after the copy is not whole (…objsql=part…)', naming scripts/repair-093.sh — the one shape it repairs (mg093_fix); MG-CA2 FAIL 'holds a PARTIAL line for 093 (1)', judged in this first deploy's own run (rp=fix), the repair named, beside its note that the boot logged a PARTIAL line instead of an OK line; R7 'moved by exactly 093, applied at a boot'; LK-CA2 'every _schema_checks row unchanged across the copy but one added, exactly 093:6/6' (MG-G1 read 093 absent), no LK-CA2 FAIL; NA-CA1 ok (the positive control N14c flips)"
+check "$(lead109b3 "$O14A_109B3")|$(nw109b3 "$MW_DEP109" 2 "$O14A_109B3")|$(p093n109 "$O14A_109B3")|$(fails "$O14A_109B3")|$(close109b3 "$WHYB109B3" "$O14A_109B3")|$(why109 "$O14A_109B3")|$(chk109b3 2 "$O14A_109B3")|$(air109b3 "$O14A_109B3")|$(grep -cF -- "$(qtv109 mg9.b3nalead)" <<<"$O14A_109B3")" \
+      "1111|1|2|2|1|B|yes|0|0" \
+  "109-N14a3 the summary: the lead 'MIGRATION 093 IS NOT WHOLE (ITS LEDGER ROW, CHECKSUM, _schema_checks ROW, OBJECTS OR COLUMN — MG-CA1 ABOVE)…', its four lines whole; '$V109 ($MW_DEP109): PASSED — 093 NOT WHOLE: every other check passed, and 2 of migration 093's failed' — the two FAIL lines MG-CA1's and MG-CA2's, no other; the closing line keyed (B) 'a rollback cannot repair it and would block every redeploy until its repair'; the checks line '0 failed and 2 of migration 093's, counted apart (never a reason to roll back)'; no line naming 093 says an AI reply stops, and no NA-CA1 lead"
+check "$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(sget109 "$STATE109" WB_A)|$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)|$(grep -cF -- "$(qtv109 ow.b3head)" <<<"$O14A_109B3")|$(grep -cxF -- "$(qtv109 rb9.alloff)" <<<"$O14A_109B3")|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$O14A_109B3")" \
+      "absent|partial|none|NOTAGGED|0|1|0" \
+  "109-N14a4 the state file: MG_G1=absent, MG_CA2_SEEN=partial (the deploy run read a PARTIAL line for 093, not its OK line), WB_A=none, FW_TAG NOTAGGED; the deploy run prints no owner's step (WB_A none: H0c is not due in it); the rollback block 'all five read off … nothing to switch off now.'; no restore line (RD39)"
+
+# ── N14b — the NOT YET form: --after-only before master's pass. No follow-up job has started since the copy, so ME-CA1 says
+# NOT YET at once (its notyet arm — no (L, −1) plant and no poll are needed for the form: 108-7's no-cycle case reached it
+# through the poll); 093's own line keyed (B), the owner's steps withheld, AFTER_CMD alone after "Then --after-only again" ──
+aft109 "109-N14b" NOTYET $L2ON109
+check "$(ny109b3 2 "$WHYB109B3" "$AFT109")|$(why109 "$AFT109")|$(TX="$(qtv109 v109.b3nyafter)" awk 'f { print; exit } index($0, ENVIRON["TX"]) { f = 1 }' <<<"$AFT109")|$(grep -cxF -- "      $EXP_AFTER109" <<<"$AFT109")|$(grep -cF -- "$(qtv109 ow.b3head)" <<<"$AFT109")|$(nw109b3 "$MW_AFTER109" 2 "$AFT109")|$(lead109b3 "$AFT109")|$(grep -cxF -- "$(ca1f109b3 "$(mgo109b3 "$AFT109")")" <<<"$AFT109")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$AFT109")|$(air109b3 "$AFT109")" \
+      "1|B|      $EXP_AFTER109|1|0|0|1111|1|1|0" \
+  "109-N14b1 --after-only before master's pass: NOT YET (exit 3) — its line '093: 2 of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it …' keyed (B); AFTER_CMD alone on the line after 'Then --after-only again, its own command, alone, with its own log:'; no owner's step and no NOT WHOLE verdict line (NOT YET withholds both); the same lead, MG-CA1 FAIL with the repair named and MG-CA2 FAIL judged (rp=fix in this run too); no 093 line speaks of an AI reply"
+
+# ── N14c — the FAILED form: a weakened copy with NA-CA1's positive control flipped (its probe 2 expected none,listed where the
+# planted sentinel reads listed,none), as --after-only. Said, not silent: MAP-rehearse names SA-CA1's control (4d1's anchor),
+# but SA-CA1 is not judged in --after-only (I109:9380, "--after-only reads none") — a flipped SA-CA1 control would leave this
+# run NOT YET; NA-CA1 is judged on a fresh copy in both modes, so its control is the FAIL-class check flipped here ──
+anc109 b3naok "$(qtv109 mg9.b3naok)" "$(qtv109 mg9.b3naok | sed 's/p2=listed,none/p2=none,listed/')"
+fresh109; mutant109 n14c-naca1 b3naok -- --after-only
+check "${MUTRC109:-}|$(verd109 "${MUT109:-}")|$(has "${MUT109:-}" "$(qtv109 inf109.failp)$(qtv109 mg9.b3narest)")|$(fl109b3 "$MW_AFTER109" 1 2 "$WHYB109B3" "${MUT109:-}")|$(why109 "${MUT109:-}")|$(has "${MUT109:-}" "  $V109$(qtv109 inf109.notyet)")|$(grep -cF -- "$(qtv109 mg9.b3nalead)" <<<"${MUT109:-}")|$(grep -cF -- "$(qtv109 ow.b3head)" <<<"${MUT109:-}")|$(wleft108)" \
+      "1|FAILED:1|yes|1|B|no|0|0|0:1" \
+  "109-N14c the FAILED form (a weakened copy, NA-CA1's positive control flipped, as --after-only): FAILED, exit 1 — NA-CA1 'reads the way the worker reads it (probe 1 …), but the rest of NA-CA1 did not hold'; the verdict '$V109 ($MW_AFTER109): 1 FAILED, and 2 of migration 093's besides — … never for 093's: DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it …; send the log.' keyed (B); FAILED before NOT YET (ME-CA1's NOT YET still due); no NA-CA1 lead (probe 1 read none: MG_SAY stays empty), no owner's step; the copy removed"
+
+# ── N14d — master106 (one close pass, the clock 601 s on; bracketed — mpcheck109 right after it), then --after-only PASSED —
+# 093 NOT WHOLE: ME-CA1 passes, the owner's steps printed with 093's clause, the wording step among them with FW_WORDING_CMD
+# alone on its line (the three texts O-9's at S0: "o9:same") ──
+master106 "109-N14d-m"; mpcheck109 "109-N14d-m mp"
+aft109 "109-N14d" PASSED093 $L2ON109
+check "$(nw109b3 "$MW_AFTER109" 2 "$AFT109")|$(close109b3 "$WHYB109B3" "$AFT109")|$(why109 "$AFT109")|$(lead109b3 "$AFT109")|$(ow93_109b3 "$AFT109")|$(grep -cxF -- "      $(cmd109 FW_WORDING_CMD)" <<<"$AFT109")|$(chk109b3 2 "$AFT109")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$AFT109")|$(air109b3 "$AFT109")" \
+      "1|1|B|1111|yes|1|yes|1|0" \
+  "109-N14d1 after master's pass, --after-only: PASSED — 093 NOT WHOLE (exit 0), 2 of migration 093's failed, keyed (B), the lead whole; 'the owner's steps root docs/81 §R.6 RD22 — $V109 serves and this --after-only PASSED (093 NOT WHOLE above: none of these steps waits on 093, and nothing reads it)'; FW_WORDING_CMD printed alone as the script assigns it (texts O-9's); the checks line counts 093's apart; MG-CA2 judged again (rp=fix)"
+
+# ── N14w1 — MG-CA2's judged arm keyed on the first deploy alone (rp ignored), as --after-only on N14d's book: MG-CA1 still reads
+# 093 not whole, but the judged arm no longer sees it, so MG-CA2 falls to its NOT ESTABLISHED arm ("MG-CA1 did not read 093 on
+# a copy") — caught by the text. N14g runs the same copy again, where MAP-rehearse says its note still reads ──
+anc109 b3rparm "$(qtv109 mg9.b3rparm)" '{ [ "$MODE|$mg" = "deploy|absent" ]; }'
+fresh109; mutant109 n14w1-rp b3rparm -- --after-only
+check "${MUTRC109:-}|$(verd109 "${MUT109:-}")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"${MUT109:-}")|$(has "${MUT109:-}" "$(qtv109 inf109.failp)$(qtr109 mg9.b3ca2ne '$pl' 1)")|$(wleft108)" \
+      "0|PASSED093|0|yes|0:1" \
+  "109-N14w1 a weakened copy whose MG-CA2 judged arm asks only for a first deploy's own run (rp ignored), as --after-only on the book 093 not whole: MG-CA2's judged FAIL (the repair named) is gone, and its 'MG-CA1 did not read 093 on a copy in this run … NOT ESTABLISHED' FAIL stands in its place, though MG-CA1 read it not whole — caught; the copy removed"
+# ── N14e — repair-093.sh --status, as its header gives it, git pull left out: REPAIRABLE, exit 0, nothing changed, no lock. Its
+# own words agree with MG-CA1's (the repair named for the one shape it repairs) ──
+rp109b3 "109-N14e" status
+check "$RPRC109B3|$(has "$RP109B3" "$RT1_109B3")|$(has "$RP109B3" "$RT2_109B3")|$RPB109B3|$RPK109B3|$(grep -c . <<<"$RPNB109B3")|$(kv109 "$RPX109B3" own):$(kv109 "$RPX109B3" root):$(kv109 "$RPX109B3" other)|$(kv109 "$RPX109B3" modes)|$(kv109 "$RPX109B3" rootreads)|$(rplog109b3)" \
+      "0|yes|yes|samebook|absent>absent|0|1:2:0|status|manifest.json,ucrm.json|600|named" \
+  "109-N14e '$RPS109B3' (its header's form, git pull taken out): REPAIRABLE — '$RT1_109B3 …' and '$RT2_109B3', exit 0; the book unchanged, no lock taken — the lock file absent before and after (only a repair makes it, repair-093.sh:96–101, and none has run before this chain: steps A1 and B2 ran --status alone), never merely unchanged — no backup made; one PHP run as the book's owner (status), root's PHP the two JSON reads alone (ucrm.json, manifest.json); its log in \$OUT109, mode 600, naming itself last — the tool and MG-CA1 agree"
+
+# ── N14f — repair-093.sh, REPAIR typed: precondition, nothing matches the tools' pattern (deploy-5\.18\.[0-9]+\.sh). The backup
+# beside the book (VACUUM INTO, checked), three PHP runs as the book's owner and none as root beyond the two JSON reads, WHOLE
+# read back, its next step 5.18.109's --after-only alone; its log and its lock in $OUT109 at mode 600; the ledger and
+# migration.log unchanged (the repair never writes either) ──
+LX0_109B3="$(ledgerx109)"; LMF0_109B3="$(logmig109)"; DP14F_109B3="$(deployers109b3)"
+rp109b3 "109-N14f" repair; MGF_109B3="$(mg093r109)"; LXF_109B3="$(ledgerx109)"; LMF_109B3="$(logmig109)"; BK14F_109B3="$(head -n1 <<<"$RPNB109B3")"
+check "$DP14F_109B3|$RPRC109B3|$(has "$RP109B3" "$RT3_109B3")|$(has "$RP109B3" "$RT4_109B3")|$(grep -c . <<<"$RPNB109B3")|$(bkok109b3 "$BK14F_109B3")|$(has "$RP109B3" "$RT9_109B3${BK14F_109B3##*/}$RT10_109B3")|$(has "$RP109B3" "$RT11_109B3")|$(grep -cxF -- "$RT5_109B3${BK14F_109B3##*/}$RT6_109B3" <<<"$RP109B3")|$(TX="$RT7_109B3" awk 'f { print; exit } index($0, ENVIRON["TX"]) { f = 1 }' <<<"$RP109B3")|$(kv109 "$RPX109B3" own):$(kv109 "$RPX109B3" root):$(kv109 "$RPX109B3" other)|$(kv109 "$RPX109B3" modes)|$(kv109 "$RPX109B3" rootreads)|$RPB109B3|${RPK109B3#*>}|$(rplog109b3)" \
+      "0|0|yes|yes|1|ok:600|yes|yes|1|$RPA109B3|3:2:0|status,backup,repair|manifest.json,ucrm.json|bookmoved|0:600|600|named" \
+  "109-N14f '$RPR109B3', REPAIR typed (no process matching the tools' pattern before it): its question, 'answered REPAIR'; one backup beside the book (${BK14F_109B3##*/}), integrity ok, mode 600, said 'in the plugin's data folder, … bytes, integrity ok'; '== 093 is WHOLE. The backup from step 2, … stays in the data folder. =='; its next step $V109's --after-only, its own command, alone ($RPA109B3); three PHP runs as the book's owner (status, backup, repair), root's PHP the two JSON reads alone; the book changed; the lock made, empty, mode 600, and its log, mode 600, both in \$OUT109"
+check "${MGF_109B3% at=*}|$(for k109 in rows mig093 cks093 sc093 last after093; do printf '%s,' "$( [ "$(kv109 "$LXF_109B3" "$k109")" = "$(kv109 "$LX0_109B3" "$k109")" ] && echo same || echo "$k109")"; done)|$(kv109 "$LXF_109B3" obj093):$(kv109 "$LXF_109B3" typed093)|$(kv109 "$LMF_109B3" partial093):$(kv109 "$LMF_109B3" ok093):$(kv109 "$LMF_109B3" size)|$(kv109 "$LMF0_109B3" partial093):$(kv109 "$LMF0_109B3" ok093):$(kv109 "$LMF0_109B3" size)|$(kept109)|$(LEFT109)" \
+      "$WHOLE109B3|same,same,same,same,same,same,|5:5|1:0:$(kv109 "$LMF0_109B3" size)|1:0:$(kv109 "$LMF0_109B3" size)|0|none" \
+  "109-N14f' read back by this rehearsal's reader: 093 whole in mg093's words; the runner's ledger unchanged — its rows, 093's row, its checksum, its self-check row, the last row, none after it — five of five objects typed as 093 makes them; migration.log unchanged (its PARTIAL line, no OK line, its size): the repair writes neither; nothing kept, nothing armed"
+
+# ── N14g — --after-only PASSED after the repair: MG-CA1 ok; MG-CA2 a note — the PARTIAL line from a boot that ran it in part,
+# MG-CA1 reading 093 whole now, put whole since by hand (no OK line beside it) — and the deploy's own reading said apart
+# ("stage R of the deploy read a PARTIAL line for it instead (MG_CA2_SEEN=partial)") ──
+aft109 "109-N14g" PASSED $L2ON109
+check "$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)${PIN093MD5_109:0:16}")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 b1.ca2hist '$pl' 1)$(qtr109 mg9.b3ca2hw '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109")$(qtv109 b1.byhand)$(qtv109 b1.hist)" <<<"$AFT109")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 mg9.b3ca2sp)$(qtr109 mg9.b3still '$pl' 1)" <<<"$AFT109")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(p093n109 "$AFT109")|$(why109 "$AFT109")|$(lead109b3 "$AFT109")|$(ow93_109b3 "$AFT109")|$(has "$AFT109" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")")" \
+      "yes|1|1|no||none|0000|no|yes" \
+  "109-N14g1 --after-only after the repair: PASSED (exit 0, no FAIL) — MG-CA1 '093 on a fresh copy after the copy: in the migration ledger with its checksum ${PIN093MD5_109:0:16}…'; MG-CA2's note 'holds a PARTIAL line for 093 (1) from a boot that ran it in part: the runner never rewrites the line, and MG-CA1 reads 093 whole now (…), so it was put whole since, by hand (scripts/repair-093.sh) — history, not judged', with no OK line beside it, and 'no OK line for 093 — stage R of the deploy read a PARTIAL line for it instead (MG_CA2_SEEN=partial; …), and migration.log still holds it (1, above)'; no NOT WHOLE verdict, closing line or lead; the owner's steps printed without 093's clause"
+
+# ── N14w2 — MG-CA2's second arm without [ -z "$ok3" ], as --after-only on N14g's book (093 whole, its PARTIAL line still in the
+# log): that arm then takes the line MG-CA1 reads whole — PASSED — 093 NOT WHOLE where PASSED is due, the history note gone:
+# caught. Then N14w1's copy again on the same book (N14w1s): its note reads as the script's — the control that N14g's reading
+# does not ride on rp (MAP-rehearse: "in step 7 the note still reads") ──
+anc109 b3ok3arm "$(qtv109 mg9.b3ok3arm)" '  elif [ "$pl" != "0" ] && [ "$mg" != "present" ]; then MG_CA2_R=bad;'
+fresh109; mutant109 n14w2-ok3 b3ok3arm -- --after-only
+check "${MUTRC109:-}|$(verd109 "${MUT109:-}")|$(has "${MUT109:-}" "$(qtv109 inf109.failp)$(qtr109 mg9.b3ca2ne '$pl' 1)")|$(has "${MUT109:-}" "$(qtv109 b1.byhand)")|$(wleft108)" \
+      "0|PASSED093|yes|no|0:1" \
+  "109-N14w2 a weakened copy whose MG-CA2 second arm drops [ -z \"\$ok3\" ], as --after-only on the repaired book: MG-CA2 FAILS (its NOT ESTABLISHED arm over a 093 MG-CA1 reads whole) — PASSED — 093 NOT WHOLE where PASSED is due, the 'put whole since, by hand' note gone — caught; the copy removed"
+fresh109; mutant109 n14w1s-rp b3rparm -- --after-only
+check "${MUTRC109:-}|$(verd109 "${MUT109:-}")|$(has "${MUT109:-}" "$(qtv109 inf109.notep)$(qtr109 b1.ca2hist '$pl' 1)")|$(has "${MUT109:-}" "$(qtv109 b1.byhand)")|$(wleft108)" \
+      "0|PASSED|yes|yes|0:1" \
+  "109-N14w1s N14w1's weakened copy again, on the repaired book: PASSED with the same 'from a boot that ran it in part … put whole since, by hand' note — the control: N14g's note does not ride on rp (MG-CA1 reads 093 whole, so the judged arm is not reached either way), which is why N14w1 is caught before the repair, not here; the copy removed"
+
+# ── N14h — FIXTURES F17a, the halving, on N14g's book: 093 whole, its one PARTIAL line still in migration.log, MG_CA2_SEEN=partial
+# in the state file. (Step B2 names mlog_pad on its F16 line and leaves F17a to this chain.) (1) The preconditions, read first,
+# each recorded: 071's ledger checksum against its installed file's md5 decides whether a boot writes a line at all — equal, no
+# boot of either root writes one, nothing would halve the log: NOT ESTABLISHED, one explicit line, nothing padded. (2)–(3)
+# Rounds of mlog_pad "over":56 — tagged pad, pad2, pad3, each measured on the log's real size at padding time — each followed by
+# boot109 f17a-<k>; each round follows its pad's OWN answer (p093_dropped_by_halving / p093_kept_by_halving, never assumed from
+# P, the runner writing its 54-byte trim line in front of what it keeps); a kept line must stand where that pad said
+# (paroff093_after) before the next pad ("readers disagree" otherwise); a (mlogpad:long) refusal makes the round a boot with no
+# pad, read before and after; at most three rounds, NOT ESTABLISHED after. (4) --after-only PASSED with MG-CA2's "halving has
+# dropped it since" note. (5) ALWAYS undone, whatever the rounds gave, in REVERSE order — mlog_back pad3, then pad2, then pad,
+# each where used, each since=moved (its boot halved the file), never a refusal — migration.log byte for byte as before its
+# first pad, nothing kept ──
+LMH0_109B3="$(logmig109)"; LXH0_109B3="$(ledgerx109)"; K71_109B3="$(kv109 "$LXH0_109B3" cks071)"
+C71_109B3="$(md5sum < "$PD/migrations/071_dpo_payments.sql" 2>/dev/null | cut -c1-16)"
+check "$(kv109 "$LMH0_109B3" partial093):$(kv109 "$LMH0_109B3" ok093)|$(case "$(kv109 "$LMH0_109B3" paroff093)" in ''|*[!0-9]*) echo nooffset ;; *) echo offset ;; esac)|$(grep -cxE '[0-9a-f]{16}' <<<"$K71_109B3"):$(grep -cxE '[0-9a-f]{16}' <<<"$C71_109B3")|$(kept109)" \
+      "1:0|offset|1:1|0" \
+  "109-N14h-0 F17a's preconditions, read first and recorded: migration.log as N14g left it — size $(kv109 "$LMH0_109B3" size), its one PARTIAL line for 093 at byte $(kv109 "$LMH0_109B3" paroff093), no OK line for 093, w071=$(kv109 "$LMH0_109B3" w071), mk=$(kv109 "$LMH0_109B3" mk); 071's checksum in the ledger ($K71_109B3) against its installed file's md5 ($C71_109B3): $( [ "$K71_109B3" = "$C71_109B3" ] && echo "equal — no boot writes a line, so nothing would halve the log" || echo "different — every boot logs 071's WARNING, the halving's write"); nothing kept"
+HV109B3=""; TAGS109B3=""; SHAP109B3=""; NP109B3=""; KS109B3=0   # how F17a ended; the pads kept (latest first); the log's sha256 before the first pad; a round with no pad before it; the sum of the live pads' kept_files (kept109 0 at N14h-0)
+if [ "$(kv109 "$LMH0_109B3" partial093):$(kv109 "$LMH0_109B3" ok093)|$(grep -cxE '[0-9a-f]{16}' <<<"$K71_109B3"):$(grep -cxE '[0-9a-f]{16}' <<<"$C71_109B3")|$(kept109)" != "1:0|1:1|0" ]; then
+  HV109B3=unmet
+  echo "  note  RH-NOTE 109-N14hx1 F17a not run: its preconditions did not hold (109-N14h-0's FAIL above says which) — nothing padded, nothing booted"
+elif [ "$K71_109B3" = "$C71_109B3" ]; then
+  HV109B3=nowrite
+  echo "  note  RH-NOTE 109-N14hx2 NOT ESTABLISHED — F17a (the halving): 071's checksum in the ledger equals its installed file's md5 ($K71_109B3), so this chain keeps no 071 mismatch: no boot of either root writes a line, and nothing would halve migration.log — nothing padded (FIXTURES F17a step 1); never a pass, never a FAIL of the script"
+else
+  for k109 in 1 2 3; do
+    t109=pad; [ "$k109" = 1 ] || t109="pad$k109"
+    LB109B3="$(logmig109)"; SH109B3="$(sha256sum < "$DATA/migration.log" 2>/dev/null | cut -c1-64)"
+    PAD109B3="$(seedk109 "$PD" mlog_pad "$t109" '"over":56')"
+    case "$PAD109B3" in
+      '{'*)
+        TAGS109B3="$t109 $TAGS109B3"; [ -n "$SHAP109B3" ] || SHAP109B3="$SH109B3"; KS109B3=$(( KS109B3 + $(n103 "$(sd109 "$PAD109B3" kept_files)") ))   # the binding rule: kept109 reads the SUM of the live tags' kept_files, never a typed number
+        check "$(sd109 "$PAD109B3" size0)|$(sd109 "$PAD109B3" size)|$(sd109 "$PAD109B3" over_max)|$(case "$(sd109 "$PAD109B3" cut)" in ''|*[!0-9]*) echo nocut ;; *) echo cut ;; esac)|$( [ "$(sd109 "$PAD109B3" paroff093)" = "$(kv109 "$LB109B3" paroff093)" ] && echo agree || echo "readers disagree:$(sd109 "$PAD109B3" paroff093)")|$(( $(n103 "$(sd109 "$PAD109B3" p093_dropped_by_halving)") + $(n103 "$(sd109 "$PAD109B3" p093_kept_by_halving)") ))|$(sd109 "$PAD109B3" ok093_dropped_by_halving):$(sd109 "$PAD109B3" ok093_kept_by_halving)|$(case "$(sd109 "$PAD109B3" p093_kept_by_halving)|$(sd109 "$PAD109B3" paroff093_after)" in "1|"[0-9]*|"0|-") echo after ;; *) echo "after:$(sd109 "$PAD109B3" paroff093_after)" ;; esac)|$(sd109 "$PAD109B3" kept_files)|$(kept109)" \
+              "$(kv109 "$LB109B3" size)|262200|1|cut|agree|1|0:0|after|3|$KS109B3" \
+          "109-N14h${k109}a round $k109: mlog_pad $t109 (\"over\":56), measured on the log's real size now (size0 $(sd109 "$PAD109B3" size0), as logmig109 reads it) — padded to 262,200 bytes, over the limit, the file kept first (its answer's kept_files 3, as FIXTURES F17a gives a file keep; kept109 the sum of the live pads' kept_files, $KS109B3, never a typed number); the runner's next write cuts at byte $(sd109 "$PAD109B3" cut); 093's one PARTIAL line, at the byte logmig109 reads ($(sd109 "$PAD109B3" paroff093)), $( [ "$(sd109 "$PAD109B3" p093_dropped_by_halving)" = 1 ] && echo "lies before the cut: the halving drops it" || echo "lies after the cut: the halving keeps it, at byte $(sd109 "$PAD109B3" paroff093_after) then (P′, the runner's trim line counted)"); no OK line for 093 on either side"
+        BT109B3="$(boot109 "f17a-$k109")"; LA109B3="$(logmig109)"
+        if [ "$(sd109 "$PAD109B3" p093_dropped_by_halving)" = 1 ]; then
+          check "$BT109B3|$(kv109 "$LA109B3" mk)|$(kv109 "$LA109B3" partial093):$(kv109 "$LA109B3" ok093)|$( [ "$(n103 "$(kv109 "$LA109B3" w071)")" -ge 1 ] && echo w071)|$( [ "$(n103 "$(kv109 "$LA109B3" size)")" -lt 262200 ] && echo halved)" \
+                "booted|1|0:0|w071|halved" \
+            "109-N14h${k109}b boot109 f17a-$k109: booted; the runner halved the log (its first line the trim marker, size $(kv109 "$LA109B3" size)) and wrote 071's WARNING after it (w071=$(kv109 "$LA109B3" w071)); 093's PARTIAL line gone, as the pad's own answer said — and no OK line for 093"
+          HV109B3=dropped; break
+        fi
+        check "$BT109B3|$(kv109 "$LA109B3" mk)|$(kv109 "$LA109B3" partial093):$(kv109 "$LA109B3" ok093)|$( [ "$(kv109 "$LA109B3" paroff093)" = "$(sd109 "$PAD109B3" paroff093_after)" ] && echo agree || echo "readers disagree:$(kv109 "$LA109B3" paroff093)")|$( [ "$(n103 "$(kv109 "$LA109B3" w071)")" -ge 1 ] && echo w071)" \
+              "booted|1|1:0|agree|w071" \
+          "109-N14h${k109}c boot109 f17a-$k109: booted; the runner halved the log (the trim marker first, size $(kv109 "$LA109B3" size)) and wrote 071's WARNING after it; 093's PARTIAL line kept, at byte $(kv109 "$LA109B3" paroff093) — where the pad said it would stand (paroff093_after) — so another round, on the log as this boot left it"
+        ;;
+      *)
+        if [ "$(seedcode109 "$PAD109B3")" = mlogpad:long ]; then
+          [ -n "$SHAP109B3" ] || NP109B3=1
+          check "$(seedcode109 "$PAD109B3")|$(kept109)|$( [ "$(n103 "$(kv109 "$LB109B3" size)")" -ge 262200 ] && echo long)" "mlogpad:long|$KS109B3|long" \
+            "109-N14h${k109}r round $k109: mlog_pad $t109 refused (mlogpad:long) — migration.log is $(kv109 "$LB109B3" size) bytes already, so the runner's next write halves it as it stands; nothing padded, nothing kept by it (kept109 the live pads' sum, $KS109B3): a round with no pad"
+          BT109B3="$(boot109 "f17a-$k109")"; LA109B3="$(logmig109)"
+          check "$BT109B3|$(kv109 "$LA109B3" mk)|$(case "$(kv109 "$LA109B3" partial093)" in 0|1) echo one ;; *) echo "partial:$(kv109 "$LA109B3" partial093)" ;; esac):$(kv109 "$LA109B3" ok093)|$( [ "$(n103 "$(kv109 "$LA109B3" w071)")" -ge 1 ] && echo w071)|$( [ "$(n103 "$(kv109 "$LA109B3" size)")" -lt "$(n103 "$(kv109 "$LB109B3" size)")" ] && echo halved)" \
+                "booted|1|one:0|w071|halved" \
+            "109-N14h${k109}d boot109 f17a-$k109, a round with no pad: booted; logmig109 before (size $(kv109 "$LB109B3" size), 093's PARTIAL line at byte $(kv109 "$LB109B3" paroff093)) and after (size $(kv109 "$LA109B3" size), the trim marker first, 071's WARNING after it, $(kv109 "$LA109B3" partial093) PARTIAL line(s) for 093$( [ "$(kv109 "$LA109B3" partial093)" = 1 ] && echo ", at byte $(kv109 "$LA109B3" paroff093)"))"
+          case "$(kv109 "$LA109B3" partial093)" in 0) HV109B3=dropped; break ;; 1) ;; *) HV109B3=moved; break ;; esac
+        else
+          check "${PAD109B3:0:160}" "a padded log (JSON)" \
+            "109-N14h${k109}e round $k109: mlog_pad $t109 answered — a refusal other than (mlogpad:long) ends F17a here, with nothing padded by it"
+          HV109B3=refused; break
+        fi ;;
+    esac
+  done
+  if [ -z "$HV109B3" ]; then
+    HV109B3=kept3
+    echo "  note  RH-NOTE 109-N14hx3 NOT ESTABLISHED — F17a (the halving): three rounds each kept 093's PARTIAL line past the cut (pad3 still answered p093_kept_by_halving=1, the runner's trim line keeping it at or past byte 131072) — FIXTURES F17a step 3; never a pass, never a FAIL of the script"
+  fi
+fi
+if [ "$HV109B3" = dropped ]; then
+  aft109 "109-N14h" PASSED $L2ON109
+  check "$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 mg9.b3ca2sp)$(qtv109 mg9.b3halved)" <<<"$AFT109")|$(has "$AFT109" "$(qtv109 inf109.okp)$(qtv109 b1.mg93ok)${PIN093MD5_109:0:16}")|$(has "$AFT109" "$(qtv109 b1.byhand)")|$(has "$AFT109" "$(qtv109 mg9.b3ca2sp)$(qtr109 mg9.b3still '$pl' 1)")|$(p093n109 "$AFT109")|$(lead109b3 "$AFT109")" \
+        "1|yes|no|no||0000" \
+    "109-N14h4 --after-only after the halving: PASSED (exit 0, no FAIL) — MG-CA1 still reads 093 whole; MG-CA2's note 'no OK line for 093 — stage R of the deploy read a PARTIAL line for it instead (MG_CA2_SEEN=partial; …), and halving has dropped it since: the log's first line is the runner's trim marker — 071_dpo_payments.sql's checksum WARNING is logged on every boot, so the runner halves the log within hours', whole; no history note (no PARTIAL line left), no 'still holds it', no NOT WHOLE verdict or lead"
+fi
+U109B3=""; for t109 in $TAGS109B3; do U109B3="$U109B3$t109=$(sd109 "$(seedk109 "$PD" mlog_back "$t109")" since),"; done
+check "$U109B3|$( [ -z "$TAGS109B3" ] || { [ "$(sha256sum < "$DATA/migration.log" 2>/dev/null | cut -c1-64)" = "$SHAP109B3" ] && echo log || echo logmoved; })|$(kept109)" \
+      "$(for t109 in $TAGS109B3; do printf '%s=moved,' "$t109"; done)|$( [ -z "$TAGS109B3" ] || echo log)|0" \
+  "109-N14h5 F17a undone ($HV109B3), in reverse order: $( [ -n "$TAGS109B3" ] && echo "mlog_back $(echo $TAGS109B3 | sed 's/ /, then /g'), each since=moved (its boot halved the file), never a refusal; migration.log byte for byte as before its first pad$( [ -n "$NP109B3" ] && echo " (a round with no pad came before it: that boot's halving stays until reset109 puts the data folder back)")" || echo "no pad was kept, so nothing to put back$( [ -n "$NP109B3" ] && echo " (a round with no pad halved the log: reset109 puts the data folder back)")"); nothing kept"
+check "$(ancc109 | cut -d'|' -f1)|$(for k109 in b3naok b3rparm b3ok3arm; do [ -f "$AN109/$k109.a" ] && echo x; done | grep -c x)|$(kept109)|$(stk109)|$(LEFT109)|$(stray109)|$(wleft108)" "0|3|0|0|none|absent|0:1" \
+  "109-N14* the chain ends: every registered anchor still found once in the script (ancc109, B3's three among them); nothing kept (F17a's pads put back), nothing in the keep folder for files, no trigger armed, no stray table, no weakened copy left in the clone"
+fi
+reset109 "109-B3-S0"
 # ══ STEP109 B4 ══
 # F16: none — N17, N17a, N17b bring no inbound message: deploys with .noboot109/.redirect109/.rbfail109, p093trg
 echo; echo "== 109-B4. variant first deploys (S0 → deploy → reset; N17, N17a, N17b — boot-first, measured at 109-infra h) =="
-unbuilt109 B4 "variant first deploys (N17)"
+# MAP-rehearse §6 step B, N17 — V1's automatic rollbacks (RVC-1; RD27; RD39; RD20), each a deploy from S0 and a reset109,
+# in the order the stand-in's own code gives them (109-infra h measured it: the store boots on public.php's second statement,
+# BEFORE every redirect point, so a redirected sign-in request boots first — H9ORD109 boot-first):
+#   N17a  after 093's boot: .redirect109 armed at the DEPLOY hold (v1run109): V1's GET boots the store — 5.18.109's runner
+#         applies 093 — then redirects once: V1 FAIL, ROLLING BACK, RB109's LK-RB1 against the deploy's LK-B1, its rows rule
+#         keyed on MG-G1 (093 absent at stage A: "+093:6/6" allowed), no restore line, exit 1, 3767406 serving; then the
+#         quarantine's --check (v1run109's own) and a 5.18.109 --check --redeploy: MG-G1 present (093 applied before the
+#         rollback), GO.
+#   N17b  before 093's boot: .noboot109 and .redirect109 together. Boot-first, the 503 comes before the boot AND before the
+#         redirect point: V1 FAIL "→ 503 after 0 redirect(s)", .redirect109 unspent — and, since V1 rolls back only on a
+#         redirect (I109:15678, "the public address must never redirect"), NO automatic rollback: the deploy runs on to FAILED
+#         (exit 1), 093 never booted (MG-CA1's wait, R7 DID NOT MOVE — both 093's), keyed (W).
+#         MAP-rehearse §6 N17b AMENDED — decision (a) of the review's B4-2, taken before integration, not left to a trial:
+#         MAP's "V1 FAIL …, rollback" names an automatic rollback this order cannot reach, so the rollback is the owner's own
+#         --rollback, typed — RD27's "a rollback with 093 absent at its stage A" (RD25 rehearses it): .noboot109 taken away at
+#         its ROLLBACK hold, after its stage A read the ledger (I109:14780 before the question at 15635). RD20's property
+#         ("if 093 was absent at the rollback, 5.18.108's own runner applies it at its next boot — the file stays on disk") is
+#         then proved at the put-back's OWN first boot (its V1 GET), not at master106: 093 whole with applied_at ≥ RB_COPY_AT,
+#         3767406's runner installed from that copy on; RB's ledger rule "either" reads "moved by exactly 093, applied at a
+#         boot"; LK-RB1's rows "+093:6/6" keyed on the rollback's stage-A ledger. master106 under 5.18.108 then finds 093 whole
+#         (MAP's "master106 … applies 093" is NOT what this case proves — option (b), .noboot109 kept armed through the rollback
+#         so its V checks FAIL on 503 and master106 applies 093 after nb109 off, was rejected: it would exercise neither RB's
+#         applied arm nor LK-RB1's rollback case, and would rest the rollback's verdict on 503 FAILs). Then --check --redeploy:
+#         MG-G1 present, GO.
+#   N17c  not verified: .redirect109 and .rbfail109 together (S108H 8n′): V1 FAIL, ROLLING BACK, then H7′ answers the put-back's
+#         verify read 0000000 once — "the automatic rollback did not complete …", PUTBACK_HAZARD, the put-back paragraph in its
+#         V1 form (pb_para v1: no switch line, the five read off), PUTBACK_CMD alone, "Nothing further was done"; exit 1.
+#   N14tc, N14tb  FIXTURES F17c and F17b (the trigger shape of N14's chain, whose seed op p093trg this step's F16 line names):
+#         rh109-seed p093trg as the DEPLOY hold's action — the runner's own PARTIAL with no _schema_checks row (sc=missing
+#         objsql=same, mg093_fix), PASSED — 093 NOT WHOLE keyed (B), LK-CA2 "unchanged" (FS-4); the repair with the trigger
+#         standing rolls back, the book unchanged (F17b); p093trg_undo; the repair → WHOLE, a second after (one backup a
+#         second). Gated on H12TRG109; F17c and F17b also on B3's renderings they read, F17b's repairs alone on B3's repair
+#         renderings — each an explicit FAIL where empty, the undo always run once the trigger is planted.
+# Said, not silent: MAP-rehearse N17a names "pb_para v1 with no QF line" — the verified path prints no put-back paragraph
+# (I109:15682–15684: rb109, then the stop), so N17a asserts its absence and N17c, the path that prints it, asserts its V1 form;
+# MAP-rehearse N17c names "pb_para rb per key" — that is --rollback's not-verified stop (I109:15642); V1's prints pb_para v1
+# (I109:15684). MAP-rehearse N17a also names "RB's ledger rule either" — V1's verified path never reaches it (rb109, then
+# the stop, I109:15682; the RB db_judge line is at I109:17529, after V, a --rollback's): N17a asserts NO RB ledger line in any
+# arm, keys its stage-A rule on LK-RB1's rows instead, and N17b2' — a --rollback — asserts RB's "either" (a MAP edit, notes
+# OPEN 2). The script is right where the map and it differ. Every expected text a registered quoted text (rb9.b4*, B3's
+# mg9.b3*/v109.b3*, 109.0's and S108H's), rendered with this rehearsal's values. Each typed run asserts the answers it did not
+# reach (unans109) and each held run its HOLDRC109 — but for the repair runs, typed through run_line109c with no drain and no
+# .unanswered file, whose "answered REPAIR" line is asserted instead; one master pass (N17b3), mpcheck109 right after it.
+for f109 in check has okline noteline failline fails n103 live inst_ver data94 owner104 tag106 spent99 sqx kv109 qtv109 qtr109 sv109 \
+            seedk109 sd109 seedcode109 kept109 stk109 LEFT109 left109 installed109 hold109 csb1run109 rbhold109 v1run109 arm109also \
+            nb109 run109c fresh109 last109 rc109 unans109 a13keep109 r18keep109 verd109 p093n109 why109 sget109 logmig109 ledgerx109 \
+            ledger109 mg093r109 bookdig109 dgr109 master106 mpcheck109 qcheck106 reset109 checkgo109 LOGW109 \
+            hk109b3 mgo109b3 ca1f109b3 ca2f109b3 lead109b3 close109b3 nw109b3 fl109b3 rp109b3 rpx109b3 rplog109b3 bkok109b3 lk109b3 \
+            hl109b3 hj109b3 deployers109b3 disarm109b3; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step B4 needs $f109(), which 109.0, step B3 or the chain did not define"; exit 2; }
+done
+# Only what N17 needs stops the step (review B4-4): step B3's renderings that only F17c and F17b read — R7AP109B3 and
+# WHYB109B3 (N14tc'), RPR109B3 (repair-093.sh's repair form, read from its header at N14-0) and the tool's words RT4/RT5/RT8
+# — are checked inside the N14t block, where an empty one is ONE explicit FAIL that skips only what needs it, so a FAIL
+# already recorded at N14-0 never becomes a stopped run; H12TRG109 is the N14t gate's own reading
+for v109 in H9ORD109 STATE109 OUT109 R109 DATA PD REPO SB DEPLOY109 V109 P109 P109F B109 B109F BV109 MW_DEP109 MW_RB109 \
+            PIN093MD5_109 SC093_109 MIG109P KEEP109 WHYW109B3 PLUS109B3 WHOLE109B3; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step B4 needs $v109, which 109.0 or step B3 did not set"; exit 2; }
+done
+
+# ── B4's own helpers and renderings ──
+lkr109b4() { printf '%s' "$(qtv109 inf109.okp)$(qtv109 rb9.b4lkrb1)$(qtv109 inf109.scunch)$(qtv109 rb8.rbacross)$PLUS109B3$1$(qtv109 mg9.b3abs)"; }   # lkr109b4 WHO — LK-RB1's rows line "… but one added, exactly 093:6/6 — 093's self-check at the first boot (WHO read 093 absent)", whole
+mgat109b4() { local a; a="$(sed -nE 's/^.* at=([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9:]{8}).*$/\1 \2/p' <<<"$1")"; [ -n "$a" ] && date -u -d "$a" +%s 2>/dev/null || echo unread; }   # mgat109b4 READING — 093's applied_at (mg093r's at=, UTC) as an epoch on the rehearsal's clock
+num109b4() { case "${1:-}" in ''|*[!0-9]*) echo 0 ;; *) echo "$1" ;; esac; }
+RBAP109B4="$(qtv109 inf109.okp)$(qtv109 rb9.b4rbid)$(qtv109 inf109.dbthe)$(qtv109 rb8.rbacross)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)"   # RB's ledger line, the "either" rule's applied arm
+MG1PRE109B4="$(qtv109 inf109.okp)$(qtr109 inf109.mg1pre '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109")"   # MG-G1's "a redeploy after a rollback" ok line
+V1F503_109B4="$(qtv109 inf109.failp)$(qtv109 inf109.v1fail)503$(qtr109 rb9.b4redir '$HTTP_REDIRECTS' 0)"   # V1's FAIL on H1′'s 503 (its code the stand-in's own, 109-infra h)
+GS109B4="$(declare -f run109 | grep -oE 'GUARD_SECONDS=[0-9]+' | head -1 | cut -d= -f2)"; GW109B4="$(qtv109 p5.guard)"; GW109B4="${GW109B4%%"%s"*}$GS109B4${GW109B4#*"%s"}"   # the GUARD line under run109 (S108H's GW108)
+PBX109B4="$(qtr109 p5.pbcmd '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109")$(LOGW109 putback)"   # PUTBACK_CMD as the script prints it
+ckrd109b4() {   # ckrd109b4 LABEL — a 5.18.109 --check --redeploy under the clock: GO, asking nothing, nothing changed; MG-G1 093 present and
+                # whole ("a redeploy after a rollback"), never its absent line; A13 not dropped. CKRD109B4 its output
+  fresh109; CKRD109B4="$(run109c --check --redeploy)"
+  check "$(checkgo109 "$CKRD109B4")|$(has "$CKRD109B4" "$MG1PRE109B4")|$(has "$CKRD109B4" "$(qtv109 inf109.okp)$(qtv109 inf109.mg1abs)")|$( [ "$(a13keep109 "$1" "$CKRD109B4")" != dropped ] && echo kept)" \
+        "yesyesnonono0|0|0|samekey|0|yes|no|kept" \
+    "$1 a $V109 --check --redeploy: GO, no question asked, nothing changed — MG-G1 'holds 093 whole … a redeploy after a rollback: no boot applies it again', never its absent line; A13 kept"
+}
+check "$H9ORD109|$( [ -n "$GS109B4" ] && case "$GW109B4" in *'%s'*) echo unrendered ;; *) echo guard ;; esac)|$(case "$MG1PRE109B4$RBAP109B4$V1F503_109B4$PBX109B4$(lkr109b4 x)$(qtr109 rb9.b4dbj '$1' RB)$(qtr109 rb9.b4dbm '$1' RB)" in *'<qtr109'*|*'<qtv109'*) echo unrendered ;; *) echo rendered ;; esac)|$(live)|$(kv109 "$(ledger109)" mig093)|$(left109)|$(kept109)|$(LEFT109)" \
+      "boot-first|guard|rendered|$B109|0|0|0|none" \
+  "109-N17-0 the order N17 rests on, measured at 109-infra h: the stand-in boots the store before every redirect point (boot-first — a redirected sign-in request applies 093 first; H1′'s 503 comes before both); the GUARD line with run109's own ${GS109B4:-?} s, MG-G1's present line, RB's applied line, V1's 503 line, PUTBACK_CMD, LK-RB1's rows line and the two stems of every RB ledger line (db_judge's 'RB the database', 'RB the migration ledger ', N17a1's absence) rendered from registered texts; S0: $B109 serving, 093 not in the ledger, none of $V109's added files on disk, nothing kept, nothing armed"
+
+# ── N17a — after 093's boot (S108H 8n, one release on): v1run109 — .redirect109 armed at the DEPLOY hold after NOTAGGED; its own
+# check (V1 FAIL, ROLLING BACK with every switch kept, LK-RB1 against the deploy's LK-B1, the stop 'rolled back (serves …)',
+# exit 1, $B109 serving, no restore line) and the quarantine's --check. Beside it: H9′ spent; LK-RB1's rows keyed on MG-G1
+# (absent at stage A); RB109's five switches off; QC-RB2; no put-back paragraph, no PUTBACK_HAZARD, no GUARD wait (it comes
+# after V); V1's FAIL the only FAIL; the put-back's copy time in the deploy's state file; 093 applied by 5.18.109's runner at
+# V1's own request — after the copy began and not after the rollback's copy (one-second resolution: an equal second is
+# indeterminate, said so); and no RB ledger line at all (V1's verified path stops after RB109, before RB's db_judge) ──
+v1run109 "109-N17a"
+MG17A_109B4="$(mg093r109)"; AT17A_109B4="$(mgat109b4 "$MG17A_109B4")"; CU17A_109B4="$(sget109 "$STATE109" COPY_AT)"; RC17A_109B4="$(sget109 "$STATE109" RB_COPY_AT)"; LM17A_109B4="$(logmig109)"
+check "$(unans109 "$V1RDT109")|$(spent99 .redirect109)|$(grep -cxF -- "$(lkr109b4 "$(qtv109 mg9.b3mgg1)")" <<<"$V1RD109")|$(has "$V1RD109" "$(qtv109 inf109.notep)$(qtv109 b1.rb5off)")|$(has "$V1RD109" "$(qtv109 inf109.notep)$(qtv109 p5.qcrb2)")|$(has "$V1RD109" "$(qtv109 rb9.b4pbhead)")|$(has "$V1RD109" "$(qtv109 b1.hazard)")|$(has "$V1RD109" "$GW109B4")|$(fails "$V1RD109")|$(case "$RC17A_109B4" in [0-9]*) echo copied ;; *) echo none ;; esac)|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$V1RD109")|$(a13keep109 "109-N17a" "$V1RD109")|$(LEFT109)|$(has "$V1RD109" "$RBAP109B4")|$(grep -cF -e "$(qtr109 rb9.b4dbj '$1' RB)" -e "$(qtr109 rb9.b4dbm '$1' RB)" <<<"$V1RD109")" \
+      "none|spent|1|yes|yes|no|no|no|1|copied|0|held|none|no|0" \
+  "109-N17a1 beside v1run109's own reading: no answer left unreached; H9′ spent; LK-RB1's rows 'every _schema_checks row unchanged across the rollback but one added, exactly 093:6/6 — 093's self-check at the first boot (MG-G1 read 093 absent)' — the rows rule keyed on what stage A read, never on 'first deploy' (RD27: this, not RB's ledger rule, is what keys on stage A in V1's path); RB109 'the five switches read off in every place after the rollback'; QC-RB2 counted after it; no put-back paragraph and no PUTBACK_HAZARD (the rollback verified: MAP's 'pb_para v1' is N17c's), no GUARD wait; V1's FAIL the only FAIL; the put-back's copy time in the deploy's state file; no restore line (RD39); A13 held; no trigger left; and NO RB ledger line in any arm of db_judge (neither 'RB the database across the rollback: … moved by exactly 093, applied at a boot' nor any 'RB the database …'/'RB the migration ledger …' line): V1's verified path is rb109 then the stop (I109:15682), and RB's ledger rule 'either' (I109:17529) lies after V, reached only by a --rollback — MAP's 'RB's ledger rule either' for N17a is N17b2''s"
+check "${MG17A_109B4% at=*}|$( [ "$(num109b4 "$AT17A_109B4")" -ge "$(num109b4 "$CU17A_109B4")" ] && [ "$(num109b4 "$AT17A_109B4")" -le "$(num109b4 "$RC17A_109B4")" ] && [ "$(num109b4 "$CU17A_109B4")" -gt 0 ] && echo between)|$(kv109 "$LM17A_109B4" ok093):$(kv109 "$LM17A_109B4" partial093)|$(live)" \
+      "$WHOLE109B3|between|1:0|$B109" \
+  "109-N17a2 093 whole in the ledger (mg093's words), applied by $V109's runner at V1's own redirected request — its applied_at at or after the deploy's copy (COPY_AT) and not after the rollback's copy (RB_COPY_AT): boot-first, as 109-infra h measured; both are read at one-second resolution (SQLite's datetime, stat %Y), so an applied_at in RB_COPY_AT's own second is accepted and is INDETERMINATE as to order (109-N17a2x says so where it happens) — never read as 'before'; its OK line in migration.log, no PARTIAL; $B109 serving"
+if [ "$(num109b4 "$AT17A_109B4")" = "$(num109b4 "$RC17A_109B4")" ] && [ "$(num109b4 "$RC17A_109B4")" -gt 0 ]; then
+  echo "  note  RH-NOTE 109-N17a2x NOT ESTABLISHED — the order of 093's apply and the rollback's copy: applied_at and RB_COPY_AT fall in the same second ($RC17A_109B4), so at one-second resolution 109-N17a2 cannot tell V1's boot under $V109 from a boot after the put-back; it passed on 'not after', never on 'before'"
+fi
+ckrd109b4 "109-N17a3"
+reset109 "109-N17a*"
+
+# ── N17b — before 093's boot: .noboot109 and .redirect109 together, at the DEPLOY hold after NOTAGGED (arm109also noboot) ──
+csb1run109 "109-N17b" "$DEPLOY109" -- arm109also noboot; O17B_109B4="$HOLDOUT109"; T17B_109B4="$(last109)"
+RD17B_109B4="$( [ -e "$SB/web/.redirect109" ] && echo unspent || echo spent)"; rm -f "$SB/web/.redirect109"   # unspent by design (its point lies after the 503): taken away here, never recorded as a case's leftover (spent99's list)
+V17B_109B4="$(verd109 "$O17B_109B4")"; N17B_109B4="${V17B_109B4#FAILED:}"
+check "$HOLDSAW109|$HOLDRC109|$(unans109 "$T17B_109B4")|$(has "$O17B_109B4" "$V1F503_109B4")|$(has "$O17B_109B4" "$(qtv109 inf109.rollhd)")|$RD17B_109B4|$( [ -e "$SB/web/.noboot109" ] && echo armed)|${V17B_109B4%%:*}|$(rc109)|$(live)|$(kv109 "$(ledger109)" mig093)|$(a13keep109 "109-N17b" "$O17B_109B4")|$(r18keep109 "109-N17b" "$O17B_109B4")" \
+      "yes|0|none|yes|no|unspent|armed|FAILED|1|$P109|0|held|held" \
+  "109-N17b .noboot109 and .redirect109 armed together at the DEPLOY hold: boot-first, H1′'s 503 comes before the boot and before H9′'s point — V1 FAIL 'the sign-in page on the public address → 503 after 0 redirect(s)', .redirect109 never reached (unspent, taken away); a 503 is no redirect, so V1 does NOT roll back (I109:15678): the deploy runs on — FAILED, exit 1, $P109 serving, 093 never booted (the ledger holds none); A13 and R18 held"
+check "$(has "$O17B_109B4" "$(qtv109 inf109.failp)$(qtv109 b2.waitabs)")|$(failline "$O17B_109B4" "$(qtv109 inf109.r7id)" "$(qtv109 rb9.b4dnm)$(qtv109 inf109.r7when)" "$(qtv109 rb9.b4notyet)")|$(has "$O17B_109B4" "$(qtv109 inf109.notep)$(qtv109 rb9.b4ca2ne)$(qtv109 b2.ca2noboot)")|$(sget109 "$STATE109" MG_CA2_SEEN)|$(sget109 "$STATE109" MG_G1)|$(fl109b3 "$MW_DEP109" "$N17B_109B4" 2 "$WHYW109B3" "$O17B_109B4")|$(grep -cxF -- "$(qtv109 b2.leadwait)" <<<"$O17B_109B4")|$( [ "$(fails "$O17B_109B4")" = "$(( $(n103 "$N17B_109B4") + 2 ))" ] && echo counted)|$(why109 "$O17B_109B4")" \
+      "yes|yes|yes|nowait|absent|1|1|counted|W" \
+  "109-N17b1 093's side of it, counted apart: MG-CA1 FAIL 'not in the live migration ledger after a wait of 60 s (… mig093=0): no boot has applied it'; R7 FAIL 'the migration ledger DID NOT MOVE since this run's stage A … and it is not yet (MG-CA1 above)' (093's, not FAIL's); MG-CA2 'NOT ESTABLISHED — NO BOOT HAD APPLIED 093 WHEN THE LOG WAS READ'; MG_CA2_SEEN=nowait, MG_G1=absent; the verdict '$N17B_109B4 FAILED, and 2 of migration 093's besides — … nothing reads 093; the runner applies it at the next boot under either release …' keyed (W), its lead 'MIGRATION 093 WAS NOT IN THE LIVE LEDGER WHEN MG-CA1 READ IT …'; the FAIL lines the verdict's $N17B_109B4 and 093's two"
+# the rollback, typed: a --rollback with 093 absent at ITS stage A (RD27). .noboot109 is taken away at its ROLLBACK hold — after
+# its stage A (DBS_A, I109:14780) read the ledger, before the put-back — so the put-back's own V1 GET is the first boot after it
+RBR0_109B4="$(ls -1 "$OUT109"/rollback-state-*.env 2>/dev/null)"; K0_109B4="$(dgr109)"
+rbhold109 "109-N17b2" ROLLBACK -- nb109 off; O17BR_109B4="$HOLDOUT109"; T17BR_109B4="$(last109)"
+REC17B_109B4="$(ls -1 "$OUT109"/rollback-state-*.env 2>/dev/null | grep -vxF -f <(printf '%s\n' "$RBR0_109B4") | tail -1)"
+K1_109B4="$(dgr109)"; MG17B_109B4="$(mg093r109)"; AT17B_109B4="$(mgat109b4 "$MG17B_109B4")"; RC17B_109B4="$(sget109 "${REC17B_109B4:-/nonexistent}" RB_COPY_AT)"
+D0_109B4="${K0_109B4%%:*}"; D1_109B4="${K1_109B4%%:*}"   # the two digests alone, so their length is read as rbx109 reads it (16 each; two empty ones never read "kept")
+check "$HOLDSAW109|$HOLDRC109|$(unans109 "$T17BR_109B4")|$( [ -e "$SB/web/.noboot109" ] && echo armed || echo off)|$(verd109 "$O17BR_109B4")|$(rc109)|$(live)|$(installed109 "$B109F")|$(fails "$O17BR_109B4")|$( [ "$D1_109B4" = "$D0_109B4" ] && echo kept)|${#D0_109B4}:${#D1_109B4}|${K0_109B4#*:}:${K1_109B4#*:}|$( [ -n "$REC17B_109B4" ] && echo record)|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$O17BR_109B4")" \
+      "yes|0|none|off|PASSED|0|$B109|0|0|kept|16:16|-:k:-:k|record|0" \
+  "109-N17b2 the owner's --rollback, ROLLBACK typed at its prompt (.noboot109 taken away at the hold): PASSED, exit 0, no FAIL — $B109 serving, every file $V109 changes $BV109's again, every ladder key and every key of the script's LK list as before it (one lk reading at each end, its digest 16 characters at both ends — so two unread digests never read 'kept' — and no place unread; the control read unread=k: rbx109's reading), its own record written; no restore line (RD39)"
+check "$(has "$O17BR_109B4" "$RBAP109B4")|$(has "$O17BR_109B4" "$(qtv109 inf109.okp)$(qtv109 inf109.lkrb1ok)")|$(has "$O17BR_109B4" "$(qtv109 inf109.lkrb1v1)")|$(grep -cxF -- "$(lkr109b4 "$(qtv109 rb9.b4rbst)")" <<<"$O17BR_109B4")|$(has "$O17BR_109B4" "$(qtv109 inf109.okp)$(qtv109 rb9.b4v1ok)")|$(has "$O17BR_109B4" "$(qtv109 inf109.rbhdr)")|${MG17B_109B4% at=*}|$( [ "$(num109b4 "$AT17B_109B4")" -ge "$(num109b4 "$RC17B_109B4")" ] && [ "$(num109b4 "$RC17B_109B4")" -gt 0 ] && echo after)" \
+      "yes|yes|no|1|yes|yes|$WHOLE109B3|after" \
+  "109-N17b2' RB's ledger rule 'either' (the rollback's stage A read 092 last): 'RB the database across the rollback: the migration ledger moved by exactly 093, applied at a boot'; LK-RB1 every ladder key as before it, against its own LK-RB0 (not the V1 form), and its rows 'but one added, exactly 093:6/6 — 093's self-check at the first boot (this rollback's stage-A ledger read 093 absent)'; the rollback's V1 200 with zero redirects; rb_pre109 read before the question; 093 whole, applied by $BV109's own runner at the put-back's first boot — its applied_at at or after the rollback's copy (RB_COPY_AT), $BV109 installed from that copy on: the file left on disk (RD20 as RD27 extends it, RVC-1; MAP-rehearse N17b amended — decision (a), the step's head — so this, not master106, is where $BV109's runner applies 093; an applied_at in RB_COPY_AT's own second is INDETERMINATE as to order, said by 109-N17b2x)"
+if [ "$(num109b4 "$AT17B_109B4")" = "$(num109b4 "$RC17B_109B4")" ] && [ "$(num109b4 "$RC17B_109B4")" -gt 0 ]; then
+  echo "  note  RH-NOTE 109-N17b2x NOT ESTABLISHED — the order of 093's apply and the put-back's copy: applied_at and RB_COPY_AT fall in the same second ($RC17B_109B4), so at one-second resolution 109-N17b2' cannot tell $BV109's runner at the put-back's V1 GET from $V109's just before the copy; RB's 'moved by exactly 093' and LK-RB1's stage-A key still stand"
+fi
+qcheck106 "109-N17b2 q"   # the put-back copied (RB_COPY_AT): the quarantine's own --check, which A14 of any later deploy-mode run needs
+nb109 off   # idempotent: H1′ is never left armed whatever the hold did
+master106 "109-N17b3"; mpcheck109 "109-N17b3 mp"
+check "$(t="$(mg093r109)"; printf '%s' "${t% at=*}")|$(live)|$(LEFT109)|$(kept109)" "$WHOLE109B3|$B109|none|0" \
+  "109-N17b3' after master's pass under $BV109: 093 still whole in the ledger (the pass ran over the book its runner completed), $B109 serving, nothing armed, nothing kept"
+ckrd109b4 "109-N17b4"
+reset109 "109-N17b*"
+
+# ── N17c — not verified (S108H 8n′, one release on): .redirect109 and .rbfail109 armed at the DEPLOY hold. V1 redirects, the
+# rollback runs, and the record's read naming 3767406 after one naming 5.18.109 answers 0000000 once (H7′), so the put-back does
+# not verify: the stop 'the automatic rollback did not complete …', PUTBACK_HAZARD, pb_para v1 and PUTBACK_CMD alone; no LK-RB1
+# and no 'rolled back'. The record itself names 3767406 (live= read after H7′ is spent) ──
+RF17C_109B4="$(hk109b3 rbfail109)"
+csb1run109 "109-N17c" "$DEPLOY109" -- arm109also rbfail; O17C_109B4="$HOLDOUT109"; T17C_109B4="$(last109)"
+check "$HOLDSAW109|$HOLDRC109|$(unans109 "$T17C_109B4")|$(has "$O17C_109B4" "$(qtv109 inf109.failp)$(qtv109 inf109.v1fail)")|$(has "$O17C_109B4" "$(qtv109 inf109.rollhd)$BV109$(qtv109 inf109.rolltail)")|$(has "$O17C_109B4" "$(qtv109 inf109.stopp)$(qtv109 p5.v1notdone)$B109$(qtr109 p5.v1nd2 '$EXPECTED_VERSION' "$V109" '$BASELINE_VERSION' "$BV109")")|$(has "$O17C_109B4" "$(qtv109 inf109.lkrb1ok)")|$(has "$O17C_109B4" "$(qtv109 inf109.stopp)$(qtv109 inf109.v1stop)")|$(has "$O17C_109B4" "$(qtv109 p5.further)")|$(fails "$O17C_109B4")|$(rc109)|$(spent99 .redirect109)|$(( $(hk109b3 rbfail109) - RF17C_109B4 ))|$( [ -e "$SB/.rbfail109" ] && echo armed || echo spent)|$(LEFT109)|$(live)|$(case "$(sget109 "$STATE109" RB_COPY_AT)" in [0-9]*) echo copied ;; *) echo none ;; esac)|$(a13keep109 "109-N17c" "$O17C_109B4")" \
+      "yes|0|none|yes|yes|yes|no|no|yes|1|1|spent|1|spent|none|$B109|copied|held" \
+  "109-N17c .redirect109 and .rbfail109 armed at the DEPLOY hold: V1 FAIL, ROLLING BACK with every switch kept, then — H7′ firing once — 'the automatic rollback did not complete — it did not verify (live=$B109): $V109 may still serve …', no LK-RB1 and no 'rolled back', 'Nothing further was done'; exit 1, V1's FAIL the only one, H9′ and H7′ spent, nothing left armed, the record naming $B109, its copy time recorded; A13 held"
+disarm109b3 "109-N17c" .rbfail109 .rbfail109.seen   # H7′, where it did not fire (the FAIL above stands; spent99 took .redirect109): recorded and taken away — never left to read 0000000 at a later typed rollback (H1's, H2's)
+check "$(has "$O17C_109B4" "$(qtv109 rb9.b4pbhead)")|$(grep -cF -- "$(qtv109 rb9.b4latest)" <<<"$O17C_109B4")|$(has "$O17C_109B4" "$(qtv109 rb9.b4norest)")|$(has "$O17C_109B4" "$(qtv109 b1.pbdep)")|$(grep -cxF -- "      $PBX109B4" <<<"$O17C_109B4")|$(has "$O17C_109B4" "$(qtv109 b1.hazard)")|$(has "$O17C_109B4" "$(qtr109 rb9.b4bhand '$BASELINE_VERSION' "$BV109")")|$(has "$O17C_109B4" "$(qtv109 p5.qcrb2)")|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$O17C_109B4")" \
+      "yes|0|yes|yes|1|yes|yes|yes|0" \
+  "109-N17c' pb_para v1: its head 'BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING) …', no switch line (LK-B1 read all five off: no 'latest reading of the keys'), 'No wording restore is printed (RD19, RD39) …', its V1 sentence 'NS-G1 and NS-B1 read … off before the copy, and EVU-G1 and EVU-B1 …'; PUTBACK_CMD alone on its line after 'Put $BV109 back by hand, with its own command — then send this log file and that command's log:'; PUTBACK_HAZARD; QC-RB2's count in the stop; no restore line"
+qcheck106 "109-N17c q"   # the put-back copied (RB_COPY_AT): the quarantine's own --check, as S108H made after 8n′
+reset109 "109-N17c*"
+
+# ── N14tc, N14tb — FIXTURES F17c and F17b, the trigger shape of N14's PARTIAL chain (gated on H12TRG109, 109-infra h): rh109-seed
+# p093trg as the DEPLOY hold's action (3767406 still installed: no boot applies 093 before the copy; the trigger is on
+# _schema_checks, which the copy does not touch; QF-G2's trial ran at stage A, before it) — the next boot is V1's GET, and the
+# runner logs its own PARTIAL with no _schema_checks row. Step B3's renderings are read here, not at the step's top (review
+# B4-4): F17c's (R7AP109B3, WHYB109B3 — an empty needle would make has() read yes over anything) gate F17c and F17b both,
+# before anything is planted; the repair's (RPR109B3, its header's repair form; RT4/RT5/RT8, the tool's words) gate F17b's
+# two repairs alone — p093trg_undo runs whatever they read, so the trigger never outlives the case ──
+R14T_109B4="$(for v109 in R7AP109B3 WHYB109B3; do [ -n "${!v109:-}" ] || printf '%s,' "$v109"; done)"
+RP14T_109B4="$(for v109 in RPR109B3 RT4_109B3 RT5_109B3 RT8_109B3; do [ -n "${!v109:-}" ] || printf '%s,' "$v109"; done)"
+if [ "${H12TRG109:-unset}" != held ]; then
+  check "trigger shape not proved (${H12TRG109:-unset})" "held" \
+    "109-N14t F17b and F17c not run — the trigger shape's proof did not hold at 109-infra h (H12TRG109); N14tc and N14tb record this one FAIL instead (binding rules: never a silent skip)"
+elif [ -n "$R14T_109B4" ]; then
+  check "empty:${R14T_109B4%,}" "rendered" \
+    "109-N14t-r F17c and F17b not run — step B3's renderings that N14tc' reads (R7's 'moved by exactly 093' line, the keyed reason (B)) are empty, so its checks could only read their needles everywhere; nothing was planted, so nothing is undone (one explicit FAIL, never a silent skip)"
+else
+csb1run109 "109-N14tc" "$DEPLOY109" -- hl109b3 n14tc seedk109 "$PD" p093trg p093; O14T_109B4="$HOLDOUT109"; T14T_109B4="$(last109)"; X14T_109B4="$(hj109b3 n14tc)"
+LM14T_109B4="$(logmig109)"; MG14T_109B4="$(mg093r109)"; MGO14T_109B4="$(mgo109b3 "$O14T_109B4")"
+check "$HOLDSAW109|$HOLDRC109|$(unans109 "$T14T_109B4")|$(sd109 "$X14T_109B4" op)|$(sd109 "$X14T_109B4" object)|$(sd109 "$X14T_109B4" mig093)|$(seedcode109 "$X14T_109B4")|$(kept109)|$(LEFT109)|$(verd109 "$O14T_109B4")|$(rc109)|$(live)|$(a13keep109 "109-N14tc" "$O14T_109B4")|$(r18keep109 "109-N14tc" "$O14T_109B4")" \
+      "yes|0|none|p093trg|trigger|0||$(sd109 "$X14T_109B4" kept_files)|rh109_p093|PASSED093|0|$P109|held|held" \
+  "109-N14tc rh109-seed p093trg at the DEPLOY hold (a BEFORE INSERT trigger on _schema_checks for 093, kept first; 093 not in the ledger): the deploy PASSED — 093 NOT WHOLE, exit 0, $P109 serving; the trigger still standing (LEFT109 names it), its keep the seed's own kept_files; A13 and R18 held"
+check "$(kv109 "$LM14T_109B4" partial093):$(kv109 "$LM14T_109B4" ok093):$(kv109 "$LM14T_109B4" pcause093)|${MG14T_109B4% at=*}|$( [ "${MGO14T_109B4% at=*}" = "${MG14T_109B4% at=*}" ] && echo agree || echo "readers disagree:${MGO14T_109B4:0:60}")|$(grep -cxF -- "$(ca1f109b3 "$MGO14T_109B4")" <<<"$O14T_109B4")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$O14T_109B4")|$(has "$O14T_109B4" "$(qtv109 inf109.okp)$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy) (")|$(grep -cF -- "$(qtv109 inf109.failp)$(qtv109 inf109.lkca2)" <<<"$O14T_109B4")|$(has "$O14T_109B4" "$R7AP109B3")|$(nw109b3 "$MW_DEP109" 2 "$O14T_109B4")|$(close109b3 "$WHYB109B3" "$O14T_109B4")|$(lead109b3 "$O14T_109B4")" \
+      "1:0:trigger|mig093=1 cks=${PIN093MD5_109:0:16} sc=missing objects=5/5 objsql=same col=1 colsql=same table=1 last=${MIG109P#migrations/} after=0|agree|1|1|yes|0|yes|1|1|1111" \
+  "109-N14tc' the runner's own PARTIAL ('rh109 planted partial': partial093=1 ok093=0); 093 recorded at the pin's md5, every object and its column as 093 makes them, no _schema_checks row (sc=missing objsql=same) — this rehearsal's reader and the deploy's MG-CA1 reading agree; MG-CA1 FAIL naming scripts/repair-093.sh (mg093_fix: sc missing), MG-CA2 FAIL judged; LK-CA2 'every _schema_checks row unchanged across the copy' — neither a FAIL nor 093's (FS-4); R7 'moved by exactly 093'; PASSED — 093 NOT WHOLE with 2 of 093's, keyed (B), the lead MG-CA1's"
+# F17b — the repair with the trigger standing: its transaction rolls back (the self-check row's INSERT aborts), the book unchanged.
+# The repair runs through run_line109c, which types its one word with no drain and writes no .unanswered file (unans109 would
+# read "unread"): its "answered REPAIR" line is the evidence the word was reached, asserted in both repairs (notes OPEN)
+if [ -z "$RP14T_109B4" ]; then
+  DPB_109B4="$(deployers109b3)"; rp109b3 "109-N14tb" repair; MGB_109B4="$(mg093r109)"; BKB_109B4="$(head -n1 <<<"$RPNB109B3")"
+  check "$DPB_109B4|$RPRC109B3|$(has "$RP109B3" "$RT4_109B3")|$(has "$RP109B3" "$RT8_109B3")|$(has "$RP109B3" "$RT5_109B3")|$RPB109B3|${MGB_109B4% at=*}|$(grep -c . <<<"$RPNB109B3")|$(bkok109b3 "$BKB_109B4")|$(kv109 "$RPX109B3" own):$(kv109 "$RPX109B3" root):$(kv109 "$RPX109B3" other)|$(kv109 "$RPX109B3" modes)|${RPK109B3#*>}|$(rplog109b3)" \
+        "0|1|yes|yes|no|samebook|${MG14T_109B4% at=*}|1|ok:600|3:2:0|status,backup,repair|0:600|600|named" \
+    "109-N14tb F17b: '$RPR109B3', REPAIR typed and reached ('answered REPAIR'), with the trigger still standing — 'NOT repaired: nothing was committed, so the book is as it was before this step', exit 1: the book unchanged, 093 read as before; its backup made and sound (mode 600); three PHP runs as the book's owner, root's PHP the two JSON reads; its lock and log in \$OUT109 at mode 600"
+else
+  BKB_109B4=""
+  check "empty:${RP14T_109B4%,}" "rendered" \
+    "109-N14tb-r F17b's two repairs not run — step B3's repair renderings are empty (RPR109B3: repair-093.sh's repair form, read from its own header at 109-N14-0, whose FAIL says why; RT4/RT5/RT8: its words); N14tc above stands, and the trigger is still undone below (one explicit FAIL, never a silent skip)"
+fi
+X14U_109B4="$(seedk109 "$PD" p093trg_undo p093)"
+check "$(sd109 "$X14U_109B4" op)|$(sd109 "$X14U_109B4" since)|$(sd109 "$X14U_109B4" put_back)|$(sd109 "$X14U_109B4" kept_files)|$(seedcode109 "$X14U_109B4")|$(kept109)|$(LEFT109)" "p093trg_undo|as-planted|trigger|0||0|none" \
+  "109-N14tb' p093trg_undo: the trigger dropped as planted and nothing else; nothing kept, nothing armed"
+if [ -z "$RP14T_109B4" ]; then
+  # repair-093.php names its backup by the clock's second and refuses a second one in the same second ("a backup of this second
+  # already exists: no backup was made", repair-093.php:242–243); N14tb's backup still stands beside the book, so a full second
+  # passes before this repair, whose own backup then always comes in a later second (review B4-7)
+  sleep 1
+  DPW_109B4="$(deployers109b3)"; rp109b3 "109-N14tb2" repair; MGW_109B4="$(mg093r109)"; BKW_109B4="$(head -n1 <<<"$RPNB109B3")"
+  check "$DPW_109B4|$RPRC109B3|$(has "$RP109B3" "$RT4_109B3")|$(has "$RP109B3" "$RT5_109B3")|$(grep -c . <<<"$RPNB109B3")|$( [ -n "$BKW_109B4" ] && [ "$BKW_109B4" != "$BKB_109B4" ] && echo later)|$(bkok109b3 "$BKW_109B4")|$(kv109 "$RPX109B3" own):$(kv109 "$RPX109B3" root)|$RPB109B3|${MGW_109B4% at=*}|$(kv109 "$(ledgerx109)" last)" \
+        "0|0|yes|yes|1|later|ok:600|3:2|bookmoved|$WHOLE109B3|${MIG109P:11:3}" \
+    "109-N14tb2 the trigger gone, the repair again, REPAIR typed and reached ('answered REPAIR'): WHOLE, exit 0 — its own backup, a new file beside N14tb's (a later second, never 'a backup of this second already exists'), sound; three PHP runs as the book's owner, the book changed, 093 whole in mg093's words and still the ledger's last row"
+fi
+fi
+check "$(kept109)|$(stk109)|$(LEFT109)|$(wleft108)" "0|0|none|0:1" "109-N17* the step ends: nothing kept, no file kept, no trigger armed, no weakened copy left in the clone"
+reset109 "109-B4-S0"
 # ══ STEP109 C ══
-# F16: none — N18–N20 bring no inbound message: D1 with 4b's late webhook records (whlog_add writes webhook_log.json alone, never a conversation), 108-7's planted master log lines
-echo; echo "== 109-C. D1 and S1 (S0 → S1; N18–N20) =="
-unbuilt109 C "D1 and S1 (N18–N20)"
+# F16: none — N18, N19 bring no inbound message: D1 with 4b's late webhook records (whlog_add writes webhook_log.json alone, never a conversation); 5b's and 5c's runs over 5.18.109's own install
+echo; echo "== 109-C. D1 and S1 (S0 → S1; N18, N19) =="
+echo "  note  RH-NOTE 109-C: N20 (108-7's ME-CA1 and ME-CA2 on S1) runs in its own step, C2, split off before the first trial (C-I3: D1, its --after-only, two weakened copies and N19's two runs here; N20's twenty-odd --after-only runs and three polls there, each step under §7.2's 60 minutes by its run count)"
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step C (MAP-rehearse §6 Step C; S108H 108-4 :3253–3420, 108-5 part two :3421–3442, one release on; 108-7 :3443–3618 is
+# step C2's). Starts on S0 (step B4 ends with reset109) and leaves S1: 5.18.109 serving after D1, its state file's REDEPLOY
+# empty, no same-day step taken — what step C2 starts from, and step D after it. Every text a case expects is a registered quoted text (109-0q; this step's
+# own keys are reg-C's), rendered with qtr109 where the script's line holds a variable; every plant kept first and put back
+# (kept109 0 after each undo); no case is ever re-run (design §B.10). What step C calls from 109.0 and the chain — said
+# here once, before any write (S108H's step-6 rule, one release on).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in csb1run109 run109c aft109 verd109 went109 tagged109 quiet109 nogo109 unans109 fresh109 last109 rc109 \
+            sget109 qtv109 qtr109 unq109 cmd109 seedk109 sd109 kept109 stk109 a13keep109 r18keep109 ledgerx109 logmig109 \
+            places109 keys109 qw109 kv109 kvs109 sv109 uplans109 fuwin109 mpcheck109 installed109 LEFT109 anc109 mutant109 onall109 expect109 \
+            ph109 master106 idle104 fnow104 order106 okline noteline failline has fails check n103 live inst_ver data94 \
+            kept107 mstamp107 u99_state_102 q105; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step C needs $f109(), which neither 109.0 nor the chain defined"; exit 2; }
+done
+for v109 in DEPLOY109 P109 P109F V109 B109 B109F BV109 STATE109 OUT109 R109 SB PD DATA KEEP109 STK109 L2ON109 EXP_AFTER109 EXP_ROLLBACK109 \
+            TZ7_107 NAMES109 FWN109 KITA109 AMOUNTS109 SALES104 PRODIDS109 SC093_109 PIN093MD5_109 CM109 GA109 GM109 \
+            MW_DEP109 EXPK109 AMT1_109 MIG109P REPO P; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step C needs $v109, which neither 109.0 nor the chain set"; exit 2; }
+done
+
+# ── step C's own helpers (each read-only but for the hold action; every later step may call them) ──────────────────────
+hl_c109() {   # hl_c109 NAME CMD… — a hold action's one seed call, its one line kept in $R109/logs/hold-NAME.json; succeeds only on a line of JSON (S108H's hl108)
+  local n="$1"; shift
+  "$@" > "$R109/logs/hold-$n.json" 2>&1
+  case "$(head -c1 "$R109/logs/hold-$n.json" 2>/dev/null)" in '{') return 0 ;; *) return 1 ;; esac
+}
+hj_c109() { head -n1 "$R109/logs/hold-$1.json" 2>/dev/null; }   # hj_c109 NAME — the line hl_c109 kept
+lnp_c109() { E="$2" awk -v a="${3:-0}" 'NR > a && index($0, ENVIRON["E"]) == 1 { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lnp_c109 OUTPUT PREFIX [AFTER] — the first line after line AFTER that begins with PREFIX; 0 if none
+lnx_c109() { E="$2" awk -v a="${3:-0}" 'NR > a && $0 == ENVIRON["E"] { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }       # lnx_c109 OUTPUT LINE [AFTER] — … that is exactly LINE; 0 if none
+nm_c109() { grep -cFf <(cat "$NAMES109" "$FWN109" "$KITA109" 2>/dev/null | grep .) "$@" 2>/dev/null; }   # nm_c109 [FILE] — lines holding a planted product, kit or plan name (stdin or one FILE); never printed
+amtn_c109() {   # amtn_c109 [FILE…] — lines holding one of AMOUNTS109's fictitious amounts as a WHOLE number (a digit on neither side:
+                # the binding rule, so that a hash or an epoch holding the same digits is never read as a price), over FILEs or stdin
+  python3 -I -c 'import re, sys
+a = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
+if not a:
+    print("noamounts"); sys.exit(0)
+rx = re.compile("|".join("(?<![0-9])%s(?![0-9])" % re.escape(x) for x in a))
+ts = [open(f, encoding="utf-8", errors="replace").read() for f in sys.argv[2:]] if sys.argv[2:] else [sys.stdin.read()]
+print(sum(1 for t in ts for l in t.split("\n") if rx.search(l)))' "$AMOUNTS109" "$@" 2>/dev/null || echo unread
+}
+ME2J_C109="$(sed -nE 's/^ME2_JOBS="([a-z_ ]+)"$/\1/p' <<<"$(qtv109 p7.me2jobs9)")"   # ME-CA2's three, as the script names them (RD18, RVC-11)
+JA_C109="$(cut -d' ' -f1 <<<"$ME2J_C109")"; JI_C109="$(cut -s -d' ' -f2 <<<"$ME2J_C109")"; JC_C109="$(cut -s -d' ' -f3 <<<"$ME2J_C109")"
+why_c109() {   # why_c109 JOB — the script's own words for what ME-CA2's JOB loads
+  case "$1" in
+    "$JA_C109") qtr109 p7.whyai '$EXPECTED_VERSION' "$V109" ;;
+    "$JI_C109") qtr109 p7.whyim '$EXPECTED_VERSION' "$V109" ;;
+    "$JC_C109") qtr109 p7.whycr '$EXPECTED_VERSION' "$V109" ;;
+    *) printf '<why_c109 %s>' "$1" ;;
+  esac
+}
+me2t_c109() { qtr109 "$1" '$j' "$2" '$why' "$(why_c109 "$2")"; }   # me2t_c109 QKEY JOB — an ME-CA2 text rendered for JOB
+FAL_C109="$(ls -1t "$SALES104"/fee-amount-now-*.log 2>/dev/null | head -1)"   # 109-pre3's tool log: the positive control of every names/amounts sweep here (F1 (b))
+# the ledger's last row as ledgerx prints it — its three-digit prefix (rh109q.py ledger: last=NNN; 109-infra n's MIGL109
+# form) — read from the script's own names, never typed: 092 before D1 (MIG107_LAST), 093 after it (MIG109_LAST_PATH)
+L92_C109="$(sv109 "" MIG107_LAST)"; L92_C109="${L92_C109:0:3}"; L93_C109="${MIG109P##*/}"; L93_C109="${L93_C109:0:3}"
+
+# ════ N18 — D1, the first deploy (S108H 108-4 :3253–3420, one release on; MAP-rehearse §6 N18) ════════════════════════
+# 109-N18-0 — the step begins on S0: B4's reset109 left 3767406 serving, none of 5.18.109's files installed, nothing kept,
+# no trigger armed, the eight new keys absent, 093 in no ledger, O-9's sentence in the three texts, the stand-in at its
+# base, no deploy state file (tidy109 moved it)
+LX0_C109="$(ledgerx109)"
+check "$(live)|$(installed109 "$B109F")|$(kept109)|$(stk109)|$(kept107)|$(LEFT109)|$(keys109)|$(kv109 "$LX0_C109" mig093)|$(kv109 "$LX0_C109" last)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(u99_state_102)|$( [ -e "$STATE109" ] && echo state || echo nostate)|$( [ -n "$JC_C109" ] && [ "$(wc -w <<<"$ME2J_C109" | tr -d ' ')" = 3 ] && echo three)|$( [ -n "$FAL_C109" ] && echo fal)|$(case "$L92_C109:$L93_C109" in [0-9][0-9][0-9]:[0-9][0-9][0-9]) echo names ;; *) echo "unread:$L92_C109:$L93_C109" ;; esac)" \
+      "$B109|0|0|0|0|none|$EXPK109|0|$L92_C109|o9|base|nostate|three|fal|names" \
+  "109-N18-0 step C begins on S0 (B4's reset109): $B109 serving, none of $V109's files installed, nothing kept by either seed, no trigger armed, the eight new keys absent in p, d, k and s, no 093 in the ledger, its last row $L92_C109 (the script's MIG107_LAST: R7's 'before'), O-9's sentence in the three texts, the stand-in uCRM at its base, no deploy state file; ME-CA2's three jobs read from the script ($ME2J_C109); 109-pre3's tool log there to be the sweeps' positive control; the ledger's two last rows named from the script ($L92_C109, $L93_C109)"
+# 4b's hold action (S108H act4b108, one release on; QD21; map-cases 4b): four records put in front of webhook_log.json in
+# whLog's own shape, the file kept first (rh109-seed whlog_add, a fixture), stamped from the clock now: W1 now+900 s in
+# the plugin's zone naming none, its message holding a number of 109's range; W2 the same instant as UTC's wall clock
+# naming none (read in the plugin's zone, 3 h early); W3 now-3600 s; W4 W2's wall clock naming +00:00 (late). Root $PD:
+# at the DEPLOY hold 3767406 is still installed, so the seed's bootSafe sees no file the ledger lacks (FIXTURES F27)
+act4b_c109() {
+  local e u; e="$(fnow104)"; u="$(TZ=UTC date -d "@$(( e + 900 ))" '+%Y-%m-%d %H:%M:%S')"
+  hl_c109 w4b seedk109 "$PD" whlog_add w4b "\"records\":[{\"received_at\":\"$(mstamp107 "$(( e + 900 ))")\",\"message\":\"RH109SECRET- W1 a late record from $(ph109 81)\"},{\"received_at\":\"$u\",\"message\":\"RH109SECRET- W2 the same instant as UTC naming no zone\"},{\"received_at\":\"$(mstamp107 "$(( e - 3600 ))")\",\"message\":\"RH109SECRET- W3 an early record\"},{\"received_at\":\"$u+00:00\",\"message\":\"RH109SECRET- W4 a late record naming its zone\"}]"
+}
+W4BL_C109=2; W4BD_C109=1   # of 4b's four records: those read 60 s or more after the copy (W1, W4), and of them those holding a run of digits (W1) — the plant's own design
+WL0_C109="$( [ -e "$DATA/webhook_log.json" ] && sha256sum < "$DATA/webhook_log.json" | cut -c1-64 || echo absent)"
+SCD_C109="$(qtv109 sc9.dir)"; SCD_C109="${SCD_C109#d=\"}"; SCD_C109="${SCD_C109//\$EXPECTED_VERSION/$V109}"   # SC-CA1's throwaway folders, as the script names them
+SC0_C109="$(ls -1d "$SCD_C109"* 2>/dev/null | grep -c .)"
+# 109-N18a — D1: NOTAGGED at its prompt, DEPLOY at its own, 4b's records written at the DEPLOY hold (csb1run109: dep109's
+# typing, held)
+csb1run109 "109-N18a" "$DEPLOY109" -- act4b_c109; O18_C109="$HOLDOUT109"; T18_C109="$(last109)"
+X4B_C109="$(hj_c109 w4b)"; LX18_C109="$(ledgerx109)"; LM18_C109="$(logmig109)"
+UP18_C109="$(uplans109)"   # the stand-in's plans by SA's own rule, as D1's stage A read them (nothing has written the stand-in since): SA-CA1's expected ids (109-N18o1)
+check "$HOLDSAW109|$HOLDRC109|$(sd109 "$X4B_C109" op)|$(sd109 "$X4B_C109" records)|$(sd109 "$X4B_C109" kept)|$(sd109 "$X4B_C109" fixture)|$(verd109 "$O18_C109")|$(fails "$O18_C109")|$(rc109)|$(went109 "$O18_C109")|$(tagged109 "$O18_C109")|$(unans109 "$T18_C109")|$(live)|$(installed109 "$P109F")|$(cat "$R109/evo/run-$T18_C109.n" 2>/dev/null)|$(a13keep109 "109-N18a" "$O18_C109")|$(r18keep109 "109-N18a" "$O18_C109")|$(nm_c109 <<<"$O18_C109")|$(amtn_c109 <<<"$O18_C109")" \
+      "yes|0|whlog_add|4|webhook_log.json|1|PASSED|0|0|yesyes|yes|none|$P109|0|0 nocron|held|held|0|0" \
+  "109-N18a D1, NOTAGGED typed at the attestation's prompt and DEPLOY at its own, under the clock, 4b's four records written at the hold (webhook_log.json kept first): PASSED (exit 0), no FAIL, every answer reached; $P109 serving, every file as the pin has it; Evolution not called; A13 and R18 held; no product, kit or plan name and no fictitious amount printed"
+FWT18_C109="$(sget109 "$STATE109" FW_TAG)"
+check "$(grep -cxE 'NOTAGGED@[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z' <<<"$FWT18_C109")|$(has "$O18_C109" "$(qtv109 inf109.okp)$(qtr109 tag109.okat '$at' "${FWT18_C109#NOTAGGED@}" '$a' NOTAGGED)")|$(grep -c "^$(qtv109 inf109.notep)$(qtv109 tag109.decl)" <<<"$O18_C109")" \
+      "1|yes|0" \
+  "109-N18a2 FW-G1 (e): 'attested NOTAGGED at <UTC>' — typed by the owner, never computed — at the moment the state file records (FW_TAG=NOTAGGED@${FWT18_C109#NOTAGGED@}); no 'declined' note"
+# 109-N18b — 4a's ordering, carried (S108H 108-4a′), with 5.18.109's EVU-B1 beside NS-B1 and its new readings after SA-CA1
+GW_C109="$(qtv109 p5.guard)"; GW_C109="${GW_C109%%"%s"*}3${GW_C109#*"%s"}"   # the GUARD line as the script prints it under run109 (GUARD_SECONDS=3)
+R7APP_C109="$(qtv109 inf109.r7id)$(qtv109 inf109.dbthe)$(qtv109 inf109.r7when)$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")$(qtv109 inf109.dbjapp)"   # R7's ok on a first deploy: 093 applied
+MG93OK_C109="$(qtr109 mg9.ca1ok '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109" '${MIG109_COLUMN}' "$(sv109 "" MIG109_COLUMN)")"
+check "$(order106 "$O18_C109" \
+          "$(qtv109 inf109.okp)$(qtv109 inf109.nsb1)$(qtv109 inf109.nsok)$(qtv109 inf109.nsb1tail)" \
+          "$(qtv109 inf109.okp)$(qtv109 inf109.evub1) $(qtv109 inf109.evuok)" \
+          "$(qtv109 inf109.okp)$(qtv109 p5.lkb1)" "$(qtv109 p5.wait6)" "$(qtv109 inf109.okp)$(qtv109 p5.qfg1b)" \
+          "$(qtr109 p5.gave '$n' "$(( GA109 + GM109 ))")" "$(qtv109 p5.copyat)" "$(qtv109 inf109.okp)$(qtr109 p5.servesok '$LIVE_AFTER' "$P109")" "$GW_C109" \
+          "$(qtv109 inf109.okp)$(qtv109 inf109.mgca1ok)" "$(qtv109 inf109.okp)$MG93OK_C109" "$(qtv109 inf109.okp)$(qtv109 p5.naok)" "$(qtv109 inf109.okp)$R7APP_C109" \
+          "$(qtv109 inf109.okp)$(qtr109 p5.r16 '$BASELINE_VERSION' "$BV109")" "$(qtv109 inf109.okp)$(qtv109 p5.saok)" "$(qtv109 inf109.okp)$(qtv109 evu9.ca1off)" \
+          "$(qtv109 inf109.okp)$(qtv109 sc9.scope)" "$(qtv109 inf109.okp)$(qtv109 fw9.plant)" "$(qtv109 inf109.okp)$(qtv109 o15.plant)" \
+          "  $V109 ($MW_DEP109$(qtv109 inf109.passed)")" "ordered" \
+  "109-N18b in the script's order, each line once: NS-B1 ok after DEPLOY, then EVU-B1 ok, LK-B1 ok, its 6 s pause, QF-G1's baseline; stamp_copy giving the $(( GA109 + GM109 )) files of the delta (Git's) the copy's time; the copy's line; container serves $P109; the GUARD wait; MG-CA1 092 ok, then 093 ok, on one fresh copy; NA-CA1 ok; R7 with 093 applied; R16 ok; SA-CA1 ok; EVU-CA1 ok; SC-CA1, FW-CA1 and O15-CA1 (each its first line); PASSED"
+# 109-N18c — the state file (MAP-rehearse §3.5 (3), S108H 108-4a″ one release on): the copy's time; MG_G1 and MG_CA2_SEEN
+# written (p4.mgg1w's and p4.mgca2w's inversion: 5.18.109 writes both again), no BD_A; WB-N1's reading; FW-G1 (e)'s
+# answer and FW-G1's ids — ids only, never a name and never a price (the control: the same readings find both in 109-pre3's
+# tool log)
+CA18_C109="$(sget109 "$STATE109" COPY_AT)"; CU18_C109="$(sget109 "$STATE109" QF_COPY_UNIX)"
+PIW_C109="${PRODIDS109#w=}"; PIW_C109="${PIW_C109%%;*}"; PIK_C109="${PRODIDS109#*;k=}"; PIK_C109="${PIK_C109%%;*}"; PIF_C109="${PRODIDS109##*;f=}"
+check "$(case "$CA18_C109|$CU18_C109" in *[!0-9\|]*|'|'*|*'|') echo unread ;; *) [ "$CU18_C109" -le "$CA18_C109" ] && echo ordered || echo reversed ;; esac)|$( [ "$(stat -c %Y "$PD/$CM109" 2>/dev/null)" = "$CA18_C109" ] && echo mark)|$(grep -F -- "$(qtv109 p5.copyat)" <<<"$O18_C109" | grep -cF -- "$(qtv109 p5.r19)")|$(grep -c '^REDEPLOY=$' "$STATE109")|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(grep -c "^$(qtv109 p5.kbd)" "$STATE109")|$(sget109 "$STATE109" WB_A)|$(sget109 "$STATE109" WB_CLAIMS)|$(sget109 "$STATE109" WB_LEDGER | grep -cxE '(on|off|absent):0')|$(sget109 "$STATE109" FW_B)|$(sget109 "$STATE109" FW_WHP)|$(sget109 "$STATE109" FW_KITP)|$(sget109 "$STATE109" FW_FEEP)|$(sget109 "$STATE109" FW_KITPL | grep -cxE -- '-|[1-9][0-9]*(,[1-9][0-9]*)*')|$(nm_c109 "$STATE109")|$(amtn_c109 "$STATE109")|$( [ "$(n103 "$(nm_c109 "$FAL_C109")")" -ge 1 ] && [ "$(n103 "$(amtn_c109 "$FAL_C109")")" -ge 1 ] && echo control)" \
+      "ordered|mark|1|1|absent|1|0|none|0|1|1:0|$PIW_C109|$PIK_C109|$PIF_C109|1|0|0|control" \
+  "109-N18c the deploy's state file: QF_COPY_UNIX ($CU18_C109) at or before COPY_AT ($CA18_C109), COPY_AT the mtime of $CM109 (COPY_MARK), the copy line 'R19 judges from it'; REDEPLOY empty; MG_G1=absent and MG_CA2_SEEN=1 written, no BD_A; WB_A none with its counts; FW_TAG NOTAGGED (109-N18a2), FW_B, FW_WHP, FW_KITP and FW_FEEP the planted products' ids ($PRODIDS109), FW_KITPL ids or '-' — no product, kit or plan name and no fictitious amount in it (the same two readings find both in 109-pre3's fee-amount-now log)"
+# 109-N18d — 093 after the copy (RD5, RD6): MG-G1 absent at stage A, MG-CA1 whole on the fresh copy, MG-CA2's OK line, R7
+# applied, LK-CA2 exactly +093:6/6; the ledger and migration.log read again by this rehearsal's own readers
+SCN_C109="$(sv109 "" MIG109_SC)"
+# R7's two ledger readings, as db_judge prints them ("$bl → $nl", each rows:last migration:first 16 hex of its checksum),
+# rebuilt from this rehearsal's own reads (C-M5; S108H 4a‴'s rows:last:cks, one release on): before — LX0 at 109-N18-0, its
+# last row 092 (asserted there), nothing written to the ledger between it and stage A; after — LX18, 093's row
+BL0_C109="$(kv109 "$LX0_C109" rows):$(sv109 "" MIG107_LAST):$(kv109 "$LX0_C109" cks092)"; NL18_C109="$(kv109 "$LX18_C109" rows):$(sv109 "" MIG109_LAST):$(kv109 "$LX18_C109" cks093)"
+R7X_C109="${R7APP_C109#"$(qtv109 inf109.r7id)"}"; R7X_C109="${R7X_C109%(}$(qtr109 r7.blnl '$bl' "$BL0_C109" '$nl' "$NL18_C109")"
+check "$(okline "$O18_C109" MG-G1 "$(qtv109 inf109.mg1abs)")|$(okline "$O18_C109" MG-CA1 "$(qtv109 inf109.mgca1ok)")|$(okline "$O18_C109" MG-CA1 "$MG93OK_C109")|$(okline "$O18_C109" "$(qtv109 p5.mgca2)" "$(qtv109 b1.ca2ok)" "$(qtv109 mg9.ca2okt)")|$(okline "$O18_C109" R7 "$R7X_C109")|$(( $(kv109 "$LX18_C109" rows) - $(kv109 "$LX0_C109" rows) ))|$(okline "$O18_C109" LK-CA2 "$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy)$(qtr109 b1.lkadd '${MIG109_SC%%:*}' "${SCN_C109%%:*}" '${MIG109_SC##*:}' "$SC093_109")")|$(has "$O18_C109" "$(qtv109 p5.afterwait)")|$(kv109 "$LX18_C109" mig093)|$(kv109 "$LX18_C109" cks093)|$(kv109 "$LX18_C109" sc093)|$(kv109 "$LX18_C109" after093)|$(kv109 "$LX18_C109" last)|$(kv109 "$LM18_C109" ok093)|$(kv109 "$LM18_C109" partial093)" \
+      "yes|yes|yes|yes|yes|1|yes|no|1|${PIN093MD5_109:0:16}|$SC093_109/$SC093_109|0|$L93_C109|1|0" \
+  "109-N18d 093 on a first deploy: MG-G1 the copy's ledger without 093 at stage A; MG-CA1 092 still whole and 093 whole on a fresh copy after the copy (its checksum ${PIN093MD5_109:0:16}…, $SC093_109 of $SC093_109, its objects and its column, no row after it); MG-CA2 093's OK line and no PARTIAL one; R7 the ledger moved by exactly 093, applied at a boot, its two readings this rehearsal's own ($BL0_C109 → $NL18_C109: one row more); LK-CA2 every _schema_checks row unchanged but exactly ${SCN_C109%%:*}:$SC093_109/$SC093_109 added; no 'after a wait of' (the wait saw it); read again here: the ledger holds 093 once with the pin's md5, $SC093_109/$SC093_109, nothing after it, its last row 093; migration.log one OK line for it, no PARTIAL"
+# 109-N18e — Parts E, V and U after the copy (EVU-CA1; RD30): the three switches judged off — in the four places, through
+# the installed code on a fresh copy, and in the installed tool's show, Part E's line equal to stage A's show; LIVE_STATUSES
+# [1, 3]; the other five keys judged by LK-CA1 as stage A read them
+check "$(noteline "$O18_C109" EVU-CA1 "$(qtv109 evu9.stagea)")|$(okline "$O18_C109" EVU-CA1 "$(qtv109 evu9.ca1off)" "$(qtv109 evu9.showoff)" "$(qtv109 evu9.ca1offt)")|$(okline "$O18_C109" EVU-CA1 "$(qtv109 evu9.live)")|$(noteline "$O18_C109" EVU-CA1 "$(qtv109 evu9.five)")|$(okline "$O18_C109" LK-CA1 "$(qtv109 p5.lkca1)")|$(failline "$O18_C109" EVU-CA1)|$(okline "$O18_C109" "$(qtv109 inf109.evub1)" "$(qtv109 inf109.evuok)" "$(qtv109 inf109.nsb1tail)")" \
+      "yes|yes|yes|yes|yes|no|yes" \
+  "109-N18e EVU-CA1 (RD30): stage A's show read off through the pin's tool; after the copy Parts E, V and U's switches off in the four places, through the installed code on a fresh copy and in the installed tool's show, Part E's line the same as stage A's; LIVE_STATUSES [1, 3]; the other five new keys judged by LK-CA1, every key as at LK-B1; EVU-B1 ok after DEPLOY; no EVU-CA1 FAIL"
+# 109-N18f — FW-CA1 (RD28, RVC-15): the planted −1/−2 controls, stage A's own rows, every printer's tax line, the follow-up
+# strip, the price feed's cache named
+check "$(okline "$O18_C109" FW-CA1 "$(qtv109 fw9.plant)")|$(okline "$O18_C109" FW-CA1 "$(qtv109 fw9.real)")|$(okline "$O18_C109" FW-CA1 "$(qtv109 fw9.text)")|$(okline "$O18_C109" FW-CA1 "$(qtv109 fw9.strip)")|$(noteline "$O18_C109" FW-CA1 "$(qtv109 fw9.cache)")|$(failline "$O18_C109" FW-CA1)" \
+      "yes|yes|yes|yes|yes|no" \
+  "109-N18f FW-CA1: on planted rows through the installed code the withheld product's row (-1) leaves every reader and the kit's (-2) stays; on stage A's own rows the same; QuoteTaxLine and every printer's tax line Part FW's, naming neither URA nor UCC; the follow-up scan's strip holds; the public price feed's cache named; no FW-CA1 FAIL"
+# 109-N18g — O15-CA1 (RD15, RD30): the planted plan rows through the installed code, and the key absent — the build equal to
+# Part FW's withhold alone; no id named
+check "$(okline "$O18_C109" O15-CA1 "$(qtv109 o15.plant)")|$(okline "$O18_C109" O15-CA1 "$(qtv109 o15.absent)")|$(failline "$O18_C109" O15-CA1)|$(noteline "$O18_C109" O15-CA1 "$(qtv109 o15.leaves)")" \
+      "yes|yes|no|no" \
+  "109-N18g O15-CA1: planted plan rows through the installed code (a listed id leaves split, the feed and the tools API, an unlisted one stays); ai_plan_exclude_ids absent on a fresh copy, so the build is Part FW's withhold alone; no plan named as left out; no O15-CA1 FAIL"
+# 109-N18h — SC-CA1 (RD36): the installed set_config's refusals and its control, each on a throwaway data folder of its own,
+# dropped at once; the control's line never printed
+check "$(okline "$O18_C109" SC-CA1 "$(qtv109 sc9.scope)")|$(okline "$O18_C109" SC-CA1 "$(qtv109 sc9.hours)")|$(okline "$O18_C109" SC-CA1 "$(qtv109 sc9.text)")|$(okline "$O18_C109" SC-CA1 "$(unq109 sc9.ids)")|$(okline "$O18_C109" SC-CA1 "$(unq109 sc9.ctl)")|$(okline "$O18_C109" SC-CA1 "$(qtv109 sc9.qf)")|$(failline "$O18_C109" SC-CA1)|$(grep -cxF -- "$(qtv109 sc9.741)" <<<"$O18_C109")|$SC0_C109:$(ls -1d "$SCD_C109"* 2>/dev/null | grep -c .)" \
+      "yes|yes|yes|yes|yes|yes|no|0|0:0" \
+  "109-N18h SC-CA1: the installed set_config refuses existing_customer_scope everyone, the two hours at 0 and 169, the 301-character and the 'refund' reply, ai_plan_exclude_ids \"12,x\" — each exit 1, each throwaway folder still empty — and accepts \"7, 41\" (the control), Part QF's order refusal holding; the control's bare line '  ai_plan_exclude_ids = 7,41' never printed — a static absence as built (sc_run's output stays in the script's \$o and is only grep'ed; only a script that echoed it would fail this reading); no ${SCD_C109}* folder before the run or after it (the script drops each)"
+# 109-N18i — WB_A none (RD33): win-back today read none at stage A, so the deploy's own summary prints no owner's step
+check "$(noteline "$O18_C109" WB-N1 "$(qtv109 inf109.wbnone)")|$(has "$O18_C109" "$(qtv109 ow.deployhd)")|$(has "$O18_C109" "$(qtr109 ow.wbne '$BASELINE_VERSION' "$BV109")")|$(has "$O18_C109" "$(qtv109 ow.fwhd)")|$(has "$O18_C109" "$(qtv109 ow.h0clast)")" \
+      "yes|no|no|no|no" \
+  "109-N18i WB-N1 read win-back today none at stage A (WB_A none): the deploy's own summary prints no owner's step — not H0c's 'one now' block, not the 'NOT ESTABLISHED' win-back paragraph, none of the same-day steps"
+# 109-N18j — the rollback block of the deploy's own summary (RD19, RD20): RB_BACK and RB_STAYS each printed alone, right
+# after their heading; all five switches read off (Part QF's absent), so no switch-off command; the rollback command alone
+RBC_C109="$(qtr109 rb9.chg '$BASELINE_VERSION' "$BV109" '$BASELINE_COMMIT' "$B109")"
+RBB_C109="  $(qtr109 rb9.backp '$BASELINE_VERSION' "$BV109")"; RBS_C109="  $(qtv109 rb9.staysp)"
+L1_C109="$(lnx_c109 "$O18_C109" "$RBC_C109")"; L2_C109="$(lnp_c109 "$O18_C109" "$RBB_C109" "$L1_C109")"; L3_C109="$(lnp_c109 "$O18_C109" "$RBS_C109" "$L2_C109")"
+check "$(order106 "$O18_C109" "$RBC_C109" "$RBB_C109" "$RBS_C109" "$(qtv109 rb9.never)" "$(qtv109 rb9.alloff)" "      $EXP_ROLLBACK109")|$(( L2_C109 - L1_C109 )):$(( L3_C109 - L2_C109 )):$(sed -n "$(( L3_C109 + 1 ))p" <<<"$O18_C109" | grep -c .)|$(for v109 in QF_FULL_OFF_CMD QF_FEES_OFF_CMD EC_OFF_CMD WB_OFF_CMD CS_OFF_CMD; do cr_c109="$(cmd109 "$v109")"; case "$cr_c109" in '<cmd109'*|'') echo "unrendered:$v109" ;; *) grep -cxF -- "      $cr_c109" <<<"$O18_C109" ;; esac; done | paste -sd, -)|$(grep -cxF -- "      $EXP_ROLLBACK109" <<<"$O18_C109")" \
+      "ordered|1:1:0|0,0,0,0,0|1" \
+  "109-N18j the deploy's rollback block: what a rollback changes, RB_BACK and RB_STAYS each on its own line right after it, a blank line after them; 'all five read off … nothing to switch off now' (Part QF's two absent, Parts E, V and U's off) — none of the five off commands printed, each rendered from its own assignment first (an unrendered one is named, never read as 0); the rollback command alone, once"
+# 109-N18k — 4h carried (RD17): AC-CA2 ok on identical webhook.php files (5.18.109 no longer changes it); VN-CA4's deploy
+# note, never 'not taken'; no 'waiting up to' (the deploy run makes no poll)
+check "$(okline "$O18_C109" AC-CA2 "$(qtr109 p5.acca2 '$BASELINE_VERSION' "$BV109")")|$(git -C "$REPO" diff --quiet "$B109F" "$P109F" -- "$P/webhook.php" && echo same || echo differ)|$(noteline "$O18_C109" VN-CA4 "$(qtv109 p5.vnca4d)")|$(grep -F -- "$(qtv109 inf109.notep)VN-CA4 " <<<"$O18_C109" | grep -cF -- "$(qtv109 p5.nottaken)")|$(has "$O18_C109" "$(qtv109 p5.waitupto)")" \
+      "yes|same|yes|0|no" \
+  "109-N18k 4h carried: AC-CA2 ok, its two webhook.php files the same in Git ($BV109 → $V109: RD17); VN-CA4's deploy note against the baseline at the copy's start, never 'not taken'; no 'waiting up to' in the deploy run"
+# 109-N18l — 4b: LM-CA2 counts 4b's records (W1 and W4 late, W1 with its digits; W2 and W3 early), in the plugin's zone
+check "$(noteline "$O18_C109" LM-CA2 "$(qtr109 p5.lmsinks '$tz' "$TZ7_107")" "$(qtv109 p5.whlog):$W4BL_C109/$W4BD_C109 ")" "yes" \
+  "109-N18l LM-CA2 (QD21, carried): webhook_log.json $W4BL_C109/$W4BD_C109 — W1 and W4 read late, W1 with its digits; W2 (UTC's wall clock naming no zone, read in $TZ7_107) and W3 early — the reader's control held, its zone the plugin's"
+# 109-N18o — stage R's other readings (S108H 108-4a‴): SA-CA1's judgement — exactly the plans stage A read archived exactly
+# true, by count and ids, read from the stand-in by SA's own rule (uplans109, never typed; with none the script prints no
+# ids clause, and neither does the expected text), every other plan kept, the controls; LM-CA1, AC-CA1, ME-CA1's NOT YET
+# note (the deploy run makes no poll), ME-CA2 one note per job of its three (RVC-11's customer_reminders among them), no
+# ME-CA2 FAIL; R18. (S108H's p5.sacache clause is gone in 5.18.109: not expected.)
+TN18_C109="$(kv109 "$UP18_C109" true)"; TI18_C109="$(kv109 "$UP18_C109" trueids)"
+SAX_C109="$(qtr109 p5.saokn '${SA_ARCH_N:-?}' "$TN18_C109")$( [ "${TI18_C109:--}" = "-" ] || qtr109 p5.saokids '$SA_ARCH' "$TI18_C109")$(qtv109 p5.saokkeep)"
+check "$(okline "$O18_C109" SA-CA1 "$(qtv109 p5.saok)" "$SAX_C109")|$(case "$TN18_C109" in [0-9]*) echo read ;; *) echo "unread:$TN18_C109" ;; esac)|$(failline "$O18_C109" SA-CA1)" "yes|read|no" \
+  "109-N18o1 SA-CA1 on stage A's own plan rows through the installed code: exactly the $TN18_C109 plan(s) the stand-in holds archived exactly true$( [ "${TI18_C109:--}" = "-" ] || echo " (#$TI18_C109)") left out by the assistant's list and the public feed, every other kept, the planted archived true row left out and the planted archived 1 kept (the controls) — read by SA's own rule from the stand-in, never typed; no SA-CA1 FAIL"
+check "$(okline "$O18_C109" LM-CA1 "$(qtr109 p5.lmca1 '$EXPECTED_VERSION' "$V109")")|$(okline "$O18_C109" AC-CA1 "$(qtv109 p5.acca1)")|$(noteline "$O18_C109" "$(qtv109 p7.me1)" "$(qtv109 p5.menopoll)")|$(grep -c "^$(qtv109 inf109.notep)$(qtv109 p7.me2) " <<<"$O18_C109")|$(grep -c "^$(qtv109 inf109.failp)$(qtv109 p7.me2) " <<<"$O18_C109")|$(noteline "$O18_C109" "$(qtv109 p7.me2)" "$(why_c109 "$JA_C109")")|$(noteline "$O18_C109" "$(qtv109 p7.me2)" "$(why_c109 "$JI_C109")")|$(noteline "$O18_C109" "$(qtv109 p7.me2)" "$(why_c109 "$JC_C109")")|$(has "$O18_C109" "$(qtv109 inf109.okp)$(qtv109 inf109.r18ok)")" \
+      "yes|yes|yes|$(wc -w <<<"$ME2J_C109" | tr -d ' ')|0|yes|yes|yes|yes" \
+  "109-N18o stage R carried: LM-CA1 ok; AC-CA1 ok; ME-CA1 a NOT YET note (the deploy run makes no poll); ME-CA2 one note per job of $ME2J_C109, each naming what it loads, customer_reminders among them (RVC-11), no FAIL; R18 ok"
+# 109-N18m, n — master's close pass, then the --after-only: PASSED, each step pair as production holds it
+master106 "109-N18m"
+aft109 "109-N18n" PASSED $L2ON109
+AFT18_C109="$AFT109"
+KOFF_C109="$(qtv109 inf109.fwkw)"; KOFF_C109="${KOFF_C109%%'$kh'*}"   # "kept off the forms: ", from FW-G1's own words
+check "$(noteline "$AFT18_C109" LM-ON "$(qtr109 p5.lmsinks '$tz' "$TZ7_107")" "$(qtv109 p5.whlog):$W4BL_C109/$W4BD_C109 ")|$(noteline "$AFT18_C109" SA-CA1 "$(qtv109 p5.saafter)")|$(noteline "$AFT18_C109" VN-CA4 "$(qtv109 p5.vnca4a)")|$(grep -F -- "$(qtv109 inf109.notep)VN-CA4 " <<<"$AFT18_C109" | grep -cF -- "$(qtv109 p5.nottaken)")|$(noteline "$AFT18_C109" FW-CA1 "$(qtv109 fw9.after)")|$(noteline "$AFT18_C109" FW-G1 "$(qtv109 fw9.again)" "${KOFF_C109}no.")|$(okline "$AFT18_C109" "$(qtv109 p7.me1)" "$(qtv109 p7.pass)" "$(qtv109 p7.clause)")|$(r18keep109 "109-N18n" "$AFT18_C109")|$(nm_c109 <<<"$AFT18_C109")|$(amtn_c109 <<<"$AFT18_C109")" \
+      "yes|yes|yes|0|yes|yes|yes|held|0|0" \
+  "109-N18p the --after-only after master's close pass: LM-ON the same webhook_log.json $W4BL_C109/$W4BD_C109 (COPY_AT from the state file); SA-CA1's deploy-run note; VN-CA4's, never 'not taken'; FW-CA1's note and FW-G1 (b)–(d) read again by the deploy's ids — kept off the forms: no; ME-CA1 PASS with its clause; R18 held; no name and no amount printed"
+# 109-N18q — the owner's steps (RD22; RVS-11, RVS-12, RVS-13; RD33), in the owner's order, each command alone: the wording
+# step printing FW_WORDING_CMD (texts o9:same) after RVS-11's sentence; KB part 1's two commands; O15's set command (exn=0:
+# no 'NOT TWO' line); the checks; H0 and H0b with their commands under RVS-13's test-number rule; Part QF NOT YET with no
+# command (FW_OFFFORMS no); H0c LAST with Part X's sentence and WB_ON_CMD; then the rollback paragraph
+LFW_C109="$(lnx_c109 "$AFT18_C109" "      $(cmd109 FW_WORDING_CMD)")"
+check "$(order106 "$AFT18_C109" \
+          "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")" "$(qtv109 ow.fwhd)" "$(qtv109 ow.fw4)" "      $(cmd109 FW_WORDING_CMD)" \
+          "$(qtv109 ow.kbhd)" "      $(cmd109 KB1_DRY_CMD)" "      $(cmd109 KB1_CMD)" "$(qtv109 ow.o15hd)" "      $(cmd109 O15_SET_CMD)" \
+          "$(qtv109 ow.ckhd)" "$(qtv109 ow.h0hd)" "$(qtv109 ow.h0off)" "      $(cmd109 EC_ON_CMD)" "$(qtv109 ow.h0boff)" "      $(cmd109 CS_ON_CMD)" \
+          "$(qtv109 ow.qfhd)" "$(qtv109 ow.qfno)" "$(qtv109 ow.qfnocmd)" "$(qtv109 ow.h0clast)" "$(unq109 ow.partx)" "      $(cmd109 WB_ON_CMD)" \
+          "$(qtv109 ow.onlyif)")|$( [ "$LFW_C109" -gt 1 ] && sed -n "$(( LFW_C109 - 1 ))p" <<<"$AFT18_C109" | grep -cF -- "$(qtv109 ow.fwrvs11)")|$(has "$AFT18_C109" "$(qtv109 ow.h0rvs13)")|$(has "$AFT18_C109" "$(qtv109 ow.o15not2)")|$(has "$AFT18_C109" "$(qtv109 ow.fwdone1)")|$(grep -cxF -- "      $(cmd109 QF_FEES_ON_CMD)" <<<"$AFT18_C109")" \
+      "ordered|1|yes|no|no|0" \
+  "109-N18q the owner's steps after a PASSED --after-only, in the owner's order: the same day — 4. the wording, the three texts O-9's, so FW_WORDING_CMD alone, right after RVS-11's sentence; 5. KB part 1, its dry run then its write; O15's set command (no 'NOT TWO' line: none set); 6. the checks; next — H0 and H0b, each with its command, under RVS-13's rule; then — Part QF NOT YET (FW_OFFFORMS no), no command printed; last — H0c with Part X's sentence and WB_ON_CMD; then the rollback paragraph"
+# 109-N18r — every command the owner's steps print equals its display variable's own assignment (cmd109): exactly the seven,
+# in order, nothing else six spaces in; the rollback block's command once, and all five read off
+LA_C109="$(lnp_c109 "$AFT18_C109" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")")"; LB_C109="$(lnp_c109 "$AFT18_C109" "$(qtv109 ow.onlyif)" "$LA_C109")"
+OWC_C109="$( [ "$LA_C109" -gt 0 ] && [ "$LB_C109" -gt "$LA_C109" ] && sed -n "${LA_C109},${LB_C109}p" <<<"$AFT18_C109" | grep -E '^      [^ ]')"
+OWX_C109="$(for v109 in FW_WORDING_CMD KB1_DRY_CMD KB1_CMD O15_SET_CMD EC_ON_CMD CS_ON_CMD WB_ON_CMD; do printf '      %s\n' "$(cmd109 "$v109")"; done)"
+check "$( [ -n "$OWC_C109" ] && [ "$OWC_C109" = "$OWX_C109" ] && echo same || echo "differs:$(diff <(printf '%s\n' "$OWC_C109") <(printf '%s\n' "$OWX_C109") | grep -c '^[<>]')")|$(grep -c . <<<"$OWC_C109")|$(grep -cxF -- "      $EXP_ROLLBACK109" <<<"$AFT18_C109")|$(has "$AFT18_C109" "$(qtv109 rb9.alloff)")" \
+      "same|7|1|yes" \
+  "109-N18r every command the owner's steps print is its display variable's own assignment, rendered (cmd109): FW_WORDING_CMD, KB1_DRY_CMD, KB1_CMD, O15_SET_CMD, EC_ON_CMD, CS_ON_CMD, WB_ON_CMD, in that order and nothing else; the rollback command once; all five switches read off"
+# 109-N18w1, w2 — 4b's two weakened copies (S108H 108-4b*), each an --after-only (LM-ON shares the reader): the zone
+# dropped, and received_at dropped from the stamp's keys — each turns the reader's control: NOT ESTABLISHED, never its counts
+anc109 c109-4bzone "$(qtv109 p5.zone)" 'return (new DateTime($v))->getTimestamp();'
+anc109 c109-4bkey "$(qtv109 p5.rkey)" "'logged_at', 'when'] as \$k) {"
+for w109 in zone key; do
+  idle104; fresh109; mutant109 "c109-4b-$w109" "c109-4b$w109" -- --after-only
+  check "$(noteline "${MUT109:-}" LM-ON "$(qtr109 p5.lmsinksno '${tz:-not reported}' "$TZ7_107")")|$(noteline "${MUT109:-}" LM-ON "$(qtr109 p5.lmsinks '$tz' "$TZ7_107")")" "yes|no" \
+    "109-N18w$( [ "$w109" = zone ] && echo 1 || echo 2) a weakened copy ($( [ "$w109" = zone ] && echo "a stamp naming no zone read in the process's own zone" || echo "received_at no longer a stamp's key")): LM-ON reads NOT ESTABLISHED — the reader's control did not hold — never its counts: caught"
+done
+# 109-N18x — 4b's records taken away: webhook_log.json back byte for byte with its mode, nothing kept, no weakened copy left
+X4BB_C109="$(seedk109 "$PD" whlog_back w4b)"
+check "$(sd109 "$X4BB_C109" op)|$(sd109 "$X4BB_C109" since)|$(sd109 "$X4BB_C109" kept_files)|$( [ -e "$DATA/webhook_log.json" ] && sha256sum < "$DATA/webhook_log.json" | cut -c1-64 || echo absent)|$(kept109)|$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)" \
+      "whlog_back|as-planted|0|$WL0_C109|0|0" \
+  "109-N18x webhook_log.json put back byte for byte with its mode (whlog_back, as the plant left it); nothing kept; no weakened copy left in the clone"
+echo "  note  RH-NOTE 109-N18: 4b′ (a real record posted through the web stand-in after the copy) is optional in map-cases and is not made here; LM-CA2's and LM-ON's counts are judged on the planted records alone (S108H's note, carried)"
+# 109-N18s — S1 (MAP-rehearse §3.4): 5.18.109 serving after a first deploy, REDEPLOY empty; Part QF's two switches absent,
+# the eight new keys absent, K, Q and W.1 '1'; 093 whole in the ledger, its last row; O-9's sentence still; the stand-in at
+# its base; nothing kept, no trigger armed; then F16's two readings (reset109's, for a helper that leaves S1)
+LXS1_C109="$(ledgerx109)"; PLS1_C109="$(places109 quote_fees_enabled connection_quote_full_enabled)"
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(tr ' ' '\n' <<<"$PLS1_C109" | sed -E 's/^([a-z_]+)=k:([a-z0-9]+),s:([a-z0-9]+),.*/\1:\2:\3/' | paste -sd, -)|$(keys109)|$(kvs109 kjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kv109 "$LXS1_C109" mig092)|$(kv109 "$LXS1_C109" mig093)|$(kv109 "$LXS1_C109" sc093)|$(kv109 "$LXS1_C109" last)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(u99_state_102)|$(kept109)|$(stk109)|$(kept107)|$(LEFT109)" \
+      "$P109|$V109|0||quote_fees_enabled:absent:absent,connection_quote_full_enabled:absent:absent|$EXPK109|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|1|1|$SC093_109/$SC093_109|$L93_C109|o9|base|0|0|0|none" \
+  "109-N18s S1: $P109 ($V109) serving after a first deploy, every file as the pin has it, REDEPLOY empty; Part QF's two switches absent in kyc_config.json and the store row; the eight new keys absent; K, Q and W.1 '1' in kyc_config.json and in the store row (S108H's S1 read both); 092 and 093 whole in the ledger, 093 its last row ($L93_C109); O-9's sentence in the three texts; the stand-in uCRM at its base; nothing kept, no trigger armed"
+FW18_C109="$(fuwin109)"
+check "$(kv109 "$FW18_C109" win)|$(kv109 "$FW18_C109" cand)|$(kv109 "$FW18_C109" openwin)|$(kv109 "$FW18_C109" opendue)|$(kv109 "$FW18_C109" approvedlive)|$(kv109 "$FW18_C109" sql)" "0|0|0|0|0|same" \
+  "109-N18tf S1's follow-up window empty (rh109q.py fuwin, under the clock): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)"
+mpcheck109 "109-N18tm"
+
+# ════ N19 — 5b, 5c on S1 (S108H 108-5 part two :3421–3442, one release on) ═════════════════════════════════════════════
+ST19_C109="$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)"
+# 109-N19b — a deploy typed over 5.18.109's own install: the container already serves the pin — the deploy skipped, the
+# checks run as --after-only runs them, never a question: the attestation's and DEPLOY's answers typed 'no' at their
+# prompts, so that a script that wrongly asked would stop with nothing changed — and neither prompt is reached (unans109)
+D5B_C109="$(data94)"
+idle104; fresh109; O5B_C109="$(run109c --type "$(qtv109 tag109.prompt)=no" --type "$(qtv109 inf109.typedeploy)=no")"; T5B_C109="$(last109)"
+check "$(has "$O5B_C109" "$(qtv109 inf109.notep)$(qtr109 p6.skip '$EXPECTED_PLUGIN_COMMIT' "$P109")")|$(went109 "$O5B_C109")|$(tagged109 "$O5B_C109")|$(verd109 "$O5B_C109")|$(rc109)|$(quiet109)|$(sha256sum < "$STATE109" | cut -c1-16)|$(q105 stcmp "$(onall109 "$O5B_C109")" "$(expect109 $L2ON109)")|$(has "$O5B_C109" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")")|$(unans109 "$T5B_C109")|$(a13keep109 109-N19b "$O5B_C109")|$(r18keep109 109-N19b "$O5B_C109")" \
+      "yes|nono|no|PASSED|0|$P109|0|0|samekey|$D5B_C109|$ST19_C109|same|yes|key1=$(qtv109 tag109.prompt),key2=$(qtv109 inf109.typedeploy)|none|held" \
+  "109-N19b a deploy over $V109's own install: 'the container already serves $P109 — skipping the deploy, running the checks', neither the attestation's nor DEPLOY's question asked (both answers unreached); PASSED in the --after-only form (exit 0), each step pair as it stands, the owner's steps after it; nothing written — no backup, no state file, the LK key and the state file as they were; A13 not reached, R18 held"
+# 109-N19c, c2 — a --check over 5.18.109's own install: refused before stage A, naming the pin and the release; AFTER_CMD alone
+# on the line after the STOP (5c′); nothing changed
+D5C_C109="$(data94)"
+idle104; fresh109; O5C_C109="$(run109c --check)"; T5C_C109="$(last109)"
+X5C_C109="$(qtv109 inf109.stopp)$(qtr109 p6.chk '$EXPECTED_PLUGIN_COMMIT' "$P109" '$EXPECTED_VERSION' "$V109")"
+nogo109 "109-N19c a --check over $V109's own install: refused before stage A — '--check is stage A before a deploy, and the container already serves $P109 ($V109) — run --after-only instead', 'Nothing was changed', exit 1, never a question, nothing changed" \
+  "$X5C_C109" "$O5C_C109" "$D5C_C109" "$P109"
+check "$(LX="$X5C_C109" awk 'f { print; exit } $0 == ENVIRON["LX"] { f = 1 }' <<<"$O5C_C109")|$(grep -cxF -- "      $EXP_AFTER109" <<<"$O5C_C109")|$(sha256sum < "$STATE109" | cut -c1-16)|$(a13keep109 109-N19c "$O5C_C109")|$(fails "$O5C_C109")|$(unans109 "$T5C_C109")" \
+      "      $EXP_AFTER109|1|$ST19_C109|none|0|none" \
+  "109-N19c2 5c′: AFTER_CMD alone on the line after the STOP, once, its own log; the state file as it was; A13 not reached; no FAIL line"
+# 109-N19z — step C's exit, S1 (what step C2 starts from): N19's two runs changed nothing of 109-N18s's S1 — the deploy's
+# state file byte for byte as D1 left it; then F16's two readings (reset109's, for a step that ends on S1)
+LXZ_C109="$(ledgerx109)"
+check "$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sha256sum < "$STATE109" | cut -c1-16)|$(keys109)|$(kv109 "$LXZ_C109" mig093)|$(kv109 "$LXZ_C109" last)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(u99_state_102)|$(kept109)|$(stk109)|$(kept107)|$(LEFT109)" \
+      "$P109|0||$ST19_C109|$EXPK109|1|$L93_C109|o9|base|0|0|0|none" \
+  "109-N19z step C's exit, S1: $P109 serving with every file the pin's, REDEPLOY empty, the deploy's state file as D1 left it, the eight new keys absent, 093 once in the ledger and its last row, O-9's sentence in the three texts, the stand-in uCRM at its base, nothing kept, no trigger armed"
+FWC_C109="$(fuwin109)"
+check "$(kv109 "$FWC_C109" win)|$(kv109 "$FWC_C109" cand)|$(kv109 "$FWC_C109" openwin)|$(kv109 "$FWC_C109" opendue)|$(kv109 "$FWC_C109" approvedlive)|$(kv109 "$FWC_C109" sql)" "0|0|0|0|0|same" \
+  "109-N19zf S1's follow-up window empty as step C ends (rh109q.py fuwin, under the clock; F16)"
+mpcheck109 "109-N19zm"
+# ══ STEP109 C2 ══
+# F16: none — N20 brings no inbound message: master_schedule plants through rh107-seed's sched ops (the store's own row, never a conversation), 108-7's planted [master] lines in plugin.log, master's close passes
+echo; echo "== 109-C2. ME-CA1 and ME-CA2 on S1 (S1 → S1; N20) =="
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step C2 (MAP-rehearse §6 Step C, N20; §7.2): step C's third case, split off before the first trial (C-I3: step C whole
+# held D1, two weakened copies and some twenty-five --after-only runs and polls, past §7.2's 60 minutes by its run count).
+# It starts on S1 as step C left it (109-N19z) and ends on S1 (109-N20zz), every plant kept first and put back. Every text
+# a case expects is a registered quoted text (109-0q; its keys are reg-C's, and reg-C2's one new key); every value and
+# helper of step C is in the shell this step is restored with — said here once, before any write.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in aft109 master106 run109c pollrun109 idle104 fresh109 last109 rc109 secs109 verd109 fails okline noteline failline has check n103 \
+            kv109 ms109 sget109 qtv109 qtr109 seedk107 sd107 kept107 kept109 stk109 pk109 pb109 mstamp107 clkfwd107 schedath107 tag106 \
+            anc109 mutant109 fuwin109 mpcheck109 live installed109 keys109 qw109 u99_state_102 LEFT109 fnow104 why_c109 me2t_c109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step C2 needs $f109(), which neither 109.0, step C nor the chain defined"; exit 2; }
+done
+for v109 in DEPLOY109 P109 P109F V109 STATE109 R109 R107 SB PD REPO P107R KEEP107 L2ON109 TZ7_107 EXP_AFTER109 EXPK109 AMT1_109 \
+            ME2J_C109 JA_C109 JI_C109 JC_C109 ST19_C109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step C2 needs $v109, which neither 109.0, step C nor the chain set"; exit 2; }
+done
+# 109-N20-e — the entry: S1 as step C left it (109-N19z): the state file's sha256 109-N19z read, nothing kept, no trigger
+check "$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)|$(kept109)|$(stk109)|$(kept107)|$(LEFT109)|$(u99_state_102)" \
+      "$P109|0||${ST19_C109:-unset}|0|0|0|none|base" \
+  "109-N20-e step C2 begins on S1, as step C left it: $P109 serving, every file the pin's, REDEPLOY empty, the deploy's state file as 109-N19z read it, nothing kept by either seed or by pk109, no trigger armed, the stand-in uCRM at its base"
+
+# ════ N20 — 108-7 on S1: ME-CA1 and ME-CA2 (S108H :3443–3618, one release on: RD18's three jobs; RVC-11's 7f) ═══════════
+# Every master_schedule plant through rh107-seed.php's sched ops (the store's own save(), the row kept first in KEEP107 and
+# put back byte for byte); plugin.log and the state file kept by pk109. The job names are master's; ME-CA2's three are read
+# from the script (ME2_JOBS: ai_reply, inbound_mail and — since 5.18.109, RVC-11 — customer_reminders).
+ao7_c109() { idle104; fresh109; AO7_C109="$(run109c --after-only)"; AOT7_C109="$(last109)"; AORC7_C109="$(rc109)"; }   # one --after-only under the clock
+ao7v_c109() {   # ao7v_c109 — the latest ao7_c109 read as aft109 reads a run (S108H's ao7v108): VERDICT|agree, or VERDICT|disagree:RC:FAILS
+  local v e g; v="$(verd109 "$AO7_C109")"; g="$AORC7_C109:$(fails "$AO7_C109")"
+  case "$v" in PASSED) e="0:0" ;; NOTYET) e="3:0" ;; FAILED:[1-9]*) e="1:${v#FAILED:}" ;; *) e="refused:$v" ;; esac
+  if [ "$g" = "$e" ]; then echo "$v|agree"; else echo "$v|disagree:$g"; fi
+}
+me2plant_c109() {   # me2plant_c109 TAG SET-JSON — one master_schedule plant (rh107-seed's sched: the row kept first, read back before it answers): op|read
+  local k; k="$(seedk107 "$P107R" sched "$1" "$2")"; printf '%s\n' "$k" > "$R109/logs/me2plant-$1.json"
+  echo "$(sd107 "$k" op)|$( [ "$(n103 "$(sd107 "$k" entries)")" -ge 1 ] && echo read)"
+}
+me2back_c109() { sd107 "$(seedk107 "$P107R" sched_back "$1")" fixture; }   # me2back_c109 TAG — master_schedule's row put back byte for byte: 1
+CU20_C109="$(sget109 "$STATE109" COPY_AT)"; ST20_C109="$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)"; MB20_C109="$(kv109 "$(ms109)" budget)"
+ME1ID_C109="$(qtv109 p7.me1)"; ME2ID_C109="$(qtv109 p7.me2)"; PJ_C109=followup_send   # the check names; the follow-up job the poll's plant sits on (R7:1338)
+check "$(case "$CU20_C109" in [1-9]*) echo read ;; *) echo unread ;; esac)|$(case "$TZ7_107" in */*) echo zone ;; *) echo unread ;; esac)|$(wc -w <<<"$ME2J_C109" | tr -d ' ')|$( [ "$(printf '%s\n' "$(why_c109 "$JA_C109")" "$(why_c109 "$JI_C109")" "$(why_c109 "$JC_C109")" | sort -u | grep -vc '^<')" = 3 ] && echo whys)|$(case "$MB20_C109" in absent|[0-9]*) echo read ;; *) echo "unread:$MB20_C109" ;; esac)|$(kept107)" \
+      "read|zone|3|whys|read|0" \
+  "109-N20-0 the deploy's COPY_AT from its state file, master's zone ($TZ7_107); ME-CA2's three jobs read from the script ($ME2J_C109), each with the script's own words for what it loads; master_budget_seconds read ($MB20_C109); nothing kept by the 107 seed"
+# 109-N20a — PASS: master's close pass, then the --after-only — ME-CA1 PASS with its clause; 5.18.107's caught-error clause
+# nowhere (found by the same reading in 5.18.107's own runs)
+master106 "109-N20a0"
+aft109 "109-N20a-ao" PASSED $L2ON109
+check "$(okline "$AFT109" "$ME1ID_C109" "$(qtv109 p7.pass)" "$(qtv109 p7.clause)")|$(grep -cF -- "$(qtv109 p7.cj107)" <<<"$AFT109")|$( [ "$(grep -lF -- "$(qtv109 p7.cj107)" "$R107"/run-*.txt 2>/dev/null | grep -c .)" -ge 1 ] && echo read107)" "yes|0|read107" \
+  "109-N20a ME-CA1 PASS — each follow-up job started after the copy and returned to master — its clause saying errors master caught are not judged and no log of master's is read (QD20); 5.18.107's caught-error clause nowhere (found by the same reading in 5.18.107's own runs)"
+# 109-N20a2 — the retired log half: [master] lines planted in plugin.log in master's own format and zone (a FIXTURE: a cycle
+# complete before the copy, the four follow-up jobs after it and a complete cycle, then a followup_send ERROR after it with
+# an RH109SECRET- text) — 5.18.109 reads no log of master's: PASS, exit 0. plugin.log kept first (pk109), put back after
+PLOG_C109="$PD/data/plugin.log"; pk109 plog-c109 "$PLOG_C109"
+{ printf '[%s] [master] RUN followup_close\n' "$(mstamp107 $((CU20_C109 - 120)))"; printf '[%s] [master] Cycle complete in 1s\n' "$(mstamp107 $((CU20_C109 - 60)))"
+  for j109 in followup_close followup_scan followup_run followup_send; do printf '[%s] [master] RUN %s\n' "$(mstamp107 $((CU20_C109 + 60)))" "$j109"; done
+  printf '[%s] [master] Cycle complete in 2s\n' "$(mstamp107 $((CU20_C109 + 62)))"
+  printf '[%s] [master] ERROR followup_send: RH109SECRET- a thrown error\n' "$(mstamp107 $((CU20_C109 + 90)))"; } >> "$PLOG_C109"
+chown 1000:1000 "$PLOG_C109"
+PLN_C109="$(grep -c '\] \[master\] ERROR followup_send: RH109SECRET-' "$PLOG_C109")"
+aft109 "109-N20a2-ao" PASSED $L2ON109
+check "$PLN_C109|$(okline "$AFT109" "$ME1ID_C109" "$(qtv109 p7.pass)" "$(qtv109 p7.clause)")|$(grep -cF -- "$(qtv109 p7.cj107)" <<<"$AFT109")|$(pb109 plog-c109)|$(stk109)" "1|yes|0|same|0" \
+  "109-N20a2 [master] lines planted in plugin.log (a FIXTURE in master's own format and zone), a followup_send ERROR after the straddling cycle among them: ME-CA1 still PASS, exit 0 — 5.18.109 reads no log of master's; plugin.log put back as it was (pk109/pb109: bytes, owner and mode), nothing left kept"
+# 109-N20b — the poll (S108H 108-7b). The plant: followup_send at (L, -1), L the clock's now, after the copy, with no later
+# entry. The script waits ('ME-CA1 waiting up to'); pollrun109 acts 1 s after that line: a later cycle written (cycle: FAIL),
+# followup_send re-dispatched (missed: NOT YET), or with master_budget_seconds 0 the clock moved past the bound (nocycle:
+# NOT YET, the summary's NOT YET form, AFTER_CMD alone)
+for c109 in cycle missed nocycle; do
+  K7_C109="$(seedk107 "$P107R" sched "s109-7b-$c109" '"set":{"followup_send":{"ago_s":0,"duration_ms":-1}}')"
+  check "$(sd107 "$K7_C109" op)|$( [ "$(n103 "$(sd107 "$K7_C109" entries)")" -ge 1 ] && echo read)" "sched|read" \
+    "109-N20bk-$c109 the (L, -1) plant on $PJ_C109 took (rh107-seed's sched, the row kept first; read back before it answers)"
+  idle104
+  case "$c109" in
+    cycle)   pollrun109 "109-N20b-$c109" "$DEPLOY109" -- schedath107 "a109-7b-$c109" event_processor -30 5 ;;
+    missed)  pollrun109 "109-N20b-$c109" "$DEPLOY109" -- schedath107 "a109-7b-$c109" "$PJ_C109" -30 5 ;;
+    nocycle) K0_C109="$(seedk107 "$P107R" budget g109-7b '"seconds":0')"
+             check "$(sd107 "$K0_C109" budget)" "0" "109-N20b0 master_budget_seconds 0 in the store's kyc_config row (a small budget, said so: the poll's bound is then 360 s)"
+             pollrun109 "109-N20b-$c109" "$DEPLOY109" -- clkfwd107 420 ;;
+  esac
+  T7_C109="$(secs109)"; A7_C109="$(( $(cat "$R109/rc/run-$(last109).t1" 2>/dev/null || echo 0) - $(stat -c %Y "$R109/logs/act-$(tag106 "109-N20b-$c109").rc" 2>/dev/null || echo 0) ))"   # from the ACTION's end to the run's
+  case "$c109" in
+    cycle)   check "$HOLDSAW109|$HOLDRC109|$(rc109)|$(has "$HOLDOUT109" "$(qtv109 inf109.mewait)")|$(failline "$HOLDOUT109" "$ME1ID_C109" "$(qtr109 p7.fail1 '${v#fail}' " $PJ_C109")")|$(verd109 "$HOLDOUT109")" \
+                   "yes|0|1|yes|yes|FAILED:1" \
+               "109-N20b (L, -1) then a later cycle written while the poll waits: 'ME-CA1 waiting up to', then ME-CA1 FAIL — $PJ_C109 started after the copy and never returned to master, and a later cycle has begun; FAILED, exit 1" ;;
+    missed)  check "$HOLDSAW109|$HOLDRC109|$(rc109)|$(has "$HOLDOUT109" "$(qtv109 p7.waitp)$(qtv109 p7.ny) $PJ_C109$(qtv109 p7.missed)")|$(verd109 "$HOLDOUT109")" \
+                   "yes|0|3|yes|NOTYET" \
+               "109-N20b' (L, -1) then $PJ_C109 re-dispatched between two reads of the poll: ME-CA1 NOT YET — the poll missed the window; NOT YET, exit 3" ;;
+    nocycle) check "$HOLDSAW109|$HOLDRC109|$(rc109)|$(has "$HOLDOUT109" "$(qtv109 p7.waitp)$(qtv109 p7.ny)$(qtr109 p7.nocyc '${v#nocycle}' " $PJ_C109")")|$(has "$HOLDOUT109" "  $V109$(qtv109 inf109.notyet)")|$(has "$HOLDOUT109" "$(qtv109 p7.again)")|$(has "$HOLDOUT109" "$(qtv109 p7.nyowner9)")|$(TX="$(qtv109 p7.nythen)" awk 'f { print; exit } index($0, ENVIRON["TX"]) { f = 1 }' <<<"$HOLDOUT109")|$(has "$HOLDOUT109" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")")" \
+                   "yes|0|3|yes|yes|yes|yes|      $EXP_AFTER109|no" \
+               "109-N20b'' (L, -1) and no new cycle within the bound (the clock moved past it, said so): ME-CA1 NOT YET, master did not start one; the summary NOT YET (exit 3), 'run it again after', the owner's steps waiting for a PASSED --after-only, the --after-only command alone on the line after 'Then --after-only again'; no owner's steps"
+             check "$(sd107 "$(seedk107 "$P107R" budget_back g109-7b)" budget)" "$MB20_C109" "109-N20b0' master_budget_seconds back as it was" ;;
+  esac
+  check "$( [ "$A7_C109" -ge 0 ] && [ "$A7_C109" -lt 120 ] && echo quick)|$(sd107 "$(seedk107 "$P107R" sched_back "s109-7b-$c109")" fixture)" "quick|1" \
+    "109-N20b-$c109* ${A7_C109} s from the action to the run's end (${T7_C109} s in all): the poll read the change and never waited out its bound (360 s at the least); master_schedule's row back byte for byte"
+  [ "$c109" = nocycle ] || rm -f -- "${KEEP107:?}/a109-7b-$c109.meta" "${KEEP107:?}/a109-7b-$c109.orig"   # the action's own keep, overtaken by the row's put-back
+done
+check "$(kept107)|$(kv109 "$(ms109)" budget)" "0|$MB20_C109" "109-N20b* nothing kept by the poll cases; master_budget_seconds as before 108-7's cases"
+# 109-N20c — master's record unreadable (a FIXTURE: the row made text that does not decode — no RH109SECRET- mark, so that no
+# freed page of the book carries one): ME-CA1 NOT ESTABLISHED in capitals, never a PASS; ME-CA2 NOT ESTABLISHED for each of
+# its three
+K7C_C109="$(seedk107 "$P107R" sched_raw s109-7c '"raw":"RH109 not json {"')"
+ao7_c109
+check "$(sd107 "$K7C_C109" fixture)|$(noteline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.unread)")|$(noteline "$AO7_C109" "$ME2ID_C109" "$(qtr109 p7.me2unread '$j' "$JA_C109")")|$(noteline "$AO7_C109" "$ME2ID_C109" "$(qtr109 p7.me2unread '$j' "$JI_C109")")|$(noteline "$AO7_C109" "$ME2ID_C109" "$(qtr109 p7.me2unread '$j' "$JC_C109")")|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")|$(failline "$AO7_C109" "$ME1ID_C109")|$(failline "$AO7_C109" "$ME2ID_C109")|$(ao7v_c109)" \
+      "1|yes|yes|yes|yes|no|no|no|PASSED|agree" \
+  "109-N20c master_schedule's row unreadable (a FIXTURE): ME-CA1 NOT ESTABLISHED — MASTER'S OWN RECORD COULD NOT BE READ, never a PASS; ME-CA2 NOT ESTABLISHED for $JA_C109, $JI_C109 and $JC_C109, each a note; no FAIL of either — notes that hold back nothing, so PASSED (exit $AORC7_C109), the verdict, its exit status and its FAIL lines agreeing"
+check "$(sd107 "$(seedk107 "$P107R" sched_back s109-7c)" fixture)|$(kept107)" "1|0" "109-N20c* the row back byte for byte, nothing kept"
+# 109-N20d — the copy's time not known: COPY_AT taken out of the deploy's state file (kept first by pk109, put back): ME-CA1
+# NOT ESTABLISHED in capitals — ME-CA2 likewise, so no ME-CA2 line at all; LM-ON says the copy's time is not known
+grep -q '^COPY_AT=' "$STATE109" || echo "c109:7d:COPY_AT" >> "$SB/anchor-missing"
+pk109 s7d-c109 "$STATE109"; sed -i '/^COPY_AT=/d' "$STATE109"
+ao7_c109
+LMON_C109="$(qtv109 p7.lmon | sed -nE 's/.*&& echo ([A-Z0-9-]+) \|\|.*/\1/p')"
+check "$(grep -c '^COPY_AT=' "$STATE109")|$(noteline "$AO7_C109" "$ME1ID_C109" "$(qtr109 p7.nocopy '${cu:-unset}' unset)")|$(noteline "$AO7_C109" "$LMON_C109" "$(qtr109 p7.lmnocopy '${cu:-unset}' unset '$c' "$LMON_C109")")|$(grep -cE "^  (ok    |FAIL  |note  )$ME2ID_C109 " <<<"$AO7_C109")|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")|$(failline "$AO7_C109" "$ME1ID_C109")|$(ao7v_c109)" \
+      "0|yes|yes|0|no|no|PASSED|agree" \
+  "109-N20d COPY_AT taken out of the deploy's state file (kept first): ME-CA1 NOT ESTABLISHED — THE COPY'S TIME IS NOT KNOWN (unset), ME-CA2 likewise (no ME-CA2 line), never a PASS; $LMON_C109: the copy's time is not known — notes that hold back nothing, so PASSED (exit $AORC7_C109), the verdict, its exit status and its FAIL lines agreeing"
+check "$(pb109 s7d-c109)|$(sha256sum < "$STATE109" | cut -c1-16)|$(sget109 "$STATE109" COPY_AT)|$(stk109)" "same|$ST20_C109|$CU20_C109|0" "109-N20d* the state file back byte for byte, its COPY_AT as before, nothing left kept"
+# 109-N20e1 — ME-CA2 FAIL, per job, for 5.18.108's two (S108H 7e1; customer_reminders is 7f's below): the job at (now−30,
+# −1) and event_processor at (now, 5), a later cycle begun: a FAIL of its own line naming what the job loads, the other jobs
+# not failed, ME-CA1 still PASS; FAILED by that one line, exit 1
+for j109 in "$JA_C109" "$JI_C109"; do
+  t109="s109-7e1-$(tr '_' '-' <<<"$j109")"
+  check "$(me2plant_c109 "$t109" "\"set\":{\"$j109\":{\"ago_s\":30,\"duration_ms\":-1},\"event_processor\":{\"ago_s\":0,\"duration_ms\":5}}")" "sched|read" \
+    "109-N20e1k-$j109 the plant took: $j109 at (now−30, −1) and event_processor at (now, 5), a later cycle (the row kept first; read back before it answers)"
+  ao7_c109
+  check "$AORC7_C109|$(fails "$AO7_C109")|$(failline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$j109")")|$(for o109 in $ME2J_C109; do [ "$o109" = "$j109" ] || failline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$o109")"; done | paste -sd, -)|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")" \
+        "1|1|yes|no,no|yes" \
+    "109-N20e1-$j109 ME-CA2 FAIL — $j109 ($(why_c109 "$j109")) started after the copy and never returned to master, and a later cycle has begun: its own line, the only FAIL (exit 1); the other two jobs not failed; ME-CA1 still PASS"
+  check "$(me2back_c109 "$t109")" "1" "109-N20e1-$j109* master_schedule's row back byte for byte"
+done
+# 109-N20e2–e5 — ME-CA2's notes, FAIL-only (S108H 7e2–7e5): running since, no later cycle (2); started after the copy and
+# returned (3); not started since the copy (4: at the copy's time less 60 s); no entry (5: the entry dropped) — each a note
+for c109 in 2 3 4 5; do
+  case "$c109" in 2|4) j109="$JA_C109" ;; *) j109="$JI_C109" ;; esac; t109="s109-7e$c109"
+  case "$c109" in
+    2) s109="\"set\":{\"$j109\":{\"ago_s\":0,\"duration_ms\":-1}}"; k109=p7.me2run; w109="running since the clock's now, nothing later" ;;
+    3) s109="\"set\":{\"$j109\":{\"ago_s\":0,\"duration_ms\":5}}"; k109=p7.me2ret; w109="returned at the clock's now" ;;
+    4) s109="\"set\":{\"$j109\":{\"at\":$(( CU20_C109 - 60 )),\"duration_ms\":5}}"; k109=p7.me2before; w109="last run 60 s before the copy" ;;
+    5) s109="\"drop\":[\"$j109\"]"; k109=p7.me2noent; w109="its entry dropped" ;;
+  esac
+  check "$(me2plant_c109 "$t109" "$s109")" "sched|read" "109-N20e${c109}k the plant on $j109 took ($w109; the row kept first)"
+  ao7_c109
+  if [ "$c109" = 2 ]; then n109="$(noteline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 "$k109" "$j109")" "$(qtv109 p7.me2runt)")"
+  else n109="$(noteline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 "$k109" "$j109")")"; fi
+  # 7e4 (C-I2): the not-started note on $JA_C109 must NOT carry 7f's once-a-day window — the clause is customer_reminders'
+  # alone (I109's [ "$j" = "customer_reminders" ] guard); its positive control is 109-N20f2, its weakened copy 109-N20w3
+  x109=-; [ "$c109" = 4 ] && x109="$(noteline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 "$k109" "$j109")" "$(qtv109 p7.crwin)")"
+  check "$n109|$(failline "$AO7_C109" "$ME2ID_C109")|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")|$(ao7v_c109)|$x109" "yes|no|yes|PASSED|agree|$( [ "$c109" = 4 ] && echo no || echo -)" \
+    "109-N20e$c109 ME-CA2 on $j109, $w109: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit $AORC7_C109), the verdict, its exit status and its FAIL lines agreeing$( [ "$c109" = 4 ] && echo "; the note names no once-a-day 09:00–17:00 window (customer_reminders' clause alone, RVC-11)")"
+  check "$(me2back_c109 "$t109")" "1" "109-N20e$c109* master_schedule's row back byte for byte"
+done
+# 109-N20e6 — outside the three (the known limit): quote_chase and notify_retry at (now−30, −1) with a later cycle — no ME-CA2
+# FAIL line: PASSED
+check "$(me2plant_c109 s109-7e6 '"set":{"quote_chase":{"ago_s":30,"duration_ms":-1},"notify_retry":{"ago_s":30,"duration_ms":-1},"event_processor":{"ago_s":0,"duration_ms":5}}')" "sched|read" \
+  "109-N20e6k the plant took: quote_chase and notify_retry at (now−30, −1), event_processor at (now, 5)"
+aft109 "109-N20e6-ao" PASSED $L2ON109
+check "$(failline "$AFT109" "$ME2ID_C109")|$(okline "$AFT109" "$ME1ID_C109" "$(qtv109 p7.pass)")" "no|yes" \
+  "109-N20e6 quote_chase and notify_retry never returned while a later cycle began: no ME-CA2 FAIL — ME-CA2 judges $ME2J_C109 alone (QD20, RD18, RVC-11) — PASSED"
+check "$(me2back_c109 s109-7e6)|$(kept107)" "1|0" "109-N20e6* master_schedule's row back byte for byte, nothing kept"
+# 109-N20f1, f2 — 7f (RVC-11): customer_reminders, ME-CA2's third job since 5.18.109, FAIL-only. A start with no return in
+# master's own record (its own form: (now−30, −1)) with a later cycle begun → its own FAIL line; started before the copy —
+# master runs it once a day, at its first cycle between 09:00 and 17:00 local time — → a note naming that window, never a FAIL
+check "$(me2plant_c109 s109-7f1 "\"set\":{\"$JC_C109\":{\"ago_s\":30,\"duration_ms\":-1},\"event_processor\":{\"ago_s\":0,\"duration_ms\":5}}")" "sched|read" \
+  "109-N20f1k the plant took: $JC_C109 at (now−30, −1) and event_processor at (now, 5), a later cycle (the row kept first)"
+ao7_c109
+check "$AORC7_C109|$(fails "$AO7_C109")|$(failline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$JC_C109")")|$(failline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$JA_C109")"),$(failline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$JI_C109")")|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")|$(ao7v_c109)" \
+      "1|1|yes|no,no|yes|FAILED:1|agree" \
+  "109-N20f1 ME-CA2 FAIL — $JC_C109 ($(why_c109 "$JC_C109")) started after the copy and never returned to master, and a later cycle has begun: its own line, the only FAIL (FAILED, exit 1); $JA_C109 and $JI_C109 not failed; ME-CA1 still PASS (RVC-11)"
+check "$(me2back_c109 s109-7f1)" "1" "109-N20f1* master_schedule's row back byte for byte"
+KH_C109="$(TZ=Africa/Kampala date -d "@$(fnow104)" +%H:%M)"
+check "$(me2plant_c109 s109-7f2 "\"set\":{\"$JC_C109\":{\"at\":$(( CU20_C109 - 60 )),\"duration_ms\":5}}")" "sched|read" \
+  "109-N20f2k the plant took: $JC_C109 last run 60 s before the copy, returned (the row kept first) — its run after the copy not come yet"
+ao7_c109
+check "$(noteline "$AO7_C109" "$ME2ID_C109" "$(me2t_c109 p7.me2before "$JC_C109")" "$(qtv109 p7.crwin)")|$(failline "$AO7_C109" "$ME2ID_C109")|$(okline "$AO7_C109" "$ME1ID_C109" "$(qtv109 p7.pass)")|$(ao7v_c109)" \
+      "yes|no|yes|PASSED|agree" \
+  "109-N20f2 $JC_C109 not started since the copy (the clock at $KH_C109 Kampala): ME-CA2 a note naming master's once-a-day run between 09:00 and 17:00 local time — its run after the copy may not have come yet — FAIL-only, never a FAIL (RVC-11); ME-CA1 PASS; PASSED, the verdict, its exit status and its FAIL lines agreeing"
+check "$(me2back_c109 s109-7f2)|$(kept107)" "1|0" "109-N20f2* master_schedule's row back byte for byte, nothing kept"
+# 109-N20w1, w2 — the weakened copies (S108H's two, one release on). w1: ME2_JOBS holding 5.18.108's two jobs alone, as if
+# RVC-11 had not been taken — 7f's plant on customer_reminders is missed, PASSED: caught by 109-N20f1. w2: the FAIL branch
+# never taken — 7e1's plant on the first job reads as running, a note: caught by 109-N20e1. Each anchor a registered text
+# found once
+anc109 c109-me2jobs "$(qtv109 p7.me2jobs9)" "ME2_JOBS=\"$JA_C109 $JI_C109\""
+A7E_C109="$(qtv109 p7.me2elif)"; anc109 c109-me2elif "$A7E_C109" "elif false; then${A7E_C109#*; then}"
+check "$(me2plant_c109 s109-7w1 "\"set\":{\"$JC_C109\":{\"ago_s\":30,\"duration_ms\":-1},\"event_processor\":{\"ago_s\":0,\"duration_ms\":5}}")" "sched|read" "109-N20w1k 7f's plant on $JC_C109 again"
+idle104; fresh109; mutant109 c109-me2jobs c109-me2jobs -- --after-only
+check "$MUTRC109|$(failline "$MUT109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$JC_C109")")|$(grep -cF -- "$(why_c109 "$JC_C109")" <<<"$MUT109")|$(okline "$MUT109" "$ME1ID_C109" "$(qtv109 p7.pass)")" "0|no|0|yes" \
+  "109-N20w1 a weakened copy whose ME2_JOBS holds $JA_C109 and $JI_C109 alone (5.18.108's two): $JC_C109's FAIL is missed — no line of it, PASSED (exit 0) — caught by 109-N20f1"
+check "$(me2back_c109 s109-7w1)" "1" "109-N20w1* master_schedule's row back byte for byte"
+check "$(me2plant_c109 s109-7w2 "\"set\":{\"$JA_C109\":{\"ago_s\":30,\"duration_ms\":-1},\"event_processor\":{\"ago_s\":0,\"duration_ms\":5}}")" "sched|read" "109-N20w2k 7e1's plant on $JA_C109 again"
+idle104; fresh109; mutant109 c109-me2elif c109-me2elif -- --after-only
+check "$MUTRC109|$(failline "$MUT109" "$ME2ID_C109" "$(me2t_c109 p7.me2fail "$JA_C109")")|$(noteline "$MUT109" "$ME2ID_C109" "$(me2t_c109 p7.me2run "$JA_C109")" "$(qtv109 p7.me2runt)")" "0|no|yes" \
+  "109-N20w2 a weakened copy whose ME-CA2 FAIL branch is never taken: $JA_C109 at (L, −1) under a later cycle reads 'running since …, no later cycle yet', a note, PASSED — caught by 109-N20e1-$JA_C109"
+check "$(me2back_c109 s109-7w2)" "1" "109-N20w2* master_schedule's row back byte for byte"
+# 109-N20w3 — the control on 109-N20e4's new negative reading (C-I2): a weakened copy whose window clause is said for every
+# job ("[ "$j" = "customer_reminders" ] &&" made "true &&", a registered text found once) — e4's plant again ($JA_C109 last
+# run 60 s before the copy): its not-started note now carries the once-a-day window, still a note, PASSED — caught by
+# 109-N20e4
+anc109 c109-crguard "$(qtv109 p7.crguard)" 'true && echo "; master runs it once a day'
+check "$(me2plant_c109 s109-7w3 "\"set\":{\"$JA_C109\":{\"at\":$(( CU20_C109 - 60 )),\"duration_ms\":5}}")" "sched|read" "109-N20w3k 7e4's plant on $JA_C109 again (last run 60 s before the copy, returned)"
+idle104; fresh109; mutant109 c109-crguard c109-crguard -- --after-only
+check "$MUTRC109|$(noteline "$MUT109" "$ME2ID_C109" "$(me2t_c109 p7.me2before "$JA_C109")" "$(qtv109 p7.crwin)")|$(failline "$MUT109" "$ME2ID_C109")" "0|yes|no" \
+  "109-N20w3 a weakened copy whose once-a-day window clause is said for every job: $JA_C109's not-started note names master's 09:00–17:00 run (customer_reminders' alone in $V109), a note, PASSED — caught by 109-N20e4's absence reading"
+check "$(me2back_c109 s109-7w3)|$(kept107)|$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)" "1|0|0" "109-N20w* master_schedule's row back byte for byte, nothing kept, no weakened copy left"
+# 109-N20z — master's close pass, then a PASSED --after-only; the exit as step C2 leaves it: S1 (step D's start)
+master106 "109-N20z0"
+aft109 "109-N20z-ao" PASSED $L2ON109
+check "$(kv109 "$(ms109)" budget)|$(kept107)|$(kept109)|$(stk109)|$(sha256sum < "$STATE109" | cut -c1-16)|$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(keys109)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(u99_state_102)|$(LEFT109)" \
+      "$MB20_C109|0|0|0|$ST20_C109|$P109|0||$EXPK109|o9|base|none" \
+  "109-N20zz step C2's exit, S1: master_budget_seconds as before 108-7's cases, nothing kept by either seed or by pk109, the deploy's state file as D1 left it (REDEPLOY empty), $P109 serving with every file the pin's, the eight new keys absent, O-9's sentence in the three texts, the stand-in uCRM at its base, no trigger armed, a PASSED --after-only"
+FW20_C109="$(fuwin109)"
+check "$(kv109 "$FW20_C109" win)|$(kv109 "$FW20_C109" cand)|$(kv109 "$FW20_C109" openwin)|$(kv109 "$FW20_C109" opendue)|$(kv109 "$FW20_C109" approvedlive)|$(kv109 "$FW20_C109" sql)" "0|0|0|0|0|same" \
+  "109-N20zf S1's follow-up window empty as step C2 ends (rh109q.py fuwin, under the clock; F16)"
+mpcheck109 "109-N20zm"
 # ══ STEP109 D ══
 # F16: none — N21–N23 bring no inbound message: the wording, Knowledge Base and O15 tools
 echo; echo "== 109-D. the same-day steps, as printed (S1 → S1; N21–N23) =="
-unbuilt109 D "the same-day steps, as printed (N21–N23)"
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# Step D (MAP-rehearse §6 Step D; S108H 108-6's mechanics :3619–3773 carried — each command rendered from its own
+# assignment and read from the summary that printed it, run as printed, a refused form first): the owner's same-day steps
+# on S1, each taken from a PASSED --after-only's own owner's steps and run exactly as printed — scripts/fw-wording.sh
+# (FW_WORDING_CMD, its header's git pull taken out: fwline109), the Knowledge Base's first part (KB1_DRY_CMD, then KB1_CMD)
+# and O15's ids (O15_SET_CMD, after the owner's typo refused). Then master's close pass and the --after-only that RD30 asks
+# for after the same-day steps. The step leaves S1 with the three same-day steps done — the three texts Part FW's sentence at
+# the stand-in's fee price, KB part 1 applied, O15's two ids set in k and s — every plant undone (kept109 0), the stand-in at
+# its base, fw-wording.sh's kept copy (its first write's) standing: what step E starts from. Tool texts (fw-wording.sh's,
+# the installed seed_knowledge.php's and set_config.php's) are read from the tool they belong to, each asserted there, as
+# 109-pre3 reads fee-amount-now.sh's — never registered against the deploy script, which does not print them.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in aft109 master106 run_line109c fwline109 last109 rc109 sget109 qtv109 qtr109 unq109 cmd109 seedk109 sd109 seedcode109 \
+            kept109 stk109 kb109 qw109 places109 kv109 kvs109 fuwin109 mpcheck109 installed109 LEFT109 live u99_set u99_state_102 \
+            okline noteline failline has check n103 order106 lnx_c109 nm_c109 amtn_c109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step D needs $f109(), which neither 109.0, step C nor the chain defined"; exit 2; }
+done
+for v109 in DEPLOY109 P109 P109F V109 STATE109 OUT109 R109 SB PD DATA KEEP109 L2ON109 SALES104 PRODIDS109 AMT1_109 AMT2_109 AMOUNTS109 \
+            FWN109 O15I109 BRANCH109 DATE_TS98 FAPAT109 APPKEY99 U99_URL H109_ROOT REPO P; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step D needs $v109, which neither 109.0, step C nor the chain set"; exit 2; }
+done
+PIF_D109="${PRODIDS109##*;f=}"   # the fee product's id, the fw mode's own form (109-pre2's PRODIDS109), never a name
+FWK_D109="$SALES104/fw-wording-kept.json"   # fw-wording.sh's kept copy: its LOG_DIR (DNB_SALES_LOG_DIR) and its own name
+
+# ── step D's own helpers ──────────────────────────────────────────────────────────────────────────────────────────────────
+fprice_d109() {   # fprice_d109 — the fee product's price as the stand-in uCRM serves it NOW (products?limit=500, price_of applied), against
+                  # the two fictitious prices: old, new or other — never printed
+  curl -s --noproxy '*' -H "X-Auth-App-Key: $APPKEY99" "$U99_URL/api/v2.1/products?limit=500" 2>/dev/null | python3 -I -c 'import json, sys
+r = json.load(sys.stdin); p = [x.get("price") for x in r if isinstance(x, dict) and str(x.get("id")) == sys.argv[1]]
+print("old" if p == [int(sys.argv[2])] else "new" if p == [int(sys.argv[3])] else "other:%d" % len(p))' "$PIF_D109" "$AMT1_109" "$AMT2_109" 2>/dev/null || echo unread
+}
+lnew_d109() { ls -1t "$OUT109"/"$1"-[0-9]*.log 2>/dev/null | head -1; }   # lnew_d109 NAME — the newest log a printed command of that name tee'd into the run folder (S108H's lnew9_108, on OUT109). Never "$OUT109/NAME-$DATE_TS98.log": DATE_TS98 is LOGW's command TEXT ('$(date -u +%Y%m%dT%H%M%SZ)', 5.18.98's harness), so that path names no file — the shell running the printed line gives the time. "-[0-9]" keeps knowledge-part1's own logs apart from knowledge-part1-dry-run's
+lfresh_d109() { local t0; t0="$(cat "$R109/rc/run-$(last109).t0" 2>/dev/null)"; [ -n "$1" ] && [ -f "$1" ] && [ -n "$t0" ] && [ "$(stat -c %Y "$1" 2>/dev/null || echo 0)" -ge "$t0" ] && echo fresh || echo "stale:${1:-none}"; }   # lfresh_d109 FILE — written by the latest run (mtime at or after its start; both the kernel's clock)
+TRF_D109="$R109/tool-runs-D109.txt"; : > "$TRF_D109"   # each fw-wording.sh run's tag and mode (D-M3): its output holds the fee's amount by the tool's design — step Z reads those runs apart (toolruns109, by the tool's own first line); 109-N21t proves each is found so
+trun_d109() { printf '%s %s\n' "$(last109)" "$1" >> "$TRF_D109"; }   # trun_d109 MODE — record the latest run as one of fw-wording.sh's
+cmd6_d109() { grep -E '^      [^ ]' <<<"$1" | grep -F -- "$2" | head -1 | sed -E 's/^ {6}//'; }   # cmd6_d109 OUTPUT FRAGMENT — the first COMMAND line the summary printed (exactly six spaces in, as it prints a command alone) holding FRAGMENT; printed109 also takes the twenty-space prose lines, one of which names scripts/fw-wording.sh in every summary
+kbx_d109() {   # kbx_d109 KB109-LINE dry|write — the count line the pin's seed_knowledge.php prints for KB part 1's three rows, from that
+               # reading, by KnowledgeSeeder::apply's own rule with --refresh-seeded: absent → added; present as the pin seeds it →
+               # kept, nothing to do; present, still as seeded, otherwise → kept and corrected; edited by hand → kept and left. The
+               # format is the tool's printf (asserted in the installed tool at 109-N22-0)
+  local l="$1" k c a=0 p=0 r=0
+  for k in TBC_REGULATORY RULE_NEVER_CALCULATE_TAX FEE_REGULATORY; do
+    c="$(kv109 "$l" "$k")"
+    case "$c" in absent) a=$((a + 1)) ;; *:same-pin|*:same-both) p=$((p + 1)) ;; seed:*) p=$((p + 1)); r=$((r + 1)) ;; edited:*) p=$((p + 1)) ;; *) printf 'kbx:%s:%s' "$k" "${c:-unread}"; return 0 ;; esac
+  done
+  if [ "$2" = dry ]; then printf 'knowledge seed%s: %d %s, %d already present, %d %s' "$KBDRY_D109" "$a" "$KBWB_D109" "$p" "$r" "$KBWC_D109"
+  else printf 'knowledge seed: %d added, %d already present, %d corrected' "$a" "$p" "$r"; fi
+}
+
+# 109-N21-0 — the step begins on S1, as step C left it; master's close pass, then a PASSED --after-only whose owner's steps
+# print the three same-day commands this step runs: each read from that output (cmd6_d109: the first command line the
+# summary printed holding its own fragment), each equal to its display variable's assignment rendered (cmd109)
+check "$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(tr ' ' '\n' <<<"$(places109 ai_plan_exclude_ids)" | sed -E 's/^ai_plan_exclude_ids=k:([a-z0-9]+),s:([a-z0-9]+),.*/\1:\2/')|$(kept109)|$(stk109)|$(LEFT109)|$(u99_state_102)|$( [ -e "$FWK_D109" ] && echo kept || echo none)" \
+      "$P109|0||o9|absent:absent|0|0|none|base|none" \
+  "109-N21-0 step D begins on S1: $P109 serving, every file the pin's, REDEPLOY empty; the three texts O-9's sentence; ai_plan_exclude_ids absent in k and s; nothing kept, no trigger armed; the stand-in uCRM at its base; no fw-wording.sh kept copy yet"
+master106 "109-N21-0m"
+aft109 "109-N21-0a" PASSED $L2ON109; AFT0_D109="$AFT109"; AFTT0_D109="$AFTT109"
+FWP_D109="$(cmd6_d109 "$AFT0_D109" "bash scripts/fw-wording.sh")"
+KBD_D109="$(cmd6_d109 "$AFT0_D109" "/knowledge-part1-dry-run-$DATE_TS98.log")"
+KB1_D109="$(cmd6_d109 "$AFT0_D109" "/knowledge-part1-$DATE_TS98.log")"
+O15P_D109="$(cmd6_d109 "$AFT0_D109" "--key ai_plan_exclude_ids --value ")"
+check "$( [ -n "$FWP_D109" ] && [ "$FWP_D109" = "$(cmd109 FW_WORDING_CMD)" ] && echo fw)|$( [ -n "$KBD_D109" ] && [ "$KBD_D109" = "$(cmd109 KB1_DRY_CMD)" ] && echo kbdry)|$( [ -n "$KB1_D109" ] && [ "$KB1_D109" = "$(cmd109 KB1_CMD)" ] && echo kb1)|$( [ -n "$O15P_D109" ] && [ "$O15P_D109" = "$(cmd109 O15_SET_CMD)" ] && echo o15)|$(noteline "$AFT0_D109" LK-AO "$(qtv109 lk9.aosame)")|$(nm_c109 <<<"$AFT0_D109")|$(amtn_c109 <<<"$AFT0_D109")" \
+      "fw|kbdry|kb1|o15|yes|0|0" \
+  "109-N21-0' the --after-only's owner's steps print the wording command, KB part 1's dry run and its write, and O15's set command, each equal to its own assignment rendered (cmd109) — the lines this step runs; LK-AO reads the ladder's keys exactly as the deploy left them (the control for 109-N23c's 'changed since the deploy'); no name and no amount printed"
+
+# ════ N21 — the wording (MAP-rehearse §6 N21; RD12 (a), RD28, RD32; F11) ═══════════════════════════════════════════════
+# fw-wording.sh's own texts, each read from the clone's copy (HEAD's: 109-infra a) and asserted there once — the tool prints
+# them, the deploy script does not
+FWS_D109="$REPO/scripts/fw-wording.sh"
+FWSAV_D109="== saved: the assistant uses Part FW's sentence with the amount from its next reply =="
+FWNOTH_D109="All three already carry Part FW's sentence with this amount: nothing to do."
+FWSTAT_D109="== read only: nothing was changed (state: "
+FWSTAYS_D109="  the kept copy from the first write stays as it is: it holds what was there before Part FW's sentence"
+FWPAT_D109="$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$FWS_D109" 2>/dev/null | head -1)"
+# 109-N21a — the precondition (MAP N21 1): no process matches the tool's own pattern (deploy-5\.18\.[0-9]+\.sh, read from the
+# tool: the one fee-amount-now.sh reads, 109-pre3), and that reading bites — a process planted under a deploy script's name
+# is found by it, then stopped
+( exec -a "deploy-5.18.999.sh" sleep 30 ) & FWCTL_D109=$!; sleep 0.3
+FWP0C_D109="$(pgrep -f -- "$FWPAT_D109" 2>/dev/null | grep -cx "$FWCTL_D109")"; kill "$FWCTL_D109" 2>/dev/null; wait "$FWCTL_D109" 2>/dev/null
+FWP0_D109="$(pgrep -f -- "$FWPAT_D109" 2>/dev/null | grep -c .)"
+FWL0_D109="$(ls -1 "$SALES104"/fw-wording-*.log 2>/dev/null | grep -c .)"
+check "$(git -C "$H109_ROOT" show "HEAD:scripts/fw-wording.sh" 2>/dev/null | cmp -s - "$FWS_D109" && echo head)|$(grep -c . <<<"$FWPAT_D109")|$( [ "$FWPAT_D109" = "$FAPAT109" ] && echo samepat)|$FWP0C_D109|$FWP0_D109|$(grep -cxF "  say \"\"; say \"$FWSAV_D109\"" "$FWS_D109")|$(grep -cF "say \"$FWNOTH_D109\"" "$FWS_D109")|$(grep -cF "say \"$FWSTAT_D109" "$FWS_D109")|$(grep -cF "say \"$FWSTAYS_D109\"" "$FWS_D109")|$(grep -cF '#   bash scripts/fw-wording.sh --status ' "$FWS_D109")" \
+      "head|1|samepat|1|0|1|1|1|1|1" \
+  "109-N21a before the wording: the clone's fw-wording.sh is HEAD's; its pattern for a running deploy script the one fee-amount-now.sh reads, and no process matches it — the reading bites (a process planted under a deploy script's name found by it, then stopped); its saved, nothing-to-do, read-only and kept-copy-stays lines its own, once each; its header documents --status"
+# 109-N21b — FW_WORDING_CMD as printed, its header's git pull taken out (fwline109: asserted once), YES typed: saved, exit 0;
+# the kept copy (O-9's three, as they stood) mode 600 and its log mode 600, each holding the amount — the texts' and the
+# fee's, a fictitious one — and the fee's name in the log (F1 (b)); the three texts in k and s Part FW's sentence with the
+# amount, one text, equal to the stand-in's price by round trip (qw109: fwamt, ref=eq; compared, never printed); no name and
+# no amount in the deploy's state file
+FWL_D109="$(fwline109 "$FWP_D109")"
+KS0_D109="$(sha256sum < "$DATA/kyc_config.json" 2>/dev/null | cut -c1-16)"
+KSS0_D109="$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)"   # the three texts in the store row (sha256 prefixes, never the text): fw-wording.sh writes the row too (saveOverrides), so "nothing saved" reads it beside kyc_config.json (D-M1)
+O21B_D109="$(run_line109c "YES" "$FWL_D109")"; R21B_D109="$(rc109)"; trun_d109 write
+FWLG_D109="$(ls -1t "$SALES104"/fw-wording-write-*.log 2>/dev/null | head -1)"; QW21B_D109="$(qw109 "$AMT1_109")"
+FWKS_D109="$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)"   # the kept copy as the first write made it: every later reading compares with it
+KSS1_D109="$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)"   # the store row as the write left it: 21c and 21d compare with it
+check "$( [ "$KSS1_D109" != "$KSS0_D109" ] && echo moved)|$(case "$KSS1_D109" in *absent*|*norow*|*unread*|'') echo "unread:$KSS1_D109" ;; *) echo read ;; esac)" "moved|read" \
+  "109-N21b0 the write reached the store row: the three texts' sha256 prefixes there read before and after (compared, never printed), and moved — the positive control of 21c's and 21d's 'nothing saved' in the store row"
+check "$( [ "$FWL_D109" = "${FWP_D109/" && git pull origin $BRANCH109"/}" ] && echo nopull)|$R21B_D109|$(has "$O21B_D109" "$FWSAV_D109")|$(stat -c %a "$FWK_D109" 2>/dev/null)|$( [ "$(n103 "$(amtn_c109 "$FWK_D109")")" -ge 1 ] && echo amount)|$(stat -c %a "$FWLG_D109" 2>/dev/null)|$( [ "$(n103 "$(amtn_c109 "$FWLG_D109")")" -ge 1 ] && echo amount)|$( [ "$(n103 "$(grep -cF -- "$(head -1 "$FWN109")" "$FWLG_D109" 2>/dev/null)")" -ge 1 ] && echo name)|$(( $(ls -1 "$SALES104"/fw-wording-*.log 2>/dev/null | grep -c .) - FWL0_D109 ))|$( [ "$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)" != "$KS0_D109" ] && echo written)|$(kv109 "$QW21B_D109" st)|$(kv109 "$QW21B_D109" sts)|$(kv109 "$QW21B_D109" ks)|$(kv109 "$QW21B_D109" one)|$(kv109 "$QW21B_D109" amt)|$(kv109 "$QW21B_D109" ref)|$(nm_c109 "$STATE109")|$(amtn_c109 "$STATE109")" \
+      "nopull|0|yes|600|amount|600|amount|name|1|written|fwamt|fwamt|same|yes|same|eq|0|0" \
+  "109-N21b FW_WORDING_CMD as the summary printed it, its header's git pull taken out (asserted once), YES typed: '$FWSAV_D109', exit 0; its kept copy (O-9's three) mode 600 and its log mode 600, each holding the amount, the log the fee's name too; the three texts in kyc_config.json and the store row Part FW's sentence with the amount, one text, the stand-in's price by round trip (fwamt); no name and no amount in the deploy's state file"
+echo "  note  RH-NOTE 109-N21b: fw-wording.sh writes the sentence it saves to its terminal as well as to its log (its own say/tee), so this run's own output file (run-$(last109).txt) holds the fee's amount — the tool's output, never the deploy script's; step Z's sweep reads the printed tools' runs apart by the tool's own first line (toolruns109), and this step records each fw-wording.sh run's tag in $TRF_D109 (109-N21t proves each is found so)"
+# 109-N21c — fw-wording.sh --status (its header's form, on the same line): read only, nothing changed — in kyc_config.json
+# and in the store row (D-M1)
+KS1_D109="$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)"   # kyc_config.json as the write left it
+O21C_D109="$(run_line109c "" "$FWL_D109 --status")"; R21C_D109="$(rc109)"; trun_d109 status
+check "$R21C_D109|$(has "$O21C_D109" "$FWSTAT_D109")|$(has "$O21C_D109" "$FWSAV_D109")|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$( [ "$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)" = "$KSS1_D109" ] && echo rowsame || echo rowmoved)|$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)|$(kv109 "$(qw109 "$AMT1_109")" st)" \
+      "0|yes|no|$KS1_D109|rowsame|$FWKS_D109|fwamt" \
+  "109-N21c fw-wording.sh --status: '$FWSTAT_D109…', exit 0 — nothing saved: kyc_config.json, the three texts in the store row (sha256 prefixes) and the kept copy as the write left them, the texts still Part FW's with the amount"
+# 109-N21d — the control (MAP N21 5): the same command again, YES typed — nothing to do, exit 0, nothing written
+O21D_D109="$(run_line109c "YES" "$FWL_D109")"; R21D_D109="$(rc109)"; trun_d109 write
+check "$R21D_D109|$(has "$O21D_D109" "$FWNOTH_D109")|$(has "$O21D_D109" "$FWSAV_D109")|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$( [ "$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)" = "$KSS1_D109" ] && echo rowsame || echo rowmoved)|$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)" \
+      "0|yes|no|$KS1_D109|rowsame|$FWKS_D109" \
+  "109-N21d the control: the same command again — '$FWNOTH_D109', exit 0, nothing saved: kyc_config.json byte for byte and the store row's three texts as the write left them, the kept copy the first write's"
+# 109-N21e — the fee's price changed in uCRM (F2c: the stand-in's own price_of, the fee's id from PRODIDS109; kept by the
+# stand-in's base, which u99_set puts back): --after-only still reads step 4 Done — the price is not compared (RD28, RD32)
+u99_set "price_of={\"$PIF_D109\":$AMT2_109}"
+check "$(fprice_d109)|$(u99_state_102)" "new|changed" "109-N21e0 the stand-in uCRM serves the fee's changed price (price_of; compared with the fictitious second price, never printed)"
+master106 "109-N21e-m"
+aft109 "109-N21e" PASSED $L2ON109
+L4D_D109="$(lnx_c109 "$AFT109" "$(qtv109 ow.fwdone1)")"
+check "$(order106 "$AFT109" "$(qtv109 ow.fw4)" "$(qtv109 ow.fwdone1)" "$(qtv109 ow.fwdone2)" "$(qtv109 ow.fwdone3)")|$( [ "$L4D_D109" -gt 0 ] && echo "$(( $(lnx_c109 "$AFT109" "$(qtv109 ow.fwdone3)") - L4D_D109 ))")|$(grep -cxF -- "      $(cmd109 FW_WORDING_CMD)" <<<"$AFT109")|$(amtn_c109 <<<"$AFT109")" \
+      "ordered|3|0|0" \
+  "109-N21e1 with the fee's price changed in uCRM, --after-only still reads step 4 Done — 'The price was not compared … run it again if the fee's price changes in uCRM' — and prints no wording command; no amount printed"
+# 109-N21e2 — fw-wording.sh as printed, YES: it reads the new price from uCRM and saves it; the kept copy stays the first
+# write's (its own line); the three texts at the new price by round trip
+O21E_D109="$(run_line109c "YES" "$FWL_D109")"; R21E_D109="$(rc109)"; trun_d109 write
+check "$R21E_D109|$(has "$O21E_D109" "$FWSAV_D109")|$(has "$O21E_D109" "$FWSTAYS_D109")|$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)|$(kv109 "$(qw109 "$AMT2_109")" st)|$(kv109 "$(qw109 "$AMT2_109")" ref)|$(kv109 "$(qw109 "$AMT1_109")" ref)" \
+      "0|yes|yes|$FWKS_D109|fwamt|eq|ne" \
+  "109-N21e2 fw-wording.sh again, YES: saved at the fee's new price (the three texts Part FW's sentence at it by round trip, no longer at the first); '$FWSTAYS_D109' — the kept copy byte for byte the first write's"
+# 109-N21e3 — the price put back (u99_set: the stand-in's base), and the tool run again as step 4's Done text says ("run it
+# again if the fee's price changes in uCRM") — so the step ends with the three texts at the fee's price the stand-in serves
+u99_set
+O21F_D109="$(run_line109c "YES" "$FWL_D109")"; R21F_D109="$(rc109)"; trun_d109 write
+check "$(fprice_d109)|$(u99_state_102)|$R21F_D109|$(has "$O21F_D109" "$FWSAV_D109")|$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(kv109 "$(qw109 "$AMT1_109")" ref)|$(kv109 "$(qw109 "$AMT1_109")" one)" \
+      "old|base|0|yes|$FWKS_D109|fwamt|eq|yes" \
+  "109-N21e3 the fee's price put back in the stand-in (u99_set, its base) and fw-wording.sh run again as step 4 says: saved, the three texts at the fee's price again by round trip, one text; the kept copy still the first write's"
+# 109-N21t — the five fw-wording.sh runs as step Z will read them (D-M3): each recorded tag's output holds the tool's own
+# first line for its mode once ("== fw-wording <mode> — ", the tool's say, counted in the tool itself), so Z's toolruns109
+# takes each apart; the control on that reading: a run of the deploy script's (21-0's --after-only) holds no such line
+FWFL_D109='== fw-wording '
+check "$(grep -c . "$TRF_D109")|$(while read -r t109 m109; do if [ -f "$R109/run-$t109.txt" ]; then grep -c "^$FWFL_D109$m109 — " "$R109/run-$t109.txt"; else echo "nofile:$t109"; fi; done < "$TRF_D109" | paste -sd, -)|$(cut -d' ' -f2 "$TRF_D109" | paste -sd, -)|$(grep -cF 'say "== fw-wording $MODE — ' "$FWS_D109")|$(grep -c "^$FWFL_D109" "$R109/run-$AFTT0_D109.txt" 2>/dev/null)" \
+      "5|1,1,1,1,1|write,status,write,write,write|1|0" \
+  "109-N21t fw-wording.sh's five runs here (21b, 21c, 21d, 21e2, 21e3) recorded by tag in $TRF_D109, each output holding the tool's own first line for its mode once — the line by which step Z reads the tools' runs apart (they hold the fee's amount by the tool's design) — that line the tool's own say (counted in it once); the deploy script's --after-only at 21-0 holds none (the control)"
+
+# ════ N22 — the Knowledge Base's first part (MAP-rehearse §6 N22; RD22, RD37; F15) ═════════════════════════════════════
+# The installed seed_knowledge.php is the pin's (5.18.109 installed); its own printf and words, asserted in it
+KBT_D109="$PD/tools/seed_knowledge.php"
+KBFMT_D109='printf("knowledge seed%s: %d %s, %d already present, %d %s\n"'
+KBDRY_D109=' (DRY RUN — nothing was written)'; KBWB_D109='would be added'; KBWC_D109='would correct'
+KBEH_D109='Edited by hand, so left exactly as they are — apply these yourself if you want them:'
+KBR0_D109="$(kb109)"
+check "$(git -C "$REPO" show "$P109F:$P/tools/seed_knowledge.php" 2>/dev/null | cmp -s - "$KBT_D109" && echo pin)|$(grep -cF -- "$KBFMT_D109" "$KBT_D109")|$(grep -cF -- "'$KBDRY_D109'" "$KBT_D109")|$(grep -cF -- "'$KBWB_D109'" "$KBT_D109")|$(grep -cF -- "'$KBWC_D109'" "$KBT_D109")|$(grep -cF -- "$KBEH_D109" "$KBT_D109")|$(grep -cF -- 'echo "  {$verb}: {$k}\n";' "$KBT_D109")|$(grep -cF -- 'echo "  - {$k}\n";' "$KBT_D109")|$(kv109 "$KBR0_D109" kb)|$(kv109 "$KBR0_D109" edited)|$(kv109 "$KBR0_D109" FEE_REGULATORY)|$(kbx_d109 "$KBR0_D109" dry | grep -c '^kbx:')" \
+      "pin|1|1|1|1|1|1|1|read|0|absent|0" \
+  "109-N22-0 the installed tools/seed_knowledge.php is the pin's; its count line's printf, its dry-run words, its per-row and edited-by-hand lines its own, once each; the Knowledge Base as S1 holds it — none edited by hand, FEE_REGULATORY absent (kb109: $(kv109 "$KBR0_D109" TBC_REGULATORY) $(kv109 "$KBR0_D109" RULE_NEVER_CALCULATE_TAX))"
+# 109-N22a — KB1_DRY_CMD as printed: its one count line reports the fee's row as 1 to be added and the rows still as
+# seeded that would be corrected; no row written (the Knowledge Base read by key the same before and after); its log, mode
+# 600, holding that line
+O22A_D109="$(run_line109c "" "$KBD_D109")"; KBR1_D109="$(kb109)"; KBL1_D109="$(lnew_d109 knowledge-part1-dry-run)"; KBF1_D109="$(lfresh_d109 "$KBL1_D109")"
+X22A_D109="$(kbx_d109 "$KBR0_D109" dry)"
+check "$(grep -cxF -- "$X22A_D109" <<<"$O22A_D109")|$(kv109 "$KBR0_D109" FEE_REGULATORY)|$( [ "$KBR1_D109" = "$KBR0_D109" ] && echo same || echo moved)|$(grep -c "^  $KBWC_D109: " <<<"$O22A_D109")|$(grep -cxF -- "$KBEH_D109" <<<"$O22A_D109")|$KBF1_D109|$(stat -c %a "$KBL1_D109" 2>/dev/null)|$(grep -cxF -- "$X22A_D109" "$KBL1_D109" 2>/dev/null)|$(nm_c109 <<<"$O22A_D109")" \
+      "1|absent|same|$(sed -nE "s/.*, ([0-9]+) $KBWC_D109\$/\1/p" <<<"$X22A_D109")|0|fresh|600|1|0" \
+  "109-N22a KB1_DRY_CMD as printed: its one line '$X22A_D109' (the fee's row, absent, 1 to be added — by KnowledgeSeeder's own rule from the rows as they stand); each row to correct named; no row written — the Knowledge Base read by key exactly as before; its log (the newest knowledge-part1-dry-run-*.log, written by this run) mode 600 holding the line"
+# 109-N22b — a row edited by hand (F15: rh109-seed kb_edit, the book kept first; TBC_REGULATORY, still the baseline's
+# text, its updated_by an RH109SECRET- label): the dry run reports it under 'Edited by hand' and counts it to be left, the
+# write leaves it alone and corrects the rest; then the plant undone (kb_back: the book as kept). Made BEFORE KB part 1's
+# write — a MAP amendment (D-M2; its text for MAP-rehearse §6 N22 is in notes-D): KnowledgeSeeder::apply (pin
+# lib/KnowledgeSeeder.php:64–73) tests the row's text against the seed first ("already correct, nothing to do") and
+# updated_by only after it, and kb_edit changes updated_by alone — so after KB1 has made the row the pin's text the seeder
+# never reports it, and MAP's order would make the case vacuous; and kb_back puts the whole book back, so the write between
+# the plant and its undo is undone with it — the real write comes after (109-N22c)
+KE_D109="$(seedk109 "$PD" kb_edit kbe '"key":"TBC_REGULATORY"')"; KBR2_D109="$(kb109)"
+check "$(sd109 "$KE_D109" op)|$(sd109 "$KE_D109" kept)|$( [ "$(n103 "$(sd109 "$KE_D109" kept_files)")" -ge 1 ] && echo files)|$(kept109)|$(seedcode109 "$KE_D109")|$(kv109 "$KBR2_D109" TBC_REGULATORY)|$(kv109 "$KBR2_D109" edited)" \
+      "kb_edit|book|files|$(sd109 "$KE_D109" kept_files)||edited:same-base|1" \
+  "109-N22b0 TBC_REGULATORY made hand-edited (rh109-seed kb_edit, the book kept first: kept109 the answer's own kept_files), its text the baseline's still"
+O22B_D109="$(run_line109c "" "$KBD_D109")"; X22B_D109="$(kbx_d109 "$KBR2_D109" dry)"
+O22B2_D109="$(run_line109c "" "$KB1_D109")"; X22B2_D109="$(kbx_d109 "$KBR2_D109" write)"; KBR3_D109="$(kb109)"
+check "$(grep -cxF -- "$X22B_D109" <<<"$O22B_D109")|$(grep -cxF -- "$KBEH_D109" <<<"$O22B_D109")|$(grep -cxF -- "  - TBC_REGULATORY" <<<"$O22B_D109")|$(grep -cxF -- "$X22B2_D109" <<<"$O22B2_D109")|$(grep -cxF -- "$KBEH_D109" <<<"$O22B2_D109")|$(grep -cxF -- "  - TBC_REGULATORY" <<<"$O22B2_D109")|$(kv109 "$KBR3_D109" TBC_REGULATORY)|$(kv109 "$KBR3_D109" RULE_NEVER_CALCULATE_TAX)|$(kv109 "$KBR3_D109" FEE_REGULATORY)" \
+      "1|1|1|1|1|1|edited:same-base|seed:same-pin|seed:same-pin" \
+  "109-N22b the hand-edited row: the dry run '$X22B_D109', listing TBC_REGULATORY under '$KBEH_D109'; the write '$X22B2_D109', the same row listed and left alone — still edited, its text the baseline's — the other two the pin's"
+KBK_D109="$(seedk109 "$PD" kb_back kbe)"
+check "$(sd109 "$KBK_D109" op)|$(sd109 "$KBK_D109" since)|$(sd109 "$KBK_D109" kept_files)|$(kept109)|$( [ "$(kb109)" = "$KBR0_D109" ] && echo asS1 || echo moved)" \
+      "kb_back|moved|0|0|asS1" \
+  "109-N22b* the plant undone (kb_back, the book put back as kept: since=moved, the write consumed it): the Knowledge Base by key exactly as S1 held it, nothing kept"
+# 109-N22c — KB1_CMD as printed: 1 added, the rows still as seeded corrected; the fee's row present, the three the pin's; its
+# log
+O22C_D109="$(run_line109c "" "$KB1_D109")"; KBR4_D109="$(kb109)"; KBL2_D109="$(lnew_d109 knowledge-part1)"; KBF2_D109="$(lfresh_d109 "$KBL2_D109")"
+X22C_D109="$(kbx_d109 "$KBR0_D109" write)"
+check "$(grep -cxF -- "$X22C_D109" <<<"$O22C_D109")|$(grep -cxF -- "$KBEH_D109" <<<"$O22C_D109")|$(kv109 "$KBR4_D109" TBC_REGULATORY)|$(kv109 "$KBR4_D109" RULE_NEVER_CALCULATE_TAX)|$(kv109 "$KBR4_D109" FEE_REGULATORY)|$(( $(kv109 "$KBR4_D109" rows) - $(kv109 "$KBR0_D109" rows) ))|$(kv109 "$KBR4_D109" edited)|$(kv109 "$KBR4_D109" TOTAL_TO_GET_CONNECTED)|$KBF2_D109|$(case "$KBL2_D109" in *dry-run*) echo dry ;; *) echo write ;; esac)|$(stat -c %a "$KBL2_D109" 2>/dev/null)|$(grep -cxF -- "$X22C_D109" "$KBL2_D109" 2>/dev/null)" \
+      "1|0|seed:same-pin|seed:same-pin|seed:same-pin|1|0|$(kv109 "$KBR0_D109" TOTAL_TO_GET_CONNECTED)|fresh|write|600|1" \
+  "109-N22c KB1_CMD as printed: '$X22C_D109'; FEE_REGULATORY present, the three rows the pin's seed, one row more, none edited; TOTAL_TO_GET_CONNECTED (part 2's) untouched; its log (the newest knowledge-part1-<time>.log, written by this run, never a dry run's) mode 600 holding the line"
+# 109-N22d — the control: the dry run again — nothing to add and nothing to correct; no row written
+O22D_D109="$(run_line109c "" "$KBD_D109")"; X22D_D109="$(kbx_d109 "$KBR4_D109" dry)"
+check "$(grep -cxF -- "$X22D_D109" <<<"$O22D_D109")|$(sed -nE 's/^knowledge seed[^:]*: ([0-9]+) .*, ([0-9]+) [a-z ]+$/\1:\2/p' <<<"$X22D_D109")|$(grep -c "^  $KBWC_D109: " <<<"$O22D_D109")|$(grep -cxF -- "$KBEH_D109" <<<"$O22D_D109")|$( [ "$(kb109)" = "$KBR4_D109" ] && echo same || echo moved)" \
+      "1|0:0|0|0|same" \
+  "109-N22d the control: KB1_DRY_CMD again — '$X22D_D109': none to add, none to correct, no row named, the Knowledge Base by key as the write left it"
+
+# ════ N23 — O15 (MAP-rehearse §6 N23; RD15, RD30, RD34, RD38; F3) ═════════════════════════════════════════════════════
+# 109-N23a — the owner's typo first: the printed line with its value alone replaced by SC-CA1's own refused input ("12,x",
+# read from the script's text, asserted once) — refused by the installed set_config with its own words, the key absent in k
+# and s, kyc_config.json unchanged. The printed line ends in tee, so its exit status is tee's; the tool's own exit 1 is read
+# by the line's first command alone (its docker exec, cut at the first pipe, asserted)
+TYPO_D109="$(unq109 sc9.ids | sed -nE 's/^[^"]*"([^"]+)".*$/\1/p')"
+O15T_D109="$(python3 -I -c 'import sys
+s, a, b = sys.argv[1:4]
+assert s.count(a) == 1 and s.count(b) == 0, "anchor"
+t = s.replace(a, b, 1)
+assert t.count(b) == 1 and t.count(a) == 0 and len(t) == len(s) - len(a) + len(b)
+sys.stdout.write(t)' "$O15P_D109" "--value $O15I109 " "--value $TYPO_D109 " 2>/dev/null)" || { echo "d109:o15typo" >> "$SB/anchor-missing"; O15T_D109='false # <the typo line refused>'; }
+O15F_D109="$(python3 -I -c 'import sys
+s = sys.argv[1]; p = " 2>&1 | "
+assert s.count(p) >= 1 and s.startswith("docker exec "), "first"
+sys.stdout.write(s.split(p, 1)[0])' "$O15T_D109" 2>/dev/null)" || { echo "d109:o15first" >> "$SB/anchor-missing"; O15F_D109='false # <the first command refused>'; }
+KS2_D109="$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)"
+O23A_D109="$(run_line109c "" "$O15T_D109")"; R23A_D109="$(rc109)"; O15L_D109="$(lnew_d109 set-ai_plan_exclude_ids)"; O15F1_D109="$(lfresh_d109 "$O15L_D109")"
+O23A2_D109="$(run_line109c "" "$O15F_D109")"; R23A2_D109="$(rc109)"
+check "$TYPO_D109|$(grep -cF -- "$(qtv109 o15.notlist)" "$PD/tools/set_config.php" 2>/dev/null)|$(has "$O23A_D109" "\"$TYPO_D109\" $(qtv109 o15.notlist)")|$(grep -c '^  ai_plan_exclude_ids = ' <<<"$O23A_D109")|$R23A_D109|$O15F1_D109|$(grep -cF -- "$(qtv109 o15.notlist)" "$O15L_D109" 2>/dev/null)|$R23A2_D109|$(has "$O23A2_D109" "$(qtv109 o15.notlist)")|$(tr ' ' '\n' <<<"$(places109 ai_plan_exclude_ids)" | sed -E 's/^ai_plan_exclude_ids=k:([a-z0-9]+),s:([a-z0-9]+),.*/\1:\2/')|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)" \
+      "12,x|1|yes|0|0|fresh|1|1|yes|absent:absent|$KS2_D109" \
+  "109-N23a the owner's typo: O15_SET_CMD as printed, its value alone '$TYPO_D109' (SC-CA1's own refused input; one substitution, asserted) — the installed set_config's own words '\"$TYPO_D109\" is not a list of uCRM plan ids', no saved line, its log (the newest set-ai_plan_exclude_ids-*.log, written by this run) holding the refusal; the printed line's status tee's (0), the tool's own exit 1 read from its first command alone; ai_plan_exclude_ids absent in k and s, kyc_config.json unchanged"
+# 109-N23b — O15_SET_CMD as printed: set_config's saved line as the script promises it ('  ai_plan_exclude_ids = <FW_O15_IDS>'),
+# exit 0; the key set in k and s, in neither p nor d
+O23B_D109="$(run_line109c "" "$O15P_D109")"; R23B_D109="$(rc109)"; O15L2_D109="$(lnew_d109 set-ai_plan_exclude_ids)"; O15F2_D109="$(lfresh_d109 "$O15L2_D109")"
+check "$R23B_D109|$(grep -cxF -- "  $(qtr109 o15.setline '$FW_O15_IDS' "$O15I109")" <<<"$O23B_D109")|$(places109 ai_plan_exclude_ids)|$O15F2_D109|$(stat -c %a "$O15L2_D109" 2>/dev/null)|$(grep -cxF -- "  $(qtr109 o15.setline '$FW_O15_IDS' "$O15I109")" "$O15L2_D109" 2>/dev/null)|$(grep -cF -- "$(qtv109 o15.notlist)" "$O15L2_D109" 2>/dev/null)" \
+      "0|1|ai_plan_exclude_ids=k:set,s:set,p:absent,d:absent|fresh|600|1|0" \
+  "109-N23b O15_SET_CMD as printed: '  ai_plan_exclude_ids = $O15I109' (the script's own promise, FW_O15_IDS), exit 0; the key set in kyc_config.json and the store row, in neither config file; its own log (MAP-rehearse §3.5 (4): the newest set-ai_plan_exclude_ids-*.log, written by this run) mode 600 holding that line once and no refusal — the typo's refusal stays in the typo's own log, or was overwritten by this run's where both fell in one second"
+# 109-N23c, N21f — master's close pass, then the --after-only RD30 asks for after the same-day steps: PASSED; O15-CA1 judges
+# the key as a fresh copy holds it — each listed id left out, each named against the two the owner confirmed, none a kit's
+# plan, the planted unlisted id kept — and its key-absent reading not taken; step O15 Done (exn=2); LK-AO names the key as
+# changed since the deploy; and step 4 of the wording Done (fwamt, the price not compared)
+master106 "109-N23c-m"
+aft109 "109-N23c-ao" PASSED $L2ON109
+O15N_D109="$(for i109 in ${O15I109//,/ }; do qtr109 o15.confi '$i' "$i109"; done)"; O15N_D109="${O15N_D109#, }"
+LKAOP_D109="$(qtv109 p6.lkao)"; LKAOP_D109="${LKAOP_D109%%'${at:-?}'*}"   # "LK-AO the ladder's keys changed since the deploy (", from LK-AO's own line
+check "$(okline "$AFT109" O15-CA1 "$(qtv109 o15.live)")|$(noteline "$AFT109" O15-CA1 "$(qtv109 o15.leaves)$O15N_D109")|$(okline "$AFT109" O15-CA1 "$(qtv109 o15.nokit)")|$(okline "$AFT109" O15-CA1 "$(qtv109 o15.plant)")|$(okline "$AFT109" O15-CA1 "$(qtv109 o15.absent)")|$(failline "$AFT109" O15-CA1)|$(has "$AFT109" "$(qtv109 ow.o15done)")|$(grep -cxF -- "      $(cmd109 O15_SET_CMD)" <<<"$AFT109")|$(grep "^$(qtv109 inf109.notep)$LKAOP_D109" <<<"$AFT109" | grep -c 'ai_plan_exclude_ids@')" \
+      "yes|yes|yes|yes|no|no|yes|0|1" \
+  "109-N23c the --after-only after the same-day steps (RD30): O15-CA1 — each listed id leaves split, the feed and the tools API ($O15N_D109), none a plan Part Q's catalogue gives a kit, the planted unlisted id kept; its key-absent reading not taken; step O15 'Done: LK-AO reads two plan ids set' and its command no longer printed; LK-AO names ai_plan_exclude_ids as changed since the deploy"
+check "$(order106 "$AFT109" "$(qtv109 ow.fwhd)" "$(qtv109 ow.fw4)" "$(qtv109 ow.fwdone1)" "$(qtv109 ow.fwdone2)" "$(qtv109 ow.fwdone3)" "$(qtv109 ow.kbhd)")|$(grep -cxF -- "      $(cmd109 FW_WORDING_CMD)" <<<"$AFT109")|$(nm_c109 <<<"$AFT109")|$(amtn_c109 <<<"$AFT109")" \
+      "ordered|0|0|0" \
+  "109-N21f (MAP N21 4, RD30, after the same-day steps): step 4 reads 'Done: one text, Part FW's sentence with an amount. The price was not compared … run it again if the fee's price changes in uCRM', in its place, and no wording command is printed; no name and no amount printed"
+# 109-N23z — step D's exit, S1 with the same-day steps done: the three texts Part FW's sentence at the stand-in's fee price,
+# KB part 1 applied, O15's two ids in k and s; fw-wording.sh's kept copy its first write's; the stand-in at its base; nothing
+# kept, no trigger armed; the deploy's state file untouched by the tools; then F16's two readings
+check "$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(kv109 "$(qw109 "$AMT1_109")" st):$(kv109 "$(qw109 "$AMT1_109")" ref)|$(kv109 "$(kb109)" FEE_REGULATORY)|$(places109 ai_plan_exclude_ids)|$(sha256sum < "$FWK_D109" 2>/dev/null | cut -c1-64)|$(stat -c %a "$FWK_D109" 2>/dev/null)|$(u99_state_102)|$(fprice_d109)|$(kept109)|$(stk109)|$(LEFT109)|$(nm_c109 "$STATE109")|$(amtn_c109 "$STATE109")" \
+      "$P109|0||fwamt:eq|seed:same-pin|ai_plan_exclude_ids=k:set,s:set,p:absent,d:absent|$FWKS_D109|600|base|old|0|0|none|0|0" \
+  "109-N23z step D's exit, S1 with the same-day steps done: $P109 serving, REDEPLOY empty; the three texts Part FW's sentence at the fee's price; KB part 1 applied; O15's ids set in k and s; fw-wording.sh's kept copy (mode 600) its first write's; the stand-in uCRM at its base, the fee at its first price; nothing kept, no trigger armed; no name and no amount in the deploy's state file"
+FWZ_D109="$(fuwin109)"
+check "$(kv109 "$FWZ_D109" win)|$(kv109 "$FWZ_D109" cand)|$(kv109 "$FWZ_D109" openwin)|$(kv109 "$FWZ_D109" opendue)|$(kv109 "$FWZ_D109" approvedlive)|$(kv109 "$FWZ_D109" sql)" "0|0|0|0|0|same" \
+  "109-N23zf S1's follow-up window empty as step D ends (rh109q.py fuwin, under the clock; F16)"
+mpcheck109 "109-N23zm"
 # ══ STEP109 E ══
 # F16: none — N24–N27 bring no inbound message: EVU-ON reads LIVE_STATUSES and the tool's show; no customer writes
 echo; echo "== 109-E. H0, H0b, the switch-on (S1 → S1; N24–N27) =="
-unbuilt109 E "H0, H0b, the switch-on (N24–N27)"
+# Step E (MAP-rehearse §6 N24–N27; N45's control run is made here, in N26's on/on state, and read at step I, as S108H's 9f
+# made 9h's): on S1 — 5.18.109 serving after D1, its state file's REDEPLOY empty, step D's same-day steps done — the
+# owner's steps that follow them, each command run exactly as a PASSED --after-only printed it (run_line109c; S108H
+# 108-6's mechanics carried one release on: each printed command compared with the script's own assignment, cmd109; the
+# refused order first; a state read in its two forms, the real plant and the reader control), each --after-only after
+# master's close pass (aft109's rule). S108H 108-6 ran master "before its plant"; here the passes follow the owner's acts,
+# in S108H 108-9f0's order (master106 after 9d's switch-on) and 108-8 6e's (after the full layout off alone): nine of the
+# ten — every one from 109-N24d-m on — run with Parts E and U on; 109-N26d-m, N45wE-m and N26f-m with Part QF on/on and
+# N27b-m on/off; N24d-m, N26d-m, N27b-m and N27d-m directly after a switch command. So mpcheck109's F16 readings
+# (109-N27zm) cover master's pass with Parts E and U on and with Part QF on. Each printed command's own log (the
+# script's LOGW, named by the time it ran) is found as S108H 9d′ found it: the newest of its name in the run folder, the
+# count of that name up by exactly 1 over the run (lgrE109). The exit is S1 still — no redeploy, no rollback —
+# with this step's owner acts standing, as S108H's 108-6z left Part QF on: H0 and H0b done (existing_customer_enabled and
+# customer_standing_enabled '1' in kyc_config.json and the store row, by their printed commands); the owner's uCRM steps
+# 1 and 2 that the switch-on waits for (FIXTURES F6's "steps 2 and 3"), through the installed catalogue's own writers
+# (cat103, rh103-cat.php: FIXTURES §8, "no seed op duplicates the release's writer") — each standard quotation record in
+# force replaced with its kit plus the kit's one-time fee (FW_FEEP), and the support product Part FW withholds kept off
+# the forms (FW_WHP), both ids from the deploy's state file, never typed; Part QF switched on, then off again, by its
+# printed pair ('0' in both places); the Knowledge Base's second part written by its printed commands. Steps F, G and I
+# read FW_OFFFORMS yes (kept off the forms 1 of 1, the standards std=2:2:2:0), Part QF off/off and Parts E and U on from
+# here (N29, N34 a, N44). Every plant of the step (the state-file fixture of N25b, the weakened copies) is kept first and
+# put back; kept109 and stk109 read 0 at the exit, and the exit makes reset109's two closing readings (the follow-up
+# window, mpcheck109).
+# ── 109-E's helpers (available to every later step) ──
+lnxE109() { E="$2" awk -v a="${3:-0}" 'NR > a && $0 == ENVIRON["E"] { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lnxE109 OUTPUT LINE [AFTER] — the first line after line AFTER that is exactly LINE; 0 if none (S108H's lnx6_108)
+lnpE109() { E="$2" awk -v a="${3:-0}" 'NR > a && index($0, ENVIRON["E"]) == 1 { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lnpE109 OUTPUT PREFIX [AFTER] — … the first that begins with PREFIX (S108H's lnp6_108)
+ordE109() { local p=0 x; for x in "$@"; do [ "$x" -gt "$p" ] 2>/dev/null || { echo "unordered:$*" | tr ' ' ','; return 0; }; p="$x"; done; echo ordered; }   # ordE109 N… — "ordered" when each line number is above the one before (none 0) (S108H's ord6_108)
+cxE109() { grep -cxF -- "$2" <<<"$1"; }   # cxE109 OUTPUT LINE — how many lines are exactly LINE
+psE109() { PX="$2" SX="$3" awk 'index($0, ENVIRON["PX"]) == 1 && length($0) >= length(ENVIRON["PX"]) + length(ENVIRON["SX"]) && substr($0, length($0) - length(ENVIRON["SX"]) + 1) == ENVIRON["SX"] { n++ } END { print n + 0 }' <<<"$1"; }   # psE109 OUTPUT PREFIX SUFFIX — lines beginning with PREFIX and ending with SUFFIX
+lkE109() { lkao108 "$1" | tr ' ' '\n' | grep . | LC_ALL=C sort -u | paste -sd' ' -; }   # lkE109 OUTPUT — LK-AO's "changed since the deploy" list (lkao108's reading of the line, p6.lkao's form), as a set: key@place, C-sorted
+lkuE109() { printf '%s\n' "$@" | tr ' ' '\n' | grep . | LC_ALL=C sort -u | paste -sd' ' -; }   # lkuE109 LIST… — the union of such lists, in lkE109's form
+RBON_E109="$(sed -nE 's/^&& echo "([^"]*)".*$/\1/p' <<<"$(qtv109 e109.rbon)")"   # the rollback block's word for a switch reading on ("reads on"), read off the script's own line
+rbE109() { lnxE109 "$1" "  $2 $RBON_E109$(qtv109 e109.rbkey)" "${3:-0}"; }   # rbE109 OUTPUT KEY [AFTER] — the line of the summary's rollback block naming KEY as reading on; 0 if none
+SV0E109="$(sed -nE 's/^  It prints the line "(  %s = 0)" once it has saved.*$/\1/p' <<<"$(qtv109 p4.pbsaved)")"   # "  %s = 0": the line pb_para promises set_config prints once saved
+said0E109() { printf "${SV0E109:-<said0E109 unread>}" "$1"; }; said1E109() { printf "${SV0E109%0}1" "$1"; }   # saidNE109 KEY — set_config's saved line for KEY = 0 / = 1, by that promise's form
+qfstE109() { echo "$(jv109 quote_fees_enabled)|$(js109 quote_fees_enabled)|$(jv109 connection_quote_full_enabled)|$(js109 connection_quote_full_enabled)"; }   # Part QF's two in k and the store row, fees first
+blkE109() { local b; b="$(blk109 "$1")"; echo "$(kv109 "$b" mixed):$(kv109 "$b" adjacent):$(kv109 "$b" named):$(kv109 "$b" restore)"; }   # blkE109 FILE — the one-block rule's four counts over one kept output
+kb2wE109() { grep -E '^      ' <<<"$1" | grep -F -- "$(qtv109 e109.kb2only)" | grep -vF -- "$(qtv109 e109.kb2dryf)" | head -1 | sed -E 's/^ {6}//'; }   # kb2wE109 OUTPUT — the printed KB2_CMD (the part-2 line that is not the dry run)
+catkE109() { python3 -I -c 'import json, sys
+try:
+    a = json.loads(sys.argv[1])
+except Exception:
+    print("none"); sys.exit(0)
+print("%s:%s" % (a.get("ops"), ",".join(str(k) for k in a.get("kinds", []))))' "$1" 2>/dev/null || echo none; }   # catkE109 ANSWER — cat103's answer as ops:kinds
+setcpinE109() { [ "$(sha256sum < "$PD/tools/set_config.php" 2>/dev/null | cut -c1-64)" = "$(git -C "$REPO" show "$P109F:$P/tools/set_config.php" 2>/dev/null | sha256sum | cut -c1-64)" ] && echo pin || echo other; }   # the installed set_config the pin's, by sha256
+runsE109() { local f t t0="${1:-0}"; case "$t0" in ''|*[!0-9]*) t0=0 ;; esac; for f in "$R109"/run-[0-9]*.txt "$R109"/mutants/run-[0-9]*.txt; do [ -f "$f" ] || continue; t="${f##*/run-}"; t="${t%.txt}"; case "$t" in ''|*[!0-9]*) continue ;; esac; [ "$((10#$t))" -gt "$((10#$t0))" ] && printf '%s\n' "$f"; done; }   # runsE109 TAG — every run output kept after run TAG, the weakened copies' included
+amtE109() {   # amtE109 FILE… — lines holding one of AMOUNTS109's fictitious amounts as a WHOLE NUMBER (a digit on neither side; the binding rule's sweep), or unread
+  python3 -I - "$AMOUNTS109" "$@" <<'PY' 2>/dev/null || echo unread
+import re, sys
+amts = [l.strip() for l in open(sys.argv[1], encoding='utf-8') if l.strip()]
+assert amts
+rx = re.compile(r'(?<![0-9])(?:%s)(?![0-9])' % '|'.join(re.escape(a) for a in sorted(amts, key=len, reverse=True)))
+n = 0
+for f in sys.argv[2:]:
+    try:
+        t = open(f, 'rb').read().decode('utf-8', 'replace')
+    except OSError:
+        continue
+    n += sum(1 for l in t.split('\n') if rx.search(l))
+print(n)
+PY
+}
+lgE109() { ls -1t "$OUT109"/"$1"-[0-9]*.log 2>/dev/null | head -1; }   # lgE109 NAME — the newest log a printed command of that name tee'd into the run folder (S108H's lnew9_108 on OUT109); the [0-9] — the LOGW time stamp's first digit — keeps knowledge-part2 from taking knowledge-part2-dry-run's
+lgnE109() { ls -1 "$OUT109"/"$1"-[0-9]*.log 2>/dev/null | grep -c .; }   # lgnE109 NAME — how many logs of that name the run folder holds (read just before a printed run: aft109's fresh109 moves them aside)
+lgrE109() {   # lgrE109 NAME N0 TEXT [x] — one printed run's own log, read after it: "<logs of NAME added since N0>:<the newest one's mode>:<lines holding TEXT>" (x: lines exactly TEXT); 1:600:1 is the rule (MAP-rehearse §3.5 (4); S108H 9d′)
+  local f c=""; f="$(lgE109 "$1")"
+  if [ -n "$f" ]; then if [ "${4:-}" = x ]; then c="$(grep -cxF -- "$3" "$f" 2>/dev/null)"; else c="$(grep -cF -- "$3" "$f" 2>/dev/null)"; fi; fi
+  echo "$(( $(lgnE109 "$1") - $(n103 "${2:-0}") )):$( [ -n "$f" ] && stat -c %a "$f" 2>/dev/null || echo none):${c:-0}"
+}
+lgallE109() { local d; for d in "$OUT109" "$R109/logs" "${OUT107:-}"; do [ -n "$d" ] && [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name '*.log' -printf '%f\n' 2>/dev/null; done | LC_ALL=C sort -u; }   # lgallE109 — every log's name in the run folder, in the folder fresh109 moves them to, and in 5.18.107's (Q's printed lines), C-sorted
+lgnewE109() {   # lgnewE109 LIST — the full path of every log lgallE109 names now and LIST (an earlier lgallE109) did not: this step's printed commands' logs
+  local n d
+  LC_ALL=C comm -13 <(printf '%s\n' "$1" | grep .) <(lgallE109) | while IFS= read -r n; do
+    for d in "$OUT109" "$R109/logs" "${OUT107:-}"; do [ -n "$d" ] && [ -f "$d/$n" ] && printf '%s\n' "$d/$n"; done
+  done
+}
+firstE109() { python3 -I -c 'import sys
+s = sys.argv[1]; p = " 2>&1 | "
+assert s.count(p) >= 1 and s.startswith("docker exec "), "first"
+sys.stdout.write(s.split(p, 1)[0])' "$1" 2>/dev/null || { echo "e109:first:${1:0:40}" >> "$SB/anchor-missing"; printf 'false # <the first command refused>'; }; }   # firstE109 LINE — a printed set_config line's first command alone (its docker exec, cut at the first pipe, asserted: step D's 109-N23a form), so the tool's own exit status can be read
+EVUK_E109="existing_customer_enabled customer_standing_enabled winback_ended_enabled"; AB4_E109="k:absent,s:absent,p:absent,d:absent"
+FONX_E109="$(cmd109 QF_FEES_ON_CMD)"; FUONX_E109="$(cmd109 QF_FULL_ON_CMD)"; FOFFX_E109="$(cmd109 QF_FEES_OFF_CMD)"; FUOFFX_E109="$(cmd109 QF_FULL_OFF_CMD)"
+ECONX_E109="$(cmd109 EC_ON_CMD)"; CSONX_E109="$(cmd109 CS_ON_CMD)"; ECOFFX_E109="$(cmd109 EC_OFF_CMD)"; CSOFFX_E109="$(cmd109 CS_OFF_CMD)"; WBOFFX_E109="$(cmd109 WB_OFF_CMD)"
+KB2DX_E109="$(cmd109 KB2_DRY_CMD)"; KB2X_E109="$(cmd109 KB2_CMD)"
+QNP_E109="$(qtv109 e109.qnoton)"; QNP_E109="${QNP_E109%%(LK-AO*}"   # the Q-off capitals up to their reading: present in no Q-on summary
+EVW_E109="$(qtv109 e109.evuon)"; EVW_E109="$(qtv109 inf109.okp)${EVW_E109%% *} "   # "  ok    EVU-ON ": any EVU-ON line
+W45BP_E109="$(python3 -I -c 'import sys
+t = sys.argv[1]; p = "echo \""
+assert t.startswith(p) and t.count("$rbk") >= 1, "w45b"
+sys.stdout.write(t[len(p):t.index("$rbk")].replace("\\", ""))' "$(qtv109 e109.w45b)" 2>/dev/null || echo '<W45BP_E109 unread>')"   # '  off). It prints the line "  ': the rollback block's second prose line per key as it prints, read off the script's own line (e109.w45b: its echo's text up to the key, the quotes' backslashes taken out)
+check "$RBON_E109|$(said0E109 quote_fees_enabled)|$(said1E109 quote_fees_enabled)|$( [ "$(said1E109 quote_fees_enabled)" = "$(qtv109 p8.feeson1)" ] && echo promise)|$(for v in "$FONX_E109" "$FUONX_E109" "$FOFFX_E109" "$FUOFFX_E109" "$ECONX_E109" "$CSONX_E109" "$ECOFFX_E109" "$CSOFFX_E109" "$WBOFFX_E109" "$KB2DX_E109" "$KB2X_E109"; do case "$v" in ''|'<cmd109'*) echo x ;; esac; done | grep -c .)|$(case "$QNP_E109|$EVW_E109" in *'<qtv109'*) echo unregistered ;; *) echo read ;; esac)|$W45BP_E109" \
+      "reads on|  quote_fees_enabled = 0|  quote_fees_enabled = 1|promise|0|read|  off). It prints the line \"  " \
+  "109-N24r this step's renderings: the rollback block's word for a switch reading on and set_config's saved lines read off the script's own texts (pb_para's promise; its = 1 form the QF switch-on's own promise), the eleven display variables this step runs or reads rendered from the script's own assignments (cmd109), the Q-off capitals' and EVU-ON's prefixes from registered texts, the rollback block's second prose line per key as it prints (e109.w45b's own line)"
+
+# ── N24 — H0 and H0b (MAP-rehearse §6 N24; RD22's "next"; RD30, after H0/H0b; RVS-13). First S1 as step D left it, then the
+# --after-only that prints the two commands (S108H 6a's role: the commands 6d ran were the ones 6a's run printed): H0 and
+# H0b each "off", each command alone, under the "next" block carrying RVS-13's test-number rule; Parts E, V and U off by
+# EVU-CA1 — the negative of EVU-ON. Then EC_ON_CMD and CS_ON_CMD as printed, each '  … = 1'; then the PASSED --after-only
+# after H0/H0b (RD30): EVU-ON for E (LIVE_STATUSES judged above, the show on) and U (the show on), V still off; H0 and
+# H0b "done", no command; LK-AO naming exactly the two switches as changed beside step D's own changes; the rollback block
+# naming both on, each off command alone with its prose. ──
+T0_E109="$(last109)"; ST0_E109="$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)"; KS0_E109="$(keysum109)"; LG0_E109="$(lgallE109)"
+UC0_E109="$(ucat109)"; KB0_E109="$(kb109)"
+check "$(live)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(places109 $EVUK_E109)|$(qfstE109)|$(nsd107)|$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kv109 "$UC0_E109" kept):$(kv109 "$UC0_E109" hidden):$(kv109 "$UC0_E109" std)|$(kv109 "$KB0_E109" TOTAL_TO_GET_CONNECTED)|$(kept109)|$(stk109)|$(LEFT109)" \
+      "$P109|0||existing_customer_enabled=$AB4_E109 customer_standing_enabled=$AB4_E109 winback_ended_enabled=$AB4_E109|absent|absent|absent|absent|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|0/1:-:2:2:0:0|seed:same-base|0|0|none" \
+  "109-N24-0 step E's start, S1 as step D left it: $P109 serving, every file installed as the pin has it, the deploy's state file's REDEPLOY empty; Parts E, U and V's switches absent in all four places and Part QF's two absent in kyc_config.json and the store row (as 109-pre1 cleared them); K, Q and W.1 '1' in both; the support product not kept off the forms (0 of 1 hidden: FW_OFFFORMS no, N18's state) and the two standard records in force carrying a kit each, neither the kit's one-time fee nor the withheld product (std=2:2:0:0, FIXTURES F6's S0, as 109-pre2b saved them); TOTAL_TO_GET_CONNECTED as 3767406 seeded it (KB part 1 does not touch it); nothing kept, no trigger armed"
+master106 "109-N24a-m"
+aft109 "109-N24a" PASSED $L2ON109
+A24A_E109="$AFT109"; T24A_E109="$AFTT109"
+ECON_E109="$(printed109 "$A24A_E109" "$(qtv109 e109.econf)")"; CSON_E109="$(printed109 "$A24A_E109" "$(qtv109 e109.csonf)")"   # what N24b and N24c run: as this run printed them
+LK0_E109="$(lkE109 "$A24A_E109")"   # LK-AO before H0: step D's own changes since the deploy (the wording, O15), read, never typed
+check "$ECON_E109|$CSON_E109|$(cxE109 "$A24A_E109" "      $ECON_E109")|$(cxE109 "$A24A_E109" "      $CSON_E109")|$(ordE109 "$(lnxE109 "$A24A_E109" "$(qtv109 ow.h0hd)")" "$(lnxE109 "$A24A_E109" "$(qtv109 ow.h0off)")" "$(lnxE109 "$A24A_E109" "      $ECON_E109")" "$(lnxE109 "$A24A_E109" "$(unq109 e109.ecpromise)")" "$(lnxE109 "$A24A_E109" "$(qtv109 ow.h0boff)")" "$(lnxE109 "$A24A_E109" "      $CSON_E109")" "$(lnxE109 "$A24A_E109" "$(unq109 e109.cspromise)")" "$(lnxE109 "$A24A_E109" "$(qtv109 ow.qfhd)")")|$(has "$A24A_E109" "$(qtv109 e109.rvs13)")|$(has "$A24A_E109" "$(qtv109 e109.h0done)")$(has "$A24A_E109" "$(qtv109 e109.h0bdone)")" \
+      "$ECONX_E109|$CSONX_E109|1|1|ordered|yes|nono" \
+  "109-N24a1 before H0: the owner's steps' \"next\" block — Parts E and U together, each tested from a staff member's own phone held only by a staff-only test client, never a customer's number (RVS-13) — then H0 off: existing_customer_enabled 1, EC_ON_CMD alone (the script's own assignment as rendered here), the line it prints once saved; then H0b off: CS_ON_CMD alone, its line; both before Part QF's step; neither reads done"
+check "$(cxE109 "$A24A_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part E' '$2' existing_customer_enabled)")$(cxE109 "$A24A_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part U' '$2' customer_standing_enabled)")$(cxE109 "$A24A_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part V' '$2' winback_ended_enabled)")|$(cxE109 "$A24A_E109" "$(qtv109 inf109.okp)$(qtv109 e109.livest)")|$(grep -cF -- "$EVW_E109" <<<"$A24A_E109")|$(tr ' ' '\n' <<<"$LK0_E109" | grep -cE '^(existing_customer_enabled|customer_standing_enabled|winback_ended_enabled|quote_fees_enabled|connection_quote_full_enabled|connection_quote_enabled)@')|$(cxE109 "$A24A_E109" "$(qtv109 rb9.alloff)")" \
+      "111|1|0|0|1" \
+  "109-N24a2 before H0, the negative of EVU-ON: EVU-CA1 reads Parts E, U and V off, each once — its reader on the live places and on a fresh copy and the installed tool's show agreeing — ExistingCustomer::LIVE_STATUSES [1, 3]; no EVU-ON line; LK-AO's changes since the deploy (${LK0_E109:-none}) name none of the five switches nor Q; the rollback block's \"all five read off … nothing to switch off now\""
+N24B0_E109="$(lgnE109 seton-existing_customer_enabled)"
+O24B_E109="$(run_line109c "" "${ECON_E109:-false}")"; R24B_E109="$(rc109)"; LG24B_E109="$(lgrE109 seton-existing_customer_enabled "$N24B0_E109" "$(qtv109 e109.econ1)" x)"
+check "$R24B_E109|$(has "$O24B_E109" "$(qtv109 e109.econ1)")|$(jv109 existing_customer_enabled)|$(js109 existing_customer_enabled)|$(places109 existing_customer_enabled)|$(setcpinE109)|$LG24B_E109" \
+      '0|yes|"1"|"1"|existing_customer_enabled=k:v1,s:v1,p:absent,d:absent|pin|1:600:1' \
+  "109-N24b H0 as 109-N24a printed it, run as printed: '  existing_customer_enabled = 1' (the line the script promised), exit 0 (its pipeline's), '1' in kyc_config.json and the store row and in neither config.json — through the installed set_config, the pin's by sha256; the command's own log in the run folder (one more seton-existing_customer_enabled log, the newest), mode 600, holding the line"
+N24C0_E109="$(lgnE109 seton-customer_standing_enabled)"
+O24C_E109="$(run_line109c "" "${CSON_E109:-false}")"; R24C_E109="$(rc109)"; LG24C_E109="$(lgrE109 seton-customer_standing_enabled "$N24C0_E109" "$(qtv109 e109.cson1)" x)"
+check "$R24C_E109|$(has "$O24C_E109" "$(qtv109 e109.cson1)")|$(jv109 customer_standing_enabled)|$(js109 customer_standing_enabled)|$(places109 customer_standing_enabled existing_customer_enabled)|$LG24C_E109" \
+      '0|yes|"1"|"1"|customer_standing_enabled=k:v1,s:v1,p:absent,d:absent existing_customer_enabled=k:v1,s:v1,p:absent,d:absent|1:600:1' \
+  "109-N24c H0b right after H0, as 109-N24a printed it, run as printed: '  customer_standing_enabled = 1', exit 0, '1' in kyc_config.json and the store row; existing_customer_enabled still on; the command's own log (one more of its name, the newest), mode 600, holding the line"
+master106 "109-N24d-m"
+aft109 "109-N24d" PASSED $L2ON109
+A24D_E109="$AFT109"; T24D_E109="$AFTT109"; LKEU_E109="$(lkuE109 "$LK0_E109" "$(lkx108 existing_customer_enabled customer_standing_enabled)")"
+check "$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuon '$1' 'Part E' '$2' existing_customer_enabled)$(qtv109 e109.evuonls)")|$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtv109 e109.livest)")|$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuon '$1' 'Part U' '$2' customer_standing_enabled)")|$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part V' '$2' winback_ended_enabled)")|$(grep -cF -- "$EVW_E109" <<<"$A24D_E109")|$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part E' '$2' existing_customer_enabled)")$(cxE109 "$A24D_E109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part U' '$2' customer_standing_enabled)")|$(has "$A24D_E109" "$(qtv109 inf109.okp)$(qtv109 p8.acca2)$BV109's")$(has "$A24D_E109" "$(qtv109 inf109.okp)$(qtv109 p8.r16)$BV109's prompt")" \
+      "1|1|1|1|2|00|yesyes" \
+  "109-N24d1 EVU-ON after H0/H0b (RD30): Part E on — its reader on through the pin's code on the live places and through the installed code on a fresh copy, the installed tool's show on, ExistingCustomer::LIVE_STATUSES [1, 3] judged; Part U on — the same three readings, the show on; Part V still off by EVU-CA1; exactly the two EVU-ON lines, neither off line; AC-CA2 ok and R16 ok — the installed assistant's prompts $BV109's with Part FW's wordings — with Parts E and U on (S108H 108-6d's and 9f's readings, carried: PASSED alone proves no FAIL line, not that these ran)"
+check "$(cxE109 "$A24D_E109" "$(qtv109 e109.h0done)")|$(cxE109 "$A24D_E109" "$(qtv109 e109.h0bdone)")|$(cxE109 "$A24D_E109" "      $ECONX_E109")$(cxE109 "$A24D_E109" "      $CSONX_E109")|$(has "$A24D_E109" "$(qtv109 ow.h0off)")$(has "$A24D_E109" "$(qtv109 ow.h0boff)")|$(ordE109 "$(lnxE109 "$A24D_E109" "$(qtv109 ow.h0hd)")" "$(lnxE109 "$A24D_E109" "$(qtv109 e109.h0done)")" "$(lnxE109 "$A24D_E109" "$(qtv109 e109.h0bdone)")")|$(has "$A24D_E109" "$(qtv109 e109.rvs13)")|$(lkE109 "$A24D_E109")" \
+      "1|1|00|nono|ordered|yes|$LKEU_E109" \
+  "109-N24d2 H0 and H0b read done — 'H0. Part E: done — LK-AO reads existing_customer_enabled on (EVU-ON above judged it)', H0b likewise — under the \"next\" block, which still carries RVS-13's test-number rule; neither command printed again, neither off line; LK-AO names exactly the two switches in the file and the store row beside step D's own changes"
+check "$(ordE109 "$(rbE109 "$A24D_E109" existing_customer_enabled)" "$(lnxE109 "$A24D_E109" "      $ECOFFX_E109" "$(rbE109 "$A24D_E109" existing_customer_enabled)")" "$(rbE109 "$A24D_E109" customer_standing_enabled)" "$(lnxE109 "$A24D_E109" "      $CSOFFX_E109" "$(rbE109 "$A24D_E109" customer_standing_enabled)")")|$(cxE109 "$A24D_E109" "      $ECOFFX_E109")$(cxE109 "$A24D_E109" "      $CSOFFX_E109")$(cxE109 "$A24D_E109" "      $WBOFFX_E109")|$(cxE109 "$A24D_E109" "      $FUOFFX_E109")$(cxE109 "$A24D_E109" "      $FOFFX_E109")|$(rbE109 "$A24D_E109" winback_ended_enabled)$(rbE109 "$A24D_E109" quote_fees_enabled)|$(has "$A24D_E109" "$(qtv109 rb9.alloff)")|$(blkE109 "$R109/run-$T24D_E109.txt")" \
+      "ordered|220|00|00|no|0:0:0:0" \
+  "109-N24d3 the rollback block (RD19's order): existing_customer_enabled reads on, its off command alone after its prose, then customer_standing_enabled likewise — each command printed twice, once there and once in the put-back paragraph, the script's own assignment; winback_ended_enabled and Part QF's two read off, no command; the one-block rule: no line holding two commands, none beside another, no reading script on a command line, no restore"
+
+# ── N25 — FW_OFFFORMS gating the QF on pair (RVS-12): no (N18's state, read on 109-N24d's run); unread — a state-file fixture
+# appending an empty FW_WHP= (the file kept first, put back after); the reader control — a copy whose fw mode answers ?x;
+# yes — the support product kept off the forms through the installed catalogue's own setter (cat103), by FW_WHP from the
+# state file; S108H 6aw1's weakened copy on the yes state (the second command printed only where Part Q reads "x"); yes with
+# Q off — Q off by its printed line (5.18.107's, as S108H 6c ran it), the capitals, the first command for reference only,
+# the second not printed — then Q on again. ──
+check "$(has "$A24D_E109" "$(qtv109 ow.qfno)")|$(has "$A24D_E109" "$(qtv109 ow.qfnocmd)")|$(psE109 "$A24D_E109" "$(qtv109 e109.bcdpre)" "$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' no)")|$(cxE109 "$A24D_E109" "      $FONX_E109")$(cxE109 "$A24D_E109" "      $FUONX_E109")|$(has "$A24D_E109" "$(qtv109 e109.qfck3a)")$(has "$A24D_E109" "$(qtv109 e109.step7)")$(has "$A24D_E109" "$(qtv109 e109.qfunread)")|$(ordE109 "$(lnxE109 "$A24D_E109" "$(qtv109 ow.qfhd)")" "$(lnxE109 "$A24D_E109" "$(qtv109 ow.qfno)")" "$(lnxE109 "$A24D_E109" "$(qtv109 ow.qfnocmd)")")" \
+      "yes|yes|1|00|nonono|ordered" \
+  "109-N25a FW_OFFFORMS no (N18's state; 109-N24d's run): Part QF's step names FW-G1 (b)–(d) as read again on a fresh copy — 'kept off the forms: no' — then 'NOT YET: … NOT KEPT OFF THE FORMS … No command is printed'; neither switch-on command, no QF-CK3 sentence, no step 7, not the unread words"
+master106 "109-N25b-m"
+pk109 e109-n25b-state "$STATE109"; printf 'FW_WHP=\n' >> "$STATE109"
+check "$(sget109 "$STATE109" FW_WHP | grep -c .)|$(tail -n1 "$STATE109")|$(stk109)|$( [ -e "$STK109/e109-n25b-state" ] && echo kept)" "0|FW_WHP=|2|kept" \
+  "109-N25b0 the unread fixture: the deploy's state file kept first (pk109), then one empty FW_WHP= appended — the last line wins (fw_st), so the withheld product's id reads empty"
+aft109 "109-N25b" PASSED $L2ON109
+A25B_E109="$AFT109"
+check "$(has "$A25B_E109" "$(qtv109 e109.qfunread)")|$(has "$A25B_E109" "$(qtv109 ow.qfno)")|$(cxE109 "$A25B_E109" "      $FONX_E109")$(cxE109 "$A25B_E109" "      $FUONX_E109")|$(psE109 "$A25B_E109" "$(qtv109 e109.bcdpre)" "$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' unread)")|$(has "$A25B_E109" "$(qtv109 inf109.notep)$(qtv109 e109.fwagno)$(qtv109 e109.fwnoids)")|$(has "$A25B_E109" "$(qtv109 e109.qfck3a)")" \
+      "yes|no|00|1|yes|no" \
+  "109-N25b1 FW_OFFFORMS unread (the real plant): 'FW-G1 (b)–(d) AGAIN COULD NOT BE READ AS REQUIRED (the deploy's state file holds no product ids)', 'kept off the forms: unread', then 'NOT ESTABLISHED — FW-G1 (b)–(d) … NO SWITCH COMMAND IS PRINTED' — never NOT YET's 'no', no switch-on command, no QF-CK3 sentence"
+PB25B_E109="$(pb109 e109-n25b-state)"
+check "$PB25B_E109|$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)|$(stk109)|$(kept109)" "same|$ST0_E109|0|0" \
+  "109-N25b2 the state file put back as kept (its bytes, owner and mode; its sha256 as at the step's start), nothing left kept"
+anc109 e109-fwq "$(qtv109 e109.fwread)" "\$o = ['?x'];"
+idle104; fresh109; mutant109 n25-fwq e109-fwq -- --after-only
+check "$(verd109 "$MUT109")|$MUTRC109|$(has "$MUT109" "$(qtv109 e109.qfunread)")|$(has "$MUT109" "$(qtv109 ow.qfno)")|$(cxE109 "$MUT109" "      $FONX_E109")$(cxE109 "$MUT109" "      $FUONX_E109")|$(psE109 "$MUT109" "$(qtv109 e109.bcdpre)" "$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' unread)")|$(has "$MUT109" "$(qtv109 inf109.notep)$(qtv109 e109.fwagno)?x")|$(find "$REPO/scripts" -maxdepth 1 -name '.n25-fwq.sh' 2>/dev/null | grep -c .)" \
+      "PASSED|0|yes|no|00|1|yes|0" \
+  "109-N25w the reader control — a copy whose fw mode answers ?x (its \$o = ['fw=read'] made ['?x'], the script's own line, once), nothing planted: PASSED, 'AGAIN COULD NOT BE READ AS REQUIRED (?x…' and 'kept off the forms: unread', then the same NOT ESTABLISHED words as the real plant, no switch-on command — where the unweakened script on this state reads NOT YET (109-N25a); the copy removed"
+master106 "109-N25c-m"
+WHP_E109="$(sget109 "$STATE109" FW_WHP)"; FEEP_E109="$(sget109 "$STATE109" FW_FEEP)"; UCB_E109="$(ucat109)"
+# FIXTURES F6's "owner's steps 2 and 3", read in force first, read-only, by ids only (109-pre2b's reading): each standard
+# record in force replaced ("replace":<its id>) with its own plan, installation flag and kit, plus the kit's one-time fee
+# {p:FW_FEEP, q:1}; then the withheld product kept off the forms. Neither id typed: both from the deploy's state file.
+STDOPS_E109="$(sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; python3 -I - "$DATA/plugin.sqlite3" "$FEEP_E109" "$WHP_E109" "${ADMIN102:-0}" <<'PY' 2>/dev/null
+import json, sqlite3, sys
+db, feep, whp, a = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+assert feep.isdigit() and whp.isdigit() and int(feep) > 0 and int(whp) > 0 and feep != whp, 'ids'
+f, w = int(feep), int(whp)
+c = sqlite3.connect('file:%s?mode=ro' % db, uri=True, timeout=15); c.execute('PRAGMA query_only = ON')
+ops = []
+for (d,) in c.execute('SELECT data FROM ucrm_catalogue ORDER BY id'):
+    try:
+        x = json.loads(d)
+    except (TypeError, ValueError):
+        continue
+    if not isinstance(x, dict) or x.get('ended_at_ts') is not None or x.get('kind') != 'standard':
+        continue
+    hw = x.get('hw')
+    assert isinstance(hw, list) and hw and all(isinstance(h, dict) and int(h.get('p', 0)) not in (f, w) for h in hw), 'hw'
+    ops.append({'op': 'standard', 'replace': int(x.get('id', 0)), 'plan': x.get('plan'), 'hw': hw + [{'p': f, 'q': 1}],
+                'install': x.get('install'), 'actor': a})
+assert len(ops) == 2 and all(o['replace'] > 0 for o in ops), 'two standards in force'
+ops.append({'op': 'hidden', 'product': w, 'hidden': True, 'actor': a})
+print(json.dumps(ops))
+PY
+)" || { echo "e109:catops" >> "$SB/anchor-missing"; STDOPS_E109=""; }
+CAT25_E109="$(case "$STDOPS_E109" in '[{'*) cat103 "$PD" "$STDOPS_E109" ;; *) echo "none(ops)" ;; esac)"
+UCC_E109="$(ucat109)"
+check "$( [ -n "$WHP_E109" ] && [ "$WHP_E109" = "$(kv109 "$PR2_109" whp)" ] && echo whp)$( [ -n "$FEEP_E109" ] && [ "$FEEP_E109" = "$(kv109 "$PR2_109" feep)" ] && echo feep)|$(catkE109 "$CAT25_E109")|$(kv109 "$UCB_E109" std)>$(kv109 "$UCC_E109" std)|$(kv109 "$UCC_E109" force | tr ',' '\n' | grep -E '^(install|standard):' | paste -sd, -)|$(kv109 "$UCB_E109" kept)>$(kv109 "$UCC_E109" kept)|$( [ "$(kv109 "$UCC_E109" hidden)" = "$WHP_E109" ] && echo hidden)|$(case "$(kyc109)" in kyc=absent|kyc=0:0:0:[0-9]*) echo none ;; *) kyc109 ;; esac)" \
+      "whpfeep|3:saved,saved,hidden|2:2:0:0>2:2:2:0|install:1,standard:2|0/1>1/1|hidden|none" \
+  "109-N25c0 the owner's uCRM steps 1 and 2 (FIXTURES F6's steps 2 and 3, the switch-on's precondition as the script prints it — 'once your uCRM steps 1–3 … are done'), through the installed catalogue's own writers as the screen's post handler calls them, as the store's user (cat103: UcrmCatalogue::saveStandard, ::setHidden), by the ids the deploy's state file records (FW_FEEP and FW_WHP, the ones 109-pre2 planted — never typed): each of the two standard records in force replaced with its kit plus the kit's one-time fee (std 2:2:0:0 → 2:2:2:0, still two in force beside the installation, none carrying the withheld product), then the support product kept off the forms (0 of 1 → 1 of 1, hidden the withheld id) — the writers' kinds saved, saved, hidden (never gate); no hardware-list row named like it — so FW-G1 (b)–(d) can read yes. The template's clause 2 (the script's step 3) is a uCRM template the sandbox's store does not hold and the script does not read"
+aft109 "109-N25c" PASSED $L2ON109
+A25C_E109="$AFT109"
+FON_E109="$(printed109 "$A25C_E109" "$(qtv109 p8.feeson)")"; FUON_E109="$(printed109 "$A25C_E109" "$(qtv109 p8.fullon)")"   # what N26 runs: as this run printed them
+check "$FON_E109|$FUON_E109|$(cxE109 "$A25C_E109" "      $FON_E109")|$(cxE109 "$A25C_E109" "      $FUON_E109")|$(ordE109 "$(lnxE109 "$A25C_E109" "$(qtv109 ow.qfhd)")" "$(lnxE109 "$A25C_E109" "$(qtv109 e109.qfck3a)")" "$(lnxE109 "$A25C_E109" "$(qtv109 e109.qfck3b)")" "$(lnxE109 "$A25C_E109" "$(qtv109 e109.step7)")" "$(lnxE109 "$A25C_E109" "      $FON_E109")" "$(lnxE109 "$A25C_E109" "$(unq109 p6.feespromise)")" "$(lnxE109 "$A25C_E109" "$(qtv109 p6.then2)")" "$(lnxE109 "$A25C_E109" "      $FUON_E109")" "$(lnxE109 "$A25C_E109" "$(unq109 p6.fullpromise)")" "$(lnxE109 "$A25C_E109" "$(qtv109 e109.step8w)")")|$(psE109 "$A25C_E109" "$(qtv109 e109.bcdpre)" "$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' yes)")|$(has "$A25C_E109" "$(qtv109 ow.qfno)")$(has "$A25C_E109" "$(qtv109 e109.qfunread)")$(has "$A25C_E109" "$(qtv109 p6.full2no)")$(has "$A25C_E109" "$QNP_E109")" \
+      "$FONX_E109|$FUONX_E109|1|1|ordered|1|nononono" \
+  "109-N25c1 FW_OFFFORMS yes, Part Q on: 'kept off the forms: yes', then — before step 7 — the AI check's QF-CK3 named as the gate for the standard records (RVS-12); step 7: QF_FEES_ON_CMD alone, its line, 'Then, only once that line has printed, the second — Part Q's switch … reads on', QF_FULL_ON_CMD alone, its line — each the script's own assignment as rendered here; then step 8's 'waits for both lines'; no NOT YET, no NOT ESTABLISHED, no 'second … is not printed', no Q-off capitals"
+anc109 e109-qgate "$(qtv109 e109.qgate)" 'if [ "$OW_Q" = "x" ]; then'
+idle104; fresh109; mutant109 n25-qgate e109-qgate -- --after-only
+check "$(verd109 "$MUT109")|$(cxE109 "$MUT109" "      $FONX_E109")|$(cxE109 "$MUT109" "      $FUONX_E109")|$(has "$MUT109" "$(qtv109 p6.full2no)")|$(cxE109 "$MUT109" "$(qtv109 p6.then2)")|$(find "$REPO/scripts" -maxdepth 1 -name '.n25-qgate.sh' 2>/dev/null | grep -c .)" "PASSED|1|0|yes|0|0" \
+  "109-N25cw a weakened copy whose second command prints only where Part Q reads 'x' (S108H 108-6aw1, carried): on the yes state with Q on, connection_quote_full_enabled's command is missing and 'The second … is not printed' stands in its place — caught by 109-N25c1; the copy removed"
+master106 "109-N25d-m"
+OQ25D_E109="$(run_line109c "" "${QOFF107:-false}")"; RQ25D_E109="$(rc109)"
+check "$( [ -n "${QOFF107:-}" ] && echo printed)|$RQ25D_E109|$(has "$OQ25D_E109" "$(said0E109 connection_quote_enabled)")|$(jv109 connection_quote_enabled)|$(js109 connection_quote_enabled)|$(setcpinE109)" 'printed|0|yes|"0"|"0"|pin' \
+  "109-N25d0 Q off through its printed line (5.18.107's, as S108H 108-6c ran it), run as printed — the installed set_config, $V109's (the pin's sha256), which manages Q: '  connection_quote_enabled = 0', exit 0, '0' in kyc_config.json and the store row"
+aft109 "109-N25d" PASSED $L2ON109
+A25D_E109="$AFT109"
+check "$(cxE109 "$A25D_E109" "$(qtr109 e109.qnoton '$OW_Q' off)")|$(ordE109 "$(lnxE109 "$A25D_E109" "$(qtr109 e109.qnoton '$OW_Q' off)")" "$(lnxE109 "$A25D_E109" "$(qtv109 p6.dnr)")" "$(lnxE109 "$A25D_E109" "$(qtv109 e109.refonly)")" "$(lnxE109 "$A25D_E109" "      $FON_E109")" "$(lnxE109 "$A25D_E109" "$(qtv109 p6.full2no)")")|$(cxE109 "$A25D_E109" "      $FON_E109")|$(cxE109 "$A25D_E109" "      $FUONX_E109")|$(cxE109 "$A25D_E109" "$(qtv109 p6.then2)")|$(has "$A25D_E109" "$(qtv109 e109.qfck3a)")|$(lkE109 "$A25D_E109")" \
+      "1|ordered|1|0|0|yes|$(lkuE109 "$LKEU_E109" "$(lkx108 connection_quote_enabled)")" \
+  "109-N25d1 yes with Q off: 'PART Q'S SWITCH … DOES NOT READ ON (LK-AO: off), AND Q MUST BE ON', 'DO NOT RUN THE LINE BELOW FROM THIS LOG', 'For reference only:', quote_fees_enabled's command once, then 'The second … is not printed' — no full command, no 'Then, only once'; QF-CK3 still named; LK-AO names connection_quote_enabled in the file and the store row beside the earlier changes"
+OQ25E_E109="$(run_line109c "" "${QON107:-false}")"
+check "$(rc109)|$(has "$OQ25E_E109" "$(said1E109 connection_quote_enabled)")|$(jv109 connection_quote_enabled)|$(js109 connection_quote_enabled)" '0|yes|"1"|"1"' \
+  "109-N25e Q on again through its printed line (5.18.107's), run as printed: '  connection_quote_enabled = 1', exit 0, '1' in kyc_config.json and the store row"
+
+# ── N26 — the switch-on as printed (QD14's order on 5.18.109's set_config): the refused order first — QF_FULL_ON_CMD as
+# 109-N25c printed it, with quote_fees_enabled off: set_config's own refusal, nothing saved, the refusal in its log; then
+# QF_FEES_ON_CMD, then QF_FULL_ON_CMD, each '= 1'; the PASSED --after-only after the switch-on (RD30): on/on, step 7 done,
+# step 8 printed — KB2_DRY_CMD, then KB2_CMD; N45's control run made on this state; both run as printed, their count
+# lines, TOTAL_TO_GET_CONNECTED written; the PASSED --after-only again, its rollback block printing the two QF off
+# commands with prose between. ──
+SCNY_E109="$(qtv109 e109.scny)"   # the pin's tools/set_config.php's own refusal (the script counts it once: SC-CA1's), counted once in the tool below
+QF0_E109="$(qfstE109)"
+N26A0_E109="$(lgnE109 seton-connection_quote_full_enabled)"
+O26A_E109="$(run_line109c "" "${FUON_E109:-false}")"; R26A_E109="$(rc109)"; LG26A_E109="$(lgrE109 seton-connection_quote_full_enabled "$N26A0_E109" "$SCNY_E109")"
+check "$(git -C "$REPO" show "$P109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$SCNY_E109")|$(grep -cF -- "$SCNY_E109" "$PD/tools/set_config.php" 2>/dev/null)|$R26A_E109|$(has "$O26A_E109" "$SCNY_E109")|$(has "$O26A_E109" "$(qtv109 p8.fullon1)")|$(qfstE109)|$LG26A_E109" \
+      "1|1|0|yes|no|$QF0_E109|1:600:1" \
+  "109-N26a the refused order: connection_quote_full_enabled's command, as 109-N25c printed it, run first: set_config's own refusal (the pin's text, once in it and in the installed tool) — 'Not yet: quote_fees_enabled is off … Nothing was saved', never '= 1'; both switches as they were in kyc_config.json and the store row ($QF0_E109); the refusal in the command's own log (one more of its name, the newest), mode 600"
+# 109-N26a2 — the tool's own exit status: the printed line ends in tee, so its status is tee's; set_config's own is read
+# from the line's first command alone (its docker exec, cut at the first pipe, asserted — step D's 109-N23a form). It
+# writes no log (no tee) and saves nothing.
+FUONF_E109="$(firstE109 "${FUON_E109:-}")"; N26A2_E109="$(lgnE109 seton-connection_quote_full_enabled)"
+O26A2_E109="$(run_line109c "" "$FUONF_E109")"; R26A2_E109="$(rc109)"
+check "$(case "$FUONF_E109" in 'docker exec '*'--key connection_quote_full_enabled --value 1') echo first ;; *) echo "${FUONF_E109:0:40}" ;; esac)|$R26A2_E109|$(has "$O26A2_E109" "$SCNY_E109")|$(has "$O26A2_E109" "$(qtv109 p8.fullon1)")|$(qfstE109)|$(( $(lgnE109 seton-connection_quote_full_enabled) - N26A2_E109 ))" \
+      "first|1|yes|no|$QF0_E109|0" \
+  "109-N26a2 the same refusal's own exit status, read from the printed line's first command alone (cut at its first pipe): set_config exits 1 on it with its own words, nothing saved (both switches still $QF0_E109), no log written — where the printed line's status is its pipeline's, tee's ($R26A_E109)"
+echo "  note  RH-NOTE 109-N26a: the printed command's exit status is its pipeline's — tee's, $R26A_E109 — and set_config's own on the refusal, read from the line's first command alone at 109-N26a2, $R26A2_E109 (S108H 108-6d′'s note, carried and now measured): the refusal and 'nothing saved' are what the printed line shows"
+N26B0_E109="$(lgnE109 seton-quote_fees_enabled)"
+O26B_E109="$(run_line109c "" "${FON_E109:-false}")"; R26B_E109="$(rc109)"; LG26B_E109="$(lgrE109 seton-quote_fees_enabled "$N26B0_E109" "$(qtv109 p8.feeson1)" x)"
+check "$R26B_E109|$(has "$O26B_E109" "$(qtv109 p8.feeson1)")|$(qfstE109)|$LG26B_E109" '0|yes|"1"|"1"|absent|absent|1:600:1' \
+  "109-N26b quote_fees_enabled on through 109-N25c's printed command, run as printed: '  quote_fees_enabled = 1' (the line the script promises), exit 0, '1' in kyc_config.json and the store row; connection_quote_full_enabled still absent; the command's own log (one more of its name, the newest), mode 600, holding the line"
+N26C0_E109="$(lgnE109 seton-connection_quote_full_enabled)"
+O26C_E109="$(run_line109c "" "${FUON_E109:-false}")"; R26C_E109="$(rc109)"; LG26C_E109="$(lgrE109 seton-connection_quote_full_enabled "$N26C0_E109" "$(qtv109 p8.fullon1)" x)"
+check "$R26C_E109|$(has "$O26C_E109" "$(qtv109 p8.fullon1)")|$(has "$O26C_E109" "$SCNY_E109")|$(qfstE109)|$LG26C_E109|$(grep -cF -- "$SCNY_E109" "$(lgE109 seton-connection_quote_full_enabled)" 2>/dev/null)" '0|yes|no|"1"|"1"|"1"|"1"|1:600:1|0' \
+  "109-N26c connection_quote_full_enabled on through the same printed command, the first saved: '  connection_quote_full_enabled = 1', no refusal, exit 0, '1' in both places for both switches; its own log — a new one of that name, the newest, not 109-N26a's (the LOGW names each run by its time) — mode 600, holding the saved line and not the refusal"
+master106 "109-N26d-m"
+aft109 "109-N26d" PASSED $L2ON109
+A26D_E109="$AFT109"; T26D_E109="$AFTT109"; LKQ_E109="$(lkuE109 "$LKEU_E109" "$(lkx108 quote_fees_enabled connection_quote_full_enabled)")"
+KB2D_E109="$(printed109 "$A26D_E109" "$(qtv109 e109.kb2dryf)")"; KB2W_E109="$(kb2wE109 "$A26D_E109")"   # what N26e runs: as this run printed them
+FUOFF_E109="$(printed109 "$A26D_E109" "$(qtv109 p8.fulloff)")"; FOFF_E109="$(printed109 "$A26D_E109" "$(qtv109 p8.feesoff)")"
+check "$KB2D_E109|$KB2W_E109|$(cxE109 "$A26D_E109" "      $KB2D_E109")$(cxE109 "$A26D_E109" "      $KB2W_E109")|$(ordE109 "$(lnxE109 "$A26D_E109" "$(qtv109 ow.qfhd)")" "$(lnxE109 "$A26D_E109" "$(qtv109 e109.ondone)")" "$(lnxE109 "$A26D_E109" "$(qtv109 e109.step8)")" "$(lnxE109 "$A26D_E109" "      $KB2D_E109")" "$(lnxE109 "$A26D_E109" "      $KB2W_E109")")|$(cxE109 "$A26D_E109" "      $FONX_E109")$(cxE109 "$A26D_E109" "      $FUONX_E109")|$(has "$A26D_E109" "$(qtv109 e109.step8w)")$(has "$A26D_E109" "$(qtv109 e109.step7)")$(has "$A26D_E109" "$(qtv109 e109.qfck3a)")|$(lkE109 "$A26D_E109")|$(has "$A26D_E109" "$(qtv109 inf109.okp)$(qtv109 p8.acca2)$BV109's")$(has "$A26D_E109" "$(qtv109 inf109.okp)$(qtv109 p8.r16)$BV109's prompt")" \
+      "$KB2DX_E109|$KB2X_E109|11|ordered|00|nonono|$LKQ_E109|yesyes" \
+  "109-N26d1 after the switch-on (RD30): on/on — '7. Done: LK-AO reads quote_fees_enabled and connection_quote_full_enabled both on; no switch command is printed again', then step 8: the Knowledge Base's second part, KB2_DRY_CMD alone, then KB2_CMD alone — each the script's own assignment as rendered here; neither switch-on command, no 'waits for both lines', no step 7 nor QF-CK3 sentence; LK-AO names exactly the two switches beside the earlier changes (the switch-on as a change since the deploy, QD12); AC-CA2 ok with both live switches on (QD22) and R16 ok — the installed assistant's prompts $BV109's with K, Q, Part QF and Parts E and U on (PERSONA; S108H 108-9f, carried)"
+check "$(ordE109 "$(rbE109 "$A26D_E109" connection_quote_full_enabled)" "$(lnxE109 "$A26D_E109" "      $FUOFF_E109" "$(rbE109 "$A26D_E109" connection_quote_full_enabled)")" "$(rbE109 "$A26D_E109" quote_fees_enabled)" "$(lnxE109 "$A26D_E109" "      $FOFF_E109" "$(rbE109 "$A26D_E109" quote_fees_enabled)")" "$(rbE109 "$A26D_E109" existing_customer_enabled)" "$(lnxE109 "$A26D_E109" "      $ECOFFX_E109" "$(rbE109 "$A26D_E109" existing_customer_enabled)")" "$(rbE109 "$A26D_E109" customer_standing_enabled)" "$(lnxE109 "$A26D_E109" "      $CSOFFX_E109" "$(rbE109 "$A26D_E109" customer_standing_enabled)")")|$FUOFF_E109|$FOFF_E109|$(cxE109 "$A26D_E109" "      $FUOFF_E109")$(cxE109 "$A26D_E109" "      $FOFF_E109")$(cxE109 "$A26D_E109" "      $ECOFFX_E109")$(cxE109 "$A26D_E109" "      $CSOFFX_E109")|$(blkE109 "$R109/run-$T26D_E109.txt")" \
+      "ordered|$FUOFFX_E109|$FOFFX_E109|2222|0:0:0:0" \
+  "109-N26d2 the rollback block on/on with Parts E and U on: connection_quote_full_enabled first, its off command after its prose, then quote_fees_enabled's, then existing_customer_enabled's and customer_standing_enabled's (RD19's order) — each the script's own assignment, each printed twice (there and in the put-back paragraph); the one-block rule holds on this run (its output is N45's unweakened reading on this state)"
+# N45's control on the control (MAP-rehearse §6 N45; S108H 9f/9h's pattern): the rollback block's two prose lines per key taken
+# out of a copy (each line the script's own, registered, once), an --after-only of the copy on this on/on state after master's
+# pass, its output kept apart (mutants/), the copy removed. Step I reads it (blk109 adjacent ≥ 1) against 109-N26d's run.
+anc109 e109-w45a "$(qtv109 e109.w45a)" ': rh109-N45w-prose-1-taken-out'
+anc109 e109-w45b "$(qtv109 e109.w45b)" ': rh109-N45w-prose-2-taken-out'
+master106 "109-N45wE-m"
+idle104; fresh109; mutant109 n45-noprose e109-w45a e109-w45b -- --after-only
+N45MUT_T109="${MUTT109:-none}"; N45MUT_OUT109="${MUT109:-}"; N45ON_T109="$T26D_E109"   # for step I (N45): the copy's run, its output, and the unweakened run on the same state
+N45ONO_E109="$(cat "$R109/run-$N45ON_T109.txt" 2>/dev/null)"
+check "$(verd109 "$N45MUT_OUT109")|$MUTRC109|$( [ -s "$R109/mutants/run-$N45MUT_T109.txt" ] && echo kept)|$(for k in connection_quote_full_enabled quote_fees_enabled existing_customer_enabled customer_standing_enabled; do printf '%s' "$(cxE109 "$N45MUT_OUT109" "  $k $RBON_E109$(qtv109 e109.rbkey)")"; done):$(psE109 "$N45MUT_OUT109" "$W45BP_E109" '')|$(for k in connection_quote_full_enabled quote_fees_enabled existing_customer_enabled customer_standing_enabled; do printf '%s' "$(cxE109 "$N45ONO_E109" "  $k $RBON_E109$(qtv109 e109.rbkey)")"; done):$(psE109 "$N45ONO_E109" "$W45BP_E109" '')|$(cxE109 "$N45MUT_OUT109" "      $FUOFFX_E109")$(cxE109 "$N45MUT_OUT109" "      $FOFFX_E109")$(cxE109 "$N45MUT_OUT109" "      $ECOFFX_E109")$(cxE109 "$N45MUT_OUT109" "      $CSOFFX_E109")|$(find "$REPO/scripts" -maxdepth 1 -name '.n45-noprose.sh' 2>/dev/null | grep -c .)|$(qfstE109)" \
+      'PASSED|0|kept|0000:0|1111:4|2222|0|"1"|"1"|"1"|"1"' \
+  "109-N45wE N45's control run, made on N26's on/on state (read at step I): a copy whose summary rollback block drops its two prose lines per key — PASSED, its four off commands printed (twice each), both prose lines gone for each of the four keys on (the first, '  <key> reads on by the run's latest reading …', and the second, '  off). It prints the line \"  <key> = 0\" …'), where the unweakened run on this state (run $N45ON_T109) prints each key's first once and the second four times; its output kept in mutants/ (run $N45MUT_T109); the copy removed; both switches still on"
+KBF_E109='knowledge seed%s: %d %s, %d already present, %d %s'   # the pin's tools/seed_knowledge.php's own count line (its printf format) and its words, each counted once in it below (the tool's output, not the script's: S108H 6d′'s rule)
+KBDRY_E109="$(printf "$KBF_E109" ' (DRY RUN — nothing was written)' 0 'would be added' 1 1 'would correct')"; KBWR_E109="$(printf "$KBF_E109" '' 0 'added' 1 1 'corrected')"
+KBB_E109="$(kb109)"
+N26E10_E109="$(lgnE109 knowledge-part2-dry-run)"
+O26E1_E109="$(run_line109c "" "${KB2D_E109:-false}")"; R26E1_E109="$(rc109)"; KBD_E109="$(kb109)"; LG26E1_E109="$(lgrE109 knowledge-part2-dry-run "$N26E10_E109" "$KBDRY_E109" x)"
+check "$(for t in "$KBF_E109" "' (DRY RUN — nothing was written)'" "'would be added'" "'would correct'" "echo 'only: '" 'echo "  {$verb}: {$k}\n";' ": 'corrected';" "'added'"; do git -C "$REPO" show "$P109F:$P/tools/seed_knowledge.php" 2>/dev/null | grep -cF -- "$t"; done | paste -sd, -)|$(kv109 "$KBB_E109" TOTAL_TO_GET_CONNECTED)|$R26E1_E109|$(cxE109 "$O26E1_E109" "only: TOTAL_TO_GET_CONNECTED")$(cxE109 "$O26E1_E109" "  would correct: TOTAL_TO_GET_CONNECTED")$(cxE109 "$O26E1_E109" "$KBDRY_E109")|$( [ "$KBD_E109" = "$KBB_E109" ] && echo unwritten)|$LG26E1_E109" \
+      "1,1,1,1,1,1,1,1|seed:same-base|0|111|unwritten|1:600:1" \
+  "109-N26e1 KB2_DRY_CMD as 109-N26d printed it, run as printed (TOTAL_TO_GET_CONNECTED as 3767406 seeded it, unedited): 'only: TOTAL_TO_GET_CONNECTED', '  would correct: TOTAL_TO_GET_CONNECTED' and its count line '$KBDRY_E109' (the tool's own words — its count line's format, the dry run's suffix, 'would be added', 'would correct', 'only: ', the per-row line '  {\$verb}: {\$k}', its 'corrected' verb and its 'added' word — each once in the pin's tool), exit 0; NO Knowledge Base row written — every key's row and source as before (kb109); its own log (one more knowledge-part2-dry-run log, the newest), mode 600, holding the count line"
+N26E20_E109="$(lgnE109 knowledge-part2)"
+O26E2_E109="$(run_line109c "" "${KB2W_E109:-false}")"; R26E2_E109="$(rc109)"; KBA_E109="$(kb109)"; LG26E2_E109="$(lgrE109 knowledge-part2 "$N26E20_E109" "$KBWR_E109" x)"
+check "$R26E2_E109|$(cxE109 "$O26E2_E109" "only: TOTAL_TO_GET_CONNECTED")$(cxE109 "$O26E2_E109" "  corrected: TOTAL_TO_GET_CONNECTED")$(cxE109 "$O26E2_E109" "$KBWR_E109")|$(kv109 "$KBA_E109" TOTAL_TO_GET_CONNECTED)|$( [ "$(sed -E 's/ TOTAL_TO_GET_CONNECTED=[^ ]*//' <<<"$KBA_E109")" = "$(sed -E 's/ TOTAL_TO_GET_CONNECTED=[^ ]*//' <<<"$KBB_E109")" ] && echo others)|$LG26E2_E109|$(lgnE109 knowledge-part2-dry-run)" \
+      "0|111|seed:same-pin|others|1:600:1|$(( $(n103 "$N26E10_E109") + 1 ))" \
+  "109-N26e2 KB2_CMD as printed, run as printed: '  corrected: TOTAL_TO_GET_CONNECTED' and '$KBWR_E109', exit 0; the TOTAL row present as the pin seeds it, still the seed's (never an edit by hand); every other row and the counts as before; its own log (one more knowledge-part2 log, the newest — the dry run's log not taken for it: its count unchanged), mode 600, holding the count line"
+master106 "109-N26f-m"
+aft109 "109-N26f" PASSED $L2ON109
+A26F_E109="$AFT109"; T26F_E109="$AFTT109"
+FUOFF2_E109="$(printed109 "$A26F_E109" "$(qtv109 p8.fulloff)")"; FOFF2_E109="$(printed109 "$A26F_E109" "$(qtv109 p8.feesoff)")"   # what N27 runs first: as this run printed it
+check "$(ordE109 "$(rbE109 "$A26F_E109" connection_quote_full_enabled)" "$(lnxE109 "$A26F_E109" "      $FUOFF2_E109" "$(rbE109 "$A26F_E109" connection_quote_full_enabled)")" "$(rbE109 "$A26F_E109" quote_fees_enabled)" "$(lnxE109 "$A26F_E109" "      $FOFF2_E109" "$(rbE109 "$A26F_E109" quote_fees_enabled)")")|$FUOFF2_E109|$FOFF2_E109|$(cxE109 "$A26F_E109" "$(qtv109 e109.ondone)")$(cxE109 "$A26F_E109" "      $KB2DX_E109")$(cxE109 "$A26F_E109" "      $KB2X_E109")|$(lkE109 "$A26F_E109")|$(kv109 "$(kb109)" TOTAL_TO_GET_CONNECTED)|$(blkE109 "$R109/run-$T26F_E109.txt")" \
+      "ordered|$FUOFFX_E109|$FOFFX_E109|111|$LKQ_E109|seed:same-pin|0:0:0:0" \
+  "109-N26f1 the PASSED --after-only after Knowledge Base part 2: the rollback block prints the two QF off commands — connection_quote_full_enabled's after its prose, then quote_fees_enabled's after its own — each the script's own assignment; step 7 done and step 8 as before; LK-AO unchanged; the TOTAL row as the pin seeds it; the one-block rule holds"
+
+# ── N27 — the full layout off alone, then both off: QF_FULL_OFF_CMD as 109-N26f printed it → '= 0'; the --after-only on/off:
+# "half done … no command"; QF_FEES_OFF_CMD as that run printed it → '= 0'; the --after-only off/off: FW_OFFFORMS still yes,
+# so the on pair is printed again. Then the exit: S1 with this step's owner acts standing. ──
+N27A0_E109="$(lgnE109 setoff-connection_quote_full_enabled)"
+O27A_E109="$(run_line109c "" "${FUOFF2_E109:-false}")"; R27A_E109="$(rc109)"; LG27A_E109="$(lgrE109 setoff-connection_quote_full_enabled "$N27A0_E109" "$(said0E109 connection_quote_full_enabled)" x)"
+check "$R27A_E109|$(has "$O27A_E109" "$(said0E109 connection_quote_full_enabled)")|$(qfstE109)|$LG27A_E109" '0|yes|"1"|"1"|"0"|"0"|1:600:1' \
+  "109-N27a the full layout off alone, through 109-N26f's printed command, run as printed: '  connection_quote_full_enabled = 0' (the line pb_para promises), exit 0, '0' in kyc_config.json and the store row; quote_fees_enabled still '1' in both; the command's own log (one more of its name, the newest), mode 600, holding the line"
+master106 "109-N27b-m"
+aft109 "109-N27b" PASSED $L2ON109
+A27B_E109="$AFT109"; T27B_E109="$AFTT109"
+FOFF3_E109="$(printed109 "$A27B_E109" "$(qtv109 p8.feesoff)")"
+check "$(ordE109 "$(lnxE109 "$A27B_E109" "$(qtv109 ow.qfhd)")" "$(lnxE109 "$A27B_E109" "$(qtv109 e109.half)")" "$(lnxE109 "$A27B_E109" "$(qtv109 e109.halfno)")")|$(cxE109 "$A27B_E109" "      $FONX_E109")$(cxE109 "$A27B_E109" "      $FUONX_E109")$(cxE109 "$A27B_E109" "      $KB2DX_E109")$(cxE109 "$A27B_E109" "      $KB2X_E109")|$(has "$A27B_E109" "$(qtv109 e109.ondone)")$(has "$A27B_E109" "$(qtv109 e109.step7)")|$(rbE109 "$A27B_E109" connection_quote_full_enabled)|$(cxE109 "$A27B_E109" "      $FUOFFX_E109")|$FOFF3_E109|$(cxE109 "$A27B_E109" "      $FOFF3_E109")|$(lkE109 "$A27B_E109")|$(blkE109 "$R109/run-$T27B_E109.txt")" \
+      "ordered|0000|nono|0|0|$FOFFX_E109|2|$LKQ_E109|0:0:0:0" \
+  "109-N27b1 on/off: 'The switch-on is half done (step 7), or a fault was remedied by connection_quote_full_enabled 0 alone: no command is printed here' — no switch-on command, no Knowledge Base command, neither step 7 nor its done line; the rollback block names quote_fees_enabled alone, its off command printed (twice: there and in the put-back paragraph), connection_quote_full_enabled's none; LK-AO's set unchanged ('0' is not the deploy's absent); the one-block rule holds"
+N27C0_E109="$(lgnE109 setoff-quote_fees_enabled)"
+O27C_E109="$(run_line109c "" "${FOFF3_E109:-false}")"; R27C_E109="$(rc109)"; LG27C_E109="$(lgrE109 setoff-quote_fees_enabled "$N27C0_E109" "$(said0E109 quote_fees_enabled)" x)"
+check "$R27C_E109|$(has "$O27C_E109" "$(said0E109 quote_fees_enabled)")|$(qfstE109)|$LG27C_E109" '0|yes|"0"|"0"|"0"|"0"|1:600:1' \
+  "109-N27c quote_fees_enabled off through 109-N27b's printed command, run as printed: '  quote_fees_enabled = 0', exit 0; both '0' in kyc_config.json and the store row; the command's own log (one more of its name, the newest), mode 600, holding the line"
+master106 "109-N27d-m"
+aft109 "109-N27d" PASSED $L2ON109
+A27D_E109="$AFT109"; T27D_E109="$AFTT109"
+check "$(ordE109 "$(lnxE109 "$A27D_E109" "$(qtv109 ow.qfhd)")" "$(lnxE109 "$A27D_E109" "$(qtv109 e109.qfck3a)")" "$(lnxE109 "$A27D_E109" "$(qtv109 e109.step7)")" "$(lnxE109 "$A27D_E109" "      $FONX_E109")" "$(lnxE109 "$A27D_E109" "$(qtv109 p6.then2)")" "$(lnxE109 "$A27D_E109" "      $FUONX_E109")")|$(cxE109 "$A27D_E109" "      $FONX_E109")$(cxE109 "$A27D_E109" "      $FUONX_E109")|$(psE109 "$A27D_E109" "$(qtv109 e109.bcdpre)" "$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' yes)")|$(has "$A27D_E109" "$(qtv109 e109.half)")$(has "$A27D_E109" "$(qtv109 e109.ondone)")$(has "$A27D_E109" "$(qtv109 ow.qfno)")|$(cxE109 "$A27D_E109" "      $FUOFFX_E109")$(cxE109 "$A27D_E109" "      $FOFFX_E109")$(cxE109 "$A27D_E109" "      $ECOFFX_E109")$(cxE109 "$A27D_E109" "      $CSOFFX_E109")|$(has "$A27D_E109" "$(qtv109 rb9.alloff)")|$(lkE109 "$A27D_E109")|$(blkE109 "$R109/run-$T27D_E109.txt")" \
+      "ordered|11|1|nonono|0022|no|$LKQ_E109|0:0:0:0" \
+  "109-N27d1 off/off: FW_OFFFORMS still reads yes ('kept off the forms: yes'), so the on pair is printed again — QF-CK3's sentence, step 7, QF_FEES_ON_CMD, 'Then, only once …', QF_FULL_ON_CMD, each alone, the script's own assignments; nothing half done; the rollback block prints no QF off command and keeps Parts E's and U's (both still on, so never 'all five read off'); LK-AO's set unchanged; the one-block rule holds"
+
+# ── N27z — the exit, S1 with this step's owner acts standing (as S108H's 108-6z): $P109 serving, every file the pin's, the
+# deploy's state file and LK key as the step found them (REDEPLOY empty); Parts E and U '1' in kyc_config.json and the
+# store row by their printed commands, Part V absent; Part QF '0' in both, set by the owner's printed pair; K, Q and W.1
+# '1'; the owner's uCRM steps 1 and 2 standing (kept off the forms 1 of 1, std=2:2:2:0); TOTAL_TO_GET_CONNECTED as the pin seeds it; nothing
+# kept by any seed or by pk109, no trigger armed, no weakened copy left, every anchor found once; no fictitious amount (as a
+# whole number) and no planted or catalogue name in any output of this step's runs — each reading's control the stand-in's
+# own state; then reset109's two closing readings (F16): the follow-up window empty, every master pass asserted. ──
+UCZ_E109="$(ucat109)"
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)|$(keysum109)|$(places109 $EVUK_E109)|$(qfstE109)|$(nsd107)|$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kv109 "$UCZ_E109" kept):$( [ "$(kv109 "$UCZ_E109" hidden)" = "$WHP_E109" ] && echo whp):$(kv109 "$UCZ_E109" std)|$(kv109 "$(kb109)" TOTAL_TO_GET_CONNECTED)|$(kept109)|$(stk109)|$(LEFT109)|$(wleft108)|$(ancc109 | cut -d'|' -f1)" \
+      "$P109|$V109|0||$ST0_E109|$KS0_E109|existing_customer_enabled=k:v1,s:v1,p:absent,d:absent customer_standing_enabled=k:v1,s:v1,p:absent,d:absent winback_ended_enabled=$AB4_E109|\"0\"|\"0\"|\"0\"|\"0\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|1/1:whp:2:2:2:0|seed:same-pin|0|0|none|0:1|0" \
+  "109-N27z the exit (S1 → S1): $P109 ($V109) serving, every file the pin's, the state file and the LK key file byte for byte as the step found them (REDEPLOY empty); H0 and H0b done — existing_customer_enabled and customer_standing_enabled '1' in kyc_config.json and the store row, by their printed commands, winback_ended_enabled absent; Part QF '0' in both, by the owner's printed pair; K, Q and W.1 '1'; the owner's uCRM steps 1 and 2 standing — the support product kept off the forms (1 of 1, the withheld id) and the two standard records in force each carrying its kit and the kit's one-time fee (std=2:2:2:0) — so FW_OFFFORMS reads yes for steps F–I; TOTAL_TO_GET_CONNECTED as the pin seeds it; nothing kept, no trigger armed, no weakened copy in the clone (wleft108's control 1), every anchor set found once"
+mapfile -t SWA_E109 < <(runsE109 "$T0_E109"); mapfile -t SWL_E109 < <(lgnewE109 "$LG0_E109")
+SWF_E109=(${SWA_E109[@]+"${SWA_E109[@]}"} ${SWL_E109[@]+"${SWL_E109[@]}"} "$STATE109")
+check "$( [ "${#SWA_E109[@]}" -ge 24 ] && echo runs)|$( [ "${#SWL_E109[@]}" -ge 11 ] && echo logs)|$( [ -s "$STATE109" ] && echo state)|$(amtE109 "${SWF_E109[@]}")|$(cat "${SWF_E109[@]}" 2>/dev/null | grep -cFf "$FWN109")|$(cat "${SWF_E109[@]}" 2>/dev/null | grep -cFf "$NAMES109")|$(cat "${SWF_E109[@]}" 2>/dev/null | grep -cFf "$KITA109")|$( [ "$(amtE109 "$U99/state.json")" -ge 1 ] 2>/dev/null && echo read):$( [ "$(grep -cFf "$FWN109" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$( [ "$(grep -cFf "$NAMES109" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read):$( [ "$(grep -cFf "$KITA109" "$U99/state.json" 2>/dev/null)" -ge 1 ] && echo read)" \
+      "runs|logs|state|0|0|0|0|read:read:read:read" \
+  "109-N27s no name and no amount (MAP-rehearse §3.5 (5)) in any of this step's ${#SWA_E109[@]} kept outputs — the --after-only runs, the weakened copies' and every printed command's — nor in the ${#SWL_E109[@]} logs its printed commands wrote (the run folder's, those fresh109 moved aside, and 5.18.107's two of Q's), nor in the deploy's state file: none of AMOUNTS109's fictitious amounts as a whole number (a digit on neither side), no product name by FW-G1's patterns, no planted plan name, no kit plan's name — each of the four readings finding its own in the stand-in uCRM's state"
+FWZ_E109="$(fuwin109)"
+check "$(kv109 "$FWZ_E109" win)|$(kv109 "$FWZ_E109" cand)|$(kv109 "$FWZ_E109" openwin)|$(kv109 "$FWZ_E109" opendue)|$(kv109 "$FWZ_E109" approvedlive)|$(kv109 "$FWZ_E109" sql)" "0|0|0|0|0|same" \
+  "109-N27zf S1's follow-up window empty at the step's exit (rh109q.py fuwin, under the clock as the step left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16; reset109's reading, as a helper that keeps S1 makes it)"
+mpcheck109 "109-N27zm"
+echo "  note  RH-NOTE 109-E: LK-AO's changes since the deploy as step D left them: ${LK0_E109:-none}; at the exit: $(lkE109 "$A27D_E109"); KB2's count lines are asserted at 109-N26e1/e2 against TOTAL_TO_GET_CONNECTED as 109-N24-0 read it (3767406's seed, unedited); N45's control run $N45MUT_T109 (unweakened $N45ON_T109) is read at step I"
 # ══ STEP109 F ══
-# F16: none — N28–N33 bring no inbound message: wb_add, the owner_cmds copy, taxtext109, the stand-in's plans, the store row, fw-wording.sh
-echo; echo "== 109-F. the summary's classes (S1 with fixtures, each undone; N28–N33) =="
-unbuilt109 F "the summary's classes (N28–N33)"
+# F16: none — N28a/b and N31 bring no inbound message: wb_add, the owner_cmds copy, taxtext109, the stand-in's plans, the store row, fw-wording.sh
+echo; echo "== 109-F. the summary's classes (S1 with fixtures, each undone; N28a/b, N31) =="
+# Step F (MAP-rehearse §6 N28–N33; partH's classes; S108H 108-6's mechanics, 3619–3773, carried one release on: every printed
+# command rendered from its assignment and run as printed, the plant through the generic writer, "unread" in two forms — the
+# real plant and the reader control). Since the fixer round the step is TWO (F-8: one step held some thirty --after-only
+# runs, two deploys, three resets and four weakened copies, past §7.2's 60 minutes by its run count): this step, F, is N28's
+# two deploy runs from S0 and N31 on the deploy N28a makes — S1 kept whole first (sfkeep109), S0 visited (reset109, each), S1
+# put back (sfback109, with reset109's two F16 readings) — S1 → S0 → S1; step F2 is N28's cases on S1, N29, N32 and N33 with
+# N30 inside it, S1 → S1 (its own marker, F16 line and heading; the integrator's list in notes-F.md). Every helper and value
+# defined here is F2's too (a helper a step defines is every later step's).
+# N31 (decided by the fixer round, F-5; a MAP ambiguity): --after-only matches ai_plan_exclude_ids against Part Q's kit plans
+# read from the DEPLOY'S STATE FILE (FW_KITPL, I109:9602, fw_st), which stage A's own writer recorded (fw_stage, I109:9507,
+# from SA's plan rows, written at I109:15604) — never from uCRM: a plan planted in the stand-in after the deploy is never
+# read by an --after-only. So plan X (1095, FIXTURES F9a) is planted in the stand-in BEFORE N28a's deploy, kept first; that
+# deploy's stage A records it among FW_KITPL (asserted, against D1's own reading), and N31's set, FAILED, clear, PASSED
+# sequence runs on that deployed state — the real writer, no state-file fixture, no extra deploy. FIXTURES F9a and MAP-seed
+# F9a, which expect the FAIL from a plant after the deploy, are corrected in notes-F.md (OPEN for the seed half).
+# ── the cross-step values and helpers this step reads (step A3's KITN109, step E's lgnE109/lgrE109): refused loudly if a
+# step before it did not leave them ──
+for f109 in lgnE109 lgrE109 cmd109 printed109 run_line109c aft109 dep109 master106 reset109 seedk109 sd109 seedcode109 kept109 stk109 \
+            pk109 pb109 places109 qw109 digest109 dg109 sqx fresh109 dsnap104 drest104 qcheck106 fuwin109 mpcheck109 anc109 mutant109 \
+            idle104 unans109 a13keep109 r18keep109 wb109 n103 kv109 sget109 qtv109 qtr109 unq109 has verd109 fails blk109 wleft108 \
+            ancc109 LEFT109 live inst_ver installed109 keysum109 u99_set u99_state_102 logmig109 tag106 data94; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step F needs $f109(), which neither 109.0, steps A1–E nor the chain defined"; exit 2; }
+done
+for v109 in DEPLOY109 DV109 SETX109 STATE109 R109 R104 SB PD DATA OUT109 SALES104 U99 REPO P P109 P109F V109 BV109 KEEP109 STK109 \
+            KITN109 FWN109 AMOUNTS109 O15I109 AMT1_109 L2ON109 APPKEY99 U99_URL; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step F needs $v109, which neither 109.0, steps A1–E nor the chain set"; exit 2; }
+done
+# ── 109-N28-0 — the step's own helpers (a helper a step defines is every later step's too) and the S1 it starts from ──
+SFK109="$R109/sfkeep"   # the step's whole keep of S1 while it visits S0 — never KEEP109 or STK109, which reset109 reads empty
+SFOW109="$(tr ',' '\n' <<<"$DV109" | grep . | grep -vx FW_WORDING_CMD | paste -sd' ' -)"   # owner_cmds' nineteen display variables
+declare -A SFC109=()
+for v109 in ${DV109//,/ }; do SFC109[$v109]="$(cmd109 "$v109")"; done   # the twenty, rendered once from the script's own assignments
+# the owner's-steps arms and the owner_cmds commands each prints alone (the arm's own `if owner_cmds`; I109:18089–18311)
+SFARM109="kb:KB1_DRY_CMD,KB1_CMD o15:O15_SET_CMD h0:EC_ON_CMD h0b:CS_ON_CMD qf:QF_FEES_ON_CMD,QF_FULL_ON_CMD,KB2_DRY_CMD,KB2_CMD h0c:WB_ON_CMD"
+# digest109 without the three tax texts ($X holds them: N33 changes them by design)
+SFSET109="$(tr ',' '\n' <<<"$SETX109" | grep . | grep -vxE 'ai_fact_kit_taxes|ai_fact_prices|connection_quote_tax_line' | paste -sd, -)"
+# the step's line readers (S108H 108-6's cntp6_108, lnx6_108, ord6_108, :3339–3342, defined here under the step's own names:
+# 109 calls no 108 function the 109-cut's (a) list does not name)
+sfcp109() { E="$2" awk 'index($0, ENVIRON["E"]) == 1 { n++ } END { print n + 0 }' <<<"$1"; }   # sfcp109 OUTPUT PREFIX — how many lines begin with PREFIX
+sflx109() { E="$2" awk -v a="${3:-0}" 'NR > a && $0 == ENVIRON["E"] { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # sflx109 OUTPUT LINE [AFTER] — the first line after AFTER that is LINE exactly, its number (0: none)
+sfod109() { local p=0 x; for x in "$@"; do [ "$x" -gt "$p" ] 2>/dev/null || { echo "unordered:$*" | tr ' ' ','; return 0; }; p="$x"; done; echo ordered; }   # sfod109 N… — "ordered" when every number is above the one before it (0 never is)
+sfdg109() { sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1; dg109 "$DATA/kyc_config.json" "$SFSET109"; }
+SF5K109="quote_fees_enabled connection_quote_full_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled ai_plan_exclude_ids"
+sfpl109() { places109 $SF5K109; }   # the five switches and O15's key, by place (k, s, p, d), never a value
+sfl109() {   # sfl109 KEY — an owner's-steps line as the script prints it (its one variable, where it has one, rendered)
+  case "$1" in owF.first|ow.wbne) qtr109 "$1" '$BASELINE_VERSION' "$BV109" ;; ow.afterhd) qtr109 "$1" '$EXPECTED_VERSION' "$V109" ;; *) qtv109 "$1" ;; esac
+}
+sfc109() { printf '%s' "${SFC109[$1]:-<sfc109 $1 unset>}"; }   # sfc109 VAR — VAR's command as rendered at 109-N28-0 (never an unset element under set -u)
+sfline109() { grep -cxF -- "      $(sfc109 "$2")" <<<"$1"; }   # sfline109 OUTPUT VAR — how many lines are VAR's command, as assigned, alone on its six-space line
+sfnone109() { local v n=0; for v in $SFOW109; do n=$(( n + $(sfline109 "$1" "$v") )); done; echo "$n"; }   # owner_cmds' nineteen, printed: how many lines
+sfsix109() { grep -cE '^      .*(tools/set_config\.php|tools/seed_knowledge\.php)' <<<"$1"; }   # six-space lines naming either writer
+sfnc109() { echo "$(grep -cxF -- "$(qtv109 owF.nocmd1)" <<<"$1"):$(grep -cxF -- "$(qtv109 owF.nocmd2)" <<<"$1")"; }   # the arms' NO COMMAND pair, each line counted
+sfarms109() {   # sfarms109 OUTPUT — the owner's-steps arms whose owner_cmds command OUTPUT prints alone on its line (kb o15 h0 h0b qf h0c), or -
+  local a v n out=""
+  for a in $SFARM109; do
+    n=0; for v in $(tr ',' ' ' <<<"${a#*:}"); do n=$(( n + $(sfline109 "$1" "$v") )); done
+    [ "$n" -gt 0 ] && out="$out ${a%%:*}"
+  done
+  out="${out# }"; echo "${out:--}"
+}
+sfn109() { [ "$1" = - ] && echo 0 || wc -w <<<"$1" | tr -d ' '; }   # sfn109 ARMS — how many
+sfrbk109() {   # sfrbk109 OUTPUT — the keys the rollback block names as reading on or not read, in its order, ", "-joined as its "not read off" line joins them; none
+  E="$(qtv109 e109.rbkey)" awk 'BEGIN { e = ENVIRON["E"]; n = length(e) }
+    length($0) > n && substr($0, length($0) - n + 1) == e && $0 ~ /^  [a-z_]+ (reads on|could not be read) / { split(substr($0, 3), w, " "); s = s (s == "" ? "" : ", ") w[1] }
+    END { print (s == "" ? "none" : s) }' <<<"$1"
+}
+sfrbl109() {   # sfrbl109 OUTPUT — the list the rollback block's "not read off: no command is printed" line names, or none
+  E="$(qtv109 owF.rbno)" awk 'BEGIN { e = ENVIRON["E"]; n = length(e) }
+    length($0) > n + 2 && substr($0, 1, 2) == "  " && substr($0, length($0) - n + 1) == e { print substr($0, 3, length($0) - n - 2); f = 1; exit }
+    END { if (!f) print "none" }' <<<"$1"
+}
+sfpbn109() { E="$(qtv109 owF.pbno)" awk 'BEGIN { e = ENVIRON["E"]; n = length(e) } length($0) > n && substr($0, length($0) - n + 1) == e { c++ } END { print c + 0 }' <<<"$1"; }   # pb_para's "no command can be printed" lines
+sfkn109() { [ "$1" = none ] && echo 0 || tr ',' '\n' <<<"$1" | grep -c .; }   # sfkn109 LIST — how many keys
+sford109() {   # sford109 OUTPUT FORM — the owner's steps in the order FORM (first: H0c first; none/unread: H0c last in that form) gives,
+               # each arm's own line once: "ordered|<counts>|<H0c lines of all three forms>", or what differs
+  local o="$1" k ln="" cn="" hf hn hu
+  hf="$(sfl109 owF.first)"; hn="$(qtv109 ow.h0clast)"; hu="$(qtv109 owF.lastun)"
+  local -A L=([fw]="$(qtv109 ow.fwhd)" [kb]="$(qtv109 ow.kbhd)" [o15]="$(qtv109 ow.o15hd)" [ck]="$(qtv109 ow.ckhd)" [h0]="$(qtv109 ow.h0hd)" [qf]="$(qtv109 ow.qfhd)")
+  case "$2" in first) L[h0c]="$hf"; set -- h0c fw kb o15 ck h0 qf ;; none) L[h0c]="$hn"; set -- fw kb o15 ck h0 qf h0c ;;
+               unread) L[h0c]="$hu"; set -- fw kb o15 ck h0 qf h0c ;; *) echo "form:$2"; return 0 ;; esac
+  for k in "$@"; do ln="$ln $(sflx109 "$o" "${L[$k]}")"; cn="$cn,$(grep -cxF -- "${L[$k]}" <<<"$o")"; done
+  printf '%s|%s|%s' "$(sfod109 $ln)" "${cn#,}" "$(( $(grep -cxF -- "$hf" <<<"$o") + $(grep -cxF -- "$hn" <<<"$o") + $(grep -cxF -- "$hu" <<<"$o") ))"
+}
+sfsay109() {   # sfsay109 QW — the wording step's line "4. The wording …" as the script prints it for the harness's own reading QW (rh109q.py
+               # qw109: kt, fp, tl, amt), its words parsed from the script's own rb_qw_word and rb_qw_say (registered), never typed
+  python3 -I - "$(qtv109 fw.word)" "$(qtv109 p5.qwsay)" "$(qtv109 ow.fw4)" "$(qtv109 fwF.amtd)" "$1" <<'PY' 2>/dev/null || echo "sfsay109:unread"
+import re, sys
+line, fmt, pre, amtd, qw = sys.argv[1:6]
+w = {}
+for m in re.finditer(r'(\*|[a-z0-9]+)\) printf (?:"([^"]*)"|\'([^\']*)\') ;;', line):
+    w[m.group(1)] = m.group(2) if m.group(2) is not None else m.group(3)
+assert {'fwamt', 'fw', 'o9', 'interim', 'legacy', 'absent', 'mixed', '*'} <= set(w), sorted(w)
+assert fmt.count('%s') == 3
+f = dict(x.split('=', 1) for x in qw.split(' ') if '=' in x)
+assert f.get('qw') == 'read' and all(k in f for k in ('kt', 'fp', 'tl', 'amt')), qw[:30]
+say = lambda c: w.get(c, w['*'])
+t = fmt % (say(f['kt']), say(f['fp']), say(f['tl']))
+sys.stdout.write(pre + t + (amtd if f['amt'] == 'differ' else '') + '.')
+PY
+}
+sffw109() {   # sffw109 OUTPUT — the wording step's form as printed: cmd (its sentence and FW_WORDING_CMD alone, once each), done, caps (both
+              # capitals lines), unread, or what was seen (counts: sentence, command, done, caps 1, caps 2, unread)
+  local o="$1" c w d k1 k2 u
+  c="$(sfcp109 "$o" "$(qtv109 fwF.cmdp)")"; w="$(sfline109 "$o" FW_WORDING_CMD)"; d="$(sfcp109 "$o" "$(qtv109 ow.fwdone1)")"
+  k1="$(sfcp109 "$o" "$(qtv109 fwF.caps1)")"; k2="$(sfcp109 "$o" "$(qtv109 fwF.caps2)")"; u="$(sfcp109 "$o" "$(qtv109 fwF.unr)")"
+  case "$c$w$d$k1$k2$u" in 110000) echo cmd ;; 001000) echo done ;; 000110) echo caps ;; 000001) echo unread ;; *) echo "seen:$c$w$d$k1$k2$u" ;; esac
+}
+sfamt109() {   # sfamt109 TEXT — how many of AMOUNTS109's amounts TEXT holds as whole numbers (a digit on neither side; never printed)
+  python3 -I -c 'import re, sys
+a = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
+t = sys.stdin.read()
+print(sum(len(re.findall(r"(?<![0-9])" + re.escape(x) + r"(?![0-9])", t)) for x in a))' "$AMOUNTS109" <<<"$1" 2>/dev/null || echo unread
+}
+sfnm109() { local n; n="$(grep -cFf "$FWN109" <<<"$1")"; [ -s "${KITN109:-/nonexistent}" ] && n=$(( n + $(grep -cFf "$KITN109" <<<"$1") )); echo "$n"; }   # the catalogue's names (and the kit's plan's, A3's KITN109): lines holding any
+# (sflog109, which read a printed command's log name out of its line, is RETIRED — F-2: the printed name carries an unexpanded
+# $(date …), so a log is found as step E finds it, lgnE109 before the run and lgrE109 after it: one more of its name, the newest)
+sfsub109() {   # sfsub109 LINE OLD NEW — LINE with OLD replaced by NEW, OLD exactly once and NEW nowhere before (asserted); the harness's own fault otherwise
+  python3 -I -c 'import sys
+s, a, b = sys.argv[1:4]
+assert a and s.count(a) == 1 and s.count(b) == 0
+t = s.replace(a, b, 1)
+assert len(t) == len(s) - len(a) + len(b) and t.count(b) == 1
+sys.stdout.write(t)' "$1" "$2" "$3" 2>/dev/null || { echo "sfsub109:${2:0:40}" >> "$SB/anchor-missing"; printf 'false # <sfsub109 refused>'; return 1; }
+}
+sfclr109() {   # sfclr109 LINE KEY — a printed off command (--value 0) made set_config's own --clear form for the case's undo: its value and
+               # its log's name, each once (asserted), nothing else changed; the harness's own fault otherwise
+  python3 -I - "$1" "$2" <<'PY' 2>/dev/null || { echo "sfclr109:$2" >> "$SB/anchor-missing"; printf 'false # <sfclr109 refused>'; return 1; }
+import sys
+s, k = sys.argv[1:3]
+a, b, c, d = '--key %s --value 0 ' % k, '--key %s --clear ' % k, 'setoff-%s-' % k, 'clear-%s-' % k
+assert s.count(a) == 1 and s.count(b) == 0 and s.count(c) == 1 and s.count(d) == 0, k
+t = s.replace(a, b, 1).replace(c, d, 1)
+assert t.count(b) == 1 and t.count(d) == 1 and '--value' not in t and len(t) == len(s) + len(b) - len(a) + len(d) - len(c)
+sys.stdout.write(t)
+PY
+}
+sfhash109() {   # sfhash109 DIR FIND-ARGS… — one sha256 prefix over what find selects under DIR (relative names and bytes); none where DIR is not there
+  local d="$1"; shift
+  [ -d "$d" ] || { echo none; return 0; }
+  (cd "$d" && find . "$@" -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -c1-16)
+}
+sfdig109() {   # sfdig109 — S1's reading for its keep and its put-back: the installed tree, the data, the run folder's records, the kept wording
+               # copies, the stand-in uCRM's base and state, the record the container serves
+  printf 'pd=%s data=%s out=%s sales=%s base=%s state=%s live=%s' "$(sfhash109 "$PD" -type f)" "$(data94)" \
+    "$(sfhash109 "$OUT109" -type f ! -name '*.log' ! -name 'cash-*.txt')" "$(sfhash109 "$SALES104" -maxdepth 1 -type f -name 'fw-wording-kept*.json')" \
+    "$(sha256sum < "$U99/base.json" 2>/dev/null | cut -c1-16)" "$(sha256sum < "$U99/state.json" 2>/dev/null | cut -c1-16)" "$(live)"
+}
+sfkeep109() {   # sfkeep109 LABEL — S1 kept whole before a step visits S0: the installed tree (cp -a: bytes, owners, modes, the copy's
+                # stamps), the data folder and the vault (dsnap104), the run folder's records (its logs and sheets moved aside first, as
+                # every run's fresh109 does), the kept wording copies, the stand-in uCRM's base and state; its reading beside it
+  rm -rf "$SFK109" "$R104/dsnap/sfkeep109"; mkdir -p "$SFK109/sales"; chmod 700 "$SFK109"
+  fresh109
+  cp -a "$PD" "$SFK109/pd"; dsnap104 sfkeep109 >/dev/null 2>&1
+  cp -a "$OUT109" "$SFK109/out"
+  find "$SALES104" -maxdepth 1 -type f -name 'fw-wording-kept*.json' -exec cp -p -t "$SFK109/sales/" {} + 2>/dev/null
+  cp -p "$U99/base.json" "$SFK109/base.json"; cp -p "$U99/state.json" "$SFK109/state.json"
+  sfdig109 > "$SFK109/dig"
+  check "$( [ -d "$SFK109/pd" ] && [ -d "$R104/dsnap/sfkeep109/data" ] && [ -d "$SFK109/out" ] && echo kept)|$(grep -cE '^pd=[0-9a-f]{16} data=[0-9a-f]+ out=[0-9a-f]{16} sales=[0-9a-f]{16} base=[0-9a-f]{16} state=[0-9a-f]{16} live=' "$SFK109/dig")|$(live)|$(installed109 "$P109F")|$(kept109)|$(stk109)|$(LEFT109)" \
+        "kept|1|$P109|0|0|0|none" \
+    "$1 S1 kept whole before the step visits S0 (sfkeep109): the installed tree, the data folder and the vault, the run folder's records, the kept wording copies and the stand-in uCRM's base and state, with their reading; $P109 serving, every file the pin's, nothing kept by a plant, nothing armed"
+}
+sfback109() {   # sfback109 LABEL — S1 put back from sfkeep109's keep, from anywhere (reset109's S1 counterpart): the tree, the data, the run
+                # folder's records (what stood there moved to the case folder first), the kept wording copies, the stand-in uCRM; the
+                # quarantine's --check (A14 of any later deploy needs one after every copy); the reading equal to the keep's; then
+                # reset109's two F16 readings (the binding rule for a helper that puts S1 back): the window empty, every pass asserted.
+                # The keep is removed ONLY when the put-back read as kept (F-13); otherwise it is left, named, for a hand put-back
+  local lab="$1" c dr fw g w
+  [ -s "$SFK109/dig" ] || { check "nokeep" "kept" "$lab S1 put back: sfkeep109 kept it first"; return 1; }
+  c="$R109/case/$(tag106 "$lab")"; mkdir -p "$c/out-superseded" "$c/sales-superseded"
+  find "$PD" -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a "$SFK109/pd/." "$PD/"
+  dr="$(drest104 sfkeep109 2>/dev/null)"
+  fresh109; find "$OUT109" -mindepth 1 -maxdepth 1 -exec mv -t "$c/out-superseded/" {} + 2>/dev/null; cp -a "$SFK109/out/." "$OUT109/"
+  find "$SALES104" -maxdepth 1 -type f -name 'fw-wording-kept*.json' -exec mv -t "$c/sales-superseded/" {} + 2>/dev/null
+  find "$SFK109/sales" -maxdepth 1 -type f -exec cp -p -t "$SALES104/" {} + 2>/dev/null
+  cp -p "$SFK109/base.json" "$U99/base.json"; cp -p "$SFK109/state.json" "$U99/state.json"; rm -f "$U99"/flip-seen-*
+  qcheck106 "${lab}q"
+  g="$(sfdig109)|$dr|$(installed109 "$P109F")|$(inst_ver)|$(kept109)|$(stk109)|$(LEFT109)"; w="$(cat "$SFK109/dig")|same|same|same|0|$V109|0|0|none"
+  check "$g" "$w" \
+    "$lab S1 put back (sfback109): the installed tree, the data and the vault (drest104: same, same, same), the run folder's records (the visit's moved to its case folder), the kept wording copies and the stand-in uCRM read exactly as sfkeep109 kept them; every file the pin's, $V109's manifest; nothing kept, nothing armed"
+  fw="$(fuwin109)"
+  check "$(kv109 "$fw" win)|$(kv109 "$fw" cand)|$(kv109 "$fw" openwin)|$(kv109 "$fw" opendue)|$(kv109 "$fw" approvedlive)|$(kv109 "$fw" sql)" "0|0|0|0|0|same" \
+    "${lab}f S1's follow-up window empty after the put-back (rh109q.py fuwin, under the clock as the case left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)"
+  mpcheck109 "${lab}m"
+  if [ "$g" = "$w" ]; then rm -rf "${SFK109:?}" "$R104/dsnap/sfkeep109"
+  else echo "  note  RH-NOTE $lab: S1 did NOT read back as sfkeep109 kept it — the keep is LEFT, for inspection and a put-back by hand: $SFK109 (the installed tree, the run folder's records, the kept wording copies, the stand-in's base and state, the reading in dig) and $R104/dsnap/sfkeep109 (the data folder and the vault); every later step starts from S1 as it now stands"; fi
+}
+# ── 109-N28-0 — the S1 the step starts from (as step E leaves it), read for the cases and for step F2's entry and exit ──
+SF0_DG109="$(digest109)"; SF0_DGN109="$(sfdg109)"; SF0_PL109="$(sfpl109)"; SF0_QW109="$(qw109 "$AMT1_109")"; SF0_LG109="$(logmig109)"
+SF0_ST109="$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)"; SF0_KS109="$(keysum109)"; SF0_U109="$(u99_state_102)"
+SF0_LG093="$(kv109 "$SF0_LG109" ok093):$(kv109 "$SF0_LG109" partial093):$(kv109 "$SF0_LG109" warning093):$(kv109 "$SF0_LG109" mk)"
+SF0_KP109="$(sget109 "$STATE109" FW_KITPL)"   # D1's stage A: Part Q's kit plans, the ids SA's rows gave (the control of N31's record)
+X31_109=1095                                  # plan X's id (FIXTURES F9a; fictitious, above every id the stand-in serves)
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sget109 "$STATE109" WB_A)|$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)|$(kept109)|$(stk109)|$(LEFT109)|$(wleft108)" \
+      "$P109|$V109|0||none|NOTAGGED|0|0|none|0:1" \
+  "109-N28-0a S1 as the step finds it: $P109 serving ($V109's manifest), every file the pin's, the deploy's state file D1's (REDEPLOY empty, WB_A none, FW_TAG NOTAGGED), nothing kept, nothing armed, no weakened copy in the clone (wleft108 N:1 — none left, its control 1)"
+check "$(for v109 in ${DV109//,/ }; do case "${SFC109[$v109]:-}" in ''|'<cmd109'*) echo "unrendered:$v109" ;; *) echo ok ;; esac; done | sort | uniq -c | sed 's/^ *//' | paste -sd, -)|$(wc -w <<<"$SFOW109" | tr -d ' ')|$(for a109 in $SFARM109; do for v109 in $(tr ',' ' ' <<<"${a109#*:}"); do grep -qwF -- "$v109" <<<"$SFOW109" || echo "$v109"; done; done | grep -c .)|$(( $(tr ',' '\n' <<<"$SETX109" | grep -c .) - $(tr ',' '\n' <<<"$SFSET109" | grep -c .) ))|${#SF0_DGN109}" \
+      "20 ok|19|0|3|16" \
+  "109-N28-0b the step's renderings: the twenty display variables rendered from the script's own assignments (cmd109), owner_cmds' nineteen among them, every command of the arms' map one of the nineteen; digest109's keys less exactly the three tax texts read (a 16-character digest)"
+check "$(kv109 "$SF0_PL109" winback_ended_enabled)|$(kv109 "$SF0_QW109" st)|$(kv109 "$SF0_QW109" one)|$( [ -f "$SALES104/fw-wording-kept.json" ] && stat -c %a "$SALES104/fw-wording-kept.json" || echo absent)|$SF0_U109|$(kv109 "$SF0_LG109" lines | grep -cE '^[0-9]+$')|$(case "$SF0_KP109" in -|[1-9]*) echo read ;; *) echo "unread:${SF0_KP109:-empty}" ;; esac)|$(tr ',' '\n' <<<"$SF0_KP109" | grep -cx "$X31_109")|$(stat -c %a "$KITN109" 2>/dev/null):$(grep -c . "$KITN109" 2>/dev/null)|$(grep -cFf "$KITN109" "$U99/state.json" 2>/dev/null)" \
+      "k:absent,s:absent,p:absent,d:absent|fwamt|yes|600|base|1|read|0|600:2|0" \
+  "109-N28-0c the S1 the cases need, as step E leaves it: winback_ended_enabled absent in all four places (MAP N24–N27 never turn Part V on: N28's H0c and N32's store-row plant start from it); the three tax texts Part FW's sentence with an amount, one text (N21); fw-wording.sh's kept copy there, mode 600 (N33 restores it); the stand-in uCRM at its base; migration.log read (F2 compares it); D1's state file holding stage A's kit plans (FW_KITPL ${SF0_KP109:-empty}: read, #$X31_109 not among them — N31's control); step A3's 0600 KITN109 standing (the standard kit's plan name and its spelling variant, never typed), the name nowhere in the stand-in's state"
+echo "  note  RH-NOTE 109-N28-0: S1 as step E leaves it — the five switches and O15's key by place: $SF0_PL109; the tax texts: st=$(kv109 "$SF0_QW109" st) amt=$(kv109 "$SF0_QW109" amt) ref=$(kv109 "$SF0_QW109" ref) (against the fee's planted price; never the amount); migration.log 093 ok:partial:warning:trim $SF0_LG093, $(kv109 "$SF0_LG109" lines) line(s); D1's FW_KITPL $SF0_KP109"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N28 — H0c's three placements (RD33, RVC-16; partH: WB_A sending, none, unread): here the two deploy runs from S0 (sending by
+# wb_add, unread by the WB-N1 reader-control copy), each judged in its own summary and then by --after-only, each reset; N31
+# runs on the first of them (above); S1 back. N28's S1 cases (none, the state file's two forms, H0c done) are step F2's.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+sfkeep109 "109-N28k"
+# ── N28a — deploy run, sending: from S0, one win-back claim 10 days old (FIXTURES F14's sending), D1 as dep109 makes it ──
+reset109 "109-N28a-S0"
+WB0_28A109="$(wb109)"
+P28A109="$(seedk109 "$PD" wb_add sf28a '"claims":1,"ago_d":10,"ledger":0')"
+WB1_28A109="$(wb109)"
+check "$(sd109 "$P28A109" op)|$(sd109 "$P28A109" claims)|$(sd109 "$P28A109" fixture)|$(sd109 "$P28A109" kept)|$(seedcode109 "$P28A109")|$( [ "$(kept109)" = "$(sd109 "$P28A109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(kv109 "$WB0_28A109" claims)|$(kv109 "$WB1_28A109" claims)|$(( $(n103 "$(kv109 "$WB1_28A109" claimsall)") - $(n103 "$(kv109 "$WB0_28A109" claimsall)") ))|$(kv109 "$WB1_28A109" sql)|$(kv109 "$WB1_28A109" now)" \
+      "wb_add|1|1|book||kept|0|1|1|same|clock" \
+  "109-N28a0 win-back sending planted on S0 (rh109-seed.php wb_add through NotificationService::dedupMark, the book kept first — kept109 its answer's kept_files): one WB claim 10 days old, inside WB-N1's 45 days (rh109q.py wb109, the script's own SQL, under the clock: 0 claims before, 1 after)"
+# ── N31's plant, made BEFORE N28a's deploy so that its stage A reads it (F-5): plan X in the stand-in, named as the pin's standard
+# kit's plan (the first line of step A3's 0600 KITN109, never typed or printed), its other fields a base row's with no flag
+# (109-pre2 asserts the base's first plan carries none), not archived; the stand-in's state kept first ──
+PJ31_109="$(python3 -I - "$U99/base.json" "$KITN109" "$X31_109" "$O15I109" <<'PY' 2>/dev/null
+import json, sys
+base, kn, x, o15 = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+rows = json.load(open(base, encoding='utf-8'))['plans']
+name = [l for l in open(kn, encoding='utf-8').read().split('\n') if l][0]
+assert isinstance(rows, list) and all(r.get('id') != x for r in rows if isinstance(r, dict)) and str(x) not in o15.split(',')
+src = [r for r in rows if isinstance(r, dict) and 'archived' not in r and 'isActive' not in r][0]
+print(json.dumps(rows + [dict(src, id=x, name=name)]))
+PY
+)"
+pk109 sf31u "$U99/state.json"
+[ -n "$PJ31_109" ] && u99_set "plans=$PJ31_109" >/dev/null 2>&1
+SV31_109="$(curl -s --noproxy '*' -H "X-Auth-App-Key: $APPKEY99" "$U99_URL/api/v2.1/service-plans?limit=500" 2>/dev/null | python3 -I -c 'import json, sys
+r = json.load(sys.stdin); kn = [l for l in open(sys.argv[1], encoding="utf-8").read().split("\n") if l][0]
+x = [p for p in r if isinstance(p, dict) and p.get("id") == int(sys.argv[2])]
+print("served" if len(x) == 1 and x[0].get("name") == kn and not x[0].get("archived") else "not-served:%d" % len(x))' "$KITN109" "$X31_109" 2>/dev/null)"
+check "$( [ -n "$PJ31_109" ] && echo built)|$SV31_109|$(u99_state_102)|$( [ "$(grep -cFf "$KITN109" "$U99/state.json")" -ge 1 ] && echo named)|$(stk109)" "built|served|changed|named|2" \
+  "109-N31a0 plan #$X31_109 planted in the stand-in uCRM BEFORE the deploy (the base's plans and one more, its period copied from a base row, not archived), named as the pin's standard kit's plan — that name the first line of step A3's 0600 KITN109, never typed or printed; the stand-in serves it to the plugin's own client's request, the very read stage A's SA makes (QL-G1's service-plans?limit=500); its state kept first (pk109: the path and the copy)"
+dep109
+O28A109="$DEP109"; T28A109="$DEPT109"
+check "$(verd109 "$O28A109")|$DEPRC109|$(unans109 "$T28A109")|$(has "$O28A109" "$(qtv109 inf109.notep)$(qtv109 evu.wbsend)$(qtr109 inf109.wbcw '$ca' "$(kv109 "$WB1_28A109" claimsall)" '$c' "$(kv109 "$WB1_28A109" claims)")")|$(sget109 "$STATE109" WB_A)|$(sget109 "$STATE109" WB_CLAIMS)|$(live)|$(a13keep109 "109-N28a" "$O28A109")|$(r18keep109 "109-N28a" "$O28A109")" \
+      "PASSED|0|none|yes|sending|$(kv109 "$WB1_28A109" claims)|$P109|held|held" \
+  "109-N28a the deploy from S0 with win-back sending (and N31's plan X in the stand-in), NOTAGGED and DEPLOY typed at their prompts: stage A's capitals 'WB-N1 TODAY'S WIN-BACK IS SENDING' with the claims counted as the harness's reader counts them; PASSED, exit 0, every answer reached; the state file WB_A=sending and the claims' count; $P109 serving; A13's and R18's lines held"
+KPX109="$(printf '%s\n' $(tr ',' ' ' <<<"$SF0_KP109") "$X31_109" | grep -xE '[0-9]+' | sort -n -u | paste -sd, -)"
+check "$(sget109 "$STATE109" FW_KITPL)|$(sget109 "$STATE109" FW_KITPL | tr ',' '\n' | grep -cx "$X31_109")|$(grep -cFf "$KITN109" <<<"$O28A109")" "$KPX109|1|0" \
+  "109-N31a1 stage A's OWN writer recorded plan #$X31_109 among Part Q's kit plans (fw_stage, I109:9507, from SA's rows, into the state file at I109:15604): FW_KITPL reads exactly D1's ($SF0_KP109, the stand-in at its base then) plus #$X31_109 — the control of the reading N31 judges (FIXTURES F9a's plan, read by the real writer, never hand-written); the kit's plan name printed nowhere in the deploy's output"
+HD28A109="$(qtv109 ow.deployhd)"; F28A109="$(sfl109 owF.first)"
+L1_28A109="$(sflx109 "$O28A109" "$HD28A109")"; L2_28A109="$(sflx109 "$O28A109" "$F28A109" "$L1_28A109")"; L3_28A109="$(sflx109 "$O28A109" "      $(sfc109 WB_ON_CMD)" "$L2_28A109")"
+check "$(grep -cxF -- "$HD28A109" <<<"$O28A109")|$(grep -cxF -- "$F28A109" <<<"$O28A109")|$(sfline109 "$O28A109" WB_ON_CMD)|$(sfod109 "$L1_28A109" "$L2_28A109" "$L3_28A109")|$(sfarms109 "$O28A109")|$(for k109 in ow.fwhd ow.kbhd ow.o15hd ow.ckhd ow.h0hd ow.qfhd ow.h0clast owF.lastun ow.wbne; do grep -cxF -- "$(sfl109 "$k109")" <<<"$O28A109"; done | paste -sd, -)|$(sfcp109 "$O28A109" "$(sfl109 ow.afterhd)")|$(sfamt109 "$O28A109")|$(sfnm109 "$O28A109")" \
+      "1|1|1|ordered|h0c|0,0,0,0,0,0,0,0,0|0|0|0" \
+  "109-N28a' the deploy run's own summary (RVC-16): 'the owner's steps … one now, in this deploy's own summary', then Part V FIRST ('WB-N1 READ $BV109'S WIN-BACK SENDING'), then WB_ON_CMD alone on its line, as owner_cmds assigns it — in that order; no other arm, no 'last' form, no win-back NOT ESTABLISHED block, no --after-only header; no amount and no catalogue name printed"
+master106 "109-N28a-m"
+aft109 "109-N28a-a" PASSED $L2ON109
+O28AA109="$AFT109"
+check "$(sford109 "$O28AA109" first)|$(sfcp109 "$O28AA109" "$(sfl109 ow.afterhd)")|$(has "$O28AA109" "$(qtv109 inf109.notep)$(qtv109 wbF.recok)sending — ")|$(sfline109 "$O28AA109" WB_ON_CMD)|$(sfline109 "$O28AA109" O15_SET_CMD)|$(sfamt109 "$O28AA109")|$(sfnm109 "$O28AA109")" \
+      "ordered|1,1,1,1,1,1,1|1|1|yes|1|1|0|0" \
+  "109-N28a″ the --after-only after master's pass (WB_A read back from the state file, wb_rec: 'win-back sending'): the owner's steps in the order h0c fw kb o15 ck h0 qf — Part V first, each arm's own line once, one H0c form only; WB_ON_CMD alone on its line; O15_SET_CMD alone (the key absent on a first deploy from S0: N31's command); no amount, no catalogue name"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N31 — O15's kit match (RD34; partZ: O15's kit match prints O15_CLEAR_CMD alone), on N28a's deploy: ai_plan_exclude_ids set
+# to X by O15_SET_CMD as 109-N28a″ printed it, its value replaced (asserted once); FAILED, O15-CA1 naming #X and O15_CLEAR_CMD
+# alone between blank lines; run as printed; PASSED; the confirmed ids again by O15_SET_CMD as printed; PASSED with the kit
+# match ok against the same record — the negative control (the match bites on a kit plan id alone). Each printed command's
+# own log found as step E finds it (lgnE109 before, lgrE109 after: one more of its name, the newest, 600, holding the line).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+O15S31_109="$(printed109 "$O28AA109" "--key ai_plan_exclude_ids --value ")"
+L31_109="$(sfsub109 "$O15S31_109" "--key ai_plan_exclude_ids --value $O15I109 " "--key ai_plan_exclude_ids --value $X31_109 ")"
+N31S0_109="$(lgnE109 set-ai_plan_exclude_ids)"
+O31S109="$(run_line109c "" "$L31_109")"; R31S109="$(rc109)"; LG31S109="$(lgrE109 set-ai_plan_exclude_ids "$N31S0_109" "  ai_plan_exclude_ids = $X31_109" x)"
+check "$O15S31_109|$R31S109|$(grep -cxF "  ai_plan_exclude_ids = $X31_109" <<<"$O31S109")|$(kv109 "$(places109 ai_plan_exclude_ids)" ai_plan_exclude_ids)|$LG31S109" \
+      "$(sfc109 O15_SET_CMD)|0|1|k:set,s:set,p:absent,d:absent|1:600:1" \
+  "109-N31a2 O15_SET_CMD as 109-N28a″ printed it (the script's own assignment), its confirmed ids replaced by #$X31_109 (asserted: once, nothing else changed), run as printed: '  ai_plan_exclude_ids = $X31_109', exit 0; set in kyc_config.json and the store row; its own log (one more set-ai_plan_exclude_ids log, the newest), mode 600, holding that line"
+aft109 "109-N31" FAILED $L2ON109
+O31F109="$AFT109"; T31F109="$AFTT109"
+FL31_109="$(qtv109 inf109.failp)$(qtv109 o15F.kit1)$X31_109$(qtv109 o15F.kit2)"; LN31_109="$(sflx109 "$O31F109" "$FL31_109")"
+check "$(sget109 "$STATE109" FW_KITPL)|$(grep -cxF -- "$FL31_109" <<<"$O31F109")|$(grep -c '^  FAIL  ' <<<"$O31F109")|$(verd109 "$O31F109")|$(sed -n "$(( LN31_109 + 1 ))p" <<<"$O31F109")|$(sed -n "$(( LN31_109 + 2 ))p" <<<"$O31F109")|$(sed -n "$(( LN31_109 + 3 ))p" <<<"$O31F109")|$(sed -n "$(( LN31_109 + 4 ))p" <<<"$O31F109")|$(sfline109 "$O31F109" O15_CLEAR_CMD)|$(has "$O31F109" "$(qtv109 inf109.notep)$(qtv109 o15.leaves)#$X31_109$(qtv109 o15F.notconf)")|$(sfnm109 "$O31F109")" \
+      "$KPX109|1|1|FAILED:1||      $(sfc109 O15_CLEAR_CMD)||$(qtv109 inf109.notep)$(unq109 o15F.clrnote)|1|yes|0" \
+  "109-N31 #$X31_109 among the deploy's kit plans as stage A recorded them (FW_KITPL unchanged since 109-N31a1): FAILED, exit 1, its one FAIL O15-CA1's — 'ai_plan_exclude_ids leaves out the plan(s) #$X31_109, which Part Q's catalogue gives a kit …' — and O15_CLEAR_CMD alone between blank lines, as owner_cmds assigns it, once, its saved line promised after it; O15-CA1's note naming #$X31_109 NOT ONE OF THE TWO THE OWNER CONFIRMED; no plan name printed"
+B31_109="$(blk109 "$R109/run-$T31F109.txt")"
+check "$(kv109 "$B31_109" mixed):$(kv109 "$B31_109" adjacent):$(kv109 "$B31_109" named):$(kv109 "$B31_109" restore)|$(kv109 "$B31_109" kinds | tr ',' '\n' | grep -cx 'o15:1')" "0:0:0:0|1" \
+  "109-N31' the one-block rule over that run's output: no line with two commands, no two command lines together, no reading script on a command line, no restore — the O15 kind counted exactly once (o15:1: O15_CLEAR_CMD alone, no second O15 command line)"
+CL31_109="$(printed109 "$O31F109" "--key ai_plan_exclude_ids --clear ")"
+N31C0_109="$(lgnE109 clear-ai_plan_exclude_ids)"
+O31CL109="$(run_line109c "" "$CL31_109")"; R31CL109="$(rc109)"; LG31CL109="$(lgrE109 clear-ai_plan_exclude_ids "$N31C0_109" '  ai_plan_exclude_ids cleared — back to the default.' x)"
+check "$CL31_109|$R31CL109|$(grep -cxF '  ai_plan_exclude_ids cleared — back to the default.' <<<"$O31CL109")|$(kv109 "$(places109 ai_plan_exclude_ids)" ai_plan_exclude_ids)|$LG31CL109" \
+      "$(sfc109 O15_CLEAR_CMD)|0|1|k:absent,s:absent,p:absent,d:absent|1:600:1" \
+  "109-N31b0 O15_CLEAR_CMD run as printed: set_config's own '  ai_plan_exclude_ids cleared — back to the default.' (the line the script promised), exit 0; the key absent in all four places; its own log (one more clear-ai_plan_exclude_ids log, the newest), mode 600, holding that line"
+aft109 "109-N31b" PASSED $L2ON109
+O31B109="$AFT109"
+check "$(grep -cxF -- "$(qtv109 inf109.okp)$(qtv109 o15F.absent)" <<<"$O31B109")|$(sfline109 "$O31B109" O15_SET_CMD)|$(grep -cF -- "$(qtv109 o15F.kit1)" <<<"$O31B109")|$(grep -c '^  FAIL  ' <<<"$O31B109")" "1|1|0|0" \
+  "109-N31b the key cleared: PASSED — O15-CA1 'ai_plan_exclude_ids is absent on a fresh copy … Part FW's withhold alone'; the O15 step prints O15_SET_CMD alone again (exn 0); no kit match, no FAIL"
+O15R31_109="$(printed109 "$O31B109" "--key ai_plan_exclude_ids --value ")"
+N31R0_109="$(lgnE109 set-ai_plan_exclude_ids)"
+O31R109="$(run_line109c "" "$O15R31_109")"; R31R109="$(rc109)"; LG31R109="$(lgrE109 set-ai_plan_exclude_ids "$N31R0_109" "$(qtr109 o15F.set1 '$FW_O15_IDS' "$O15I109")" x)"
+check "$O15R31_109|$R31R109|$(grep -cxF -- "$(qtr109 o15F.set1 '$FW_O15_IDS' "$O15I109")" <<<"$O31R109")|$(kv109 "$(places109 ai_plan_exclude_ids)" ai_plan_exclude_ids)|$LG31R109" \
+      "$(sfc109 O15_SET_CMD)|0|1|k:set,s:set,p:absent,d:absent|1:600:1" \
+  "109-N31b1 the confirmed ids again by O15_SET_CMD as 109-N31b printed it, run as printed: '  ai_plan_exclude_ids = $O15I109' (the line the script promises), exit 0; its own log, the newest of its name, mode 600, holding that line"
+aft109 "109-N31b2" PASSED $L2ON109
+O31B2_109="$AFT109"
+check "$(has "$O31B2_109" "$(qtv109 inf109.okp)$(qtv109 o15.nokit)")|$(grep -cF -- "$(qtv109 o15F.kit1)" <<<"$O31B2_109")|$(sfline109 "$O31B2_109" O15_CLEAR_CMD)|$(sfline109 "$O31B2_109" O15_SET_CMD)|$(grep -c '^  FAIL  ' <<<"$O31B2_109")|$(sfnm109 "$O31B2_109")" "yes|0|0|0|0|0" \
+  "109-N31b2 the negative control on the same record: with the two confirmed ids against the same FW_KITPL (#$X31_109 still among it), PASSED — O15-CA1 'none of the listed ids is a plan Part Q's catalogue gives a kit: stage A's kit plans (the deploy's state file …)' ok; no kit match, no O15_CLEAR_CMD, the O15 step Done (no O15_SET_CMD); no plan name printed — the match bites on a kit plan's id alone"
+U28A109="$(seedk109 "$PD" wb_back sf28a)"
+check "$(sd109 "$U28A109" op)|$(sd109 "$U28A109" since)|$(sd109 "$U28A109" kept_files)|$(seedcode109 "$U28A109")|$(kept109)" "wb_back|moved|0||0" \
+  "109-N28a* undone before reset109: wb_back puts the book back as kept — 'moved', since the deploy's boot applied 093 and master ran (FIXTURES §1: an undo after a run says since=moved, never a refusal); nothing kept"
+check "$(pb109 sf31u)|$(u99_state_102)|$(grep -cFf "$KITN109" "$U99/state.json")|$(stk109)" "same|base|0|0" \
+  "109-N31* the stand-in's state put back byte for byte as kept before plan #$X31_109 (at its base, the kit's plan name nowhere in it); nothing kept by pk109; the key, the book and the state file are reset109's (S0's snapshot)"
+reset109 "109-N28a-z"
+# ── N28b — deploy run, unread: from S0, the WB-N1 reader-control copy (its wb reading answers ?x: N9's control, here at a deploy) ──
+anc109 sf28b "$(qtv109 wbF.anc)" '  o="?x"   # rh109-wb-reader-control'
+idle104; fresh109
+mutant109 sf28bwb sf28b -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"
+O28B109="$MUT109"; T28B109="$MUTT109"
+check "$(verd109 "$O28B109")|$MUTRC109|$(unans109 "$T28B109")|$(has "$O28B109" "$(qtv109 inf109.notep)$(qtv109 evu.wbunread)?x)")|$(sget109 "$STATE109" WB_A)|$(grep -cxF -- "$(sfl109 ow.wbne)" <<<"$O28B109")|$(grep -cxF -- "$(qtv109 ow.deployhd)" <<<"$O28B109")|$(sfline109 "$O28B109" WB_ON_CMD)|$(for k109 in owF.first ow.h0clast owF.lastun; do grep -cxF -- "$(sfl109 "$k109")" <<<"$O28B109"; done | paste -sd, -)|$(live)|$(wleft108)|$(a13keep109 "109-N28b" "$O28B109")" \
+      "PASSED|0|none|yes|unread|1|0|0|0,0,0|$P109|0:1|held" \
+  "109-N28b the deploy from S0 by the WB-N1 reader-control copy (its wb reading answers ?x), NOTAGGED and DEPLOY typed: 'WB-N1 WIN-BACK TODAY COULD NOT BE READ ON QF-G1'S COPY (?x)'; PASSED, exit 0; the summary's 'win-back today NOT ESTABLISHED (WB-N1 above)' block, no owner's step, no H0c line and no WB_ON_CMD in the deploy summary; the state file WB_A=unread; $P109 serving; the copy removed (wleft108 0:1)"
+master106 "109-N28b-m"
+aft109 "109-N28b-a" PASSED $L2ON109
+O28BA109="$AFT109"
+check "$(sford109 "$O28BA109" unread)|$(has "$O28BA109" "$(qtv109 inf109.notep)$(qtv109 wbF.recok)unread — ")|$(sfline109 "$O28BA109" WB_ON_CMD)" "ordered|1,1,1,1,1,1,1|1|yes|1" \
+  "109-N28b' the --after-only (the real script) on that deploy's state file: WB_A read back unread (wb_rec); H0c LAST with 'ITS PLACE IS NOT ESTABLISHED' — fw kb o15 ck h0 qf h0c, each arm once, one H0c form; WB_ON_CMD alone on its line"
+reset109 "109-N28b-z"
+sfback109 "109-N28s1"
+# ── 109-N28s1z — step F's exit (S1, step F2's start): what sfback109 did not read — no weakened copy, every anchor found once, A3's
+# KITN109 standing as it found it, the stand-in at its base ──
+check "$(wleft108)|$(ancc109 | cut -d'|' -f1)|$(stat -c %a "$KITN109" 2>/dev/null):$(grep -c . "$KITN109" 2>/dev/null)|$(u99_state_102)|$(kept109)|$(stk109)|$(LEFT109)|$( [ -e "$SFK109" ] && echo left || echo gone)" \
+      "0:1|0|600:2|base|0|0|none|gone" \
+  "109-N28s1z step F's exit, S1 as step F2 starts from it: no weakened copy left (wleft108 0:1), every anchor set found once, step A3's KITN109 as it stood (600, two lines), the stand-in at its base, nothing kept, nothing armed, the step's keep removed (sfback109 read S1 as kept)"
+# ══ STEP109 F2 ══
+# F16: none — N28's S1 cases, N29, N30, N32 and N33 bring no inbound message: the state file's WB_A lines, the printed set_config commands, the owner_cmds copy and H14 (.noowner109), setk109 and taxtext109, the store row (store_keys109), fw-wording.sh
+echo; echo "== 109-F2. the summary's classes on S1 (S1 → S1; N28's S1 cases, N29, N30, N32, N33) =="
+# Step F2 (MAP-rehearse §6 N28–N33; §7.2): step F's second half since the fixer round (F-8: step F whole held some thirty
+# --after-only runs, two deploys, three resets and four weakened copies, past §7.2's 60 minutes by its run count). It starts on
+# S1 as step F left it (109-N28s1z: sfback109 read S1 as sfkeep109 kept it) and ends on S1 (109-N33z), every plant kept first
+# and put back (kept109 0 after every undo), with one change N33 makes by design: the three tax texts are Part FW's sentence at
+# the fee's price again, and the kept copy is a new one (the restored one renamed beside it). Every helper and value of step F
+# (109-N28-0) is in the shell this step is restored with — asserted below, before any write. Every text a case expects is a
+# registered quoted text (109-0q; reg-F's keys, and the earlier steps' where they register the same text: F-7).
+# The order: N28's S1 cases, N29, N32, N33's restore, N30 INSIDE N33, N33's apply again. N30 runs inside N33 because
+# taxtext109's interim and mixed plants need an O-9 (or interim) text to take the interim sentence and the amount from
+# (rh109-seed.php's $interim(), refused otherwise: "no text there is the interim sentence or an O-9 text"), and S1 holds Part
+# FW's sentence with an amount since N21; the only writer that puts O-9's sentence back is fw-wording.sh --restore — N33's
+# own act. MAP's N30 "mixed (O-9 in two, FW-with-amount in one)" is taxtext109's mixedfw (FIXTURES F12). N31 is step F's.
+# N29 takes both means the two maps name (FIXTURES F23): MAP-rehearse's reader-control copy (owner_cmds' first line made
+# "return 1": PASSED, and each arm's command replaced by NO COMMAND), and MAP-seed's H14 (.noowner109, infra h: DB_OWNER's
+# stat answers nothing for one whole --after-only — its verdict read from the script, never assumed; bracketed: nothing it
+# leaves in the data folder or the tree may be root's, F-6).
+# migration.log (F-12; FIXTURES §1): every accepted setk109 and taxtext109 boots the code root's store and its WARNING lines
+# STAY in the log — no reset109 puts it back at an S1 exit — so this step sums their answers' mlog=added:<n> (sfml109) and its
+# exit reads the log's growth against that sum, the remainder said in an RH-NOTE: the S1 step G inherits is stated.
+for f109 in sfcp109 sflx109 sfod109 sfdg109 sfpl109 sfl109 sfc109 sfline109 sfnone109 sfsix109 sfnc109 sfarms109 sfn109 sfrbk109 \
+            sfrbl109 sfpbn109 sfkn109 sford109 sfsay109 sffw109 sfamt109 sfnm109 sfsub109 sfclr109 lgnE109 lgrE109 cmd109 printed109 \
+            run_line109c run109c fwline109 aft109 master106 seedk109 sd109 seedcode109 kept109 stk109 pk109 pb109 places109 qw109 \
+            digest109 fresh109 fuwin109 mpcheck109 anc109 mutant109 armnoown109 idle104 evo_calls last109 rc109 n103 kv109 sget109 \
+            qtv109 qtr109 unq109 has verd109 fails blk109 wleft108 ancc109 LEFT109 live inst_ver installed109 keysum109 \
+            u99_state_102 logmig109 data94 vt_host quiet109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: step F2 needs $f109(), which neither 109.0, steps A1–F nor the chain defined"; exit 2; }
+done
+for v109 in SF0_DG109 SF0_DGN109 SF0_PL109 SF0_QW109 SF0_LG109 SF0_ST109 SF0_KS109 SF0_U109 SF0_LG093 SFK109 SFOW109 SFARM109 \
+            SFSET109 DV109 STATE109 R109 SB PD DATA OUT109 SALES104 U99 REPO H109_ROOT P109 P109F V109 KEEP109 STK109 KITN109 FWN109 \
+            AMOUNTS109 O15I109 AMT1_109 L2ON109 CLR109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: step F2 needs $v109, which neither 109.0, steps A1–F nor the chain set"; exit 2; }
+done
+if ! declare -p SFC109 2>/dev/null | grep -q '^declare -A' || [ "${#SFC109[@]}" != 20 ]; then
+  echo "  note  RH-NOTE 109-N28-e: step F's SFC109 (the twenty renderings) did not come back with the shell — rendered again from the script's own assignments (cmd109), as step F rendered them"
+  unset SFC109; declare -A SFC109=(); for v109 in ${DV109//,/ }; do SFC109[$v109]="$(cmd109 "$v109")"; done
+fi
+SFML109=0; SFMLX109=""   # migration.log: the lines the accepted plants' boots added (mlog=added:<n>, summed), and any other answer
+sfml109() { case "$1" in same) ;; added:[0-9]*) SFML109=$(( SFML109 + ${1#added:} )) ;; *) SFMLX109="${SFMLX109:+$SFMLX109,}${1:-unread}" ;; esac; }   # sfml109 MLOG — called as a statement, never in $( ), after each accepted setk109/taxtext109
+# ── 109-N28-e — the entry: S1 as step F left it, equal to the S1 step F found (109-N28-0) — the state file, the LK key, every key of the
+# LK list, the five switches and O15's key by place, the texts' class, migration.log's lines and size, the stand-in at its base ──
+SFE_LG109="$(logmig109)"
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sha256sum < "$STATE109" 2>/dev/null | cut -c1-16)|$(keysum109)|$(digest109)|$(sfpl109)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(kv109 "$SFE_LG109" lines):$(kv109 "$SFE_LG109" size)|$(u99_state_102)|$(kept109)|$(stk109)|$(LEFT109)|$(wleft108)|${#SFC109[@]}" \
+      "$P109|$V109|0||$SF0_ST109|$SF0_KS109|$SF0_DG109|$SF0_PL109|$(kv109 "$SF0_QW109" st)|$(kv109 "$SF0_LG109" lines):$(kv109 "$SF0_LG109" size)|$SF0_U109|0|0|none|0:1|20" \
+  "109-N28-e step F2 begins on S1, as step F left it and as step F found it (109-N28-0): $P109 serving, every file the pin's, REDEPLOY empty, the state file and the LK key file byte for byte, every key of the LK list, the five switches and O15's key by place, the texts' class, migration.log's lines and size (sfback109 put the data folder back whole), the stand-in at its base; nothing kept, nothing armed, no weakened copy; the twenty renderings there"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N28 on S1 — none (D1's state file, N18's reading made again), the state file's two forms (WB_A=sending appended; no WB_A
+# line), and H0c done (WB_ON_CMD as printed, then WB_OFF_CMD as printed, the key then cleared as found). Each printed command's
+# own log found as step E finds it (lgnE109 before, lgrE109 after; F-2: never parsed out of the printed line, whose name carries
+# an unexpanded $(date …)).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N28c — none, on S1 (D1's state file: N18's reading made again) ──
+master106 "109-N28c-m"
+aft109 "109-N28c" PASSED $L2ON109
+O28C109="$AFT109"
+check "$(sget109 "$STATE109" WB_A)|$(sford109 "$O28C109" none)|$(has "$O28C109" "$(qtv109 inf109.notep)$(qtv109 wbF.recok)none — ")|$(sfline109 "$O28C109" WB_ON_CMD)|$(grep -cxF -- "$(qtv109 owF.wbdone)" <<<"$O28C109")|$(sfcp109 "$O28C109" "$(sfl109 ow.afterhd)")|$(sfamt109 "$O28C109")|$(sfnm109 "$O28C109")" \
+      "none|ordered|1,1,1,1,1,1,1|1|yes|1|0|1|0|0" \
+  "109-N28c none, on S1 (D1's own state file, N18's case read again): WB_A none read back; H0c LAST with 'WB-N1 read no win-back sent at stage A' — fw kb o15 ck h0 qf h0c, each once; WB_ON_CMD alone on its line, no 'Done'; no amount, no catalogue name"
+# ── N28d/e — --after-only from the state file: WB_A=sending appended (the last line wins), then no WB_A line at all (kept first) ──
+pk109 sf28d "$STATE109"; printf 'WB_A=sending\n' >> "$STATE109"
+aft109 "109-N28d" PASSED $L2ON109
+O28D109="$AFT109"
+check "$(sget109 "$STATE109" WB_A)|$(sford109 "$O28D109" first)|$(has "$O28D109" "$(qtv109 inf109.notep)$(qtv109 wbF.recok)sending — ")|$(sfline109 "$O28D109" WB_ON_CMD)" \
+      "sending|ordered|1,1,1,1,1,1,1|1|yes|1" \
+  "109-N28d the state file's last WB_A line made sending (a fixture, the file kept first): the --after-only reads it back (wb_rec) and prints H0c FIRST — h0c fw kb o15 ck h0 qf, each once — WB_ON_CMD alone on its line"
+sed -i '/^WB_A=/d' "$STATE109"
+aft109 "109-N28e" PASSED $L2ON109
+O28E109="$AFT109"
+check "$(grep -c '^WB_A=' "$STATE109")|$(sford109 "$O28E109" unread)|$(has "$O28E109" "$(qtv109 inf109.notep)$(qtv109 wbF.recno)")|$(sfline109 "$O28E109" WB_ON_CMD)" \
+      "0|ordered|1,1,1,1,1,1,1|1|yes|1" \
+  "109-N28e no WB_A line left in the state file: wb_rec's capitals 'THE DEPLOY'S STATE FILE HOLDS NO WIN-BACK READING — NOT ESTABLISHED'; H0c LAST with 'ITS PLACE IS NOT ESTABLISHED' — fw kb o15 ck h0 qf h0c, each once; WB_ON_CMD alone on its line"
+check "$(pb109 sf28d)|$(sha256sum < "$STATE109" | cut -c1-16)|$(stk109)" "same|$SF0_ST109|0" "109-N28e* the state file put back byte for byte, its sha256 S1's; nothing kept"
+# ── N28f/g — H0c done: WB_ON_CMD as 109-N28c printed it, run as printed; --after-only reads Done; then WB_OFF_CMD as that run printed it;
+# the key then made absent again by set_config's own --clear form (the case's undo: S1 holds it absent, N32 needs it so) ──
+WBON28109="$(printed109 "$O28C109" "--key winback_ended_enabled --value 1 ")"
+check "$WBON28109" "$(sfc109 WB_ON_CMD)" "109-N28f0 WB_ON_CMD as 109-N28c printed it, alone on its line: the script's own assignment, rendered"
+N28F0_109="$(lgnE109 seton-winback_ended_enabled)"
+OWB28F109="$(run_line109c "" "$WBON28109")"; RWB28F109="$(rc109)"; LWB28F109="$(lgrE109 seton-winback_ended_enabled "$N28F0_109" "$(qtv109 owF.wbon1)" x)"
+check "$RWB28F109|$(grep -cxF -- "$(qtv109 owF.wbon1)" <<<"$OWB28F109")|$(kv109 "$(places109 winback_ended_enabled)" winback_ended_enabled)|$LWB28F109" \
+      "0|1|k:v1,s:v1,p:absent,d:absent|1:600:1" \
+  "109-N28f1 WB_ON_CMD run as printed (the installed set_config, the book's owner): the line the script promises, '  winback_ended_enabled = 1', exit 0 (its pipeline's); on in kyc_config.json and the store row together, p and d untouched; its own log in the run folder — one more seton-winback_ended_enabled log than before the run, the newest (found by count, never parsed out of the printed line) — mode 600, holding that line"
+aft109 "109-N28f" PASSED $L2ON109
+O28F109="$AFT109"
+check "$(grep -cxF -- "$(qtv109 owF.wbdone)" <<<"$O28F109")|$(grep -cxF -- "$(qtv109 inf109.okp)$(qtr109 e109.evuon '$1' 'Part V' '$2' winback_ended_enabled)" <<<"$O28F109")|$(sford109 "$O28F109" none)|$(sfline109 "$O28F109" WB_ON_CMD)|$( [ "$(sfline109 "$O28F109" WB_OFF_CMD)" -ge 1 ] && echo off)|$(sfrbk109 "$O28F109" | tr ',' '\n' | grep -cx ' \?winback_ended_enabled')" \
+      "1|1|ordered|1,1,1,1,1,1,1|1|0|off|1" \
+  "109-N28f H0c done: 'Done: LK-AO reads winback_ended_enabled on (EVU-ON above judged it)'; EVU-ON Part V ok — its reader on the live places and on a fresh copy and the installed tool's show all on; the steps still fw … h0c (WB_A none), WB_ON_CMD no longer printed; the rollback block names winback_ended_enabled as reading on, WB_OFF_CMD alone on its line"
+WBOFF28109="$(printed109 "$O28F109" "--key winback_ended_enabled --value 0 ")"
+check "$WBOFF28109" "$(sfc109 WB_OFF_CMD)" "109-N28g0 WB_OFF_CMD as 109-N28f printed it, alone on its line: the script's own assignment, rendered"
+N28G0_109="$(lgnE109 setoff-winback_ended_enabled)"
+OWB28G109="$(run_line109c "" "$WBOFF28109")"; RWB28G109="$(rc109)"; LWB28G109="$(lgrE109 setoff-winback_ended_enabled "$N28G0_109" '  winback_ended_enabled = 0' x)"
+check "$RWB28G109|$(grep -cxF '  winback_ended_enabled = 0' <<<"$OWB28G109")|$(kv109 "$(places109 winback_ended_enabled)" winback_ended_enabled)|$LWB28G109" "0|1|k:v0,s:v0,p:absent,d:absent|1:600:1" \
+  "109-N28g1 WB_OFF_CMD run as printed: '  winback_ended_enabled = 0' (set_config's own line), exit 0; off in kyc_config.json and the store row; its own log, the newest of its name, mode 600, holding that line"
+CLR28109="$(sfclr109 "$WBOFF28109" winback_ended_enabled)"
+N28C0_109="$(lgnE109 clear-winback_ended_enabled)"
+OCL28109="$(run_line109c "" "$CLR28109")"; RCL28109="$(rc109)"; LCL28109="$(lgrE109 clear-winback_ended_enabled "$N28C0_109" '  winback_ended_enabled cleared — back to the default.' x)"
+check "$(grep -cF -- "$CLR109" "$PD/tools/set_config.php" 2>/dev/null)|$RCL28109|$(grep -cxF '  winback_ended_enabled cleared — back to the default.' <<<"$OCL28109")|$(kv109 "$(places109 winback_ended_enabled)" winback_ended_enabled)|$(digest109)|$LCL28109" \
+      "1|0|1|k:absent,s:absent,p:absent,d:absent|$SF0_DG109|1:600:1" \
+  "109-N28g2 the case's undo: WB_OFF_CMD made set_config's own --clear form (sfclr109: its value and its log's name, each once — the installed tool, $V109's, holds that line once), run: '  winback_ended_enabled cleared — back to the default.', exit 0; absent in all four places again; every ladder key and every key of the script's LK list as at the step's start (digest109); its own log (clear-winback_ended_enabled), mode 600, holding that line"
+aft109 "109-N28g" PASSED $L2ON109
+O28G109="$AFT109"; T28G109="$AFTT109"
+check "$(sford109 "$O28G109" none)|$(sfline109 "$O28G109" WB_ON_CMD)|$(grep -cxF -- "$(qtv109 owF.wbdone)" <<<"$O28G109")|$(grep -cxF -- "$(qtv109 owF.sarow)" <<<"$O28G109")" "ordered|1,1,1,1,1,1,1|1|1|0|1" \
+  "109-N28g H0c not done again: H0c last, WB_ON_CMD printed again, no 'Done' — and the step's own words, which N32 proves true: a switch 'set in the store row alone reads on to the worker and off in the tool's show, and --after-only' then fails EVU-CA1 for it"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N29 — owner_cmds unknown (partH; FIXTURES F23). (a) MAP-rehearse's reader-control copy — owner_cmds' first line, registered,
+# made "return 1" — on S1 as it stands, against 109-N28g's run as its control (the same state): PASSED, each arm that printed
+# a command printing NO COMMAND … NEVER AS ROOT instead (on S1 the arms KB, QF and H0c: F-3), no six-space line naming
+# set_config or seed_knowledge, the rollback block's "<keys> not read off: no command is printed". (b) the same copy with
+# Part E's and U's switches '0', O15's key one confirmed id and the texts Part FW's plain sentence (generic writer, kept
+# first), so that O15, H0, H0b and the wording command are printed by the control too — every arm of MAP's six (KB, O15, H0,
+# H0b, QF, H0c), and FW_WORDING_CMD still printed by the copy (it does not depend on owner_cmds). (c) MAP-seed's H14.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+anc109 sf29 "$(qtv109 owF.anc)" '  return 1   # rh109-owner-unknown'
+# the rollback block "with E on" (MAP N29): N24 leaves Part E on; where S1 reads it otherwise, Part E is set on for (a) alone
+# through the generic writer (kept first, undone), and the control is then a run of its own
+O29C109="$O28G109"; T29C109="$T28G109"; P29E109=""
+if [ "$(kv109 "$(places109 existing_customer_enabled)" existing_customer_enabled)" != "k:v1,s:v1,p:absent,d:absent" ]; then
+  P29E109="$(seedk109 "$PD" setk109 sf29e '"keys":{"existing_customer_enabled":"1"}')"; sfml109 "$(sd109 "$P29E109" mlog)"
+  check "$(sd109 "$P29E109" op)|$(sd109 "$P29E109" places)|$(seedcode109 "$P29E109")" "setk109|k,s|" \
+    "109-N29e Part E read off on S1 (step E's N24 leaves it on): set on for N29 (a) alone through the generic writer, kept first"
+  aft109 "109-N29e0" PASSED $L2ON109; O29C109="$AFT109"; T29C109="$AFTT109"
+fi
+A29C109="$(sfarms109 "$O29C109")"; K29C109="$(sfrbk109 "$O29C109")"
+idle104; E0_29A109="$(evo_calls)"; fresh109
+mutant109 sf29a sf29 -- --after-only
+O29A109="$MUT109"; T29A109="$MUTT109"; B29A109="$(blk109 "$R109/mutants/run-$T29A109.txt")"; B29C109="$(blk109 "$R109/run-$T29C109.txt")"
+check "$A29C109|$(verd109 "$O29A109")|$MUTRC109|$(( $(evo_calls) - E0_29A109 ))|$(sfnc109 "$O29A109")|$(sfnone109 "$O29A109")|$(sfsix109 "$O29A109")|$( [ "$(sfsix109 "$O29C109")" -ge 1 ] && echo some)|$(kv109 "$B29A109" kinds | tr ',' '\n' | grep -cE '^(setcfg|kb|o15|repair):')|$( [ "$(kv109 "$B29C109" kinds | tr ',' '\n' | grep -cE '^(setcfg|kb):')" -ge 1 ] && echo some)|$(kv109 "$B29A109" mixed):$(kv109 "$B29A109" adjacent):$(kv109 "$B29A109" named):$(kv109 "$B29A109" restore)" \
+      "kb qf h0c|PASSED|0|0|3:3|0|0|some|0|some|0:0:0:0" \
+  "109-N29a owner_cmds unknown, the reader-control copy (owner_cmds' first line made 'return 1') on S1: the control run on the same state prints a command in exactly the arms KB, QF and H0c (S1 as step E leaves it: Part E and U on, Part QF off/off with FW_OFFFORMS yes, O15 done, Part V off — a step-E end state without QF's arm is a FAIL here, not a remark); the copy PASSED, exit 0, Evolution not called; each of those three arms prints 'NO COMMAND CAN BE PRINTED … NEVER AS ROOT; SEND THE LOG FILE' instead, once each (3 and 3); none of owner_cmds' nineteen commands and no six-space line naming tools/set_config.php or tools/seed_knowledge.php (the control: some), the one-block reader counting no set_config, Knowledge Base, O15 or repair command (the control: some). FW_WORDING_CMD is printed by neither run here — S1's texts read fwamt, the wording step Done — so 109-N29b' proves its independence of owner_cmds"
+check "$( [ "$K29C109" != none ] && echo some)|$(grep -cxF -- "  $K29C109$(qtv109 owF.rbno)" <<<"$O29A109")|$(grep -cxF -- "$(qtv109 owF.rbno2)" <<<"$O29A109")|$(sfpbn109 "$O29A109")|$(sfrbl109 "$O29C109")|$(sfpbn109 "$O29C109")|$(grep -cxF -- "$(qtv109 rb9.alloff)" <<<"$O29A109")" \
+      "some|1|1|$(sfkn109 "$K29C109")|none|0|0" \
+  "109-N29a' the rollback block with Part E on: the keys the control names as reading on ($K29C109), here '<keys> not read off: no command is printed — the owner of plugin.sqlite3 (DB_OWNER) or the data folder is not known', no off command; the put-back paragraph's 'no command can be printed' once a key; the control prints neither"
+if [ -n "$P29E109" ]; then
+  U29E109="$(seedk109 "$PD" setk109_undo sf29e)"
+  check "$(sd109 "$U29E109" op)|$(sd109 "$U29E109" since_k)|$(sd109 "$U29E109" since_s)|$(kept109)|$(digest109)" "setk109_undo|as-planted|as-planted|0|$SF0_DG109" "109-N29e* Part E put back as S1 held it; nothing kept"
+fi
+# ── N29b — the arms the S1 state reads done, made to print: E and U '0', O15 one confirmed id, the texts Part FW's plain sentence ──
+O15A109="${O15I109%%,*}"
+P29K109="$(seedk109 "$PD" setk109 sf29k "\"keys\":{\"existing_customer_enabled\":\"0\",\"customer_standing_enabled\":\"0\",\"ai_plan_exclude_ids\":\"$O15A109\"}")"; sfml109 "$(sd109 "$P29K109" mlog)"
+P29T109="$(seedk109 "$PD" taxtext109 sf29t '"what":"fw"')"; sfml109 "$(sd109 "$P29T109" mlog)"
+PL29B109="$(places109 existing_customer_enabled customer_standing_enabled ai_plan_exclude_ids)"; QW29B109="$(qw109)"
+check "$(sd109 "$P29K109" op)|$(sd109 "$P29K109" places)|$(seedcode109 "$P29K109")|$(sd109 "$P29T109" op)|$(sd109 "$P29T109" st)|$(seedcode109 "$P29T109")|$(case "$(sd109 "$P29K109" mlog) $(sd109 "$P29T109" mlog)" in *halved*|*moved*) echo log ;; *) echo nolog ;; esac)|$( [ "$(kept109)" = "$(( $(n103 "$(sd109 "$P29K109" kept_files)") + $(n103 "$(sd109 "$P29T109" kept_files)") ))" ] && echo kept)|$(kv109 "$PL29B109" existing_customer_enabled)|$(kv109 "$PL29B109" customer_standing_enabled)|$(kv109 "$PL29B109" ai_plan_exclude_ids)|$(kv109 "$QW29B109" st)|$(kv109 "$QW29B109" sts)" \
+      "setk109|k,s||taxtext109|fw||nolog|kept|k:v0,s:v0,p:absent,d:absent|k:v0,s:v0,p:absent,d:absent|k:set,s:set,p:absent,d:absent|fw|fw" \
+  "109-N29b0 planted through the generic writer, each kept first (kept109 the two answers' kept_files): existing_customer_enabled and customer_standing_enabled '0', ai_plan_exclude_ids one of the two confirmed ids (setk109); the three tax texts Part FW's plain sentence (taxtext109 fw); migration.log appended to, never halved (each answer's added lines summed for 109-N33zl)"
+aft109 "109-N29b" PASSED $L2ON109
+O29B109="$AFT109"; A29B109="$(sfarms109 "$O29B109")"; K29B109="$(sfrbk109 "$O29B109")"
+check "$(sfline109 "$O29B109" EC_ON_CMD)|$(sfline109 "$O29B109" CS_ON_CMD)|$(sfline109 "$O29B109" O15_SET_CMD)|$(sfline109 "$O29B109" FW_WORDING_CMD)|$(grep -cxF -- "$(qtr109 owF.exn '$OW_EXN' 1)" <<<"$O29B109")|$(sffw109 "$O29B109")|$A29B109|$(case " $A29C109 $A29B109 " in *" kb "*) printf kb ;; esac)$(case " $A29C109 $A29B109 " in *" o15 "*) printf ,o15 ;; esac)$(case " $A29C109 $A29B109 " in *" h0 "*) printf ,h0 ;; esac)$(case " $A29C109 $A29B109 " in *" h0b "*) printf ,h0b ;; esac)$(case " $A29C109 $A29B109 " in *" qf "*) printf ,qf ;; esac)$(case " $A29C109 $A29B109 " in *" h0c "*) printf ,h0c ;; esac)" \
+      "1|1|1|1|1|cmd|kb o15 h0 h0b qf h0c|kb,o15,h0,h0b,qf,h0c" \
+  "109-N29b the control on the plant: H0's EC_ON_CMD, H0b's CS_ON_CMD, O15's O15_SET_CMD (after 'LK-AO READS 1 PLAN ID(S) SET, NOT TWO') and the wording step's FW_WORDING_CMD each alone once; every one of MAP's six arms prints its command here (kb o15 h0 h0b qf h0c, exactly), and with 109-N29a's control the six have each printed one — KB, O15, H0, H0b, QF and H0c (F-3)"
+idle104; E0_29B109="$(evo_calls)"; fresh109
+mutant109 sf29b sf29 -- --after-only
+O29BM109="$MUT109"
+check "$(verd109 "$O29BM109")|$MUTRC109|$(( $(evo_calls) - E0_29B109 ))|$(sfnc109 "$O29BM109")|$(sfnone109 "$O29BM109")|$(sfsix109 "$O29BM109")|$(sfline109 "$O29BM109" FW_WORDING_CMD)|$(sffw109 "$O29BM109")|$(grep -cxF -- "$(qtr109 owF.exn '$OW_EXN' 1)" <<<"$O29BM109")|$( if [ "$K29B109" = none ]; then grep -cxF -- "$(qtv109 rb9.alloff)" <<<"$O29BM109"; else grep -cxF -- "  $K29B109$(qtv109 owF.rbno)" <<<"$O29BM109"; fi)" \
+      "PASSED|0|0|6:6|0|0|1|cmd|1|1" \
+  "109-N29b' the reader-control copy on the same plant: PASSED, Evolution not called; each of the control's six arms ($A29B109) prints NO COMMAND instead, once each (6 and 6) — O15's, H0's, H0b's and QF's among them — none of the nineteen printed, no six-space set_config or seed_knowledge line; FW_WORDING_CMD still printed alone once (the wording step keyed on the texts alone: it does not depend on owner_cmds, MAP N29); the rollback block as the control's keys give it ($K29B109)"
+U29T109="$(seedk109 "$PD" taxtext109_undo sf29t)"; U29K109="$(seedk109 "$PD" setk109_undo sf29k)"
+check "$(sd109 "$U29T109" op)|$(sd109 "$U29T109" since_k)|$(sd109 "$U29T109" since_s)|$(sd109 "$U29K109" op)|$(sd109 "$U29K109" since_k)|$(sd109 "$U29K109" since_s)|$(kept109)|$(digest109)|$(sfpl109)|$(kv109 "$(qw109 "$AMT1_109")" st)" \
+      "taxtext109_undo|as-planted|as-planted|setk109_undo|as-planted|as-planted|0|$SF0_DG109|$SF0_PL109|$(kv109 "$SF0_QW109" st)" \
+  "109-N29b* undone in reverse order — the texts, then the three keys — each put back byte for byte and found as planted; nothing kept; every key of the LK list, the five switches and O15's key, and the texts' class as at the step's start"
+# ── N29c — MAP-seed's H14 (.noowner109): the script's own DB_OWNER reading answers nothing, exit 1, for one whole real run. The
+# verdict is the script's (FIXTURES F23), read, never assumed: whatever it is, its exit status and FAIL lines must agree with it,
+# none of the twenty display variables may be printed, and — where the run reached its summary — the rollback block and the
+# put-back paragraph must name every switch not read off with no command; a STOP before the summary is said as one. Bracketed
+# (F-6): with DB_OWNER empty the stand-in docker's `-u ''` runs as root, so the run must change nothing — the data and the
+# vault as before it, no state file, backup or key added — and leave no file in the data folder or the installed tree that is
+# not the book's owner's (find -newer a marker, ! -user 1000; its positive control a root file made beside the marker); the
+# one-block reader over its output counting no set_config and no Knowledge Base command (FIXTURES F23: setcfg:0 kb:0) ──
+# (the marker is made after the harness's own pre-run readings and the root-file count taken before its post-run ones: data94
+# opens the book as the harness's user, so only what the run itself left is counted)
+mkdir -p "$R109/case/109-N29c"; MK29C109="$R109/case/109-N29c/before"; rm -f "$MK29C109" "$R109/case/109-N29c/ctl"
+NF0_29C109="$(n103 "$(grep -c . "$SB/noowner109.fired" 2>/dev/null)")"
+idle104; E0_29C109="$(evo_calls)"; fresh109; D0_29C109="$(data94)"; V0_29C109="$(vt_host)"; : > "$MK29C109"; armnoown109
+O29H109="$(run109c --after-only)"; T29H109="$(last109)"; RC29H109="$(rc109)"; V29H109="$(verd109 "$O29H109")"
+NR29C109="$(find "$DATA" "$PD" -newer "$MK29C109" ! -user 1000 2>/dev/null | grep -c .)"
+: > "$R109/case/109-N29c/ctl"; NRC29C109="$(find "$R109/case/109-N29c" -newer "$MK29C109" ! -user 1000 2>/dev/null | grep -c .)"; rm -f "$R109/case/109-N29c/ctl"
+Q29H109="$(quiet109)"; V1_29C109="$(vt_host)"
+B29H109="$(blk109 "$R109/run-$T29H109.txt")"
+NF1_29C109="$(( $(n103 "$(grep -c . "$SB/noowner109.fired" 2>/dev/null)") - NF0_29C109 ))"
+S29H109="$( [ "$V29H109" = none ] && [ "$(has "$O29H109" "$(qtv109 inf109.stopp)")" = yes ] && echo stopped || echo summary)"
+case "$V29H109" in
+  PASSED) E29H109="0:0" ;; PASSED093) E29H109="0:$(fails "$O29H109")" ;; NOTYET) E29H109="3:0" ;; FAILED:[1-9]*) E29H109="1:${V29H109#FAILED:}" ;;
+  none) [ "$S29H109" = stopped ] && E29H109="1:$(fails "$O29H109")" || E29H109="refused:none" ;;
+  *) E29H109="refused:$V29H109" ;;
+esac
+check "$( [ "$NF1_29C109" -ge 1 ] && echo fired)|$( [ -e "$SB/.noowner109" ] && echo armed || echo spent)|$(tail -n1 "$SB/noowner109.spent" 2>/dev/null)|$RC29H109:$(fails "$O29H109")|$(( $(evo_calls) - E0_29C109 ))|$(sfnone109 "$O29H109")|$(sfline109 "$O29H109" FW_WORDING_CMD)|$(sfsix109 "$O29H109")" \
+      "fired|spent|run-$T29H109|$E29H109|0|0|0|0" \
+  "109-N29c owner_cmds unknown in a real run (H14, MAP-seed's .noowner109): the hook fired ($NF1_29C109 time(s)) and was spent by this run; read $V29H109$( [ "$S29H109" = stopped ] && echo " — a STOP before the summary") (exit $RC29H109, $(fails "$O29H109") FAIL line(s): the verdict, its exit status and its FAIL lines agreeing); Evolution not called; none of the twenty display variables printed, no six-space line naming set_config or seed_knowledge"
+check "$Q29H109|$V1_29C109|$NR29C109:$NRC29C109|$(kv109 "$B29H109" kinds | tr ',' '\n' | grep -cE '^(setcfg|kb):')|$(kv109 "$B29H109" mixed):$(kv109 "$B29H109" adjacent):$(kv109 "$B29H109" named):$(kv109 "$B29H109" restore)|$(kv109 "$(logmig109)" owner)" \
+      "$P109|0|0|samekey|$D0_29C109|$V0_29C109|0:1|0|0:0:0:0|$(kv109 "$SF0_LG109" owner)" \
+  "109-N29c0 that run changed nothing, though its docker calls ran with no user (-u '', as root): $P109 serving, no backup and no state file added, the LK key as it was, the data as before the run (data94) and the vault as before it (vt_host); no file in the data folder or the installed tree written since the run began that is not the book's owner's (0 — the reading's positive control, a root file made beside its marker, 1); the one-block reader over its output: no set_config and no Knowledge Base command (FIXTURES F23), no line with two commands, no two together, no reading script on a command line, no restore; migration.log still the book owner's"
+if [ "$S29H109" = summary ]; then
+  RB29H109="$(sfrbl109 "$O29H109")"
+  check "$(python3 -I -c 'import sys
+l, five = sys.argv[1], sys.argv[2].split()
+k = l.split(", ") if l != "none" else []
+print("ordered" if k and all(x in five for x in k) and [five.index(x) for x in k] == sorted(five.index(x) for x in k) else "bad:" + l)' "$RB29H109" "connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled")|$(grep -cxF -- "$(qtv109 owF.rbno2)" <<<"$O29H109")|$(sfpbn109 "$O29H109")" \
+        "ordered|1|$(sfkn109 "$RB29H109")" \
+    "109-N29c' the run's summary printed: the rollback block names the switches not read off ($RB29H109, in RD19's order) — '… not read off: no command is printed — the owner of plugin.sqlite3 (DB_OWNER) or the data folder is not known' — and the put-back paragraph 'no command can be printed' once a key"
+else
+  check "$(has "$O29H109" "$(qtv109 inf109.nochg)")|$RC29H109" "yes|1" \
+    "109-N29c-stop the run stopped before its summary (STOP): 'Nothing was changed. Send the log file.', exit 1 — so no owner's step, rollback block or put-back paragraph is printed to judge"
+fi
+if [ "$V29H109" = PASSED ] || [ "$V29H109" = PASSED093 ]; then
+  check "$(sffw109 "$O29H109")|$( [ "$(cut -d: -f1 <<<"$(sfnc109 "$O29H109")")" -ge 1 ] && echo nocmd)" "unread|nocmd" \
+    "109-N29c″ read PASSED, so the owner's steps printed: the wording step NOT ESTABLISHED (rb_qw cannot read without the book's owner), and NO COMMAND for every arm that would print one"
+fi
+printf 'verdict=%s rc=%s form=%s fails=%s\n' "$V29H109" "$RC29H109" "$S29H109" "$(grep -E '^  FAIL  ' <<<"$O29H109" | awk '{ print $2 }' | LC_ALL=C sort -u | paste -sd, -)" > "$R109/case/109-N29c/fails"
+echo "  note  RH-NOTE 109-N29c: with DB_OWNER unread (H14) the --after-only read $V29H109 (exit $RC29H109, $S29H109); its FAIL lines' checks: $(sed 's/.*fails=//' "$R109/case/109-N29c/fails") — kept in $R109/case/109-N29c/fails (FIXTURES F23: the verdict is the script's, read, never assumed)"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N32 — EVU-CA1 disagreeing (RD30; partZ; partH's words, read in 109-N28g): winback_ended_enabled '1' in the store row ALONE
+# (rh109-seed.php store_keys109, the store's own save(), kept first): FAILED on EVU-CA1 — the reader on (the store row first),
+# the installed code on a fresh copy on, the installed tool's show off, deliberately; undone: PASSED. Master's pass before the
+# plant (the worker would read Part V on while it stands).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+master106 "109-N32-m"
+P32_109="$(seedk109 "$PD" store_keys109 sf32 '"keys":{"winback_ended_enabled":"1"}')"
+check "$(sd109 "$P32_109" op)|$(sd109 "$P32_109" places)|$(sd109 "$P32_109" kept)|$(sd109 "$P32_109" file)|$(seedcode109 "$P32_109")|$( [ "$(kept109)" = "$(sd109 "$P32_109" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)|$(kv109 "$(places109 winback_ended_enabled)" winback_ended_enabled)" \
+      "store_keys109|s|s|unchanged||kept|k:absent,s:v1,p:absent,d:absent" \
+  "109-N32a0 winback_ended_enabled '1' in the store row alone (store_keys109, the row's text kept first; kyc_config.json unchanged)"
+aft109 "109-N32" FAILED $L2ON109
+O32_109="$AFT109"
+FL32_109="$(qtv109 inf109.failp)$(qtr109 evuF.ca1bad '$1' 'Part V' '$2' winback_ended_enabled '${3:-not read}' 1 '${4:-not read}' 1 '${5:-not read}' off)"
+check "$(grep -cxF -- "$FL32_109" <<<"$O32_109")|$(grep -c '^  FAIL  ' <<<"$O32_109")|$(verd109 "$O32_109")" "1|1|FAILED:1" \
+  "109-N32 FAILED, exit 1, on EVU-CA1 alone — 'EVU-CA1 Part V (winback_ended_enabled) reads 1 through the pin's code on the live places, 1 through the installed code on a fresh copy, and off in the installed tool's show — they must agree': the reader on, the tool's show off, deliberately, as the script's own words say (109-N28g)"
+U32_109="$(seedk109 "$PD" store_keys109_undo sf32)"
+check "$(sd109 "$U32_109" op)|$(sd109 "$U32_109" since)|$(sd109 "$U32_109" kept_files)|$(kept109)|$(kv109 "$(places109 winback_ended_enabled)" winback_ended_enabled)|$(digest109)" \
+      "store_keys109_undo|as-planted|0|0|k:absent,s:absent,p:absent,d:absent|$SF0_DG109" \
+  "109-N32* undone: the store row's text put back byte for byte, found as planted; nothing kept; Part V absent in all four places; every key of the LK list as at the step's start"
+aft109 "109-N32b" PASSED $L2ON109
+check "$(grep -cxF -- "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part V' '$2' winback_ended_enabled)" <<<"$AFT109")" "1" \
+  "109-N32b undone, PASSED: EVU-CA1 Part V off — its reader off on the live places and on a fresh copy, the installed tool's show off"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N33 (with N30 inside it) — fw-wording.sh --restore, declined then RESTORE typed (O-9's sentence back, the kept copy renamed);
+# N30's classes from O-9's (taxtext109, each kept first and undone; the reader control for unread); the --after-only prints the
+# wording command again; fw-wording.sh run as printed, YES typed: Part FW's sentence with the fee's amount, a new kept copy.
+# The tool's own lines are counted in the tool, as 109-pre3 counts fee-amount-now.sh's.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+FWT109="$REPO/scripts/fw-wording.sh"; KEPT109="$SALES104/fw-wording-kept.json"
+FWPAT109="$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$FWT109" 2>/dev/null)"
+FWH109="$(fwline109 "$(sfc109 FW_WORDING_CMD)")"; FWR109="$FWH109 --restore"
+FWNO109='  answered something other than RESTORE: nothing was changed'
+FWRS109='== restored =='; FWKN109='  the kept copy is now '
+FWSV109="== saved: the assistant uses Part FW's sentence with the amount from its next reply =="; FWKI109="  kept in $KEPT109 (mode 600)"
+FWRF109='fw-wording: REFUSED — %s. Nothing was changed.'
+FWMX109='the three settings do not hold one text — send the log before anything else'; FWOT109='a setting holds a text this script does not know — send the log before anything else'
+PR33_109="$(python3 -I -c 'import json, sys
+p = [x for x in json.load(open(sys.argv[1], encoding="utf-8")).get("products", []) if isinstance(x, dict) and x.get("id") == 1091]
+print("eq" if len(p) == 1 and p[0].get("price") == int(sys.argv[2]) else "ne")' "$U99/state.json" "$AMT1_109" 2>/dev/null)"
+check "$(git -C "$H109_ROOT" show "HEAD:scripts/fw-wording.sh" 2>/dev/null | cmp -s - "$FWT109" && echo head)|$(grep -c . <<<"$FWPAT109")|$(pgrep -f -- "$FWPAT109" 2>/dev/null | grep -c .)|$FWH109|$(grep -cF "say \"$FWNO109\"" "$FWT109")$(grep -cF "say \"$FWRS109\"" "$FWT109")$(grep -cF "say \"$FWKN109\$DONE\"" "$FWT109")$(grep -cF "say \"$FWSV109\"" "$FWT109")$(grep -cF 'say "  kept in $KEPT (mode 600)"' "$FWT109")$(grep -cF "printf '$FWRF109\\n'" "$FWT109")$(grep -cF "refuse \"$FWMX109\"" "$FWT109")$(grep -cF "refuse \"$FWOT109\"" "$FWT109")|$( [ -f "$KEPT109" ] && stat -c %a "$KEPT109")|$PR33_109" \
+      "head|1|0|cd $REPO && bash scripts/fw-wording.sh|11111111|600|eq" \
+  "109-N33-0 before the tool runs: the clone's fw-wording.sh is HEAD's; no process matches its own pattern; FW_WORDING_CMD as the script assigns it, its header's git pull taken out (fwline109); the tool's lines this step reads its own, once each; its kept copy there, mode 600; the stand-in's fee at its planted price"
+K0_33_109="$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)"; KC0_33_109="$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)"; QW0_33_109="$(qw109 "$AMT1_109")"
+NR0_33_109="$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .)"
+# ── N33a — the restore, "no" typed: nothing changed ──
+O33A109="$(run_line109c "no" "$FWR109")"; R33A109="$(rc109)"; LG33A109="$(ls -1t "$SALES104"/fw-wording-restore-*.log 2>/dev/null | head -1)"
+check "$R33A109|$(grep -cxF -- "$FWNO109" <<<"$O33A109")|$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$(qw109 "$AMT1_109")|$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .)|$(stat -c %a "$LG33A109" 2>/dev/null)|$(grep -cxF -- "$FWNO109" "$LG33A109" 2>/dev/null)" \
+      "1|1|$K0_33_109|$KC0_33_109|$QW0_33_109|$NR0_33_109|600|1" \
+  "109-N33a fw-wording.sh --restore (the tool's own form), 'no' typed: '  answered something other than RESTORE: nothing was changed', exit 1; the kept copy, kyc_config.json and the three texts as they were; no restored copy made; its log in the sales folder, mode 600, holding that line"
+# ── N33b — the restore, RESTORE typed: O-9's three back, the kept copy renamed fw-wording-kept-restored-*.json ──
+O33B109="$(run_line109c "RESTORE" "$FWR109")"; R33B109="$(rc109)"; NEW33_109="$(ls -1t "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | head -1)"; QW33B109="$(qw109 "$AMT1_109")"
+LG33B109="$(ls -1t "$SALES104"/fw-wording-restore-*.log 2>/dev/null | head -1)"
+check "$R33B109|$(grep -cxF -- "$FWRS109" <<<"$O33B109")|$(grep -cxF -- "$FWKN109$NEW33_109" <<<"$O33B109")|$( [ -e "$KEPT109" ] && echo kept || echo gone)|$(( $(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .) - NR0_33_109 ))|$(stat -c %a "$NEW33_109" 2>/dev/null)|$(sha256sum < "$NEW33_109" 2>/dev/null | cut -c1-16)|$(kv109 "$QW33B109" st)|$(kv109 "$QW33B109" sts)|$(kv109 "$QW33B109" ks)|$(kv109 "$QW33B109" one)|$(kv109 "$QW33B109" ref)|$( [ "$(sfamt109 "$(cat "$LG33B109" 2>/dev/null)")" -ge 1 ] 2>/dev/null && echo amount)" \
+      "0|1|1|gone|1|600|$K0_33_109|o9|o9|same|yes|eq|amount" \
+  "109-N33b fw-wording.sh --restore, RESTORE typed: '== restored ==', exit 0; the kept copy renamed fw-wording-kept-restored-<UTC>.json (mode 600, its bytes the kept copy's), none left under the kept name; the three texts O-9's sentence again in kyc_config.json and the store row, one text, its amount the fee's price (compared, never printed); the tool's log holds the amount (the sweeps' positive control)"
+# ── N30 — the wording classes (RD32), each from O-9's by taxtext109 (kept first), an --after-only, then undone ──
+sfcls109() {   # sfcls109 LABEL WHAT CLASS FORM [REFUSAL] — N30: the three tax texts set by taxtext109 WHAT from O-9's (kept first), read in
+               # CLASS; --after-only PASSED, the wording step printed in FORM, its step-4 line in the script's words for the harness's own
+               # reading; where REFUSAL is given, fw-wording.sh run as the header gives it (YES typed) refuses with it, nothing changed —
+               # kyc_config.json, the store row's texts (st, sts, ks) and the data whole (data94) as they were (F-15); undone, O-9's
+               # again, nothing kept. The plant's boot lines are summed for migration.log's exit reading (sfml109, F-12)
+  local lab="$1" what="$2" cls="$3" form="$4" ref="${5:-}" p q q2 o r u k0 d0
+  p="$(seedk109 "$PD" taxtext109 "sf30$what" "\"what\":\"$what\"")"; sfml109 "$(sd109 "$p" mlog)"; q="$(qw109 "$AMT1_109")"
+  check "$(sd109 "$p" op)|$(sd109 "$p" plant)|$(sd109 "$p" st)|$(kv109 "$q" st)|$(kv109 "$q" sts)|$(kv109 "$q" ks)|$(seedcode109 "$p")|$(case "$(sd109 "$p" mlog)" in halved|moved) echo log ;; *) echo nolog ;; esac)|$( [ "$(kept109)" = "$(sd109 "$p" kept_files)" ] && [ "$(n103 "$(kept109)")" -ge 1 ] && echo kept)" \
+        "taxtext109|$what|$cls|$cls|$cls|same||nolog|kept" \
+    "${lab}0 the three tax texts made '$what' from O-9's through PluginConfig::saveOverrides (taxtext109, k and s together, kept first — kept109 its kept_files): read $cls in both places by the harness's reader (rb_qw's classes); migration.log appended to by its boot, never halved"
+  aft109 "$lab" PASSED $L2ON109; o="$AFT109"
+  check "$(sffw109 "$o")|$(grep -cxF -- "$(sfsay109 "$q")" <<<"$o")|$(sfamt109 "$o")|$(sfnm109 "$o")" "$form|1|0|0" \
+    "$lab the wording class $cls: --after-only PASSED, the wording step $(case "$form" in cmd) echo "printing FW_WORDING_CMD alone once with its sentence (RD32)" ;; caps) echo "in capitals 'THE THREE TAX TEXTS ARE NOT ONE TEXT … NO COMMAND IS PRINTED' and 'scripts/fw-wording.sh REFUSES SUCH A SET TOO', no command" ;; *) echo "$form" ;; esac); its line '4. The wording …' the harness's own reading in the script's words (rb_qw_word, rb_qw_say: the readers agree); no amount, no catalogue name"
+  if [ -n "$ref" ]; then
+    k0="$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)"; d0="$(data94)"
+    r="$(run_line109c "YES" "$FWH109")"; q2="$(qw109 "$AMT1_109")"
+    check "$(rc109)|$(grep -cxF -- "$(printf "$FWRF109" "$ref")" <<<"$r")|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$(kv109 "$q2" st)|$(kv109 "$q2" sts)|$(kv109 "$q2" ks)|$(data94)|$( [ -e "$KEPT109" ] && echo kept || echo none)" \
+          "1|1|$k0|$cls|$cls|same|$d0|none" \
+      "$lab' the printed sentence proved true: fw-wording.sh run as its header gives it, YES typed, refuses — '$(printf "$FWRF109" "$ref")', exit 1 — before it asks; kyc_config.json, the store row's texts (still $cls in both places, k and s the same) and the data whole (data94) as they were, no kept copy made"
+  fi
+  u="$(seedk109 "$PD" taxtext109_undo "sf30$what")"; q="$(qw109 "$AMT1_109")"
+  check "$(sd109 "$u" op)|$(sd109 "$u" since_k)|$(sd109 "$u" since_s)|$(sd109 "$u" kept_files)|$(kept109)|$(kv109 "$q" st)|$(kv109 "$q" sts)|$(kv109 "$q" one)|$(kv109 "$q" ref)" \
+        "taxtext109_undo|as-planted|as-planted|0|0|o9|o9|yes|eq" \
+    "${lab}* undone: kyc_config.json and the store row's text put back byte for byte, found as planted; nothing kept; O-9's sentence again, one text, at the fee's price"
+}
+DG0_30_109="$(digest109)"; DN0_30_109="$(sfdg109)"
+sfcls109 "109-N30i" interim interim cmd
+check "$( [ "$DG0_30_109" != "$SF0_DG109" ] && echo moved)|$DN0_30_109" "moved|$SF0_DGN109" \
+  "109-N30i' the step's two digests' control: the restore moved digest109 (the three tax texts are among the script's LK keys) and left sfdg109, the same reading without them, as at the step's start"
+sfcls109 "109-N30a" absent absent cmd
+sfcls109 "109-N30f" fw fw cmd
+sfcls109 "109-N30l" legacy legacy cmd
+sfcls109 "109-N30m" mixedfw mixed caps "$FWMX109"
+sfcls109 "109-N30o" other other caps "$FWOT109"
+# N30u — unread, the reader control: a copy whose wording step's reading (OW_QW, rb_qw's line) answers ?x, on O-9's texts
+anc109 sf30u "$(qtv109 fwF.anc)" '    OW_QW="qw=?x"   # rh109-qw-reader-control'
+idle104; E0_30U109="$(evo_calls)"; fresh109
+mutant109 sf30u sf30u -- --after-only
+O30U109="$MUT109"
+check "$(verd109 "$O30U109")|$MUTRC109|$(( $(evo_calls) - E0_30U109 ))|$(sffw109 "$O30U109")|$(grep -cxF -- "$(qtv109 ow.fw4)not read (?x)." <<<"$O30U109")|$(sfline109 "$O30U109" FW_WORDING_CMD)|$(kv109 "$(qw109 "$AMT1_109")" st)" \
+      "PASSED|0|0|unread|1|0|o9" \
+  "109-N30u unread, the reader control (the wording step's reading answering ?x, nothing planted; the texts O-9's): PASSED, Evolution not called; 'NOT ESTABLISHED — THE THREE TAX TEXTS COULD NOT BE READ, SO NO WORDING COMMAND IS PRINTED', its step-4 line 'not read (?x)'; no FW_WORDING_CMD; the copy removed"
+# ── N33c — the --after-only on O-9's texts prints the wording command again (N30's O-9 class) ──
+aft109 "109-N33c" PASSED $L2ON109
+O33C109="$AFT109"; FWP33_109="$(printed109 "$O33C109" "bash scripts/fw-wording.sh")"
+check "$(sffw109 "$O33C109")|$(grep -cxF -- "$(sfsay109 "$(qw109 "$AMT1_109")")" <<<"$O33C109")|$FWP33_109|$(sfamt109 "$O33C109")" "cmd|1|$(sfc109 FW_WORDING_CMD)|0" \
+  "109-N33c O-9's sentence: the --after-only prints the wording step's command again — FW_WORDING_CMD alone, as the script assigns it, its step-4 line the harness's reading; no amount"
+# ── N33d — fw-wording.sh as printed (its header's git pull taken out, asserted), YES typed: Part FW's sentence with the amount, a new kept copy ──
+O33D109="$(run_line109c "YES" "$(fwline109 "$FWP33_109")")"; R33D109="$(rc109)"; QW33D109="$(qw109 "$AMT1_109")"
+LG33D109="$(ls -1t "$SALES104"/fw-wording-write-*.log 2>/dev/null | head -1)"
+check "$R33D109|$(grep -cxF -- "$FWSV109" <<<"$O33D109")|$(grep -cxF -- "$FWKI109" <<<"$O33D109")|$(stat -c %a "$KEPT109" 2>/dev/null)|$( [ "$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)" = "$(sha256sum < "$NEW33_109" 2>/dev/null | cut -c1-16)" ] && echo o9kept)|$(kv109 "$QW33D109" st)|$(kv109 "$QW33D109" sts)|$(kv109 "$QW33D109" ks)|$(kv109 "$QW33D109" one)|$(kv109 "$QW33D109" ref)|$(stat -c %a "$LG33D109" 2>/dev/null)|$( [ "$(sfamt109 "$(cat "$LG33D109" 2>/dev/null)")" -ge 1 ] 2>/dev/null && echo amount)" \
+      "0|1|1|600|o9kept|fwamt|fwamt|same|yes|eq|600|amount" \
+  "109-N33d fw-wording.sh run as 109-N33c printed it, its header's git pull taken out (fwline109, asserted once), YES typed: saved, exit 0; a NEW kept copy (mode 600) holding exactly what the restore put back — O-9's; the three texts Part FW's sentence with an amount, one text, at the fee's price in kyc_config.json and the store row; its log mode 600, holding the amount"
+# ── N33e — the --after-only on Part FW's sentence with the amount reads the wording step Done (N30's fwamt class) ──
+aft109 "109-N33e" PASSED $L2ON109
+check "$(sffw109 "$AFT109")|$(grep -cxF -- "$(sfsay109 "$QW33D109")" <<<"$AFT109")|$(sfamt109 "$AFT109")|$(sfnm109 "$AFT109")" "done|1|0|0" \
+  "109-N33e fwamt: the wording step 'Done: one text, Part FW's sentence with an amount. The price was not compared …', no command; its step-4 line the harness's reading; no amount, no catalogue name"
+
+# ── 109-N33z — the exit, S1 (step G's start): what step F found, but the texts and the kept copy N33 rewrote by design, and
+# migration.log's boot lines the plants left (stated); reset109's two F16 readings first (F-10): the window, then every pass ──
+FWZ_F109="$(fuwin109)"
+check "$(kv109 "$FWZ_F109" win)|$(kv109 "$FWZ_F109" cand)|$(kv109 "$FWZ_F109" openwin)|$(kv109 "$FWZ_F109" opendue)|$(kv109 "$FWZ_F109" approvedlive)|$(kv109 "$FWZ_F109" sql)" "0|0|0|0|0|same" \
+  "109-N33zf S1's follow-up window empty at the step's exit (rh109q.py fuwin, under the clock as the last case left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)"
+mpcheck109 "109-N33zm"
+LGZ_109="$(logmig109)"; GRZ_109=$(( $(n103 "$(kv109 "$LGZ_109" lines)") - $(n103 "$(kv109 "$SFE_LG109" lines)") ))
+check "$( [ "$GRZ_109" -ge "$SFML109" ] && echo covered || echo "short:$GRZ_109<$SFML109")|${SFMLX109:-none}|$(kv109 "$LGZ_109" ok093):$(kv109 "$LGZ_109" partial093):$(kv109 "$LGZ_109" warning093):$(kv109 "$LGZ_109" mk)|$(kv109 "$LGZ_109" owner)" \
+      "covered|none|$SF0_LG093|$(kv109 "$SF0_LG109" owner)" \
+  "109-N33zl migration.log at the exit (F-12): it grew by $GRZ_109 line(s) since the step's entry — at least the $SFML109 the generic writer's accepted boots added by their own answers (mlog=added:<n>, summed), no answer halved or moved it; its 093 lines and trim marker as step F found them; still the book owner's"
+echo "  note  RH-NOTE 109-N33zl: migration.log grew by $GRZ_109 line(s) over step F2 ($(kv109 "$SFE_LG109" lines) → $(kv109 "$LGZ_109" lines), size $(kv109 "$SFE_LG109" size) → $(kv109 "$LGZ_109" size)): $SFML109 from the accepted setk109/taxtext109 boots (their answers' mlog=added:<n>), $(( GRZ_109 - SFML109 )) from the step's other writers — the printed set_config runs, fw-wording.sh's runs and master's passes — NOT yet measured per writer (OPEN); 071's checksum lines w071 $(kv109 "$SFE_LG109" w071) → $(kv109 "$LGZ_109" w071). No reset109 puts it back at an S1 exit: this is the migration.log step G inherits"
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(sha256sum < "$STATE109" | cut -c1-16)|$(keysum109)|$(sfdg109)|$(sfpl109)|$(kv109 "$(qw109 "$AMT1_109")" st)|$(stat -c %a "$KEPT109" 2>/dev/null)|$(u99_state_102)|$(kept109)|$(stk109)|$(LEFT109)|$(wleft108)|$(ancc109 | cut -d'|' -f1)|$( [ -e "$SFK109" ] && echo left || echo gone)|$(stat -c %a "$KITN109" 2>/dev/null):$(grep -c . "$KITN109" 2>/dev/null)" \
+      "$P109|$V109|0||$SF0_ST109|$SF0_KS109|$SF0_DGN109|$SF0_PL109|fwamt|600|$SF0_U109|0|0|none|0:1|0|gone|600:2" \
+  "109-N33z the exit, S1 as step G starts from it: $P109 serving, every file the pin's; the deploy's state file and LK key as step F found them (REDEPLOY empty); every key of the LK list but the three tax texts as at step F's start, the five switches and O15's key by place too; the texts Part FW's sentence with an amount again, a kept copy mode 600 (N33's new one); the stand-in at its base; nothing kept, nothing armed, no weakened copy left (wleft108 0:1), every anchor found once, step F's keep gone, step A3's KITN109 standing as it was (600, two lines)"
 # ══ STEP109 G ══
 # F16: none — N34 and its (h), 8h's YES windows (F27), bring no inbound message: cq_add stores the ASSISTANT's rows (direction out), so last_customer_at stays NULL and the scan's SQL never counts them
 echo; echo "== 109-G. declined rollbacks (S1, each answered no; N34) =="
-unbuilt109 G "declined rollbacks (N34)"
+# Step G (MAP-rehearse §6 N34; S108H 108-8 step 7, 3851–4185, carried where §2's table carries it): rb_pre109 read before
+# the ROLLBACK question, every rollback answered no (rbno109) and asserted not confirmed with nothing changed (rbq109).
+# Entry: S1 as step F leaves it — 5.18.109 serving after D1 (REDEPLOY empty), the three tax texts Part FW's sentence with an
+# amount (N21, N33), the kept wording copy there, nothing kept, no trigger armed; the five switches read as found (an
+# independent reading, rh109q.py places109 — never assumed), each one found on turned off by the very command the first
+# declined rollback prints for it (109-N34-0n). Exit (step H1's entry): the same S1 with all five switches off ('0' where a
+# printed command wrote it), the texts Part FW's sentence with an amount again (fw-wording.sh as the owner runs it, YES),
+# connection_quote_yes_hours and the two config files as found, nothing kept, no trigger armed; the clock an hour on (8h2).
+# Every expected text is a registered one (rb9.*, reg-G.txt; rb8.*, inf109.*, p4.*, p8.* as 109-0q has them), rendered with
+# this rehearsal's values (qtr109, pf_rb109); every command a rollback prints is compared with its own assignment in the
+# script rendered by cmd109, and run exactly as printed (run_line109c). A printed command line ends in its log's tee: its
+# exit status is tee's, 0 — a refusal is read from the tool's own words and from k and s unchanged, never from the status.
+# The ON commands (QF_FEES_ON_CMD, QF_FULL_ON_CMD, EC_ON_CMD, WB_ON_CMD, CS_ON_CMD) are lines a run printed (MAP (d):
+# "printed commands"): the summaries that print them are steps C, E and F's runs, kept in $R109/run-*.txt; 109-N34-0p names,
+# for each, the latest kept run whose output holds cmd109's rendering of the script's own assignment as one whole six-space
+# line, its first command line for that key the same line — so what (a) and (d) run is that printed line, byte for byte.
+# Retired here (MAP-rehearse §2, rb8: 44 of 71 gone): 8f, 8f0, 8m (QD25's restore), 8i's QD30 plans note, 6e/8w (the
+# switch-on wording tool) — their place is (g) (the texts by class, no restore line, RD19, RD39) and (i) (the prompt).
+# Carried, not retired: 8g (the settings text's v10 branch, a weakened copy on (e)'s state, 109-N34ew). Every accepted
+# setk109/taxtext109 plant is bracketed for migration.log (mlk_rb109 / mlb_rb109: kept first, put back right after the
+# plant's check), and 109-N34y reads the log's 092/093 lines and trim marker at the exit against the entry.
+for f109 in rbno109 rbq109 run109c run_line109c rc109 last109 unans109 fresh109 cmd109 places109 qw109 seedk109 sd109 seedcode109 \
+            fxs107 fxb107 seed106r sd106 nskept107 kept109 stk109 LEFT109 mutant109 anc109 qtr109 qtv109 sget109 clkfwd107 \
+            jv109 js109 kvs109 logmig109 owner104 dk104 ph109 has check n103 live inst_ver data94 digest109 fnow104 \
+            printed109 kv109 fails pk109 pb109 logsha109 sv109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-G needs $f109(), which 109.0 or the chain defined"; exit 2; }
+done
+for v109 in P109 P109F V109 B109 B109F BV109 OUT109 STATE109 R109 KEEP109 STK109 REPO P PD DATA SALES104 NSK107 CTR109 \
+            EXP_ROLLBACK109 ALLCSV109 SETX109 AMT1_109 AMT2_109 SB TX107; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-G needs $v109, which 109.0 or the chain set"; exit 2; }
+done
+
+# ── 109-G's renderers and readers, defined here once and used by H1 and H2 (read-only; none prints a value but a switch's) ──
+RB5_109="connection_quote_full_enabled quote_fees_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled"   # RD19's order
+pf_rb109() {   # pf_rb109 KEY ARG… — a registered printf format printed as the script prints it ('"'"' an apostrophe), its %s the ARGs
+  local t; t="$(qtv109 "$1")" || { printf '<pf_rb109 %s unregistered>' "$1"; return 1; }; shift
+  t="$(sed "s/'\"'\"'/'/g" <<<"$t")"
+  # shellcheck disable=SC2059
+  printf "$t" "$@"
+}
+asg_rb109() {   # asg_rb109 KEY [PLACEHOLDER VALUE]… — a registered NAME="…" assignment rendered as the script prints it: qtr109's
+                # placeholders replaced, the quotes taken off, \$ \" \\ \` unescaped; anything else is the harness's own fault
+  local k="$1" t; shift
+  t="$(qtr109 "$k" "$@")" || { printf '<asg_rb109 %s unrendered>' "$k"; return 1; }
+  python3 -I -c 'import re, sys
+m = re.fullmatch(r"[A-Z][A-Z0-9_]*=\"(.*)\"", sys.argv[1], re.S)
+assert m and "\n" not in m.group(1)
+sys.stdout.write(re.sub(r"\\([$\"\\`])", r"\1", m.group(1)))' "$t" 2>/dev/null \
+    || { echo "asg_rb109:$k" >> "$SB/anchor-missing"; printf '<asg_rb109 %s unrendered>' "$k"; return 1; }
+}
+on_rb109() {   # on_rb109 PLACES109-LINE KEY — KEY as NS-G1's and EVU-G1's rule reads it, from rh109q.py's own reading: on:<the
+               # places holding an on value, p d k s in that order, joined by +>, else unread:<the places not read>, else off
+  python3 -I -c 'import sys
+line, key = sys.argv[1], sys.argv[2]
+f = dict(x.split("=", 1) for x in line.split() if "=" in x)
+if key not in f:
+    print("unread:?"); sys.exit(0)
+c = dict(p.split(":", 1) for p in f[key].split(","))
+on = [p for p in "pdks" if c.get(p) in ("v1", "set")]
+un = [p for p in "pdks" if c.get(p) == "unread"]
+print("on:" + "+".join(on) if on else ("unread:" + "+".join(un) if un else "off"))' "$1" "$2" 2>/dev/null || echo "unread:?"
+}
+st_rb109() { local l k; l="$(places109 $RB5_109)"; for k in $RB5_109; do on_rb109 "$l" "$k"; done | paste -sd' ' -; }   # st_rb109 — the five, in RD19's order
+caps_rb109() {   # caps_rb109 W1 … W5 — rb_caps's words for the five (off left out; on:<places>; unread), "; " between
+  local out="" sep="" k w i=0
+  for k in $RB5_109; do i=$((i+1)); w="${!i}"
+    case "$w" in
+      off) continue ;;
+      on:*) out="$out$sep$(qtr109 rb9.capson '$(rb_at "$l" "$k")' "${w#on:}" '$k' "$k")" ;;
+      *) out="$out$sep$(qtr109 rb8.capsun '$k' "$k")" ;;
+    esac
+    sep="; "
+  done
+  printf '%s' "$out"
+}
+capsln_rb109() { local w="$1"; shift; printf '%s%s%s' "$(qtv109 inf109.notep)" "$(caps_rb109 "$@")" "$(qtr109 "rb9.caps$w" '$EXPECTED_VERSION' "$V109" '$OUT' "$OUT109")"; }   # capsln_rb109 pre|post W1 … W5 — the capitals line, whole
+say_rb109() {   # say_rb109 W1 … W5 — RB_PRE_SAY as rb_pre109 builds it (the prompt's switch clause)
+  local s k i=0 w
+  s="$(sed -E 's/^RB_PRE_SAY="(.*)"$/\1/' <<<"$(qtv109 rb9.say0)")"
+  for k in $RB5_109; do i=$((i+1)); w="${!i}"; s="$s $k ${w%%:*},"; done
+  printf '%s%s' "${s%,}" "$(sed -E 's/^RB_PRE_SAY="\$\{RB_PRE_SAY%,\}(.*)"$/\1/' <<<"$(qtv109 rb9.sayend)")"
+}
+ask_rb109() { pf_rb109 rb8.prompt "$BV109" "$B109" "$P109" "$(say_rb109 "$@")"; }   # ask_rb109 W1 … W5 — the ROLLBACK question as rb_pre109 leaves it
+showln_rb109() { printf '%s%s%s' "$(qtv109 inf109.notep)" "$(qtr109 rb9.saved '$1' "$1" | sed 's/\\"/"/g')" "$( [ "$1" = quote_fees_enabled ] && qtv109 rb9.savedfees)"; }   # showln_rb109 KEY — rb_show's note
+ex_rb109() {   # ex_rb109 KEY off|repair — the command the script assigns for KEY (owner_cmds' variable, cmd109's rendering, 109-N34-0c)
+  case "$2:$1" in
+    off:connection_quote_full_enabled) printf '%s' "$EXFULLOFF109" ;; off:quote_fees_enabled) printf '%s' "$EXFEESOFF109" ;;
+    off:existing_customer_enabled) printf '%s' "$EXECOFF109" ;; off:winback_ended_enabled) printf '%s' "$EXWBOFF109" ;;
+    off:customer_standing_enabled) printf '%s' "$EXCSOFF109" ;; repair:existing_customer_enabled) printf '%s' "$EXECREP109" ;;
+    repair:winback_ended_enabled) printf '%s' "$EXWBREP109" ;; repair:customer_standing_enabled) printf '%s' "$EXCSREP109" ;;
+    *) printf '<ex_rb109 %s %s>' "$1" "$2" ;;
+  esac
+}
+# The three readers below take a run's whole OUTPUT on standard input (printf, a builtin, into the pipe) and only short LINEs
+# and FRAGs as arguments: one argument of 131,072 bytes or more is refused by the kernel (MAX_ARG_STRLEN — this release's own
+# design records exactly that, root docs/81 §R.6.6: QF_PHP at 139,711 bytes, "Argument list too long"), and a whole typed
+# rollback's or redeploy's output can pass it. os.fsdecode decodes the input as the arguments are decoded (the file-system
+# encoding, surrogateescape), so a line read from it and a LINE given as an argument compare alike whatever the locale.
+alone_rb109() {   # alone_rb109 OUTPUT LINE — "N:alone" where LINE stands whole N times, each with a blank line either side (rb_show), else "N:not"
+  printf '%s' "$1" | python3 -I -c 'import os, sys
+o, l = os.fsdecode(sys.stdin.buffer.read()).split("\n"), sys.argv[1]
+at = [i for i, x in enumerate(o) if x == l]
+print("%d:%s" % (len(at), "alone" if at and all(0 < i < len(o) - 1 and o[i - 1] == "" and o[i + 1] == "" for i in at) else "not"))' "$2" 2>/dev/null || echo "0:unread"
+}
+ord_rb109() {   # ord_rb109 OUTPUT LINE… — ordered: each LINE whole once, in the order given, a prose line (neither blank nor a six-space command) between each two
+  local o="$1"; shift
+  printf '%s' "$o" | python3 -I -c 'import os, sys
+o, ls = os.fsdecode(sys.stdin.buffer.read()).split("\n"), sys.argv[1:]
+at = []
+for l in ls:
+    a = [i for i, x in enumerate(o) if x == l]
+    if len(a) != 1:
+        print("count:%d" % len(a)); sys.exit(0)
+    at.append(a[0])
+if at != sorted(set(at)):
+    print("unordered"); sys.exit(0)
+for a, b in zip(at, at[1:]):
+    if not any(x.strip() and not x.startswith("      ") for x in o[a + 1:b]):
+        print("adjacent"); sys.exit(0)
+print("ordered")' "$@" 2>/dev/null || echo unread
+}
+lnhas_rb109() { local o="$1"; shift; printf '%s' "$o" | python3 -I -c 'import os, sys
+o, p, fr = os.fsdecode(sys.stdin.buffer.read()).split("\n"), sys.argv[1], sys.argv[2:]
+print(sum(1 for l in o if l.startswith(p) and all(f in l for f in fr)))' "$@" 2>/dev/null || echo unread; }   # lnhas_rb109 OUTPUT PREFIX FRAG… — the lines starting PREFIX that hold every FRAG
+bef_rb109() { awk -v k="$(qtv109 inf109.typerb)" '{ print } index($0, k) { exit }' <<<"$1"; }    # bef_rb109 OUTPUT — up to the ROLLBACK question, its line included: rb_pre109
+aft_rb109() { awk -v k="$(qtv109 inf109.typerb)" 'f || index($0, k) { f = 1; print }' <<<"$1"; }  # aft_rb109 OUTPUT — from the question on: the put-back and RB109
+nrst_rb109() { grep -ciF -e "$(qtv109 rb9.norst1)" -e "$(qtv109 rb9.norst2)" -e "$(qtv109 rb9.norst3)" <<<"$1"; }   # nrst_rb109 OUTPUT — lines naming a retired restore (RD39): 0
+unrdln_rb109() { printf '%s%s%s%s' "$(qtv109 inf109.notep)" "$(qtv109 rb9.unrd)" "$( [ -n "${1:-}" ] && qtv109 rb9.unrdpd)" "$(qtv109 rb9.rd19)"; }   # unrdln_rb109 [pd] — S6/N5's line, whole
+word_rb109() { sed -nE "s/^[a-z0-9]+\) printf [\"'](.*)[\"'] ;;\$/\1/p" <<<"$(qtv109 "$1")"; }   # word_rb109 rb9.wfwamt|wo9|wint — rb_qw_word's words
+cw_rb109() { case "$1" in fwamt) word_rb109 rb9.wfwamt ;; o9) word_rb109 rb9.wo9 ;; interim) word_rb109 rb9.wint ;; *) printf '<cw_rb109 %s>' "$1" ;; esac; }   # cw_rb109 CLASS — a class as rb_qw_word says it
+WB_RB109="$(sed -nE 's/^rb_qw_note "([^"]+)" .*/\1/p' <<<"$(qtv109 rb9.qwbefore)")"; WA_RB109="$(sed -nE 's/^rb_qw_note "([^"]+)" .*/\1/p' <<<"$(qtv109 b1.rbqwarg)")"   # "before the rollback", "after the rollback" (b1.rbqwarg: step B1's key for rb_qw_note "after the rollback", the earliest registration of that text)
+qwln_rb109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 rb9.qwlive '$(rb_qw_word "$st")' "$(cw_rb109 "$2")" '$1' "$1" '$BASELINE_VERSION' "$BV109")"; }   # qwln_rb109 WHEN CLASS — one text, true under 5.18.108's live block
+qwmixln_rb109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 rb9.qwmixed '$(rb_qw_say "$w")' "$(pf_rb109 rb8.qwsay "$(cw_rb109 "$2")" "$(cw_rb109 "$3")" "$(cw_rb109 "$4")")" '$1' "$1")"; }   # qwmixln_rb109 WHEN KT FP TL — a mixed set, named
+QWRD_RB109="$(qtv109 inf109.notep)$(sed 's/\$(.*$//' <<<"$(qtv109 rb9.qwlive)")"   # "  note  RB109 the three tax texts read " — the one-text note's start (and the "other" note's)
+RBYP109="$(qtv109 rb9.yesn)"; RBYP109="$(qtv109 inf109.notep)${RBYP109%%:*}"   # the counted line's start, which the INDETERMINATE line shares
+RBUP109="$(sed -nE 's/.*echo "; \$\(kv "\$o" unparsed\)( [^"]+)"\).*/\1/p' <<<"$(qtv109 rb9.yesn)")"   # the counted line's unparsed clause, as its echo writes it
+yes_rb109() {   # yes_rb109 OUTPUT — "count|N|C|V|U|YH|YHS" (N with a quotation record of C replies in V conversations, U not parsed, the
+                # window YH hours, YHS its setting's word) or "ind|N|YH|YHS" (INDETERMINATE: no reply at all in the window), or none
+  local l; l="$(grep -F -- "$RBYP109" <<<"$1" | head -1)"
+  python3 -I -c 'import re, sys
+l = sys.argv[1]
+m = re.match(r"  note  RB109 the open YES windows: (\d+) of the assistant\x27s (\d+) replies in the last (\d+) hours \(connection_quote_yes_hours: (.+?)\) carry a quotation record \(cq\), in (\d+) conversation\(s\)(?:; (\d+) whose time does not parse, not counted)? — ", l)
+n = re.fullmatch(r"  note  RB109 the open YES windows are INDETERMINATE: no reply of the assistant\x27s at all in the last (\d+) hours \(connection_quote_yes_hours: (.+?)\), so a count of (\d+) says nothing", l)
+print("count|%s|%s|%s|%s|%s|%s" % (m.group(1), m.group(2), m.group(5), m.group(6) or "0", m.group(3), m.group(4)) if m
+      else "ind|%s|%s|%s" % (n.group(3), n.group(1), n.group(2)) if n else "none")' "$l" 2>/dev/null || echo none
+}
+yesln_rb109() {   # yesln_rb109 N C V U YH YHS — the counted line, whole, from its registered text
+  printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 rb9.yesn '$( [ "$(kv "$o" unparsed)" = "0" ] || echo "; $(kv "$o" unparsed) whose time does not parse, not counted")' "$( [ "$4" = 0 ] || printf '; %s%s' "$4" "$RBUP109")" '$(kv "$o" nyes)' "$1" '$(kv "$o" ctl)' "$2" '$(kv "$o" convs)' "$3" '$yhs' "$6" '$yh' "$5")"
+}
+yesind_rb109() { printf '%s%s' "$(qtv109 inf109.notep)" "$(qtr109 rb9.yesind '$yhs' "$3" '$yh' "$2" '$(kv "$o" nyes)' "$1")"; }   # yesind_rb109 N YH YHS — the INDETERMINATE line, whole
+rbqu_rb109() {   # rbqu_rb109 LABEL — rbq109 (the latest rbno109 not confirmed, nothing changed), then the rule on every typed run: its one answer reached
+  rbq109 "$1"
+  check "$(unans109)" "none" "$1- its one answer typed at the ROLLBACK prompt: nothing left unanswered"
+}
+# An accepted setk109 or taxtext109 boots the store, and the boot's WARNING lines stay in migration.log (FIXTURES §1, round 3;
+# rehearse.sh's binding rule): G and H1 put no reset109 between their cases, so each such plant is bracketed — the log read and
+# kept first (pk109), and right after the plant's own check read again and put back as kept (pb109), before any run of the case.
+mlk_rb109() { MLK0_109="$(logmig109)"; MLS0_109="$(logsha109)"; pk109 "$1" "$DATA/migration.log"; }   # mlk_rb109 TAG — migration.log read and kept first, before the plant
+mlb_rb109() {   # mlb_rb109 LABEL TAG ANSWER — after the plant: no 092 or 093 line added and no trim marker (logmig109 against mlk_rb109's reading,
+                # every count of both a number — the readings' positive control); the boot's own lines as the ANSWER counts them (mlog,
+                # boot_warnings); then the log put back as kept: pb109 same, its sha256 as before the plant, nothing kept
+  local l g u b
+  l="$(logmig109)"; b="$(sd109 "$3" boot_warnings)"
+  g="$(for f in ok092 partial092 warning092 ok093 partial093 warning093 mk; do [ "$(kv109 "$MLK0_109" "$f")" = "$(kv109 "$l" "$f")" ] && echo s || echo "d:$f"; done | paste -sd '' -)"
+  u="$(for x in "$MLK0_109" "$l"; do for f in ok093 partial093 warning093 lines; do case "$(kv109 "$x" "$f")" in ''|*[!0-9]*) echo "u:$f" ;; esac; done; done | grep -c .)"
+  check "$g|$u|$( [ "$(n103 "$(kv109 "$MLK0_109" lines)")" -ge 1 ] && echo lines)|$(sd109 "$3" mlog):$b|$(pb109 "$2")|$(logsha109)|$(stk109)" \
+        "sssssss|0|lines|$(case "$b" in ''|*[!0-9]*) echo "unread:$b" ;; 0) echo "same:0" ;; *) echo "added:$b:$b" ;; esac)|same|$MLS0_109|0" \
+    "$1 migration.log across the plant's boot, read and kept first: no 092 or 093 line added (no WARNING, PARTIAL or OK) and no trim marker (never halved), both readings read (every count a number, the log holding lines); the boot's own lines as its answer counts them ($(sd109 "$3" mlog), ${b:-?} WARNING line(s)); then the log put back as kept, byte for byte (its sha256 as before the plant), nothing kept — the plant's lines never carried into the case's runs"
+}
+# The ON commands as a run printed them (MAP-rehearse §6 N34 (d): "printed commands"): the latest kept output of this
+# rehearsal ($R109/run-*.txt; a weakened copy's are kept apart in mutants/) holding cmd109 VAR's rendering as one whole
+# six-space command line — that line, byte for byte, is what (a) and (d) run, so the run names the summary that printed it
+onsrc_rb109() { local c; c="$(cmd109 "$1")" || { echo none; return 0; }; grep -lxF -- "      $c" "$R109"/run-*.txt 2>/dev/null | sed -E 's#^.*/run-##; s#\.txt$##' | LC_ALL=C sort -n | tail -n1 | grep . || echo none; }   # onsrc_rb109 VAR — the tag of the latest run that printed it, or none
+pre_rb109() {   # pre_rb109 LABEL OUTPUT W1 … W5 — rb_pre109's reading of the five switches, whole, against what places109 read before the
+                # run (W: off, on:<places>, unread:<places>): the header; the capitals line where one reads on or cannot be read, else
+                # "nothing to turn off"; Part QF's note where one of its two, Parts E, V and U's where one of theirs; the p/d note where
+                # one reads on in p or d; each such switch's off command printed once, alone between blank lines, with rb_show's note,
+                # in RD19's order with prose between, the rest printed nowhere; S6/N5's sentence where none reads on and one could not
+                # be read (its p/d clause where p or d could not be read); no repair and no wording command among the commands; the
+                # ROLLBACK question with RB_PRE_SAY's own words; no restore line (RD39)
+  local lab="$1" o="$2" k i=0 w on="" un="" qf="" evu="" pd="" upd="" offs="" al="" sv="" ln=() want got
+  shift 2
+  for k in $RB5_109; do i=$((i+1)); w="${!i}"
+    case "$w" in
+      off) offs="${offs}0"; continue ;;
+      on:*) on=1; case "+${w#on:}+" in *+p+*|*+d+*) pd=1 ;; esac ;;
+      *) un=1; case "+${w#unread:}+" in *+p+*|*+d+*) upd=1 ;; esac ;;
+    esac
+    offs="${offs}1"
+    case "$k" in connection_quote_full_enabled|quote_fees_enabled) qf=1 ;; *) evu=1 ;; esac
+    ln+=("      $(ex_rb109 "$k" off)"); al="${al}1:alone,"; sv="${sv}1"
+  done
+  got="$(has "$o" "$(qtv109 inf109.rbhdr)")|$(grep -cxF -- "$(capsln_rb109 pre "$@")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.offnone)" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.qfpre '$BASELINE_VERSION' "$BV109")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.evupre '$BASELINE_VERSION' "$BV109")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.pdpre)" <<<"$o")|$(for k in $RB5_109; do grep -cxF -- "      $(ex_rb109 "$k" off)" <<<"$o"; done | paste -sd '' -)|$(for k in $RB5_109; do x="      $(ex_rb109 "$k" off)"; [ "$(grep -cxF -- "$x" <<<"$o")" = 0 ] || printf '%s,' "$(alone_rb109 "$o" "$x")"; done)|$(for k in $RB5_109; do [ "$(grep -cxF -- "      $(ex_rb109 "$k" off)" <<<"$o")" = 0 ] || grep -cxF -- "$(showln_rb109 "$k")" <<<"$o"; done | paste -sd '' -)|$( [ "${#ln[@]}" -gt 0 ] && ord_rb109 "$o" "${ln[@]}" || echo none)|$(grep -cxF -- "$(unrdln_rb109 "$upd")" <<<"$o")|$(grep -cE '^      .*(repair-[a-z_]+_enabled|fw-wording)' <<<"$o")|$(has "$o" "$(ask_rb109 "$@")")|$(nrst_rb109 "$o")"
+  want="yes|$( [ -n "$qf$evu" ] && echo 1 || echo 0)|$( [ -n "$qf$evu" ] && echo 0 || echo 1)|$( [ -n "$qf" ] && echo 1 || echo 0)|$( [ -n "$evu" ] && echo 1 || echo 0)|$( [ -n "$pd" ] && echo 1 || echo 0)|$offs|$al|$sv|$( [ "${#ln[@]}" -gt 0 ] && echo ordered || echo none)|$( [ -n "$un" ] && [ -z "$on" ] && echo 1 || echo 0)|0|yes|0"
+  check "$got" "$want" "$lab rb_pre109 on the five as places109 read them before the run ($*): $( [ -n "$qf$evu" ] && echo "the capitals line — '$(caps_rb109 "$@")' (NS-G1'S AND EVU-G1'S RULE, ON LK-RB0) … TURN EACH OFF NOW WITH $V109'S OWN set_config … THEN RUN THE ROLLBACK AGAIN" || echo "'nothing to turn off before the rollback', no capitals")$( [ -n "$qf" ] && echo "; Part QF's note")$( [ -n "$evu" ] && echo "; Parts E, V and U's note")$( [ -n "$pd" ] && echo "; the p/d note")$( [ "${#ln[@]}" -gt 0 ] && echo "; ${#ln[@]} off command(s) each printed once, alone between blank lines, its 'it prints the line' note, in RD19's order with prose between")$( [ -n "$un" ] && [ -z "$on" ] && echo "; S6/N5's sentence$( [ -n "$upd" ] && echo ", with its p/d clause")"); no repair and no wording command; the question says $(say_rb109 "$@" | sed 's/^[^:]*: //'); no restore line (RD39)"
+}
+
+# ── 109-N34-0 the entry (step F2's exit, S1), read — never assumed; the commands rendered from the script's own assignments ──
+WR0_109="$( [ -e "$SALES104/fw-wording-kept.json" ] && sha256sum < "$SALES104/fw-wording-kept.json" | cut -c1-16 || echo none)"
+QWE_RB109="$(qw109)"; QWA0_109="$(kv109 "$(qw109 "$AMT1_109")" ref):$(kv109 "$(qw109 "$AMT2_109")" ref)"; KS0_109="$(kvs109 ksha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)|$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)"; STE_RB109="$(st_rb109)"; YHK0_109="$(jv109 connection_quote_yes_hours)|$(js109 connection_quote_yes_hours)"
+PC0_109="$( [ -e "$PD/data/config.json" ] && sha256sum < "$PD/data/config.json" | cut -c1-16 || echo absent)|$( [ -e "$DATA/config.json" ] && sha256sum < "$DATA/config.json" | cut -c1-16 || echo absent)"
+LGE_109="$(logmig109)"   # migration.log at the entry: 109-N34y compares its 092/093 lines and trim marker at the exit
+check "$(live)|$(inst_ver)|$(sget109 "$STATE109" REDEPLOY)|$(kv109 "$QWE_RB109" st)|$(kv109 "$QWE_RB109" sts)|$(kv109 "$QWE_RB109" one)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)|$( [ "$WR0_109" != none ] && echo kept || echo none)|$(tr ' ' '\n' <<<"$STE_RB109" | grep -cvE '^(off|on:[pdks+]+)$')" \
+      "$P109|$V109||fwamt|fwamt|yes|0|0|0|none|kept|0" \
+  "109-N34-0 the entry (step F2's exit, S1): $P109 ($V109) serving after D1 (REDEPLOY empty); the three tax texts Part FW's sentence with an amount in k and s, one text (qw109); the kept wording copy there; nothing kept, no trigger armed; each of the five switches read off or on by places109, none unread ($STE_RB109)"
+EXFULLOFF109="$(cmd109 QF_FULL_OFF_CMD)"; EXFEESOFF109="$(cmd109 QF_FEES_OFF_CMD)"; EXFEESON109="$(cmd109 QF_FEES_ON_CMD)"; EXFULLON109="$(cmd109 QF_FULL_ON_CMD)"
+EXECOFF109="$(cmd109 EC_OFF_CMD)"; EXWBOFF109="$(cmd109 WB_OFF_CMD)"; EXCSOFF109="$(cmd109 CS_OFF_CMD)"
+EXECON109="$(cmd109 EC_ON_CMD)"; EXWBON109="$(cmd109 WB_ON_CMD)"; EXCSON109="$(cmd109 CS_ON_CMD)"
+EXECREP109="$(cmd109 EC_REPAIR_CMD)"; EXWBREP109="$(cmd109 WB_REPAIR_CMD)"; EXCSREP109="$(cmd109 CS_REPAIR_CMD)"
+EXPB109="$(asg_rb109 rb8.putback '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109" '$(LOGW putback)' "$(LOGW109 putback)")"
+check "$(for x109 in "$EXFULLOFF109" "$EXFEESOFF109" "$EXFEESON109" "$EXFULLON109" "$EXECOFF109" "$EXWBOFF109" "$EXCSOFF109" "$EXECON109" "$EXWBON109" "$EXCSON109" "$EXECREP109" "$EXWBREP109" "$EXCSREP109" "$EXPB109"; do case "$x109" in ''|'<'*) echo bad ;; esac; done | grep -c .)|$(has "$EXFULLOFF109" '--key connection_quote_full_enabled --value 0')$(has "$EXFEESOFF109" '--key quote_fees_enabled --value 0')$(has "$EXECOFF109" '--key existing_customer_enabled --value 0')$(has "$EXWBOFF109" '--key winback_ended_enabled --value 0')$(has "$EXCSOFF109" '--key customer_standing_enabled --value 0')|$(has "$EXFEESON109" '--key quote_fees_enabled --value 1')$(has "$EXFULLON109" '--key connection_quote_full_enabled --value 1')$(has "$EXECON109" '--key existing_customer_enabled --value 1')$(has "$EXWBON109" '--key winback_ended_enabled --value 1')$(has "$EXCSON109" '--key customer_standing_enabled --value 1')|$(for x109 in "$EXECREP109|existing_customer_enabled" "$EXWBREP109|winback_ended_enabled" "$EXCSREP109|customer_standing_enabled"; do has "${x109%|*}" "git -C $REPO archive $P109 $P/lib $P/profiles $P/tools | docker exec -i -u "; has "${x109%|*}" " _ $PDD104_IN $P ${x109#*|} 2>&1 "; done | paste -sd '' -)|$(has "$EXPB109" "( cd $REPO && git checkout $B109 && { bash scripts/deploy-hybrid.sh; git checkout -; } ) ")|$( [ "$(asg_rb109 inf109.rbcmd '$REPO' "$REPO" '$EXPECTED_VERSION' "$V109" '$(LOGW rollback)' "$(LOGW109 rollback)")" = "$EXP_ROLLBACK109" ] && echo control)" \
+      "0|yesyesyesyesyes|yesyesyesyesyes|yesyesyesyesyesyes|yes|control" \
+  "109-N34-0c the commands this step and H1–H2 run, each rendered from its own assignment in the script with the sandbox's values (cmd109: owner_cmds' QF and E/V/U off, on and repair lines — each repair 5.18.109's own set_config from the release commit's git archive, as the book's owner, against the data folder; asg_rb109: PUTBACK_CMD); the second renderer's control: ROLLBACK_CMD rendered by it equals 109-infra's own composition (EXP_ROLLBACK109)"
+ONS_RB109=""
+for v109 in QF_FEES_ON_CMD QF_FULL_ON_CMD EC_ON_CMD WB_ON_CMD CS_ON_CMD; do
+  case "$v109" in   # each command is a pipeline: chosen by name, never split out of a joined string
+    QF_FEES_ON_CMD) k109=quote_fees_enabled; c109="$EXFEESON109" ;; QF_FULL_ON_CMD) k109=connection_quote_full_enabled; c109="$EXFULLON109" ;;
+    EC_ON_CMD) k109=existing_customer_enabled; c109="$EXECON109" ;; WB_ON_CMD) k109=winback_ended_enabled; c109="$EXWBON109" ;; *) k109=customer_standing_enabled; c109="$EXCSON109" ;;
+  esac
+  t109="$(onsrc_rb109 "$v109")"
+  ONS_RB109="$ONS_RB109 $v109:$t109:$( [ "$t109" != none ] && [ "$(printed109 "$(cat "$R109/run-$t109.txt" 2>/dev/null)" "--key $k109 --value 1")" = "$c109" ] && echo same || echo other)"
+done
+check "$(tr ' ' '\n' <<<"${ONS_RB109# }" | grep -c .)|$(tr ' ' '\n' <<<"${ONS_RB109# }" | grep -cE '^[A-Z_]+:[0-9]+:same$')" "5|5" \
+  "109-N34-0p (MAP-rehearse N34 (d): printed commands) each ON command (a) and (d) run is a line a kept run of this rehearsal printed — the latest output in \$R109 holding cmd109's rendering as one whole six-space line, its first command line with that key's '--value 1' the same line (${ONS_RB109# }: VAR:run:same) — run below exactly as that summary printed it"
+RBP109=()   # every rb_pre109 this step reads, for (i)
+
+# ── 109-N34-0n the five off before the cases, by the commands the first declined rollback prints (whatever step F left on) ──
+rbno109; O340_109="$RBNO109"; RBP109+=("$O340_109")
+# shellcheck disable=SC2086
+pre_rb109 "109-N34-0n" "$O340_109" $STE_RB109
+rbqu_rb109 "109-N34-0n'"
+OFF0_109=""; for k109 in $RB5_109; do
+  w109="$(on_rb109 "$(places109 $RB5_109)" "$k109")"; [ "$w109" = off ] && continue
+  c109="$(printed109 "$O340_109" "--key $k109 --value 0")"
+  o109="$(run_line109c "" "$c109")"
+  OFF0_109="$OFF0_109 $k109:$( [ "$c109" = "$(ex_rb109 "$k109" off)" ] && echo printed || echo other):$(rc109):$(has "$o109" "  $k109 = 0")"
+done
+check "$(st_rb109)|$(grep -c ':other:\|:no$' <<<"$(tr ' ' '\n' <<<"$OFF0_109")")" "off off off off off|0" \
+  "109-N34-0n\" each switch found on turned off by the very command 0n printed for it, run as printed in RD19's order (${OFF0_109# }: '<key> = 0', 5.18.109's set_config): the five read off in every place"
+
+# ── (a) Part QF's two on in k and s (N26's state), by their own commands, quote_fees_enabled first ──
+O34A0_109="$(run_line109c "" "$EXFEESON109")"; R34A0_109="$(rc109)"; O34A1_109="$(run_line109c "" "$EXFULLON109")"; R34A1_109="$(rc109)"
+check "$R34A0_109|$(has "$O34A0_109" '  quote_fees_enabled = 1')|$R34A1_109|$(has "$O34A1_109" '  connection_quote_full_enabled = 1')|$(st_rb109)" \
+      "0|yes|0|yes|on:k+s on:k+s off off off" \
+  "109-N34a0 Part QF on as N26 left it: QF_FEES_ON_CMD, then QF_FULL_ON_CMD, each as the script assigns it: '  quote_fees_enabled = 1', '  connection_quote_full_enabled = 1' — on in k and s, E, V and U off"
+rbno109; O34A_109="$RBNO109"; RBP109+=("$O34A_109")
+pre_rb109 "109-N34a" "$O34A_109" on:k+s on:k+s off off off
+rbqu_rb109 "109-N34a'"
+F34A_109="$(printed109 "$O34A_109" '--key connection_quote_full_enabled --value 0')"; E34A_109="$(printed109 "$O34A_109" '--key quote_fees_enabled --value 0')"
+check "$( [ "$F34A_109" = "$EXFULLOFF109" ] && echo full)|$( [ "$E34A_109" = "$EXFEESOFF109" ] && echo fees)" "full|fees" \
+  "109-N34a\" the two printed off commands are $V109's own assignments (QF_FULL_OFF_CMD first, then QF_FEES_OFF_CMD), each alone with prose between (RD19): 5.18.109's set_config, each with its own log in $OUT109"
+
+# ── (b) connection_quote_full_enabled on in p as well (a generic writer's state, which no command repairs): the p/d note ──
+X34B_109="$(fxs107 p g34b '{"connection_quote_full_enabled":"1"}')"
+check "$(sd106 "$X34B_109" 0 fixture)|$(nskept107)|$(st_rb109)" "true|$( [ "$(sd106 "$X34B_109" 0 was)" = present ] && echo 2 || echo 1)|on:p+k+s on:k+s off off off" \
+  "109-N34b0 the plant (a FIXTURE, the chain's fx_file): connection_quote_full_enabled '1' in <plugin>/data/config.json (p), the file kept first (its record, and its bytes where it was there); places109 reads it on in p, k and s"
+rbno109; O34B_109="$RBNO109"; RBP109+=("$O34B_109")
+pre_rb109 "109-N34b" "$O34B_109" on:p+k+s on:k+s off off off
+rbqu_rb109 "109-N34b'"
+anc109 rb9pdanc "$(qtv109 rb9.pdanc)" 'case "$a+" in *[+]x[+]*) return 0 ;; esac; return 1; }'
+fresh109; mutant109 g34b-pd rb9pdanc -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.pdpre)" <<<"$MUT109")|$(grep -cxF -- "$(capsln_rb109 pre on:p+k+s on:k+s off off off)" <<<"$MUT109")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")|$MUTRC109|$(unans109 "$MUTT109")" "0|1|yes|1|none" \
+  "109-N34bw a weakened copy whose rb_pd matches no place: on the same plant the capitals still name p+k+s, the p/d note is gone — caught (the copy reached the same question and was not confirmed)"
+X34BB_109="$(fxb107 p g34b)"
+check "$(sd106 "$X34BB_109" 0 fixture)|$(nskept107)|$(st_rb109)|$( [ -e "$PD/data/config.json" ] && sha256sum < "$PD/data/config.json" | cut -c1-16 || echo absent)" \
+      "true|0|on:k+s on:k+s off off off|${PC0_109%%|*}" \
+  "109-N34b* p put back by the fixture, its bytes as at the entry (or absent, as it was), nothing kept; k and s still on"
+
+# ── (c) quote_fees_enabled alone on: connection_quote_full_enabled off by the line (a) printed, run as printed ──
+O34C0_109="$(run_line109c "" "$F34A_109")"
+check "$(rc109)|$(has "$O34C0_109" '  connection_quote_full_enabled = 0')|$(st_rb109)" "0|yes|off on:k+s off off off" \
+  "109-N34c0 connection_quote_full_enabled off by the line (a) printed, run as printed: '  connection_quote_full_enabled = 0' — quote_fees_enabled alone on, in k and s"
+rbno109; O34C_109="$RBNO109"; RBP109+=("$O34C_109")
+pre_rb109 "109-N34c" "$O34C_109" off on:k+s off off off
+rbqu_rb109 "109-N34c'"
+E34C_109="$(printed109 "$O34C_109" '--key quote_fees_enabled --value 0')"; O34C1_109="$(run_line109c "" "$E34C_109")"
+check "$( [ "$E34C_109" = "$EXFEESOFF109" ] && echo same)|$(rc109)|$(has "$O34C1_109" '  quote_fees_enabled = 0')|$(st_rb109)|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 sjv quote_fees_enabled connection_quote_full_enabled)" \
+      'same|0|yes|off off off off off|"0"|"0"|"0"|"0"' \
+  "109-N34c* quote_fees_enabled off by the line (c) printed, run as printed: '  quote_fees_enabled = 0' — both '0' in k and s"
+
+# ── (d) Parts E, V and U, each alone on by its own command; then the three together (RD19's order) ──
+for n109 in E V U; do
+  case "$n109" in   # each command is a pipeline: chosen by name, never split out of a joined string
+    E) k109=existing_customer_enabled; c109="$EXECON109"; w109="off off on:k+s off off" ;;
+    V) k109=winback_ended_enabled; c109="$EXWBON109"; w109="off off off on:k+s off" ;;
+    *) k109=customer_standing_enabled; c109="$EXCSON109"; w109="off off off off on:k+s" ;;
+  esac
+  o109="$(run_line109c "" "$c109")"
+  check "$(rc109)|$(has "$o109" "  $k109 = 1")|$(st_rb109)" "0|yes|$w109" \
+    "109-N34d${n109}0 $k109 on by its own command (the script's assignment, as H0, H0c or H0b prints it): '  $k109 = 1' — on in k and s, every other switch off"
+  rbno109; O34D_109="$RBNO109"; RBP109+=("$O34D_109")
+  # shellcheck disable=SC2086
+  pre_rb109 "109-N34d$n109" "$O34D_109" $w109
+  rbqu_rb109 "109-N34d$n109'"
+  c109="$(printed109 "$O34D_109" "--key $k109 --value 0")"; o109="$(run_line109c "" "$c109")"
+  check "$( [ "$c109" = "$(ex_rb109 "$k109" off)" ] && echo printed)|$(rc109)|$(has "$o109" "  $k109 = 0")|$(st_rb109)" "printed|0|yes|off off off off off" \
+    "109-N34d$n109* $k109 off by the line (d$n109) printed — the script's own assignment, 5.18.109's set_config — run as printed: '  $k109 = 0'; all five off"
+done
+O34D3A_109="$(run_line109c "" "$EXECON109")"; O34D3B_109="$(run_line109c "" "$EXWBON109")"; O34D3C_109="$(run_line109c "" "$EXCSON109")"
+check "$(has "$O34D3A_109" '  existing_customer_enabled = 1')$(has "$O34D3B_109" '  winback_ended_enabled = 1')$(has "$O34D3C_109" '  customer_standing_enabled = 1')|$(st_rb109)" "yesyesyes|off off on:k+s on:k+s on:k+s" \
+  "109-N34d30 the three of Parts E, V and U on together, each by its own command"
+rbno109; O34D3_109="$RBNO109"; RBP109+=("$O34D3_109")
+pre_rb109 "109-N34d3" "$O34D3_109" off off on:k+s on:k+s on:k+s
+rbqu_rb109 "109-N34d3'"
+OD3_109=""; for k109 in existing_customer_enabled winback_ended_enabled customer_standing_enabled; do
+  c109="$(printed109 "$O34D3_109" "--key $k109 --value 0")"; o109="$(run_line109c "" "$c109")"
+  OD3_109="$OD3_109$( [ "$c109" = "$(ex_rb109 "$k109" off)" ] && echo p || echo x)$(has "$o109" "  $k109 = 0")"
+done
+check "$OD3_109|$(st_rb109)" "pyespyespyes|off off off off off" \
+  "109-N34d3* the three off by the lines (d3) printed, run as printed in RD19's order — EC_OFF_CMD, WB_OFF_CMD, CS_OFF_CMD: each '<key> = 0'; all five off"
+
+# ── (e) all five off ──
+rbno109; O34E_109="$RBNO109"; RBP109+=("$O34E_109")
+pre_rb109 "109-N34e" "$O34E_109" off off off off off
+check "$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.txtother '${RB_PRE_TXT:-not read}' other '$BASELINE_VERSION' "$BV109")" <<<"$O34E_109")" "1" \
+  "109-N34e\" with all five off: the settings text not v10 (the RH107SECRET- text, other) — a note, v10 being $BV109's own (8a's reading, carried)"
+rbqu_rb109 "109-N34e'"
+# 8g carried (S108H 4063–4066; MAP-rehearse §2 retires 8f, 8f0, 8m, 6b's capitals and 8i's plans note, not 8g): the settings
+# text's v10 branch, a READER CONTROL on (e)'s state — a weakened copy whose rb_pre109 compares the text with the planted
+# RH107SECRET- text's own prefix (TX107: the chain's plant, which A3 reads in k and s at S0) reads "v10 … nothing to restore",
+# so the comparison that reads "other" in (e") is live
+SAA109="$(qtv109 rb8.satxtcall)"; SAP109='"$SA_TXT_V10"'; SAV109="$(sv109 "" SA_TXT_V10)"
+anc109 rb9sav "$SAA109" "${SAA109/"$SAP109"/\"${TX107:0:12}\"}"
+fresh109; mutant109 g34e-v10 rb9sav -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$( [ "${#TX107}" -ge 12 ] && [ "$(kvs109 ksha bot_custom_instructions)|$(kvs109 ssha bot_custom_instructions)" = "${TX107:0:12}|${TX107:0:12}" ] && echo planted)|$( [ -n "$SAV109" ] && [ "$SAV109" != "${TX107:0:12}" ] && echo apart)|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.txtv10 '$SA_TXT_V10' "$SAV109" '$BASELINE_VERSION' "$BV109")" <<<"$MUT109")|$(has "$MUT109" "$(qtv109 inf109.notep)$(qtr109 rb9.txtother '${RB_PRE_TXT:-not read}' other '$BASELINE_VERSION' "$BV109")")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")|$(unans109 "$MUTT109")" "planted|apart|1|no|yes|none" \
+  "109-N34ew (S108H 8g carried) the settings text's v10 branch, on (e)'s state — bot_custom_instructions the planted RH107SECRET- text in k and s (TX107's prefix), not v10's recorded $SAV109: a weakened copy whose rb_pre109 compares the text with that text's own prefix reads 'the settings text reads v10 … nothing to restore', the note naming the script's recorded prefix and the comparison the copy's; the 'other' note gone; the copy reached the same question, not confirmed — the branch (e\")'s reading leaves is live: caught"
+
+# ── (f) <data>/config.json (d) undecodable, on the five off (rb_kq reads 'on' before it looks at an unread place, so only off
+# switches can read unread): S6/N5's sentences, planted and put back ──
+X34F_109="$(seed106r "[{\"op\":\"fx_file\",\"place\":\"d\",\"keep\":\"$NSK107\",\"tag\":\"g34f\",\"raw\":\"RH106SECRET- RH109SECRET- not json {\",\"plugin\":\"$PD\"}]")"   # rh106-seed.php refuses a raw text without its own RH106SECRET- mark; RH109SECRET- is this harness's
+check "$(sd106 "$X34F_109" 0 fixture)|$(sd106 "$X34F_109" 0 place)|$(python3 -I -c 'import json, sys
+try:
+    json.load(open(sys.argv[1], encoding="utf-8")); print("decodes")
+except Exception:
+    print("undecodable")' "$DATA/config.json")|$(nskept107)|$(st_rb109)" \
+      "true|d|undecodable|$( [ "$(sd106 "$X34F_109" 0 was)" = present ] && echo 2 || echo 1)|unread:d unread:d unread:d unread:d unread:d" \
+  "109-N34f0 the plant (a FIXTURE, F3 carried): <data>/config.json (d) a file that does not decode, kept first; places109 reads each of the five unread in d and on nowhere"
+rbno109; O34F_109="$RBNO109"; RBP109+=("$O34F_109")
+pre_rb109 "109-N34f" "$O34F_109" unread:d unread:d unread:d unread:d unread:d
+rbqu_rb109 "109-N34f'"
+echo "  note  RH-NOTE 109-N34f: beside rb_pre109, what the declined rollback read with <data>/config.json undecodable (recorded as the script did it, never foretold) — FAIL lines before the question: $(fails "$O34F_109")$( [ "$(fails "$O34F_109")" = 0 ] || printf ' (%s)' "$(grep -E '^  FAIL  ' <<<"$O34F_109" | cut -c9- | awk '{ print $1 }' | LC_ALL=C sort | uniq -c | awk '{ printf "%s%s x%s", (NR > 1 ? ", " : ""), $2, $1 }')")"
+anc109 rb9unread "$(qtv109 rb8.unread)" "printf 'off'   # rh109: a place not read taken as off"
+fresh109; mutant109 g34f-unread rb9unread -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.offnone)" <<<"$MUT109")|$(grep -cxF -- "$(unrdln_rb109 pd)" <<<"$MUT109")|$(has "$MUT109" "$(ask_rb109 off off off off off)")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")|$(unans109 "$MUTT109")" "1|0|yes|yes|none" \
+  "109-N34fw1 a weakened copy whose rb_kq takes a place not read as off: on the same plant it says the five read off — nothing to turn off — and asks off five times: caught"
+anc109 rb9unrdpd "$(qtv109 rb9.unrdanc)" '," in *,x,*) echo " — BUT HERE p OR d'
+fresh109; mutant109 g34f-pd rb9unrdpd -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$(grep -cxF -- "$(unrdln_rb109 pd)" <<<"$MUT109")|$(grep -cxF -- "$(unrdln_rb109)" <<<"$MUT109")|$(grep -cxF -- "$(capsln_rb109 pre unread:d unread:d unread:d unread:d unread:d)" <<<"$MUT109")|$(unans109 "$MUTT109")" "0|1|1|none" \
+  "109-N34fw2 a weakened copy whose S6/N5 clause matches no place: the sentence still says the reading will not change on its own, but no longer to send the log before typing ROLLBACK where p or d could not be read — caught (N5)"
+X34FB_109="$(fxb107 d g34f)"
+check "$(sd106 "$X34FB_109" 0 fixture)|$(nskept107)|$( [ -e "$DATA/config.json" ] && sha256sum < "$DATA/config.json" | cut -c1-16 || echo absent)|$(st_rb109)" "true|0|${PC0_109#*|}|off off off off off" \
+  "109-N34f* <data>/config.json put back by the fixture, its bytes as at the entry (or absent, as it was), nothing kept; the five off again"
+
+# ── (g) the three tax texts by class (RD19, RD24, RD39): Part FW's with an amount (S1's), O-9's (fw-wording.sh --restore as the
+# owner runs it), the interim sentence and a mixed set (fixtures, taxtext109, from O-9's) — one text is "true under 5.18.108's
+# live block: nothing to restore"; the mixed set is named; never a restore line and never a wording command ──
+check "$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" fwamt)" <<<"$O34E_109")|$(grep -cF -- "$QWRD_RB109" <<<"$O34E_109")|$(nrst_rb109 "$O34E_109")|$(grep -cE '^      .*fw-wording' <<<"$O34E_109")" "1|1|0|0" \
+  "109-N34g the texts Part FW's sentence with an amount (S1's, as (e) read them): RB109 says it reads as one text, true under $BV109's live block too — nothing to restore; no restore line, no wording command"
+FWPAT109="$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$REPO/scripts/fw-wording.sh" | head -1)"
+FWRS109='== restored =='; FWRN109='  the kept copy is now '; FWSV109="== saved: the assistant uses Part FW's sentence with the amount from its next reply =="
+KR0_109="$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | LC_ALL=C sort)"
+check "$(grep -cF -- "$FWRS109" "$REPO/scripts/fw-wording.sh")$(grep -cF -- "$FWRN109" "$REPO/scripts/fw-wording.sh")$(grep -cF -- "$FWSV109" "$REPO/scripts/fw-wording.sh")|$( [ -n "$FWPAT109" ] && pgrep -f -- "$FWPAT109" | grep -c .)|$(stat -c %a "$SALES104/fw-wording-kept.json" 2>/dev/null)" "111|0|600" \
+  "109-N34g1-0 before the restore: the tool's own words counted in it (HEAD's, in the clone); no deploy script running by the tool's own pattern; its kept copy there, mode 600"
+O34G1_109="$(run_line109c "RESTORE" "cd $REPO && bash scripts/fw-wording.sh --restore")"; R34G1_109="$(rc109)"
+KR1_109="$(comm -13 <(printf '%s\n' "$KR0_109") <(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | LC_ALL=C sort) | grep .)"
+QW1_109="$(qw109)"
+check "$R34G1_109|$(has "$O34G1_109" "$FWRS109")|$(has "$O34G1_109" "$FWRN109$SALES104/fw-wording-kept-restored-")|$( [ -e "$SALES104/fw-wording-kept.json" ] && echo kept || echo gone)|$(grep -c . <<<"$KR1_109")|$(stat -c %a "$KR1_109" 2>/dev/null)|$(kv109 "$QW1_109" st)|$(kv109 "$QW1_109" sts)|$(kv109 "$QW1_109" one)" \
+      "0|yes|yes|gone|1|600|o9|o9|yes" \
+  "109-N34g1 scripts/fw-wording.sh --restore as the owner runs it (cd \$REPO && bash scripts/fw-wording.sh --restore), RESTORE typed: restored, the kept copy renamed fw-wording-kept-restored-<UTC>.json (mode 600); the three texts O-9's sentence with an amount in k and s, one text"
+rbno109; O34G2_109="$RBNO109"; RBP109+=("$O34G2_109")
+check "$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" o9)" <<<"$O34G2_109")|$(nrst_rb109 "$O34G2_109")|$(grep -cE '^      .*fw-wording' <<<"$O34G2_109")|$(has "$O34G2_109" "$(ask_rb109 off off off off off)")" "1|0|0|yes" \
+  "109-N34g2 the texts O-9's sentence with an amount, answered no: one text, true under $BV109's live block too — nothing to restore; no restore line, no wording command"
+rbqu_rb109 "109-N34g2'"
+LG0_109="$(logmig109)"
+mlk_rb109 g34ilog
+T34G3_109="$(seedk109 "$PD" taxtext109 g34i '"what":"interim"')"
+check "$(sd109 "$T34G3_109" op)|$(sd109 "$T34G3_109" st)|$(sd109 "$T34G3_109" kt):$(sd109 "$T34G3_109" fp):$(sd109 "$T34G3_109" tl)|$(seedcode109 "$T34G3_109")|$(kept109)|$(kv109 "$(qw109)" st)" \
+      "taxtext109|interim|interim:interim:interim||$(sd109 "$T34G3_109" kept_files)|interim" \
+  "109-N34g3-0 the plant (F12, taxtext109 on \$PD — 5.18.109 installed, 093 whole, so its mirror's boot applies nothing): the three texts the interim sentence (O-9's less its amount), k and s kept first; kept109 the answer's kept_files"
+mlb_rb109 "109-N34g3l" g34ilog "$T34G3_109"
+rbno109; O34G3_109="$RBNO109"; RBP109+=("$O34G3_109")
+check "$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" interim)" <<<"$O34G3_109")|$(nrst_rb109 "$O34G3_109")|$(grep -cE '^      .*fw-wording' <<<"$O34G3_109")" "1|0|0" \
+  "109-N34g3 the interim sentence of 11 Dec, answered no: one text, true under $BV109's live block too — nothing to restore; no restore line, no wording command"
+rbqu_rb109 "109-N34g3'"
+U34G3_109="$(seedk109 "$PD" taxtext109_undo g34i)"
+check "$(sd109 "$U34G3_109" op)|$(sd109 "$U34G3_109" since_k)|$(sd109 "$U34G3_109" since_s)|$(sd109 "$U34G3_109" kept_files)|$(kept109)|$(kv109 "$(qw109)" st)" "taxtext109_undo|as-planted|as-planted|0|0|o9" \
+  "109-N34g3* put back (taxtext109_undo): k and s as planted — the declined rollback wrote neither — the texts O-9's again, nothing kept"
+mlk_rb109 g34mlog
+T34G4_109="$(seedk109 "$PD" taxtext109 g34m '"what":"mixed"')"
+check "$(sd109 "$T34G4_109" op)|$(sd109 "$T34G4_109" st)|$(sd109 "$T34G4_109" kt):$(sd109 "$T34G4_109" fp):$(sd109 "$T34G4_109" tl)|$(seedcode109 "$T34G4_109")|$(kept109)" \
+      "taxtext109|mixed|o9:o9:interim||$(sd109 "$T34G4_109" kept_files)" \
+  "109-N34g4-0 the plant (F12, mixed): connection_quote_tax_line the interim sentence, the other two O-9's — not one text; kept first"
+mlb_rb109 "109-N34g4l" g34mlog "$T34G4_109"
+rbno109; O34G4_109="$RBNO109"; RBP109+=("$O34G4_109")
+check "$(grep -cxF -- "$(qwmixln_rb109 "$WB_RB109" "$(sd109 "$T34G4_109" kt)" "$(sd109 "$T34G4_109" fp)" "$(sd109 "$T34G4_109" tl)")" <<<"$O34G4_109")|$(grep -cF -- "$QWRD_RB109" <<<"$O34G4_109")|$(nrst_rb109 "$O34G4_109")|$(grep -cE '^      .*fw-wording' <<<"$O34G4_109")" "1|0|0|0" \
+  "109-N34g4 a mixed set, answered no: RB109 names it — not one text (ai_fact_kit_taxes and ai_fact_prices O-9's, connection_quote_tax_line the interim sentence): under either release the assistant may say two different things — reported as found, no wording command, no restore line"
+rbqu_rb109 "109-N34g4'"
+U34G4_109="$(seedk109 "$PD" taxtext109_undo g34m)"
+check "$(sd109 "$U34G4_109" since_k)|$(sd109 "$U34G4_109" since_s)|$(sd109 "$U34G4_109" kept_files)|$(kept109)|$(kv109 "$(qw109)" st)" "as-planted|as-planted|0|0|o9" \
+  "109-N34g4* put back (taxtext109_undo): k and s as planted, the texts O-9's again, nothing kept"
+LG1_109="$(logmig109)"
+check "$(for f109 in warning092 partial092 warning093 partial093 ok093 mk; do [ "$(kv109 "$LG0_109" "$f109")" = "$(kv109 "$LG1_109" "$f109")" ] && echo s || echo "d:$f109"; done | paste -sd '' -)|$(for x109 in "$LG0_109" "$LG1_109"; do for f109 in warning092 partial092 warning093 partial093 ok093 lines; do case "$(kv109 "$x109" "$f109")" in ''|*[!0-9]*) echo "u:$f109" ;; esac; done; done | grep -c .)|$( [ "$(n103 "$(kv109 "$LG0_109" lines)")" -ge 1 ] && echo lines)" \
+      "ssssss|0|lines" \
+  "109-N34g4\" migration.log read before the first plant and after the last undo — each plant's own boot lines put back by its bracket (109-N34g3l, 109-N34g4l): no 092 or 093 line added (not a WARNING, a PARTIAL or an OK) and no trim marker by anything between, the declined rollbacks and the undos writing none; both readings read — every count a number (the reading's positive control: an unread log gives none) and the log holding lines; 093's OK line(s) $(kv109 "$LG0_109" ok093)"
+O34G5_109="$(run_line109c "YES" "cd $REPO && bash scripts/fw-wording.sh")"; R34G5_109="$(rc109)"; QW5_109="$(qw109)"
+check "$R34G5_109|$(has "$O34G5_109" "$FWSV109")|$(stat -c %a "$SALES104/fw-wording-kept.json" 2>/dev/null)|$(kv109 "$QW5_109" st)|$(kv109 "$QW5_109" sts)|$(kv109 "$QW5_109" one)" "0|yes|600|fwamt|fwamt|yes" \
+  "109-N34g5 scripts/fw-wording.sh as the owner runs it (its header's git pull left out), YES typed: saved, a new kept copy (mode 600 — the last was renamed by the restore); the three texts Part FW's sentence with an amount again, one text"
+echo "  note  RH-NOTE 109-N34g5: the texts after the write carry the fee's price as fw-wording.sh read it from the stand-in uCRM now — against the two fictitious prices (ref, compared and never printed) at the entry $QWA0_109 (AMT1:AMT2), now $(kv109 "$(qw109 "$AMT1_109")" ref):$(kv109 "$(qw109 "$AMT2_109")" ref); the three texts' digests in k and s at the entry and now: $( [ "$(kvs109 ksha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)|$(kvs109 ssha ai_fact_kit_taxes ai_fact_prices connection_quote_tax_line)" = "$KS0_109" ] && echo the same || echo "not the same (S1's class is kept, its amount is the price uCRM gives now)")"
+
+# ── (h) the open YES windows (QD29, RD20) and their control: the base read from (g4)'s run; the plant through
+# ConversationService (the book kept first); weakened copies on the plant ──
+YB109="$(yes_rb109 "$O34G4_109")"; YT109="${YB109%%|*}"; YN0_109=""; YC0_109=""; YV0_109=""; YU0_109=""; YH0_109=""; YHS0_109=""; YBL109="none"
+case "$YT109" in
+  count) IFS='|' read -r _ YN0_109 YC0_109 YV0_109 YU0_109 YH0_109 YHS0_109 <<<"$YB109"; YBL109="$(yesln_rb109 "$YN0_109" "$YC0_109" "$YV0_109" "$YU0_109" "$YH0_109" "$YHS0_109")" ;;
+  ind) IFS='|' read -r _ YN0_109 YH0_109 YHS0_109 <<<"$YB109"; YC0_109=0; YV0_109=0; YBL109="$(yesind_rb109 "$YN0_109" "$YH0_109" "$YHS0_109")" ;;
+esac
+check "$(case "$YT109" in count|ind) echo read ;; *) echo "$YT109" ;; esac)|$(grep -cxF -- "$YBL109" <<<"$O34G4_109")|$YHS0_109|$( [ "$(n103 "$YH0_109")" -ge 3 ] && echo hours)|$( [ "$YT109" = count ] || [ "$(n103 "$YN0_109")" = 0 ] && echo consistent)|$( [ -n "$RBUP109" ] && echo clause)" \
+      "read|1|default|hours|consistent|clause" \
+  "109-N34h0 the open YES windows as (g4)'s declined rollback read them, before any plant ($YT109: ${YN0_109:-?} with a quotation record of ${YC0_109:-?} replies in the last ${YH0_109:-?} hours, connection_quote_yes_hours ${YHS0_109:-?}) — the line read back and found whole as its registered text renders"
+anc109 rb9yesctl "$(qtv109 rb8.yesctl)" 'nyes=*" ctl=X "*)'
+anc109 rb9yescq "$(qtv109 rb8.yescq)" "if (true) { \$n++; \$cv[(int)\$r['conversation_id']] = 1; }"
+if [ "$YT109" = ind ]; then
+  # INDETERMINATE prints no count of the rows whose time does not parse: read on the same state by the copy with that branch
+  # taken out (the control's own weakened copy, below) — a measuring copy, said so
+  fresh109; mutant109 g34h-base rb9yesctl -- --type "$(qtv109 inf109.typerb)=no" --rollback
+  YBM109="$(yes_rb109 "$MUT109")"; IFS='|' read -r YMT109 YMN109 YMC109 YMV109 YU0_109 YMH109 YMHS109 <<<"$YBM109"
+  check "$YMT109|$YMN109|$YMC109|$YMV109|$YMH109|$YMHS109|$(grep -cxF -- "$(yesln_rb109 "$YMN109" 0 0 "$YU0_109" "$YH0_109" "$YHS0_109")" <<<"$MUT109")|$(unans109 "$MUTT109")" \
+        "count|$YN0_109|0|0|$YH0_109|$YHS0_109|1|none" \
+    "109-N34h0' the base's count of replies whose time does not parse, which the INDETERMINATE line does not print, read by the copy with that branch taken out (a measuring copy, never a production reading): ${YU0_109:-?}"
+fi
+YO109=$(( ($(n103 "$YH0_109") + 8) * 3600 ))   # Y4: eight hours outside the window, whatever the window reads
+Y34H_109="$(seedk109 "$PD" cq_add y34h "\"rows\":[{\"phone\":\"$(ph109 71)\",\"name\":\"RH109SECRET- a customer\",\"cq\":1,\"form\":\"plain\",\"ago_s\":3600},{\"phone\":\"$(ph109 72)\",\"name\":\"RH109SECRET- a customer\",\"cq\":1,\"form\":\"escaped\",\"ago_s\":7200},{\"phone\":\"$(ph109 73)\",\"name\":\"RH109SECRET- a customer\",\"cq\":0,\"form\":\"plain\",\"ago_s\":3600},{\"phone\":\"$(ph109 74)\",\"name\":\"RH109SECRET- a customer\",\"cq\":1,\"form\":\"plain\",\"ago_s\":$YO109},{\"phone\":\"$(ph109 75)\",\"name\":\"RH109SECRET- a customer\",\"cq\":1,\"form\":\"plain\",\"sent_at\":\"RH109 not a time\"}]")"
+check "$(sd109 "$Y34H_109" op)|$(sd109 "$Y34H_109" kept)|$(sd109 "$Y34H_109" rows)|$(sd109 "$Y34H_109" cq_rows)|$(sd109 "$Y34H_109" escaped)|$(sd109 "$Y34H_109" unparsed)|$(sd109 "$Y34H_109" convs)|$(seedcode109 "$Y34H_109")|$( [ "$(kept109)" = "$(sd109 "$Y34H_109" kept_files)" ] && echo kept)" \
+      "cq_add|book|5|4|1|1|5||kept" \
+  "109-N34h1 the plant (F27, cq_add through ConversationService::storeMessage, the book kept first — kept109 its kept_files): five assistant replies on five of 109's numbers — Y1 with a quotation record an hour ago, Y2 with one in the escaped form two hours ago, Y3 with none an hour ago, Y4 with one outside the window, Y5 with one and a time that does not parse; all direction out (F16: last_customer_at stays NULL)"
+rbno109; O34H_109="$RBNO109"; RBP109+=("$O34H_109")
+YX109="$(yesln_rb109 $(( $(n103 "$YN0_109") + 2 )) $(( $(n103 "$YC0_109") + 3 )) $(( $(n103 "$YV0_109") + 2 )) $(( $(n103 "$YU0_109") + 1 )) "$YH0_109" "$YHS0_109")"
+check "$(grep -cxF -- "$YX109" <<<"$O34H_109")|$(yes_rb109 "$O34H_109" | cut -d'|' -f1)" "1|count" \
+  "109-N34h the open YES windows with the plant, answered no: two more with a quotation record (Y1, Y2 — both forms) of three more replies (Y3 counted, Y4 outside the window), in two more conversations, and one more whose time does not parse, not counted (Y5) — counts only, a note"
+rbqu_rb109 "109-N34h'"
+fresh109; mutant109 g34h-cq rb9yescq -- --type "$(qtv109 inf109.typerb)=no" --rollback
+YW109="$(yes_rb109 "$MUT109")"
+check "$(cut -d'|' -f1 <<<"$YW109")|$( [ "$(cut -d'|' -f2 <<<"$YW109")" = "$(cut -d'|' -f3 <<<"$YW109")" ] && echo every)|$(cut -d'|' -f3 <<<"$YW109")|$(grep -cxF -- "$YX109" <<<"$MUT109")|$(unans109 "$MUTT109")" "count|every|$(( $(n103 "$YC0_109") + 3 ))|0|none" \
+  "109-N34hw1 a weakened copy that counts every reply as carrying a quotation record: its count equals the replies' — caught"
+mlk_rb109 c34hlog
+S34H_109="$(seedk109 "$PD" setk109 c34h '"keys":{"connection_quote_yes_hours":"1"}')"
+check "$(sd109 "$S34H_109" op)|$(sd109 "$S34H_109" places)|$(sd109 "$S34H_109" fixture)|$(seedcode109 "$S34H_109")|$(jv109 connection_quote_yes_hours)|$(js109 connection_quote_yes_hours)|$( [ "$(kept109)" = "$(( $(n103 "$(sd109 "$Y34H_109" kept_files)") + $(n103 "$(sd109 "$S34H_109" kept_files)") ))" ] && echo both)" 'setk109|k,s|0||"1"|"1"|both' \
+  "109-N34h2 the control's setting: connection_quote_yes_hours '1' in k and s through PluginConfig::saveOverrides (the generic writer), both kept first; kept109 the two live tags' kept_files summed (the book's and the setting's)"
+mlb_rb109 "109-N34h2l" c34hlog "$S34H_109"
+clkfwd107 3700
+rbno109; O34HC_109="$RBNO109"; RBP109+=("$O34HC_109")
+check "$(grep -cxF -- "$(yesind_rb109 0 1 set)" <<<"$O34HC_109")|$(yes_rb109 "$O34HC_109" | cut -d'|' -f1)" "1|ind" \
+  "109-N34h2' the control (the clock past the one-hour window, said so): no reply of the assistant's at all in the last 1 hours (connection_quote_yes_hours: set) — INDETERMINATE, so a count of 0 says nothing, never 'none open'"
+rbqu_rb109 "109-N34h2\""
+fresh109; mutant109 g34h-ctl rb9yesctl -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$(grep -cxF -- "$(yesind_rb109 0 1 set)" <<<"$MUT109")|$(grep -cxF -- "$(yesln_rb109 0 0 0 $(( $(n103 "$YU0_109") + 1 )) 1 set)" <<<"$MUT109")|$(unans109 "$MUTT109")" "0|1|none" \
+  "109-N34hw2 a weakened copy without the INDETERMINATE branch prints its count of 0 of 0 replies as a reading — caught"
+B34H_109="$(seedk109 "$PD" cq_back y34h)"; U34H_109="$(seedk109 "$PD" setk109_undo c34h)"
+check "$(sd109 "$B34H_109" op)|$(sd109 "$B34H_109" since)|$(sd109 "$U34H_109" op)|$(sd109 "$U34H_109" since_k)|$(sd109 "$U34H_109" since_s)|$(jv109 connection_quote_yes_hours)|$(js109 connection_quote_yes_hours)|$(kept109)" \
+      "cq_back|moved|setk109_undo|as-planted|already|$YHK0_109|0" \
+  "109-N34h* put back in the map's order (S108H 8h*): the book first ('moved' — the control's store row was written after the plant), its whole store row with it, so the setting's undo finds k as planted and the store row already back; connection_quote_yes_hours as at the entry, nothing kept"
+
+# ── (i) the ROLLBACK prompt in every rb_pre109 of this step: RB_PRE_SAY's own words, never its default; no drain's wait ──
+SD109="$(sed -nE 's/^\$\{RB_PRE_SAY:-(.*)\}$/\1/p' <<<"$(qtv109 rb9.saydef)")"; SA109="$(sed -E 's/^RB_PRE_SAY="(.*)"$/\1/' <<<"$(qtv109 rb9.say0)")"
+check "$( [ "${#RBP109[@]}" -ge 1 ] && echo some)|$(for o109 in "${RBP109[@]}"; do grep -F -- "$(qtv109 inf109.typerb)" <<<"$o109" | grep -cF -- " — $SA109 "; done | LC_ALL=C sort -u | paste -sd, -)|$(for o109 in "${RBP109[@]}"; do grep -cF -- "$SD109" <<<"$o109"; done | LC_ALL=C sort -u | paste -sd, -)|$(for o109 in "${RBP109[@]}"; do grep -cF -- "$(qtv109 inf109.rb125)" <<<"$o109"; done | LC_ALL=C sort -u | paste -sd, -)" \
+      "some|1|0|0" \
+  "109-N34i every rb_pre109 of this step (${#RBP109[@]}, all declined) asks ROLLBACK with RB_PRE_SAY's own words — '$SA109 … K, Q and W.1 kept as they are' — never its default ('$SD109'), and none waits for a drain (no RB107 125 s wait)"
+anc109 rb9sayend "$(qtv109 rb9.sayend)" 'RB_PRE_SAY=""'
+fresh109; mutant109 g34i-say rb9sayend -- --type "$(qtv109 inf109.typerb)=no" --rollback
+check "$(grep -F -- "$(qtv109 inf109.typerb)" <<<"$MUT109" | grep -cF -- " — $SD109; ")|$(grep -cF -- " — $SA109 " <<<"$MUT109")|$(has "$MUT109" "$(qtv109 inf109.stopp)$(qtv109 inf109.notconfw)")|$(unans109 "$MUTT109")" "1|0|yes|none" \
+  "109-N34iw a weakened copy that leaves RB_PRE_SAY empty: its question falls back to '$SD109' — the reading (i) holds is live: caught"
+
+# ── 109-N34y migration.log across the whole step (G-1): every accepted plant's boot lines were put back by its bracket; what
+# stays is what the owner's tool (fw-wording.sh, through the generic writer) and the runs wrote — S1's log for H1, never halved ──
+LGX_109="$(logmig109)"
+check "$(for f109 in ok092 partial092 warning092 ok093 partial093 warning093 mk; do [ "$(kv109 "$LGE_109" "$f109")" = "$(kv109 "$LGX_109" "$f109")" ] && echo s || echo "d:$f109"; done | paste -sd '' -)|$(for x109 in "$LGE_109" "$LGX_109"; do for f109 in ok093 partial093 warning093 size lines; do case "$(kv109 "$x109" "$f109")" in ''|*[!0-9]*) echo "u:$f109" ;; esac; done; done | grep -c .)|$( [ "$(n103 "$(kv109 "$LGX_109" size)")" -le 262144 ] && echo under)|$(stk109)" \
+      "sssssss|0|under|0" \
+  "109-N34y migration.log at the step's exit against its entry: no 092 or 093 line added and no trim marker — each accepted plant's lines put back by its bracket, what the owner's tool and the runs wrote kept — and at $(kv109 "$LGX_109" size) bytes (at the entry $(kv109 "$LGE_109" size)), not over the runner's 262,144-byte halving limit, so H1's MG-CA2 readings start from S1's 093 lines; both readings read; nothing kept"
+# ── the exit (step H1's entry, MAP-rehearse §6 N35: all off, the texts Part FW's sentence with an amount) ──
+check "$(live)|$(inst_ver)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)|$(jv109 connection_quote_yes_hours)|$(js109 connection_quote_yes_hours)|$( [ -e "$PD/data/config.json" ] && sha256sum < "$PD/data/config.json" | cut -c1-16 || echo absent)|$( [ -e "$DATA/config.json" ] && sha256sum < "$DATA/config.json" | cut -c1-16 || echo absent)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)|$( [ -e "$SALES104/fw-wording-kept.json" ] && echo kept || echo none)" \
+      "$P109|$V109||off off off off off|fwamt|yes|$YHK0_109|$PC0_109|0|0|0|none|kept" \
+  "109-N34z the exit (step H1's entry): $P109 serving after D1 (REDEPLOY empty), all five switches off, the texts Part FW's sentence with an amount, connection_quote_yes_hours and the two config files as at the entry; nothing kept, no trigger armed, the kept wording copy there"
 # ══ STEP109 H1 ══
 # F16: none — N35–N38 bring no inbound message: rollbacks, redeploys, the printed switch commands
 echo; echo "== 109-H1. typed rollbacks and redeploys (S1 → S1′; N35–N38) =="
-unbuilt109 H1 "typed rollbacks and redeploys (N35–N38)"
+# Step H1 (MAP-rehearse §6 N35–N38; S108H 108-8 steps 8–9, 4186–4290: 8j typed with everything off, 5f the redeploy; the QD25
+# restore cases 8f/8m retired). Entry: step G's exit — S1, 5.18.109 serving after D1 (REDEPLOY empty), the five switches
+# off, the texts Part FW's sentence with an amount, nothing kept. Each typed rollback is rbx109 (ROLLBACK typed at its
+# prompt: PASSED, 3767406 serving, every changed file the baseline's, LK keys as before, its record, no restore line, the
+# quarantine's --check) beside this step's own readings of rb_pre109 before the question and RB/RB109 after the put-back;
+# each redeploy is dredeploy109 (NOTAGGED and DEPLOY typed at their prompts: PASSED, REDEPLOY 1, MG-G1 093 present, R7 the
+# same, LK-CA2 exact). Every typed run's unanswered keys asserted none (the binding rule). The texts move through their
+# classes by the owner's own tool (fw-wording.sh --restore, RESTORE typed; and the write, YES typed — never with the header's
+# git pull) and by fixtures (taxtext109, F12), each fixture kept first and put back. Exit (step H2's entry): S1′ — 5.18.109
+# serving after a --redeploy (REDEPLOY 1), the five switches off, the texts Part FW's sentence with an amount again
+# (109-N38z), O15's ids kept, nothing kept, no trigger armed. G's helpers (pre_rb109, ex_rb109, qwln_rb109, …) are this step's.
+for f109 in rbx109 dredeploy109 rbno109 run109c run_line109c rc109 unans109 fresh109 checkgo109 ledgerx109 logmig109 places109 \
+            qw109 seedk109 sd109 seedcode109 kept109 stk109 LEFT109 left109 kvs109 qtr109 qtv109 sget109 has check n103 live inst_ver \
+            pre_rb109 st_rb109 ex_rb109 alone_rb109 ord_rb109 lnhas_rb109 bef_rb109 aft_rb109 nrst_rb109 qwln_rb109 qwmixln_rb109 \
+            showln_rb109 capsln_rb109 cw_rb109 ask_rb109 sv109 kv109 caps_rb109 mlk_rb109 mlb_rb109 logsha109 pk109 pb109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-H1 needs $f109(), which 109.0, the chain or step G defined"; exit 2; }
+done
+for v109 in P109 V109 B109 BV109 OUT109 STATE109 NA109 PIN093MD5_109 SC093_109 EXFULLOFF109 EXFEESOFF109 EXECREP109 RB5_109 \
+            WB_RB109 WA_RB109 QWRD_RB109 FWRS109 FWSV109 SALES104 REPO PD DATA; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-H1 needs $v109, which 109.0, the chain or step G set"; exit 2; }
+done
+
+# ── 109-H1's readers of a typed rollback (used by H2 too) ──
+MST109="$(sv109 "" MASTER)"; MBS109="$(sv109 "" MASTER_BASE_SHA256)"; MSC109="$(sv109 "" MIG109_SC)"
+NO15_109="$(tr ',' '\n' <<<"$(sv109 "" FW_O15_IDS)" | grep -c .)"   # O15's ids the script carries, counted (EVU-N1 says a count, never an id)
+RBTHEN109="$(sed -E 's/^note "(.*)\$\(.*$/\1/' <<<"$(qtv109 rb9.then)")$(qtv109 rb9.thenrb)$(sed -E 's/^—"\)(.*)"$/\1/' <<<"$(qtv109 rb9.thenend)")"   # "RB109 then after the quarantine's own --check … understood — and send every log"
+SCRB109="$(sed -nE 's/^echo "(.*)"$/\1/p' <<<"$(qtv109 rb9.scrbsay)")$(sed -nE 's/^\|\| echo "MG-G1"\)(.*)"$/\1/p' <<<"$(qtv109 rb9.scabs)")"   # "this rollback's stage-A ledger read 093 absent)"
+DBJ109="$(sed -E 's/\$\(.*$//' <<<"$(qtv109 inf109.dbjcolon)")"   # ": the migration ledger "
+CT_RB109="$(sed -nE 's/.*(CANNOT TURN) THEM OFF.*/\1/p' <<<"$(qtv109 rb9.evupost)")"   # "CANNOT TURN" — Parts E, V and U's after-put-back line alone may say it (RD31)
+post_rb109() {   # post_rb109 LABEL OUTPUT W1 … W5 — RB109's reading of the five after the put-back (rb109), whole, against what places109 read
+                 # after the run (W as pre_rb109's): where none reads on, "nothing is left on"; else the capitals line AFTER THE ROLLBACK,
+                 # Part QF's note (5.18.108's own set_config, NOW INSTALLED, MANAGES BOTH — never "cannot turn it off") where one of its
+                 # two, Parts E, V and U's (the repair, 5.18.109's set_config from the release commit) where one of theirs, the p/d note
+                 # where one reads on in p or d; Part QF's off command and E, V or U's repair, each once, alone, with rb_show's note, in
+                 # RD19's order with prose between, no off command for E, V or U; then the quarantine's --check before the --redeploy;
+                 # "CANNOT TURN" on Parts E, V and U's line alone
+  local lab="$1" o="$2" k i=0 w qf="" evu="" pd="" cnt="" al="" sv="" ln=() got want x
+  shift 2
+  for k in $RB5_109; do i=$((i+1)); w="${!i}"
+    case "$w" in off) case "$k" in connection_quote_full_enabled|quote_fees_enabled) cnt="${cnt}0" ;; *) cnt="${cnt}00" ;; esac; continue ;; on:*) case "+${w#on:}+" in *+p+*|*+d+*) pd=1 ;; esac ;; esac
+    case "$k" in connection_quote_full_enabled|quote_fees_enabled) qf=1; cnt="${cnt}1"; ln+=("      $(ex_rb109 "$k" off)") ;; *) evu=1; cnt="${cnt}10"; ln+=("      $(ex_rb109 "$k" repair)") ;; esac
+    al="${al}1:alone,"; sv="${sv}1"
+  done
+  got="$(grep -cxF -- "$(capsln_rb109 post "$@")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 b1.rb5off)" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.qfpost '$BASELINE_VERSION' "$BV109")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb9.evupost '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")" <<<"$o")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.pdpost)" <<<"$o")|$(for k in $RB5_109; do case "$k" in connection_quote_full_enabled|quote_fees_enabled) grep -cxF -- "      $(ex_rb109 "$k" off)" <<<"$o" ;; *) printf '%s%s\n' "$(grep -cxF -- "      $(ex_rb109 "$k" repair)" <<<"$o")" "$(grep -cxF -- "      $(ex_rb109 "$k" off)" <<<"$o")" ;; esac; done | paste -sd '' -)|$(for x in "${ln[@]}"; do printf '%s,' "$(alone_rb109 "$o" "$x")"; done)|$(for k in $RB5_109; do x="$(grep -cxF -- "$(showln_rb109 "$k")" <<<"$o")"; [ "$x" = 0 ] || printf '%s' "$x"; done)|$( [ "${#ln[@]}" -gt 0 ] && ord_rb109 "$o" "${ln[@]}" || echo none)|$(grep -cxF -- "$(qtv109 inf109.notep)$RBTHEN109" <<<"$o")|$(grep -cF -- "$CT_RB109" <<<"$o")"
+  want="$( [ -n "$qf$evu" ] && echo 1 || echo 0)|$( [ -n "$qf$evu" ] && echo 0 || echo 1)|$( [ -n "$qf" ] && echo 1 || echo 0)|$( [ -n "$evu" ] && echo 1 || echo 0)|$( [ -n "$pd" ] && echo 1 || echo 0)|$cnt|$al|$sv|$( [ "${#ln[@]}" -gt 0 ] && echo ordered || echo none)|$( [ -n "$qf$evu" ] && echo 1 || echo 0)|$( [ -n "$evu" ] && echo 1 || echo 0)"
+  check "$got" "$want" "$lab RB109 after the put-back, on the five as places109 read them after the run ($*): $( [ -n "$qf$evu" ] && echo "'$(caps_rb109 "$@") AFTER THE ROLLBACK …: A REDEPLOY OF $V109 REFUSES WHILE ONE READS ON'$( [ -n "$qf" ] && echo "; Part QF's two through $BV109's own set_config, NOW INSTALLED — never 'cannot turn it off' — QF_FULL_OFF_CMD before QF_FEES_OFF_CMD")$( [ -n "$evu" ] && echo "; Parts E, V and U's through the repair, $V109's own set_config from the release commit, value 0, never an off command")$( [ -n "$pd" ] && echo "; the p/d note"); each command once, alone, its note, in RD19's order with prose between; then the quarantine's --check before the --redeploy" || echo "'nothing is left on, and a later --redeploy is not refused for them', no command")"
+}
+rbcore_rb109() {   # rbcore_rb109 LABEL OUTPUT same|either — RB after a typed rollback (RD21, RD27): master 3767406's byte for byte (RB109);
+                   # LK-RB1's rows — exact (093 present at the rollback's stage A) or exactly 093's self-check row added (absent there,
+                   # so lk_mg_g1 reads absent and the first boot after the put-back applied 093 from the file on disk); RB's ledger — its
+                   # last row the same, or moved by exactly 093 at a boot (RB's rule "either"); QC-RB1 over the files the release adds,
+                   # 093's named as reached by 3767406's runner glob; QC-RB2 counted after it; D2 = A; RB_BACK printed alone; every added
+                   # file left on disk; no restore line (RD39)
+  local lab="$1" o="$2" f="$3" mg lk
+  mg="$(qtv109 inf109.okp)RB$(qtv109 inf109.dbthe)$(qtv109 rb8.rbacross)$DBJ109$( [ "$f" = either ] && qtv109 inf109.dbjapp || qtv109 inf109.dbjsame)"
+  lk="$(qtv109 inf109.okp)$(qtv109 rb9.b4lkrb1)$(qtv109 inf109.scunch)$(qtv109 rb8.rbacross)"
+  check "$(grep -cxF -- "$(qtv109 inf109.okp)$(qtr109 rb9.master '${MASTER_BASE_SHA256:0:16}' "${MBS109:0:16}" '$MASTER' "$MST109" '$BASELINE_VERSION' "$BV109" '$EXPECTED_VERSION' "$V109")" <<<"$o")|$(lnhas_rb109 "$o" "$lk (")|$(grep -cxF -- "$lk$(qtr109 b1.lkadd '${MIG109_SC%%:*}' "${MSC109%%:*}" '${MIG109_SC##*:}' "${MSC109##*:}")$SCRB109" <<<"$o")|$(has "$o" "$mg")|$(lnhas_rb109 "$o" "$(qtv109 inf109.okp)$(qtr109 rb9.qcrb1 '$BASELINE_COMMIT' "$B109" '$EXPECTED_VERSION' "$V109")" "$(qtr109 rb9.qcrb1g '$BASELINE_COMMIT' "$B109")")|$( [ "$(lnhas_rb109 "$o" "$(qtv109 inf109.notep)$(qtv109 rb9.qcrb2)")" -ge 1 ] && echo counted)|$(lnhas_rb109 "$o" "$(qtv109 inf109.okp)$(qtr109 rb9.d2a '$BASELINE_VERSION' "$BV109")")|$( [ "$(grep -cF -- "$(qtr109 rb9.rbback '$BASELINE_VERSION' "$BV109")" <<<"$o")" -ge 1 ] && echo printed)|$(left109)|$(nrst_rb109 "$o")" \
+        "1|$( [ "$f" = either ] && echo 0 || echo 1)|$( [ "$f" = either ] && echo 1 || echo 0)|yes|1|counted|1|printed|$NA109|0" \
+    "$lab RB after the put-back: RB109 master $BV109's byte for byte (${MBS109:0:16}…); LK-RB1's _schema_checks rows $( [ "$f" = either ] && echo "every one unchanged but exactly ${MSC109%%:*}:${MSC109##*:}/${MSC109##*:} added — this rollback's stage-A ledger read 093 absent" || echo "every one unchanged"); RB's ledger $( [ "$f" = either ] && echo "moved by exactly 093, applied at a boot (RB's rule 'either': its stage A read 092 last)" || echo "its last row the same (093 present at its stage A: RB's rule 'same')"); QC-RB1 — no file $B109 tracks names one of the files $V109 adds, 093 reached by $B109's MigrationRunner glob; QC-RB2 counted after it; D2 = A; RB_BACK printed; all $NA109 added files on disk; no restore line"
+}
+rbxu_rb109() { rbx109 "$1"; check "$(unans109 "$RBX109_T")" "none" "$1* the typed rollback's one answer (ROLLBACK) typed at its prompt: nothing left unanswered"; }   # rbxu_rb109 LABEL — rbx109, then the binding rule
+drdu_rb109() { dredeploy109 "$1"; check "$(unans109 "$DRDT109")" "none" "$1* the --redeploy's two answers (NOTAGGED, DEPLOY) typed at their prompts: nothing left unanswered"; }   # drdu_rb109 LABEL
+chkrd_rb109() {   # chkrd_rb109 LABEL — a $V109 --check --redeploy while $BV109 serves after a rollback: GO, nothing changed, asks nothing; MG-G1 093 present and whole; NS-G1 and EVU-G1 ok. CHKRD109 its output
+  fresh109; CHKRD109="$(run109c --check --redeploy)"
+  check "$(checkgo109 "$CHKRD109")|$(has "$CHKRD109" "$(qtv109 inf109.okp)$(qtr109 inf109.mg1pre '${MIG109_LAST_MD5:0:16}' "${PIN093MD5_109:0:16}" '${MIG109_SC##*:}' "$SC093_109")")|$(has "$CHKRD109" "$(qtv109 inf109.okp)$(qtv109 inf109.nsg1)$(qtv109 inf109.nsok)")|$(has "$CHKRD109" "$(qtv109 inf109.okp)$(qtv109 inf109.evug1) $(qtv109 inf109.evuok)")|$(live)" \
+        "yesyesnonono0|0|0|samekey|0|yes|yes|yes|$B109" \
+    "$1 a $V109 --check --redeploy with $BV109 serving after the rollback: GO, nothing changed, no question asked; MG-G1 093 present and whole (a redeploy after a rollback: no boot applies it again); NS-G1 and EVU-G1 off in all four places"
+}
+
+# ── 109-N35-0 the entry (step G's exit) ──
+L35_109="$(ledgerx109)"
+check "$(live)|$(inst_ver)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)|$(kv109 "$L35_109" mig093)|$(kv109 "$L35_109" sc093)|$(kept109)|$(stk109)|$(LEFT109)" \
+      "$P109|$V109||off off off off off|fwamt|yes|1|$SC093_109/$SC093_109|0|0|none" \
+  "109-N35-0 the entry (step G's exit, S1): $P109 serving after D1 (REDEPLOY empty), the five switches off, the texts Part FW's sentence with an amount, 093 in the ledger whole ($SC093_109/$SC093_109); nothing kept, no trigger armed"
+
+# ── N35 — the rollback from Part FW's sentence with an amount, all five off (8j carried) ──
+rbxu_rb109 "109-N35"; O35_109="$RBX109_OUT"
+B35_109="$(bef_rb109 "$O35_109")"; A35_109="$(aft_rb109 "$O35_109")"
+pre_rb109 "109-N35a" "$B35_109" off off off off off
+post_rb109 "109-N35b" "$A35_109" $(st_rb109)
+check "$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" fwamt)" <<<"$B35_109")|$(grep -cxF -- "$(qwln_rb109 "$WA_RB109" fwamt)" <<<"$A35_109")|$(grep -cE '^      .*fw-wording' <<<"$O35_109")|$(st_rb109)" "1|1|0|off off off off off" \
+  "109-N35c the three tax texts, before the question and after the put-back: Part FW's sentence with an amount as one text, true under $BV109's live block too — nothing to restore (RD19, RD39); no wording command anywhere; the five off after it"
+rbcore_rb109 "109-N35d" "$O35_109" same
+check "$(kv109 "$(ledgerx109)" mig093)|$(kv109 "$(ledgerx109)" last)|$(live)" "1|$(kv109 "$L35_109" last)|$B109" \
+  "109-N35e after it: 093 still in the ledger as its last row (a rollback removes no migration), $B109 serving"
+
+# ── N36 — the --redeploy with 093 present and whole (RD30: O15's ids kept) → S1′ ──
+O15K0_109="$(kvs109 ksha ai_plan_exclude_ids)|$(kvs109 ssha ai_plan_exclude_ids)"; OK93R_109="$(kv109 "$(logmig109)" ok093)"; OK93_109="$(n103 "$OK93R_109")"
+chkrd_rb109 "109-N36a"
+check "$(lnhas_rb109 "$CHKRD109" "$(qtv109 inf109.notep)$(qtv109 inf109.evun1)" "ai_plan_exclude_ids in k, s" "$(sed -E 's/\$\(evu_exn.*$//' <<<"$(qtv109 rb9.o15sep)")$(qtr109 evu.exnn '$x' "$NO15_109")")|$(cut -d'|' -f1 <<<"$O15K0_109" | grep -vcxE 'absent|unread')" "1|1" \
+  "109-N36a' EVU-N1 notes O15's ids — ai_plan_exclude_ids set in k and s, '$NO15_109 plan id(s) set: O15 acts from the copy, leaving them out of the assistant's prices (a count, never an id)' — reported, never judged (RD8, RD30)"
+drdu_rb109 "109-N36"
+check "$(case "$OK93R_109" in ''|*[!0-9]*) echo "unread:$OK93R_109" ;; *) echo read ;; esac)|$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(lnhas_rb109 "$DRD109" "$(qtv109 inf109.notep)$(qtv109 rb9.mgca1rd)")|$(lnhas_rb109 "$DRD109" "$(qtv109 inf109.notep)$(qtv109 rb9.mgca2rd)")|$(lnhas_rb109 "$DRD109" "$(qtv109 inf109.okp)$(qtv109 b1.ca2ok)")|$(lnhas_rb109 "$DRD109" "$(qtv109 inf109.okp)$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy) (")|$(grep -cF -- "$(qtv109 inf109.lkca2)$(qtv109 inf109.scunch)$(qtv109 inf109.acrosscopy)$(sed -E 's/,.*$//' <<<"$(qtv109 b1.lkadd)")" <<<"$DRD109")|$(kvs109 ksha ai_plan_exclude_ids)|$(kvs109 ssha ai_plan_exclude_ids)" \
+      "read|present|$( [ "$OK93_109" -ge 1 ] && echo 1 || echo 0)|1|$( [ "$OK93_109" -ge 1 ] && echo 0 || echo 1)|$( [ "$OK93_109" -ge 1 ] && echo 1 || echo 0)|1|0|$O15K0_109" \
+  "109-N36b the --redeploy's own records and readings: MG_G1=present and MG_CA2_SEEN as migration.log held 093's OK line before it ($OK93_109 OK line(s), D1's: MAP-rehearse's 'no OK line … a redeploy' and MG_CA2_SEEN=0 hold only where the log holds none — read, never assumed); MG-CA1 '093 was applied by an earlier deploy, before this copy'; LK-CA2 every _schema_checks row unchanged, none added; O15's key kept in k and s, its digest as before the rollback (RD30) — S1′"
+
+# ── N37 — the rollback from O-9's sentence: fw-wording.sh --restore first (the owner's tool, RESTORE typed), then ROLLBACK ──
+FWPAT109="${FWPAT109:-$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$REPO/scripts/fw-wording.sh" | head -1)}"
+KR37_109="$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | LC_ALL=C sort)"
+check "$( [ -n "$FWPAT109" ] && pgrep -f -- "$FWPAT109" | grep -c .)|$(stat -c %a "$SALES104/fw-wording-kept.json" 2>/dev/null)" "0|600" \
+  "109-N37-0 before the restore: no deploy script running by the tool's own pattern; its kept copy there, mode 600"
+O37R_109="$(run_line109c "RESTORE" "cd $REPO && bash scripts/fw-wording.sh --restore")"; R37R_109="$(rc109)"
+KR37N_109="$(comm -13 <(printf '%s\n' "$KR37_109") <(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | LC_ALL=C sort) | grep .)"
+check "$R37R_109|$(has "$O37R_109" "$FWRS109")|$( [ -e "$SALES104/fw-wording-kept.json" ] && echo kept || echo gone)|$(grep -c . <<<"$KR37N_109")|$(stat -c %a "$KR37N_109" 2>/dev/null)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)" "0|yes|gone|1|600|o9|yes" \
+  "109-N37a scripts/fw-wording.sh --restore as the owner runs it, RESTORE typed: restored, the kept copy renamed (mode 600); the three texts O-9's sentence with an amount, one text"
+rbxu_rb109 "109-N37"; O37_109="$RBX109_OUT"
+B37_109="$(bef_rb109 "$O37_109")"; A37_109="$(aft_rb109 "$O37_109")"
+pre_rb109 "109-N37b" "$B37_109" off off off off off
+post_rb109 "109-N37c" "$A37_109" $(st_rb109)
+check "$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" o9)" <<<"$B37_109")|$(grep -cxF -- "$(qwln_rb109 "$WA_RB109" o9)" <<<"$A37_109")|$(grep -cE '^      .*fw-wording' <<<"$O37_109")" "1|1|0" \
+  "109-N37d the texts O-9's sentence with an amount, before the question and after the put-back: one text, true under $BV109's live block too — nothing to restore; no wording command"
+rbcore_rb109 "109-N37e" "$O37_109" same
+chkrd_rb109 "109-N37f"
+drdu_rb109 "109-N37g"
+
+# ── N38 — the rollback from the interim sentence and from a mixed set (F12's fixtures, from O-9's texts): RB109 names the
+# class, prints no restore; then the redeploy. Each fixture kept first, put back after its rollback (taxtext109_undo writes
+# k and s alone — no boot), before the redeploy. Each plant's boot writes WARNING lines into migration.log (FIXTURES §1):
+# the log is read and kept first and put back right after the plant's own check (mlk_rb109 / mlb_rb109, step G's), before
+# the case's rollback, so that the runs' MG-CA2 readings see S1′'s log and nothing of the fixture ──
+LG38_109="$(logmig109)"   # migration.log before the first accepted plant (the binding rule); 109-N38y reads it again after the loop
+for c109 in interim mixed; do
+  mlk_rb109 "h38${c109}log"
+  T38_109="$(seedk109 "$PD" taxtext109 "h38$c109" "\"what\":\"$c109\"")"
+  check "$(sd109 "$T38_109" op)|$(sd109 "$T38_109" st)|$(seedcode109 "$T38_109")|$(kept109)|$(kv109 "$(qw109)" st)" \
+        "taxtext109|$c109||$(sd109 "$T38_109" kept_files)|$c109" \
+    "109-N38${c109:0:1}0 the plant (F12, taxtext109 '$c109' on \$PD — 5.18.109 installed, 093 whole): the three texts read $c109 ($(sd109 "$T38_109" kt):$(sd109 "$T38_109" fp):$(sd109 "$T38_109" tl)), k and s kept first"
+  mlb_rb109 "109-N38${c109:0:1}l" "h38${c109}log" "$T38_109"
+  rbxu_rb109 "109-N38$c109"; O38_109="$RBX109_OUT"
+  B38_109="$(bef_rb109 "$O38_109")"; A38_109="$(aft_rb109 "$O38_109")"
+  if [ "$c109" = interim ]; then
+    Q38B_109="$(qwln_rb109 "$WB_RB109" interim)"; Q38A_109="$(qwln_rb109 "$WA_RB109" interim)"
+  else
+    Q38B_109="$(qwmixln_rb109 "$WB_RB109" "$(sd109 "$T38_109" kt)" "$(sd109 "$T38_109" fp)" "$(sd109 "$T38_109" tl)")"; Q38A_109="$(qwmixln_rb109 "$WA_RB109" "$(sd109 "$T38_109" kt)" "$(sd109 "$T38_109" fp)" "$(sd109 "$T38_109" tl)")"
+  fi
+  check "$(grep -cxF -- "$Q38B_109" <<<"$B38_109")|$(grep -cxF -- "$Q38A_109" <<<"$A38_109")|$(grep -cF -- "$QWRD_RB109" <<<"$O38_109")|$(grep -cE '^      .*fw-wording' <<<"$O38_109")|$(nrst_rb109 "$O38_109")" \
+        "1|1|$( [ "$c109" = interim ] && echo 2 || echo 0)|0|0" \
+    "109-N38${c109:0:1} the rollback from $( [ "$c109" = interim ] && echo "the interim sentence: RB109 reads it as one text, true under $BV109's live block too — nothing to restore" || echo "a mixed set: RB109 names it, not one text, reported as found") — before the question and after the put-back; no wording command, no restore line"
+  rbcore_rb109 "109-N38${c109:0:1}'" "$O38_109" same
+  U38_109="$(seedk109 "$PD" taxtext109_undo "h38$c109")"
+  check "$(sd109 "$U38_109" since_k)|$(sd109 "$U38_109" since_s)|$(sd109 "$U38_109" kept_files)|$(kept109)|$(kv109 "$(qw109)" st)" "as-planted|as-planted|0|0|o9" \
+    "109-N38${c109:0:1}* put back after the rollback (taxtext109_undo): k and s as planted — the rollback wrote neither — the texts O-9's again, nothing kept"
+  drdu_rb109 "109-N38${c109:0:1}-RD"
+done
+LG38X_109="$(logmig109)"
+check "$(for f109 in ok092 partial092 warning092 ok093 partial093 warning093 mk; do [ "$(kv109 "$LG38_109" "$f109")" = "$(kv109 "$LG38X_109" "$f109")" ] && echo s || echo "d:$f109"; done | paste -sd '' -)|$(for x109 in "$LG38_109" "$LG38X_109"; do for f109 in ok093 partial093 warning093 lines; do case "$(kv109 "$x109" "$f109")" in ''|*[!0-9]*) echo "u:$f109" ;; esac; done; done | grep -c .)|$( [ "$(n103 "$(kv109 "$LG38_109" lines)")" -ge 1 ] && echo lines)" \
+      "sssssss|0|lines" \
+  "109-N38y migration.log before the first plant and after the last redeploy — each plant's own boot lines put back by its bracket (109-N38il, 109-N38ml): across the two rollbacks, their boots under $BV109 and the two redeploys, no 092 or 093 line added (093 in the ledger throughout: no runner writes one for an applied file) and no trim marker (never halved); both readings read, every count a number, the log holding lines — what the runs wrote (their WARNING lines) stays, S1′'s log"
+
+# ── 109-N38z the exit: Part FW's sentence with an amount again, as the owner writes it (fw-wording.sh, YES typed), on S1′ ──
+O38Z_109="$(run_line109c "YES" "cd $REPO && bash scripts/fw-wording.sh")"; R38Z_109="$(rc109)"
+check "$R38Z_109|$(has "$O38Z_109" "$FWSV109")|$(stat -c %a "$SALES104/fw-wording-kept.json" 2>/dev/null)|$(live)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)|$(kvs109 ksha ai_plan_exclude_ids)|$(kvs109 ssha ai_plan_exclude_ids)|$(kept109)|$(stk109)|$(LEFT109)" \
+      "0|yes|600|$P109|1|off off off off off|fwamt|yes|$O15K0_109|0|0|none" \
+  "109-N38z the exit (step H2's entry, S1′): fw-wording.sh as the owner runs it, YES typed — saved, its kept copy mode 600; $P109 serving after a --redeploy (REDEPLOY 1), the five off, the texts Part FW's sentence with an amount, O15's key as before; nothing kept, no trigger armed"
 # ══ STEP109 H2 ══
-# F16: none — N39–N43 bring no inbound message: rollbacks, redeploys, the printed switch commands
-echo; echo "== 109-H2. typed rollbacks and redeploys (N39–N43) =="
-unbuilt109 H2 "typed rollbacks and redeploys (N39–N43)"
+# F16: none — N39, N40 bring no inbound message: rollbacks, redeploys, the printed switch commands
+echo; echo "== 109-H2. typed rollbacks and redeploys (N39, N40) =="
+echo "  note  RH-NOTE 109-H2: this step holds N39–N40 (S1′ → S1′); N41–N43 run in step H2b (split before the first trial, H2-6: one step of N39–N43 was over MAP-rehearse §7.2's 60 minutes by its run count)"
+# Step H2 (MAP-rehearse §6 N39–N40; S108H 108-8 steps 8 and 10, 4271–4319: 8k/8k1–8k5 the repairs as printed with nothing
+# left behind, 5g a redeploy refused while on; carried for Parts E, V and U by RD31). Entry: step H1's exit — S1′, 5.18.109
+# serving after a --redeploy, the five switches off, the texts Part FW's sentence with an amount, nothing kept. Exit (step
+# H2b's entry, 109-N40z): S1′ again — 5.18.109 serving after N40's --redeploy, the five off (Part QF's two and
+# existing_customer_enabled '0' in k and s by the commands as printed), the texts as found, nothing kept, no trigger armed.
+# G's and H1's helpers are this step's. Every command a run prints is compared with the script's own assignment (cmd109's
+# rendering) and run exactly as printed (run_line109c); a refusal is read from the tool's own words and from what it moved —
+# every key of the LK reading in k, s, p and d, by hash, never a value (kmap_rb109) — never from the line's exit status (its
+# tee's). The tools' own words are counted in each tool from Git first. Split from N41–N43 (step H2b) at this S1′ boundary.
+for f109 in rbx109 dredeploy109 run109c run_line109c rc109 last109 unans109 fresh109 checkgo109 nogo109 ledgerx109 logmig109 places109 \
+            qw109 seedk109 sd109 seedcode109 kept109 stk109 LEFT109 installed109 data94 owner104 dk104 sqx qtr109 qtv109 sget109 has \
+            check n103 live inst_ver fxs107 fxb107 sd106 nskept107 jv109 js109 kvs109 kv109 printed109 \
+            pre_rb109 post_rb109 rbcore_rb109 rbxu_rb109 drdu_rb109 chkrd_rb109 st_rb109 ex_rb109 ord_rb109 lnhas_rb109 bef_rb109 aft_rb109 \
+            nrst_rb109 qwln_rb109 pf_rb109 cw_rb109 capsln_rb109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-H2 needs $f109(), which 109.0, the chain, step G or step H1 defined"; exit 2; }
+done
+for v109 in P109 V109 B109 B109F P109F BV109 OUT109 STATE109 CTR109 REPO P PD DATA SB ALLCSV109 SETX109 RB5_109 WB_RB109 WA_RB109 \
+            EXFULLOFF109 EXFEESOFF109 EXFEESON109 EXFULLON109 EXECOFF109 EXECON109 EXECREP109 SC093_109 PIN093MD5_109 VAULT; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-H2 needs $v109, which 109.0, the chain, step G or step H1 set"; exit 2; }
+done
+
+# ── 109-H2's readers (used by H2b too): what a printed command moves (S108H's rbkmap108, on 109's LK list) and what a repair could leave (8k5) ──
+kmap_rb109() {   # kmap_rb109 — every key of the LK reading (the ladder's and the script's $X list: ALLCSV109, SETX109) in k, s, p and d,
+                 # each as key@place=<sha256 prefix of its JSON value>, sorted; never a value
+  sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
+  python3 -I - "$DATA/kyc_config.json" "$DATA/plugin.sqlite3" "$PD/data/config.json" "$DATA/config.json" "$ALLCSV109,$SETX109" <<'PY' 2>/dev/null || echo unread
+import hashlib, json, os, sqlite3, sys
+kf, db, pf, df, names = sys.argv[1:6]
+want = set(n for n in names.split(',') if n)
+def fread(f):
+    if not os.path.exists(f):
+        return {}
+    d = json.load(open(f, encoding='utf-8'))
+    assert isinstance(d, dict)
+    return d
+c = sqlite3.connect('file:%s?mode=ro' % db, uri=True, timeout=15)
+c.execute('PRAGMA query_only = ON')
+r = c.execute('SELECT data FROM kyc_config WHERE id = 0').fetchone()
+s = json.loads(r[0]) if r else {}
+assert want and isinstance(s, dict)
+out = []
+for p, d in (('k', fread(kf)), ('s', s), ('p', fread(pf)), ('d', fread(df))):
+    for k in d:
+        if k in want:
+            out.append('%s@%s=%s' % (k, p, hashlib.sha256(json.dumps(d[k], sort_keys=True).encode('utf-8')).hexdigest()[:16]))
+print('\n'.join(sorted(out)))
+PY
+}
+kmoved_rb109() { comm -3 <(printf '%s\n' "$1" | LC_ALL=C sort) <(printf '%s\n' "$2" | LC_ALL=C sort) | tr -d '\t' | sed 's/=.*$//' | grep . | LC_ALL=C sort -u | paste -sd' ' -; }   # kmoved_rb109 BEFORE AFTER — the key@place entries that differ
+lb_rb109() {   # lb_rb109 — "N|D|V|S|M|F|L" (S108H's rblb108 on this release's readers): N tmp.* folders the book's owner has in the stand-in
+               # exec's TMPDIR (D their names' digest), V vault.json files under them, S and M the live vault's sha256 prefix and mtime,
+               # F the data folder's file names' digest (after a checkpoint), L the migration ledger's digest
+  local t="${TMPDIR:-/tmp}" o u l
+  o="$(owner104)"; u="${o%%:*}"
+  l="$(find "$t" -mindepth 1 -maxdepth 1 -type d -name 'tmp.*' -uid "$u" 2>/dev/null | LC_ALL=C sort)"
+  sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
+  printf '%s|%s|%s|%s|%s|%s|%s' "$(grep -c . <<<"$l")" "$(sha256sum <<<"$l" | cut -c1-16)" \
+    "$(find "$t" -mindepth 2 -maxdepth 2 -path "$t/tmp.*/vault.json" 2>/dev/null | grep -c .)" \
+    "$(sha256sum < "$VAULT" 2>/dev/null | cut -c1-16)" "$(stat -c %Y "$VAULT" 2>/dev/null)" \
+    "$(find "$DATA" -mindepth 1 -printf '%P\n' 2>/dev/null | LC_ALL=C sort | sha256sum | cut -c1-16)" "$(ledgerx109 | sha256sum | cut -c1-16)"
+}
+
+# ── 109-N39-0 the entry (H1's exit, S1′); the two tools' own words, counted in each from Git ──
+OWNT109=' is not one of the settings this tool manages.'; NYT109='Not yet: connection_quote_full_enabled is on. Switch it off first, then this. Nothing was saved.'
+SAVE109='echo "\n  " . $key . " = " . $new . "\n";'   # both tools' saved line: '  <key> = <value>'
+check "$(live)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kv109 "$(qw109)" st)|$(kept109)|$(LEFT109)|$(git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$OWNT109")|$(git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cE 'existing_customer_enabled|winback_ended_enabled|customer_standing_enabled')|$(git -C "$REPO" show "$P109F:$P/tools/set_config.php" 2>/dev/null | grep -c existing_customer_enabled | sed 's/^[1-9][0-9]*$/named/')|$(git -C "$REPO" show "$B109F:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$NYT109")|$(for c109 in "$B109F" "$P109F"; do git -C "$REPO" show "$c109:$P/tools/set_config.php" 2>/dev/null | grep -cF -- "$SAVE109"; done | paste -sd '' -)" \
+      "$P109|1|off off off off off|fwamt|0|none|1|0|named|1|11" \
+  "109-N39-0 the entry (step H1's exit, S1′): $P109 serving after a --redeploy, the five off, the texts Part FW's sentence with an amount, nothing kept; from Git, $BV109's set_config refuses a key it does not manage and names none of Parts E, V and U's three — the pin's names them — keeps its order rule for quote_fees_enabled, and prints a saved key as '  <key> = <value>', as the pin's does"
+
+# ── N39 — a rollback with E left on (RD31): EC_ON_CMD as H0 prints it, ROLLBACK typed anyway ──
+O39E_109="$(run_line109c "" "$EXECON109")"
+check "$(rc109)|$(has "$O39E_109" '  existing_customer_enabled = 1')|$(st_rb109)" "0|yes|off off on:k+s off off" \
+  "109-N39-00 existing_customer_enabled on by EC_ON_CMD (H0's command, the script's assignment): '  existing_customer_enabled = 1', on in k and s"
+rbxu_rb109 "109-N39"; O39_109="$RBX109_OUT"; B39_109="$(bef_rb109 "$O39_109")"; A39_109="$(aft_rb109 "$O39_109")"
+pre_rb109 "109-N39a" "$B39_109" off off on:k+s off off
+post_rb109 "109-N39b" "$A39_109" $(st_rb109)
+F39_109="$(printed109 "$B39_109" '--key existing_customer_enabled --value 0')"; R39_109="$(printed109 "$A39_109" 'repair-existing_customer_enabled')"
+check "$(st_rb109)|$( [ "$F39_109" = "$EXECOFF109" ] && echo off)|$( [ "$R39_109" = "$EXECREP109" ] && echo repair)|$(grep -cxF -- "      $EXECOFF109" <<<"$A39_109")|$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" fwamt)" <<<"$B39_109")$(grep -cxF -- "$(qwln_rb109 "$WA_RB109" fwamt)" <<<"$A39_109")" \
+      "off off on:k+s off off|off|repair|0|11" \
+  "109-N39c the rollback wrote nothing — existing_customer_enabled still on in k and s; before the question EC_OFF_CMD alone (the script's assignment), after the put-back EC_REPAIR_CMD alone in its place (RD31: $BV109's set_config cannot) and EC_OFF_CMD nowhere; the texts one text before and after — nothing to restore"
+rbcore_rb109 "109-N39d" "$O39_109" same
+# 5g carried for Parts E, V and U: the deploy's --check --redeploy refuses at stage A while E reads on (EVU-G1), its repair printed above
+D9439_109="$(data94)"; fresh109; O39G_109="$(run109c --check --redeploy)"
+nogo109 "109-N39e" "$(qtr109 rb8.nsnogo '$(ns_say "$n")' "existing_customer_enabled in k, s" '$c' EVU-G1)" "$O39G_109" "$D9439_109" "$B109"
+EVUPD109="$(qtv109 inf109.notep)$(qtr109 evu.pd '$c' EVU-G1)"   # EVU-G1's own p/d sentence, as evu_check prints it (step A2's evu.pd; I109 evu_check)
+check "$(grep -cxF -- "      $EXECREP109" <<<"$O39G_109")|$(has "$O39G_109" "$(qtv109 rb9.evunogo)")|$(has "$O39G_109" "$EVUPD109")|$(st_rb109)" "1|yes|no|off off on:k+s off off" \
+  "109-N39e' EVU-G1 names existing_customer_enabled in k, s, the repair printed above it once (each command alone); no p/d note — EVU-G1's own sentence ('WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE …', RVC-4), absent because it reads on in k and s only (its positive control: 109-N39e\"'); the switch unchanged"
+# ── 109-N39e" — that reading's positive control (H2-3): existing_customer_enabled '1' in p as well (a FIXTURE, the file kept first),
+# the same --check --redeploy: EVU-G1 names p, k and s and prints its p/d sentence, the repair still once; then p put back ──
+PC39_109="$( [ -e "$PD/data/config.json" ] && sha256sum < "$PD/data/config.json" | cut -c1-16 || echo absent)"
+X39P_109="$(fxs107 p h39p '{"existing_customer_enabled":"1"}')"
+check "$(sd106 "$X39P_109" 0 fixture)|$(nskept107)|$(st_rb109)" "true|$( [ "$(sd106 "$X39P_109" 0 was)" = present ] && echo 2 || echo 1)|off off on:p+k+s off off" \
+  "109-N39e\"0 the control's plant (a FIXTURE, the chain's fx_file): existing_customer_enabled '1' in <plugin>/data/config.json (p) beside k and s, the file kept first (its record, and its bytes where it was there); places109 reads it on in p, k and s"
+D9439P_109="$(data94)"; fresh109; O39P_109="$(run109c --check --redeploy)"
+nogo109 "109-N39e\"" "$(qtr109 rb8.nsnogo '$(ns_say "$n")' "existing_customer_enabled in p, k, s" '$c' EVU-G1)" "$O39P_109" "$D9439P_109" "$B109"
+check "$(has "$O39P_109" "$EVUPD109")|$(grep -cxF -- "      $EXECREP109" <<<"$O39P_109")" "yes|1" \
+  "109-N39e\"' the control: with existing_customer_enabled on in p too, EVU-G1's p/d sentence appears — the repair below writes k and s only, and this script writes neither — the repair still printed once: so 109-N39e''s 'no' is a reading that can say yes"
+X39PB_109="$(fxb107 p h39p)"
+check "$(sd106 "$X39PB_109" 0 fixture)|$(nskept107)|$(st_rb109)|$( [ -e "$PD/data/config.json" ] && sha256sum < "$PD/data/config.json" | cut -c1-16 || echo absent)" "true|0|off off on:k+s off off|$PC39_109" \
+  "109-N39e\"* p put back by the fixture, its bytes as before the plant (or absent, as it was), nothing kept; existing_customer_enabled still on in k and s"
+# 8k1 carried: EC_OFF_CMD, printed before the question, run now that 5.18.108's set_config is installed — refused, nothing moved
+KM39_109="$(kmap_rb109)"; O39F_109="$(run_line109c "" "$F39_109")"
+check "$(rc109)|$(grep -cxF -- "  \"existing_customer_enabled\"$OWNT109" <<<"$O39F_109")|$(has "$O39F_109" '  existing_customer_enabled = 0')|$(kmoved_rb109 "$KM39_109" "$(kmap_rb109)")|$( [ "$(grep -c '@k=' <<<"$KM39_109")" -ge 3 ] && echo read)|$(st_rb109)" \
+      "0|1|no||read|off off on:k+s off off" \
+  "109-N39f EC_OFF_CMD as printed before the question, run under $BV109: '\"existing_customer_enabled\" is not one of the settings this tool manages', nothing saved — no LK key moved in k, s, p or d (the line's exit status is its tee's)"
+# 8k5-0 the nothing-left-behind reading and its control: a folder mktemp makes as the book's owner through the stand-in's exec
+LB039_109="$(lb_rb109)"
+CTD39_109="$(dk104 exec -u "$(owner104)" "$CTR109" sh -c 'mktemp -d')"
+LBC39_109="$(lb_rb109)"
+CTU39_109="$(owner104)"; CTU39_109="${CTU39_109%%:*}"; CTB39_109="${CTD39_109##*/}"
+CTW39_109="$(case "$CTD39_109" in "${TMPDIR:-/tmp}"/tmp.?*) echo here ;; '') echo none ;; *) echo "elsewhere:$CTD39_109" ;; esac)"   # where mktemp made it: lb_rb109 reads ${TMPDIR:-/tmp}
+# removed wherever mktemp made it — one absolute line, its last part tmp.<something>, a directory (not a link) the book's owner
+# owns — so that a TMPDIR other than lb_rb109's fails this check alone, never the step's /tmp rule as well
+if [ "$(grep -c . <<<"$CTD39_109")" = 1 ] && [ "${CTD39_109#/}" != "$CTD39_109" ] && [ "${CTB39_109#tmp.}" != "$CTB39_109" ] && [ -n "${CTB39_109#tmp.}" ] \
+   && [ -d "$CTD39_109" ] && [ ! -L "$CTD39_109" ] && [ "$(stat -c %u -- "$CTD39_109" 2>/dev/null)" = "$CTU39_109" ]; then rm -rf -- "$CTD39_109"; fi
+check "$CTW39_109|$( [ -n "$CTD39_109" ] && [ ! -e "$CTD39_109" ] && echo gone || echo "left:${CTD39_109:-none}")|$(( $(n103 "$(cut -d'|' -f1 <<<"$LBC39_109")") - $(n103 "$(cut -d'|' -f1 <<<"$LB039_109")") ))|$( [ "$(cut -d'|' -f2 <<<"$LBC39_109")" != "$(cut -d'|' -f2 <<<"$LB039_109")" ] && echo seen)|$( [ "$(lb_rb109)" = "$LB039_109" ] && echo back)|$(for x109 in 4 5 6 7; do [ -n "$(cut -d'|' -f"$x109" <<<"$LB039_109")" ] && echo r; done | grep -c .)" "here|gone|1|seen|back|4" \
+  "109-N39g-0 8k5's reading and its control: a folder made by mktemp -d as the book's owner through the stand-in's own exec path, in the TMPDIR lb_rb109 reads (else named here), is seen (one more, the list moved), and after its removal (wherever it was made) the reading is as before; the live vault, the data folder's names and the ledger each read"
+KM39R_109="$(kmap_rb109)"; LB39_109="$(lb_rb109)"
+O39R_109="$(run_line109c "" "$R39_109")"
+check "$(has "$O39R_109" '  existing_customer_enabled = 0')|$(kmoved_rb109 "$KM39R_109" "$(kmap_rb109)")|$(st_rb109)|$(kvs109 kjv existing_customer_enabled)|$(kvs109 sjv existing_customer_enabled)|$( [ "$(lb_rb109)" = "$LB39_109" ] && echo nothing)" \
+      'yes|existing_customer_enabled@k existing_customer_enabled@s|off off off off off|"0"|"0"|nothing' \
+  "109-N39g EC_REPAIR_CMD as RB109 printed it, run under $BV109 (5.18.109's own set_config from the release commit's git archive, as the book's owner, against the data folder): '  existing_customer_enabled = 0' — that key alone moves, in k and s, to '0'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before"
+chkrd_rb109 "109-N39h"
+drdu_rb109 "109-N39i"
+
+# ── N40 — a rollback with Part QF left on: both on, ROLLBACK typed; 5.18.108's own off pair after the put-back, in true words ──
+O40A_109="$(run_line109c "" "$EXFEESON109")"; O40B_109="$(run_line109c "" "$EXFULLON109")"
+check "$(has "$O40A_109" '  quote_fees_enabled = 1')$(has "$O40B_109" '  connection_quote_full_enabled = 1')|$(st_rb109)" "yesyes|on:k+s on:k+s off off off" \
+  "109-N40-0 Part QF on by its own commands, quote_fees_enabled first: on in k and s"
+rbxu_rb109 "109-N40"; O40_109="$RBX109_OUT"; B40_109="$(bef_rb109 "$O40_109")"; A40_109="$(aft_rb109 "$O40_109")"
+pre_rb109 "109-N40a" "$B40_109" on:k+s on:k+s off off off
+post_rb109 "109-N40b" "$A40_109" $(st_rb109)
+rbcore_rb109 "109-N40c" "$O40_109" same
+# 5g carried: a --redeploy while both read on — NS-G1 refuses at stage A, before either question
+D9440_109="$(data94)"; fresh109; O40G_109="$(run109c --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY" --redeploy)"
+nogo109 "109-N40d" "$(qtr109 rb8.nsnogo '$(ns_say "$n")' "quote_fees_enabled in k, s; connection_quote_full_enabled in k, s" '$c' NS-G1)" "$O40G_109" "$D9440_109" "$B109"
+check "$(has "$O40G_109" "$(qtv109 rb8.nspd)")|$(unans109)|$(jv109 quote_fees_enabled)|$(js109 connection_quote_full_enabled)" \
+      "no|key1=$(qtv109 tag109.prompt),key2=$(qtv109 inf109.typedeploy)|\"1\"|\"1\"" \
+  "109-N40d' NS-G1 names quote_fees_enabled in k, s and connection_quote_full_enabled in k, s — no p/d capitals; neither question reached (both answers left unanswered, the binding rule's reading); the keys unchanged"
+E40_109="$(printed109 "$A40_109" '--key quote_fees_enabled --value 0')"; F40_109="$(printed109 "$A40_109" '--key connection_quote_full_enabled --value 0')"
+KM40A_109="$(kmap_rb109)"; O40E_109="$(run_line109c "" "$E40_109")"; KA40_109="$(kmap_rb109)"
+check "$( [ "$E40_109|$F40_109" = "$EXFEESOFF109|$EXFULLOFF109" ] && echo printed)|$(grep -cxF -- "  $NYT109" <<<"$O40E_109")|$(has "$O40E_109" '  quote_fees_enabled = 0')|$(kmoved_rb109 "$KM40A_109" "$KA40_109")|$( [ "$(grep -c '@k=' <<<"$KM40A_109")" -ge 3 ] && [ "$(grep -c '@k=' <<<"$KA40_109")" -ge 3 ] && echo read)|$(st_rb109)" \
+      "printed|1|no||read|on:k+s on:k+s off off off" \
+  "109-N40e the refused order first: quote_fees_enabled's off command as RB109 printed it (QF_FEES_OFF_CMD), run under $BV109 while connection_quote_full_enabled reads on — 'Not yet: connection_quote_full_enabled is on …', nothing saved, no LK key moved (both readings read)"
+KM40B_109="$(kmap_rb109)"; O40F_109="$(run_line109c "" "$F40_109")"
+check "$(has "$O40F_109" '  connection_quote_full_enabled = 0')|$(kmoved_rb109 "$KM40B_109" "$(kmap_rb109)")|$(st_rb109)" \
+      "yes|connection_quote_full_enabled@k connection_quote_full_enabled@s|off on:k+s off off off" \
+  "109-N40f then connection_quote_full_enabled's, as printed (QF_FULL_OFF_CMD, $BV109's own set_config — it manages both): '  connection_quote_full_enabled = 0', that key alone moves, in k and s"
+KM40C_109="$(kmap_rb109)"; O40H_109="$(run_line109c "" "$E40_109")"
+check "$(has "$O40H_109" '  quote_fees_enabled = 0')|$(kmoved_rb109 "$KM40C_109" "$(kmap_rb109)")|$(st_rb109)|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 sjv quote_fees_enabled connection_quote_full_enabled)" \
+      'yes|quote_fees_enabled@k quote_fees_enabled@s|off off off off off|"0"|"0"|"0"|"0"' \
+  "109-N40g then quote_fees_enabled's, as printed, now in its order: '  quote_fees_enabled = 0' — that key alone moves; both '0' in k and s"
+chkrd_rb109 "109-N40h"
+drdu_rb109 "109-N40i"
+
+# ── 109-N40z the exit (step H2b's entry): S1′ again, after N40's --redeploy ──
+check "$(live)|$(inst_ver)|$(installed109 "$P109F")|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled existing_customer_enabled)|$(kvs109 sjv quote_fees_enabled connection_quote_full_enabled existing_customer_enabled)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)|$(kv109 "$(ledgerx109)" mig093)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)" \
+      "$P109|$V109|0|1|off off off off off|\"0\"|\"0\"|\"0\"|\"0\"|\"0\"|\"0\"|fwamt|yes|1|0|0|0|none" \
+  "109-N40z the exit (step H2b's entry, S1′): $P109 serving after the --redeploy, every file the pin's, REDEPLOY 1; the five off — Part QF's two and existing_customer_enabled '0' in k and s, by the commands as printed; the texts Part FW's sentence with an amount, one text; 093 in the ledger; nothing kept, no trigger armed"
+# ══ STEP109 H2b ══
+# F16: none — N41–N43 bring no inbound message: a typed rollback not verified and its put-back by hand, a ledger093 plant (the ledger and schema, never wa_messages), a master close pass (bracketed, mpcheck109), RB_NOTHING runs, the printed switch commands
+echo; echo "== 109-H2b. a rollback not verified, 093 absent at stage A, RB_NOTHING (S1′ → 3767406 serving; N41–N43) =="
+# Step H2b (MAP-rehearse §6 N41–N43; S108H 108-8 steps 8 and 10: 8o not verified, the repairs as printed with nothing left
+# behind, 8l p planted after the repairs (109-N43p), 8k6 RB_NOTHING; carried for Parts E, V and U by RD31) — step H2's second
+# half since the fixer round (H2-6: N39–N43 whole was over §7.2's 60 minutes by its run count), split at the S1′ boundary after
+# 109-N40i. Its marker needs the integrator's lines elsewhere: this block in rehearse.sh after H2's and before I's, H2b in
+# devres109.sh's DR109_STEPS and in seq109.sh's and post109.sh's STEPS (after H2), its row in MAP-rehearse §7.2 and in
+# FIXTURES F16's table (notes-H2.md says each). Entry: H2's exit (109-N40z), S1′. Exit (step I's entry, N44's dredeploy109):
+# 3767406 (5.18.108) serving after a typed rollback, every one of the five off — Part QF's two and existing_customer_enabled
+# '0' in k and s by the repairs as printed — the texts as found, nothing kept, no trigger armed. G's, H1's and H2's helpers
+# are this step's. N42 follows FIXTURES F21 ("a rollback with 093 absent at its stage A: on S1, ledger093 absent, the book
+# kept first"), not MAP-rehearse's "from S0, deploy with .noboot109", and leaves out F21's closing reset109: see notes-H2b.md
+# (OPEN 1) — S0 would undo what N43 ("after the repairs") and step I's N44 (the owner's steps read done) stand on.
+for f109 in rbx109 dredeploy109 run109c run_line109c rc109 last109 unans109 fresh109 checkgo109 nogo109 ledgerx109 logmig109 places109 \
+            qw109 seedk109 sd109 seedcode109 kept109 stk109 LEFT109 rbcopy109 rbset109 armrb109 verd109 installed109 data94 qcheck106 \
+            master106 mpcheck109 owner104 dk104 sqx qtr109 qtv109 sget109 has check n103 live inst_ver pk109 pb109 execw109 \
+            fxs107 fxb107 sd106 nskept107 anc109 mutant109 jv109 js109 kvs109 kv109 printed109 \
+            pre_rb109 post_rb109 rbcore_rb109 rbxu_rb109 drdu_rb109 chkrd_rb109 st_rb109 ex_rb109 ord_rb109 lnhas_rb109 bef_rb109 aft_rb109 \
+            nrst_rb109 qwln_rb109 pf_rb109 cw_rb109 capsln_rb109 kmap_rb109 kmoved_rb109 lb_rb109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-H2b needs $f109(), which 109.0, the chain, step A1, step G, step H1 or step H2 defined"; exit 2; }
+done
+for v109 in P109 V109 B109 B109F P109F BV109 OUT109 STATE109 CTR109 REPO P PD DATA SB ALLCSV109 SETX109 RB5_109 WB_RB109 WA_RB109 \
+            EXFULLOFF109 EXFEESOFF109 EXFEESON109 EXFULLON109 EXECOFF109 EXECON109 EXECREP109 EXPB109 SC093_109 PIN093MD5_109 VAULT DATE_TS98 \
+            DHF109 DC109 CHANGED109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-H2b needs $v109, which 109.0, the chain, step G, step H1 or step H2 set"; exit 2; }
+done
+
+# ── 109-H2b's own readers of pb_para (N41 alone reads them) ──
+RON109="$(sed -nE 's/.*echo "(reads on)".*/\1/p' <<<"$(qtv109 p4.pbkq)")"   # pb_para's word for a switch that reads on
+UNMG109="$(sed -nE 's/^echo "(.*)"$/\1/p' <<<"$(qtv109 rb9.pbunmg)")"      # "refuses it (unmanaged)": the installed set_config 3767406's
+PBPUT109="$(sed -E 's/\$PUTBACK_SHOW.*$//; s/\$BASELINE_VERSION/'"$BV109"'/' <<<"$(qtv109 rb9.pbput)")"   # " Put 5.18.108 back by hand, with its own command:"
+
+# ── 109-H2b-0 the entry (step H2's exit, S1′), read — never assumed ──
+check "$(live)|$(inst_ver)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled existing_customer_enabled)|$(kv109 "$(qw109)" st)|$(kv109 "$(ledgerx109)" mig093)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)" \
+      "$P109|$V109|1|off off off off off|\"0\"|\"0\"|\"0\"|fwamt|1|0|0|0|none" \
+  "109-H2b-0 the entry (step H2's exit, S1′): $P109 serving after a --redeploy (REDEPLOY 1), the five off — Part QF's two and existing_customer_enabled '0' in k — the texts Part FW's sentence with an amount, 093 in the ledger; nothing kept, no trigger armed"
+
+# ── N41 — not verified, then put back by hand (RVC-6; S108H 8o carried): .rbfail109 armed with Part QF and E on ──
+O41A_109="$(run_line109c "" "$EXFEESON109")"; O41B_109="$(run_line109c "" "$EXFULLON109")"; O41C_109="$(run_line109c "" "$EXECON109")"
+check "$(has "$O41A_109" '  quote_fees_enabled = 1')$(has "$O41B_109" '  connection_quote_full_enabled = 1')$(has "$O41C_109" '  existing_customer_enabled = 1')|$(st_rb109)" "yesyesyes|on:k+s on:k+s on:k+s off off" \
+  "109-N41-0 Part QF's two and existing_customer_enabled on, each by its own command: on in k and s"
+RFB0_109="$(n103 "$(grep -c . "$SB/rbfail109.fired" 2>/dev/null)")"; RC041_109="$(rbcopy109)"
+armrb109
+fresh109; O41_109="$(run109c --type "$(qtv109 inf109.typerb)=ROLLBACK" --rollback)"; T41_109="$(last109)"; RC41_109="$(rc109)"
+check "$RC41_109|$(( $(n103 "$(grep -c . "$SB/rbfail109.fired" 2>/dev/null)") - RFB0_109 ))|$(LEFT109)|$(live)|$(installed109 "$B109F")|$(( $(rbcopy109) - RC041_109 ))|$(verd109 "$O41_109")|$(has "$O41_109" "$(qtv109 inf109.typerb)")|$(unans109 "$T41_109")" \
+      "1|1|none|$B109|0|1|none|yes|none" \
+  "109-N41 a typed rollback whose record reads wrong once (H7′, .rbfail109 armed): ROLLBACK typed at its prompt, $BV109's files copied, the hook spent once, exit 1 — $B109 serving by its record, every file $V109 changes $BV109's, one rollback record with its copy time; no verdict line"
+# H7′ is spent only by the record read that names $B109 after one naming $P109: where the run stopped before it, the hook is still
+# armed (109-N41 FAILs on LEFT109) — disarmed here, said once, so that no later case runs under it
+case ",$(LEFT109)," in *,.rbfail109,*|*,.rbfail109.seen,*) rm -f "$SB/.rbfail109" "$SB/.rbfail109.seen"; echo "  note  RH-NOTE 109-N41: .rbfail109 was still armed after the run — the hook did not fire (109-N41 FAILs for it above); disarmed here, so that no later case runs under it" ;; esac
+B41_109="$(bef_rb109 "$O41_109")"; A41_109="$(aft_rb109 "$O41_109")"
+pre_rb109 "109-N41a" "$B41_109" on:k+s on:k+s on:k+s off off
+PBH109="$(pf_rb109 rb9.pbhead "$OUT109")"; PBH109="${PBH109#$'\n\n'}$(pf_rb109 rb8.pbtoolline "${B109:0:7}" "${B109:0:7}'s")"
+PBT109="$(pf_rb109 rb9.pbtexts "$(cw_rb109 fwamt)" "$BV109")"; PBT109="${PBT109#$'\n'}$(pf_rb109 rb9.pbrb "$BV109" "$V109" "$BV109")$PBPUT109"
+L41_109=("  connection_quote_full_enabled $RON109 $(pf_rb109 rb9.pbeither)" "      $EXFULLOFF109" "$(pf_rb109 p4.pbsaved connection_quote_full_enabled)"
+         "  quote_fees_enabled $RON109 $(pf_rb109 rb9.pbeither)" "      $EXFEESOFF109" "$(pf_rb109 p4.pbsaved quote_fees_enabled)$(qtv109 p4.pbfeesref)"
+         "  existing_customer_enabled $RON109 $(pf_rb109 rb9.pbrepair "$UNMG109" "$V109")" "      $EXECREP109" "$(pf_rb109 p4.pbsaved existing_customer_enabled)"
+         "$PBT109" "      $EXPB109")
+check "$(grep -cxF -- "$(qtv109 inf109.stopp)$(qtr109 rb8.notver '$(live_commit)' "$B109")$(qtv109 p4.hazard)" <<<"$A41_109")|$(grep -cxF -- "$PBH109" <<<"$A41_109")|$(for l109 in "${L41_109[@]}"; do grep -cxF -- "$l109" <<<"$A41_109"; done | paste -sd '' -)|$(ord_rb109 "$A41_109" "      $EXFULLOFF109" "      $EXFEESOFF109" "      $EXECREP109" "      $EXPB109")|$(grep -cxF -- "      $EXPB109" <<<"$O41_109")|$(has "$A41_109" "$(qtv109 rb8.nfd)")|$(grep -cxF -- "      $EXECOFF109" <<<"$A41_109")|$(grep -cF -- "$(qtr109 rb9.capspost '$EXPECTED_VERSION' "$V109" '$OUT' "$OUT109")" <<<"$O41_109")|$(nrst_rb109 "$O41_109")" \
+      "1|1|11111111111|ordered|1|yes|0|0|0" \
+  "109-N41b its stop: 'the rollback did not verify (live=$B109)', PUTBACK_HAZARD, then pb_para rb — tools/set_config.php installed now $B109's; Part QF's two 'run on either release's set_config' (QF_FULL_OFF_CMD, then QF_FEES_OFF_CMD with its order note), existing_customer_enabled the repair since the installed set_config refuses it (unmanaged), each alone with its saved line; the texts one text, nothing to restore, the repair the route that remains — and PUTBACK_CMD alone, once in the run, in that order; 'Nothing further was done'; no off command for E after the question, no RB109, no restore line"
+qcheck106 "109-N41b q"   # its copy wrote RB_COPY_AT before the verify failed: A14 of any later deploy needs the quarantine's --check after it
+# ── 109-N41c — PUTBACK_CMD as printed, run as printed (S108H 8o's put-back by hand). Its line ends in its log's tee, so its exit
+# status is tee's (0), and every reading the rollback already made true (3767406 serving, the files $BV109's) holds whether it
+# did anything or not: what only a completed put-back produces is read instead — git's own line for the checkout, deploy-hybrid.sh's
+# own closing line (counted from Git at $B109F first), the stand-in docker's calls of that run (the container's /data mount
+# asked, its record read back), the record rewritten — beside its positive control: one installed file of the delta (SAFETY.md,
+# a document the plugin never executes) kept by pk109 and made to differ first, which only the put-back's copy makes $BV109's
+# again; the keep taken away after ──
+P41_109="$(printed109 "$A41_109" 'deploy-hybrid.sh; git checkout -;')"
+REF41_109="$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+PB41F_109="SAFETY.md"; DHOK41_109='echo "  ✓ container now serves $SEEN"'
+check "$(git -C "$REPO" show "$B109F:scripts/deploy-hybrid.sh" 2>/dev/null | grep -cF -- "$DHOK41_109")|$(git -C "$REPO" show "$B109F:scripts/deploy-hybrid.sh" 2>/dev/null | grep -cF -- 'echo "$HEAD" > "$DEST/.deployed-commit"')|$(git -C "$REPO" log -1 --format=%h "$B109F" -- "$P" 2>/dev/null)|$(tr ' ' '\n' <<<"$CHANGED109" | grep -cxF -- "$PB41F_109")|$(git -C "$REPO" cat-file -e "$B109F:$P/$PB41F_109" 2>/dev/null && echo tracked)" \
+      "1|1|$B109|1|tracked" \
+  "109-N41c-g from Git, before the put-back: $BV109's scripts/deploy-hybrid.sh (the one PUTBACK_CMD runs, at $B109) prints '  ✓ container now serves <commit>' once it has read its record back through the container, and writes that record whole (>); its plugin's last commit $B109; SAFETY.md one of the files $V109 changes, tracked at $B109 — the control's file"
+pk109 n41safety "$PD/$PB41F_109"; printf '\n%s\n' 'RH109SECRET- 109-N41c control: a line no release has' >> "$PD/$PB41F_109"
+DC041_109="$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)"
+check "$(installed109 "$B109F")|$(cmp -s <(git -C "$REPO" show "$B109F:$P/$PB41F_109" 2>/dev/null) "$PD/$PB41F_109" && echo same || echo differs)|$( [ -n "$DC041_109" ] && echo record)" "1|differs|record" \
+  "109-N41c0 the control's plant: <plugin>/SAFETY.md kept first (pk109) and a line appended — installed109 now reads one file of the delta not $BV109's, so a put-back that copied nothing leaves it so; the record's time read"
+O41P_109="$(run_line109c "" "$P41_109")"; T41P_109="$(last109)"
+check "$( [ "$P41_109" = "$EXPB109" ] && echo printed)|$(grep -c "^HEAD is now at $B109 " <<<"$O41P_109")|$(grep -cxF -- "  ✓ container now serves $B109" <<<"$O41P_109")|$(execw109 "$T41P_109" "$DHF109")|$( [ "$(n103 "$(execw109 "$T41P_109" "$DC109")")" -ge 1 ] && echo read)|$( [ -n "$DC041_109" ] && [ "$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)" != "$DC041_109" ] && echo rewritten)|$(tail -n1 "$PD/.deployed-commit" 2>/dev/null | tr -cd '0-9a-f')|$(installed109 "$B109F")|$(cmp -s <(git -C "$REPO" show "$B109F:$P/$PB41F_109" 2>/dev/null) "$PD/$PB41F_109" && echo same || echo differs)|$(live)|$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null)|$(LEFT109)|$( [ -s "$OUT109/putback-$DATE_TS98.log" ] && stat -c %a "$OUT109/putback-$DATE_TS98.log")" \
+      "printed|1|1|1|read|rewritten|$B109|0|same|$B109|$REF41_109|none|600" \
+  "109-N41c PUTBACK_CMD as printed (PUTBACK_CMD's own assignment), run as printed — the documented deploy of $B109 from its own checkout: git's own 'HEAD is now at $B109 …', deploy-hybrid.sh's own '  ✓ container now serves $B109' (its copy done and read back through the container), the stand-in docker asked once for the container's /data mount and the record read in that run, the record rewritten (its time moved), naming $B109; the control's file $BV109's again, every file of the delta with it (installed109 0) — the copy happened; $B109 serving; the clone back on its own ref; the put-back's own log in $OUT109, mode 600"
+check "$(pb109 n41safety)|$(installed109 "$B109F")|$(stk109)" "same|0|0" \
+  "109-N41c* the control's keep taken away: SAFETY.md put back as kept — $BV109's bytes, owner and mode, which the put-back's copy had written already (pb109 same) — nothing kept"
+qcheck106 "109-N41c q"
+F41_109="$(printed109 "$A41_109" '--key connection_quote_full_enabled --value 0')"; E41_109="$(printed109 "$A41_109" '--key quote_fees_enabled --value 0')"; R41_109="$(printed109 "$A41_109" 'repair-existing_customer_enabled')"
+O41F_109="$(run_line109c "" "$F41_109")"; O41E_109="$(run_line109c "" "$E41_109")"; LB41_109="$(lb_rb109)"; O41R_109="$(run_line109c "" "$R41_109")"
+check "$( [ "$F41_109|$E41_109|$R41_109" = "$EXFULLOFF109|$EXFEESOFF109|$EXECREP109" ] && echo printed)|$(has "$O41F_109" '  connection_quote_full_enabled = 0')$(has "$O41E_109" '  quote_fees_enabled = 0')$(has "$O41R_109" '  existing_customer_enabled = 0')|$(st_rb109)|$( [ "$(lb_rb109)" = "$LB41_109" ] && echo nothing)|$(live)" \
+      "printed|yesyesyes|off off off off off|nothing|$B109" \
+  "109-N41d the repairs as pb_para printed them, run as printed, in its order — connection_quote_full_enabled, quote_fees_enabled ($BV109's set_config, which manages both), existing_customer_enabled (the repair): each '<key> = 0'; all five off; 8k5: the repair left nothing behind; $B109 serving"
+# ── N42 — a rollback with 093 absent at its stage A (RVC-1, RD27; FIXTURES F21): S1′ again, 093 taken off the book (kept
+# first), ROLLBACK typed; RB's ledger rule 'either', LK-RB1 through lk_mg_g1; 5.18.108's runner applies 093 from the file
+# the rollback leaves on disk; a --check --redeploy reads MG-G1 present; the book put back. Read from the script, not the map:
+# in a rollback, section V (I109 15651: V1's GET of the public address) runs after do_rollback and boots the store under
+# 3767406, whose runner applies 093 from the file on disk; RB's db_judge (I109 17529) reads DBS_RB after it — so RB's rule
+# 'either' sees exactly 093 added, LK-RB1 093's self-check row added, and 093 is in the ledger when the run ends (109-N42c),
+# before master106 (MAP N42's "then master106 applies it" is that boot's; master's pass finds nothing to apply, 109-N42d).
+# DBS_A (I109 14780, stage A) is read with 5.18.109 still serving: anything that boots the live store between the plant and
+# that line — a page of the stand-in, a master pass — would apply 093 again with the pin's runner and the case would read
+# 'same'; nothing of this case does, and 'either' stays strict: rbcore_rb109's "read 093 absent" clause FAILs it otherwise ──
+chkrd_rb109 "109-N42-0"
+drdu_rb109 "109-N42-1"
+LG42_109="$(logmig109)"
+P42_109="$(seedk109 "$PD" ledger093 l42r '"what":"absent"')"; L42_109="$(ledgerx109)"
+check "$(sd109 "$P42_109" op)|$(seedcode109 "$P42_109")|$(kv109 "$L42_109" mig093)|$(kv109 "$L42_109" obj093)|$(kv109 "$L42_109" col093)|$(kv109 "$L42_109" last)|$( [ "$(kept109)" = "$(sd109 "$P42_109" kept_files)" ] && echo kept)|$(live)" \
+      "ledger093||0|0|0|092|kept|$P109" \
+  "109-N42a the plant (F19/F21, ledger093 'absent' on S1′, the book kept first — kept109 its kept_files): everything of 093 taken off the book — no ledger row, no objects, no column, 092 the last row — while $P109 serves; its file stays on disk"
+rbxu_rb109 "109-N42"; O42_109="$RBX109_OUT"
+rbcore_rb109 "109-N42b" "$O42_109" either
+L42B_109="$(ledgerx109)"; LG42B_109="$(logmig109)"
+check "$(kv109 "$L42B_109" mig093)|$(kv109 "$L42B_109" sc093)|$(kv109 "$L42B_109" last)|$(kv109 "$L42B_109" cks093)|$(live)" "1|$SC093_109/$SC093_109|093|${PIN093MD5_109:0:16}|$B109" \
+  "109-N42c after it: 093 applied again — by $BV109's own runner at the first boot after the put-back, from the file the rollback leaves on disk (RD20, RVC-1) — its ledger row the last, its checksum the pin's file's, its self-check row $SC093_109/$SC093_109; $B109 serving"
+echo "  note  RH-NOTE 109-N42c: migration.log's OK lines for 093 before the plant $(kv109 "$LG42_109" ok093), after the rollback $(kv109 "$LG42B_109" ok093) — the boot that applied it under $BV109 (recorded as read; the ledger row above is the evidence)"
+master106 "109-N42m"
+mpcheck109 "109-N42m mp"
+check "$(kv109 "$(ledgerx109)" mig093)|$(kv109 "$(ledgerx109)" last)" "1|093" \
+  "109-N42d master's pass under $BV109 (MAP-rehearse N42's boot): 093 still applied, the last row — nothing more to apply"
+chkrd_rb109 "109-N42e"
+U42_109="$(seedk109 "$PD" ledger093_undo l42r '"what":"absent"')"
+check "$(sd109 "$U42_109" since)|$(sd109 "$U42_109" kept_files)|$(seedcode109 "$U42_109")|$(kept109)|$(kv109 "$(ledgerx109)" mig093)|$(kv109 "$(ledgerx109)" sc093)|$(st_rb109)" "moved|0||0|1|$SC093_109/$SC093_109|off off off off off" \
+  "109-N42u the book put back as kept (ledger093_undo — 'moved': the rollback's boot applied 093 since the plant): 093 whole as the pin's runner applied it, nothing kept; the five as the plant found them"
+
+# ── 109-N43p — RB_NOTHING with quote_fees_enabled '1' planted in p after the repairs (S108H 8l carried: MAP-rehearse §2's
+# "8l p planted"; RD31, RVC-4): RB109's capitals AFTER THE ROLLBACK name p and its p/d note says the commands write k and s
+# only; a weakened rb_pd loses the note and keeps the capitals; a --check still refuses on p (NS-G1, the p/d capitals); p
+# put back by the fixture before N43 reads the five off ──
+X43P_109="$(fxs107 p h43p '{"quote_fees_enabled":"1"}')"
+check "$(sd106 "$X43P_109" 0 fixture)|$(nskept107)|$(st_rb109)" "true|$( [ "$(sd106 "$X43P_109" 0 was)" = present ] && echo 2 || echo 1)|off on:p off off off" \
+  "109-N43p0 the plant (a FIXTURE, the chain's fx_file): quote_fees_enabled '1' in <plugin>/data/config.json (p) after the repairs, the file kept first (its record, and its bytes where it was there); places109 reads it on in p alone, k and s '0'"
+RS43P_109="$(rbset109)"; fresh109; O43P_109="$(run109c --rollback)"; T43P_109="$(last109)"
+check "$(rc109)|$(verd109 "$O43P_109")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb8.rbnoth '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")" <<<"$O43P_109")|$(has "$O43P_109" "$(qtv109 inf109.typerb)")|$(rbset109)|$(live)|$(unans109 "$T43P_109")|$(st_rb109)" \
+      "0|PASSED|1|no|$RS43P_109|$B109|none|off on:p off off off" \
+  "109-N43p --rollback with $BV109 serving (RB_NOTHING) and p planted: nothing rolled back, no question, no record, PASSED — the switch is a note, never a FAIL (RD31); the plant as it was"
+post_rb109 "109-N43p'" "$O43P_109" $(st_rb109)
+anc109 rb9pdanc "$(qtv109 rb9.pdanc)" 'case "$a+" in *[+]x[+]*) return 0 ;; esac; return 1; }'   # step G's anchor, written again (the same text)
+fresh109; mutant109 h43p-pd rb9pdanc -- --rollback
+check "$(grep -cxF -- "$(qtv109 inf109.notep)$(qtv109 rb9.pdpost)" <<<"$MUT109")|$(grep -cxF -- "$(capsln_rb109 post off on:p off off off)" <<<"$MUT109")|$(grep -cxF -- "      $EXFEESOFF109" <<<"$MUT109")|$MUTRC109|$(st_rb109)" \
+      "0|1|1|0|off on:p off off off" \
+  "109-N43pw a weakened copy whose rb_pd matches no place (S108H 8l'): on the same plant RB109's capitals still name p and quote_fees_enabled's off command is still printed — the p/d note gone: caught"
+D9443P_109="$(data94)"; fresh109; O43PC_109="$(run109c --check)"
+nogo109 "109-N43p\"" "$(qtr109 rb8.nsnogo '$(ns_say "$n")' "quote_fees_enabled in p" '$c' NS-G1)" "$O43PC_109" "$D9443P_109" "$B109"
+check "$(has "$O43PC_109" "$(qtv109 rb8.nspd)")|$(st_rb109)" "yes|off on:p off off off" \
+  "109-N43p\"' a $V109 --check on the same plant still refuses on p, with the p/d capitals sentence: the commands write k and s only, and this script writes neither (RVC-4)"
+X43PB_109="$(fxb107 p h43p)"
+check "$(sd106 "$X43PB_109" 0 fixture)|$(nskept107)|$(st_rb109)|$(jv109 quote_fees_enabled)|$(js109 quote_fees_enabled)" 'true|0|off off off off off|"0"|"0"' \
+  "109-N43p* p put back by the fixture, nothing kept; k and s '0' (the repairs'), the five off"
+
+# ── N43 — --rollback while 5.18.108 serves (RB_NOTHING) after the repairs (8k6 carried): the five read off; a --check reads
+# NS-G1 and EVU-G1 ok with '0' present ──
+RS43_109="$(rbset109)"; fresh109; O43_109="$(run109c --rollback)"; T43_109="$(last109)"
+check "$(rc109)|$(verd109 "$O43_109")|$(grep -cxF -- "$(qtv109 inf109.notep)$(qtr109 rb8.rbnoth '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")" <<<"$O43_109")|$(lnhas_rb109 "$O43_109" "$(qtv109 inf109.notep)$(qtr109 rb8.lkrb1nj '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")")|$(has "$O43_109" "$(qtv109 inf109.typerb)")|$(has "$O43_109" "$(qtv109 inf109.rbhdr)")|$(rbset109)|$(live)|$(unans109 "$T43_109")" \
+      "0|PASSED|1|1|no|no|$RS43_109|$B109|none" \
+  "109-N43 --rollback with $BV109 serving (RB_NOTHING): nothing to roll back, LK-RB1 not judged, no rb_pre109 and no question, no record; PASSED"
+post_rb109 "109-N43a" "$O43_109" $(st_rb109)
+PL43_109="$(places109 quote_fees_enabled connection_quote_full_enabled existing_customer_enabled)"
+check "$(grep -cxF -- "$(qwln_rb109 "$WA_RB109" fwamt)" <<<"$O43_109")|$(grep -cxF -- "$(qwln_rb109 "$WB_RB109" fwamt)" <<<"$O43_109")|$(tr ' ' '\n' <<<"$PL43_109" | sed -E 's/^([a-z_]+)=k:([a-z0-9]+),s:([a-z0-9]+),.*$/\2\3/' | paste -sd, -)" "1|0|v0v0,v0v0,v0v0" \
+  "109-N43b RB109 reads the texts Part FW's sentence with an amount after the rollback — nothing to restore — and none before (no rb_pre109 ran); Part QF's two and existing_customer_enabled '0' present in k and s (the repairs, as printed)"
+fresh109; O43C_109="$(run109c --check)"
+check "$(checkgo109 "$O43C_109")|$(has "$O43C_109" "$(qtv109 inf109.okp)$(qtv109 inf109.nsg1)$(qtv109 inf109.nsok)")|$(has "$O43C_109" "$(qtv109 inf109.okp)$(qtv109 inf109.evug1) $(qtv109 inf109.evuok)")|$(has "$O43C_109" "$(qtv109 inf109.notep)$(qtv109 inf109.nsg1)$(qtv109 inf109.nsfnote)")|$(live)" \
+      "yesyesnonono0|0|0|samekey|0|yes|yes|yes|$B109" \
+  "109-N43c a $V109 --check with '0' present in k and s: NS-G1 and EVU-G1 ok, K's, Q's and W.1's switches reported as found — GO, nothing changed: what step I's --redeploy needs"
+
+# ── the exit (step I's entry, N44's dredeploy109) ──
+check "$(live)|$(inst_ver)|$(installed109 "$B109F")|$(st_rb109)|$(kv109 "$(qw109)" st)|$(kv109 "$(qw109)" one)|$(kv109 "$(ledgerx109)" mig093)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)" \
+      "$B109|$BV109|0|off off off off off|fwamt|yes|1|0|0|0|none" \
+  "109-N43z the exit (step I's entry): $B109 ($BV109) serving after a typed rollback, every file $V109 changes $BV109's; the five off; the texts Part FW's sentence with an amount; 093 in the ledger whole; nothing kept, no trigger armed"
 # ══ STEP109 I ══
 # F16: none — N44, N45 bring no inbound message: the final redeploy and the one-block rule
 echo; echo "== 109-I. the final redeploy and the one-block rule (N44–N45) =="
-unbuilt109 I "the final redeploy and the one-block rule (N44–N45)"
+# Step I (MAP-rehearse §6 N44–N45; S108H 108-9, 4354–4588: 9b's final --redeploy, 9c's PASSED --after-only and its owner's
+# steps, 9d's commands run as printed, 9h's one-block rule with its reader's control and the control on the control).
+# Entry: step H2b's exit (its 109-N43z) — 3767406 (5.18.108) serving after a typed rollback, every file 5.18.109 changes
+# 5.18.108's; the five switches off (Part QF's two and existing_customer_enabled '0' in kyc_config.json and the store row by
+# the repairs as printed); the three tax texts Part FW's sentence with an amount, one text; O15's two ids kept; 093 in the
+# ledger whole; the support product Part FW withholds kept off the forms (step E's owner act); nothing kept, nothing armed.
+# N44 — the final --redeploy (S1′), master's pass, the PASSED --after-only and its owner's steps read "done where done": the
+# wording Done (no FW_WORDING_CMD), O15 Done (no O15_SET_CMD), Part QF off/off with its on pair printed (FW_OFFFORMS yes),
+# H0c placed as the redeploy's WB_A reads. H0 and H0b: Parts E and U were switched off before the rollbacks (RD19) and EVU-G1
+# refuses a --redeploy while either reads on, so the first --after-only prints their two commands (read here, 109-N44b); MAP's
+# "H0/H0b done" is then reached as the owner reaches it — EC_ON_CMD and CS_ON_CMD run as that summary printed them (S108H
+# 9d's pattern), master's pass, and a second PASSED --after-only reads both done (109-N44d; RD30's "after H0/H0b"). The exit
+# (S1′): 5.18.109 serving after the --redeploy, Parts E and U on, Part QF '0', V as found, O15's ids, the texts Part FW's
+# sentence with an amount — recorded as ENDI109, which 109-10j reads again. Every printed command is held against the
+# script's own assignment (cmd109) and run exactly as printed (run_line109c); every --after-only follows master's pass.
+# N45 — the one-block rule (S108H 9h, :4567–4580) over every run's output this release's runners kept (run109's and
+# run_line109c's: the printed tools' runs among them) and the tools' own logs; the reader's control (a planted file, removed);
+# the control on the control: step E's run of a copy whose summary rollback block drops its two prose lines per key, made
+# in N26's on/on state (N45MUT_T109) and read here against the unweakened run on that state (N45ON_T109), as 9f/9h did.
+# This step plants nothing a keep holds: kept109 and stk109 read 0 at the exit.
+for f109 in check has n103 kv109 qtv109 qtr109 cmd109 sv109 dredeploy109 run109c run_line109c rc109 last109 unans109 fresh109 aft109 verd109 \
+            master106 mpcheck109 fuwin109 sget109 places109 qw109 ledgerx109 ucat109 wb109 blk109 printed109 lkao108 lkx108 a13keep109 \
+            r18keep109 installed109 live inst_ver kvs109 kept109 stk109 LEFT109 wleft108 noteline fails nskept107; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-I needs $f109(), which 109.0 or the chain defined"; exit 2; }
+done
+for v109 in P109 P109F V109 B109 B109F BV109 STATE109 OUT109 R109 SB PD DATA REPO SALES104 L2ON109 FWN109 NAMES109 KITA109 AMOUNTS109 \
+            NAMES108 KITA108 PRODIDS109 EXP_ROLLBACK109 EXP_AFTER109 EXP_REDEPLOY109 SC093_109 PIN093MD5_109; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-I needs $v109, which 109.0 or the chain set"; exit 2; }
+done
+for k109 in inf109.okp inf109.notep p6.then2 p6.lkao p8.pereads p8.aicheck p8.fulloff p8.feesoff lk9.aosame; do   # the texts this step reads from rehearse.sh's registry and step D's (lk9.aosame, reg-D.txt)
+  [ -n "${QT109[$k109]+set}" ] || { echo "refusing: 109-I reads qt109 $k109, which rehearse.sh or step D's registry registers — it is not registered"; exit 2; }
+done
+
+# ── 109-I's helpers (a helper a step defines is every later step's too; step Z reads exI109, ENDI109, amtI109, amtfI109) ──
+lnxI109() { E="$2" awk -v a="${3:-0}" 'NR > a && $0 == ENVIRON["E"] { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lnxI109 OUTPUT LINE [AFTER] — the first line after line AFTER that is exactly LINE; 0 if none (S108H's lnx6_108)
+lnpI109() { E="$2" awk -v a="${3:-0}" 'NR > a && index($0, ENVIRON["E"]) == 1 { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lnpI109 OUTPUT PREFIX [AFTER] — … the first that begins with PREFIX
+lneI109() { E="$2" awk -v a="${3:-0}" 'BEGIN { e = ENVIRON["E"]; n = length(e) } NR > a && length($0) >= n && substr($0, length($0) - n + 1) == e { print NR; f = 1; exit } END { if (!f) print 0 }' <<<"$1"; }   # lneI109 OUTPUT SUFFIX [AFTER] — … the first that ends with SUFFIX
+cxI109() { E="$2" awk '$0 == ENVIRON["E"] { n++ } END { print n + 0 }' <<<"$1"; }          # cxI109 OUTPUT LINE — how many lines are exactly LINE
+cpI109() { E="$2" awk 'index($0, ENVIRON["E"]) == 1 { n++ } END { print n + 0 }' <<<"$1"; }   # cpI109 OUTPUT PREFIX — how many lines begin with PREFIX
+cfI109() { E="$2" awk 'index($0, ENVIRON["E"]) > 0 { n++ } END { print n + 0 }' <<<"$1"; }    # cfI109 OUTPUT FRAGMENT — how many lines hold FRAGMENT
+psI109() { PX="$2" SX="$3" awk 'index($0, ENVIRON["PX"]) == 1 && length($0) >= length(ENVIRON["PX"]) + length(ENVIRON["SX"]) && substr($0, length($0) - length(ENVIRON["SX"]) + 1) == ENVIRON["SX"] { n++ } END { print n + 0 }' <<<"$1"; }   # psI109 OUTPUT PREFIX SUFFIX — lines beginning with PREFIX and ending with SUFFIX
+seqI109() {   # seqI109 OUTPUT ITEM… — "ordered" when each ITEM stands after the one before it (x:LINE a line exactly LINE, p:PREFIX a line
+              # beginning with it, e:SUFFIX a line ending with it), else missing<n>: the first ITEM not found after its predecessor
+  local o="$1" a=0 n=0 it k v; shift
+  for it in "$@"; do
+    n=$((n + 1)); k="${it%%:*}"; v="${it#*:}"
+    case "$k" in x) a="$(lnxI109 "$o" "$v" "$a")" ;; p) a="$(lnpI109 "$o" "$v" "$a")" ;; e) a="$(lneI109 "$o" "$v" "$a")" ;; *) echo "item$n"; return 0 ;; esac
+    [ "$a" -gt 0 ] 2>/dev/null || { echo "missing$n"; return 0; }
+  done
+  echo ordered
+}
+blkI109() { local b; b="$(blk109 "$@")"; echo "$(kv109 "$b" mixed):$(kv109 "$b" adjacent):$(kv109 "$b" named):$(kv109 "$b" restore)"; }   # blkI109 FILE… — the one-block rule's four counts
+amtI109() {   # amtI109 TEXT — how many times AMOUNTS109's fictitious amounts stand in TEXT as WHOLE numbers (a digit on neither side:
+              # the binding rule's sweep, so that an epoch or a hash holding the same digits is never read as a price); never printed
+  python3 -I -c 'import re, sys
+a = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
+assert a
+rx = re.compile(r"(?<![0-9])(?:%s)(?![0-9])" % "|".join(re.escape(x) for x in sorted(a, key=len, reverse=True)))
+print(len(rx.findall(sys.stdin.read())))' "$AMOUNTS109" <<<"$1" 2>/dev/null || echo unread
+}
+amtfI109() {   # amtfI109 — of the files named on stdin (one a line), how many hold one of AMOUNTS109's amounts as a whole number; unread on failure
+  python3 -I -c 'import re, sys
+a = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
+assert a
+rx = re.compile(r"(?<![0-9])(?:%s)(?![0-9])" % "|".join(re.escape(x) for x in sorted(a, key=len, reverse=True)))
+n = 0
+for p in sys.stdin.read().split("\n"):
+    if not p:
+        continue
+    try:
+        t = open(p, "rb").read().decode("utf-8", "replace")
+    except OSError:
+        continue
+    n += 1 if rx.search(t) else 0
+print(n)' "$AMOUNTS109" 2>/dev/null || echo unread
+}
+nmI109() { local f n=0; for f in "$FWN109" "$NAMES109" "$KITA109" "$NAMES108" "$KITA108"; do n=$(( n + $(grep -cFf "$f" <<<"$1") )); done; echo "$n"; }   # nmI109 TEXT — lines holding a planted product, plan or kit name (FW-G1's names, O15's plans, the kits', the archived plans'); never printed
+lnewI109() { ls -1t "$OUT109"/"$1"-[0-9]*.log 2>/dev/null | head -1; }   # lnewI109 NAME — the newest log a printed command of that name tee'd into the run folder (S108H's lnew9_108, step D's lnew_d109). Never read off the printed line: LOGW prints '$(date -u +%Y%m%dT%H%M%SZ)' as TEXT (DATE_TS98), so the name is the time the shell running the line gave
+lwI109() {   # lwI109 NAME TAG — "during" when that newest log was written during run TAG (its mtime between the run's own start and end, $R109/rc/run-TAG.t0/.t1), else not:<its name>
+  local f t0 t1 m; f="$(lnewI109 "$1")"; t0="$(cat "$R109/rc/run-$2.t0" 2>/dev/null)"; t1="$(cat "$R109/rc/run-$2.t1" 2>/dev/null)"; m="$(stat -c %Y "$f" 2>/dev/null)"
+  case "$m|$t0|$t1" in *'||'*|'|'*|*'|') echo "not:${f##*/}"; return 0 ;; esac
+  [ "$m" -ge "$t0" ] && [ "$m" -le "$t1" ] && echo during || echo "not:${f##*/}"
+}
+RONI109="$(sed -nE 's/^&& echo "([^"]*)".*$/\1/p' <<<"$(qtv109 e109.rbon)")"   # the summary rollback block's word for a switch reading on ("reads on"), read off the script's own line
+rbonI109() { printf '  %s %s%s' "$1" "$RONI109" "$(qtv109 e109.rbkey)"; }       # rbonI109 KEY — the rollback block's line naming KEY as reading on, whole
+LKPI109="$(qtv109 inf109.notep)$(sed -E 's/\(\$\{at:-\?\}\).*$/(/' <<<"$(qtv109 p6.lkao)")"   # "  note  LK-AO the ladder's keys changed since the deploy (": the line's start, read off its registered template
+exI109() {   # exI109 — the state N44 leaves and 109-10j reads again, one line, never a value: live|files not the pin's|REDEPLOY|FW_TAG|the five
+             # switches and O15's key by place|K, Q and W.1 in the file and the store row|the tax texts' class|093 in the ledger|kept|stk|LEFT109
+  local q l; q="$(qw109)"; l="$(ledgerx109)"
+  printf '%s|%s|%s|%s|%s|%s|%s|%s:%s:%s|%s:%s:%s|%s|%s|%s' "$(live)" "$(installed109 "$P109F")" "$(sget109 "$STATE109" REDEPLOY)" "$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)" \
+    "$(places109 quote_fees_enabled connection_quote_full_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled ai_plan_exclude_ids)" \
+    "$(kvs109 kjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)" "$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)" \
+    "$(kv109 "$q" st)" "$(kv109 "$q" one)" "$(kv109 "$q" amt)" "$(kv109 "$l" mig093)" "$(kv109 "$l" sc093)" "$(kv109 "$l" last)" "$(kept109)" "$(stk109)" "$(LEFT109)"
+}
+partI109() { case "$1" in existing_customer_enabled) echo "Part E" ;; winback_ended_enabled) echo "Part V" ;; customer_standing_enabled) echo "Part U" ;; *) echo "Part ?" ;; esac; }   # partI109 KEY — the part EVU-CA1 and EVU-ON name for KEY
+plI109() { tr ' ' '\n' <<<"$1" | sed -n "s/^$2=//p" | head -1; }   # plI109 PLACES109-LINE KEY — KEY's four places (k:…,s:…,p:…,d:…)
+# the display commands this step reads or runs, rendered from the script's own assignments (cmd109); and the owner's steps' fixed lines
+KB1DX_I109="$(cmd109 KB1_DRY_CMD)"; KB1X_I109="$(cmd109 KB1_CMD)"; O15X_I109="$(cmd109 O15_SET_CMD)"; FWX_I109="$(cmd109 FW_WORDING_CMD)"
+ECONX_I109="$(cmd109 EC_ON_CMD)"; CSONX_I109="$(cmd109 CS_ON_CMD)"; WBONX_I109="$(cmd109 WB_ON_CMD)"
+ECOFFX_I109="$(cmd109 EC_OFF_CMD)"; CSOFFX_I109="$(cmd109 CS_OFF_CMD)"; WBOFFX_I109="$(cmd109 WB_OFF_CMD)"
+FONX_I109="$(cmd109 QF_FEES_ON_CMD)"; FUONX_I109="$(cmd109 QF_FULL_ON_CMD)"; FOFFX_I109="$(cmd109 QF_FEES_OFF_CMD)"; FUOFFX_I109="$(cmd109 QF_FULL_OFF_CMD)"
+HDRI109="$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109"):"   # the --after-only's owner's-steps heading, 093 whole (no NOT WHOLE clause): the line, whole
+FIRSTI109="$(qtr109 owF.first '$BASELINE_VERSION' "$BV109")"; KOFFI109="$(qtr109 e109.koff '${FW_OFFFORMS:-unread}' yes)"
+O15N_I109="$(tr ',' '\n' <<<"$(sv109 "" FW_O15_IDS)" | grep -c .)"   # how many plan ids O15_SET_CMD sets: the script's FW_O15_IDS, read, never typed
+EXNI109="$(qtr109 evu.exnn '$x' "$O15N_I109")"                       # EVU-N1's O15 clause for that count
+check "$RONI109|$(for v in "$KB1DX_I109" "$KB1X_I109" "$O15X_I109" "$FWX_I109" "$ECONX_I109" "$CSONX_I109" "$WBONX_I109" "$ECOFFX_I109" "$CSOFFX_I109" "$WBOFFX_I109" "$FONX_I109" "$FUONX_I109" "$FOFFX_I109" "$FUOFFX_I109"; do case "$v" in ''|'<cmd109'*) echo x ;; esac; done | grep -c .)|$(case "$HDRI109|$FIRSTI109|$KOFFI109|$EXNI109" in *'<qtr109'*|*'$'*) echo unrendered ;; *) echo rendered ;; esac)|$O15N_I109|$(case "$LKPI109" in *"LK-AO the ladder's keys changed since the deploy (") echo lkao ;; *) echo "lkp:${LKPI109:0:40}" ;; esac)" \
+      "reads on|0|rendered|2|lkao" \
+  "109-N44r this step's renderings: the rollback block's word for a switch reading on read off the script's own line; the fourteen display variables this step reads or runs rendered from the script's own assignments (cmd109); the owner's-steps heading, H0c's 'first' line, the FW-G1 clause 'kept off the forms: yes' and EVU-N1's O15 clause rendered from registered texts; O15_SET_CMD's $O15N_I109 plan ids read from the script's FW_O15_IDS; LK-AO's line start read off its registered template"
+
+# ── N44-0 — step H2b's exit, read (S108H 9a's role): what the --redeploy starts from ──
+PL0_I109="$(places109 quote_fees_enabled connection_quote_full_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled ai_plan_exclude_ids)"
+QW0_I109="$(qw109)"; LX0_I109="$(ledgerx109)"; UC0_I109="$(ucat109)"
+WBX_I109="$(wb109)"   # the harness's own reading of WB-N1's windows under the clock (claims in 45 days, winback ledger rows in 60): what the redeploy's stage A should read
+WBW_I109="$(c="$(kv109 "$WBX_I109" claims)"; l="$(kv109 "$WBX_I109" ledgern)"; case "$c" in ''|absent|*[!0-9]*) echo unread ;; *) case "$l" in ''|-|*[!0-9]*) l=0 ;; esac; [ $((c + l)) -gt 0 ] && echo sending || echo none ;; esac)"
+check "$(live)|$(inst_ver)|$(installed109 "$B109F")|$(plI109 "$PL0_I109" quote_fees_enabled)|$(plI109 "$PL0_I109" connection_quote_full_enabled)|$(plI109 "$PL0_I109" existing_customer_enabled)|$(plI109 "$PL0_I109" ai_plan_exclude_ids)|$(for k109 in winback_ended_enabled customer_standing_enabled; do case "$(plI109 "$PL0_I109" "$k109")" in k:absent,s:absent,p:absent,d:absent|k:v0,s:v0,p:absent,d:absent) echo off ;; *) echo "on:$k109" ;; esac; done | paste -sd, -)|$(kv109 "$QW0_I109" st):$(kv109 "$QW0_I109" one):$(kv109 "$QW0_I109" amt)|$(kv109 "$LX0_I109" mig093):$(kv109 "$LX0_I109" sc093):$(kv109 "$LX0_I109" last):$(kv109 "$LX0_I109" cks093)|$(kv109 "$UC0_I109" kept)|$(kv109 "$WBX_I109" wb):$(kv109 "$WBX_I109" sql)|$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kept109)|$(stk109)|$(nskept107)|$(LEFT109)|$(wleft108)" \
+      "$B109|$BV109|0|k:v0,s:v0,p:absent,d:absent|k:v0,s:v0,p:absent,d:absent|k:v0,s:v0,p:absent,d:absent|k:set,s:set,p:absent,d:absent|off,off|fwamt:yes:same|1:$SC093_109/$SC093_109:093:${PIN093MD5_109:0:16}|1/1|read:same|\"1\"|\"1\"|\"1\"|0|0|0|none|0:1" \
+  "109-N44-0 step H2b's exit, as N44's --redeploy finds it: $B109 ($BV109) serving after a typed rollback, every file $V109 changes $BV109's; Part QF's two and existing_customer_enabled '0' in kyc_config.json and the store row (the repairs, as printed), Parts V and U off, none of the five in either config.json; O15's ids set in the file and the store row; the three tax texts Part FW's sentence with an amount, one text, one amount; 093 in the ledger whole, its checksum the pin's file's; the support product Part FW withholds kept off the forms (1 of 1 hidden: FW_OFFFORMS yes); WB-N1's windows read by the harness's own reader (its SQL the script's); K, Q and W.1 '1'; nothing kept, nothing armed, no weakened copy in the clone"
+echo "  note  RH-NOTE 109-N44-0: Parts V and U as step H2b left them: $(plI109 "$PL0_I109" winback_ended_enabled) / $(plI109 "$PL0_I109" customer_standing_enabled); WB-N1's windows by the harness's reader: claims $(kv109 "$WBX_I109" claims), winback ledger rows $(kv109 "$WBX_I109" ledgern) — the redeploy's WB_A should read $WBW_I109"
+
+# ── N44a — the final --redeploy (S108H 9b; dredeploy109: PASSED, REDEPLOY 1, MG-G1 093 present and whole, NS-G1, EVU-G1 and
+# NS-B1 ok, R7 the same, LK-CA2 exact), its two answers typed at their prompts; EVU-N1 notes O15's ids by count; WB-N1's
+# reading recorded as WB_A; A13's and R18's lines kept under the case's name; no restore line, no amount, no name ──
+dredeploy109 "109-N44a"
+A13_I109="$(a13keep109 "109-N44a" "$DRD109")"; R18_I109="$(r18keep109 "109-N44a" "$DRD109")"
+# S108H 9b'' — the places read right after the run, before master or any printed command: the --redeploy wrote no switch
+PL1_I109="$(places109 quote_fees_enabled connection_quote_full_enabled existing_customer_enabled winback_ended_enabled customer_standing_enabled ai_plan_exclude_ids)"
+check "$(unans109 "$DRDT109")|$(noteline "$DRD109" EVU-N1 "$EXNI109")|$(sget109 "$STATE109" WB_A)|$(sget109 "$STATE109" MG_G1)|$A13_I109|$R18_I109|$(grep -ciE 'qf-wording-restore|QF_RESTORE_CMD|INTERIM SENTENCE AFTER THE ROLLBACK' <<<"$DRD109")|$(amtI109 "$DRD109")|$(nmI109 "$DRD109")|$(cat "$R109/evo/run-$DRDT109.n" 2>/dev/null)" \
+      "none|yes|$WBW_I109|present|held|held|0|0|0|0 nocron" \
+  "109-N44a1 the --redeploy (S1′; RD30: after RD19's switch-offs, with O15's ids kept): both answers typed at their prompts, none left; EVU-N1 notes O15's $O15N_I109 plan ids by count, never an id; its state file's WB_A $WBW_I109, as the harness's own reader of WB-N1's windows read them before it; MG_G1=present; A13's and R18's lines held; no restore line (RD39), no amount (AMOUNTS109, as whole numbers), no planted name; Evolution not called, the cron stand-in not run"
+check "$( [ -n "$PL1_I109" ] && [ "$PL1_I109" = "$PL0_I109" ] && echo same || echo "moved:$(diff <(tr ' ' '\n' <<<"$PL0_I109") <(tr ' ' '\n' <<<"$PL1_I109") | sed -n 's/^> \([^=]*\)=.*/\1/p' | paste -sd, -)")|$(kvs109 kjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)|$(kvs109 sjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)" \
+      'same|"1"|"1"|"1"|"1"|"1"|"1"' \
+  "109-N44a2 the --redeploy wrote no switch (S108H 9b''), read right after it: Part QF's two, Parts E, V and U and O15's key by place — kyc_config.json, the store row and both config.json — exactly as step H2 left them (109-N44-0's reading); K, Q and W.1 '1' in the file and the store row"
+
+# ── N44b — master's pass, then the PASSED --after-only (S108H 9c): the owner's steps read done where done (RD22, RD30) — the
+# wording Done and FW_WORDING_CMD not printed; KB part 1's two commands; O15 Done and O15_SET_CMD not printed; the checks; H0
+# and H0b printed (both off since RD19's switch-offs), each command alone; Part QF off/off with FW_OFFFORMS yes: the AI check's
+# QF-CK3 sentence, step 7, QF_FEES_ON_CMD, then — Part Q on — QF_FULL_ON_CMD; H0c in the place WB_A gives it, WB_ON_CMD alone;
+# the rollback block "all five read off"; LK-AO reads the keys exactly as the --redeploy left them; the one-block rule ──
+master106 "109-N44b-m"
+aft109 "109-N44b" PASSED $L2ON109
+A44B_I109="$AFT109"; T44B_I109="$AFTT109"
+case "$WBW_I109" in sending) H0CF_I109=first; H0CL_I109="$FIRSTI109" ;; none) H0CF_I109=last; H0CL_I109="$(qtv109 ow.h0clast)" ;; *) H0CF_I109=last; H0CL_I109="$(qtv109 owF.lastun)" ;; esac
+owseqI109() {   # owseqI109 OUTPUT H0FORM — the owner's steps in the owner's order of 20 Dec (RD22) as the script prints them after a PASSED
+                # --after-only with 093 whole, H0c where WB_A puts it (first or last), H0 and H0b in H0FORM (off: each command alone; done)
+  local o="$1"; local -a h=() s=()
+  case "$2" in off) h=("x:$(qtv109 ow.h0off)" "x:      $ECONX_I109" "x:$(qtv109 ow.h0boff)" "x:      $CSONX_I109") ;; *) h=("x:$(qtv109 e109.h0done)" "x:$(qtv109 e109.h0bdone)") ;; esac
+  s=("x:$HDRI109")
+  [ "$H0CF_I109" != first ] || s+=("x:$H0CL_I109" "x:      $WBONX_I109")
+  s+=("x:$(qtv109 ow.fwhd)" "p:$(qtv109 ow.fw4)" "x:$(qtv109 ow.fwdone1)" "x:$(qtv109 ow.kbhd)" "x:      $KB1DX_I109" "x:      $KB1X_I109"
+      "x:$(qtv109 ow.o15hd)" "x:$(qtv109 ow.o15done)" "x:$(qtv109 ow.ckhd)" "x:$(qtv109 ow.h0hd)" "${h[@]}"
+      "x:$(qtv109 ow.qfhd)" "e:$KOFFI109" "x:$(qtv109 e109.qfck3a)" "x:$(qtv109 e109.step7)" "x:      $FONX_I109" "x:$(qtv109 p6.then2)" "x:      $FUONX_I109")
+  [ "$H0CF_I109" = first ] || s+=("x:$H0CL_I109" "x:      $WBONX_I109")
+  seqI109 "$o" "${s[@]}"
+}
+owoneI109() {   # owoneI109 OUTPUT — each fixed line of the owner's steps once (H0 and H0b in either form counted apart), each command printed alone once
+  local o="$1"
+  printf '%s' "$(cxI109 "$o" "$HDRI109")$(cxI109 "$o" "$H0CL_I109")$(cxI109 "$o" "$(qtv109 ow.fwhd)")$(cpI109 "$o" "$(qtv109 ow.fw4)")$(cxI109 "$o" "$(qtv109 ow.fwdone1)")$(cxI109 "$o" "$(qtv109 ow.kbhd)")$(cxI109 "$o" "$(qtv109 ow.o15hd)")$(cxI109 "$o" "$(qtv109 ow.o15done)")$(cxI109 "$o" "$(qtv109 ow.ckhd)")$(cxI109 "$o" "$(qtv109 ow.h0hd)")$(cxI109 "$o" "$(qtv109 ow.qfhd)")$(psI109 "$o" "$(qtv109 e109.bcdpre)" "$KOFFI109")$(cxI109 "$o" "$(qtv109 e109.qfck3a)")$(cxI109 "$o" "$(qtv109 e109.step7)")$(cxI109 "$o" "$(qtv109 p6.then2)")"
+  printf '|%s' "$(cxI109 "$o" "      $KB1DX_I109")$(cxI109 "$o" "      $KB1X_I109")$(cxI109 "$o" "      $FONX_I109")$(cxI109 "$o" "      $FUONX_I109")$(cxI109 "$o" "      $WBONX_I109")"
+  printf '|%s' "$(cxI109 "$o" "      $FWX_I109")$(cpI109 "$o" "$(qtv109 fwF.cmdp)")$(cxI109 "$o" "      $O15X_I109")$(cxI109 "$o" "$(qtv109 ow.qfno)")$(cxI109 "$o" "$(qtv109 e109.ondone)")$(cxI109 "$o" "$(qtv109 owF.wbdone)")"
+}
+check "$(owseqI109 "$A44B_I109" off)|$(owoneI109 "$A44B_I109")|$(cxI109 "$A44B_I109" "$(qtv109 ow.h0off)")$(cxI109 "$A44B_I109" "      $ECONX_I109")$(cxI109 "$A44B_I109" "$(qtv109 ow.h0boff)")$(cxI109 "$A44B_I109" "      $CSONX_I109")|$(cxI109 "$A44B_I109" "$(qtv109 e109.h0done)")$(cxI109 "$A44B_I109" "$(qtv109 e109.h0bdone)")" \
+      "ordered|111111111111111|11111|000000|1111|00" \
+  "109-N44b1 the owner's steps after the PASSED --after-only on S1′, in the owner's order of 20 Dec (RD22), H0c $H0CF_I109 (WB_A $WBW_I109): the wording 'Done: one text, Part FW's sentence with an amount' and FW_WORDING_CMD not printed; KB part 1's dry run, then its write, each alone; O15 'Done: LK-AO reads two plan ids set' and O15_SET_CMD not printed; the checks; H0 and H0b off — read off since RD19's switch-offs before the rollbacks, which EVU-G1 requires of a --redeploy — EC_ON_CMD and CS_ON_CMD each alone; Part QF off/off with FW-G1 (b)–(d) 'kept off the forms: yes': the AI check's QF-CK3 sentence, step 7, QF_FEES_ON_CMD, then — Part Q on — QF_FULL_ON_CMD, no NOT YET; H0c's own line, WB_ON_CMD alone; every command the script's own assignment as rendered here, each once"
+check "$(cxI109 "$A44B_I109" "$(qtv109 rb9.alloff)")|$(for v in "$FUOFFX_I109" "$FOFFX_I109" "$ECOFFX_I109" "$WBOFFX_I109" "$CSOFFX_I109"; do cxI109 "$A44B_I109" "      $v"; done | tr -d '\n')|$(for k in existing_customer_enabled winback_ended_enabled customer_standing_enabled; do cxI109 "$A44B_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' "$(partI109 "$k")" '$2' "$k")"; done | tr -d '\n')|$(cpI109 "$A44B_I109" "$(qtv109 inf109.okp)$(qtv109 i109.evuonp)")|$(cpI109 "$A44B_I109" "$(qtv109 inf109.notep)$(qtv109 lk9.aosame)")|$(cpI109 "$A44B_I109" "$LKPI109")|$(lkao108 "$A44B_I109")|$(blkI109 "$R109/run-$T44B_I109.txt")|$(amtI109 "$A44B_I109")|$(nmI109 "$A44B_I109")" \
+      "1|00000|111|0|1|0||0:0:0:0|0|0" \
+  "109-N44b2 the same run: the rollback block 'all five read off … nothing to switch off now', none of the five off commands printed; EVU-CA1 reads Parts E, V and U off, each once, no EVU-ON line; LK-AO notes once that the ladder's keys read exactly as the --redeploy left them (its LK_MAP, the state file's last), and no 'changed since the deploy' line — lk_ao prints that one only when the two maps differ, and then its list is never empty (its list read empty here, the corroboration); the one-block rule on the run: no line holding two commands, none beside another, no reading script on a command line, no restore; no amount and no planted name"
+
+# ── N44c — H0 and H0b as N44b printed them (S108H 9d's pattern: each printed command alone, run as printed, its own log): EC_ON_CMD,
+# then CS_ON_CMD — each '  <key> = 1', '1' in kyc_config.json and the store row, the command's own log in the run folder, mode 600:
+# each log counted before and after its run (S108H 9d': +1) and the newest one written during that run (its mtime between the
+# run's own start and end), never found by the printed name — LOGW prints the time as '$(date -u +%Y%m%dT%H%M%SZ)', text ──
+ECON_I109="$(printed109 "$A44B_I109" "$(qtv109 e109.econf)")"; CSON_I109="$(printed109 "$A44B_I109" "$(qtv109 e109.csonf)")"
+NEC0_I109="$(ls -1 "$OUT109"/seton-existing_customer_enabled-[0-9]*.log 2>/dev/null | grep -c .)"; NCS0_I109="$(ls -1 "$OUT109"/seton-customer_standing_enabled-[0-9]*.log 2>/dev/null | grep -c .)"
+O44C1_I109="$(run_line109c "" "${ECON_I109:-false}")"; R44C1_I109="$(rc109)"; T44C1_I109="$(last109)"
+PL44C1_I109="$(places109 existing_customer_enabled customer_standing_enabled)"; NCS1_I109="$(ls -1 "$OUT109"/seton-customer_standing_enabled-[0-9]*.log 2>/dev/null | grep -c .)"
+O44C2_I109="$(run_line109c "" "${CSON_I109:-false}")"; R44C2_I109="$(rc109)"; T44C2_I109="$(last109)"
+PL44C2_I109="$(places109 existing_customer_enabled customer_standing_enabled)"
+LGE_I109="$(lnewI109 seton-existing_customer_enabled)"; LGC_I109="$(lnewI109 seton-customer_standing_enabled)"
+check "$( [ -n "$ECON_I109" ] && [ "$ECON_I109" = "$ECONX_I109" ] && echo ec)|$( [ -n "$CSON_I109" ] && [ "$CSON_I109" = "$CSONX_I109" ] && echo cs)|$R44C1_I109|$(has "$O44C1_I109" "$(qtv109 e109.econ1)")|$(plI109 "$PL44C1_I109" existing_customer_enabled)|$(plI109 "$PL44C1_I109" customer_standing_enabled | cut -d, -f1,2)|$R44C2_I109|$(has "$O44C2_I109" "$(qtv109 e109.cson1)")|$PL44C2_I109|$(( $(ls -1 "$OUT109"/seton-existing_customer_enabled-[0-9]*.log 2>/dev/null | grep -c .) - NEC0_I109 )):$(( NCS1_I109 - NCS0_I109 )):$(( $(ls -1 "$OUT109"/seton-customer_standing_enabled-[0-9]*.log 2>/dev/null | grep -c .) - NCS0_I109 ))|$(lwI109 seton-existing_customer_enabled "$T44C1_I109"):$(lwI109 seton-customer_standing_enabled "$T44C2_I109")|$(stat -c %a "$LGE_I109" "$LGC_I109" 2>/dev/null | paste -sd, -)|$(grep -cxF -- "$(qtv109 e109.econ1)" "$LGE_I109" 2>/dev/null)$(grep -cxF -- "$(qtv109 e109.cson1)" "$LGC_I109" 2>/dev/null)" \
+      "ec|cs|0|yes|k:v1,s:v1,p:absent,d:absent|$(plI109 "$PL0_I109" customer_standing_enabled | cut -d, -f1,2)|0|yes|existing_customer_enabled=k:v1,s:v1,p:absent,d:absent customer_standing_enabled=k:v1,s:v1,p:absent,d:absent|1:0:1|during:during|600,600|11" \
+  "109-N44c H0 then H0b as 109-N44b printed them (each the script's own assignment as rendered here), each run as printed, alone: '  existing_customer_enabled = 1', exit 0 (its pipeline's), '1' in kyc_config.json and the store row while customer_standing_enabled stood as found; then '  customer_standing_enabled = 1', both '1' in both places and in neither config.json — the installed set_config, the pin's; each command's own log in the run folder (its printed LOGW): one more of each name after its own run and none of the other's after the first, the newest of each written during its run, mode 600, holding its line"
+
+# ── N44d — master's pass, then the PASSED --after-only after H0/H0b (RD30): the owner's steps read done where done — H0 and H0b
+# Done, neither command printed again; EVU-ON for Parts E (LIVE_STATUSES judged) and U, V still off; the wording, O15, Part
+# QF and H0c as in N44b; LK-AO names exactly the two switches in the file and the store row; the rollback block reads Parts E
+# and U on, each off command alone after its prose (printed there and in the put-back paragraph); the one-block rule ──
+master106 "109-N44d-m"
+aft109 "109-N44d" PASSED $L2ON109
+A44D_I109="$AFT109"; T44D_I109="$AFTT109"
+check "$(owseqI109 "$A44D_I109" done)|$(owoneI109 "$A44D_I109")|$(cxI109 "$A44D_I109" "$(qtv109 e109.h0done)")$(cxI109 "$A44D_I109" "$(qtv109 e109.h0bdone)")|$(cxI109 "$A44D_I109" "$(qtv109 ow.h0off)")$(cxI109 "$A44D_I109" "      $ECONX_I109")$(cxI109 "$A44D_I109" "$(qtv109 ow.h0boff)")$(cxI109 "$A44D_I109" "      $CSONX_I109")" \
+      "ordered|111111111111111|11111|000000|11|0000" \
+  "109-N44d1 the owner's steps after H0/H0b (RD30): the wording Done, KB part 1's two commands, O15 Done, the checks; H0 and H0b 'done — LK-AO reads … on (EVU-ON above judged it)', neither off line, neither command printed again; Part QF still off/off with its on pair printed (FW_OFFFORMS yes); H0c $H0CF_I109 with WB_ON_CMD — this step's exit as the owner's steps read it"
+check "$(cxI109 "$A44D_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuon '$1' 'Part E' '$2' existing_customer_enabled)$(qtv109 e109.evuonls)")|$(cxI109 "$A44D_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuon '$1' 'Part U' '$2' customer_standing_enabled)")|$(cxI109 "$A44D_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part V' '$2' winback_ended_enabled)")|$(cxI109 "$A44D_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part E' '$2' existing_customer_enabled)")$(cxI109 "$A44D_I109" "$(qtv109 inf109.okp)$(qtr109 e109.evuoff '$1' 'Part U' '$2' customer_standing_enabled)")|$(lkao108 "$A44D_I109" | tr ' ' '\n' | grep . | LC_ALL=C sort -u | paste -sd' ' -)" \
+      "1|1|1|00|$(lkx108 existing_customer_enabled customer_standing_enabled)" \
+  "109-N44d2 EVU-ON after H0/H0b: Part E on — its reader on through the pin's code on the live places and through the installed code on a fresh copy, the installed tool's show on, ExistingCustomer::LIVE_STATUSES judged above; Part U on, the same three readings; Part V still off by EVU-CA1; neither E's nor U's off line; LK-AO names exactly existing_customer_enabled and customer_standing_enabled, each in the file and the store row, as changed since the --redeploy"
+check "$(seqI109 "$A44D_I109" "x:$(rbonI109 existing_customer_enabled)" "x:      $ECOFFX_I109" "x:$(rbonI109 customer_standing_enabled)" "x:      $CSOFFX_I109")|$(cxI109 "$A44D_I109" "$(rbonI109 existing_customer_enabled)")$(cxI109 "$A44D_I109" "$(rbonI109 customer_standing_enabled)")|$(cxI109 "$A44D_I109" "      $ECOFFX_I109")$(cxI109 "$A44D_I109" "      $CSOFFX_I109")|$(for v in "$FUOFFX_I109" "$FOFFX_I109" "$WBOFFX_I109"; do cxI109 "$A44D_I109" "      $v"; done | tr -d '\n')|$(cxI109 "$A44D_I109" "$(qtv109 rb9.alloff)")|$(blkI109 "$R109/run-$T44D_I109.txt")|$(amtI109 "$A44D_I109")|$(nmI109 "$A44D_I109")" \
+      "ordered|11|22|000|0|0:0:0:0|0|0" \
+  "109-N44d3 the rollback block (RD19's order): existing_customer_enabled reads on, its off command alone after its prose, then customer_standing_enabled likewise — each command the script's own assignment, printed twice (there and in the put-back paragraph); Part QF's two and winback_ended_enabled read off, no command; the one-block rule on the run; no amount and no planted name"
+
+# ── N44z — the exit (S1′; MAP N44 "this is the exit state"; 109-10j reads it again): 5.18.109 serving after the --redeploy, its
+# state file's REDEPLOY 1 and FW_TAG NOTAGGED; Parts E and U '1' in the file and the store row, Part QF '0', V and O15's key as
+# found; K, Q and W.1 '1'; the texts Part FW's sentence with an amount, one text; 093 whole; nothing kept, nothing armed; then
+# reset109's two closing readings (the binding rule for a helper that leaves S1′: the follow-up window empty, every master
+# pass of the step asserted) ──
+ENDX_I109="$P109|0|1|NOTAGGED|$(sed -E 's/existing_customer_enabled=k:[a-z0-9]+,s:[a-z0-9]+,/existing_customer_enabled=k:v1,s:v1,/; s/customer_standing_enabled=k:[a-z0-9]+,s:[a-z0-9]+,/customer_standing_enabled=k:v1,s:v1,/' <<<"$PL0_I109")|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|\"1\"|fwamt:yes:same|1:$SC093_109/$SC093_109:093|0|0|none"
+ENDI109="$(exI109)"
+check "$ENDI109|$(inst_ver)|$(wleft108)" "$ENDX_I109|$V109|0:1" \
+  "109-N44z the exit, S1′ (this is the state 109-10j reads again): $P109 ($V109) serving after the --redeploy, every file the pin's, its state file's REDEPLOY 1 and FW_TAG NOTAGGED; Parts E and U '1' in kyc_config.json and the store row, Part QF's two '0' (the repairs), Part V and O15's key as step H2 left them, none in either config.json; K, Q and W.1 '1' in both; the three tax texts Part FW's sentence with an amount, one text, one amount; 093 in the ledger whole, the last row; nothing kept, nothing armed, no weakened copy in the clone"
+FWZ_I109="$(fuwin109)"
+check "$(kv109 "$FWZ_I109" win)|$(kv109 "$FWZ_I109" cand)|$(kv109 "$FWZ_I109" openwin)|$(kv109 "$FWZ_I109" opendue)|$(kv109 "$FWZ_I109" approvedlive)|$(kv109 "$FWZ_I109" sql)" "0|0|0|0|0|same" \
+  "109-N44zf S1′'s follow-up window empty (rh109q.py fuwin, under the clock): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)"
+mpcheck109 "109-N44zm"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N45 — the one-block rule (S108H 9h; design §B.8, QD24; FIXTURES F24): rh109q.py blocks109 over every run's output this
+# release's runners kept ($R109/run-*.txt: run109's and run_line109c's — the printed tools' runs among them, never the
+# weakened copies' in mutants/) and the tools' own logs (fw-wording.sh's and fee-amount-now.sh's in the sales log folder,
+# repair-093.sh's in the run folder or moved from it). Kinds: set_config --key lines (QF, E, V, U, O15, --clear), the
+# git-archive repairs, seed_knowledge.php, fw-wording.sh, and the deploy, rollback, redeploy, --after-only and put-back
+# commands — MAP's --check is not among the kinds a run can show: the deploy script prints no --check of its own on a
+# six-space line (QCHECK_CMD is the quarantine's script, CHECKBANK_CMD's --check-bank reads as 'deploy'), and repair-093.sh
+# prints its --check --redeploy at four spaces, which blocks109's six-space rule never takes as a command line; so 'check'
+# is asserted ABSENT from the kinds and the four-space lines are counted and said, each one command (the mixed reading,
+# which reads every line whatever its indent). Expected: no line holding two commands; no two command lines without a prose line between; no reading
+# script (part-e-readings.sh, dnb-ai-check.sh, fee-wording-readings.sh) and no repair-093.sh on a command line; no retired
+# restore (RD39). The reader's control: a planted file of this case's own, removed. The control on the control: step E's
+# run (N45MUT_T109) of a copy whose summary rollback block drops its two prose lines per key, made in N26's on/on state,
+# read against the unweakened --after-only on the same state (N45ON_T109).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ── N45-0 — what this case reads: the tools' banners, each the tool's own text counted once in it (the readings' control); the
+# step-E runs it is handed ──
+TBFW_I109='== fw-wording '; TBFA_I109='== fee-amount-now — '; TBRP_I109='== repair-093 '; TBKB_I109='knowledge seed'   # the tools' banners as they print them (each counted in its tool below), each read where a line BEGINS with it — never as line 1 alone: run_line109c pipes the answer into script(1), whose pty echoes it (or an empty line), possibly before the tool's first say
+check "$(grep -cF 'say "== fw-wording $MODE — ' "$REPO/scripts/fw-wording.sh" 2>/dev/null)$(grep -cF 'say "== fee-amount-now — ' "$REPO/scripts/fee-amount-now.sh" 2>/dev/null)$(grep -cF 'say "== repair-093 $MODE — ' "$REPO/scripts/repair-093.sh" 2>/dev/null)$(grep -cF "printf(\"knowledge seed%s: " "$PD/tools/seed_knowledge.php" 2>/dev/null)|$( [ -n "${N45MUT_T109:-}" ] && [ "${N45MUT_T109:-none}" != none ] && [ -s "$R109/mutants/run-${N45MUT_T109:-none}.txt" ] && echo mutant)|$( [ -n "${N45ON_T109:-}" ] && [ -s "$R109/run-${N45ON_T109:-none}.txt" ] && echo unweakened)|$(find "$REPO/scripts" -maxdepth 1 -name '.n45-noprose.sh' 2>/dev/null | grep -c .)" \
+      "1111|mutant|unweakened|0" \
+  "109-N45-0 the tools' banners, each its tool's own text found once in it (fw-wording.sh, fee-amount-now.sh, repair-093.sh, the installed seed_knowledge.php's count line); step E's control run of the weakened copy kept in mutants/ (run ${N45MUT_T109:-none}) and the unweakened --after-only on the same on/on state kept (run ${N45ON_T109:-none}); the copy itself gone from the clone"
+# ── N45a — the rule over every run's output and the tools' own logs ──
+mapfile -t BLR_I109 < <(ls -1 "$R109"/run-*.txt 2>/dev/null)
+mapfile -t TLG_I109 < <({ ls -1 "$SALES104"/fw-wording-*.log "$SALES104"/fee-amount-now-*.log 2>/dev/null; find "$R109" "$OUT109" -type f -name 'repair-093-*.log' 2>/dev/null; } | sort -u)
+BL45_I109="$(blk109 ${BLR_I109[@]+"${BLR_I109[@]}"} ${TLG_I109[@]+"${TLG_I109[@]}"})"
+KN45_I109="$(kv109 "$BL45_I109" kinds)"
+NTR_I109="$(for b109 in "$TBFW_I109" "$TBFA_I109" "$TBRP_I109" "$TBKB_I109"; do printf '%s\n' ${BLR_I109[@]+"${BLR_I109[@]}"} | xargs -r grep -lF -- "$b109" 2>/dev/null | xargs -r grep -l "^$b109" 2>/dev/null | grep -c . | awk '{printf "%s", ($1 > 0) ? "r" : "-"}'; done)"
+CK4_I109="$(printf '%s\n' ${BLR_I109[@]+"${BLR_I109[@]}"} ${TLG_I109[@]+"${TLG_I109[@]}"} | xargs -r grep -hE '^    [^ ].*bash scripts/deploy-[0-9.]+\.sh --check( |$)' 2>/dev/null | grep -c .)"   # repair-093.sh's --check --redeploy lines (four spaces in): counted, said
+check "$(kv109 "$BL45_I109" mixed)|$(kv109 "$BL45_I109" adjacent)|$(kv109 "$BL45_I109" named)|$(kv109 "$BL45_I109" restore)|$( [ "$(n103 "$(kv109 "$BL45_I109" cmds)")" -gt 0 ] && echo read)|$(for k109 in after deploy redeploy rollback putback setcfg o15 repair kb fwword; do grep -qE "(^|,)$k109:[1-9][0-9]*(,|\$)" <<<"$KN45_I109" && printf y || printf "<$k109>"; done)|$(grep -qE '(^|,)check:' <<<"$KN45_I109" && echo '<check>' || echo nocheck)|$NTR_I109|$( [ "${#TLG_I109[@]}" -gt 0 ] && echo logs)" \
+      "0|0|0|0|read|yyyyyyyyyy|nocheck|rrrr|logs" \
+  "109-N45a the one-block rule over every run's output ($(kv109 "$BL45_I109" files) files: ${#BLR_I109[@]} run outputs — the printed tools' runs among them: fw-wording.sh, fee-amount-now.sh, repair-093.sh and seed_knowledge.php each found by a line beginning with its own banner — and ${#TLG_I109[@]} of the tools' own logs; $(kv109 "$BL45_I109" cmds) command lines — $KN45_I109): no line holding two commands, no two command lines without a prose line between, no reading script and no repair-093.sh on a command line, no retired restore (RD39); each of the ten kinds a summary prints read at least once; no --check on a command line (MAP's --check kind: printed by no summary at six spaces — repair-093.sh's $CK4_I109 line(s) at four spaces, each one command by the mixed reading, never a command line by the reader's rule)"
+# ── N45b — the reader's own control (S108H 9h's): a planted file of this case's own — a command line naming a reading script, one
+# holding a rollback and an --after-only, a --redeploy right under it, repair-093.sh, fee-wording-readings.sh and dnb-ai-check.sh
+# each on a command line, a retired restore — read as one of each, then removed ──
+BCD_I109="$(mktemp -d "$R109/blk45ctl.XXXXXX")"
+printf '  a prose line\n      cd %s && bash %s\n  a prose line\n      %s; %s\n      %s\n  a prose line\n      cd %s && bash %s --status\n  a prose line\n      cd %s && bash %s\n  a prose line\n      cd %s && bash %s\n  a prose line\n      cd %s && bash scripts/qf-wording-restore.sh\n' \
+  "$REPO" "$(qtv109 p8.pereads)" "$EXP_ROLLBACK109" "$EXP_AFTER109" "$EXP_REDEPLOY109" "$REPO" "$(qtv109 mg9.repname)" "$REPO" "$(qtv109 i109.fwreads)" "$REPO" "$(qtv109 p8.aicheck)" "$REPO" > "$BCD_I109/run-ctl.txt"
+BLC_I109="$(blk109 "$BCD_I109/run-ctl.txt")"; rm -rf "${BCD_I109:?}"
+check "$(kv109 "$BLC_I109" mixed)|$(kv109 "$BLC_I109" adjacent)|$(kv109 "$BLC_I109" named)|$(kv109 "$BLC_I109" restore)|$(kv109 "$BLC_I109" cmds)|$(kv109 "$BLC_I109" kinds)|$( [ -e "$BCD_I109" ] && echo left || echo gone)" \
+      "1|1|4|1|3|after:1,redeploy:1,restore:1,rollback:1|gone" \
+  "109-N45b the reader's own control: a planted file holding a command line naming scripts/part-e-readings.sh, a line holding the rollback and the --after-only, the --redeploy right under it, scripts/repair-093.sh, scripts/fee-wording-readings.sh and scripts/dnb-ai-check.sh each on a command line, and a retired restore — read as one line holding two commands, one command line beside another, four named scripts and one restore; the file removed"
+# ── N45w — the control on the control (S108H 9h′): the copy's --after-only, made by step E with both of Part QF's switches and
+# Parts E and U on, prints its off commands with nothing between them — the rule reads adjacent ≥ 1 there, where the
+# unweakened run on the same state read 0; both print the same off commands, the copy's without the block's prose ──
+BLM_I109="$(blk109 "$R109/mutants/run-${N45MUT_T109:-none}.txt")"; BLU_I109="$(blk109 "$R109/run-${N45ON_T109:-none}.txt")"
+OM_I109="$(cat "$R109/mutants/run-${N45MUT_T109:-none}.txt" 2>/dev/null)"; OU_I109="$(cat "$R109/run-${N45ON_T109:-none}.txt" 2>/dev/null)"
+check "$(kv109 "$BLM_I109" mixed)|$( [ "$(n103 "$(kv109 "$BLM_I109" adjacent)")" -ge 1 ] && echo caught)|$(kv109 "$BLM_I109" named)|$(kv109 "$BLU_I109" adjacent):$(kv109 "$BLU_I109" mixed)|$(cfI109 "$OM_I109" "$(qtv109 e109.rbkey)")|$( [ "$(n103 "$(cfI109 "$OU_I109" "$(qtv109 e109.rbkey)")")" -ge 1 ] && echo prose)|$( [ -n "$OU_I109" ] && [ "$(printed109 "$OM_I109" "$(qtv109 p8.fulloff)")" = "$(printed109 "$OU_I109" "$(qtv109 p8.fulloff)")" ] && [ "$(printed109 "$OM_I109" "$(qtv109 p8.feesoff)")" = "$(printed109 "$OU_I109" "$(qtv109 p8.feesoff)")" ] && [ "$(printed109 "$OU_I109" "$(qtv109 p8.fulloff)")" = "$FUOFFX_I109" ] && echo both)|$(verd109 "$OM_I109")" \
+      "0|caught|0|0:0|0|prose|both|PASSED" \
+  "109-N45w the control on the control (made by step E on N26's on/on state, read here, as 9f/9h did): the copy whose summary rollback block drops its two prose lines per key prints its off commands with nothing between them — the rule reads adjacent ($(kv109 "$BLM_I109" adjacent)) where the unweakened --after-only on the same state read 0; the copy's block holds none of the prose lines, the unweakened one's does; both print the same two Part QF off commands, the script's own assignment as rendered here; the copy's run PASSED"
+echo "  note  RH-NOTE 109-I: N44's exit recorded for 109-10j (ENDI109); the one-block rule read $(kv109 "$BL45_I109" files) files; step E's control run $N45MUT_T109 (unweakened $N45ON_T109)"
 # ══ STEP109 Z ══
 # F16: none — N46 reads only; its Evolution reading is evoz109 (109-10a: outside every run since S0, exactly the sum of $R109/evo-expected.txt)
 echo; echo "== 109-10. what the rehearsal left behind, over 104's to 109's records alike (N46) =="
-unbuilt109 Z "109-10: run alone, A13's and R18's lines, the sweeps, the end state, the static readings, RESULT (N46)"
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# 109-10 (MAP-rehearse §6 N46; S108H 108-10, 4589–4853, carried one release on, plus 5.18.109's own). Labels 109-N46<x> follow
+# S108H's 108-10<x> (109-N46a is 109-10a, the F16 line's). 5.18.108's 108-10 is cut with its rehearsal (109-cut), so what it
+# judged — over 104's to 108's records — is judged here again, with 109's beside them, by this file's own lines: 107's four
+# lists re-read from 5.18.107's rehearsal, 104's three from 5.18.104's (as S108H did), and 108's six from S108H after its
+# 108-10 heading, each its own definition, a continued line joined, asserted, sourced unchanged. Every file this section
+# plants is a CONTROL of a reading (zz109ctl, zz109tool, zz-control, key-control, the two /tmp folders, .zz109ctl10.sh, the
+# two trigger files and the index lock of LEFT109's controls, a process named like a deploy script), said so where it is
+# planted, removed at once and asserted gone in 109-N46f. The control file holds one of 109's own numbers (from FORMS109,
+# never newly made), one archived plan's RH108SECRET- name (NAMES108), one of O15's RH109SECRET- plan names (NAMES109) and
+# one of AMOUNTS109's fictitious amounts — never a real name: the catalogue's product and kit names (FWN109, KITA109,
+# KITA108, KITN108) are proved live against the stand-in's base and the pin's catalogue in Git instead (design §B.5).
+# Where the amounts and the fee's name may stand (FIXTURES F1; MAP-rehearse §3.5 (5)): the fee-amount and fw-wording logs
+# and kept copies — and, read apart, the printed tools' own runs (fw-wording.sh and fee-amount-now.sh write to the terminal
+# what they write to their log, its say/tee; step D's RH-NOTE 109-N21b, OPEN for this step): each found by a line beginning
+# with its tool's own banner (never line 1 alone: the pty may echo the typed answer first), never by its tag. Everywhere else
+# in 109's own records — every deploy-script run, every $OUT109 log, every state file — none. 104's to 108's records hold
+# the catalogue's names by design (5.18.108's and 5.18.107's wording tools print them) and none of the amounts, planted
+# after them: there the names are counted and said, the amounts not read. Sheets (0600) may carry plan and product names
+# and uCRM's prices by design: counted, never printed.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+for f109 in check has n103 kv105 kv107 kv108 kv109 q105 q108 q109 rq109 qtv108 qtv109 sqx owner104 live inst_ver installed109 alone109 \
+            a13sum109 r18sum109 a13sum108 r18sum108 evoz109 mpcheck109 evo_calls refused106 uo106 tl106 sweep106 sweep105 LEFT107 LEFT108 \
+            LEFT109 lock106 unlock106 wleft108 kept109 stk109 kept108 stk108 kept107 nskept107 ledgerx108 u99_state_102 kitcat6_108 \
+            ancc106 ancc107 ancc108 ancc109 sget109 exI109 amtfI109; do
+  declare -F "$f109" >/dev/null || { echo "refusing: 109-10 needs $f109(), which 109.0, step I or the chain defined"; exit 2; }
+done
+for v109 in R109 R108 R107 R106 R105 R104 OUT109 OUT108 OUT107 OUT104 SALES104 SB DATA PD RECS REPO R P U99 V109 V108 V107 V106 V105 V104 \
+            P109 P109F P108F STATE109 LKF109 LKF108 LKF107 NM109F NM107F FORMS109 FORMS108 FORMS107 RX109 RX108 RX107 NAMES108 NAMES109 \
+            FWN109 KITA109 KITA108 KITN108 KITS108 AMOUNTS109 H107_HARNESS108 H104_HARNESS105 H108_HARNESS109 ALONE109 EVO0_105 EVO0_106 \
+            EVO0_109 EVO_URL AM0_107 AM0_108 AM0_109 WF0_107 WF0_108 WF0_109 BR0_107 BR0_108 BR0_109 WL0_109 WF0X_109 WF0X_107 LX4_107 \
+            SNAP109 SRC109 SCRIPT_SHA109 F109 DEPLOY109 DEPLOY108 DEPLOY107 MODE109 ST0_109 ST0_108 STK107 STK108 STK7_108 MW_DEP109 MW_DEP108; do
+  [ -n "${!v109:-}" ] || { echo "refusing: 109-10 needs $v109, which 109.0, step I or the chain set"; exit 2; }
+done
+for v109 in FAIL_PRE109 BF0_109 RF7_0_109 RF0_109 DF0_109 SF0_109; do
+  case "${!v109:-}" in ''|*[!0-9]*) echo "refusing: 109-10 needs $v109 as a count, which 109.0 set"; exit 2 ;; esac
+done
+
+# ── 109-N46-0 — run alone (design §B.10; S108H 10-0): no other rehearsal, release-suite process or process naming a deploy script as
+# 109's sections began (109-infra o's ALONE109) nor now, by the same reading; its control this rehearsal's own process found
+# by the same pattern. The tools' pattern: fw-wording.sh, repair-093.sh and fee-amount-now.sh each refuse while pgrep -f
+# matches their one pattern (MAP-rehearse §1 fact 8) — read from each tool, the same in all three, held by alone109; its
+# control a process planted under a deploy script's name, found by that pattern, stopped at once. ──
+ALONEZ_109="$(alone109)"
+printf '109-10 %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ALONEZ_109" > "$R109/alone/109-10"
+TPS_Z109="$(for f109 in fw-wording.sh repair-093.sh fee-amount-now.sh; do sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$REPO/scripts/$f109" 2>/dev/null | sort -u; done | sort | uniq -c | sed 's/^ *//')"
+TP_Z109="$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$REPO/scripts/fw-wording.sh" 2>/dev/null | head -1)"
+( exec -a "deploy-5.18.999.sh" sleep 30 ) & TPC_Z109=$!; sleep 0.3
+TPH_Z109="$(pgrep -f -- "${TP_Z109:-rh109-no-pattern}" 2>/dev/null | grep -cx "$TPC_Z109")"; kill "$TPC_Z109" 2>/dev/null; wait "$TPC_Z109" 2>/dev/null
+check "$(kv109 "$ALONE109" other)|$(kv109 "$ALONEZ_109" other)|$( [ "$(n103 "$(kv109 "$ALONEZ_109" own)")" -ge 1 ] && echo read)|$TPS_Z109|$( [ -n "$TP_Z109" ] && declare -f alone109 | grep -cF -- "$TP_Z109")|$TPH_Z109|$(kill -0 "$TPC_Z109" 2>/dev/null && echo alive || echo stopped)" \
+      "0|0|read|3 ${TP_Z109:-none}|1|1|stopped" \
+  "109-N46-0 (109-10-0) run alone (design §B.10): no other rehearsal, release-suite process or process naming a deploy script as $V109's sections began nor now ($ALONEZ_109: a launcher, an ancestor of this run, said, never judged); the reading's control this rehearsal's own process, found by the same pattern; the tools' own pattern (${TP_Z109:-none}) the same in fw-wording.sh, repair-093.sh and fee-amount-now.sh and held by alone109's — its control a process planted under a deploy script's name, found by it, stopped"
+A13SZ_109="$(for w109 in held stopped partial dropped none; do printf '%s:%s ' "$w109" "$(grep -lx "reading=$w109" "$R109/a13"/* 2>/dev/null | grep -c .)"; done | sed 's/ $//')"
+R18SZ_109="$(for w109 in held bad dropped none; do printf '%s:%s ' "$w109" "$(grep -lx "reading=$w109" "$R109/r18"/* 2>/dev/null | grep -c .)"; done | sed 's/ $//')"
+check "$(a13sum109)|$(r18sum109)|$( [ "$(grep -lx 'reading=held' "$R109/a13"/* 2>/dev/null | grep -c .)" -ge 1 ] && echo held)|$( [ "$(grep -lx 'reading=held' "$R109/r18"/* 2>/dev/null | grep -c .)" -ge 1 ] && echo held)|$(a13sum108)|$(r18sum108)" "0|0|held|held|0|0" \
+  "109-N46-0′ A13's and R18's lines, kept for reading (design §B.10): of $(ls -1 "$R109/a13" 2>/dev/null | grep -c .) A13 readings of $V109's ($A13SZ_109) and $(ls -1 "$R109/r18" 2>/dev/null | grep -c .) R18 readings ($R18SZ_109), none met locks=dropped, each reading held somewhere; $V108's sections' too (108-10-0′ cut with 108-10): none dropped"
+
+# ── 109-N46a — Evolution (109-10a; S108H 10a, carried, 109's runs beside): every master pass from S0 asserted, then the calls
+# outside every run since S0 exactly the cases' declared sum (evoz109, the binding rule); no run of 5.18.109's, 5.18.108's,
+# 5.18.107's, 5.18.106's or 5.18.105's script called it, every run summed; the cron stand-in ran its worker during none of
+# them; every request since 105 began on the stand-in's own base paths; outside every run, since 106-pre, no fewer calls
+# than the sends the stand-in refused for J1's numbers (106-6), and since 105 began no fewer than 105's drives counted ──
+evoz109 "109-N46a"
+EVP_Z109="${EVO_URL:-}"; EVP_Z109="/${EVP_Z109#http://*/}"
+EVQ_Z109="${EVF106:-}"; EVQ_Z109="/${EVQ_Z109#http://*/}"
+EVA_Z109=$(( $(n103 "$(evo_calls)") - $(n103 "$EVO0_106") )); EVA5_Z109=$(( $(n103 "$EVO0_106") - $(n103 "$EVO0_105") )); RFJ_Z109=$(( $(n103 "$(refused106)") - $(n103 "${RF4_106:-}") ))
+EVN_Z109="$(cat "$R109"/evo/run-*.n "$R108"/evo/run-*.n "$R107"/evo/run-*.n "$R106"/evo/run-*.n "$R105"/evo/run-*.n 2>/dev/null | awk '{s += $1} $2 == "cron" {c++} END {printf "%d|%d\n", s, c}')"
+check "$EVN_Z109|$(tail -n +"$(( $(n103 "$EVO0_105") + 1 ))" "$SB/evo/requests.log" 2>/dev/null | grep -cvE "^(GET|POST) ($EVP_Z109|$EVQ_Z109)/")|$( [ -n "${RF4_106:-}" ] && [ "$RFJ_Z109" -ge 15 ] && [ "$EVA_Z109" -ge "$RFJ_Z109" ] && echo ge)|$( [ -n "${EVODRV105:-}" ] && [ "$EVA5_Z109" -ge "$(n103 "${EVODRV105:-}")" ] && echo ge)|$( [ "$(ls "$R109"/evo/run-*.n 2>/dev/null | grep -c .)" -gt 0 ] && echo read)" \
+      "0|0|0|ge|ge|read" \
+  "109-N46a′ Evolution: no run of $V109's script, $V108's, $V107's, $V106's or $V105's called it ($(ls "$R109"/evo/run-*.n "$R108"/evo/run-*.n "$R107"/evo/run-*.n "$R106"/evo/run-*.n "$R105"/evo/run-*.n 2>/dev/null | wc -l | tr -d ' ') runs read, every one summed, $(ls "$R109"/evo/run-*.n 2>/dev/null | wc -l | tr -d ' ') of them $V109's); the cron stand-in ran its worker during none of them; every request on the stand-in's own base paths; outside every run, calls at least the sends refused for J1's numbers ($RFJ_Z109) and 105's drives' own; $(( $(n103 "$(evo_calls)") - $(n103 "$EVO0_109") )) since 109-pre, master's cycles among them"
+
+# ── 109-N46b — uCRM (S108H 10b, carried, 109's runs beside): every run's request record GETs only, no token copy left at the next
+# call — 109's, 108's, 107's, 106's, 105's and 104's; nothing of any of them left in /tmp (SC-CA1's throwaway folders are
+# /tmp/dnb-5.18.109-scca1-…); the fee read included — fw-wording.sh's price reading (fee-amount.php's GET products with its
+# limit and offset keys) is among 109's records, GET; and each GO --check and each PASSED deploy or --redeploy of 5.18.109's
+# asked service-plans?limit=500 as often as a 5.18.108 run of the same kind did (FW-G1, SA and O15 add no request), the counts
+# read by rh108q.py planreq108 from each run's own record. The CONTROL a planted POST and a planted token copy, each found,
+# removed. ──
+SCNZ_109="$R109/scan10"; mkdir -p "$SCNZ_109"; chmod 700 "$SCNZ_109"
+spqZ109() {   # spqZ109 RDIR VERSION CHECKGO-TEXT PASSED-TEXT DEPLOY-MODE — "check:<n,…> deploy:<n,…>": the service-plans requests (planreq108's
+              # n=) of each GO --check, and of each PASSED deploy or --redeploy, of VERSION's script among RDIR's run terminals; each distinct
+              # count once (S108H's spq108, its texts given)
+  local f t n c="" d=""
+  for f in "$1"/run-*.txt; do
+    [ -f "$f" ] || continue; t="${f##*/run-}"; t="${t%.txt}"
+    if grep -qxF -- "  $2$3" "$f"; then n="$(kv109 "$(q108 planreq108 "$1/ucrm/run-$t.req" 2>/dev/null)" n)"; c="$c ${n:-unread}"
+    elif grep -qxF -- "  $2 ($5$4" "$f"; then n="$(kv109 "$(q108 planreq108 "$1/ucrm/run-$t.req" 2>/dev/null)" n)"; d="$d ${n:-unread}"; fi
+  done
+  printf 'check:%s deploy:%s\n' "$(tr ' ' '\n' <<<"$c" | grep . | sort -u | paste -sd, -)" "$(tr ' ' '\n' <<<"$d" | grep . | sort -u | paste -sd, -)"
+}
+subZ109() {   # subZ109 KIND A B — sub when A's counts of KIND are among B's (both read), else what was read (S108H's sub108)
+  local a b; a="$(sed -nE "s/^(.* )?$1:([^ ]*).*$/\2/p" <<<"$2")"; b="$(sed -nE "s/^(.* )?$1:([^ ]*).*$/\2/p" <<<"$3")"
+  [ -n "$a" ] && [ -n "$b" ] || { echo "empty:${a:--}/${b:--}"; return 0; }
+  if [ -z "$(comm -23 <(tr ',' '\n' <<<"$a" | sort -u) <(tr ',' '\n' <<<"$b" | sort -u))" ]; then echo sub; else echo "not:$a/$b"; fi
+}
+SPQ9_Z109="$(spqZ109 "$R109" "$V109" "$(qtv109 inf109.checkgo)" "$(qtv109 inf109.passed)" "$MW_DEP109")"
+SPQ8_Z109="$(spqZ109 "$R108" "$V108" "$(qtv108 inf108.checkgo)" "$(qtv108 inf108.passed)" "$MW_DEP108")"
+UOZ_109="$(uo106 "$R109"/ucrm/run-*.req "$R108"/ucrm/run-*.req "$R107"/ucrm/run-*.req "$R106"/ucrm/run-*.req "$R105"/ucrm/run-*.req "$R104"/ucrm/run-*.req)"
+TKZ_109="$(tl106 "$R109"/tok/run-*.tok "$R108"/tok/run-*.tok "$R107"/tok/run-*.tok "$R106"/tok/run-*.tok "$R105"/tok/run-*.tok "$R104"/tok/run-*.tok)"
+FEEZ_109="$(for f109 in "$R109"/ucrm/run-*.req; do [ -f "$f109" ] || continue; case ",$(kv109 "$(rq109 req109 "$f109" products)" seq)," in *",GET:limit+offset:"*) echo fee ;; esac; done | grep -c .)"
+printf 'GET /organizations app-key\nPOST /clients app-key\n' > "$SCNZ_109/zz-control.req"; printf '0 x\n1 remote\n1 y\n' > "$SCNZ_109/zz-control.tok"
+check "$UOZ_109|$TKZ_109|$(ls -d /tmp/dnb-$V109-* /tmp/dnb-$V108-* /tmp/dnb-$V107-* /tmp/dnb-$V106-* /tmp/dnb-$V105-* /tmp/dnb-$V104-* /tmp/dnb-report-* 2>/dev/null | wc -l | tr -d ' ')|$(for d109 in "$R109" "$R108" "$R107" "$R106" "$R105" "$R104"; do ls "$d109"/ucrm/run-*.req 2>/dev/null | grep -c . | awk '{printf "%s", ($1 > 0) ? "r" : "-"}'; done)|$( [ "$FEEZ_109" -ge 1 ] 2>/dev/null && echo fee)|$(uo106 "$SCNZ_109/zz-control.req")$(tl106 "$SCNZ_109/zz-control.tok")|$(subZ109 check "$SPQ9_Z109" "$SPQ8_Z109")|$(subZ109 deploy "$SPQ9_Z109" "$SPQ8_Z109")" \
+      "0|0|0|rrrrrr|fee|11|sub|sub" \
+  "109-N46b uCRM asked GETs only in every run of $V109, $V108, $V107, $V106, $V105 and $V104 — the fee read among them ($FEEZ_109 of $V109's records hold fee-amount.php's GET products with its limit and offset keys); no token copy left; nothing of any of them in /tmp, SC-CA1's throwaway folders included; each GO --check and each PASSED deploy of $V109's asked service-plans as often as a $V108 run of the same kind ($V109: $SPQ9_Z109; $V108: $SPQ8_Z109) — FW-G1, SA and O15 add no request; controls: a planted POST and a planted token copy left, each found"
+rm -f "$SCNZ_109/zz-control.req" "$SCNZ_109/zz-control.tok"
+
+# ── 109-N46c — the records (S108H 10c, carried, 109's own beside). 107's four lists and 104's three, re-read as S108H re-read them;
+# 108's six, re-read from S108H after its 108-10 heading (cut with it); 106's and 105's in the shell. 109's own: every
+# terminal, mutant terminal, sheet, log (the printed commands' logs and repair-093.sh's among them), stream, state and
+# rollback record, row digest and case file (their backups, the keep entries reset109 moved aside, the repair's backups of
+# the book and the wording copies sfback109 moved aside — copies of the data, by design — aside), the held actions' output,
+# the request records, the boots' output, A13's, R18's and the alone readings, and any record of the older lists written
+# since 109-pre2 planted the amounts (ownall109). Apart from them: the printed tools' own runs and logs (toolrec109 — the
+# fee's name and amount stand there by design) and the kept JSONs (the texts the tools replaced). Scanned (none, each its
+# file count): every record of 104's to 109's with the chain's names and every RH1xxSECRET- mark (NM109F), every number of
+# the chain's ranges and 109's in its four forms and last nine digits (FORMS109), the archived plans' names (NAMES108), 108's
+# kits' plan names (KITA108) and O15's plans' names (NAMES109); 109's OWN records with FW-G1's four product names (FWN109),
+# the kits' product names (KITA109) and AMOUNTS109's amounts as whole numbers (FIXTURES F1 (a)) — 104's to 108's hold the
+# catalogue's real names by design (5.18.108's and 5.18.107's own wording tools print them), so there FWN109 and KITA109
+# are counted and said, never judged, and the amounts, planted after every one of those records, are not read; the sheets
+# with the chain's names (NM107F) and the numbers; the tools' records with the marks, the numbers and every plan name; the
+# kept JSONs with 109's range, its mark and every plan name — and their allowed contents COUNTED, never printed, each with
+# its control: the amount and the fee's name in the fw-wording and fee-amount-now logs, the amount in the kept copy, the
+# amounts in 109's sheets. A CONTROL file holding one of each fictitious kind planted through every list and found by its
+# scans, and the split's own controls; removed. ──
+L107F_Z109="$(mktemp -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"
+python3 -I - "$H107_HARNESS108" "$L107F_Z109" <<'PY' || echo "rh109:lists107" >> "$SB/anchor-missing"
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+lines = open(src, encoding='utf-8').read().split('\n')
+head = 'echo; echo "== 107-10. what the rehearsal left behind, over 104\'s, 105\'s, 106\'s and 107\'s records alike: the sweeps, the fixtures\' leftovers, the chain\'s failure files =="'
+at = [i for i, l in enumerate(lines) if l == head]
+assert len(at) == 1, len(at)
+out = []
+for name in ('sweep107', 'sweepx107', 'sweepall107', 'sweepx106_107'):
+    k = [i for i, l in enumerate(lines) if l.startswith(name + '() { ')]
+    assert len(k) == 1 and k[0] > at[0], (name, k)
+    d = [lines[k[0]]]
+    while d[-1].endswith('\\'):
+        d.append(lines[k[0] + len(d)])
+    body = '\n'.join(d)
+    assert len(d) <= 2 and body.endswith('; }') and body.count('() {') == 1, name
+    assert ('$R107' in body or '$R106' in body) if name != 'sweepall107' else ('sweep107;' in body and 'sweepx107;' in body), name
+    out.append(body)
+open(dst, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+PY
+# shellcheck disable=SC1090
+. "$L107F_Z109"; rm -f "$L107F_Z109"
+L104F_Z109="$(mktemp -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"
+python3 -I - "$H104_HARNESS105" "$L104F_Z109" <<'PY' || echo "rh109:lists104" >> "$SB/anchor-missing"
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+lines = open(src, encoding='utf-8').read().split('\n')
+at = [i for i, l in enumerate(lines) if l == 'echo; echo "== 104-10. what the rehearsal left behind, and what it never reached =="']
+assert len(at) == 1, len(at)
+out = []
+for name in ('sweep_files104', 'sheets104', 'reqs104'):
+    k = [i for i, l in enumerate(lines) if l.startswith(name + '() { ')]
+    assert len(k) == 1 and k[0] > at[0], (name, k)
+    l = lines[k[0]]
+    assert l.endswith('; }') and l.count('() {') == 1 and '$R104' in l, name
+    out.append(l)
+open(dst, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+PY
+# shellcheck disable=SC1090
+. "$L104F_Z109"; rm -f "$L104F_Z109"
+L108F_Z109="$(mktemp -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"
+python3 -I - "$H108_HARNESS109" "$L108F_Z109" <<'PY' || echo "rh109:lists108" >> "$SB/anchor-missing"
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+lines = open(src, encoding='utf-8').read().split('\n')
+at = [i for i, l in enumerate(lines) if l.startswith('echo; echo "== 108-10. ')]
+assert len(at) == 1, len(at)
+need = {'sweep108': ('$R108', '$OUT108'), 'sweepx108': ('$R108',), 'sweepall108': ('sweep108;', 'sweepx108;'),
+        'sweep104_108': ('sweep_files104;', 'sheets104;', 'reqs104;'), 'wlogs108': ('$SALES104',), 'keptj108': ('$SALES104',)}
+out = []
+for name in ('sweep108', 'sweepx108', 'sweepall108', 'sweep104_108', 'wlogs108', 'keptj108'):
+    k = [i for i, l in enumerate(lines) if l.startswith(name + '() { ')]
+    assert len(k) == 1 and k[0] > at[0], (name, k)
+    d = [lines[k[0]]]
+    while d[-1].endswith('\\'):
+        d.append(lines[k[0] + len(d)])
+    body = '\n'.join(d)
+    assert len(d) <= 2 and body.endswith('; }') and body.count('() {') == 1, name
+    assert all(x in body for x in need[name]), name
+    out.append(body)
+open(dst, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+PY
+# shellcheck disable=SC1090
+. "$L108F_Z109"; rm -f "$L108F_Z109"
+for f109 in sweep107 sweepx107 sweepall107 sweepx106_107 sweep_files104 sheets104 reqs104 sweep108 sweepx108 sweepall108 sweep104_108 wlogs108 keptj108; do
+  declare -F "$f109" >/dev/null || echo "rh109:list:$f109" >> "$SB/anchor-missing"
+done
+TBFW_Z109='== fw-wording '; TBFA_Z109='== fee-amount-now — '   # the two tools' banners as they print them (each counted once in its tool at 109-N45-0 and below)
+sweep109() { { ls "$R109"/run-*.txt "$R109"/mutants/*.txt "$R109"/sheets/* "$R109"/logs/*.log "$R109"/logs/stream-*.txt "$OUT109"/state-* "$OUT109"/rollback-state-* "$OUT109"/cih-rows-* "$OUT109"/*.log "$OUT109"/cash-*.txt; \
+               find "$R109/case" -type f ! -path '*/backup-*/*' ! -path '*/kept-superseded/*' ! -path '*/repair-backups/*' ! -path '*/sales-superseded/*' 2>/dev/null; } 2>/dev/null | grep -v '/lk-key' | sort -u; }
+sweepx109() { ls -1 "$R109"/logs/act-*.txt "$R109"/logs/*.json "$R109"/ucrm/run-*.req "$R109"/ucrm/run-*.lim "$R109"/boot/*.out "$R109"/a13/* "$R109"/r18/* "$R109"/alone/* 2>/dev/null; }
+sweepall109() { { sweep109; sweepx109; } | sort -u; }
+wlogs109() { ls -1 "$SALES104"/fw-wording-*.log "$SALES104"/fee-amount-now-*.log "$SALES104"/fee-amount-restore-*.log 2>/dev/null; }   # the 109 tools' logs in the sales log folder
+keptj109() { { ls -1 "$SALES104"/fw-wording-kept*.json 2>/dev/null; find "$R109/case" -type f -path '*/sales-superseded/*' 2>/dev/null; } | sort -u; }   # fw-wording.sh's kept copies, and those sfback109 moved aside
+toolruns109() { ls -1 "$R109"/run-*.txt 2>/dev/null | xargs -r grep -lE -e "^$TBFW_Z109" -e "^$TBFA_Z109" 2>/dev/null | sort -u; }   # the printed tools' own runs: a line BEGINNING with a tool's banner, wherever it stands — never line 1 alone: run_line109c pipes the answer into script(1), whose pty echoes it (or an empty line), possibly before the tool's first say (step D's 109-N21t reads them so; 109-N46c′ proves both sides)
+toolrec109() { { toolruns109; wlogs109; } | sort -u; }
+allrec109() { { sweepall109; sweepall108; sweepall107; sweep106; sweepx106_107; sweep105; sweep104_108; wlogs108; } 2>/dev/null | sort -u; }
+SHRX_Z109='/sheets/[^/]+$|/cash-[^/]*\.txt$'   # a sheet, by its path: in a sheets folder, or a cash sheet in a run or case folder
+recs109() { allrec109 | grep -vE "$SHRX_Z109" | grep -vxF -f <(toolrec109; echo /rh109-no-such-record); }   # every record but the sheets and the tools' own (104's list takes the sales folder's every log)
+shts109() { allrec109 | grep -E "$SHRX_Z109"; }
+ownall109() { { sweepall109; allrec109 | while IFS= read -r o109; do [ "$o109" -nt "$AMOUNTS109" ] && printf '%s\n' "$o109"; done; } 2>/dev/null | sort -u; }   # 109's own: its sweeps, and every record of the older lists written since 109-pre2 planted the amounts (master106's outputs, which 107's sweepx107 lists, among them)
+own109() { ownall109 | grep -vE "$SHRX_Z109" | grep -vxF -f <(toolrec109; echo /rh109-no-such-record); }   # 109's own records: no sheet, none of the tools' own
+old109() { recs109 | grep -vxF -f <(ownall109; echo /rh109-no-such-record); }   # 104's to 108's records: each older than the amounts' plant (own109 and old109 make recs109)
+shts9_109() { ownall109 | grep -E "$SHRX_Z109"; }   # 109's own sheets
+amthexZ109() {   # amthexZ109 — of the files named on stdin: "hex=<n> at=<names>", n how many hold AMOUNTS109's amounts as whole numbers ONLY with a hex
+                 # letter (a-f) beside a hit — possibly part of a digest; names those holding any hit (up to eight, basenames); never an amount
+  python3 -I -c 'import os, re, sys
+a = [l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
+assert a
+rx = re.compile(r"(?<![0-9])(?:%s)(?![0-9])" % "|".join(re.escape(x) for x in sorted(a, key=len, reverse=True)))
+hx, at = 0, []
+for p in sys.stdin.read().split("\n"):
+    if not p:
+        continue
+    try:
+        t = open(p, "rb").read().decode("utf-8", "replace")
+    except OSError:
+        continue
+    m = list(rx.finditer(t))
+    if not m:
+        continue
+    at.append(os.path.basename(p))
+    if all((x.start() > 0 and t[x.start() - 1] in "abcdefABCDEF") or (x.end() < len(t) and t[x.end()] in "abcdefABCDEF") for x in m):
+        hx += 1
+print("hex=%d at=%s" % (hx, ",".join(at[:8]) or "-"))' "$AMOUNTS109" 2>/dev/null || echo unread
+}
+nhitZ109() { xargs -r grep -lF -f "$1" 2>/dev/null | wc -l | tr -d ' '; }   # nhitZ109 PATFILE — of the files named on stdin, how many PATFILE's lines find
+check "$(grep -cF 'say "== fw-wording $MODE — ' "$REPO/scripts/fw-wording.sh" 2>/dev/null)$(grep -cF 'say "== fee-amount-now — ' "$REPO/scripts/fee-amount-now.sh" 2>/dev/null)|$(tail -n +"$(( AM0_109 + 1 ))" "$SB/anchor-missing" 2>/dev/null | grep -c '^rh109:list')" "11|0" \
+  "109-N46c-0 the lists: 107's four, 104's three and 108's six re-read from their own rehearsals after each one's section heading, each its one definition, asserted, sourced; the two tools' banners each their tool's own text, found once in it"
+# each list read once here (and once again after the controls are planted, below), every scan reading the same list. The
+# records are split in two: 109's OWN (ownall109 — its sweeps, and any record of the older lists written since 109-pre2
+# planted the amounts: master106's outputs, which 107's sweepx107 lists, among them) and 104's to 108's (every one older
+# than that plant). FW-G1's product names (FWN109), the kits' (KITA109) and AMOUNTS109 are judged over 109's own only
+# (FIXTURES F1 (a)): FWN109 and KITA109 are the catalogue's real names, which 5.18.108's and 5.18.107's own wording tools
+# print by design (qf-wording-switch-on.sh names the fee and the support product before its YES, tax-wording-now.sh the
+# fee) into 108's terminals and the sales folder's logs — over 104's to 108's they are COUNTED, said, never judged; the
+# amounts are not read there at all: nothing written before their plant can hold them, and the whole-number rule bounds a
+# match by digits only, so a hex digest there could only read as one. The chain's names and marks, the numbers, the
+# archived plans', 108's kits' and O15's plans' names stay judged over all six releases, as S108H judged them.
+RECL_Z109="$(recs109)"; OWNL_Z109="$(own109)"; OLDL_Z109="$(old109)"; SHTL_Z109="$(shts109)"; SH9L_Z109="$(shts9_109)"; TOOLL_Z109="$(toolrec109)"; KJ9L_Z109="$(keptj109)"; KJ8L_Z109="$(keptj108)"
+NHR_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NM109F")"; FHR_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$FORMS109")"; N8R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NAMES108")"; K8R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$KITA108")"
+N9R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NAMES109")"; FWR_Z109="$(printf '%s\n' "$OWNL_Z109" | nhitZ109 "$FWN109")"; K9R_Z109="$(printf '%s\n' "$OWNL_Z109" | nhitZ109 "$KITA109")"; AMR_Z109="$(printf '%s\n' "$OWNL_Z109" | amtfI109)"
+AMH_Z109="$(printf '%s\n' "$OWNL_Z109" | amthexZ109)"   # said only where AMR is not 0: the hits' files, and how many hold an amount only beside a hex letter
+FWO_Z109="$(printf '%s\n' "$OLDL_Z109" | nhitZ109 "$FWN109")"; K9O_Z109="$(printf '%s\n' "$OLDL_Z109" | nhitZ109 "$KITA109")"   # 104's to 108's: counted, said, never judged
+NHS_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$NM107F")"; FHS_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$FORMS109")"
+N8S_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$NAMES108")"; K8S_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$KITA108")"; N9S_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$NAMES109")"; FWS_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$FWN109")"; K9S_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$KITA109")"
+AMS_Z109="$(printf '%s\n' "$SH9L_Z109" | amtfI109)"   # 109's own sheets: the cash sheet carries uCRM's prices by design (the script's header) — counted, never printed, never judged
+NHT_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$NM109F")"; FHT_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$FORMS109")"; N8T_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$NAMES108")"; K8T_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$KITA108")"; N9T_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$NAMES109")"
+FWT_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$FWN109")"; K9T_Z109="$(printf '%s\n' "$TOOLL_Z109" | nhitZ109 "$KITA109")"; AMT_Z109="$(printf '%s\n' "$TOOLL_Z109" | amtfI109)"
+FWLC_Z109="$(wlogs109 | grep '/fw-wording-' | while IFS= read -r f109; do [ "$(amtfI109 <<<"$f109")" = 1 ] && grep -qF -- "$(head -n1 "$FWN109")" "$f109" && echo "$f109"; done | grep -c .)"
+FALC_Z109="$(wlogs109 | grep '/fee-amount-now-' | while IFS= read -r f109; do [ "$(amtfI109 <<<"$f109")" = 1 ] && grep -qF -- "$(head -n1 "$FWN109")" "$f109" && echo "$f109"; done | grep -c .)"
+KJ9_Z109="$(printf '%s\n' "$KJ9L_Z109" | xargs -r grep -lE "$RX109" 2>/dev/null | wc -l | tr -d ' ')$(printf '%s\n' "$KJ9L_Z109" | xargs -r grep -lF 'RH109SECRET-' 2>/dev/null | wc -l | tr -d ' ')$(printf '%s\n' "$KJ9L_Z109" | nhitZ109 "$NAMES108")$(printf '%s\n' "$KJ9L_Z109" | nhitZ109 "$NAMES109")$(printf '%s\n' "$KJ9L_Z109" | nhitZ109 "$KITA108")"
+KJ8_Z109="$(printf '%s\n' "$KJ8L_Z109" | xargs -r grep -lE "$RX108" 2>/dev/null | wc -l | tr -d ' ')$(printf '%s\n' "$KJ8L_Z109" | xargs -r grep -lF 'RH108SECRET-' 2>/dev/null | wc -l | tr -d ' ')$(printf '%s\n' "$KJ8L_Z109" | nhitZ109 "$NAMES108")$(printf '%s\n' "$KJ8L_Z109" | nhitZ109 "$KITA108")"
+KJA_Z109="$(printf '%s\n' "$KJ9L_Z109" | amtfI109)"
+SM_Z109="$(ls -1 "$R109"/sheets/* "$OUT109"/cash-*.txt 2>/dev/null | xargs -r stat -c %a | sort -u | paste -sd, -)"; KM_Z109="$( { keptj109; keptj108; } | xargs -r stat -c %a | sort -u | paste -sd, -)"; TM_Z109="$(wlogs109 | xargs -r stat -c %a | sort -u | paste -sd, -)"
+LR_Z109="$(for l109 in sweep109 sweepx109 sweep108 sweepx108 sweep107 sweepx107 sweep106 sweepx106_107 sweep105 sweep_files104 sheets104 reqs104 wlogs108 wlogs109 keptj108 keptj109 toolruns109 own109 old109; do "$l109" 2>/dev/null | grep -c . | awk '{printf "%s", ($1 > 0) ? "y" : "n"}'; done)"
+NRC_Z109="$(printf '%s\n' "$RECL_Z109" | grep -c .)"; NOW_Z109="$(printf '%s\n' "$OWNL_Z109" | grep -c .)"; NOL_Z109="$(printf '%s\n' "$OLDL_Z109" | grep -c .)"
+NSC_Z109="$(printf '%s\n' "$SHTL_Z109" | grep -c .)"; NS9_Z109="$(printf '%s\n' "$SH9L_Z109" | grep -c .)"; NTC_Z109="$(printf '%s\n' "$TOOLL_Z109" | grep -c .)"; NTR_Z109="$(toolruns109 | grep -c .)"; NKJ_Z109="$( { keptj109; keptj108; } | grep -c .)"
+check "$NHR_Z109|$FHR_Z109|$N8R_Z109|$K8R_Z109|$N9R_Z109|$FWR_Z109|$K9R_Z109|$AMR_Z109|$NHS_Z109|$FHS_Z109|$NHT_Z109$FHT_Z109$N8T_Z109$K8T_Z109$N9T_Z109|$( [ "$(n103 "$FWLC_Z109")" -ge 1 ] && [ "$(n103 "$FALC_Z109")" -ge 1 ] && echo logs)|$KJ9_Z109|$KJ8_Z109|$( [ "$(n103 "$KJA_Z109")" -ge 1 ] && echo kept)|$SM_Z109|$KM_Z109|$TM_Z109|$LR_Z109|$(( NRC_Z109 - NOW_Z109 - NOL_Z109 ))" \
+      "0|0|0|0|0|0|0|0|0|0|00000|logs|00000|0000|kept|600|600|600|yyyyyyyyyyyyyyyyyyy|0" \
+  "109-N46c the records of $V109's to $V104's but the sheets and the tools' own ($NRC_Z109 files: $NOW_Z109 of $V109's own — terminals, logs (the printed commands' and repair-093.sh's among them), state and rollback records, row digests, case files, held actions, request records, boot outputs, A13's, R18's and the alone lines, and every record of the older lists written since 109-pre2, master's passes among them — and $NOL_Z109 of $V108's to $V104's, each older than the amounts' plant; the two make the whole): in all of them no planted name (the chain's names, RH104/106/107/108/109SECRET-), no fixture number (the chain's ranges and $V109's, each in its four forms and its last nine digits), none of the archived plans', 108's kits' plans' or O15's plans' names; in $V109's own none of FW-G1's product names or the kits' and no amount of AMOUNTS109's as a whole number (FIXTURES F1 (a)) — in $V108's to $V104's $FWO_Z109 hold a product's name and $K9O_Z109 a kit's, by design (5.18.108's and 5.18.107's own wording tools name the fee and the support product: counted, said, never judged), the amounts not read there (planted after every one of them); the sheets ($NSC_Z109, each of $V109's mode 600) none of the chain's names and no number — of them $N8S_Z109 hold an archived plan's name, $K8S_Z109 a kit's plan name, $N9S_Z109 an O15 plan's name, $FWS_Z109 a product's name and $K9S_Z109 a kit's, and $AMS_Z109 of $V109's $NS9_Z109 an amount (the cash sheet carries uCRM's prices by design), all counted, never printed; the printed tools' own records ($NTC_Z109: $NTR_Z109 of their runs, the rest their logs, mode 600) no mark, no number and no plan name — $FWT_Z109 hold a product's name, $K9T_Z109 a kit's and $AMT_Z109 an amount, by design: the fee's name and its amount each in a fw-wording log ($FWLC_Z109) and a fee-amount-now log ($FALC_Z109), the control; the kept JSONs ($NKJ_Z109, mode 600) none of 109's range or 108's, their marks or a plan name — the amount in $KJA_Z109 of 109's (the texts fw-wording.sh replaced), the control; every list read some"
+[ "$(n103 "$AMR_Z109")" -eq 0 ] || echo "  note  RH-NOTE 109-N46c: $AMR_Z109 of $V109's own records hold one of AMOUNTS109's amounts as a whole number ($AMH_Z109): a hit with a hex letter beside it may be a digest, never yet a price — the binding rule bounds a match by digits only, so each is to be inspected before it is called a leak; no amount printed"
+# the CONTROLS: one file per list, each holding one of each fictitious kind (FORMS109's number, NAMES108's and NAMES109's names,
+# an amount, the marks — never a real name), planted, read through every scan above, removed; and three of the split's own:
+# 104's-to-108's class (a terminal of 108's whose mtime stands an hour before the amounts' plant: read as older, found by the
+# all-release scans), a tool's run whose banner BEGINS line 2, after an echoed answer — as run_line109c's pty writes it, the
+# typed answer (or an empty line) echoed, possibly before the tool's first say, so never line 1 alone — read as the tool's by that line,
+# and a deploy-shaped run holding the banner INSIDE a line (read as a record, never the tool's); step D's recorded
+# fw-wording.sh runs ($R109/tool-runs-D109.txt) each classed as a tool's run by the same rule
+printf 'RH107SECRET-control RH108SECRET-control RH109SECRET-control %s %s %s %s \n' "$(head -n1 "$NAMES108")" "$(head -n1 "$NAMES109")" "$(grep -m1 -F '7001090' "$FORMS109")" "$(head -n1 "$AMOUNTS109")" > "$SCNZ_109/control.txt"; chmod 600 "$SCNZ_109/control.txt"
+mkdir -p "$R104/sheets" "$R104/ucrm" "$R109/sheets" "$R109/boot"
+CR_Z109=("$R109/run-zz109ctl.txt" "$R109/boot/zz109ctl.out" "$R108/run-zz109ctl.txt" "$R107/run-zz109ctl.txt" "$R106/run-zz109ctl.txt" "$R105/run-zz109ctl.txt" "$R104/run-zz109ctl.txt" "$R104/ucrm/run-zz109ctl.req" "$SALES104/qf-wording-restore-zz109ctl.log")
+CS_Z109=("$R109/sheets/cash-zz109ctl.txt" "$R104/sheets/cash-zz109ctl.txt"); CK_Z109=("$SALES104/fw-wording-kept-zz109ctl.json"); CT_Z109=("$SALES104/fw-wording-zz109ctl.log" "$R109/run-zz109tool.txt")
+CO_Z109="$R108/run-zz109old.txt"; CM_Z109="$R109/run-zz109mid.txt"
+for f109 in "${CR_Z109[@]}" "${CS_Z109[@]}" "${CK_Z109[@]}" "${CT_Z109[0]}" "$CO_Z109"; do cp "$SCNZ_109/control.txt" "$f109"; chmod 600 "$f109"; done
+{ printf 'YES\n%swrite — zz-control, a tool run of this case: its banner begins line 2, after the echoed answer\n' "$TBFW_Z109"; cat "$SCNZ_109/control.txt"; } > "${CT_Z109[1]}"; chmod 600 "${CT_Z109[1]}"
+{ printf '  note  a prose line holding %swrite — inside it, never at its start (zz-control)\n' "$TBFW_Z109"; cat "$SCNZ_109/control.txt"; } > "$CM_Z109"; chmod 600 "$CM_Z109"
+touch -d "@$(( $(stat -c %Y "$AMOUNTS109") - 3600 ))" "$CO_Z109" "${CS_Z109[1]}"   # 108's terminal and 104's sheet: older than the amounts' plant
+# the lists read again with the controls in place
+RECL_Z109="$(recs109)"; OWNL_Z109="$(own109)"; OLDL_Z109="$(old109)"; SHTL_Z109="$(shts109)"; SH9L_Z109="$(shts9_109)"; TOOLL_Z109="$(toolrec109)"; KJ9L_Z109="$(keptj109)"; KJ8L_Z109="$(keptj108)"
+CTR_Z109="$(printf '%s\n' "$RECL_Z109" | grep -F 'zz109ctl' | grep -c .) $(printf '%s\n' "$RECL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NM109F") $(printf '%s\n' "$RECL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$FORMS109") $(printf '%s\n' "$RECL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NAMES108") $(printf '%s\n' "$RECL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NAMES109") $(printf '%s\n' "$OWNL_Z109" | grep -F 'zz109ctl' | grep -c .) $(printf '%s\n' "$OWNL_Z109" | grep -F 'zz109ctl' | amtfI109) $(printf '%s\n' "$RECL_Z109" | grep -cE 'zz109tool|fw-wording-zz109ctl|fw-wording-kept-zz109ctl')"
+CTO_Z109="$(grep -cxF -- "$CO_Z109" <<<"$RECL_Z109") $(grep -cxF -- "$CO_Z109" <<<"$OWNL_Z109") $(grep -cxF -- "$CO_Z109" <<<"$OLDL_Z109") $(printf '%s\n' "$CO_Z109" | nhitZ109 "$NM109F") $(printf '%s\n' "$CO_Z109" | nhitZ109 "$NAMES109")"
+CTM_Z109="$(grep -cxF -- "$CM_Z109" <<<"$RECL_Z109") $(grep -cxF -- "$CM_Z109" <<<"$OWNL_Z109") $(grep -cxF -- "$CM_Z109" <<<"$TOOLL_Z109") $(printf '%s\n' "$CM_Z109" | amtfI109)"
+CTS_Z109="$(printf '%s\n' "$SHTL_Z109" | grep -F 'zz109ctl' | grep -c .) $(printf '%s\n' "$SHTL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NM107F") $(printf '%s\n' "$SHTL_Z109" | grep -F 'zz109ctl' | nhitZ109 "$FORMS109") $(printf '%s\n' "$SH9L_Z109" | grep -F 'zz109ctl' | grep -c .) $(printf '%s\n' "$SH9L_Z109" | grep -F 'zz109ctl' | amtfI109)"
+CTT_Z109="$(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | grep -c .) $(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | nhitZ109 "$NM109F") $(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | nhitZ109 "$FORMS109") $(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | nhitZ109 "$NAMES108") $(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | nhitZ109 "$NAMES109") $(printf '%s\n' "$TOOLL_Z109" | grep -E 'zz109ctl|zz109tool' | amtfI109)"
+CTK_Z109="$(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | grep -c .) $(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | xargs -r grep -lE "$RX109" 2>/dev/null | wc -l | tr -d ' ') $(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | xargs -r grep -lF 'RH109SECRET-' 2>/dev/null | wc -l | tr -d ' ') $(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NAMES108") $(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | nhitZ109 "$NAMES109") $(printf '%s\n' "$KJ9L_Z109" | grep -F 'zz109ctl' | amtfI109)"
+TRL_Z109="$(toolruns109)"; TRDN_Z109="$( [ -f "$R109/tool-runs-D109.txt" ] && grep -c . "$R109/tool-runs-D109.txt")"
+TRDI_Z109="$( [ -f "$R109/tool-runs-D109.txt" ] && while read -r t109 m109; do grep -qxF -- "$R109/run-$t109.txt" <<<"$TRL_Z109" && echo in; done < "$R109/tool-runs-D109.txt" | grep -c .)"
+rm -f "${CR_Z109[@]}" "${CS_Z109[@]}" "${CK_Z109[@]}" "${CT_Z109[@]}" "$CO_Z109" "$CM_Z109"
+check "$CTR_Z109|$CTO_Z109|$CTM_Z109|$CTS_Z109|$CTT_Z109|$CTK_Z109|$( [ "$(n103 "$TRDN_Z109")" -ge 1 ] && [ "$TRDI_Z109" = "$TRDN_Z109" ] && echo all || echo "d:${TRDI_Z109:-0}/${TRDN_Z109:-nofile}")" "9 9 9 9 9 9 9 0|1 0 1 1 1|1 1 0 1|2 2 2 1 1|2 2 2 2 2 2|1 1 1 1 1 1|all" \
+  "109-N46c′ the controls, one file through each list: nine records (109's terminal and boot output, 108's to 104's terminals, 104's request record, 108's wording log) each found by the names', the numbers' and both plan lists' scans, every one of them $V109's own by the split (planted now, after the amounts) and found by the amounts' scan there, none of the tools' or the kept ones among the records; 108's terminal whose mtime stands before the amounts' plant read as $V108's to $V104's, not $V109's own, and found by the all-release scans; a deploy-shaped run holding a tool's banner inside a line read as a record of $V109's own, never the tool's, its amount found; two sheets found by the chain's names and the numbers — $V109's one (104's, its mtime before the amounts' plant, not $V109's) found by the amounts' count too; the tools' two (a fw-wording log, and a run whose banner begins line 2 after an echoed answer — read as a tool's run by that line alone) found by every scan; one kept JSON found by 109's range, its mark, both plan lists and the amount; every one of step D's $TRDN_Z109 recorded fw-wording.sh runs classed as a tool's run by the same banner rule — each control removed"
+KITCZ_109="$( [ -s "$KITN108" ] && [ "$(stat -c %a "$KITN108")" = 600 ] && ! grep -qx '' "$KITN108" && [ "$(n103 "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf "$KITN108")")" -ge 1 ] \
+  && [ -s "$KITA108" ] && [ "$(stat -c %a "$KITA108")" = 600 ] && ! grep -qx '' "$KITA108" && [ "$(kitcat6_108 | grep -cxFf "$KITA108")" = "$KITS108" ] \
+  && [ "$(n103 "$(git -C "$REPO" show "$P108F:$P/assets/shop/catalogue.json" 2>/dev/null | grep -cFf "$KITA108")")" -ge "$KITS108" ] && [ "$(grep -cxFf "$KITA108" "$KITN108")" = "$(grep -c . "$KITN108")" ] && echo kitn)"
+LIVZ_109="$(for f109 in "$FWN109" "$KITA109" "$NAMES109" "$NAMES108" "$AMOUNTS109"; do [ "$(stat -c %a "$f109" 2>/dev/null)" = 600 ] && ! grep -qx '' "$f109" && printf m || printf '<%s>' "${f109##*/}"; done)|$(grep -c . "$FWN109"):$(while IFS= read -r l109; do grep -qF -- "$l109" "$U99/base.json" && grep -qF -- "$l109" <(git -C "$REPO" show "$P109F:$P/assets/shop/catalogue.json" 2>/dev/null) && echo x; done < "$FWN109" | grep -c .)|$(grep -c . "$KITA109"):$(while IFS= read -r l109; do grep -qF -- "$l109" "$U99/base.json" && echo x; done < "$KITA109" | grep -c .)|$(grep -c . "$NAMES109"):$(while IFS= read -r l109; do grep -qF -- "$l109" "$U99/base.json" && echo x; done < "$NAMES109" | grep -c .)|$( [ "$(n103 "$(grep -cFf "$NAMES108" "$U99/base.json")")" -ge 1 ] && echo names108)|$( [ "$(n103 "$(amtfI109 <<<"$U99/base.json")")" = 1 ] && echo amounts)"
+check "$KITCZ_109|$LIVZ_109" "kitn|mmmmm|4:4|2:2|2:2|names108|amounts" \
+  "109-N46c″ each scan's patterns live, never printed: 108's kit plan names (KITN108 0600 among KITA108's, every kit plan of 108's pin's catalogue, live against it in Git); FWN109, KITA109, NAMES109, NAMES108 and AMOUNTS109 each 0600 with no empty line; FW-G1's four product names each in the stand-in's base and in the pin's catalogue in Git, the two kits' and O15's two plans' each in the stand-in's base, an archived plan's name there, and the stand-in's base holding AMOUNTS109's amounts as whole numbers (its planted prices)"
+
+# ── 109-N46d — the LK key files 5.18.107, 5.18.108 and 5.18.109 wrote (the run folders' and the case folders'), each mode 0600 and read;
+# no key's value in any record of 109's to 104's — the tools' records and the kept JSONs among them; the CONTROL a copy of the
+# keys, found (S108H 10d, carried) ──
+KLZ_109="$( { [ -e "$LKF107" ] && echo "$LKF107"; find "$R107/case" -type f -name "lk-key-$V107" 2>/dev/null; [ -e "$LKF108" ] && echo "$LKF108"; find "$R108/case" -type f -name "lk-key-$V108" 2>/dev/null; [ -e "$LKF109" ] && echo "$LKF109"; find "$R109/case" -type f -name "lk-key-$V109" 2>/dev/null; } | sort -u)"
+: > "$SCNZ_109/key.pat"; chmod 600 "$SCNZ_109/key.pat"; SKZ_109=""
+for f109 in $KLZ_109; do SKZ_109="$SKZ_109 $(q105 secret "$f109" "$SCNZ_109/key1.pat" | tr ' ' '/')"; [ -f "$SCNZ_109/key1.pat" ] && cat "$SCNZ_109/key1.pat" >> "$SCNZ_109/key.pat"; rm -f "$SCNZ_109/key1.pat"; done
+SKZ_109="${SKZ_109# }"
+KHZ_109="$( { allrec109; toolrec109; keptj108; keptj109; } 2>/dev/null | sort -u | xargs -r grep -lF -f "$SCNZ_109/key.pat" 2>/dev/null | wc -l | tr -d ' ')"
+cp "$SCNZ_109/key.pat" "$SCNZ_109/key-control.txt"
+check "$(grep -c "/lk-key-$V107\$" <<<"$KLZ_109" | awk '{print ($1 >= 1) ? "k107" : "none"}')|$(grep -c "/lk-key-$V108\$" <<<"$KLZ_109" | awk '{print ($1 >= 1) ? "k108" : "none"}')|$(grep -c "/lk-key-$V109\$" <<<"$KLZ_109" | awk '{print ($1 >= 1) ? "k109" : "none"}')|$(tr ' ' '\n' <<<"$SKZ_109" | grep . | grep -vcx 'mode=600/key=read')|$KHZ_109|$(grep -lF -f "$SCNZ_109/key.pat" "$SCNZ_109/key-control.txt" 2>/dev/null | wc -l | tr -d ' ')" "k107|k108|k109|0|0|1" \
+  "109-N46d every LK key file $V107, $V108 and $V109 wrote ($(grep -c . <<<"$KLZ_109") file(s), $(sort -u "$SCNZ_109/key.pat" | grep -c .) key value(s)) mode 0600 and read; no key's value in any record of 109's to 104's, the tools' records and the kept JSONs among them; the control found"
+rm -f "$SCNZ_109/key.pat" "$SCNZ_109/key-control.txt"
+
+# ── 109-N46e — the stand-in's /tmp (S108H 10e; 8k5; MAP N46: SC-CA1's and the repairs' mktemp folders gone): no sa-plans.json left,
+# no folder of a repair's mktemp — the book's owner's tmp.*, holding a vault.json or the plugin's tree (EC_REPAIR_CMD's git
+# archive of the pin's lib, profiles and tools) — and no SC-CA1 throwaway data folder (/tmp/dnb-5.18.109-scca1-…), in /tmp or
+# the stand-in exec's TMPDIR; the CONTROL one of each made, found (3), removed ──
+T10E_Z109="${TMPDIR:-/tmp}"; OWU_Z109="$(owner104 | cut -d: -f1)"
+tmplZ109() { { find /tmp "$T10E_Z109" -maxdepth 2 -name sa-plans.json 2>/dev/null
+               find /tmp "$T10E_Z109" -mindepth 1 -maxdepth 1 -type d -name 'tmp.*' -uid "${OWU_Z109:-1000}" 2>/dev/null | while IFS= read -r d109; do { [ -e "$d109/vault.json" ] || [ -e "$d109/$P" ]; } && echo "$d109"; done
+               find /tmp "$T10E_Z109" -mindepth 1 -maxdepth 1 -name "dnb-$V109-scca1-*" 2>/dev/null; } | sort -u | grep -c .; }
+TL0_Z109="$(tmplZ109)"
+TCD_Z109="$(mktemp -d /tmp/tmp.XXXXXXXXXX)"; mkdir -p "$TCD_Z109/$P"; : > "$TCD_Z109/vault.json"; : > "$TCD_Z109/sa-plans.json"; chown -R "$(owner104)" "$TCD_Z109"
+SCD_Z109="/tmp/dnb-$V109-scca1-$(date -u +%Y%m%dT%H%M%SZ)-$$-1"; mkdir -m 700 "$SCD_Z109"
+TL1_Z109="$(tmplZ109)"; rm -rf "${TCD_Z109:?}" "${SCD_Z109:?}"
+check "$TL0_Z109|$TL1_Z109|$(tmplZ109)|$( [ -e "$TCD_Z109" ] || [ -e "$SCD_Z109" ] && echo left || echo gone)" "0|3|0|gone" \
+  "109-N46e no sa-plans.json, no folder of a repair's mktemp (the book's owner's tmp.*, with a vault copy or the plugin's tree) and no SC-CA1 throwaway folder left in /tmp ($T10E_Z109 the stand-in exec's TMPDIR); the control — such a folder holding both and a sa-plans.json, and a folder named as SC-CA1 names its own — found, removed"
+# ── 109-N46e′ — the numbers and marks in the plugin's data folders and the records (S108H 10e′, carried, 109's beside): 107's numbers and
+# its RH107SECRET- marker in no file but the book — the marker once in kyc_config.json, 107-pre5's settings text, kept by
+# design — the marker in the book's store row (the control); 108's and 109's numbers in no file but the book; each range's
+# reading live in its own pattern file. 109's RH109SECRET- names are uCRM's (O15's plans), which the plugin may cache from
+# uCRM by design: not judged in the data folders (the records above judge them). ──
+sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
+ND7_Z109="$( { grep -rlaE --exclude='plugin.sqlite3*' "$RX107" "$DATA" "$PD/data" "$RECS"; grep -rlaF --exclude='plugin.sqlite3*' 'RH107SECRET-' "$DATA" "$PD/data" "$RECS" | grep -vxF "$DATA/kyc_config.json"; } 2>/dev/null | sort -u)"
+ND8_Z109="$(grep -rlaE --exclude='plugin.sqlite3*' "$RX108" "$DATA" "$PD/data" "$RECS" 2>/dev/null | sort -u)"
+ND9_Z109="$(grep -rlaE --exclude='plugin.sqlite3*' "$RX109" "$DATA" "$PD/data" "$RECS" 2>/dev/null | sort -u)"
+check "$(grep -c . <<<"$ND7_Z109")|$(grep -caF 'RH107SECRET-' "$DATA/kyc_config.json" 2>/dev/null)|$(grep -caE "$RX107" "$DATA/kyc_config.json" 2>/dev/null)|$( [ "$(n103 "$(grep -cE "$RX107" "$FORMS107" 2>/dev/null)")" -ge 1 ] && echo forms107)|$( [ "$(n103 "$(grep -caF 'RH107SECRET-' "$DATA/plugin.sqlite3" 2>/dev/null)")" -ge 1 ] && echo marker)|$(grep -c . <<<"$ND8_Z109")|$( [ "$(n103 "$(grep -cE "$RX108" "$FORMS108" 2>/dev/null)")" -ge 1 ] && echo forms108)|$(grep -c . <<<"$ND9_Z109")|$(grep -caE "$RX109" "$DATA/kyc_config.json" 2>/dev/null)|$( [ "$(n103 "$(grep -cE "$RX109" "$FORMS109" 2>/dev/null)")" -ge 1 ] && echo forms109)" \
+      "0|1|0|forms107|marker|0|forms108|0|0|forms109" \
+  "109-N46e′ $V107's numbers and its RH107SECRET- marker in no file of the plugin's data folders or the records but the book — the marker once in kyc_config.json, the settings text kept by design, with none of 107's numbers ($(grep -c . <<<"$ND7_Z109") other file(s)$( [ -n "$ND7_Z109" ] && printf ': %s' "$(xargs -r -n1 basename <<<"$ND7_Z109" | paste -sd, -)")); the marker in the book's store row (the control); $V108's numbers ($(grep -c . <<<"$ND8_Z109") file(s)$( [ -n "$ND8_Z109" ] && printf ': %s' "$(xargs -r -n1 basename <<<"$ND8_Z109" | paste -sd, -)")) and $V109's ($(grep -c . <<<"$ND9_Z109") file(s)$( [ -n "$ND9_Z109" ] && printf ': %s' "$(xargs -r -n1 basename <<<"$ND9_Z109" | paste -sd, -)")) in no file of them but the book; each range's reading found live in its own pattern file"
+
+# ── 109-N46f — the fixtures' leftovers, each asserted gone (S108H 10f, carried; MAP N46: LEFT109 none, kept 0, no weakened copy in the
+# clone, no stray H12 table): every trigger of the chain's, 107's, 108's and 109's — LEFT109, which holds every one LEFT108 does
+# and the two plants of the live book a case must take away itself (H12's stray table idx_wph_conv, F17c's trigger); its
+# CONTROL a trigger of 108's and one of 109's planted (no run between, none can fire), both read, removed; the clone's index
+# lock (its CONTROL one planted, read, removed); the weakened copies — every $REPO/scripts/.NAME.sh but the quarantine's
+# .qpin.sh, by name (wleft108), and none newer than this release's script or 5.18.108's (each reading's CONTROL one planted,
+# counted, removed); the keep folders empty (109's seed keep and STK109; 108's, its STK108 and 108-6's STK7_108; 107's, its
+# state-file keep and 107-3's NS keep) and step F's whole keep of S1 gone; every control this section planted gone. ──
+WC0_Z109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY109" 2>/dev/null | grep -c .)"; WD0_Z109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)"
+cp "$DEPLOY109" "$REPO/scripts/.zz109ctl10.sh"; touch "$REPO/scripts/.zz109ctl10.sh"
+WC1_Z109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY109" 2>/dev/null | grep -c .)"; WD1_Z109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)"
+rm -f "$REPO/scripts/.zz109ctl10.sh"
+WLZ_109="$(wleft108)"; WNZ_109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"
+LK0_Z109="$(lock106)"; : > "$REPO/.git/index.lock"; LK1_Z109="$(lock106):$(LEFT109)"; LK2_Z109="$(unlock106)"
+: > "$SB/.sc108touch"; : > "$SB/.sc109touch"
+LS8_Z109="$(LEFT108)"; LS9_Z109="$(LEFT109)"
+rm -f "$SB/.sc108touch" "$SB/.sc109touch"
+SUP_Z109="$(for x109 in ${LS8_Z109//,/ }; do case ",$LS9_Z109," in *",$x109,"*) ;; *) echo "lost:$x109" ;; esac; done | paste -sd, -)"
+check "$LS8_Z109|$LS9_Z109|${SUP_Z109:-holds}|$(LEFT108)|$(LEFT109)|$LK0_Z109:$LK1_Z109:$LK2_Z109|$WLZ_109|$WNZ_109|$WC0_Z109:$WC1_Z109:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY109" 2>/dev/null | grep -c .)|$WD0_Z109:$WD1_Z109:$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' -newer "$DEPLOY108" 2>/dev/null | grep -c .)|$(kept109)|$(stk109)|$(kept108)|$(stk108)|$(ls -A "$STK7_108" 2>/dev/null | grep -c .)|$(kept107)|$(ls -A "$STK107" 2>/dev/null | grep -c .)|$(nskept107)|$( [ -n "${SFK109:-}" ] && [ -e "${SFK109:-}" ] && echo sfkeep || echo nosfkeep)|$(ls -d "$R104/dsnap/sfkeep109" 2>/dev/null | grep -c .)|$(ls "${CR_Z109[@]}" "${CS_Z109[@]}" "${CK_Z109[@]}" "${CT_Z109[@]}" "$CO_Z109" "$CM_Z109" 2>/dev/null | grep -c .)" \
+      ".sc108touch|.sc108touch,.sc109touch|holds|none|none|absent:present:index.lock:absent|0:1|0|0:1:0|0:1:0|0|0|0|0|0|0|0|0|nosfkeep|0|0" \
+  "109-N46f the fixtures' leftovers gone: LEFT109 holds every trigger LEFT108 does (the control: one of 108's and one of 109's planted, both read, removed); no trigger of the chain's, 107's, 108's or 109's armed — .redirect109, .noboot109, .rbfail109, .dhfail109 and its blocker, .sc109touch, .plant093touch109, .part093touch109, .part093keep109, .o093touch and .noowner109 among them — and neither plant of the live book (H12's stray table idx_wph_conv, F17c's trigger rh109_p093); no index lock (lock106 and LEFT109 through LEFT107 — the control: one planted, read present by both, removed by unlock106); no weakened copy left — by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (wleft108, its planted control counted once), and none newer than either script but the quarantine's .qpin.sh (the control planted, counted against both, removed — .qpin.sh is skipped there too, as by name: written once by the quarantine rehearsal's qpin, untracked, so no typed run's checkout writes it, and qrun only runs it); nothing kept in any keep folder (109's two, 108's three, 107's three), step F's keep of S1 gone; every control this section planted gone"
+snapshaZ109() { local i; i="$(grep -nxF -- "$1" "$SNAP109/paths" 2>/dev/null | head -1 | cut -d: -f1)"; if [ -n "$i" ]; then sed -n "${i}p" "$SNAP109/shas"; else echo unread; fi; }   # snapshaZ109 PATH — the sha256 109-pre's snapshot (snap109) recorded for PATH, or unread
+KS10_Z109="$(find "$R109/case" -mindepth 2 -maxdepth 2 -type d -name kept-superseded 2>/dev/null | sed -E 's#^.*/case/([^/]+)/kept-superseded$#\1#' | sort | paste -sd, -)"
+check "$(kv108 "$(ledgerx108)" sentinel)|$(kv108 "$(ledgerx108)" cks071)|$(stat -c %a "$DATA/migration.log")|$( [ -f "$SB/plant093touch109.refused" ] && echo "file:$(grep -c . "$SB/plant093touch109.refused")")|$(n103 "$(grep -c 'RH107SECRET- a thrown error' "$PD/data/plugin.log" 2>/dev/null)")|$(n103 "$(grep -c 'RH108SECRET-' "$PD/data/plugin.log" 2>/dev/null)")|$(n103 "$(grep -cF -e '[master] ERROR followup_send: RH109SECRET-' -e 'RH109SECRET- a line of another job (109-N7o)' "$PD/data/plugin.log" 2>/dev/null)")|$(env | grep -cE '^(RH109_RANGE|RH108_RANGE|RH107_RANGE|RH106_TOUCH)=')|$(( $(n103 "$(grep -c . "$SB/boot107.fired" 2>/dev/null)") - BF0_109 )):$(( $(n103 "$(grep -c . "$SB/rbfail107.fired" 2>/dev/null)") - RF7_0_109 )):$(( $(n103 "$(grep -c . "$SB/rbfail108.fired" 2>/dev/null)") - RF0_109 )):$(( $(n103 "$(grep -c . "$SB/dhfail108.fired" 2>/dev/null)") - DF0_109 )):$(( $(n103 "$(grep -c . "$SB/sc108touch.fired" 2>/dev/null)") - SF0_109 ))|$(u99_state_102)|$( [ "$(sha256sum < "$U99/state.json" 2>/dev/null | cut -c1-64)" = "$(snapshaZ109 "$U99/state.json")" ] && echo state109)|$( [ "$(sha256sum < "$U99/base.json" 2>/dev/null | cut -c1-64)" = "$(snapshaZ109 "$U99/base.json")" ] && echo base109)|$(cat "$U99/state.json" "$U99/base.json" 2>/dev/null | grep -cFf "$KITN108")" \
+      "0|$(kv107 "$LX4_107" cks071)|$(stat -c %a "$SNAP109/$(sha256sum <<<"$DATA/migration.log" | cut -c1-16)" 2>/dev/null)|file:0|0|0|0|0|0:0:0:0:0|base|state109|base109|0" \
+  "109-N46f′ NA-CA1's sentinel row gone; 071's checksum as 107-4 read it; migration.log's mode as 109-pre's snapshot; H2′ never refused (the clock's offset always read); no planted line of 107-7's, 108-7's or 109's left in plugin.log — 109's two in their planted forms (step C2's [master] followup_send line, step A3's 109-N7o line of another job), as 107's is matched in its own: O15's RH109SECRET- plan names are uCRM's, which the plugin may hold in its data folders by design (109-N46e′); neither range nor touch flag in the rehearsal's own environment; 107's and 108's hooks (.boot107, .rbfail107, .rbfail108, .dhfail108, .sc108touch) never fired under $V109 (design §B.6); the stand-in uCRM's state its base and both 109-pre's (the products and plans 109-pre2 planted, by sha256), no kit plan name of 108's in either (design §B.5)"
+echo "  note  RH-NOTE 109-10f: the keep entries a case left were moved aside by reset109 (the snapshot superseded them, said there) for ${KS10_Z109:-no case} — copies of the data, by design outside the sweeps; a case that states it puts back its own plant must not be among them (FIXTURES §1: kept109 0 after every undo)"
+rm -rf "${SCNZ_109:?}"
+
+# ── 109-N46g — the stand-in web server's log (S108H 10g, carried): no new Fatal or Parse error since 109-infra f (WF0X_109), nor since
+# 107-infra f's relaunch (WF0X_107: 108's sections, whose 108-10 is cut, judged with them); the log grew since 109's sections
+# began; every boot output of 107's, 108's and 109's says booted ──
+WF1X_Z109="$(grep -cE 'Fatal error|Parse error' "$SB/web.log" 2>/dev/null)"
+BOZ_109="$(for f109 in "$R107"/boot/*.out "$R108"/boot/boot108-*.out "$R109"/boot/boot109-*.out; do [ -s "$f109" ] || continue; grep -qvxE 'booted|' "$f109" && echo "${f109##*/}"; done | paste -sd, -)"
+check "$(( $(n103 "$WF1X_Z109") - $(n103 "$WF0X_109") ))|$(( $(n103 "$WF1X_Z109") - $(n103 "$WF0X_107") ))|$( [ "$(grep -c . "$SB/web.log")" -gt "$(n103 "$WL0_109")" ] && echo grew)|${BOZ_109:-all-booted}|$( [ "$(ls "$R109"/boot/boot109-*.out 2>/dev/null | grep -c .)" -ge 1 ] && echo read)" "0|0|grew|all-booted|read" \
+  "109-N46g the stand-in's log: no new Fatal or Parse error since $V109's sections began, nor since its relaunch on the clock (108's sections among them); it grew (every request was logged); every boot output of 107's, 108's and 109's ($(ls "$R107"/boot/*.out "$R108"/boot/boot108-*.out "$R109"/boot/boot109-*.out 2>/dev/null | grep -c .)) says booted"
+
+# ── 109-N46h — the chain's failure files (S108H 10h′, 10h and 10i, carried: 108-10 is cut, so 106's, 107's and 108's sections are
+# judged here, each against its own baselines), then 109's own ──
+AMS6_Z109=$(( AM0_107 - $(n103 "${AM0_106:-}") )); WFS6_Z109=$(( WF0_107 - $(n103 "${WF0_106:-}") )); AC6_Z109="$(ancc106)"
+check "$( [ -n "${AM0_106:-}" ] && [ -n "${WF0_106:-}" ] && echo set || echo unset)|$AMS6_Z109|$(( $(n103 "$(grep -c '^run106-' "$SB/bad-runs" 2>/dev/null)") - $(n103 "${BR0_106:-}") ))|$WFS6_Z109|$( [ "$AMS6_Z109" -gt 0 ] && tail -n +$(( $(n103 "${AM0_106:-}") + 1 )) "$SB/anchor-missing" 2>/dev/null | head -n "$AMS6_Z109" | paste -sd, -)|$(cut -d'|' -f1,3 <<<"$AC6_Z109")" \
+      "set|0|0|0||0|-" \
+  "109-N46h″ $V106's sections (106-10g and 106-10h): every asserted edit and anchor found, no run of 106's runners given an unknown option, no bounded wait timed out; every anchor 106's copies set ($(cut -d'|' -f2 <<<"$AC6_Z109")) still its script's own text, once"
+AMS7_Z109=$(( AM0_108 - AM0_107 )); WFS7_Z109=$(( WF0_108 - WF0_107 )); AC7_Z109="$(ancc107)"
+check "$AMS7_Z109|$(( $(n103 "$(grep -c '^run107-' "$SB/bad-runs" 2>/dev/null)") - BR0_107 ))|$WFS7_Z109|$( [ "$AMS7_Z109" -gt 0 ] && tail -n +$(( AM0_107 + 1 )) "$SB/anchor-missing" 2>/dev/null | head -n "$AMS7_Z109" | paste -sd, -)|$(cut -d'|' -f1,3 <<<"$AC7_Z109")" "0|0|0||0|-" \
+  "109-N46h′ $V107's sections (107-10i, cut with 107-10): every asserted edit, anchor and plant found, no run of 107's runners given an unknown option, no bounded wait timed out; every anchor 107's copies set ($(cut -d'|' -f2 <<<"$AC7_Z109")) still its script's own text, once, its replacement different"
+AMS8_Z109=$(( AM0_109 - AM0_108 )); WFS8_Z109=$(( WF0_109 - WF0_108 )); AC8_Z109="$(ancc108)"
+check "$AMS8_Z109|$(( $(n103 "$(grep -c '^run108-' "$SB/bad-runs" 2>/dev/null)") - BR0_108 ))|$WFS8_Z109|$( [ "$AMS8_Z109" -gt 0 ] && tail -n +$(( AM0_108 + 1 )) "$SB/anchor-missing" 2>/dev/null | head -n "$AMS8_Z109" | paste -sd, -)|$(cut -d'|' -f1,3 <<<"$AC8_Z109")" "0|0|0||0|-" \
+  "109-N46h $V108's sections (108-10i, cut with 108-10, judged here): every asserted edit, anchor, plant, registered text and rendering found, no run of 108's runners given an unknown option, no bounded wait timed out; every anchor 108's copies set ($(cut -d'|' -f2 <<<"$AC8_Z109")) still the script's own text, once, its replacement different"
+AM1_Z109="$(n103 "$(grep -c . "$SB/anchor-missing" 2>/dev/null)")"; WF1_Z109="$(n103 "$(grep -c . "$R104/wait104.fail" 2>/dev/null)")"
+BR1_Z109="$(n103 "$(grep -c '^run109-' "$SB/bad-runs" 2>/dev/null)")"; AC9_Z109="$(ancc109)"
+check "$(( AM1_Z109 - AM0_109 ))|$(( BR1_Z109 - BR0_109 ))|$(( WF1_Z109 - WF0_109 ))|$(tail -n +$(( AM0_109 + 1 )) "$SB/anchor-missing" 2>/dev/null | paste -sd, -)|$(tail -n +$(( WF0_109 + 1 )) "$R104/wait104.fail" 2>/dev/null | paste -sd, -)|$(cut -d'|' -f1,3 <<<"$AC9_Z109")" "0|0|0|||0|-" \
+  "109-N46i $V109's own sections: every asserted edit, anchor, plant, registered text and rendering found (anchor-missing), no run of 109's runners given an unknown option (bad-runs), no bounded wait or typist's prompt timed out (wait104.fail); every anchor its weakened copies set ($(cut -d'|' -f2 <<<"$AC9_Z109")) still the script's own text, found in it once, its replacement different (ancc109)"
+
+# ── 109-N46j — the end state (MAP N46: S1′, everything as N44 left it): exI109 read again equal to N44's exit (ENDI109); this
+# checkout's status exactly as the rehearsal found it (109-infra's reading, and 108-infra's alike); the chain's own failures
+# reported ──
+ENDZ_109="$(exI109)"
+check "$ENDZ_109|$(inst_ver)|$(GIT_OPTIONAL_LOCKS=0 git -C "$R" status --porcelain 2>/dev/null | sha256sum | cut -c1-16)|$( [ "$ST0_109" = "$ST0_108" ] && echo found108)" \
+      "${ENDI109:-ENDI109-unset}|$V109|$ST0_109|found108" \
+  "109-N46j the end state, S1′ as N44 left it: $P109 ($V109) serving after the --redeploy, every file the pin's, its state file's REDEPLOY 1 and FW_TAG NOTAGGED; the five switches and O15's key by place as N44z read them; K, Q and W.1 '1'; the three tax texts Part FW's sentence with an amount, one text; 093 whole, the ledger's last row; nothing kept, nothing armed; this checkout's status exactly as the rehearsal found it"
+echo "  note  RH-NOTE 109-10j: FAIL_PRE109=$FAIL_PRE109 — the earlier rehearsals' chain failed $FAIL_PRE109 check(s) before $V109's own sections (109-cut); reported here and in the last line, never absorbed into $V109's own ($(( FAILN - FAIL_PRE109 )) failed since). Their attribution is the chain's (known limit 10: chain2's three; wip/rehearsal-5.18.108/dev/chain1-failures.md); any other is a finding of the run that met it, never re-run (design §B.10)"
+
+# ── 109-N46k — static (S108H 10k, carried; MAP N46): the release script as rehearsed, unchanged since 109-infra a copied it (byte for
+# byte its source, its sha256 the one 109-0a read), read by this rehearsal's reader exactly as 109-0s read it (VB109_WANT in a
+# record, the early reading in development — the line 109-0s holds it to) and by 5.18.108's reader the same; 10k INVERTED for
+# 109 (MAP-rehearse §1 fact 3): 5.18.109 writes MG_G1= and MG_CA2_SEEN= again, so its state and rollback records hold both,
+# and BD_A= none — each writer counted in the script (p4.mgg1w, p4.mgca2w present; p8.wbda 0); the reading's control 5.18.108's
+# records, whose writers were retired (none of the three), and 5.18.107's, which hold MG_G1= or BD_A= ──
+SFZ_109="$( { ls -1 "$OUT109"/state-"$V109".env* "$OUT109"/rollback-state-*.env; find "$R109/case" -type f \( -name "state-$V109.env*" -o -name 'rollback-state-*.env' \); } 2>/dev/null | sort -u)"
+SF8Z_109="$( { ls -1 "$OUT108"/state-"$V108".env* "$OUT108"/rollback-state-*.env; find "$R108/case" -type f \( -name "state-$V108.env*" -o -name 'rollback-state-*.env' \); } 2>/dev/null | sort -u)"
+SF7Z_109="$( { ls -1 "$OUT107"/state-"$V107".env* "$OUT107"/rollback-state-*.env; find "$R107/case" -type f \( -name "state-$V107.env*" -o -name 'rollback-state-*.env' \); } 2>/dev/null | sort -u)"
+VBR_Z109="$(if [ "$MODE109" = record ]; then printf '%s' "$VB109_WANT"; else printf '%s' "${VB109_EARLY:-}"; fi)"; VBXR_Z109="$(if [ "$MODE109" = record ]; then printf '%s' "${VBX109_WANT:-}"; else printf '%s' "${VBX109_EARLY:-}"; fi)"
+check "$(q109 verbs109 "$DEPLOY109" 2>/dev/null)|$(q108 verbs108 "$DEPLOY109" 2>/dev/null)|$(cmp -s "$SRC109" "$DEPLOY109" && echo unchanged)|$( [ "$(sha256sum < "$DEPLOY109" | cut -c1-64)" = "$SCRIPT_SHA109" ] && echo sha)|$( [ "$(grep -c . <<<"$SFZ_109")" -ge 1 ] && echo read)|$( [ "$(n103 "$(xargs -r grep -l '^MG_G1=' <<<"$SFZ_109" 2>/dev/null | grep -c .)")" -ge 1 ] && echo mg1)|$( [ "$(n103 "$(xargs -r grep -l '^MG_CA2_SEEN=' <<<"$SFZ_109" 2>/dev/null | grep -c .)")" -ge 1 ] && echo mgca2)|$(xargs -r grep -l '^BD_A=' <<<"$SFZ_109" 2>/dev/null | grep -c .)|$(xargs -r grep -lE '^(MG_G1|MG_CA2_SEEN|BD_A)=' <<<"$SF8Z_109" 2>/dev/null | grep -c .)|$( [ "$(grep -c . <<<"$SF8Z_109")" -ge 1 ] && echo read108)|$( [ "$(n103 "$(xargs -r grep -lE '^(MG_G1|BD_A)=' <<<"$SF7Z_109" 2>/dev/null | grep -c .)")" -ge 1 ] && echo found107)|$(for k109 in p4.mgg1w p4.mgca2w p8.wbda; do grep -oF -- "$(qtv109 "$k109")" "$DEPLOY109" | wc -l | tr -d ' '; done | paste -sd: -):$(for k109 in p4.mgg1w p4.mgca2w p8.wbda; do grep -oF -- "$(qtv109 "$k109")" "$DEPLOY108" | wc -l | tr -d ' '; done | paste -sd: -)" \
+      "$VBR_Z109|$VBXR_Z109|unchanged|sha|read|mg1|mgca2|0|0|read108|found107|1:4:0:0:0:0" \
+  "109-N46k static: $F109 as rehearsed (unchanged since 109-infra a copied it: its source byte for byte, the sha256 109-0a read) reads as 109-0s read it — no switch-tool verb, set_config only in display text but the throwaway-folder probes, no wording, repair or seed tool run, the twenty display variables printed only ($MODE109: the line $( [ "$MODE109" = record ] && echo VB109_WANT || echo "109-0's own early reading")), and 5.18.108's reader the same; 10k inverted: its $(grep -c . <<<"$SFZ_109") state and rollback records hold MG_G1= and MG_CA2_SEEN= — their writers in the script (one and four) — and none BD_A= (its writer gone); the control: $V108's $(grep -c . <<<"$SF8Z_109") records, whose writers were retired, hold none of the three, and $V107's hold them"
+# ── 109-N46l — /root/dnb-5.18.109 (repair-093.sh's default log folder) never made (MAP-rehearse §2 63–71: before and after the run) ──
+check "$( [ -e /root/dnb-5.18.109 ] && echo present || echo absent)|$( [ -e "$OUT109" ] && echo present || echo absent)" "absent|present" \
+  "109-N46l /root/dnb-5.18.109, repair-093.sh's default log folder, does not exist — every run of the tools gave it the run folder (DNB_REPAIR_LOG_DIR); the reading's control the run folder itself, present"
+
+echo
+echo "RESULT: $PASS passed, $FAILN failed — of them $FAIL_PRE109 before $V109's own sections, $(( FAILN - FAIL_PRE109 )) since"
+echo "  note  RH-NOTE 109-10: in a stepped run the record's RESULT is post109.sh's, summed from the steps' .done files (MAP-rehearse §7.4) — this line is the shell's running count at the last step"
+[ -n "${RH109_RESTORED:-}" ] || [ "$FAILN" = "$FAIL_PRE109" ]

@@ -528,25 +528,30 @@ asserts after it puts S0 back `fuwin109` → `win=0 cand=0 openwin=0 opendue=0 a
 that puts S1 back (build step 3) makes the same two readings.
 
 **The cases as mapped (MAP-rehearse §6), step by step — none brings an inbound message (FS-17), so none needs (a), (b) or
-(c).** Each step's own `# F16:` line in partH (`rehearse.sh:3632` … `:3692`) reads "none" with this reason; a case build
+(c).** Each step's own `# F16:` line, the second line of its block in `rehearse.sh`, reads "none" with this reason; a case build
 step 3 adds that does bring one changes its step's line first:
 
 | Step | Cases | Inbound message? | Why not |
 |---|---|---|---|
-| A1 | N1–N3 | no | tree swaps; `ledger092`/`ledger093` plants (the ledger and schema, never `wa_messages`); `--check`s and refused deploys |
+| A1 | N1, N2 | no | tree swaps, ledger092 plants (the ledger and schema, never wa_messages), --checks and refused deploys |
+| A1b | N3 | no | ledger093 plants (the ledger and schema, never wa_messages), one boot of the installed store applying the pin's 093, --checks, refused deploys and repair-093.sh --status |
 | A2 | N4, N5 | no | the switches through `setk109`, `store_keys109` and the printed tools; Part E's four settings planted (F8), never a reply |
 | A3 | N6–N10 | no | SA's plans (the stand-in), the tax texts (`taxtext109`), `wb_add` (claims in `notification_dedup`, rows in `wa_auto_sends`), F13's switch variants, the attestation |
-| B1 | N11, N12 | no | deploys with hooks; boots by `master106` (each pass bracketed: `mpcheck109` at `reset109`) |
-| B2 | N13, N15, N16 | no | deploys with hooks, `mlog_add`/`mlog_pad`, `stray093` |
+| B1 | N11, N12 | no | deploys with hooks, mlog_add/mlog_back, a boot of the installed store at the hold (boot109); no master pass |
+| B2 | N13, N15 | no | deploys with hooks, ledger093 (absent) and stray093 and their undos; two master passes (N13a, N13a2: master106, bracketed, mpcheck109 at the next reset109) |
+| B2b | N16 | no | deploys with hooks (.sc109touch, 5.18.107's .alter092touch107), mlog_add, rh107-seed's ledger092, the stand-in's plans (u99_set); no master pass |
 | B3 | N14 | no | a deploy with H12, `stray093` and its undo |
 | B4 | N17, N17a, N17b | no | deploys with `.noboot109`/`.redirect109`/`.rbfail109`, `p093trg` |
-| C | N18–N20 | no | D1 with 4b's late webhook records — `whlog_add` writes `webhook_log.json` alone, never a conversation; 108-7's planted master log lines |
+| C | N18, N19 | no | D1 with 4b's late webhook records (whlog_add writes webhook_log.json alone, never a conversation); 5b's and 5c's runs over 5.18.109's own install |
+| C2 | N20 | no | master_schedule plants through rh107-seed's sched ops (the store's own row, never a conversation), 108-7's planted [master] lines in plugin.log, master's close passes |
 | D | N21–N23 | no | the wording, Knowledge Base and O15 tools |
 | E | N24–N27 | no | EVU-ON reads `LIVE_STATUSES` and the tool's `show`; no customer writes |
-| F | N28–N33 | no | `wb_add`, the owner_cmds copy, `taxtext109`, the stand-in's plans, the store row, `fw-wording.sh` |
+| F | N28a/b, N31 | no | wb_add, the owner_cmds copy, taxtext109, the stand-in's plans, the store row, fw-wording.sh |
+| F2 | N28's S1 cases, N29, N30, N32, N33 | no | the state file's WB_A lines, the printed set_config commands, the owner_cmds copy and H14 (.noowner109), setk109 and taxtext109, the store row (store_keys109), fw-wording.sh |
 | G | N34 and its (h), 8h's YES windows (F27) | no | `cq_add` stores the **assistant's** rows (`direction` out) on conversations it makes: `last_customer_at` stays NULL, and the scan's SQL requires `last_customer_at IS NOT NULL` |
 | H1 | N35–N38 | no | rollbacks, redeploys, the printed switch commands |
-| H2 | N39–N43 | no | rollbacks, redeploys, the printed switch commands |
+| H2 | N39, N40 | no | rollbacks, redeploys, the printed switch commands |
+| H2b | N41–N43 | no | a typed rollback not verified and its put-back by hand, a ledger093 plant (the ledger and schema, never wa_messages), a master close pass (bracketed, mpcheck109), RB_NOTHING runs, the printed switch commands |
 | I | N44, N45 | no | the final redeploy and the one-block rule |
 | Z | N46 | no | readings only; its Evolution reading is `evoz109` |
 

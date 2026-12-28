@@ -86,7 +86,7 @@
 # the step is a whole new attempt from the same start snapshot.
 set -u
 export GIT_OPTIONAL_LOCKS=0
-DR109_STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A2 A3 B1 B2 B3 B4 C D E F G H1 H2 I Z"   # MAP-rehearse §7.2, in order
+DR109_STEPS="P2.1 P2.2 P2.3 P2.4 P2.5 P2.6 109.0 A1 A1b A2 A3 B1 B2 B2b B3 B4 C C2 D E F F2 G H1 H2 H2b I Z"   # MAP-rehearse §7.2, in order
 DR109_START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; DR109_START_EPOCH="$(date -u -d "$DR109_START" +%s)"
 # the /tmp entries devsnap109 never snapshots and never reads, by name: this session's own and some of the release suite's
 # (not all: its other names FAIL by name at the boundary, which is the loud way, and a trial must not overlap it anyway)
