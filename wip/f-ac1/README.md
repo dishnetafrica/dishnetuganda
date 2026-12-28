@@ -63,3 +63,38 @@ list colour read nothing, and `c.search.indexOf` throws (`collect_payment.php:93
 **Still open:** South Sudan's sign has never been read (N-AC18 reads it before the fix reaches that server); whether the
 external assistant's token or the older paths are on in production; whether `customer_lookup.php:315`'s fallback field
 exists and which way it runs.
+
+## v3, 28 Dec — the fix for all eight readers and F-AC11 (`v3/`, drafted and checked twice; not applied anywhere)
+
+`v3/edits-filled.txt` (sha256 `ceacb45a…`) supersedes v1 and v2 whole: 16 existing files, 43 hunks, every BASE at
+`d8aa5ce`; `v3/BalanceSign.php` (`479e5a99…`) and `v3/test_balance_sign.php` (`00ab89a7…`) are the two new files.
+`v2/` is kept as the record of round 1 and its check.
+
+- **What it does.** One rule, `BalanceSign` (negative owes; positive is credit; a cent either way clear) plus
+  `UNKNOWN` for a read that gave no balance (F-AC11). All eight readers ask it. The Inbox header, the support app's bar
+  and 360 sheet and the collect-payment views draw from a state the server computes, never from a comparison in the
+  browser; a failed read shows *"balance not available"*. LTE rows (no uCRM balance) are unknown. The older WhatsApp
+  path's unread balance now hands the conversation to the accounts team at once (needs_human, the reply, the accounts
+  alert: the same act as "4" in the accounts menu) and never says "clear". `ShadowCompare` uses the rule, verdicts
+  unchanged. The three tests that pinned the old direction, and J06 and `test_staff_jobs_south_sudan`'s byte-identity,
+  are amended deliberately.
+- **Checked, in memory, on a fresh `d8aa5ce` tree** (the full suite was not run: the release suite holds the machine):
+  every BASE, every OLD found once, every RESULT met, also by the checker's own applier; `php -l` on all 17 PHP files;
+  the page scripts compiled with node. The test's own cases: **154 of 154 on the fixed tree, 46 of 154 on the unfixed
+  one; 63 of 63 weakened copies caught,** each by a named case other than the probe's.
+- **Open, for the release that carries it (AC-O15 decides which):**
+  - **The release layer `r110`** is not built: it must declare all 18 files, `r109_less()` must call `r110_less()`
+    first, and six older layer/file pairs see these hunks (r105: WaAutoReplyService; r107: api_whatsapp, wa_inbox,
+    DishNetAiBrain, DishNetTools, J06; r108/r109: DishNetAiBrain; r109: DishNetTools). Assert every older layer's
+    `_less_left` is 0 with the hunks present. If AC-O15 is the re-cut of 5.18.109, the marker becomes 5.18.109.
+  - **Deploy order:** `lib/BalanceSign.php` must arrive in the same atomic switch as the readers — `api_whatsapp.php`
+    now loads it at the top, and that file serves every API action — with an after-check that it loads.
+  - `getAccount` keeps `'balance' => 0.0` beside `balance_state` unknown (a 2xx answer with no balance, rare); that 0
+    still reaches the worker's permitted amounts, ShopBotPayload and `ai_tools`. `get_my_balance` keeps uCRM's signed
+    amount. Both are AC's to settle.
+  - The test's comparison detector still misses `c['bal'] < 0`, `parseFloat(c.bal, 10) < 0`, `c.bal*-1 > 0` and
+    `round($bal, 2) < 0`; none occurs in the code today. Tighten when the fix is built.
+  - Pre-existing, not F-AC1's: `crm_not_found`'s *"send 4"* outside the accounts menu; the `c.search.indexOf` crash on
+    structured index rows; `customer_context`, `ceo_dashboard` and `customer_lookup`'s list read the index `bal`.
+  - Wording for the owner: the ACCOUNT block's unread line, the unread WhatsApp reply, *"balance not available"*.
+  - South Sudan's sign is unread (N-AC18 first); the copies outside the plugin are untouched.
