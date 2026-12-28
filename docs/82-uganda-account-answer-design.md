@@ -18,6 +18,11 @@
     now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."*, with the
     hand-over), *"balance not available"* on the staff screens, and the ACCOUNT block's unread line. The fix changes South
     Sudan's code too: South Sudan takes it only after N-AC18 has read its sign there (§AC.16).
+  - **The unread hand-over, answered 28 Dec: *"Fix it in 5.18.109"*.** The review of cut 2 found that the hand-over above also
+    filed a uCRM job for the field engineer and WhatsApped him, because it goes through the same staff alert as every
+    older-path hand-over (FAC1-CODE-01). Asked whether an unread balance should alert Accounts only, the owner chose to fix
+    it inside 5.18.109: an unread balance now sends the accounts alert only, with no field-engineer job, while "4" from
+    the accounts menu still files its job as before. This needs a third cut (5.18.109's M7).
   - AC-O16: the n8n bot's account read (§AC.4.5).
   - AC-O17, new: the hand-overs the design adds to the owner's list of what binds the company (§AC.19.2).
 - **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in eight places. Review 2 found the sixth, the staff collect-payment screen. Review 3 found the seventh and eighth, in the staff support app. A sweep of every file type then found no ninth (§AC.16). A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5). South Sudan's sign has never been read.
