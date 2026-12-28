@@ -299,7 +299,8 @@ CLAIMS = [("$EXPECTED_VERSION changes none of this", "catalogue", 1),
           ("the rollback does not change it, and $EXPECTED_VERSION never did", "qs", 1),
           ("$EXPECTED_VERSION removes none — this script is for another build", "delta", 1),
           ("forms of the files $EXPECTED_VERSION changes are not the reviewed ones", "delta", 1),
-          ("files $EXPECTED_VERSION adds are already on disk", "delta", 1),
+          # "files $EXPECTED_VERSION adds are already on disk" (BR1's ok line) is no longer carried: partA rewrites that line
+          # since round 5 (BR1_CW, CW-R1), so the claim is partA's own, not S108's
           ("$EXPECTED_VERSION does not switch it", "script", 1),
           ("$EXPECTED_VERSION does not change cash in hand", "cash", 1),
           ("$EXPECTED_VERSION changes no file of the Cashbook's and no figure", "cash", 1),

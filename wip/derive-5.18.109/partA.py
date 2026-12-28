@@ -97,6 +97,18 @@ CW_DH = ("scripts/deploy-hybrid.sh", ('SRC="$REPO/$PLUGIN"', 'DEST="$MOUNT/ucrm/
          'tar -C "$SRC" --exclude=./data --exclude=./.git -cf - . \\\n  | tar -C "$DEST" --no-overwrite-dir -xf -\n',
          'chown -R "$OWNER" "$DEST" 2>/dev/null'))
 # the stage-A gate that lets a deploy go on only over live 3767406: cw_place's stop says the container still serves it
+BR1_CW = (
+    ('left by an earlier $EXPECTED_VERSION and its rollback (deploy-hybrid.sh never deletes) — the copy replaces them")"',
+     'left by an earlier $EXPECTED_VERSION and its rollback (deploy-hybrid.sh never deletes), or placed by a deploy of it '
+     'that the copy window stopped (cw_place) — the copy replaces them")"'),
+    ('although --redeploy was not asked for: an earlier $EXPECTED_VERSION was deployed here and rolled back. This run is a '
+     'deploy after that rollback all the same: the copy replaces those files; that rollback wrote no setting, and a switch '
+     'turned off before it by your own command',
+     'although --redeploy was not asked for: an earlier $EXPECTED_VERSION was deployed here and rolled back, or a deploy of '
+     'it was stopped at the copy window (cw_place) after placing some or all of its lib classes. This run is a deploy after '
+     'that all the same: the copy replaces those files; a rollback writes no setting, and a switch turned off before one by '
+     'your own command'),
+)
 CW_GATE = '    elif [ "$LIVE_BEFORE" != "$BASELINE_COMMIT" ]; then\n      stop "NO-GO: the container serves '
 MIG_ADDED = "migrations/093_price_hi_lead_ask.sql"
 # 5.18.108's three, for the kept prose: the two 5.18.109 does not change stay held by their sha256
@@ -846,6 +858,11 @@ def apply(doc, ctx):
     doc.mustnot("so none is expected from a run that")
     ctx.update(cw={"call": CW_CALL, "co": CW_CO, "copy": CW_COPY, "marks": tuple(cw_marks),
                    "dest": cw_marks[5].rstrip("\n"), "v4": cw_v4, "v4_bad": CW_V4_BAD})
+    # BR1's two texts on the files 5.18.109 adds found on disk: since cw_place they can also be what a deploy the copy
+    # window stopped placed (some or all of the lib classes; its NO-GO says the next run's BR1 counts them). 5.18.108's
+    # words named a rollback alone, which would be untrue after such a stop (the review of round 4, CW-R1).
+    for old, new in BR1_CW:
+        doc.sub(old, new, why="BR1's words: a rollback, or a deploy the copy window stopped")
 
     # ── QC-RB1: the words are the basenames of the files 5.18.109 adds; the control is the pin's layer file (RD4) ──
     bases = sorted(re.sub(r"\.(php|sql)$", "", f.split("/")[-1]) for f in added)

@@ -898,7 +898,8 @@ real risk, all fixed in the derivation, drafted by a second workflow (six groups
 The interim result on cut 3 (`DERIVE_ALLOW_EXPECTED=1`): 18,533 lines, sha256
 `c9aa563ee386ca25b103d501979fe53c7af2ad517579c154494f4fcaaf1235c2`. Still to do, in order: the cut-3 check; tonight's
 cashbook check; `measure109.sh` on cut 3; PERSONA measured on it; the derivation twice without
-`DERIVE_ALLOW_EXPECTED`; the rehearsal's registry re-measured (`rb9.rbback`, `rb9.b4rbid`); the rehearsal from 109.0.
+`DERIVE_ALLOW_EXPECTED`; the rehearsal's registry re-measured (`rb9.rbback`, `rb9.b4rbid`: done in round 5, below);
+the rehearsal from 109.0.
 
 **The copy window, closed rather than accepted (a review of cut 2, 28 Dec: CRIT-1, TEXT-TRUTH-07).** An earlier version
 of this paragraph called the window a known limit, and not new. Cut 2 made it new. The deploy copies the pin over the
@@ -949,6 +950,35 @@ on, and on the accounts line only with the third on too; `wa_webhook.php` and `c
 `ai_tools_token` is set. Its reader judges a switch as `cfg_switch` does (1, true, on or yes), where the code reads
 `empty()`: the two differ only for an unusual string such as "false". An admin's test action in the Inbox API
 (`wa_test_webhook`) calls the auto-reply directly, past the first gate.
+
+**Round 5: BR1's words, and the copy window rehearsed** (28 Dec). Writing the rehearsal's cases for `cw_place` found one
+untrue text (CW-R1). A deploy that `cw_place` stops after placing the classes leaves them on disk (as installed: all
+three; a `tar` that did not complete: some). Its NO-GO says the next run's BR1 counts them. BR1 did, but in 5.18.108's
+words, which named one cause only: *"left by an earlier 5.18.109 and its rollback"*, and, without `--redeploy`, *"an
+earlier 5.18.109 was deployed here and rolled back"*. After such a stop neither is true. partA now rewrites both lines
+(`BR1_CW`): *"…or placed by a deploy of it that the copy window stopped (cw_place)"*, and *"…or a deploy of it was stopped
+at the copy window (cw_place) after placing some or all of its lib classes"*. Its rollback sentence keeps what it said,
+as *"a rollback writes no setting"*. Z34's inventory drops the claim it carried from 5.18.108, since partA writes that line
+now. Nothing else in the script changed. The interim result on cut 3: 18,533 lines, sha256
+`b29de0a1e6d5f2ab30ea45279a556208880ad51150cc44a29c4cf886e9b84c5b`, differing from round 4's in those two lines alone.
+
+The rehearsal (`scripts/harness/deploy-5.18.109/rehearse.sh`, step B1):
+- **Its registry was re-measured on that result.** `rb9.rbback` now holds round 4's rollback text, and `rb9.b4rbid`
+  counts 1,066. Ten texts were added (`cw9.*`): `cw_place`'s ok line, its NO-GO in parts, the two lines its refusals
+  weaken, and BR1's two new texts. That makes 747, every one counted right on the result. The two BR1 texts count
+  0 on round 4's result, which is their control.
+- **Three cases were added after N11h.** In each refusal case, a weakened copy reads `lib/BalanceSign.php` as not the
+  pin's:
+  - **N11p:** in the checkout, so nothing is placed.
+  - **N11q:** as installed, so all three are placed and left.
+  - **N11r:** the next deploy, by the script itself, over N11q's leftovers: BR1 in the new words, `cw_place`'s ok line
+    before `deploy-hybrid.sh`'s first line, PASSED.
+- **Each case asserts** the NO-GO line whole, that `deploy-hybrid.sh` printed nothing, the record untouched, the
+  checkout back and clean, and which classes are on disk, by sha256 and owner.
+- **Proved before any trial:** the real `cw_place`, cut from the result, run plain and with each weakening as
+  `weak109` applies it, prints exactly the lines the cases expect: the ok line with three placed, N11p's NO-GO with
+  none, N11q's with three. Both weakened scripts pass `weak109`'s assertions and parse.
+- **Not yet run in the rehearsal:** the trial from 109.0 runs them.
 
 ### R.3 The re-map, part by part
 

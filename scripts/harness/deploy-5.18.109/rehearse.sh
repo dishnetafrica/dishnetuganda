@@ -974,6 +974,18 @@ qt109 b1.ca2inst 'MG-CA2 no OK line for 093 in migration.log: the boot that ran 
 qt109 b1.hist ' — history, not judged' 1
 qt109 b1.rbqwarg 'rb_qw_note "after the rollback" "$(rb_qw)"' 1
 qt109 b1.fwtool 'scripts/fw-wording.sh' 16
+# ── 5.18.109 round 5 — the copy window (cw_place, root docs/81 §R.6.6): its ok line, its NO-GO's parts, the two lines its
+# refusal cases weaken (N11p, N11q), and BR1's words on the added files a stopped deploy leaves (N11r; CW-R1) ──
+qt109 cw9.ok 'the $n lib classes $EXPECTED_VERSION adds are in place before the copy, each the pin'"'"'s by its sha256 in the checkout and as installed: no file the copy brings can require a class that has not landed (the copy window, root docs/81 §R.6.6)' 1
+qt109 cw9.nogo 'NO-GO: the lib classes $EXPECTED_VERSION adds could not be put in place before the copy ($why). deploy-hybrid.sh did not run: the container still serves $BASELINE_COMMIT ($BASELINE_VERSION), and no other file was copied' 1
+qt109 cw9.whyco 'in the checkout, not the pin'"'"'s by sha256:$why — none was placed' 1
+qt109 cw9.whyin 'placed, but not the pin'"'"'s by sha256 as installed:$why' 1
+qt109 cw9.stays '; what was placed of the classes stays on disk, named by no file $BASELINE_COMMIT tracks (QC-RB1), so it changes nothing that runs, and the next deploy'"'"'s copy replaces it — that run'"'"'s BR1 counts it among the files $EXPECTED_VERSION adds already on disk, as it counts what a rollback leaves' 1
+qt109 cw9.back '; the checkout is back on $DEPLOY_REF' 1
+qt109 cw9.anco '{ [ -n "$want" ] && [ "$(sha256sum "$REPO/$PLUGIN/$rel" 2>/dev/null | cut -c1-64)" = "$want" ]; } || why="$why $rel"' 1
+qt109 cw9.anin '[ "$(sha256sum "$DEST/$rel" 2>/dev/null | cut -c1-64)" = "$want" ] || why="$why $rel"' 1
+qt109 cw9.br1left '; $BR1_LEFT of the $N_ADDED files $EXPECTED_VERSION adds are already on disk, left by an earlier $EXPECTED_VERSION and its rollback (deploy-hybrid.sh never deletes), or placed by a deploy of it that the copy window stopped (cw_place) — the copy replaces them' 1
+qt109 cw9.br1note 'BR1 $BR1_LEFT of $EXPECTED_VERSION'"'"'s own files are on disk although --redeploy was not asked for: an earlier $EXPECTED_VERSION was deployed here and rolled back, or a deploy of it was stopped at the copy window (cw_place) after placing some or all of its lib classes.' 1
 qt109 b2.qca1 'Q-CA1 installed = ' 1
 qt109 b2.waitabs 'MG-CA1 093 is not in the live migration ledger after a wait of 60 s (its last reading: mig093=0): no boot has applied it since the copy.' 1
 qt109 b2.waitunr 'the live migration ledger could not be read in a wait of 60 s' 1
@@ -1036,7 +1048,7 @@ qt109 rb9.b4redir ' after $HTTP_REDIRECTS redirect(s) ' 1
 qt109 rb9.b4lkrb1 'LK-RB1' 34
 qt109 rb9.b4rbst 'this rollback'\''s stage-A ledger' 1
 qt109 rb9.b4v1ok 'V1 the sign-in page on the public address answers 200 with zero redirects (no loop)' 1
-qt109 rb9.b4rbid 'RB' 1064
+qt109 rb9.b4rbid 'RB' 1066
 qt109 rb9.b4pbhead 'BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): the switches off where one reads on, in this order — Part QF' 1
 qt109 rb9.b4latest 'latest reading of the keys' 7
 qt109 rb9.b4norest '  No wording restore is printed (root docs/81 §R.6 RD19, RD39): Part FW' 1
@@ -1223,7 +1235,7 @@ qt109 rb9.qcrb1 'QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $
 qt109 rb9.qcrb1g 'A note: 093 is reached by $BASELINE_COMMIT'\''s MigrationRunner glob, and applied by it if absent at a rollback;' 1
 qt109 rb9.qcrb2 'QC-RB2 after the rollback, on a copy of the book: ' 2
 qt109 rb9.d2a 'RB cash in hand reads exactly as before the deploy on a copy of the book: the installed $BASELINE_VERSION cashInHand(), its rule A in force, equals D2 = A'\''s SQL' 1
-qt109 rb9.rbback 'What comes back is $BASELINE_VERSION'"'"'s, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app'"'"'s quotations — while the uCRM PDF'"'"'s clause 2 keeps the owner'"'"'s own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant'"'"'s lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt'"'"'s TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant'"'"'s whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant'"'"'s plan list, the tools API and the feed; F-AC1'"'"'s eight balance readers backwards again (root docs/82 §AC.16): a customer who owes shown as in credit or clear on the staff screens and in the assistant'"'"'s account answers, and, where the older WhatsApp auto-reply answers, told they have a credit, and a balance uCRM could not give shown as clear; Parts E and U with no effect, since nothing of $BASELINE_VERSION'"'"'s reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X'"'"'s list still holds' 1
+qt109 rb9.rbback 'What comes back is $BASELINE_VERSION'"'"'s, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app'"'"'s quotations — while the uCRM PDF'"'"'s clause 2 keeps the owner'"'"'s own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant'"'"'s lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt'"'"'s TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant'"'"'s whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant'"'"'s plan list, the tools API and the feed; F-AC1'"'"'s eight balance readers backwards again (root docs/82 §AC.16), both ways round: a customer who owes shown as in credit or clear, and a customer in credit shown as owing, on the staff screens (the collect-payment screen among them), in the assistant'"'"'s account answers where shopbot_ai_url is unset, and in the tools API'"'"'s account answer (its owes and in_credit flags swapped back, its balance_state gone); where the older WhatsApp auto-reply answers, a customer who owes told they have a credit and a customer in credit asked to pay and to send 2 to confirm; and a balance uCRM could not give shown as clear, and told to the customer as clear by the older auto-reply, with no hand-over to the accounts team; Parts E and U with no effect, since nothing of $BASELINE_VERSION'"'"'s reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X'"'"'s list still holds' 1
 qt109 rb9.mgca1rd 'MG-CA1 093 was applied by an earlier deploy, before this copy (' 1
 qt109 rb9.mgca2rd 'MG-CA2 no OK line for 093 in migration.log — a redeploy: 093 was applied by an earlier deploy, the runner writes nothing for an applied file, and ' 1
 qt109 rb9.o15sep '; O15: $(evu_exn "$o")"' 3
@@ -5717,7 +5729,9 @@ echo; echo "== 109-B1. variant first deploys (S0 → deploy → reset, each; N11
 # B1 case runs — the true reason is in notes-B1.md for the integrator (B12-12).
 #   N11 — S108H 108-5 part one (:3023–3070), one release on: 5a NOTAGGED then no at Type DEPLOY; 5d --after-only while
 #         3767406 serves; 5e --rollback while 3767406 serves (RB_NOTHING: nothing to roll back, no restore line, the five
-#         switches read off); 5h .dhfail109 at the DEPLOY hold (H8′: the copy did not complete, pb_para deploy).
+#         switches read off); 5h .dhfail109 at the DEPLOY hold (H8′: the copy did not complete, pb_para deploy). Then the
+#         copy window (round 5): N11p a class read as not the pin's in the checkout (cw_place stops, nothing placed); N11q
+#         the same as installed (placed, and left); N11r the next deploy over what N11q left (BR1's CW-R1 words, PASSED).
 #   N12 — 093's first apply, 5.18.107's D2–D10 revived for 093 (S107H 1540–1750 one release on, as MAP-rehearse's table
 #         sets them): N12a H2′ at stamp_copy; N12b the pin's runner over the live book at the DEPLOY hold; N12c a 093
 #         checksum WARNING planted at the hold; N12d migration.log unwritable at the hold; N12e a PARTIAL line planted before
@@ -5730,7 +5744,7 @@ echo; echo "== 109-B1. variant first deploys (S0 → deploy → reset, each; N11
 # that reaches stage R R18's (design §B.10: no case is re-run; a locks=dropped is that case's FAIL).
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # What this step calls from 109.0 and the chain — said once, before any run (S108H 108-5's form).
-for f109 in reset109 fresh109 tidy109 run109c csb1run109 hold109 a13keep109 r18keep109 verd109 p093n109 why109 went109 tagged109 \
+for f109 in reset109 fresh109 tidy109 mutant109 anc109 run109c csb1run109 hold109 a13keep109 r18keep109 verd109 p093n109 why109 went109 tagged109 \
             quiet109 sget109 installed109 seedk109 sd109 seedcode109 kept109 logmig109 ledger109 ledgerx109 mg093r109 LEFT109 qtr109 \
             qtv109 unans109 armdh109 armpl109 dhunblock109 pk109 pb109 stk109 last109 rc109 bookdig109 sv109 pinroot109 pin093_109 blk109 \
             printed109 LOGW109 logsha109 boot109 run109 dep109 kv109 check has okline noteline failline fails n103 live data94 tag106 fnow104 owner104; do
@@ -5831,6 +5845,76 @@ check "$(has "$O11H109" "$(qtv109 inf109.notep)$(qtv109 p5.dhstop)")|$(has "$O11
   "109-N11h' 'deploy-hybrid.sh stopped before it wrote the container's record', then the stop 'deploy did not verify (rc=2): the container's record still names $B109 ($BV109), so the copy itself did not complete …' and 'Nothing further was done'; PUTBACK_HAZARD; pb_para deploy — its head, no switch line (LK-B1 read the five off), no wording restore, the deploy sentence; PUTBACK_CMD alone on its line; no 'container serves', no GUARD wait"
 echo "  note  RH-NOTE 109-N11h: the partial copy as the blocker left it — $(installed109 "$B109F") file(s) $V109 changes or adds now not $BV109's (GNU tar went on past the one file it could not write, then exited 2; deploy-hybrid stopped before its record) — 5.18.91's 1ad; the owner's put-back is the printed command, the harness's is reset109 (install_commit)"
 check "$(dhunblock109)|$(LEFT109)|$(kept109)" "removed|none|0" "109-N11h* the blocker taken away (the hook's own folder, only its marker inside); no trigger left armed; nothing kept"
+
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# N11p–N11r — the copy window (cw_place, stage B; root docs/81 §R.6.6, round 4; CW-R1, round 5). After the pin's checkout
+# and right before deploy-hybrid.sh the script places the lib classes 5.18.109 adds (EXPECTED_ADDED's lib/*.php), each
+# read by its pinned sha256 in the checkout and as installed; a failure stops there with the checkout put back. Each
+# refusal is a weakened copy (109-infra i) that reads lib/BalanceSign.php as not the pin's — in the checkout (N11p:
+# nothing placed), then as installed (N11q: all three placed, and left) — under N11h's typing. N11r is the next deploy
+# over what N11q left, by the script itself and with no reset between: BR1 counts the three in its CW-R1 words, cw_place's
+# ok line comes before deploy-hybrid.sh's first line, and the deploy PASSES with the classes the pin's. No case brings an
+# inbound message (F16: none). N11p begins at its own S0; N11q at its own; N11r on N11q's leftovers, on purpose.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+cwlibs109() { local r; for r in $(sv109 "" EXPECTED_ADDED); do case "$r" in lib/*.php) printf '%s\n' "$r" ;; esac; done; }   # cw_place's own rule, on the script's EXPECTED_ADDED
+cwlib109() {   # cwlib109 — those classes on disk under $PD: present:the pin's by sha256:owned as $PD is (cw_place gives the destination's owner)
+  local r n=0 m=0 o=0 own; own="$(stat -c %u:%g "$PD" 2>/dev/null)"
+  for r in $(cwlibs109); do
+    [ -e "$PD/$r" ] || continue; n=$((n+1))
+    [ "$(git -C "$REPO" show "$P109F:$P/$r" 2>/dev/null | sha256sum | cut -c1-64)" = "$(sha256sum < "$PD/$r" | cut -c1-64)" ] && m=$((m+1))
+    [ "$(stat -c %u:%g "$PD/$r" 2>/dev/null)" = "$own" ] && o=$((o+1))
+  done
+  echo "$n:$m:$o"
+}
+cwref109() { git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null; }   # the clone's checkout, as the script names DEPLOY_REF
+cwdh109() { grep -cE '^ {7}repo {6}' <<<"$1"; }   # cwdh109 OUTPUT — deploy-hybrid.sh's first line ("  repo      …" under the script's 5-space sed): 1 when it ran, 0 when not
+cwclean109() { git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null | grep -c .; }   # tracked changes in the clone (0: the checkout as Git has it)
+cwstop109() {   # cwstop109 WHY [stays] REF — the NO-GO line as cw_place prints it: the stop's prefix, its words with WHY, the stays clause if asked, the checkout back on REF
+  local why="$1" st="" ref; [ "$2" = stays ] && { st="$(qtr109 cw9.stays '$BASELINE_COMMIT' "$B109" '$EXPECTED_VERSION' "$V109")"; shift; }; ref="$2"
+  printf '%s%s%s%s' "$(qtv109 inf109.stopp)" "$(qtr109 cw9.nogo '$EXPECTED_VERSION' "$V109" '$why' "$why" '$BASELINE_COMMIT' "$B109" '$BASELINE_VERSION' "$BV109")" "$st" "$(qtr109 cw9.back '$DEPLOY_REF' "$ref")"
+}
+CWOK109="$(qtv109 inf109.okp)$(qtr109 cw9.ok '$n' "$(cwlibs109 | grep -c .)" '$EXPECTED_VERSION' "$V109")"   # cw_place's ok line, whole
+check "$(cwlibs109 | paste -sd, -)|$(git -C "$REPO" diff --name-only --diff-filter=A "$B109F" "$P109F" -- "$P/lib/" 2>/dev/null | grep '\.php$' | sed "s#^$P/##" | sort | paste -sd, -)|$(wc -w <<<"$(sv109 "" EXPECTED_ADDED)")|$(git -C "$REPO" diff --name-only --diff-filter=A "$B109F" "$P109F" -- "$P" 2>/dev/null | grep -c .)|$(case "$CWOK109$(cwstop109 x y)" in *'<qtv109'*|*'<qtr109'*) echo unrendered ;; *) echo rendered ;; esac)" \
+      "lib/BalanceSign.php,lib/CustomerStanding.php,lib/ExistingCustomer.php|lib/BalanceSign.php,lib/CustomerStanding.php,lib/ExistingCustomer.php|$(git -C "$REPO" diff --name-only --diff-filter=A "$B109F" "$P109F" -- "$P" 2>/dev/null | grep -c .)|$(wc -w <<<"$(sv109 "" EXPECTED_ADDED)")|rendered" \
+  "109-N11p0 the copy window's subject, from the script and from Git: EXPECTED_ADDED's lib/*.php are the three lib classes $V109 adds over $BV109 (BalanceSign, CustomerStanding, ExistingCustomer); EXPECTED_ADDED names every file $V109 adds; cw_place's ok line and NO-GO rendered from registered texts"
+
+# ── N11p — lib/BalanceSign.php read as not the pin's in the checkout (a weakened copy: the class's checkout test fails): stage
+# A whole, NOTAGGED, DEPLOY, LK-B1, the pin's checkout, then cw_place stops before it places anything — "in the checkout,
+# not the pin's by sha256: lib/BalanceSign.php — none was placed", deploy-hybrid.sh did not run, the checkout back on its
+# ref; 'Nothing further was done' (DEPLOY was typed); exit 1. $B109 serving, its record untouched, every file $V109 changes
+# still $BV109's, none of the three classes on disk. ──
+reset109 "109-N11p-S0"
+REF11P_109="$(cwref109)"; DC11P_109="$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)"
+anc109 n11pco109 "$(qtv109 cw9.anco)" '{ [ "$rel" != lib/BalanceSign.php ] && [ -n "$want" ] && [ "$(sha256sum "$REPO/$PLUGIN/$rel" 2>/dev/null | cut -c1-64)" = "$want" ]; } || why="$why $rel"   # rh109 109-N11p: lib/BalanceSign.php read as not the pin'"'"'s in the checkout'
+fresh109; mutant109 w109-N11p-co n11pco109 -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"; a13keep109 "109-N11p-w" "$MUT109" >/dev/null
+check "$(grep -cxF -- "$(cwstop109 "$(qtr109 cw9.whyco '$why' ' lib/BalanceSign.php')" "$REF11P_109")" <<<"$MUT109")|$(grep -cxF -- "$(qtv109 p5.further)" <<<"$MUT109")|$(grep -cxF -- "$CWOK109" <<<"$MUT109")|$MUTRC109|$(went109 "$MUT109")|$(unans109 "$MUTT109")|$(fails "$MUT109")|$(cwdh109 "$MUT109")|$(live)|$( [ -n "$DC11P_109" ] && [ "$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)" = "$DC11P_109" ] && echo record)|$(installed109 "$B109F")|$(cwlib109)|$(cwref109)|$(cwclean109)|$(sget109 "$STATE109" FW_TAG | cut -d@ -f1)" \
+      "1|1|0|1|yesyes|none|0|0|$B109|record|0|0:0:0|$REF11P_109|0|NOTAGGED" \
+  "109-N11p a copy that reads lib/BalanceSign.php as not the pin's in the checkout, NOTAGGED and DEPLOY typed: cw_place's NO-GO whole — 'in the checkout, not the pin's by sha256: lib/BalanceSign.php — none was placed', deploy-hybrid.sh did not run, $B109 ($BV109) still served, no other file copied, the checkout back on $REF11P_109 — then 'Nothing further was done', exit 1; no ok line; deploy-hybrid.sh printed nothing; the record untouched, every file $V109 changes still $BV109's, none of the three classes on disk; the clone as Git has it; FW_TAG NOTAGGED"
+check "$(kept109)|$(LEFT109)|$(stk109)" "0|none|0" "109-N11p* nothing kept, no trigger left"
+
+# ── N11q — the same class read as not the pin's AS INSTALLED (a weakened copy: the after-tar test fails for it alone): the
+# three classes are placed by deploy-hybrid.sh's own tar and chowned, then cw_place stops — "placed, but not the pin's by
+# sha256 as installed: lib/BalanceSign.php", deploy-hybrid.sh did not run, and what was placed stays on disk, named by no
+# file $B109 tracks, the next deploy's copy replacing it; the checkout back on its ref. $B109 serving, every file $V109
+# changes still $BV109's; the three classes on disk, each the pin's and owned as $PD is. ──
+reset109 "109-N11q-S0"
+REF11Q_109="$(cwref109)"; DC11Q_109="$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)"
+anc109 n11qin109 "$(qtv109 cw9.anin)" '{ [ "$rel" != lib/BalanceSign.php ] && [ "$(sha256sum "$DEST/$rel" 2>/dev/null | cut -c1-64)" = "$want" ]; } || why="$why $rel"   # rh109 109-N11q: lib/BalanceSign.php read as not the pin'"'"'s as installed'
+fresh109; mutant109 w109-N11q-in n11qin109 -- --type "$(qtv109 tag109.prompt)=NOTAGGED" --type "$(qtv109 inf109.typedeploy)=DEPLOY"; a13keep109 "109-N11q-w" "$MUT109" >/dev/null
+check "$(grep -cxF -- "$(cwstop109 "$(qtr109 cw9.whyin '$why' ' lib/BalanceSign.php')" stays "$REF11Q_109")" <<<"$MUT109")|$(grep -cxF -- "$(qtv109 p5.further)" <<<"$MUT109")|$(grep -cxF -- "$CWOK109" <<<"$MUT109")|$MUTRC109|$(went109 "$MUT109")|$(unans109 "$MUTT109")|$(fails "$MUT109")|$(cwdh109 "$MUT109")|$(live)|$( [ -n "$DC11Q_109" ] && [ "$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)" = "$DC11Q_109" ] && echo record)|$(installed109 "$B109F")|$(cwlib109)|$(cwref109)|$(cwclean109)" \
+      "1|1|0|1|yesyes|none|0|0|$B109|record|0|3:3:3|$REF11Q_109|0" \
+  "109-N11q a copy that reads lib/BalanceSign.php as not the pin's as installed: cw_place's NO-GO whole — 'placed, but not the pin's by sha256 as installed: lib/BalanceSign.php', deploy-hybrid.sh did not run, $B109 still served, no other file copied, what was placed stays on disk, named by no file $B109 tracks (QC-RB1), the next deploy's copy replacing it and that run's BR1 counting it, the checkout back on $REF11Q_109 — then 'Nothing further was done', exit 1; deploy-hybrid.sh printed nothing; the record untouched, every file $V109 changes still $BV109's; the three classes on disk, each the pin's by sha256 and owned as $PD is"
+tidy109 "109-N11q"   # its deploy records into its case folder, so N11r is a first deploy — over N11q's three classes, on purpose
+
+# ── N11r — the next deploy, by the script itself, over the three classes N11q left (no reset between): BR1 counts them in its
+# CW-R1 words ("…or placed by a deploy of it that the copy window stopped (cw_place) — the copy replaces them") and notes
+# them (no --redeploy asked); cw_place's ok line once, before deploy-hybrid.sh's first line; PASSED, $P109 serving, every
+# file $V109 changes or adds the pin's; the three classes the pin's and owned as $PD is. A13 and R18 held. ──
+dep109; O11R109="$DEP109"
+check "$(verd109 "$O11R109")|$DEPRC109|$(live)|$(unans109 "$DEPT109")|$(has "$O11R109" "$(qtr109 cw9.br1left '$BR1_LEFT' 3 '$N_ADDED' "$(wc -w <<<"$(sv109 "" EXPECTED_ADDED)")" '$EXPECTED_VERSION' "$V109")")|$(has "$O11R109" "$(qtv109 inf109.notep)$(qtr109 cw9.br1note '$BR1_LEFT' 3 '$EXPECTED_VERSION' "$V109")")|$(grep -cxF -- "$CWOK109" <<<"$O11R109")|$(awk -v a="$CWOK109" '$0 == a && !x { x = NR } /^ {7}repo {6}/ && !y { y = NR } END { print (x && y && x < y) ? "before" : "x" x "y" y }' <<<"$O11R109")|$(cwdh109 "$O11R109")|$(installed109 "$P109F")|$(cwlib109)|$(a13keep109 "109-N11r" "$O11R109")|$(r18keep109 "109-N11r" "$O11R109")" \
+      "PASSED|0|$P109|none|yes|yes|1|before|1|0|3:3:3|held|held" \
+  "109-N11r the next deploy over N11q's leftovers, by the script itself: BR1 '…3 of the $(wc -w <<<"$(sv109 "" EXPECTED_ADDED)") files $V109 adds are already on disk, left by an earlier $V109 and its rollback (deploy-hybrid.sh never deletes), or placed by a deploy of it that the copy window stopped (cw_place) — the copy replaces them' and its note in the same words (no --redeploy); cw_place's ok line once, before deploy-hybrid.sh's first line; PASSED, $P109 serving, both answers reached, every file $V109 changes or adds the pin's, the three classes the pin's and owned as $PD is; A13 and R18 held"
+check "$(kept109)|$(LEFT109)|$(stk109)" "0|none|0" "109-N11r* nothing kept, no trigger left"
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 # N12 — 093's first apply (S107H's D2–D10 revived for 093; MAP-rehearse N12a–N12f). Each a deploy from S0, NOTAGGED and
