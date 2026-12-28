@@ -22,3 +22,7 @@ session's scratchpad by read-only agents and copied here as a checkpoint. **Noth
 - Steps A1–Z are placeholders (`unbuilt109`, exit 70) for build step 3. `VB109_WANT`/`VBX109_WANT` are measured on the
   final script, never typed.
 - `work/` holds the part files `rehearse.sh` is assembled from, and the registry generator.
+- **Live copies since 28 Dec:** `rehearse.sh`, `rh109q.py`, `rh109-seed.php`, `rh109-read.php` and `FIXTURES.md` in
+  `scripts/harness/deploy-5.18.109/`, and `devres109.sh`, `devsnap109.sh`, `seq109.sh` and `post109.sh` in
+  `wip/rehearsal-5.18.109/dev/`, byte for byte these drafts when copied (where `rehearse.sh`'s header and `seq109.sh`'s
+  PRECONDITION expect them). From then on every edit is made there, and this folder stays the checkpoint it was.
