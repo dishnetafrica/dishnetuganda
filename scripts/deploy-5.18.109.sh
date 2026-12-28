@@ -8286,7 +8286,10 @@ QF_HK7_MIN="15"   # QF-G3: HK07's control — the scan finds at least this many 
 QF_G1=""; QF_G1_LINE=""; QF_BASE=""   # 5.18.105: QF-G4 and its variables retired — LK-G1 (root docs/74 §H.4.4)
 MG_G1=""; MG_G1_LINE=""; MG_G1_092=""; QF_G2_MG=""; QF_G2_MG93=""; QF_G2_NEG093=""; NA_G1=""; MG_SAY=""; MG093_SAY=""; MG093_BROKEN=""; MG_WAIT=""; NA_P1=""; MG_CA1_R=""; NA_CA1_R=""; MG_CA2_R=""   # 5.18.107 (root docs/76 §T.3); 5.18.109 (root docs/81 §R.6.3 RD5): 093's first-apply variables, revived
 QF_COPY_AT=""; QF_COPY_UNIX=""; QF_KEEP=""; QF_N=0; QF_ROOT_ERR=""
-qf_php() { dxo php -d display_errors=stderr -d log_errors=0 -d opcache.enable_cli=0 -r "$QF_PHP" "$@"; }   # qf_php MODE ARG… — one line
+qf_php() { { printf '<?php\n%s\n' "$QF_PHP" | docker exec -i -u "$DB_OWNER" "$CONTAINER" php -d display_errors=stderr -d log_errors=0 -d opcache.enable_cli=0 -- "$@"; } 2>/dev/null; }   # qf_php MODE ARG… — one line, the program on standard input
+# 5.18.109 (C19): QF_PHP is over the kernel's limit on one argument, so php -r cannot carry it: execve refuses it
+# and nothing runs. PHP reads it from standard input instead, with the same $argv as -r gives (MODE ARG…), as the
+# database's owner, nothing read from the terminal.
 qf_safe() { sed -E 's/[0-9]{9,}/<digits>/g'; }   # no run of 9 or more digits reaches the log or the terminal
 # qf_root SRC DST [log] — a code root of its own for one reading: a copy of SRC (a code root in the container's /tmp),
 # its data/config.json the reading's own copy of <plugin>/data/config.json when there is one (PluginConfig reads it

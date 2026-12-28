@@ -287,6 +287,13 @@ superseded 5.18.108 development-trial keeps (6.4 GB, scratchpad) were deleted fo
   without `DERIVE_ALLOW_EXPECTED`. Both runs are byte-identical and equal the interim build, `ca28f68f…`, 18,404 lines.
   The script is committed as `scripts/deploy-5.18.109.sh` (root docs/81 §R.6.6). Next: the sequence resumes at 109.0 on
   the committed script, then A1–Z as build step 3 drafts them.
+- **The rehearsal found a real defect (round 3 of the derivation).** Step 109.0 on `948eefe`'s script (10:17–10:20
+  UTC): 74 passed, 8 failed, every failure the first `--check`'s NO-GO at QF-G1. `qf_php` passed `QF_PHP` (139,711
+  bytes in 5.18.109, against 5.18.108's 88,589) to `php -r` as one argument, over the kernel's 131,072-byte limit;
+  `execve` refused it ("Argument list too long"), so nothing ran. On the server stage A would have stopped the same way,
+  having changed nothing. Fixed: `qf_php` feeds the program on standard input (partFW C19), partZ's Z35 refuses any
+  program that size as an argument (three weakened copies), and keepcheck109's K6 requires the new form. Derived twice,
+  byte-identical, `464dad5d…`, 18,407 lines; recommitted (root docs/81 §R.6.6). Next: 109.0 again (`--retry 109.0`).
 
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6

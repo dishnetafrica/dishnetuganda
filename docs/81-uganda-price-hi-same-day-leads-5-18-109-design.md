@@ -721,6 +721,26 @@ The interim build already carried RD16's expected value, and the measured value 
 copies, its 32 pass controls and the folder check's 3 copies hold, and so does `bash -n`. It is committed as
 `scripts/deploy-5.18.109.sh`.
 
+**The rehearsal's first finding, a real defect, fixed in the derivation** (28 Dec, round 3). Step 109.0 on the
+committed script (10:17–10:20 UTC) failed its first `--check` (109-pre11): it stopped with NO-GO at QF-G1, "a copy of
+the book could not be made — the settings files could not be copied ()". The cause is measured. `qf_php` ran
+`QF_PHP` as one command-line argument (`php -r "$QF_PHP"`). With 5.18.109's modes (partMG's, partEVU's and partFW's),
+that program is **139,711 bytes**, while 5.18.108's was 88,589. The kernel refuses any single argument or environment
+string of 131,072 bytes or more (its NUL counted; MAX_ARG_STRLEN). So `execve` failed with "Argument list too long",
+and every reading of a copy produced no output. On the server, the deploy's stage A would have stopped the same way.
+The script changed nothing; QF-G1 fails closed. Fixed by partFW's C19:
+`qf_php` now feeds the program on standard input (`printf '<?php\n%s\n' "$QF_PHP" | docker exec -i … php … -- "$@"`),
+which PHP runs with the same `$argv` as `-r` gives (measured: `["Standard input code", MODE, ARG…]`). The full program
+runs that way. partZ's new **Z35** refuses any `NAME="$(cat <<'TAG'` program of that size expanded as an argument, and
+any such assignment of a form its measure does not read. Its three weakened copies, each refused by Z35 alone, are
+5.18.108's `qf_php` back, a second `php -r "$QF_PHP"` site, and `QO_PHP` grown past the limit. keepcheck109's K6 now
+requires the standard-input form. `QO_PHP` is the largest program still passed as an argument: 119,368 bytes, 11,704
+under the limit, and Z35 refuses it once it grows past. Derived twice, **byte-identical** (10:37–10:54 UTC): sha256
+`464dad5d6f1bb590a6683b5a2ac3fdb1c80aaeefd27b41ee6225ab3bf1943930`, 18,407 lines, 363 edits. The diff from `ca28f68f…` is
+that one line and its three-line comment. The measuring run's PERSONA is unchanged; it reads the script's own
+`persona_state`, which this does not touch. The derivation's rules had no measure of argument size, so the earlier
+derivation passed them; the rehearsal's first `--check` is what found the defect.
+
 ### R.3 The re-map, part by part
 
 Each part was re-mapped from `771a3c1` to `3767406` by reading the code at both commits. Every item below names:

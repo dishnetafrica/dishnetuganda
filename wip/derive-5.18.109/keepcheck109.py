@@ -1262,9 +1262,11 @@ def k6(v):
     for n, raw, code in v.code_lines():
         for m in CFG["k6_rx"].finditer(code):
             bad.append(("K6", f"line {n}: {m.group(1)} in the code — 092's negative control, retired (ctx['mg109'])"))
-    # the shell side: each mode above, and na, called only with a copy made by qf_copy; QF_PHP run only by qf_php
+    # the shell side: each mode above, and na, called only with a copy made by qf_copy; QF_PHP run only by qf_php, on
+    # standard input (partFW's C19: over the kernel's limit on one argument, php -r cannot carry it — partZ's Z35)
     if len([1 for _, _, code in v.code_lines() if re.search(r"\$\{?QF_PHP\b", code)]) != 1 or \
-            not re.search(r'(?m)^qf_php\(\) \{ dxo php [^\n]*-r "\$QF_PHP" "\$@"; \}', t):
+            not re.search(r"(?m)^qf_php\(\) \{ \{ printf '<\?php\\n%s\\n' \"\$QF_PHP\" \| docker exec -i -u \"\$DB_OWNER\" \"\$CONTAINER\" "
+                          r"php [^\n]*-- \"\$@\"; \} 2>/dev/null; \}", t):
         bad.append(("K6", "QF_PHP is run other than by qf_php alone"))
     for name in mr_modes + ["na"]:
         calls = [n for n, raw, code in v.code_lines() if re.search(rf"\bqf_php {name}\b", code)]

@@ -1,5 +1,5 @@
 # Part Z — the rules over the whole result, last of the parts (root docs/81 §R.6; 5.18.108's partZ, root docs/77
-# §QF.15, carried where its subject survives, re-pointed). No edit: Z1–Z34 over the whole text, every failure reported
+# §QF.15, carried where its subject survives, re-pointed). No edit: Z1–Z35 over the whole text, every failure reported
 # together; then weakened copies of the result, each refused by its own rule alone and for its own reason (a message of
 # that rule names it), every rule with at least one; then pass controls, harmless edits that every rule accepts. Its
 # constants are the parts' hand-overs (wip/derive-5.18.109/HANDOFF.md), never retyped where ctx has them: partH's title,
@@ -103,9 +103,14 @@
 #       ones are partB's three doubled needles, no fewer greps than partB read.
 #   Z34 partT's claims sweep over the whole result: partT's gone and stale wordings nowhere; every $EXPECTED_VERSION
 #       claim carried byte for byte from S108 is one of the inventory's, each subject's files outside the delta (Git).
+#   Z35 (the rehearsal, 28 Dec: QF_PHP on php -r, "Argument list too long") no program at or over the kernel's limit on
+#       one argument (ARG_ONE bytes, its NUL counted) is an argument or an environment string: every NAME="$(cat <<'TAG'"
+#       assignment measured as its expansion (trailing newlines cut), each one that size expanded only as standard
+#       input (printf '<?php\n%s\n' "$NAME" | docker exec -i …), and QF_PHP so in partFW's qf_php alone; no
+#       NAME="$(cat << assignment of a form the measure does not read.
 import json, re
 from d109lib import git
-import partB, partT
+import partB, partT, partFW
 
 V_OLD, V_NEW = "5.18.108", "5.18.109"
 DISPLAY = re.compile(r'^\s*(?:echo|ok|bad|bad093|note|stop|hdr|notyet)\b')
@@ -308,7 +313,18 @@ SUBJECT_FILES = {"bank": ["lib/BankGate.php", "lib/BankStatementStore.php", "lib
                  "report": ["tools/sales_followup_report.php", "lib/QuoteSendEvidence.php", "lib/PhoneNumber.php",
                             "lib/TenantProfile.php", "lib/PluginConfig.php", "lib/ConfigVault.php", "lib/ContactOptOut.php"],
                  "tn": ["tabs/engage/wa_ai_setup.php"], "qs": ["webhook.php"]}
-NRULES = 34
+NRULES = 35
+ARG_ONE = 131072   # the kernel's MAX_ARG_STRLEN (32 pages): execve refuses one argument or environment string this long, NUL counted
+HEREDOC_RX = re.compile(r"(?ms)^[ \t]*(?:local[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=\"\$\(cat <<'?([A-Za-z0-9_]+)'?\n(.*?)\n\2\n")
+QF_FEED = partFW.QF_CALL_NEW.split("\n")[0] + "\n"   # partFW's qf_php (C19), its first line
+
+
+def _feed(nm):   # the one way a program over ARG_ONE may reach a command: on standard input
+    return "printf '<?php\\n%s\\n' \"$" + nm + "\" | docker exec -i "
+
+
+def _heredocs(t):   # [(NAME, its expansion's bytes)] for every NAME="$(cat <<'TAG' … TAG)" assignment
+    return [(n, len(b.rstrip("\n").encode())) for n, _g, b in HEREDOC_RX.findall(t)]
 
 
 def _code(t):
@@ -983,6 +999,22 @@ def rules(t, B):
     for a, _s, n in CLAIMS:
         if sum(1 for l in carried if a in l) != n:
             F("Z34", f"the inventory's claim {a[:50]!r} is carried {sum(1 for l in carried if a in l)} times, not {n}")
+    # Z35 no program at or over the one-argument limit is an argument (the rehearsal, 28 Dec)
+    hd, nas = _heredocs(t), len(re.findall(r'(?m)^[^#\n]*="\$\(cat <<', t))
+    if len(hd) != nas:
+        F("Z35", f"{nas} NAME=\"$(cat << assignments, {len(hd)} of them measured — one of a form the measure does not read")
+    for nm, n in hd:
+        if n + 1 <= ARG_ONE:
+            continue
+        use, feed = re.compile(r"\$\{?" + nm + r"(?![A-Za-z0-9_])"), _feed(nm)
+        for ln, l in CL:
+            if re.match(r"[ \t]*(?:local[ \t]+)?" + nm + r'="\$\(cat <<', l):
+                continue
+            if len(use.findall(l)) > l.count(feed):
+                F("Z35", f"{nm} ({n} bytes, at or over the kernel's limit on one argument, {ARG_ONE} with its NUL) is passed as an "
+                         f"argument on line {ln}: {l.strip()[:70]!r}")
+    if t.count(QF_FEED) != 1 or '-r "$QF_PHP"' in t:
+        F("Z35", "qf_php does not feed QF_PHP on standard input once (partFW's C19), or php -r is given QF_PHP")
     return bad
 
 
@@ -1285,6 +1317,11 @@ def _controls(B):
          ins('  grep -qF \'no such line in this release\' "$DEST/lib/WinBack.php" 2>/dev/null || R7_BAD="$R7_BAD x"')),
         ("Z34", "a gone wording of partT's back", "gone or stale", before_rb("# $BASELINE_VERSION's one Inbox change, as before")),
         ("Z34", "an S108 claim carried unverified", "in no inventory entry", ins(B["s108_claim"])),
+        ("Z35", "5.18.108's qf_php back (QF_PHP on php -r)", "limit on one argument",
+         lambda t: _rep(t, partFW.QF_CALL_NEW, partFW.QF_CALL_OLD)),
+        ("Z35", "QF_PHP on php -r at a second site", "limit on one argument", ins('  o="$(dxo php -r "$QF_PHP" lk)"')),
+        ("Z35", "QO_PHP grown over the limit, still on php -r", "limit on one argument",
+         lambda t: _rep(t, "QO_PHP=\"$(cat <<'PHP'\n", "QO_PHP=\"$(cat <<'PHP'\n// " + "x " * 6200 + "\n")),
     ]
 
 

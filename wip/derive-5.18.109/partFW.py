@@ -37,6 +37,10 @@
 #         the id, with O15_CLEAR_CMD printed alone (partDV assigns it in owner_cmds).
 #   C4    this part is the one writer of QF_PHP's vault list: the full list, partEVU's ex and wb and this part's fw, fx
 #         and ox (each reads the copy's configuration through PluginConfig::read).
+#   C19   (the rehearsal, 28 Dec) qf_php feeds QF_PHP on standard input: with this part's fw, fx and ox it is over the
+#         kernel's limit on one argument (MAX_ARG_STRLEN), so 5.18.108's php -r could not run it ("Argument list too
+#         long", no output) and every reading of a copy stopped stage A (QF-G1's NO-GO). PHP reads the program from
+#         standard input and gives it the same $argv as -r; partZ's Z35 refuses any program that size as an argument.
 #   C7, C8, C10 fw_stage after partEVU's evu_stage line; fw_after and o15_after after sc_after; the state file's line
 #         after partEVU's WB printf. C18: partR's rb109 QF block is not touched (it already says NOTAGGED or LISTED
 #         comes before DEPLOY).
@@ -61,6 +65,15 @@ QR_CMT = ("  # run's folder (sarows=), for SA and SA-CA1, and since 5.18.109 for
 QR_LINE = '  QO_R="$(docker exec -u "$DB_OWNER" -e DN_VAULT_FILE="$sub/u-vault-none.json"'
 SAROWS_ARG = '"sarows=$( [ "$kind" = "a" ] && printf \'%s\' "$CIH_BASE/sa-plans.json" )"'
 TMP_LIST = '"appmaxout", "qla", "cat", "qch", "sarows"] as $k) {'
+# C19: 5.18.108's qf_php (S108, byte for byte) and 5.18.109's, the program on standard input
+QF_CALL_OLD = ('qf_php() { dxo php -d display_errors=stderr -d log_errors=0 -d opcache.enable_cli=0 -r "$QF_PHP" "$@"; }'
+               '   # qf_php MODE ARG… — one line\n')
+QF_CALL_NEW = ("qf_php() { { printf '<?php\\n%s\\n' \"$QF_PHP\" | docker exec -i -u \"$DB_OWNER\" \"$CONTAINER\" php -d display_errors=stderr "
+               "-d log_errors=0 -d opcache.enable_cli=0 -- \"$@\"; } 2>/dev/null; }   # qf_php MODE ARG… — one line, the program on "
+               "standard input\n"
+               "# 5.18.109 (C19): QF_PHP is over the kernel's limit on one argument, so php -r cannot carry it: execve refuses it\n"
+               "# and nothing runs. PHP reads it from standard input instead, with the same $argv as -r gives (MODE ARG…), as the\n"
+               "# database's owner, nothing read from the terminal.\n")
 VAULT_OLD = ("if (in_array($mode, [" + ", ".join(f"'{m}'" for m in VAULT_LIST) + "], true)) "
              "putenv('DN_VAULT_FILE=' . rtrim((string)($a[1] ?? ''), '/') . '/vault.json');\n")
 RBN = "    case 'rbn':    // rbn PDD HOURS"
@@ -976,6 +989,7 @@ def apply(doc, ctx):
     doc.sub(QO_SA_END + QO_NEXT, QO_SA_END + QO_BLOCK + QO_NEXT, why="RD28: the product rows beside the plan rows (C6)")
     doc.insert_after(QR_CMT, QR_FW, why="RD28: qo_run's comment line of this part's own (C6)")
     doc.sub(VAULT_OLD, VAULT_NEW, why="C4: the vault list, written whole")
+    doc.sub(QF_CALL_OLD, QF_CALL_NEW, why="C19: QF_PHP on standard input, over the one-argument limit")
     doc.insert_before(RBN, modes, why="C5: the fw, fx and ox modes, after partEVU's, before rbn")
     doc.sub(SA_AFTER_END + me[0] + "\n", SA_AFTER_END + block + me[0] + "\n", why="the FW block, after SA-CA1, before ME")
     doc.insert_after(ev["stage_call"], FW_STAGE_CALL, why="C7: fw_stage, after evu_stage")
@@ -1000,6 +1014,9 @@ def apply(doc, ctx):
     q = _heredoc(t, QF_PHP_OPEN)
     qo = _heredoc(t, QO_PHP_OPEN)
     once(q, VAULT_NEW, "the vault list")
+    once(t, QF_CALL_NEW, "C19: qf_php, the program on standard input")
+    if '-r "$QF_PHP"' in t or t.count('"$QF_PHP"') != 1:
+        raise SystemExit("PART FW: QF_PHP is passed as an argument, or reaches docker other than through qf_php (C19)")
     vl = re.findall(VAULT_RX, q, re.M)
     if len(vl) != 1 or [x.strip(" '") for x in vl[0].split(",")] != VAULT_LIST + ["ex", "wb"] + MODES:
         raise SystemExit("PART FW: the vault list is not 5.18.108's with ex, wb, fw, fx and ox (C4)")
