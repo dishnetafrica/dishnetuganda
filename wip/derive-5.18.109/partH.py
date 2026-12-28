@@ -1572,6 +1572,18 @@ def apply(doc, ctx):
             "# no quote, no client, no product, no plan, no attribute; send\n", why="H9: nothing created in uCRM")
     doc.sub("changes or adds — never a key, in any mode (root docs/77 §QF.15.4).",
             "changes or adds — never a key, in any mode (root docs/81 §R.6.4).", why="H9: what it writes")
+    # the header's list of what the script writes (the review of round 5, G): cw_place's placement, and the QL key file
+    HDR_WRITES_OLD = ("# so; it is not a run on a copy. The writes are the documented deploy (or rollback), a backup under /root/dnb-5.18.109/,\n"
+                      "# the state file, the LK key file (mode 0600), the cash sheets and the run's copies in the container's /tmp (removed),\n"
+                      "# and the time of the copy on the files this release changes or adds — never a key, in any mode (root docs/81 §R.6.4).\n")
+    HDR_WRITES_NEW = ("# so; it is not a run on a copy. The writes are the documented deploy (or rollback), with the lib classes this release\n"
+                      "# adds placed alone just before it (cw_place: the pin's bytes, the destination's owner; after a cw_place stop they\n"
+                      "# stay), a backup under /root/dnb-5.18.109/, the state file, the LK and QL key files (mode 0600), the cash sheets\n"
+                      "# and the run's copies in the container's /tmp (removed), and the time of the copy on the files this release changes\n"
+                      "# or adds — never a key, in any mode (root docs/81 §R.6.4).\n")
+    if any(len(l) > 120 for l in HDR_WRITES_NEW.split("\n")):
+        raise SystemExit("PART H: the header's list of writes is wider than 120")
+    doc.sub(HDR_WRITES_OLD, HDR_WRITES_NEW, why="the header's writes: cw_place's placement and the QL key file")
 
     # ── H10: the stages ──
     doc.sub("# Stages:  A before-evidence: the release delta by its pinned sha256, no migration added, and 089–092 at the pin by\n"

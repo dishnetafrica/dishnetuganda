@@ -108,6 +108,13 @@ BR1_CW = (
      'it was stopped at the copy window (cw_place) after placing some or all of its lib classes. This run is a deploy after '
      'that all the same: the copy replaces those files; a rollback writes no setting, and a switch turned off before one by '
      'your own command'),
+    # the note's last clause (the review of round 5, E): --redeploy changes no check, but more than the run's name, its
+    # log's and a --check's command — with_flags puts it in every command a refusal prints, and it leaves this note out
+    ("comes back on only by yours (root docs/77 §QF.15.3 QD14) — --redeploy changes only the run's name, its log's and the "
+     "deploy command a --check prints",
+     "comes back on only by yours (root docs/77 §QF.15.3 QD14) — --redeploy changes no check: it changes the run's name, "
+     "its log's and the commands the run prints (a --check's deploy command and a refusal's), records itself in the state "
+     "file, and leaves this note out"),
 )
 CW_GATE = '    elif [ "$LIVE_BEFORE" != "$BASELINE_COMMIT" ]; then\n      stop "NO-GO: the container serves '
 MIG_ADDED = "migrations/093_price_hi_lead_ask.sql"

@@ -1,8 +1,9 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
 **Status, 28 Dec 2026 (evening):** cut 3 is `3dceff8` (§R.5): cut 2 with the owner's answer on the unread hand-over
-(*"Fix it in 5.18.109"*, M7). Its cut check runs from 18:07 UTC; the derivation's round 4 holds on it (§R.6.6, *Round 4*);
-`measure109.sh` and PERSONA come after tonight's cashbook check. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
+(*"Fix it in 5.18.109"*, M7). Its cut check runs from 18:07 UTC. The derivation is at round 5 on it (§R.6.6, *Round 5*): round 4, BR1's and
+three other texts corrected, and the copy window's rehearsal cases written, reviewed and not yet run. `measure109.sh` and
+PERSONA come after tonight's cashbook check, moved to 23:00 UTC because the cut check runs until about 22:50. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
 AC-O15) is superseded; its check was stopped at 17:08 UTC. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
 `3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
@@ -973,12 +974,39 @@ The rehearsal (`scripts/harness/deploy-5.18.109/rehearse.sh`, step B1):
   - **N11q:** as installed, so all three are placed and left.
   - **N11r:** the next deploy, by the script itself, over N11q's leftovers: BR1 in the new words, `cw_place`'s ok line
     before `deploy-hybrid.sh`'s first line, PASSED.
-- **Each case asserts** the NO-GO line whole, that `deploy-hybrid.sh` printed nothing, the record untouched, the
-  checkout back and clean, and which classes are on disk, by sha256 and owner.
+- **What each case asserts.** The two refusals assert:
+  - the NO-GO line whole;
+  - that `deploy-hybrid.sh` printed nothing after stage B's header;
+  - the record untouched, and the checkout back and clean;
+  - which of the files 5.18.109 adds are on disk: none in N11p, the three classes alone in N11q, by sha256 and owner.
+
+  N11r asserts PASSED with 5.18.109 serving, BR1's new words, `cw_place`'s ok line before the copy's first line, and the
+  three classes the pin's by sha256 and owner.
 - **Proved before any trial:** the real `cw_place`, cut from the result, run plain and with each weakening as
   `weak109` applies it, prints exactly the lines the cases expect: the ok line with three placed, N11p's NO-GO with
   none, N11q's with three. Both weakened scripts pass `weak109`'s assertions and parse.
 - **Not yet run in the rehearsal:** the trial from 109.0 runs them.
+
+**The review of round 5** (28 Dec; two lenses, each with an adversarial verifier, read-only). It found one blocker of
+mine, which the dry test could not see.
+- **F1 and F2, blockers:** stage A prints `deploy-hybrid.sh --check`'s `repo` line in every run.
+  - `cwdh109` counted that line too. All three cases would have failed on a correct script, and the order check pointed
+    at it, so it could not catch the defect it was written for.
+  - Both now count from stage B's header, registered as `cw9.hdrb` (748 texts). A control field counts every such line:
+    1 in a refusal, 2 in a deploy.
+  - On a real 5.18.108 deploy output from its rehearsal, they read 1 and 2 whole, and 0 and 1 cut at stage B. The order
+    check reads "before" with an ok line placed before the copy, and fails with one placed after.
+- **F4:** N11p0 compared counts twice; it now compares EXPECTED_ADDED and Git's list as sets.
+- **F3, refuted but taken:** N11p and N11q also count every file 5.18.109 adds on disk (`left109`: 0 and 3).
+- **Three texts of the script, corrected** (partA, partH, partR; interim build 4: 18,535 lines, sha256
+  `2f1c7e04dd30d5eefc9d6d6b54ee094e61156f9d6abe2c757dd0d170726ad106`, differing from build 3 in these alone):
+  - **RB's last note (B)** named the three classes and 093 as on disk whatever was there, even "0 of the 19". It now
+    describes the 19 as a set.
+  - **BR1's note (E)** said `--redeploy` changes "only" the run's name, its log's and a `--check`'s command. In fact it
+    changes no check, but goes into every command a refusal prints, records itself in the state file, and leaves the
+    note out. The note now says so.
+  - **The header's list of writes (G)** left out `cw_place`'s placement and the QL key file.
+- **Refuted, with reasons recorded in the review:** A, C, D, F and I.
 
 ### R.3 The re-map, part by part
 
