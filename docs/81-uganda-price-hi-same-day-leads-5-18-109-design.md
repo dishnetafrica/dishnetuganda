@@ -1,7 +1,9 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
-**Status, 28 Dec 2026 (later):** re-cut for F-AC1 (the owner's AC-O15, "Inside 5.18.109"): cut 2 is `d351a5b` (§R.5), its
-cut check running; everything that read cut 1 runs again on it. The derivation's parts now hold on cut 2 (§R.6.6, *The derivation on cut 2*); `measure109.sh` and PERSONA come next. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
+**Status, 28 Dec 2026 (evening):** cut 3 is `3dceff8` (§R.5): cut 2 with the owner's answer on the unread hand-over
+(*"Fix it in 5.18.109"*, M7). Its cut check runs from 18:07 UTC; the derivation's round 4 holds on it (§R.6.6, *Round 4*);
+`measure109.sh` and PERSONA come after tonight's cashbook check. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
+AC-O15) is superseded; its check was stopped at 17:08 UTC. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
 `3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
@@ -454,7 +456,8 @@ on 28 Dec: *"Inside 5.18.109"*. The balance-sign fix (root docs/82 §AC.16, F-AC
 owner approved its three new texts as drafted. The fix is `wip/f-ac1/v4`: v3 with its markers re-pointed to 5.18.109's,
 proved to differ from v3 in nothing else, plus one marker comment where the "4" branch's moved line was (section ZB's
 rule). It went onto the build series as **M6** (`c4eafbd`, then `3811be0`). There `R109_MARK` admits root docs/82,
-`R109_DECLARED` gains the 18 files, and SAFETY.md's 5.18.109 entry names F-AC1 on both tenants. Before the cut:
+`R109_DECLARED` gains 16 entries (89 to 105) and extends the reasons of `lib/DishNetTools.php` and `lib/DishNetAiBrain.php`,
+and SAFETY.md's 5.18.109 entry names F-AC1 on both tenants. Before the cut:
 `test_balance_sign` 224/0, the three amended tests 153/0, 110/0 and 72/0, `test_staff_jobs_south_sudan` 52/0, and
 sections ZB and YB with their copies 803/0. The first run read 798/5: one unmarked pure deletion, fixed by round 2.
 Cut 2 is one commit on `3767406`, its tree `3811be0`'s, **105 files** (cut 1's 89 and 16 more), keeping cut 1's author
@@ -469,6 +472,21 @@ there. Everything that read cut 1 runs again on cut 2:
 5. the suite's two passes.
 
 The suite's E1 and E2 above stand as cut 1's record.
+
+**Cut 3, `3dceff8434995ee2d423ca6ac031d4074ee25e49` (28 Dec 18:07 UTC) — the owner's answer on the unread hand-over.**
+The review of cut 2 found that F-AC1's hand-over for a balance that could not be read went through the older path's
+staff alert, which also files a uCRM job for the field engineer and WhatsApps him (FAC1-CODE-01). The owner chose
+*"Fix it in 5.18.109"* (root docs/82, `ca22478`): an unread balance alerts the accounts team only; "4" from the
+accounts menu still files its job. Built as **M7** on the build series (`03f20a1`, then `0fb0796` after its own review):
+`alertStaff()` and `handToAccounts()` take `$fieldJob`, default true, and only the unread path passes false. Its test
+runs the older path's turns against a fake uCRM on 127.0.0.1 and a fictitious engineer: an unread balance files no job
+and sends him no WhatsApp, "4" files one and sends one. Checks before the cut: `test_balance_sign` **236/0** (was 224),
+`test_quote_followup` ZB+YB **803/0**, and the five other tests that load the service with `test_log_mask`, all 0
+failed. Cut 3 is one commit on `3767406` with `0fb0796`'s tree, **105 files** as cut 2 (four differ: SAFETY.md,
+`lib/BalanceSign.php`, `lib/WaAutoReplyService.php`, `tests/test_balance_sign.php`), cut 1's author date, and cut 2's
+message with M7's clause. Cut 2 is kept as `refs/keep/5.18.109-cut2`; `release/5.18.109` and `refs/keep/5.18.109-wip`
+moved, locally; `wip/release-5.18.109.patch` is the diff of 3767406 and cut 3, and `wip/build-5.18.109/m6-m7-wip.mbox`
+holds M6 and M7 (four commits on `fa59fd5`). The cut-3 check is cut 2's list and the five others (`cut3check.sh`).
 
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
@@ -787,7 +805,12 @@ derivation then reproduced that copy byte for byte: derived twice, **byte-identi
 `1dc0e4e66f395ef512100a56bd040fe48fff64ab36fc48c091c1031e36e0a7c6`, 18,409 lines, 364 edits, equal to the tried copy.
 
 **The derivation on cut 2** (28 Dec, `d2468fe`). The parts were written for cut 1; on `d351a5b` they refused, one after
-another, until each claim F-AC1 had made false was rewritten and asserted from Git again:
+another, until each claim F-AC1 had made false that a part asserted was rewritten and asserted from Git again. The
+summary's own lines (what changed, what did not, the screens) no part asserted, so they still described cut 1 until
+the review of cut 2 found them (RUNTIME-B-1, TEXT-TRUTH-01, -02, -04); partH now names F-AC1 in them and reads each of
+those claims off Git. The header's release paragraph names, read the same way, the older auto-reply's hand-over
+(the accounts alert only, with no field-engineer job since M7, the owner's answer of 28 Dec) and the tools API's `balance_state` (TEXT-TRUTH-09, CRIT-3). What the
+parts rewrote:
 - **Counts and lists** (partA, partT, partH, partR, partB): 105 files, 19 added — three lib classes (`BalanceSign` the
   new one), migration 093 and 15 tests — 86 changed, 483 kept. `tests/test_balance_sign.php` is the one added test outside
   `tests/quote_followup/` and the fixtures; at 3767406 only `tests/run.sh`'s own glob (`test_*.php`) reaches it, and the
@@ -805,25 +828,127 @@ another, until each claim F-AC1 had made false was rewritten and asserted from G
   and only the chat header's balance: its four old lines and nine new ones are asserted line by line. The note now says
   so, and that neither how the Inbox routes a reply nor how it refuses one changes (`lib/InboxReplyRoute.php` is kept).
   The old wording is on partT's gone list.
+  **Corrected after the review of cut 2** (RUNTIME-A-2, TEXT-TRUTH-05, DERIVATION-1): "one Inbox file" was false.
+  partT found the Inbox's files by "inbox" in the path, which missed two. F-AC1 changes three: the Inbox tab's header,
+  the staff support app (`pwa/support.html`, headed "Staff WhatsApp Inbox": its CRM bar and customer-360 sheet) and the
+  Inbox API that feeds both (`includes/api/api_whatsapp.php`: `wa_crm_client_info` and `wa_customer_360` now carry
+  `balance_state`). Moving the API out of the held files had also dropped what HELD guaranteed for it. partT now finds
+  the Inbox's files by what they do (tests aside, the ones that answer or call those two lookups), and finds the same
+  three at 3767406 and at the pin. It asserts each one's change line by line. The API's diff removes no line and adds
+  only the `BalanceSign` require, the `$_balLive` and `balance_state` lines (each lookup's inside its own handler) and
+  their comments; its four sends and their refusals stand as at 3767406. The tab calls `wa_crm_client_info`, and the
+  support app calls both. The support app's four old lines and 24 new ones are its balance alone. The note now names
+  the three files, and "one Inbox file" is on the gone list too.
+- **PERSONA's and R16's comments (partT)** listed the brain's 5.18.109 changes without F-AC1's ACCOUNT block (the
+  review of cut 2: RUNTIME-A-1, TEXT-TRUTH-06). Both now name it and say that A10 and R16 do not check it. partT
+  asserts why. At the pin, `BalanceSign` and F-AC1 appear in the brain only inside the ACCOUNT block, which is built
+  only from a non-empty account entry of the context, and the brain never fills that entry itself. PERSONA_PHP, in
+  5.18.108's script and in the result, sets no account entry: its account conversation sets the channel alone. The
+  conclusion was true before; the comments now say it. They change no prompt, so PERSONA's signatures are as before;
+  they are still to be measured on cut 2 (below).
 - **The title and the release paragraph (partH)** name F-AC1. "South Sudan unchanged" was false: it now says South
   Sudan's code changes only by F-AC1, which is not tenant-gated, and that South Sudan takes 5.18.109 only after N-AC18 has
   read its sign there.
 - **The rollback statement (partR, `RB_BACK`)** now says what a rollback brings back: F-AC1's eight readers backwards
-  again — a customer who owes shown as in credit or clear on the staff screens and in the assistant's account answers,
-  told they have a credit where the older WhatsApp auto-reply answers, and a balance uCRM could not give shown as clear.
-  Asserted: nothing at 3767406 names `BalanceSign` and its tools read a positive balance as owed; at the pin all eight
-  readers' files read it through `BalanceSign`.
+  again, both ways round. A customer who owes is shown as in credit or clear, and a customer in credit as owing: on
+  the staff screens (the collect-payment screen among them), in the assistant's account answers where
+  `shopbot_ai_url` is unset, and in the tools API's `account` answer, whose `owes` and `in_credit` flags swap back and whose `balance_state` goes. Where the older
+  WhatsApp auto-reply answers, a customer who owes is told they have a credit, and a customer in credit is asked to pay
+  and to send 2 to confirm. A balance uCRM could not give is shown as clear, and the older auto-reply tells the
+  customer so, with no hand-over to the accounts team.
+  - **Asserted reader by reader, in code.** `FAC1` lists §AC.16's eight rows in order, and "eight" is its length.
+    Each reader's backwards form stands once in 3767406's code and nowhere in the pin's file. What the pin reads
+    instead stands once in the pin's code and nowhere in 3767406's: `BalanceSign::` in the PHP readers, and in the
+    four screens `balance_state` or `bal_state`, decided on the server by `BalanceSign`. Per file, the pin's code
+    names `BalanceSign::`, `balance_state` and `bal_state` an exact number of times. The tools API's `account` route
+    reads `getAccount` at both commits. "Code" is the file with its comments taken out; the control is that each
+    file's comments name `BalanceSign` too.
+  - **And what the claims rest on.** The pin's `lib/BalanceSign.php` owes a negative balance, credits a positive one
+    and leaves an unread one unknown, so the pin reads the right way round. 3767406's balance answer calls only the
+    client lookup, the services read, the conversation link and the reply: none hands the chat to the accounts team.
+  - **Why it changed** (review of cut 2: DERIVATION-2, TEXT-TRUTH-03, CRIT-3). The first form matched the word
+    `BalanceSign` anywhere in a file, so it passed on comments alone: the Inbox header and the support app name it
+    only in comments. And the statement named one direction only: it left out the customer in credit asked to pay,
+    and the tools API's flags.
+  - The rehearsal registers `RB_BACK`'s whole value (`rb9.rbback`, `scripts/harness/deploy-5.18.109/rehearse.sh`), so
+    that registration changes with it.
 - **Two slips caught by reading the result, not by a rule:** a reach note printed `{mig_num}` and `{b7}` as text (a
   missing f-prefix), and five texts still said "two classes". Both fixed; the result carries neither.
 
 The interim result (`DERIVE_ALLOW_EXPECTED=1`): 18,448 lines, sha256 `0177b4fd1ea24ff580e6feee5c694012a951919836d19ab0a84fc96519373c94`.
-Still to do on cut 2, in order: `measure109.sh` alone after the cut check; PERSONA measured again; the derivation twice
-without `DERIVE_ALLOW_EXPECTED`; then the rehearsal from 109.0.
+That was cut 2's; round 4 below supersedes its figures.
 
-**A known limit, recorded, not new.** The deploy copies the pin over the live tree with a streaming `tar`, which is not
-atomic. For the seconds it runs, a changed file that requires `lib/BalanceSign.php` can be in place before that file is,
-and a request in that window would fail. Earlier releases' new classes had the same window. R1 reads every pin file by
-sha256 once the copy has ended.
+**Round 4: the review of cut 2, on cut 3** (28 Dec, `05512f1`). A review workflow read cut 2 through six lenses (stage
+A, the paths after the copy, the script's text, the derivation, F-AC1's code, the records), each finding checked by an
+adversarial verifier, then a completeness critic. **No check of the deploy stops or misjudges on cut 2**: every list,
+count, grep, masked block and probe was recomputed from the pin's bytes. What it confirmed was in the texts and one
+real risk, all fixed in the derivation, drafted by a second workflow (six groups, each checked, one critic):
+- **The summary still described cut 1** (RUNTIME-B-1, TEXT-TRUTH-01, -02, -04): no F-AC1, "every other screen as under
+  5.18.108", South Sudan unchanged. It now names F-AC1, its screens, both tenants and N-AC18; partH reads each claim off
+  Git.
+- **The rollback statement named half of what comes back** (TEXT-TRUTH-03, CRIT-3); now both directions, and the tools
+  API's flags.
+- **The copy window, closed** (CRIT-1): see the paragraph below.
+- **The external brain** (the critic): where `shopbot_ai_url` is set, the brain is sent the balance figure and no
+  `balance_state` (`ShopBotPayload` is the same at both commits), so the texts say the assistant's account answers
+  change where it is unset.
+- **The older auto-reply's switches** are read at stage A, yes or no, beside F-AC1 in the summary (CRIT-2).
+- Derivation hygiene (DERIVATION-1..9) and the A3 Inbox note (three Inbox files, the API's diff asserted line by line).
+
+The interim result on cut 3 (`DERIVE_ALLOW_EXPECTED=1`): 18,533 lines, sha256
+`c9aa563ee386ca25b103d501979fe53c7af2ad517579c154494f4fcaaf1235c2`. Still to do, in order: the cut-3 check; tonight's
+cashbook check; `measure109.sh` on cut 3; PERSONA measured on it; the derivation twice without
+`DERIVE_ALLOW_EXPECTED`; the rehearsal's registry re-measured (`rb9.rbback`, `rb9.b4rbid`); the rehearsal from 109.0.
+
+**The copy window, closed rather than accepted (a review of cut 2, 28 Dec: CRIT-1, TEXT-TRUTH-07).** An earlier version
+of this paragraph called the window a known limit, and not new. Cut 2 made it new. The deploy copies the pin over the
+live tree with a streaming `tar` (`scripts/deploy-hybrid.sh:120-121` at `3767406`), which is not atomic: it writes file
+by file, in the order the server checkout's folders list them, and that order has never been measured.
+- **Four files cut 2 changes load `lib/BalanceSign.php` unconditionally at their top:** `includes/api/api_whatsapp.php`,
+  `lib/CustomerDataTools.php`, `lib/ShadowCompare.php` and `lib/WaAutoReplyService.php`.
+- **The first is on the API router's path.** `includes/api_handlers.php` requires it after its sign-in guard. The
+  staff Inbox polls its actions every 3 to 4 seconds (`tabs/engage/wa_inbox.php`, `wa_conversations` and
+  `wa_thread_messages`).
+- **Others reach it too.** `wa_webhook.php` loads `lib/WaAutoReplyService.php` at its top level, and
+  `tabs/sales/collect_payment.php` loads `lib/BalanceSign.php` at its top level, behind `class_exists`.
+- **So a request in the seconds between such a file and `lib/BalanceSign.php` being written would fail** with a
+  fatal, and V4 (any fatal fails) would then fail a correct deploy, with no text naming the window.
+- **Neither cut 1 nor 5.18.108 put a new class there.** Of cut 1's two classes, only `lib/ExistingCustomer.php` was
+  loaded at the top of a file, and that file is the other class, `lib/CustomerStanding.php`. 5.18.108's
+  `lib/FeeProducts.php` was loaded at the top of `cron/followup_run.php`, `tools/followup_doctor.php` and
+  `lib/ConnectionQuote.php` only, and its other two classes only inside a method.
+
+**What round 4 changes (partA, partZ, partH).** Right before `deploy-hybrid.sh`, after the pin's checkout, `cw_place`
+puts the three lib classes 5.18.109 adds in place alone: `BalanceSign`, `CustomerStanding` and `ExistingCustomer`, the
+`lib/*.php` of `EXPECTED_ADDED`. It uses the same `tar` as `deploy-hybrid.sh` and gives them the destination's owner, as
+`deploy-hybrid.sh` does. It reads each by its pinned sha256 (`PIN_SHA256S`) in the checkout before the `tar` and as
+installed after it. A mismatch, or a `tar` that does not complete, stops the deploy before `deploy-hybrid.sh` runs, with
+the checkout put back, and says what stays on disk. partA reads `deploy-hybrid.sh`'s source, destination, owner, `tar`
+and `chown` off Git at the pin, and asserts that the four files above are the only ones of the delta that load a new
+class at their top.
+- **It is safe.** No file `3767406` tracks names one of them (QC-RB1, BR1), and none reads `lib/` by a glob, so
+  until the copy they change nothing that runs. RB already counts them as files left on disk, and the next
+  deploy's copy replaces them.
+- **V4 stays strict.** Every fatal is still a FAIL. Its comment now names the window, why it is closed, and what
+  it does not cover.
+- **partZ's new Z36 holds it,** with four weakened copies: the call dropped, the call after the copy, the installed
+  read dropped, and V4 lenient for the window.
+- **The header's stage B names it.** R1 still reads every pin file by sha256 once the copy has ended.
+- **Still open, not measured:** a changed file that calls a new method of another changed file not yet copied
+  could still fail in the window. Closing the window for new files does not close that one. Nor is it measured
+  whether placing the three files makes uCRM restart its container before the copy, as the copy itself does.
+
+**The older auto-reply's switches, read (the same review: CRIT-2).** Nothing in the deploy read whether the older
+WhatsApp auto-reply answers on this server, the path whose balance answer F-AC1 changes. Stage A now reads, as every
+switch is read (`cfg_switch`: the files, then the store row), `wa_bot_enabled`, `wa_auto_reply_enabled` and
+`wa_accounts_autoreply_enabled` as on or off, and `ai_tools_token` and `shopbot_ai_url` as set or unset. It prints a
+class, never a value, as a note, never a refusal (partSA). The summary prints the reading beside what changed (partH).
+The gates the texts state are asserted at the pin: `lib/WaMessageProcessor.php` answers only with one of the first two
+on, and on the accounts line only with the third on too; `wa_webhook.php` and `cron_wa_sync.php` read the store row;
+`workers/AiReplyWorker.php` uses the external brain where `shopbot_ai_url` is set; `ai_tools.php` answers only where
+`ai_tools_token` is set. Its reader judges a switch as `cfg_switch` does (1, true, on or yes), where the code reads
+`empty()`: the two differ only for an unusual string such as "false". An admin's test action in the Inbox API
+(`wa_test_webhook`) calls the auto-reply directly, past the first gate.
 
 ### R.3 The re-map, part by part
 

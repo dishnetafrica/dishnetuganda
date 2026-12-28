@@ -316,8 +316,9 @@ the other way round; a balance uCRM could not give read as clear (F-AC11). One r
 owes, in credit, clear or unknown, and the eight readers use it. It is not tenant-gated: South Sudan takes 5.18.109 only
 after N-AC18 has read its sign there.
 
-- **The fix is `wip/f-ac1/v4`:** v3 with its markers re-pointed from 5.18.110 to 5.18.109, proved to differ from v3 in
-  nothing else, file for file.
+- **The fix is `wip/f-ac1/v4`:** v3 with its markers re-pointed from 5.18.110 to 5.18.109, and the seven lines of its
+  test that named 5.18.109 re-pointed to 5.18.108; proved to differ from v3 in nothing else, file for file. v4's round 2
+  then adds one marker comment line (`wip/f-ac1/v4/edits.txt`), applied as `3811be0` (below).
 - **The release layer:** `R109_MARK` admits root docs/82; `R109_DECLARED` gains the 16 new files and extends the reasons of
   `lib/DishNetTools.php` and `lib/DishNetAiBrain.php`; SAFETY.md's 5.18.109 entry names F-AC1 on both tenants.
 - **Checks before the cut:** `test_balance_sign` 224/0; the three amended tests (`test_ai_brain`, `test_brain_customer_tools`,
@@ -341,4 +342,39 @@ files** (cut 1's 89 and 16 more), cut 1's author date, and cut 1's message with 
   (root docs/81 §R.6.6).
 
 **Next, each alone:** the cut check's end; `measure109.sh`; the PERSONA measuring run; the derivation twice without
-`DERIVE_ALLOW_EXPECTED`; the rehearsal from 109.0; the suite's two passes.
+`DERIVE_ALLOW_EXPECTED`; the rehearsal from 109.0; the suite's two passes. *(Superseded by cut 3, below. Besides PERSONA,
+partB's five MEASURED values were interim too: they were measured on cut 1, so `measure109.sh` runs again on the cut.)*
+
+## The review of cut 2, and M7 (`03f20a1`, `0fb0796`), 28 Dec
+
+**The review** (six lenses, each with an adversarial verifier, then a critic; root docs/81 §R.6.6, *Round 4*): no check
+of the deploy stops or misjudges on cut 2. Confirmed: the summary still described cut 1, the rollback statement named
+half of what comes back, the copy window was a real risk (a fatal on the staff Inbox's poll path, then V4), and F-AC1's
+unread hand-over also filed a job for the field engineer and WhatsApped him (FAC1-CODE-01).
+
+**The owner's answer: *"Fix it in 5.18.109"*** — the accounts alert only. **M7:** `alertStaff()` and `handToAccounts()`
+take `$fieldJob`, default true; only the unread path passes false, so "4" and every other alert stay as they were. The
+test runs the older path's turns against a fake uCRM on 127.0.0.1 and a fictitious engineer: an unread balance files no
+job and sends him no WhatsApp, "4" files one and sends one (the control). An independent review of M7 found no blocker;
+its round 2 (`0fb0796`) makes the test fail closed when the fake does not start, stops the fake on any exit, and fixes
+the texts. Checks: `test_balance_sign` 236/0; `test_quote_followup` ZB+YB 803/0; `test_ai_minimal_context`,
+`test_guard_blocks_send`, `test_payment_details`, `test_plan_fence`, `test_price_check_plain` and `test_log_mask` 0
+failed.
+
+**The derivation's round 4** (`05512f1`), drafted by a second workflow and corrected for M7: the summary names F-AC1;
+the rollback statement names both directions; the copy window is closed (`cw_place`: the three added lib classes
+placed first, each by its pinned sha256); a stage-A note reads the older auto-reply's switches. Interim on cut 3: 18,533
+lines, `c9aa563e…`.
+
+## The cut — cut 3 (`3dceff8`), 28 Dec
+
+Cut 3, `3dceff8434995ee2d423ca6ac031d4074ee25e49` (18:07 UTC), is one commit on `3767406` with `0fb0796`'s tree: **105
+files**, cut 2's set, four of them changed by M7. Cut 2 is kept as `refs/keep/5.18.109-cut2`; `release/5.18.109` and
+`refs/keep/5.18.109-wip` moved, locally; `wip/release-5.18.109.patch` is the diff of 3767406 and cut 3; M6 and M7 are
+saved as `wip/build-5.18.109/m6-m7-wip.mbox`. The cut-2 check was stopped at 17:08 UTC: all green so far but
+`test_voice_ack`'s six date-aged failures, and every runner runs again on cut 3. The cut-3 check (`cut3check.sh`: cut
+2's list and the five other tests that load the WhatsApp service) runs from 18:07 UTC.
+
+**Next, each alone:** the cut-3 check; tonight's cashbook check (moved to after it, inside 21:00–24:00 UTC);
+`measure109.sh` on cut 3; the PERSONA measuring run; the derivation twice without `DERIVE_ALLOW_EXPECTED`; the rehearsal
+from 109.0; the suite's two passes.

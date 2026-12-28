@@ -1,8 +1,8 @@
 diff --git a/dishnet-hybrid-sudan/SAFETY.md b/dishnet-hybrid-sudan/SAFETY.md
-index ee64a1b..a608ae7 100644
+index ee64a1b..3ef1d81 100644
 --- a/dishnet-hybrid-sudan/SAFETY.md
 +++ b/dishnet-hybrid-sudan/SAFETY.md
-@@ -542,6 +542,103 @@ the same field names.
+@@ -542,6 +542,109 @@ the same field names.
  
  # 🔖 VERSION LOG (append after every session)
  
@@ -30,7 +30,9 @@ index ee64a1b..a608ae7 100644
 +  asks it: `DishNetTools::getAccount` (owes, in_credit, `balance_state`), the prompt's ACCOUNT block (an unread balance
 +  is stated as not available), `CustomerDataTools`' get_my_balance (a missing balance is null, never 0), the older
 +  WhatsApp balance answer (an unread balance hands the chat to the accounts team: "Hi <name>, I can't read your balance
-+  right now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."),
++  right now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."
++  and the time-of-day escalation line; the accounts alert only — unlike "4", no uCRM job for the field engineer, the
++  owner's answer of 28 Dec),
 +  the Inbox chat header, the collect-payment screen and the support app's CRM bar and 360 sheet (each drawing a state
 +  the server computes; "balance not available"). `ShadowCompare` uses the rule; its verdicts are unchanged.
 +- **Part FW, in force from the copy, no switch:**
@@ -76,8 +78,10 @@ index ee64a1b..a608ae7 100644
 +   `5.18.109 (root docs/78|80|81 §…)` marker in its own lines or in the 30 above it. A weakened copy within such a window
 +   declares `r109_outside`.
 +   Since the re-cut the marker may also name root docs/82 (F-AC1): `5.18.109 (root docs/78|80|81|82 §…)`.
-+7. **A balance's direction is `BalanceSign`'s alone.** No reader compares `accountBalance` with 0 itself, and a balance
-+   that was not read is UNKNOWN — never 0, never "clear", never a figure (F-AC1, F-AC11).
++7. **A balance's direction is `BalanceSign`'s alone.** The eight readers F-AC1 fixed ask it, and a new reader must too;
++   the readers root docs/82 §AC.16 lists as already right still compare the sign themselves and are unchanged. A
++   balance that was not read is UNKNOWN in every state these readers give — never "clear", never a figure; the legacy
++   `balance` fields beside it stay 0 for compatibility (Known limits) (F-AC1, F-AC11).
 +
 +### Tests
 +Sections of `tests/test_quote_followup.php`: EX (Part E), VB (Part V), US (Part U), FW (Part FW and O15), PH (migration
@@ -86,7 +90,9 @@ index ee64a1b..a608ae7 100644
 +reason. The older boundaries are re-pointed on purpose, never weakened: `r108_less_build()` takes 5.18.109 out first,
 +and YB judges `r109_less()` of the tree. The version pins move to 5.18.109.
 +F-AC1 (the re-cut): `tests/test_balance_sign.php` reads every reader for an owing, an in-credit, a clear and an unread
-+fictitious client, with its weakened copies. The three tests that pinned the old direction (`test_ai_brain`,
++fictitious client, with its weakened copies; the older WhatsApp path's turns run against a fake uCRM of their own on
++127.0.0.1 and a fictitious engineer of their own, so an unread balance is shown to file no field-engineer job and send
++him no WhatsApp, while "4" still does both. The three tests that pinned the old direction (`test_ai_brain`,
 +`test_brain_customer_tools`, `test_customer_data_tools`) and the two byte-identity tests that now declare the Inbox
 +header's change on both tenants (J06, `test_staff_jobs_south_sudan`) are amended deliberately.
 +
@@ -99,8 +105,8 @@ index ee64a1b..a608ae7 100644
 +- **Migration 093's table and column are unused** until Parts H and N ship.
 +- **South Sudan's uCRM sign has never been read.** F-AC1 is not tenant-gated, so South Sudan takes this release only
 +  after N-AC18 has read its sign on that server (root docs/82 §AC.16); if it disagrees, the fix needs a rule per tenant.
-+- **`getAccount` keeps `'balance' => 0.0` beside `balance_state` unknown, and get_my_balance keeps uCRM's signed
-+  amount** (Part AC's to settle, root docs/82).
++- **`getAccount` keeps `'balance' => 0.0` beside `balance_state` unknown, so do the Inbox API's and the 360 API's
++  `balance`, and get_my_balance keeps uCRM's signed amount** (Part AC's to settle, root docs/82).
 +- The rest of root docs/81 §Z.4 and root docs/80 §FW.6.
 +
  ## 5.18.108 (root docs/77 §QF.13, §QF.14; built 2026-12-11, not deployed) — Uganda: the AI quotation carries the staff summary's fields — the Regulatory Fee and Support Charges, One-time, First month and the monthly amount, Total, the payment lines and "Reply YES"; a YES or a payment claim hands the chat to a salesperson; the staff summary's monthly fees split out of One-time; archived plans leave the assistant's list; every new switch off; no migration
@@ -335,10 +341,10 @@ index 8854d78..660d82a 100644
      {
 diff --git a/dishnet-hybrid-sudan/lib/BalanceSign.php b/dishnet-hybrid-sudan/lib/BalanceSign.php
 new file mode 100644
-index 0000000..fa27c4e
+index 0000000..a0a237e
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/lib/BalanceSign.php
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,79 @@
 +<?php
 +declare(strict_types=1);
 +
@@ -350,12 +356,15 @@ index 0000000..fa27c4e
 + * negative and equal in size to that invoice, and accountOutstanding the same amount, positive (root docs/37 §B and
 + * §I). The retailer wallets and the phantom-revenue warnings already read it this way.
 + *
-+ * The one rule. A reader that turns the signed balance into words, flags or colours asks here and never compares it
-+ * itself: DishNetTools::getAccount()'s owes, in_credit and balance_state, the prompt's ACCOUNT block, CustomerDataTools'
++ * The one rule. The eight readers F-AC1 fixed, and ShadowCompare, ask here and never compare the signed balance
++ * themselves (the readers root docs/82 §AC.16 lists as already right still compare it their own way, unchanged):
++ * DishNetTools::getAccount()'s owes, in_credit and balance_state, the prompt's ACCOUNT block, CustomerDataTools'
 + * get_my_balance state, the older WhatsApp path's fixed balance answer, the Inbox API's and the support app's
 + * balance_state (wa_crm_client_info, wa_customer_360), the collect-payment screen's bal_state, and ShadowCompare's
-+ * buckets. Until now all of them read positive as owed. The thresholds are the ones they already used — more than a
-+ * cent either way; a cent or less is clear — so only the direction changed.
++ * buckets. Until now all of them read positive as owed. The threshold is the one six of them already used
++ * (getAccount, the ACCOUNT block, get_my_balance, the WhatsApp answer, the Inbox header and ShadowCompare) — more than
++ * a cent either way; a cent or less is clear. The support app's two panels and the collect-payment screen compared with
++ * 0, so there a balance within a cent of zero now reads clear as well as the direction changing.
 + *
 + * UNKNOWN (F-AC11). A balance that was not read — the uCRM read failed, or its answer carried no balance — is UNKNOWN,
 + * never CLEAR: a reader passes null to stateOf() and says so. CLEAR is only ever a balance that was read and is within a
@@ -365,7 +374,7 @@ index 0000000..fa27c4e
 + */
 +final class BalanceSign
 +{
-+    /** A cent or less either side of zero is clear: the readers' own threshold, kept. */
++    /** A cent or less either side of zero is clear: the threshold most of the readers already used. */
 +    public const EPSILON = 0.01;
 +
 +    public const OWES      = 'owes';
@@ -1609,7 +1618,7 @@ index dfa533b..0e35c56 100644
              ];
          } catch (\Throwable $e) { return null; }
 diff --git a/dishnet-hybrid-sudan/lib/WaAutoReplyService.php b/dishnet-hybrid-sudan/lib/WaAutoReplyService.php
-index af53215..b0b44e6 100644
+index af53215..c4ef394 100644
 --- a/dishnet-hybrid-sudan/lib/WaAutoReplyService.php
 +++ b/dishnet-hybrid-sudan/lib/WaAutoReplyService.php
 @@ -8,6 +8,7 @@ require_once __DIR__ . '/currency.php';
@@ -1644,7 +1653,7 @@ index af53215..b0b44e6 100644
  
          // Get active services
          $services = $this->getClientServices($client['id']);
-@@ -551,19 +550,73 @@ class WaAutoReplyService
+@@ -551,19 +550,77 @@ class WaAutoReplyService
              if (count($plans) > 3) $svcLine .= ' + ' . (count($plans) - 3) . ' more';
          }
  
@@ -1665,11 +1674,13 @@ index af53215..b0b44e6 100644
  
 +        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — a balance that could not be read is not answered: the conversation
 +        // is handed to the accounts team the way "4" hands it from the menu (handToAccounts(): needs_human, the reply, one
-+        // staff alert), and the customer is told that a member of that team will reply here
++        // staff alert), and the customer is told that a member of that team will reply here. Unlike "4", it files no uCRM
++        // job for the field engineer and sends him no WhatsApp (false below): the accounts alert only — the owner's answer
++        // of 28 Dec
 +        if ($answer['action'] === 'balance_unavailable') {
 +            $reply .= ' ' . $this->getEscalationMessage();
 +            $this->handToAccounts($conv, $phone, $displayName, $reply,
-+                'Asked for their balance, but uCRM could not be read, so no balance was given. Please check it and reply.');
++                'Asked for their balance, but uCRM could not be read, so no balance was given. Please check it and reply.', false);
 +            return ['replied' => true, 'reply' => $reply, 'action' => $answer['action']];
 +        }
 +
@@ -1715,17 +1726,39 @@ index af53215..b0b44e6 100644
 +    /**
 +     * 5.18.109 (root docs/82 §AC.16, F-AC1): hand the conversation to the accounts team — what "4" has always done from
 +     * the accounts menu, now shared with a balance that could not be read (F-AC11): the state needs_human, so the bot
-+     * stays out of the conversation; the reply; and one staff alert on the accounts channel.
++     * stays out of the conversation; the reply; and one staff alert on the accounts channel. $fieldJob is alertStaff()'s:
++     * "4" keeps the uCRM job for the field engineer, and his WhatsApp, that every other alert of this path files; a
++     * balance that could not be read passes false — the accounts alert only (the owner, 28 Dec).
 +     */
-+    private function handToAccounts(array $conv, string $phone, ?string $displayName, string $reply, string $alert): void
++    private function handToAccounts(array $conv, string $phone, ?string $displayName, string $reply, string $alert, bool $fieldJob = true): void
 +    {
 +        $this->updateConvState($conv['id'], 'needs_human');
          $this->sendReply($phone, $reply, 'accounts', $conv['id']);
 -        return ['replied' => true, 'reply' => $reply, 'action' => 'balance_lookup'];
-+        $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert);
++        $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert, $fieldJob);
      }
  
      private function accountsLastPayment(array $conv, string $phone, ?string $displayName): array
+@@ -1459,7 +1516,10 @@ class WaAutoReplyService
+         return $ticketRef;
+     }
+ 
+-    private function alertStaff(string $channel, string $phone, string $name, string $context): void
++    // 5.18.109 (root docs/82 §AC.16, F-AC1): $fieldJob false — the staff alert only, no uCRM job for the field engineer
++    // and no WhatsApp to him (handToAccounts() for a balance that could not be read; the owner, 28 Dec). Every other
++    // caller keeps the default.
++    private function alertStaff(string $channel, string $phone, string $name, string $context, bool $fieldJob = true): void
+     {
+         try {
+             $msg = "📱 *Customer needs help*\n\n"
+@@ -1469,6 +1529,7 @@ class WaAutoReplyService
+                  . "_Please reply from the WhatsApp Inbox._";
+             $this->notify->sendAdmin($msg, 'wa_escalation_' . $channel, ['phone' => $phone]);
+         } catch (\Throwable $e) {}
++        if (!$fieldJob) return;   // 5.18.109 (root docs/82 §AC.16, F-AC1): the accounts alert only — no field-engineer job or WhatsApp
+ 
+         // ── Auto-create CRM scheduling job and assign to Bidal ──────────
+         // All technical issues that need on-site or team attention go as
 diff --git a/dishnet-hybrid-sudan/lib/WinBack.php b/dishnet-hybrid-sudan/lib/WinBack.php
 index 9989f90..0671d73 100644
 --- a/dishnet-hybrid-sudan/lib/WinBack.php
@@ -6410,10 +6443,10 @@ index fb00646..1b81814 100644
  foreach (explode("\n", $sum) as $l) if (strpos($l, '*185*9#') !== false) $airtelLine = $l;
 diff --git a/dishnet-hybrid-sudan/tests/test_balance_sign.php b/dishnet-hybrid-sudan/tests/test_balance_sign.php
 new file mode 100644
-index 0000000..1194066
+index 0000000..2302877
 --- /dev/null
 +++ b/dishnet-hybrid-sudan/tests/test_balance_sign.php
-@@ -0,0 +1,1622 @@
+@@ -0,0 +1,1729 @@
 +<?php
 +declare(strict_types=1);
 +/**
@@ -6434,7 +6467,8 @@ index 0000000..1194066
 + *       answer, lookupCrmClient() then balanceAnswer(), each the plugin's own, over a local index whose rows carry a
 + *       stale 'bal' that must never be read; that path's whole turn, through handleAccountsChannel(), from the states
 + *       new, bot_replied and accounts_menu_sent — a balance that could not be read hands the conversation to the
-+ *       accounts team exactly as "4" does from the menu; the Inbox API's wa_crm_client_info and the support app's
++ *       accounts team as "4" does from the menu, except that it files no field-engineer job and sends him no WhatsApp
++ *       (both counted, on a fake uCRM of the turns' own and a fictitious engineer); the Inbox API's wa_crm_client_info and the support app's
 + *       wa_customer_360, each handler run from its own source; what the Inbox header (its figure included), the support
 + *       app's CRM bar and its 360 sheet draw for each state; the collect-payment screen's rows (the page's own PHP block,
 + *       an LTE subscriber among them, and the client_search_index API, each run from its own source) and what its
@@ -6448,7 +6482,8 @@ index 0000000..1194066
 + *    5. weakened copies, each caught by a case of its own that is not "the probe ran every reader to its end" — the
 + *       old sign put back in each reader, a second copy of the rule, a failed read taken for 0 in each reader, an
 + *       unknown state drawn as clear on each page, each reader's own load of BalanceSign deleted or misdirected, the
-+ *       hand-over to the accounts team undone, a balance compared through a call or a variable of its own, and the
++ *       hand-over to the accounts team undone, the unread hand-over filing the field-engineer job (its false dropped, or
++ *       alertStaff()'s guard), the escalation line dropped, a balance compared through a call or a variable of its own, and the
 + *       shared rule turned round, which must be caught in EVERY reader, or that reader is not reading the shared rule.
 + *       A copy may stop the probe (a failed require: an Error on PHP 8, a fatal error on 7.4) only where it says it
 + *       does, and is then caught only by a case that does not hang on the probe. The judge's own cases come first
@@ -6517,11 +6552,24 @@ index 0000000..1194066
 +                  ['clear', 'credit', 'send 2', 'send 4', 'UGX', '0.00', '$0'], 'balance_unavailable',
 +                  'is told the balance cannot be read and that a member of the accounts team will reply here — never clear, never a figure, never "send 4"'],
 +];
++/** getEscalationMessage()'s six lines, as 5.18.108 has them: the unread reply ends with one of them. */
++const BS_ESCALATION = [
++    'Someone from our team will follow up within the hour.',
++    'Our team will get back to you within the hour.',
++    "You'll hear from us within the hour.",
++    "Our office is closed right now (8 AM–8 PM EAT), but the team will get back to you first thing tomorrow morning.",
++    "It's outside office hours, but someone will follow up with you first thing tomorrow morning (from 8 AM EAT).",
++    "We're closed for the night — our team will reach out first thing tomorrow morning.",
++];
++/** A fictitious field engineer of the turns' own, in their store's retailers.json: createCrmJobForBidal() finds him by
++ * name and sends him a WhatsApp after the job — counted, so that the unread hand-over is shown to send him none. */
++const BS_ENGINEER = ['name' => 'Bidal Test Engineer', 'phone' => '+256700000199', 'ucrm_user_id' => 7];
 +/**
 + * The older WhatsApp path's turns, each a message reaching handleAccountsChannel() in a state: [the state before, what
 + * the customer sends, which client, what must happen]. 'hand': the balance could not be read, so the conversation is
-+ * handed to the accounts team; 'four': "4" from the menu itself, the hand-over the others must be; 'answer': a balance
-+ * that was read is answered, and nothing is handed over.
++ * handed to the accounts team; 'four': "4" from the menu itself, the hand-over the others must be but for the
++ * field-engineer job and his WhatsApp, which only "4" makes; 'answer': a balance that was read is answered, and nothing
++ * is handed over.
 + */
 +const BS_TURNS = [
 +    'new, "what is my balance", failed'           => ['new',                'what is my balance', 'failed',  'hand'],
@@ -7029,8 +7077,63 @@ index 0000000..1194066
 +}
 +
 +/**
++ * A fake uCRM of the turns' own on 127.0.0.1 (php -S over a router of its own): it logs "METHOD /path" for each request
++ * and answers {"id":4242}. createCrmJobForBidal() builds its own uCRM client from crm_base_url, so this is how a turn's
++ * field-engineer job is seen: its POSTs to /scheduling/jobs. ['url' => ''] when it could not start — then bs_turns()
++ * runs no turn at all (crm_base_url empty would fall back to the tree's own ucrm.json, a real uCRM on an installed
++ * plugin) and every turn's case fails.
++ */
++function bs_fake_ucrm_start(): array
++{
++    $none = ['url' => '', 'dir' => '', 'log' => '', 'proc' => null];
++    $dir = sys_get_temp_dir() . '/bs-ucrm-' . getmypid() . '-' . bin2hex(random_bytes(4));
++    if (!@mkdir($dir, 0700)) return $none;
++    $log = $dir . '/requests.log';
++    touch($log);
++    file_put_contents($dir . '/router.php', '<?php file_put_contents(' . var_export($log, true) . ', $_SERVER["REQUEST_METHOD"] . " "'
++        . ' . (string)parse_url((string)$_SERVER["REQUEST_URI"], PHP_URL_PATH) . "\n", FILE_APPEND | LOCK_EX);'
++        . ' header("Content-Type: application/json"); echo "{\"id\":4242}";');
++    $s = @stream_socket_server('tcp://127.0.0.1:0', $en, $es);
++    if (!$s) return ['dir' => $dir] + $none;
++    $port = (int)substr((string)strrchr((string)stream_socket_get_name($s, false), ':'), 1);
++    fclose($s);
++    $null = ['file', '/dev/null', 'r'];
++    $proc = @proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, $dir . '/router.php'],
++                       [0 => $null, 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
++    if (!is_resource($proc)) return ['dir' => $dir] + $none;
++    $f = ['url' => '', 'dir' => $dir, 'log' => $log, 'proc' => $proc];
++    register_shutdown_function(function () use ($f) { bs_fake_ucrm_stop($f); });   // a fatal error or an exit included
++    for ($i = 0; $i < 100; $i++) {
++        $c = @fsockopen('127.0.0.1', $port, $en, $es, 0.2);
++        if ($c) { fclose($c); return ['url' => 'http://127.0.0.1:' . $port, 'dir' => $dir, 'log' => $log, 'proc' => $proc]; }
++        usleep(50000);
++    }
++    return ['dir' => $dir, 'proc' => $proc] + $none;
++}
++
++/** How many field-engineer jobs the fake uCRM has been asked for so far: its POST /scheduling/jobs lines. */
++function bs_fake_jobs(array $f): int
++{
++    if ($f['log'] === '' || !is_file($f['log'])) return -1;
++    $n = 0;
++    foreach (file($f['log'], FILE_IGNORE_NEW_LINES) ?: [] as $l) if ($l === 'POST /scheduling/jobs') $n++;
++    return $n;
++}
++
++function bs_fake_ucrm_stop(array $f): void
++{
++    if (is_resource($f['proc'] ?? null)) { @proc_terminate($f['proc']); @proc_close($f['proc']); }   // once: then closed
++    if (($f['dir'] ?? '') !== '' && is_dir($f['dir'])) {
++        foreach (['requests.log', 'router.php'] as $x) @unlink($f['dir'] . '/' . $x);
++        @rmdir($f['dir']);
++    }
++}
++
++/**
 + * The older WhatsApp path's turns (BS_TURNS), each a message reaching handleAccountsChannel() in its state, over a uCRM
-+ * that answers from memory: what it answered, the state after, the staff alerts raised and the messages sent. Its reply
++ * client that answers from memory (the service's own), with the fake uCRM above for the job an alert may file and
++ * BS_ENGINEER for his WhatsApp: what it answered, the state after, the staff alerts raised, the messages sent and the
++ * jobs filed. Without the fake no turn runs. Its reply
 + * waits 5 to 15 seconds in sleep(): this runs only where sleep() is disabled (bs_probe_run), and on PHP 8 gives the
 + * process a sleep() that returns at once; on PHP 7.4 the disabled sleep() warns and returns at once by itself.
 + */
@@ -7045,6 +7148,12 @@ index 0000000..1194066
 +    require_once $tree . '/lib/NotificationService.php';
 +    $out = [];
 +    $n = 0;
++    $fake = bs_fake_ucrm_start();
++    if ($fake['url'] === '') {
++        bs_fake_ucrm_stop($fake);
++        foreach (array_keys(BS_TURNS) as $label) $out[$label] = ['error' => 'the fake uCRM did not start: no turn was run'];
++        return $out;
++    }
 +    foreach (BS_TURNS as $label => [$state, $text, $who, $kind]) {
 +        $c = BS_CLIENTS[$who];
 +        $n++;
@@ -7059,8 +7168,10 @@ index 0000000..1194066
 +            $conv = (array)$pdo->query('SELECT * FROM wa_conversations WHERE id = ' . $n)->fetch(\PDO::FETCH_ASSOC);
 +            $conv['id'] = (int)$conv['id'];
 +            $notify = bs_notify();
-+            $wa = new WaAutoReplyService(bs_store(['client_search_index.json' => $index]), $pdo, $notify,
-+                                         ['wa_accounts_autoreply_enabled' => true], bs_conv_svc());
++            $wa = new WaAutoReplyService(bs_store(['client_search_index.json' => $index, 'retailers.json' => [BS_ENGINEER]]), $pdo, $notify,
++                                         ['wa_accounts_autoreply_enabled' => true, 'crm_base_url' => $fake['url'],
++                                          'crm_auth_token' => 'not-a-real-token', 'bidal_ucrm_user_id' => 7], bs_conv_svc());
++            $jobs0 = bs_fake_jobs($fake);
 +            $p = new \ReflectionProperty(WaAutoReplyService::class, 'crm');
 +            $p->setAccessible(true);
 +            $p->setValue($wa, $crm);
@@ -7069,11 +7180,13 @@ index 0000000..1194066
 +            $r = (array)$turn->invoke($wa, $conv, $c['phone'], $text, mb_strtolower($text), 'Test Sender');
 +            $out[$label] = ['action' => $r['action'] ?? null, 'reply' => (string)($r['reply'] ?? ''),
 +                            'state_after' => (string)$pdo->query('SELECT state FROM wa_conversations WHERE id = ' . $n)->fetchColumn(),
-+                            'alerts' => $notify->admin, 'sent' => $notify->sent, 'error' => ''];
++                            'alerts' => $notify->admin, 'sent' => $notify->sent, 'error' => '',
++                            'jobs' => $jobs0 < 0 ? -1 : bs_fake_jobs($fake) - $jobs0];
 +        } catch (\Throwable $e) {
 +            $out[$label] = ['error' => get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine()];
 +        }
 +    }
++    bs_fake_ucrm_stop($fake);
 +    return $out;
 +}
 +
@@ -7500,14 +7613,18 @@ index 0000000..1194066
 +             && substr_count($wa, 'self::balanceAnswer($name, $client, $cur, $svcLine)') === 1
 +             && strpos($wa, "'action' => \$answer['action']") !== false && preg_match('/\[\'(?:accountBalance|balance|bal)\'\]/', $wa) !== 1,
 +             'WhatsApp answer: accountsBalance() hands lookupCrmClient()\'s record whole to balanceAnswer(), reads no balance itself, and answers its action', ''];
-+    // the older WhatsApp path's turns: an unread balance is handed to the accounts team, as "4" hands it from the menu
++    // the older WhatsApp path's turns: an unread balance is handed to the accounts team, as "4" hands it from the menu but
++    // with no field-engineer job and no WhatsApp to him
 +    $turns = (array)($p['turns'] ?? []);
 +    $four = (array)($turns['accounts_menu_sent, "4", failed'] ?? []);
 +    foreach (BS_TURNS as $label => [$state, $text, $who, $kind]) {
 +        $t = (array)($turns[$label] ?? []);
 +        $phone = BS_CLIENTS[$who]['phone'];
 +        $reply = (string)($t['reply'] ?? '');
-+        $base = ($t['error'] ?? 'no answer') === '' && ($t['sent'] ?? null) === [['accounts', $phone]];
++        $eng = count(array_filter((array)($t['sent'] ?? []), function ($s) { return $s === ['support', BS_ENGINEER['phone']]; }));
++        $own = array_values(array_filter((array)($t['sent'] ?? []), function ($s) { return $s !== ['support', BS_ENGINEER['phone']]; }));
++        $four4 = array_values(array_filter((array)($four['sent'] ?? []), function ($s) { return $s !== ['support', BS_ENGINEER['phone']]; }));
++        $base = ($t['error'] ?? 'no answer') === '' && $own === [['accounts', $phone]];
 +        if ($kind === 'hand') {
 +            $ok = $base && ($t['action'] ?? null) === 'balance_unavailable' && ($t['state_after'] ?? null) === 'needs_human'
 +                  && ($t['alerts'] ?? null) === ['wa_escalation_accounts'];
@@ -7516,16 +7633,27 @@ index 0000000..1194066
 +            $s2[] = [$ok, "WhatsApp turn, {$state} (\"{$text}\"): " . BS_WHO[$who] . ' is handed to the accounts team — needs_human, one staff alert,'
 +                     . ' one reply on the accounts line saying a member of the team will reply here; no figure, never clear, never "send 4"', bs_show($t)];
 +            $s2[] = [$base && ($four['error'] ?? 'x') === '' && ($t['state_after'] ?? 1) === ($four['state_after'] ?? 2)
-+                     && ($t['alerts'] ?? 1) === ($four['alerts'] ?? 2) && array_column((array)($t['sent'] ?? []), 0) === array_column((array)($four['sent'] ?? []), 0),
++                     && ($t['alerts'] ?? 1) === ($four['alerts'] ?? 2) && array_column($own, 0) === array_column($four4, 0),
 +                     "WhatsApp turn, {$state} (\"{$text}\"): the hand-over is the one \"4\" makes from the menu — the same state after, the same staff alert, the same line",
 +                     bs_show(['this' => $t, '4' => $four])];
++            $eng4 = count(array_filter((array)($four['sent'] ?? []), function ($s) { return $s === ['support', BS_ENGINEER['phone']]; }));
++            $s2[] = [$base && ($t['jobs'] ?? null) === 0 && $eng === 0 && ($four['jobs'] ?? null) === 1 && $eng4 === 1,
++                     "WhatsApp turn, {$state} (\"{$text}\"): the accounts alert only — no uCRM job for the field engineer and no WhatsApp to him, where \"4\" files one and sends one (the owner, 28 Dec)",
++                     bs_show(['jobs' => $t['jobs'] ?? null, 'engineer' => $eng, '4 jobs' => $four['jobs'] ?? null, '4 engineer' => $eng4])];
++            $esc = false;
++            foreach (BS_ESCALATION as $x) $esc = $esc || substr($reply, -strlen($x)) === $x;
++            $s2[] = [$base && $esc && substr_count($reply, 'A member of the accounts team will reply to you here. ') === 1,
++                     "WhatsApp turn, {$state} (\"{$text}\"): the reply ends with the time-of-day escalation line, after the approved text",
++                     bs_show(['reply' => $reply])];
 +        } elseif ($kind === 'four') {
 +            $s2[] = [$base && ($t['action'] ?? null) === 'escalated' && ($t['state_after'] ?? null) === 'needs_human' && ($t['alerts'] ?? null) === ['wa_escalation_accounts']
 +                     && strpos($reply, 'Sure, let me connect you with our accounts team.') === 0,
 +                     'WhatsApp turn, control: "4" from the accounts menu hands over as it always did — needs_human, one staff alert, one reply', bs_show($t)];
++            $s2[] = [$base && ($t['jobs'] ?? null) === 1 && $eng === 1,
++                     'WhatsApp turn, control: "4" files its uCRM job for the field engineer and sends him his WhatsApp as it always did — one POST to the fake uCRM, one message to the engineer', bs_show($t)];
 +        } else {
 +            $s2[] = [$base && ($t['action'] ?? null) === 'balance_lookup' && ($t['state_after'] ?? null) === $state && ($t['alerts'] ?? null) === []
-+                     && strpos($reply, 'your current balance is UGX 1,234.50.') !== false,
++                     && strpos($reply, 'your current balance is UGX 1,234.50.') !== false && ($t['jobs'] ?? null) === 0 && $eng === 0,
 +                     "WhatsApp turn, control: in state {$state} " . BS_WHO[$who] . " is answered with the balance and not handed over — the state stays {$state}, no staff alert",
 +                     bs_show($t)];
 +        }
@@ -7833,8 +7961,20 @@ index 0000000..1194066
 +            "    {\n        \$this->updateConvState(\$conv['id'], 'accounts_menu_sent');\n        \$this->sendReply(\$phone, \$reply, 'accounts', \$conv['id']);"]],
 +            [$handed[0], $handed[1], 'WhatsApp turn, control: "4" from the accounts menu', 'WhatsApp answer: "4" and a balance that could not be read share one hand-over']],
 +        'the hand-over: no staff alert' => [[['lib/WaAutoReplyService.php',
-+            "        \$this->alertStaff('accounts', \$phone, \$displayName ?? 'Customer', \$alert);\n", '']],
++            "        \$this->alertStaff('accounts', \$phone, \$displayName ?? 'Customer', \$alert, \$fieldJob);\n", '']],
 +            [$handed[0], $handed[3], 'WhatsApp turn, control: "4" from the accounts menu', 'WhatsApp answer: "4" and a balance that could not be read share one hand-over']],
++        // ── the owner's 28 Dec answer: an unread balance alerts accounts only — no field-engineer job ──
++        'the hand-over: an unread balance files the field-engineer job' => [[['lib/WaAutoReplyService.php',
++            "Please check it and reply.', false);", "Please check it and reply.');"]],
++            ['WhatsApp turn, new ("what is my balance"): the accounts alert only', 'WhatsApp turn, bot_replied ("how much do I owe"): the accounts alert only',
++             'WhatsApp turn, accounts_menu_sent ("1"): the accounts alert only', 'WhatsApp turn, accounts_menu_sent ("balance please"): the accounts alert only']],
++        'alertStaff: the job filed whatever the switch' => [[['lib/WaAutoReplyService.php',
++            "        if (!\$fieldJob) return;   // 5.18.109 (root docs/82 §AC.16, F-AC1): the accounts alert only — no field-engineer job or WhatsApp\n", '']],
++            ['WhatsApp turn, new ("what is my balance"): the accounts alert only', 'WhatsApp turn, accounts_menu_sent ("balance please"): the accounts alert only']],
++        'the unread reply: no escalation line' => [[['lib/WaAutoReplyService.php',
++            "            \$reply .= ' ' . \$this->getEscalationMessage();\n", '']],
++            ['WhatsApp turn, new ("what is my balance"): the reply ends with the time-of-day escalation line',
++             'WhatsApp turn, accounts_menu_sent ("1"): the reply ends with the time-of-day escalation line']],
 +        // ── each page: an unknown state drawn as clear, or the old sign put back ──
 +        'the Inbox header: an unknown state drawn as clear' => [[['tabs/engage/wa_inbox.php',
 +            "            else if(st==='clear') parts.push('<span style=\"color:#16a34a;\">\$0 — clear</span>');\n            else parts.push('<span style=\"color:#94a3b8;\">balance not available</span>');",

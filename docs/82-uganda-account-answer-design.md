@@ -22,7 +22,8 @@
     filed a uCRM job for the field engineer and WhatsApped him, because it goes through the same staff alert as every
     older-path hand-over (FAC1-CODE-01). Asked whether an unread balance should alert Accounts only, the owner chose to fix
     it inside 5.18.109: an unread balance now sends the accounts alert only, with no field-engineer job, while "4" from
-    the accounts menu still files its job as before. This needs a third cut (5.18.109's M7).
+    the accounts menu still files its job as before. This needs a third cut (5.18.109's M7). **Done:** M7 (`03f20a1`,
+    `0fb0796`) is in cut 3, `3dceff8` (root docs/81 §R.5).
   - AC-O16: the n8n bot's account read (§AC.4.5).
   - AC-O17, new: the hand-overs the design adds to the owner's list of what binds the company (§AC.19.2).
 - **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in eight places. Review 2 found the sixth, the staff collect-payment screen. Review 3 found the seventh and eighth, in the staff support app. A sweep of every file type then found no ninth (§AC.16). A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5). South Sudan's sign has never been read.
@@ -1241,6 +1242,28 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 ## AC.16 Found while designing (recorded, not AC's to fix)
 
 **F-AC1 — CONFIRMED: the live plugin reads `accountBalance` backwards in eight places.** This is a live defect in 5.18.108, not a question for Part AC. Recommended: fixed on its own (AC-O15 (a)), gated neither on AC nor on N-AC1.
+
+**Status, 28 Dec: the fix is in 5.18.109, cut 3 (`3dceff8`; root docs/81 §R.5), not deployed.** The owner answered
+AC-O15 *"Inside 5.18.109"* and approved its texts; it was built as M6 and re-cut as cut 2 (`d351a5b`). A review of cut 2
+then found one behaviour the owner had not seen — the unread hand-over also filed a job for the field engineer — and the
+owner chose *"Fix it in 5.18.109"*: M7, cut 3. South Sudan takes 5.18.109 only after N-AC18 has read its sign there;
+**N-AC18 is not built yet** and is the next step for South Sudan (§AC.14).
+
+**What the review of cut 2 left for a later release** (each recorded, none blocking Uganda's deploy):
+- **FAC1-CODE-02 — the external brain gets no `balance_state`.** With `shopbot_ai_url` set, the assistant is the
+  external brain, and `lib/ShopBotPayload.php` (unchanged since 5.18.108) sends `account.balance` and no state — 0 for a
+  balance that was not read. The deploy's texts say the assistant's account answers change only where `shopbot_ai_url`
+  is unset.
+- **CRIT-4 — the older path's clear reply hard-codes a dollar sign** (*"$0 balance"*), carried from 5.18.108 into
+  `balanceAnswer()`, while its other two answers use the tenant's currency. On Uganda a customer with a clear balance is
+  told "$0".
+- **The legacy `balance` fields stay 0 beside `balance_state` unknown** (`getAccount`, the Inbox and 360 APIs), as
+  SAFETY.md's Known limits say (Part AC's to settle).
+
+**Fixed inside 5.18.109 by M7, from the same review:** the unread hand-over files no field-engineer job and sends him
+no WhatsApp (FAC1-CODE-01, the owner's answer); the test pins the escalation line after the unread reply (FAC1-CODE-03);
+BalanceSign's docblock names the six readers that already used a cent and the three that compared with 0
+(FAC1-CODE-04); SAFETY.md's rule 7 is scoped to the readers F-AC1 fixed (RECORDS-2).
 
 **The evidence** (MEASURED, read only, on the live Uganda install, 26 Sep).
 - The journey audit read uCRM live through the plugin's own client (`scripts/journey-audit.sh:354-355`).
