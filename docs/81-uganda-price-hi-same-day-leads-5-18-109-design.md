@@ -1,7 +1,7 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
 **Status, 28 Dec 2026 (later):** re-cut for F-AC1 (the owner's AC-O15, "Inside 5.18.109"): cut 2 is `d351a5b` (§R.5), its
-cut check running; everything that read cut 1 runs again on it. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
+cut check running; everything that read cut 1 runs again on it. The derivation's parts now hold on cut 2 (§R.6.6, *The derivation on cut 2*); `measure109.sh` and PERSONA come next. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
 `3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
@@ -785,6 +785,45 @@ now runs that check (`08926a5`); the script's A14 is unchanged. The fixes were f
 commit of the patched script, never pushed: **step 109.0, 83 passed, 0 failed** (4,152 and 3 with the chain's). The
 derivation then reproduced that copy byte for byte: derived twice, **byte-identical** (11:16–11:33 UTC), sha256
 `1dc0e4e66f395ef512100a56bd040fe48fff64ab36fc48c091c1031e36e0a7c6`, 18,409 lines, 364 edits, equal to the tried copy.
+
+**The derivation on cut 2** (28 Dec, `d2468fe`). The parts were written for cut 1; on `d351a5b` they refused, one after
+another, until each claim F-AC1 had made false was rewritten and asserted from Git again:
+- **Counts and lists** (partA, partT, partH, partR, partB): 105 files, 19 added — three lib classes (`BalanceSign` the
+  new one), migration 093 and 15 tests — 86 changed, 483 kept. `tests/test_balance_sign.php` is the one added test outside
+  `tests/quote_followup/` and the fixtures; at 3767406 only `tests/run.sh`'s own glob (`test_*.php`) reaches it, and the
+  reach notes say so. `includes/api/api_whatsapp.php` moved from the held files to the ones 5.18.109 changes; R6's greps
+  of it read the same at both commits.
+- **partB's grep sweep** reads the script's two-line counting form (a count on one line, its test on the next), and
+  T4 names three tab pages (`wa_inbox`, `training`, `collect_payment`).
+- **partSA** judged `lib/DishNetTools.php` by "removes nothing"; F-AC1 rewrites `getAccount`, so it now asserts that
+  `mapServicePlan` and `getProducts` are the same, method body for method body, at both commits.
+- **RD18 (partL, partH, partZ):** `lib/WaAutoReplyService.php` is one of LM's 21 files and is now in the delta. F-AC1
+  changes its balance answer, outside its masked block: the block stands once at 3767406 and at the pin and its old
+  block nowhere, asserted per entry. The other 20 are kept by sha256. Z34's claim about the masked lines judges this
+  one file by that block check, not by the whole file.
+- **The Inbox note (partT)** said "$EXPECTED_VERSION changes no Inbox file". F-AC1 changes one, `tabs/engage/wa_inbox.php`,
+  and only the chat header's balance: its four old lines and nine new ones are asserted line by line. The note now says
+  so, and that neither how the Inbox routes a reply nor how it refuses one changes (`lib/InboxReplyRoute.php` is kept).
+  The old wording is on partT's gone list.
+- **The title and the release paragraph (partH)** name F-AC1. "South Sudan unchanged" was false: it now says South
+  Sudan's code changes only by F-AC1, which is not tenant-gated, and that South Sudan takes 5.18.109 only after N-AC18 has
+  read its sign there.
+- **The rollback statement (partR, `RB_BACK`)** now says what a rollback brings back: F-AC1's eight readers backwards
+  again — a customer who owes shown as in credit or clear on the staff screens and in the assistant's account answers,
+  told they have a credit where the older WhatsApp auto-reply answers, and a balance uCRM could not give shown as clear.
+  Asserted: nothing at 3767406 names `BalanceSign` and its tools read a positive balance as owed; at the pin all eight
+  readers' files read it through `BalanceSign`.
+- **Two slips caught by reading the result, not by a rule:** a reach note printed `{mig_num}` and `{b7}` as text (a
+  missing f-prefix), and five texts still said "two classes". Both fixed; the result carries neither.
+
+The interim result (`DERIVE_ALLOW_EXPECTED=1`): 18,448 lines, sha256 `0177b4fd1ea24ff580e6feee5c694012a951919836d19ab0a84fc96519373c94`.
+Still to do on cut 2, in order: `measure109.sh` alone after the cut check; PERSONA measured again; the derivation twice
+without `DERIVE_ALLOW_EXPECTED`; then the rehearsal from 109.0.
+
+**A known limit, recorded, not new.** The deploy copies the pin over the live tree with a streaming `tar`, which is not
+atomic. For the seconds it runs, a changed file that requires `lib/BalanceSign.php` can be in place before that file is,
+and a request in that window would fail. Earlier releases' new classes had the same window. R1 reads every pin file by
+sha256 once the copy has ended.
 
 ### R.3 The re-map, part by part
 
