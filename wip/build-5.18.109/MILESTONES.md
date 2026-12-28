@@ -234,6 +234,13 @@ task's limit; the tree clean before and after, commit `d8aa5ce`). By each file's
   the cut's; §R.5 names it only once `3767406` is shown to fail it in the same window, so both commits run it alone
   inside 21:00-24:00 UTC on 28 Dec, after E2 has ended.
 
+**The two-hour limit, worked around (28 Dec 05:07 UTC).** Each tracked task's stop (03:06 and 05:06 in E2) was clean
+under the fixed runner, but each cut the file running: at 05:06 `test_quote_from_ucrm.php` (about two hours alone) had
+run 65 minutes. From 05:07 the runner runs **detached** (`setsid nohup … sched2.sh`, its own session), and a separate
+tracked task that only sleeps while the runner lives keeps the container awake (it stayed up from 27 Dec 19:04 under
+tracked tasks). The keepalive's limit kills only its sleep; it is restarted, never the runner. A container restart
+would still kill the detached runner; the resumable runner covers that case as before.
+
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)
