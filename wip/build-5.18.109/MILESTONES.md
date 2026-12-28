@@ -241,6 +241,36 @@ tracked task that only sleeps while the runner lives keeps the container awake (
 tracked tasks). The keepalive's limit kills only its sleep; it is restarted, never the runner. A container restart
 would still kill the detached runner; the resumable runner covers that case as before.
 
+**E2 complete, 28 Dec 07:12:18 UTC** (started 01:27:56, resumed at 03:06 and 05:07; the tree clean before and after,
+commit `d8aa5ce`). By each file's last record: **317 files, 24,778 ok, 13 FAIL — 5.18.108's known 13, line for line as
+E1 had them** (the seven container-only checks and `test_voice_ack`'s six date-aged lines). `test_cashbook_physical_list`
+read 496/0 and its mutants 49/0. Every other file reads the same counts in both passes; the 46 checks between the two
+totals are those two files alone (`wip/build-5.18.109/suite/classify.py`, each file's last record; its output for both
+passes is `E1E2-summary.txt` beside it, and E1's 13 other lines `diff` empty against E2's). The declared readings agree in both
+passes: ZB01 exactly the 89 declared entries against `3767406` and ZB04's control (1,487 files kept), YB01 the 52 against
+`771a3c1`, `test_log_mask` D1 the 49 (89 files).
+- **What ran beside the passes, stated.** No test file, rehearsal or deploy script ran beside either pass. Read-only
+  review agents did (the rehearsal drafts' rounds 3 and 4, during E2: syntax checks and in-memory php/node checks), and
+  during E1, from about 23:10 to 00:45 UTC, the F-AC1 drafts' own checks (php CLI in the scratchpad: no server, no
+  database, no file the suite reads). No line failed in either pass that is not on the lists above.
+- **Leftovers, stopped and removed.** After E2, five `php -S` servers of the passes were still running: two of
+  `test_customer_pwa` (one per pass, started 21:28 and 02:18 — the leak E4 to E6 recorded) and the three stand-ins of the
+  `test_quote_summary` run the old runner orphaned at 23:05 (`fake_ucrm_kyc.php`, `fake_evo_server.php` and its router).
+  Each was stopped by its pid at 07:13 UTC, its command line read first. Four `/tmp` folders of cut runs
+  (`dn_quotesum_16488`, and the `qfu-`/`qc99m-` folders of the runs cut at 23:05, 03:06 and 05:06) were removed by name,
+  none held by a process. The suite's usual test leftovers (111 `/tmp` entries since 27 Dec 21:00) are left, as on any run.
+- **Still open: E1's three cashbook lines.** They are classified only by the same-window check: both commits, each
+  alone, inside 21:00-24:00 UTC tonight (`cut109/cashbook_window.sh`, 21:05 UTC). If `3767406` fails the same control in
+  that window, they are a time class of the test and §R.5 names them; if it passes where `d8aa5ce` fails, the release
+  stops.
+
+**The rehearsal's development trial started at 07:14:47 UTC** (`seq109.sh dev`, detached, on the interim script
+`ca28f68f…`; `RH109_HOME=/home/user/rh109`): part 2's six steps, which it stops after (the measuring run is by hand).
+The harness and machinery were committed in place first (`5e16682`: `scripts/harness/deploy-5.18.109/`,
+`wip/rehearsal-5.18.109/dev/`, byte for byte the drafts), and the chain's worktree `/home/user/t108` was moved to a new
+local branch `wt-rh109` there, clean; the snapshot's clone (`6cbd536`) is its ancestor, so it can fast-forward. Four
+superseded 5.18.108 development-trial keeps (6.4 GB, scratchpad) were deleted for room; 26 GB free at the start.
+
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)

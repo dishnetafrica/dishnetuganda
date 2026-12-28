@@ -1,5 +1,8 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
+**Status, 28 Dec 2026:** the release suite's two passes have run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
+E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
+`3767406` in the same window tonight. The deploy script's rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
 docs/80) and migration 093 — cut 1 `d8aa5ce`, local, pushed only on the owner's word. Parts H, S, N, L and XT were never
 built and move to a later release (owner, 19 Dec, A-19). The deploy script's design is §R.6.
@@ -421,6 +424,29 @@ Kampala Sunday window (the two runners alone, 14:05–14:14 UTC; 394 ok / 1 FAIL
 - `test_voice_ack` L05, O05 and P04, two lines each — fixed fixture dates against a prune on the real clock.
 
 Nothing else failed.
+
+**The release suite, passes E1 and E2 on cut 1 `d8aa5ce`** (27 Dec 21:00:01 – 28 Dec 07:12:18 UTC, a Kampala Monday,
+alone, the tree clean before and after). The machine restarted every five hours from 21 Dec, and a pass takes about six,
+so the suite was made resumable (`wip/build-5.18.109/suite/`, MILESTONES records how): each finished file is recorded
+with its exit code, a cut file runs again whole, and each file is read by its **last** record. E1 was resumed at 21:05,
+23:06 and 01:06; E2 at 03:06 and 05:07, from then on detached. No test file, rehearsal or deploy script ran beside
+either pass; read-only review agents and the F-AC1 drafts' own php checks (scratchpad only, no server or database) did.
+- **E2: 317 files, 24,778 passed, 13 failed — 5.18.108's known 13, line for line** (root docs/77 §QF.14.1, E5 and E6):
+  the seven container-only checks (`test_install_authorisation` ×2, `test_mail_quote`, `test_migration_integrity`,
+  `test_secure_file` ×3) and `test_voice_ack`'s six date-aged lines (L05, O05, P04, two each).
+- **E1: 317 files, 24,732 passed, 16 failed** — the same 13, line for line, and **three lines of one cause**:
+  `test_cashbook_physical_list`'s control *"both the maintenance and the daily-report reads hold cash and not-cash rows"*
+  and the two lines of its mutants that first run it. The test plants its rows on Kampala dates but its reader takes
+  today and yesterday under PHP's default zone, UTC, so from 21:00 to 24:00 UTC the daily report reads empty; E1 ran it
+  at about 21:1x UTC, and E2, at about 01:50, passed both files (496/0 and 49/0). Every other file reads the same counts
+  in both passes. **These three are not yet named:** both commits run the two files, each alone, inside 21:00–24:00 UTC
+  on 28 Dec (`cut109/cashbook_window.sh`, from 21:05). If `3767406` fails the same control there, they are a time class
+  of the test, named here with that reason; if it passes where `d8aa5ce` fails, the release stops.
+- **The cut reads as declared in both passes:** ZB01 exactly the 89 declared entries against `3767406`, ZB04's control
+  (1,487 files kept), YB01 the 52 against `771a3c1`, `test_log_mask` D1 the 49 (89 files).
+- **Leaks, as 5.18.108's passes had them:** `test_customer_pwa` left its `php -S` server once per pass; the three
+  stand-in servers of a `test_quote_summary` run the first runner orphaned at 23:05 were left too. All five were stopped
+  by pid after E2, and the cut runs' four `/tmp` folders removed by name.
 
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
