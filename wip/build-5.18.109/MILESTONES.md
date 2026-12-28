@@ -307,3 +307,38 @@ superseded 5.18.108 development-trial keeps (6.4 GB, scratchpad) were deleted fo
 partly; six new minor findings N1–N6 in the derivation and two in the repair tool. **The second round** (`5ef1c8e`)
 fixed them; the derivation derived twice byte-identical (`ca28f68f…`, 18,404 lines, partZ 136 copies, keepcheck109 201),
 and the repair harness, run alone twice, read **275 passed, 0 failed, 13 of 13 copies caught** (root docs/81 §R.6.6).
+
+## M6 — F-AC1, the balance sign (`c4eafbd`, `3811be0`), 28 Dec
+
+The owner answered AC-O15 on 28 Dec, *"Inside 5.18.109"*, and approved F-AC1's three new texts as drafted (root docs/82
+§AC.16). **What it fixes:** on this uCRM a negative `accountBalance` is what the customer owes, and eight places read it
+the other way round; a balance uCRM could not give read as clear (F-AC11). One rule, `lib/BalanceSign.php`, now decides
+owes, in credit, clear or unknown, and the eight readers use it. It is not tenant-gated: South Sudan takes 5.18.109 only
+after N-AC18 has read its sign there.
+
+- **The fix is `wip/f-ac1/v4`:** v3 with its markers re-pointed from 5.18.110 to 5.18.109, proved to differ from v3 in
+  nothing else, file for file.
+- **The release layer:** `R109_MARK` admits root docs/82; `R109_DECLARED` gains the 16 new files and extends the reasons of
+  `lib/DishNetTools.php` and `lib/DishNetAiBrain.php`; SAFETY.md's 5.18.109 entry names F-AC1 on both tenants.
+- **Checks before the cut:** `test_balance_sign` 224/0; the three amended tests (`test_ai_brain`, `test_brain_customer_tools`,
+  `test_customer_data_tools`) 153/0, 110/0 and 72/0; `test_staff_jobs_south_sudan` 52/0. Sections ZB and YB with their
+  copies first read **798 passed, 5 failed**: the "4" branch's line in `lib/WaAutoReplyService.php` had moved, and a pure
+  deletion carried no marker. Round 2 (`3811be0`) puts a marker comment where the line was; then **803 passed, 0 failed**.
+
+## The cut — cut 2 (`d351a5b`), 28 Dec
+
+Cut 2, `d351a5ba59990f8631aeeb27d6b46d489b88558c` (13:26 UTC), is one commit on `3767406` with `3811be0`'s tree: **105
+files** (cut 1's 89 and 16 more), cut 1's author date, and cut 1's message with F-AC1's clause. Cut 1 is kept as
+`refs/keep/5.18.109-cut1`; `release/5.18.109`, `refs/keep/5.18.109-wip` and `wip/release-5.18.109.patch` moved, locally
+(root docs/81 §R.5).
+
+- **The cut check** runs alone from 13:29 UTC in its own worktree: the layer-reading and version-pinned runners and F-AC1's
+  own, each alone, the browser-driven three without `ulimit -v`.
+- **The derivation on cut 2** (`d2468fe`, `0de817e`): the parts refused, one claim after another, until each claim F-AC1
+  made false was rewritten and asserted from Git again — the counts, the Inbox note, "South Sudan unchanged", the masked
+  lines in `lib/WaAutoReplyService.php`, and the rollback statement, which now says F-AC1's readers come back backwards.
+  Interim result 18,448 lines, `0177b4fd…`. PERSONA is interim again: cut 1's measurement does not stand for cut 2's tree
+  (root docs/81 §R.6.6).
+
+**Next, each alone:** the cut check's end; `measure109.sh`; the PERSONA measuring run; the derivation twice without
+`DERIVE_ALLOW_EXPECTED`; the rehearsal from 109.0; the suite's two passes.
