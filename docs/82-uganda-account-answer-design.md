@@ -12,7 +12,12 @@
   - AC-O2, reworded for AC-O1's answer. Recommended: Part U now, with Part E left off.
   - AC-O4 and AC-O5, asked again on the corrected rationale.
   - AC-O6 to AC-O14.
-  - AC-O15, on F-AC1: the fix in a release of its own after 5.18.109, inside 5.18.109 as a re-cut, or with Part AC; and which interim lever, if any.
+  - ~~AC-O15~~ **answered 28 Dec: "Inside 5.18.109"** — F-AC1's fix (v3, all eight readers and F-AC11) goes into 5.18.109 as a
+    re-cut, its markers 5.18.109's; the interim levers are not used. **Its three new texts, approved as drafted** (28 Dec, *"Use
+    as drafted"*): the older WhatsApp path's reply when the balance cannot be read (*"Hi <name>, I can't read your balance right
+    now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."*, with the
+    hand-over), *"balance not available"* on the staff screens, and the ACCOUNT block's unread line. The fix changes South
+    Sudan's code too: South Sudan takes it only after N-AC18 has read its sign there (§AC.16).
   - AC-O16: the n8n bot's account read (§AC.4.5).
   - AC-O17, new: the hand-overs the design adds to the owner's list of what binds the company (§AC.19.2).
 - **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in eight places. Review 2 found the sixth, the staff collect-payment screen. Review 3 found the seventh and eighth, in the staff support app. A sweep of every file type then found no ninth (§AC.16). A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5). South Sudan's sign has never been read.
