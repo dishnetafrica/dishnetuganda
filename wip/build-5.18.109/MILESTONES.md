@@ -294,6 +294,13 @@ superseded 5.18.108 development-trial keeps (6.4 GB, scratchpad) were deleted fo
   having changed nothing. Fixed: `qf_php` feeds the program on standard input (partFW C19), partZ's Z35 refuses any
   program that size as an argument (three weakened copies), and keepcheck109's K6 requires the new form. Derived twice,
   byte-identical, `464dad5d…`, 18,407 lines; recommitted (root docs/81 §R.6.6). Next: 109.0 again (`--retry 109.0`).
+- **The second real defect (round 4), and a harness gap (round 7).** 109.0 again (10:56–10:58 UTC): the `--check` now stopped
+  at QF-G3, `existingCustomerTurn` unclassified. HK07's send-site table was 3767406's, never re-read from the pin's
+  `tests/test_wa_send_budget.php`. Fixed by partEVU C11: the table is read off Git, its change asserted to be Part E's one
+  entry, and the scan, count and handle controls asserted to be the pin's. A hash sweep found no other stale carried value.
+  The step's other `--check` stopped at A14: the sandbox lacked the quarantine `--check` the owner ran after 5.18.108
+  (root docs/07, `f28c1ce`). 109-pre0e now runs it (`08926a5`). Tried by hand on a local throwaway commit (never pushed):
+  109.0 **83 passed, 0 failed**. Then derived twice, byte-identical and equal to the tried copy, `1dc0e4e6…`, 18,409 lines.
 
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6

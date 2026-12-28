@@ -49,6 +49,13 @@
 #   C5, C7, C8, C10  the modes go before `case 'rbn':`, evu_stage's call after the sa_stage line, stage R's two after
 #         sa_after's call, the state file's line after partMG's printf; partFW inserts after each of these.
 #   C2    the LK-G1 and LK-B1 comments name EVU-G1 and EVU-B1.
+#   C11   (the rehearsal, 28 Dec) QF-G3's send-site table: Part E sends its fixed reply from a new site,
+#         AiReplyWorker::existingCustomerTurn, and the pin's tests/test_wa_send_budget.php classes it in HK07's table —
+#         S108 still carried 3767406's table, so QF-G3's hk7 read it unclassified and stopped stage A (NO-GO, nothing
+#         changed). HK07's table is read off Git at the pin, as 5.18.104's partF read it, and replaces 3767406's in
+#         QF_PHP's hk7 byte for byte; the table's change is asserted to be that one entry; wsb_send_sites(), HK07's count
+#         control (QF_HK7_MIN) and its handle control are asserted the pin's (MAP.md partA: "QF-G3's send-site table …
+#         is no longer held" — no part had re-read it).
 import re, subprocess, textwrap
 from d109lib import git
 
@@ -587,6 +594,26 @@ def apply(doc, ctx):
         return m[0]
 
     # ══ Git assertions first ══
+    # C11: HK07's scan, class table and controls at the base and at the pin (5.18.104's partF regexes, carried)
+    HK7_SCAN = re.compile(r"^function wsb_send_sites\(string \$tree\): array\n\{\n.*?^\}$", re.S | re.M)
+    HK7_TABLE = re.compile(r"\$ctx->run\('HK07 [^']*', function \(\) use \(\$ctx\) \{\n        \$classes = (\[\n.*?\n        \]);\n"
+                           r"        \$sites = wsb_send_sites\(\$ctx->tree\(\)\);\n        \$ctx->t\(count\(\$sites\) >= (\d+), ", re.S)
+    HK7_HANDLE = ("in_array(['workers/AiReplyWorker.php', 'handle'], array_map(function ($s) { return [$s[0], $s[1]]; }, $sites), "
+                  "true)")
+    hk7 = {}
+    for c in (base, pin):
+        tw = show(c, "tests/test_wa_send_budget.php")
+        sc, tb = HK7_SCAN.findall(tw), HK7_TABLE.findall(tw)
+        if len(sc) != 1 or len(tb) != 1 or tw.count(HK7_HANDLE) != 1:
+            raise SystemExit(f"PART EVU: HK07's scan, class table or handle control is not found once at {c[:7]} (C11)")
+        hk7[c] = (sc[0], tb[0][0], tb[0][1])
+    HK7_ADD = ("'maybeSendFlyer' => 'a reply'],\n",
+               "'maybeSendFlyer' => 'a reply',\n"
+               "                // 5.18.109 (root docs/81 §Y.3 A2): Part E's fixed reply, sent on the turn's own line as CLASS_REPLY\n"
+               "                'existingCustomerTurn' => 'a reply'],\n")
+    if hk7[base][0] != hk7[pin][0] or hk7[base][2] != hk7[pin][2] or \
+            hk7[base][1].count(HK7_ADD[0]) != 1 or hk7[base][1].replace(HK7_ADD[0], HK7_ADD[1], 1) != hk7[pin][1]:
+        raise SystemExit("PART EVU: HK07 changes at the pin by more than Part E's one entry (C11)")
     # ── the design's words this part prints or acts on, read off root docs/81 at HEAD ──
     rd = git(dev, "show", f"HEAD:{DESIGN}").decode()
     for s in ("**any on is NO-GO**, at the first deploy and on `--redeploy`, naming the places",
@@ -814,6 +841,8 @@ def apply(doc, ctx):
     vx = dict(LIVE=LIVE, KNOWN=KNOWN)
     vw = dict(CD=CD, LD=LD, CDOLD=CD + 5, LDOLD=LD + 10)
     modes = _fill(_php_mode("ex", EX_DOC), vx) + _fill(EX_BODY, vx) + _fill(_php_mode("wb", WB_DOC), vw) + _fill(WB_BODY, vw)
+    doc.sub("        $classes = " + hk7[base][1] + ";\n", "        $classes = " + hk7[pin][1] + ";\n",
+            why="C11: QF-G3's send-site table, the pin's HK07 table")
     doc.sub(LKG1_OLD, LKG1_NEW, why="C2: LK-G1's comment names EVU-G1")
     doc.sub(LKB1_OLD, LKB1_NEW, why="C2: LK-B1's comment names EVU-B1")
     doc.insert_before(LK_STAGE_A, block, why="RD8, RD13, RD15, RD30, RD33, RD36: the E, V and U block")
@@ -837,6 +866,11 @@ def apply(doc, ctx):
     # ══ results ══
     t = doc.t
     q = _qf_php(t)
+    # C11: QF_PHP's hk7 holds the pin's scan and table, once each, and QF_HK7_MIN is the pin's count control
+    for s, what in ((hk7[pin][0], "wsb_send_sites()"), ("        $classes = " + hk7[pin][1] + ";\n", "HK07's table"),
+                    ("'existingCustomerTurn' => 'a reply'", "Part E's site")):
+        once(q, s, f"C11: QF_PHP's hk7 holds the pin's {what}")
+    once(t, f'QF_HK7_MIN="{hk7[pin][2]}"', "C11: QF_HK7_MIN, HK07's count control at the pin")
     for s in (modes + RBN, SX_END.replace(RBN, modes + RBN), VAULT):
         once(q, s, "QF_PHP after this part: the two modes before rbn, the vault list partFW writes")
     for s, n in ((block + LK_STAGE_A, 1), (NS_G1_CALL + EVU_G1_CALL + LK_STAGE_CALL, 1),

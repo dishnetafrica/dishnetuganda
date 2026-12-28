@@ -741,6 +741,29 @@ that one line and its three-line comment. The measuring run's PERSONA is unchang
 `persona_state`, which this does not touch. The derivation's rules had no measure of argument size, so the earlier
 derivation passed them; the rehearsal's first `--check` is what found the defect.
 
+**The rehearsal's second finding, also real, fixed in the derivation** (28 Dec, round 4). With `QF_PHP` running, the same
+`--check` stopped at QF-G3 with NO-GO: `hk7:1-unclassified(workers/AiReplyWorker.php:existingCustomerTurn)`. QF-G3's send-site
+inventory classes every Evolution send site in the pin's tree by HK07's table. The script's comment says that table is "read
+off Git by the derivation, byte for byte", but it still held 3767406's. The derivation's own map had recorded the
+consequence ("QF-G3's send-site table … is no longer held", MAP.md partA), and no part re-read it. The pin's
+`tests/test_wa_send_budget.php` adds Part E's fixed reply, `existingCustomerTurn => 'a reply'`. So on the server the deploy's
+stage A would have stopped there too, having changed nothing. Fixed by partEVU's **C11**. HK07's scan, table and count
+control are read off Git at the base and at the pin with 5.18.104's own regexes. The table's change is asserted to be
+exactly Part E's one entry. The pin's table replaces 3767406's in `QF_PHP` byte for byte. `wsb_send_sites()`,
+`QF_HK7_MIN` (15) and the handle control are asserted to be the pin's. The other values QF-G3 copies still hold at the pin:
+`QF_HOOKS`'s ten needle counts, and NOTIFY_KINDS (`lib/WaSendBudget.php` is not in the delta).
+A sweep of every hash the script carries (each 12 to 64 hex characters) against every delta file's sha256, md5 and blob
+at both commits found every 3767406 hash in its baseline lists and every pin hash among 5.18.109's own. Of the carried
+blocks the derivation copies off Git, only HK07's table was stale.
+
+**One harness gap, not the script's** (round 7). The step's other `--check` then stopped at A14: the sandbox's last
+quarantine `--check` (19:04:40Z on its clock) came before 5.18.108's last copy (19:10:42Z). Production holds the owner's
+quarantine `--check` with 5.18.108 serving, after its deploy (root docs/07, `f28c1ce`: PASSED, 9 ok, 0 failed). So 109-pre0e
+now runs that check (`08926a5`); the script's A14 is unchanged. The fixes were first tried by hand on a throwaway local
+commit of the patched script, never pushed: **step 109.0, 83 passed, 0 failed** (4,152 and 3 with the chain's). The
+derivation then reproduced that copy byte for byte: derived twice, **byte-identical** (11:16–11:33 UTC), sha256
+`1dc0e4e66f395ef512100a56bd040fe48fff64ab36fc48c091c1031e36e0a7c6`, 18,409 lines, 364 edits, equal to the tried copy.
+
 ### R.3 The re-map, part by part
 
 Each part was re-mapped from `771a3c1` to `3767406` by reading the code at both commits. Every item below names:
