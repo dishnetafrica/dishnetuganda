@@ -31,9 +31,12 @@
 # lines "# ══ STEP109 <id> ══" (asserted once each). The step machinery is wip/rehearsal-5.18.109/dev/: devres109.sh
 # restores a step's start snapshot (its sandbox, shell and servers; the clock at the snapshot's own reading plus 60 s),
 # runs this file's guards (everything above the sourcing block), then the one step, then devsnap109 writes the step's
-# snapshot and its record (step-<id>.done); seq109.sh runs the steps in order, alone, and post109.sh sums the records into
-# the RESULT line — never from memory. Snapshots, step records and log tails live OUTSIDE this checkout (the scratchpad's
-# rh109/<mode>/; decided, round 2): nothing is written into the worktree while a step runs, and post109.sh copies the
+# snapshot and its PENDING record (step-<id>.pending), which seq109.sh makes the record (step-<id>.done) only once the
+# step's process has exited — its EXIT work done, its log final — as its very last act (decided, round 3: a reboot inside
+# that window leaves no .done, and the step runs again whole); seq109.sh runs the steps in order, alone, and post109.sh
+# sums the records into the RESULT line — never from memory. Snapshots, step records and log tails live OUTSIDE this checkout (RH109_HOME/<mode>/,
+# /home/user/rh109 — durable: a record refuses a session scratchpad, round 4; decided, round 2): nothing is written into the
+# worktree while a step runs, and post109.sh copies the
 # record into wip/rehearsal-5.18.109/record/<mode>/ only after the last step, as files for the engineer to commit. A step
 # whose record exists is never run again, whatever its FAILs (design §B.10: no case is re-run to get a pass); an
 # interrupted step is run again whole from its start snapshot (seq109.sh). Run whole (bash rehearse.sh), this file builds
@@ -44,9 +47,34 @@
 # derivation's interim build by path and sha256 (RH109_SCRIPT, RH109_SCRIPT_SHA256) — or, with no RH109_SCRIPT, the
 # committed script once it exists — and RECORDS the static guard and PERSONA as found ("not yet measured") instead of
 # refusing: so part 2 and the measuring run are made before the script is derived and committed, and no step waits on
-# another (part 2 dev → the measuring run from dev snap3 → persona109.py, derive twice, commit, write VB109_WANT and
-# VBX109_WANT from the readers' output on the final script, commit the harness → the record, part 2 then part 3). A
-# development record never stands for the record (seq109.sh keeps the two apart, post109.sh refuses a mixed record).
+# another. A development record never stands for the record (seq109.sh keeps the two apart, post109.sh refuses a mixed
+# record).
+#
+# THE PRECONDITION AND THE ORDER (round 3). Every step forwards the sandbox's clone to the chain's worktree — the R snap2
+# names — and refuses unless that worktree is CLEAN and on a branch the clone can fast-forward to, in development mode too
+# (devres109's devres_forward). So that worktree is moved to 5.18.109's branch, and this file, its three helpers
+# (rh109q.py, rh109-seed.php, rh109-read.php) and the step machinery (wip/rehearsal-5.18.109/dev/: devres109.sh,
+# devsnap109.sh, seq109.sh, post109.sh) are COMMITTED there before the first development step; every later edit is
+# committed before the next development trial. The order, each its own act:
+#   1. part 2 in development: seq109.sh dev on the interim build (RH109_SCRIPT, RH109_SCRIPT_SHA256) — it stops before 109.0;
+#   2. the measuring run, by hand, from dev snap3 (REHEARSE_MEASURE109; devres109.sh's header);
+#   3. persona109.py --dry-run, persona109.py, derive twice, commit the script and partT;
+#   4. development trials of 109.0, A1 … Z: seq109.sh dev again, each step's edits committed before its trial;
+#   5. VB109_WANT and VBX109_WANT written from the readers' output on the final script, commit;
+#   6. the record: seq109.sh record (part 2, then part 3) → post109.sh record.
+# A step's own temporary files — the cut body devres109 sources, this file's quoted-text reading, the static guard's
+# plants, the part-2 cut — are made in the step's work folder (RH109_WORK, devres109's: under the step's keep, removed at
+# EXIT), never under /tmp, so that none enters a snapshot or piles up across steps (decided, round 3); run whole, with no
+# RH109_WORK, they are made in TMPDIR (or /tmp) and removed at once, as before.
+# /tmp (decided, round 4): a step's snapshot carries ONLY $SB and its start snapshot's own entries — by rule, never by
+# exclusion. Any other entry made during the step (by the product under rehearsal, PHP, SQLite, the deploy script, the
+# chain's tools) is read by devsnap109.sh's tmprule109: the step's own — its owner root or the book's, made since the step
+# began, a name the step's processes use (devres109's DR109_TMPOWN, each name with its source), held by no process — is
+# removed at the step's EXIT and named; any other is ONE FAIL naming it at the boundary (or, made after it, a line that
+# stops seq109.sh finalizing the record), never carried and never removed — so that nothing stops a later step silently.
+# Every step also runs with GIT_OPTIONAL_LOCKS=0 (round 4): the 108 chain's guards, re-sourced at every part-2 step, read
+# git status and git diff in the chain's worktree, which then never rewrites that worktree's index; git's output is the
+# same, the deploy script's git included.
 #
 # THE MEASURING RUN (PERSONA, root docs/81 §R.6 RD16): a development run with REHEARSE_MEASURE109=<the interim build> (the
 # same file as RH109_SCRIPT), made ONLY from P2.6's snapshot (snap3) by devres109 (RH109_RESTORED=1) — never from scratch,
@@ -116,6 +144,10 @@ case "${RH109_H12PROOF:-}" in
      [ -z "${REHEARSE_MEASURE109:-}" ] || { echo "refusing: RH109_H12PROOF and REHEARSE_MEASURE109 are two different runs"; exit 2; } ;;
   *) echo "refusing: RH109_H12PROOF is 1 or unset (${RH109_H12PROOF})"; exit 2 ;;
 esac
+# RH109_WORK is devres109's alone (round 3: the step's work folder, where the harness's own temporary files are made): given
+# only in a restored shell (RH109_RESTORED=1), and a folder that exists — a stray value in a whole run's environment is refused
+[ -z "${RH109_WORK:-}" ] || { [ "${RH109_RESTORED:-}" = 1 ] && [ -d "$RH109_WORK" ]; } \
+  || { echo "refusing: RH109_WORK ($RH109_WORK) is devres109's — the step's work folder, set by it with RH109_RESTORED=1 — not this run's"; exit 2; }
 if [ "$MODE109" = record ]; then
   for v109 in RH109_SCRIPT RH109_SCRIPT_SHA256 REHEARSE_MEASURE109; do
     [ -z "${!v109:-}" ] || { echo "refusing: $v109 is set — a record rehearses the COMMITTED $F109; the interim build is a development input (RH109_MODE=dev)"; exit 2; }
@@ -144,7 +176,7 @@ else
   SRC109="$H109_ROOT/$F109"
   [ -f "$SRC109" ] || { echo "refusing: the checkout has no $F109 — until it is derived and committed, rehearse in development mode: RH109_MODE=dev RH109_SCRIPT=<the interim build> RH109_SCRIPT_SHA256=<its sha256> (and the measuring run with REHEARSE_MEASURE109, from snap3)"; exit 2; }
   git -C "$H109_ROOT" ls-files --error-unmatch "$F109" >/dev/null 2>&1 || { echo "refusing: $F109 is not committed — commit it, then rehearse (an interim build is rehearsed in development mode only)"; exit 2; }
-  git -C "$H109_ROOT" diff --quiet HEAD -- "$F109" || { echo "refusing: $F109 differs from the committed one — commit it, then rehearse"; exit 2; }
+  GIT_OPTIONAL_LOCKS=0 git -C "$H109_ROOT" diff --quiet HEAD -- "$F109" || { echo "refusing: $F109 differs from the committed one — commit it, then rehearse"; exit 2; }
   SCRIPT_SOURCE109=committed; SCRIPT_SHA109="$(sha256sum < "$SRC109" | cut -c1-64)"
 fi
 # ── 109-0b the pins, each read from the script (S108H 87–112, one release on): the release commit in short and full form,
@@ -273,7 +305,7 @@ for f109 in rh109-seed.php rh109-read.php; do php -l "$H109_DIR/$f109" >/dev/nul
 TOOLS109="scripts/fee-amount-now.sh scripts/fee-amount-restore.sh scripts/fee-amount.php scripts/fw-wording.sh scripts/fw-wording.php scripts/repair-093.sh scripts/repair-093.php"
 for f109 in $TOOLS109; do
   git -C "$H109_ROOT" ls-files --error-unmatch "$f109" >/dev/null 2>&1 || { echo "refusing: $f109 is not committed — commit it, then rehearse"; exit 2; }
-  git -C "$H109_ROOT" diff --quiet HEAD -- "$f109" || { echo "refusing: $f109 differs from the committed one — commit it, then rehearse"; exit 2; }
+  GIT_OPTIONAL_LOCKS=0 git -C "$H109_ROOT" diff --quiet HEAD -- "$f109" || { echo "refusing: $f109 differs from the committed one — commit it, then rehearse"; exit 2; }
 done
 # ── 109-0g chain2's reuse (decided: chain2 is part 1 only while this holds; MAP-rehearse §1 fact 2, §7.2; MAP-seed FX-12).
 # Read from Git, never assumed. CH2 is the commit chain2 ran on — the clone's HEAD as 5.18.104's section recorded it
@@ -294,7 +326,8 @@ done
 # Every install of the chain is install_commit (git archive of a commit), so a working-tree change it never names cannot
 # reach it; the only working-tree plugin files a stage reads are $P/tests/ (5.18.106's and 5.18.107's number sweeps), safe
 # while tests=0. ch4rule109 reads CH-4 (FIXTURES FS-12): every deploy script of the chain checks out a pinned commit before
-# each of its two deploy-hybrid.sh runs — four checkout -q lines each, two forward and two returns. ──
+# each of its two executed deploy-hybrid.sh runs — four checkout -q lines each, two forward and two returns — and runs it a
+# third time as `--check` only (it installs nothing: FS-12). ──
 ch2rule109() {
   python3 -I - "$H109_ROOT" "$1" "$PLUG109_EARLY" <<'PY' 2>/dev/null || echo 'chain=unread'
 import re, subprocess, sys
@@ -341,17 +374,20 @@ PY
 }
 # ch4rule109 — CH-4 at HEAD (FIXTURES FS-12, measured 27 Dec): each scripts/deploy-5.18.N.sh, N = 93 … 107, holds exactly
 # four code lines with "checkout -q": two forward ("$EXPECTED_PLUGIN_COMMIT", inside if [ -n "$PIN_CHECKOUT" ], and
-# "$BASELINE_COMMIT") and two returns ("$ref", "$DEPLOY_REF"); runs bash "$REPO/scripts/deploy-hybrid.sh" without --check
-# exactly twice, each one or two lines after a forward checkout with no function head between; and assigns PIN_CHECKOUT=1
-# once, at the top level. Prints "ch4=<scripts that hold>/<scripts> co= fwd= ret= dh= pin= bad=<N,…|->" — the totals the
-# control (4, 2, 2, 2 and 1 a script, computed from the count of scripts, never typed)
+# "$BASELINE_COMMIT") and two returns ("$ref", "$DEPLOY_REF"); exactly three code lines naming bash
+# "$REPO/scripts/deploy-hybrid.sh" — two executed deploys (without --check), each one or two lines after a forward checkout
+# with no function head between, and one `--check` (FS-12, measured 28 Dec: on the line that begins
+# echo "  --check says:"; — it installs nothing, reading only the manifest's existence, the container's record and Git's
+# history); and assigns PIN_CHECKOUT=1 once, at the top level. Prints "ch4=<scripts that hold>/<scripts> co= fwd= ret= dh=
+# dhc= pin= bad=<N,…|->" — the totals the control (4, 2, 2, 2, 1 and 1 a script, computed from the count of scripts, never
+# typed: over the fifteen, 60 checkout lines and 45 deploy-hybrid lines, 30 executed and 15 --check)
 ch4rule109() {
   python3 -I - "$H109_ROOT" <<'PY' 2>/dev/null || echo 'ch4=unread'
 import re, subprocess, sys
 root = sys.argv[1]
 def show(p):
     return subprocess.run(['git', '-C', root, 'show', 'HEAD:' + p], capture_output=True, text=True, check=True).stdout
-tot = dict(co=0, fwd=0, ret=0, dh=0, pin=0)
+tot = dict(co=0, fwd=0, ret=0, dh=0, dhc=0, pin=0)
 good, bad, n = 0, [], 0
 for v in range(93, 108):
     n += 1
@@ -362,10 +398,14 @@ for v in range(93, 108):
     f2 = [i for i in co if 'checkout -q "$BASELINE_COMMIT"' in L[i]]
     r1 = [i for i in co if 'checkout -q "$ref"' in L[i]]
     r2 = [i for i in co if 'checkout -q "$DEPLOY_REF"' in L[i]]
-    dh = [i for i, l in enumerate(L) if code(l) and 'bash "$REPO/scripts/deploy-hybrid.sh"' in l and 'deploy-hybrid.sh" --check' not in l]
+    dha = [i for i, l in enumerate(L) if code(l) and 'bash "$REPO/scripts/deploy-hybrid.sh"' in l]
+    dh = [i for i in dha if 'deploy-hybrid.sh" --check' not in L[i]]
+    dhc = [i for i in dha if 'bash "$REPO/scripts/deploy-hybrid.sh" --check' in L[i]]
     pin = [i for i, l in enumerate(L) if re.match(r'\s*PIN_CHECKOUT=', l)]
-    tot['co'] += len(co); tot['fwd'] += len(f1) + len(f2); tot['ret'] += len(r1) + len(r2); tot['dh'] += len(dh); tot['pin'] += len(pin)
-    ok = len(co) == 4 and len(f1) == len(f2) == len(r1) == len(r2) == 1 and len(dh) == 2 and len(pin) == 1 and L[pin[0]] == 'PIN_CHECKOUT=1'
+    tot['co'] += len(co); tot['fwd'] += len(f1) + len(f2); tot['ret'] += len(r1) + len(r2); tot['dh'] += len(dh); tot['dhc'] += len(dhc); tot['pin'] += len(pin)
+    ok = len(co) == 4 and len(f1) == len(f2) == len(r1) == len(r2) == 1 and len(dh) == 2 and len(dhc) == 1 and len(dha) == 3 \
+        and L[dhc[0]].lstrip().startswith('echo "  --check says:"; bash "$REPO/scripts/deploy-hybrid.sh" --check') \
+        and len(pin) == 1 and L[pin[0]] == 'PIN_CHECKOUT=1'
     if ok:
         ok = any('if [ -n "$PIN_CHECKOUT" ]' in L[j] for j in range(max(0, f1[0] - 4), f1[0]))
     if ok:
@@ -376,12 +416,12 @@ for v in range(93, 108):
         good += 1
     else:
         bad.append(str(v))
-print('ch4=%d/%d co=%d fwd=%d ret=%d dh=%d pin=%d bad=%s' % (good, n, tot['co'], tot['fwd'], tot['ret'], tot['dh'], tot['pin'], ','.join(bad) or '-'))
+print('ch4=%d/%d co=%d fwd=%d ret=%d dh=%d dhc=%d pin=%d bad=%s' % (good, n, tot['co'], tot['fwd'], tot['ret'], tot['dh'], tot['dhc'], tot['pin'], ','.join(bad) or '-'))
 PY
 }
 CH4R109="$(ch4rule109)"
 CH4N109="$(seq 93 107 | grep -c .)"   # the chain's deploy scripts, 5.18.93 … 5.18.107
-CH4X109="ch4=$CH4N109/$CH4N109 co=$(( 4 * CH4N109 )) fwd=$(( 2 * CH4N109 )) ret=$(( 2 * CH4N109 )) dh=$(( 2 * CH4N109 )) pin=$CH4N109 bad=-"
+CH4X109="ch4=$CH4N109/$CH4N109 co=$(( 4 * CH4N109 )) fwd=$(( 2 * CH4N109 )) ret=$(( 2 * CH4N109 )) dh=$(( 2 * CH4N109 )) dhc=$CH4N109 pin=$CH4N109 bad=-"
 [ "$CH4R109" = "$CH4X109" ] || { echo "refusing: CH-4 does not hold at HEAD — a deploy script of the chain does not check out a pinned commit before each deploy-hybrid.sh run as measured ($CH4R109; want $CH4X109) — part 1 cannot be reused"; exit 2; }
 CH2_109=""; CH2R109=""
 if [ -n "${HEADB104:-}" ]; then
@@ -421,7 +461,7 @@ qtv109() {   # qtv109 KEY — the registered text; an unregistered KEY is the ha
 qtcheck109() {   # qtcheck109 FILE — every registered text counted in FILE: "n=<texts> bad=<KEY:found/registered,…|-> control=<caught|missed|none>"
   local d o k
   [ -f "${1:-}" ] || { echo "n=0 bad=nofile control=none"; return 0; }
-  d="$(mktemp)" || { echo "n=0 bad=notmp control=none"; return 0; }
+  d="$(mktemp -p "${RH109_WORK:-${TMPDIR:-/tmp}}")" || { echo "n=0 bad=notmp control=none"; return 0; }   # the step's work folder (round 3)
   for k in ${QTK109[@]+"${QTK109[@]}"}; do printf '%s\0%s\0%s\0' "$k" "${QT109[$k]}" "${QTN109[$k]}" >> "$d"; done
   o="$(python3 -I - "$1" "$d" <<'PY' 2>/dev/null
 import sys

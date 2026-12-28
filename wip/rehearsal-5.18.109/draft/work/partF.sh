@@ -364,10 +364,10 @@ cat > "$SB/touch109h12.hook" <<'HOOK'
     _rh_v9="@H109@/v/h12-vault.json"; rm -f "$_rh_v9"
     if [ -f "@VAULT@" ]; then cp "@VAULT@" "$_rh_v9"; else printf '{}\n' > "$_rh_v9"; fi
     chown 1000:1000 "$_rh_v9"; chmod 600 "$_rh_v9"
-    ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@PD@" "@DATA@" '[{"op":"stray093","keep":"@KEEP@","tag":"h12"}]'; echo ) >> "@R109@/boot/h12.out" 2>> "@H109@/v/h12.err"
+    ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" TMPDIR="@H109@/v" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@PD@" "@DATA@" '[{"op":"stray093","keep":"@KEEP@","tag":"h12"}]'; echo ) >> "@R109@/boot/h12.out" 2>> "@H109@/v/h12.err"
     ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" "@PHP@" -d log_errors=0 "@H107@/boot.php" "@PD@" "@DATA@"; echo ) >> "@R109@/boot/h12.out" 2>&1
     if [ -z "$_rh_k9" ]; then
-      ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@PD@" "@DATA@" '[{"op":"stray093_undo","keep":"@KEEP@","tag":"h12"}]'; echo ) >> "@R109@/boot/h12.out" 2>> "@H109@/v/h12.err"
+      ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" TMPDIR="@H109@/v" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@PD@" "@DATA@" '[{"op":"stray093_undo","keep":"@KEEP@","tag":"h12"}]'; echo ) >> "@R109@/boot/h12.out" 2>> "@H109@/v/h12.err"
     fi
     rm -f "$_rh_v9"
     echo "fired${_rh_k9:+:$_rh_k9}" >> "@SB@/part093touch109.fired"
@@ -379,7 +379,7 @@ cat > "$SB/touch109sc.hook" <<'HOOK'
     _rh_v9="@H109@/v/sc109-vault.json"; rm -f "$_rh_v9"
     if [ -f "@VAULT@" ]; then cp "@VAULT@" "$_rh_v9"; else printf '{}\n' > "$_rh_v9"; fi
     chown 1000:1000 "$_rh_v9"; chmod 600 "$_rh_v9"
-    ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@ROOT@" "@DATA@" '[{"op":"sc_add","keep":"@KEEP@","tag":"sc109touch"}]'; echo ) >> "@R109@/boot/sc109touch.out" 2>> "@H109@/v/sc109touch.err"
+    ( cd "@H109@/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$_rh_v9" RH109_RANGE="@RANGE@" LD_PRELOAD="@CLKPRE@" RH104_CLOCK_FILE="@CLKF@" TMPDIR="@H109@/v" http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "@PHP@" -d log_errors=0 "@H109@/rh109-seed.php" "@ROOT@" "@DATA@" '[{"op":"sc_add","keep":"@KEEP@","tag":"sc109touch"}]'; echo ) >> "@R109@/boot/sc109touch.out" 2>> "@H109@/v/sc109touch.err"
     rm -f "$_rh_v9"
     echo fired >> "@SB@/sc109touch.fired"
   fi
@@ -560,6 +560,128 @@ snapeq109() {
   done < "$SNAP109/paths"
   echo "${out#,}" | sed 's/^$/same/'
 }
+# ── F16's per-case rule, the plumbing (decided, round 3; FIXTURES F16 "Every case after S0"). From S0 on both follow-up
+# switches are ON (production's RD14), so a master pass may open, draft and SEND a follow-up through the Evolution stand-in.
+# Every master pass from S0 on is therefore bracketed BY CONSTRUCTION, never by each case remembering: at 109-pre12, once S0
+# is taken, master104 — the chain's, which master106 and every other pass call — is wrapped once (mwrap109), so that each
+# pass writes one line into $MPL109 — before it: fuwin109's window (win, cand, later, open, opendue, approved, approvedlive)
+# and evo_calls; after it: master's exit status and evo_calls again. A file, because master104 is called inside $( … ), where
+# no check can count. mpcheck109 asserts every pass recorded since its last reading: no candidate, no open follow-up due, no
+# approved draft on a live conversation before it, and the Evolution stand-in not called by it — unless the case declared
+# F16's option (c) for that pass (evoexp109), when the candidates and the calls are exactly its declared count. reset109
+# reads it every time (no pass outlives the case that made it), and 109-10 last (evoz109).
+# A case that brings an inbound message (a direction 'in' row: ConversationService::storeMessage moves last_customer_at)
+# names ONE of F16's three options in its heading, before it is built — none of MAP-rehearse §6's cases does (FIXTURES F16's
+# table; partH names each step's):
+#   (a) within the schedule — every pass before its message's time + FollowUpPolicy::SCHEDULE[1]: mpcheck109 after each
+#       pass (cand 0); its own conversations are the pass's later= (mplast109 later);
+#   (b) aged out — fuage109 TAG NN… (its own numbers; refused where anything else lies in the window) before the pass that
+#       could act, and fuageback109 TAG as its last act before reset109, no pass between;
+#   (c) asserted — evoexp109 TAG N NN… before the pass (its N conversations by their numbers of 109's range, one each):
+#       that pass must find exactly N candidates and send N — the Evolution stand-in called N times by it (REQUESTS PER
+#       SEND NOT ESTABLISHED: one is assumed until the first (c) case measures it, and any other count FAILs there, loudly)
+#       — and leave each of those conversations' follow-up row SENT (round 4: fusent109, read by mpost109 right after the
+#       pass — N sends on their follow-ups since the pass began, N follow-ups whose last_sent_at is the pass's; asserted by
+#       mpcheck109); the line "TAG N" goes into $EVX109, whose sum 109-10's Evolution reading expects (evoz109). The
+#       follow-up then stays open with its next stage's due_at: the sending pass is the case's LAST before reset109, or the
+#       case ages those conversations out (b) before another pass, or declares the next stage as another (c) — a later
+#       pass otherwise finds opendue >= 1 and FAILs (mpcheck109).
+# A case that brings an inbound message only to see Part E answer it (the stand-in's webhook) causes a reply through
+# Evolution outside every run and every master pass: it declares it with evoout109 TAG N ("TAG N run" into $EVX109 — a
+# run-like call of the case's, never a follow-up send; round 4) and asserts its own delta (evo_calls before and after,
+# idle104 between); it still names its option above for any pass after it. A follow-up job run OUTSIDE master104 (a cron
+# file through dk104 exec, tools/sales_followup.php) is bracketed by mpre109 LABEL before it and mpost109 RC after it, as
+# master104's wrapper does, so that mpcheck109 asserts it like any pass.
+MPL109="$R109/mpass109.log"; EVX109="$R109/evo-expected.txt"
+mpre109() {   # mpre109 LABEL — one pass's "before", into $MPL109 (no check: inside $( … ) nothing counts); consumes a declared (c):
+              # its count, its tag and its conversations' phones (round 4), with the pass's start on the clock (MPAT109, MPH109)
+  local w x="0 - -"
+  w="$(fuwin109)"
+  if [ -f "$R109/mpass109.expect" ]; then x="$(cat "$R109/mpass109.expect")"; rm -f "$R109/mpass109.expect"; fi
+  MPAT109="$(fnow104)"; MPH109="$(cut -d' ' -f3 <<<"$x")"
+  printf 'label=%s at=%s e0=%s win=%s cand=%s later=%s open=%s opendue=%s approved=%s approvedlive=%s expect=%s etag=%s phones=%s' \
+    "$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-60)" "$MPAT109" "$(evo_calls)" "$(kv109 "$w" win)" "$(kv109 "$w" cand)" "$(kv109 "$w" later)" \
+    "$(kv109 "$w" open)" "$(kv109 "$w" opendue)" "$(kv109 "$w" approved)" "$(kv109 "$w" approvedlive)" "$(cut -d' ' -f1 <<<"$x")" "$(cut -d' ' -f2 <<<"$x")" "${MPH109:--}" >> "$MPL109"
+}
+mpost109() {   # mpost109 RC — the same line's "after": master's exit status, Evolution's count, and after a pass that declared (c)
+               # the case's own follow-up sends since the pass began (fusent109: sends= fus=), else sends=- fus=-
+  local f="sends=- fus=-"
+  if [ -n "${MPH109:-}" ] && [ "$MPH109" != - ]; then
+    f="$(fusent109 "${MPAT109:-0}" "$MPH109")"
+    case "$f" in 'fusent=read '*) f="${f#fusent=read }" ;; *) f="sends=unread fus=unread" ;; esac
+  fi
+  MPH109=""
+  printf ' rc=%s e1=%s %s\n' "${1:-none}" "$(evo_calls)" "$f" >> "$MPL109"
+}
+mplast109() { tail -n1 "$MPL109" 2>/dev/null | tr ' ' '\n' | sed -n "s/^${1:-label}=//p"; }   # mplast109 FIELD — the latest pass's reading of FIELD
+mwrap109() {   # mwrap109 — master104 wrapped ONCE (from S0 on): the chain's own kept whole as master104_s0, the wrapper its one caller
+  local src
+  declare -F master104_s0 >/dev/null && return 0
+  src="$(declare -f master104)" || return 1
+  case "$src" in "master104 () "*) ;; *) return 1 ;; esac
+  eval "master104_s0 ${src#master104 }" || return 1
+  master104() { local r; mpre109 "$1"; r="$(master104_s0 "$@")"; mpost109 "$r"; printf '%s\n' "$r"; }
+}
+evoexp109() {   # evoexp109 TAG N NN… — F16 option (c), declared before the one pass that sends: N candidates, N sends, and the
+                # case's N conversations (NN… its own numbers, one each, all different) each left with its follow-up row sent
+                # (round 4: read by mpost109, asserted by mpcheck109); "TAG N" into $EVX109
+  local t="${1:-}" n="${2:-}" p ph=""
+  case "$n" in ''|*[!0-9]*|0) echo "evoexp109:$t:$n" >> "$SB/anchor-missing"; return 1 ;; esac
+  shift 2
+  [ "$#" = "$n" ] && [ "$(printf '%s\n' "$@" | sort -u | grep -c .)" = "$n" ] || { echo "evoexp109:$t:phones:$#:$n" >> "$SB/anchor-missing"; return 1; }
+  for p in "$@"; do case "$p" in [0-9][0-9]) ph="$ph,$(ph109 "$p" | tr -cd '0-9')" ;; *) echo "evoexp109:$t:$p" >> "$SB/anchor-missing"; return 1 ;; esac; done
+  [ ! -e "$R109/mpass109.expect" ] || { echo "evoexp109:$t:declared-twice" >> "$SB/anchor-missing"; return 1; }
+  printf '%s %s %s\n' "$n" "$(tag106 "$t")" "${ph#,}" > "$R109/mpass109.expect"
+  printf '%s %s\n' "$(tag106 "$t")" "$n" >> "$EVX109"
+}
+evoout109() {   # evoout109 TAG N — round 4: a reply through Evolution the case caused OUTSIDE every run and every master pass (the
+                # stand-in's webhook, to see Part E answer): "TAG N run" into $EVX109 — a run-like call of the case's, never a
+                # follow-up send, summed by evoz109 apart; the case asserts its own delta (evo_calls before and after, idle104)
+  case "${2:-}" in ''|*[!0-9]*|0) echo "evoout109:${1:-}:${2:-}" >> "$SB/anchor-missing"; return 1 ;; esac
+  printf '%s %s run\n' "$(tag106 "$1")" "$2" >> "$EVX109"
+}
+mpcheck109() {   # mpcheck109 LABEL — every master pass recorded since the last reading asserted, one check a pass; a (c) declared but never consumed FAILs
+  local seen n=0 l x t xs
+  [ -n "${EVOS0_109:-}" ] || return 0   # before S0 no pass is bracketed (109-pre6d brackets its own)
+  seen="$(n103 "$(cat "$R109/mpass109.checked" 2>/dev/null)")"
+  while IFS= read -r l; do
+    n=$((n + 1)); [ "$n" -gt "$seen" ] || continue
+    x="$(n103 "$(kv109 "$l" expect)")"; t="$(kv109 "$l" etag)"; xs="$x"; [ "$x" != 0 ] || xs=-
+    check "$(kv109 "$l" cand)|$(kv109 "$l" opendue)|$(kv109 "$l" approvedlive)|$(( $(n103 "$(kv109 "$l" e1)") - $(n103 "$(kv109 "$l" e0)") ))|$(kv109 "$l" rc)|$(kv109 "$l" sends)|$(kv109 "$l" fus)" "$x|0|0|$x|0|$xs|$xs" \
+      "$1 F16 master pass $(kv109 "$l" label) (the ${n}th since S0$( [ "$x" != 0 ] && echo ", option (c) of $t: $x follow-up(s) declared")): before it $( [ "$x" != 0 ] && echo "exactly the case's own $x candidate(s)" || echo "no candidate") by the scan's own SQL, no open follow-up due, no approved draft on a live conversation; the Evolution stand-in called $( [ "$x" != 0 ] && echo "exactly $x time(s) (one request a send: NOT ESTABLISHED until a (c) case measures it)" || echo "not at all") by the pass; master's exit status 0; $( [ "$x" != 0 ] && echo "after it each of the case's $x conversation(s) with its follow-up row SENT by it (fusent109: $x send(s), $x follow-up(s) last sent in the pass)" || echo "no send read (no (c) declared)")"
+  done < <(cat "$MPL109" 2>/dev/null)
+  echo "$n" > "$R109/mpass109.checked"
+  if [ -e "$R109/mpass109.expect" ]; then
+    check "declared-unused:$(cat "$R109/mpass109.expect" | tr ' ' ':')" "none" "$1 F16 option (c): a declared follow-up send was consumed by a master pass (evoexp109 before the pass, never left over)"
+    rm -f "$R109/mpass109.expect"
+  fi
+}
+fuage109() {   # fuage109 TAG NN… — F16 option (b): the case's own conversations, by its own numbers, aged out of the window (kept first); FUAGE109 the answer
+  local t="$1" p ph=""; shift
+  for p in "$@"; do case "$p" in [0-9][0-9]) ph="$ph,\"$p\"" ;; *) echo "fuage109:$t:$p" >> "$SB/anchor-missing"; return 1 ;; esac; done
+  FUAGE109="$(seedk109 "$BASE109" fu_age "$t" "\"beyond_h\":48,\"phones\":[${ph#,}],\"jobs_root\":\"$PD\"")"
+  check "$(sd109 "$FUAGE109" op)|$(sd109 "$FUAGE109" fuage)|$(sd109 "$FUAGE109" phones)|$(sd109 "$FUAGE109" win)|$(sd109 "$FUAGE109" openwin)|$(sd109 "$FUAGE109" approvedlive)|$(seedcode109 "$FUAGE109")" \
+        "fu_age|aged|$(IFS=,; echo "$*")|0|0|0|" \
+    "$t F16 option (b): the case's own conversation(s) — $# number(s) of 109's range — aged out of followup_scan's window by rh109-seed.php fu_age (kept first; refused where anything else lies in it), so that no pass of the case can open a follow-up on them"
+}
+fuageback109() {   # fuageback109 TAG — option (b)'s undo: the case's last act before reset109, no master pass between
+  local b; b="$(seedk109 "$BASE109" fu_age_back "$1")"
+  check "$(sd109 "$b" op)|$(sd109 "$b" kept_files)|$(seedcode109 "$b")" "fu_age_back|0|" \
+    "$1 F16 option (b) undone as the case's last act before reset109: the book put back (fu_age_back), nothing left kept under its tag"
+}
+evoz109() {   # evoz109 LABEL — 109-10's Evolution reading from S0 on (round 3): every pass asserted first; then the calls OUTSIDE every run
+              # since S0 equal the sum of $EVX109's counts (0 where it holds no line), and every line of it well formed
+  local all runs exp expf expr f t
+  mpcheck109 "$1"
+  all=$(( $(n103 "$(evo_calls)") - $(n103 "${EVOS0_109:-}") ))
+  runs="$(for f in "$R109"/evo/run-*.n; do [ -f "$f" ] || continue; t="${f##*/run-}"; t="${t%.n}"; case "$t" in ''|*[!0-9]*) continue ;; esac
+            [ "$((10#$t))" -gt "$(n103 "${RUNS0_109:-}")" ] && cut -d' ' -f1 "$f"; done | awk '{s += $1} END {print s + 0}')"
+  exp="$(awk '(NF == 2 || (NF == 3 && $3 == "run")) && $2 ~ /^[0-9]+$/ {s += $2} END {print s + 0}' "$EVX109" 2>/dev/null)"
+  expf="$(awk 'NF == 2 && $2 ~ /^[0-9]+$/ {s += $2} END {print s + 0}' "$EVX109" 2>/dev/null)"
+  expr="$(awk 'NF == 3 && $3 == "run" && $2 ~ /^[0-9]+$/ {s += $2} END {print s + 0}' "$EVX109" 2>/dev/null)"
+  check "$(( all - $(n103 "$runs") ))|$(awk '!((NF == 2 || (NF == 3 && $3 == "run")) && $2 ~ /^[0-9]+$/)' "$EVX109" 2>/dev/null | grep -c .)|$( [ -n "${EVOS0_109:-}" ] && echo s0)" "$(n103 "$exp")|0|s0" \
+    "$1 Evolution from S0 on (F16, rounds 3 and 4): $all call(s) since S0, $(n103 "$runs") of them inside runs; outside every run exactly what the cases declared in $EVX109 ($(grep -c . "$EVX109" 2>/dev/null) line(s), each 'TAG N' or 'TAG N run'): $(n103 "$expf") follow-up send(s) (option (c), evoexp109) and $(n103 "$expr") reply(ies) the cases caused through the stand-in's webhook (evoout109) — any other is a FAIL, its master pass named by mpcheck109's own line"
+}
 reset109() {   # reset109 LABEL — S0 from anywhere (MAP-rehearse §3.4): 3767406 installed as Git has it (B109, the script's baseline), the
                # repair's backups beside the book moved to the case folder and said (drest104 replaces the data folder whole), the
                # snapshot back (the book by drest104, the files and the stand-in's state by sha256), keep entries a case left moved aside
@@ -567,7 +689,7 @@ reset109() {   # reset109 LABEL — S0 from anywhere (MAP-rehearse §3.4): 37674
                # record names the baseline, 092 on disk at the pin's sha256, NO 093 file (left109 0), the snapshot's files, the stand-in
                # at its base, no trigger left, nothing kept; MG-G1 093 absent, NS-G1 and EVU-G1 ok, EVU-N1 noted, SA's notes as the
                # snapshot's plans give them, the "will be asked" sentence and no attestation prompt; GO, nothing changed. RESET109_OUT
-  local lab="$1" i f o dr kp d sa sae tids rb
+  local lab="$1" i f o dr kp d sa sae tids rb fw
   [ -s "$SNAP109/paths" ] || { check "nosnap" "snap109" "$lab reset109: 109-pre's snapshot is taken first"; return 1; }
   [ "$P108" = "$B109" ] || { check "P108:$P108" "B109:$B109" "$lab reset109 installs the script's baseline, the chain's P108"; return 1; }
   install_commit "$B109" >/dev/null 2>&1; chown -R 1000:1000 "$PD" 2>/dev/null
@@ -590,6 +712,13 @@ reset109() {   # reset109 LABEL — S0 from anywhere (MAP-rehearse §3.4): 37674
   check "$(tail -n1 "$PD/.deployed-commit" | tr -cd '0-9a-f')|$dr|$(sha256sum < "$PD/migrations/092_wa_no_ai.sql" 2>/dev/null | cut -c1-64)|$( [ -e "$PD/$MIG109P" ] && echo 093file || echo no093)|$(left109)|$(snapeq109)|$(u99_state_102)|$(LEFT109)|$(kept109)|$(stk109)|$(has "$o" "$(qtv109 inf109.okp)$(qtv109 inf109.mg1abs)")|$(has "$o" "$(qtv109 inf109.okp)$(qtv109 inf109.nsg1)$(qtv109 inf109.nsok)")|$(has "$o" "$(qtv109 inf109.okp)$(qtv109 inf109.evug1) $(qtv109 inf109.evuok)")|$(has "$o" "$(qtv109 inf109.notep)$(qtv109 inf109.evun1)")|$(has "$o" "$(qtv109 inf109.notep)$(qtv109 inf109.saplans)")|$sa|$(checkgo109 "$o")" \
         "$B109|same|$PIN092SHA109|no093|0|same|base|none|0|0|yes|yes|yes|yes|yes|$sae|yesyesnonono0|0|0|samekey|0" \
     "$lab S0 the reset: $B109 installed as Git has it (its record), 092 on disk at the pin's sha256 and no 093 file (none of $V109's added files), 109-pre's snapshot back — the book, the files, the stand-in uCRM's state, the fw-wording kept copy absent — no trigger, nothing kept; a $V109 --check reads MG-G1 093 absent (a first deploy), NS-G1 and EVU-G1 ok, EVU-N1 noted, SA's notes as the snapshot's plans give them (archived exactly true: ${tids:--}), the \"No Auto Reply\" question named as one the deploy will ask and not asked, GO with nothing changed"
+  # F16's per-case rule (round 3): S0's follow-up window empty again, under the clock as the case left it — so no case's
+  # conversation reaches the next case; then every master pass the case ran asserted (mpcheck109). A helper that puts S1
+  # back (build step 3) makes the same two readings.
+  fw="$(fuwin109)"
+  check "$(kv109 "$fw" win)|$(kv109 "$fw" cand)|$(kv109 "$fw" openwin)|$(kv109 "$fw" opendue)|$(kv109 "$fw" approvedlive)|$(kv109 "$fw" sql)" "0|0|0|0|0|same" \
+    "$lab fw S0's follow-up window empty (rh109q.py fuwin, under the clock as the case left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)"
+  mpcheck109 "$lab mp"
 }
 
 # ── 109-infra j — 109's own numbers (+2567001090NN) proved free here, never assumed (S108H 1722–1736, one release on): no
@@ -725,9 +854,14 @@ EVO0_109="$(evo_calls)"   # Evolution's requests before 109-pre: a run's are sum
 # ── 109-infra n — this rehearsal's own readers answer on the live book, its log and the stand-in uCRM, each with its positive
 # control (S108H 1825–1835): the book's digest and migration.log's sha256 read, the keep folders empty, the ledger holding
 # 092 and no 093, its last row the baseline's last migration in Git, the stand-in's plans as many as its state holds. ──
+FUMX0_109="$(fumax109)"; FUMAX109="$(kv109 "$FUMX0_109" fumax)"   # the jobs' max age as they read it (round 3): fuwin109 reads with it from here on
 B0X_109="$(bookdig109)"; L0X_109="$(logsha109)"; LX0_109="$(ledgerx109)"; UP0_109="$(uplans109)"; FW0_109="$(fuwin109)"
+# round 4 (FIXTURES F1, FS-7): the pin's sentences read twice — through its classes in PHP (rh109-read.php sentences) and from
+# their text in Python (rh109q.py sentences109) — each the other's control; 093's shape on the chain's book (rh109q.py
+# mg093r: no 093 in the ledger, no object, no column, no table, the ledger's last the baseline's last migration in Git)
+SNR0_109="$(read109 sentences "$(pinroot109)")"; SNQ0_109="$(rq109 sentences109 "$(pinroot109)")"; MG0_109="$(mg093r109)"; MGL0_109="$(migc108 "$B109F" last)"
 NPL109="$(python3 -I -c 'import json, sys; d = json.load(open(sys.argv[1])); p = d.get("plans", []) if isinstance(d, dict) else None; print(len(p) if isinstance(p, (list, dict)) else "notlist")' "$U99/state.json" 2>/dev/null)"
 MIGL109="$(migc108 "$B109F" last | cut -c1-3)"
-check "$( [ "${#B0X_109}" = 16 ] && echo read)|$( [ "${#L0X_109}" = 16 ] && echo read)|$(kept109)|$(stk109)|$(kv109 "$LX0_109" mig092)|$(kv109 "$LX0_109" mig093)|$(kv109 "$LX0_109" last)|$(kv109 "$UP0_109" rows)|$(keys109 | tr ',' '\n' | grep -c ':----$')|$(kv109 "$FW0_109" fuwin)|$(kv109 "$FW0_109" sql)|$(kv109 "$FW0_109" now)" \
-      "read|read|0|0|1|0|$MIGL109|$NPL109|8|read|same|clock" \
-  "109-infra n this rehearsal's own readers answer: the book's digest and migration.log's sha256, the keep folders empty; the ledger holds 092 and no 093, its last row $MIGL109 (the baseline's last migration in Git); the stand-in's $NPL109 plans read by SA's own rule; the eight new keys absent in p, d, k and s; the follow-up window read (fuwin: the scan's own candidate SQL standing in 3767406's followup_scan.php, read under the clock — its positive control, an in-window thread found on a copy, is 109-pre6b's)"
+check "$( [ "${#B0X_109}" = 16 ] && echo read)|$( [ "${#L0X_109}" = 16 ] && echo read)|$(kept109)|$(stk109)|$(kv109 "$LX0_109" mig092)|$(kv109 "$LX0_109" mig093)|$(kv109 "$LX0_109" last)|$(kv109 "$UP0_109" rows)|$(keys109 | tr ',' '\n' | grep -c ':----$')|$(kv109 "$FW0_109" fuwin)|$(kv109 "$FW0_109" sql)|$(kv109 "$FW0_109" now)|$(case "$FUMAX109" in -|[0-9]*) echo usable ;; *) echo "fumax:${FUMX0_109:0:80}" ;; esac)|$( [ -e "$DATA/.rh109-copy" ] && echo marker || echo nomarker)|$(case "$SNR0_109" in 'sentences=read fw='*) [ "$SNR0_109" = "$SNQ0_109" ] && echo agree || echo "differ:${SNQ0_109:0:60}" ;; *) echo "php:${SNR0_109:0:60}" ;; esac)|$MG0_109" \
+      "read|read|0|0|1|0|$MIGL109|$NPL109|8|read|same|clock|usable|nomarker|agree|mig093=0 cks=- sc=missing objects=0/5 objsql=none col=0 colsql=none table=0 last=${MGL0_109:-unread} after=0 at=-" \
+  "109-infra n this rehearsal's own readers answer: the book's digest and migration.log's sha256, the keep folders empty; the ledger holds 092 and no 093, its last row $MIGL109 (the baseline's last migration in Git); the stand-in's $NPL109 plans read by SA's own rule; the eight new keys absent in p, d, k and s; the jobs' max age read as they read it (rh109q.py fumax over p, d and k: $FUMX0_109); the follow-up window read with it (fuwin: the scan's own candidate SQL standing in 3767406's followup_scan.php, read under the clock — its positive control, an in-window thread found on a copy, is 109-pre6b's); the live data folder holds no copy marker (.rh109-copy: fu_add and fu_back act on a marked copy alone); the pin's sentences read the same through its classes (rh109-read.php sentences) and from their text (rh109q.py sentences109: ${SNR0_109:0:40}…), each the other's control (FS-7); 093's shape on this book as mg093r reads it — no 093 row, no object, no column, no table, the ledger's last ${MGL0_109:-unread} (the baseline's in Git)"

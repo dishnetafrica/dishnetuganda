@@ -5,10 +5,11 @@
 // never the live book, never the live data folder: the folder must hold the rehearsal's marker file .rh109-copy, which
 // the harness writes when it makes the copy (a SQLite backup of the book, kyc_config.json and config.json beside it).
 // h12proof writes, and only in an empty folder of its own (the marker alone in it), which it builds and leaves for the
-// harness to remove; sentences writes nothing. One line of key=value words: counts, ids, fixed codes and sha256 prefixes —
+// harness to remove — TMPDIR set to it, for itself and the repair it runs, so nothing of it stands under /tmp (round 3);
+// sentences writes nothing. One line of key=value words: counts, ids, fixed codes and sha256 prefixes —
 // never a name, a phone, a text, an amount or a value. Exit 2: refused before anything was read; 3: unread:<why>.
 //
-//   php rh109-read.php fu ROOT COPY
+//   php rh109-read.php fu ROOT COPY [MAXAGE]
 //       F16 (RD14; root docs/80 §FW.5.2 N-FW5): the threads fu_add planted (sales, 2567001090NN, a row carrying the
 //       RH109SECRET- mark) as ROOT's follow-up run judges their text — cron/followup_run.php's own call, read from Git:
 //       FollowUpPolicy::threadText($thread, FeeProducts::fullOn($config, $dir), $config, StaffJobsGate::applies($config,
@@ -19,7 +20,11 @@
 //       seed refuses elsewhere, fuadd:notcopy), so this reader and the plant meet only there. Expected on S0's copy
 //       with fu_add's three threads beyond the window: through the pin, threads=3 esc=0 due=3 outwin=3 ug=1 own=0
 //       arity=4; through 3767406, threads=3 esc=3 due=0 outwin=3 ug=1 own=0 arity=3 (due counts the threads the text
-//       rule lets through, whatever the window — outwin says the scan would never open them)
+//       rule lets through, whatever the window — outwin says the scan would never open them). MAXAGE (round 3): the
+//       hours outwin judges by — rehearse.sh's FUMAX109, rh109q.py fumax's reading of followup_max_age_hours as the four jobs
+//       read it (the INSTALLED root's data/config.json first, which ROOT's — a Git tree's — is not); '-' or absent: ROOT's
+//       own read through PluginConfig on COPY, the scan's default from ROOT's text (round 4). Printed last as max_h= in
+//       this layer's one form for hours (below), so the two can be compared; fu=unread(hours), exit 3, where it has none
 //   php rh109-read.php wbshow ROOT COPY
 //       ROOT's tools/sales_followup.php show on COPY (DN_DATA_DIR, DN_VAULT_FILE and TMPDIR the copy's, as the script's
 //       qf_tool runs it), its Part E, V and U lines classed: show=read rc= ec= wb= cs= (on, off, other, or - where the
@@ -42,9 +47,24 @@
 //       taken away REPAIRABLE; trigger with the trigger kept a repair that rolls back, the book unchanged (F17b), the
 //       trigger taken away REPAIRABLE; and the repair run on the taken-away copy reads WHOLE. h12=ok … or h12=bad(<step>).
 //       Never run against the live book: everything is in memory or in DIR.
+// HOURS (round 4, one form in every reader of this layer — rh109q.py's hours_word, the seed's max_age_h through sd109): a
+// whole number as an integer; any other as the shortest decimal that reads back as the same double (json_encode under
+// serialize_precision -1, the form Python's repr gives); 1e9 hours or more, or a fraction with no plain decimal form, is
+// refused (exit 3), never printed another way. The scan's default, where neither MAXAGE nor the files give one, is read from
+// ROOT's cron/followup_scan.php by rh109q.py fumax's own pattern — never typed here.
 // PHP 7.4 syntax.
 declare(strict_types=1);
 ini_set('display_errors', 'stderr');
+ini_set('serialize_precision', '-1');
+
+/** The hours as this layer prints them, or null where they have no such form (round 4; rh109q.py hours_word's rule). */
+function rh109_hword(float $h): ?string
+{
+    if (!($h > 0) || !($h < 1e9)) return null;
+    if ($h == floor($h)) return (string)(int)$h;
+    $j = (string)json_encode($h);
+    return preg_match('/^[0-9]+\.[0-9]+$/', $j) === 1 ? $j : null;
+}
 
 const RH109_RANGE = '2567001090';
 const RH109_MARK = 'RH109SECRET-';
@@ -88,7 +108,7 @@ date_default_timezone_set('UTC');
 @ini_set('error_log', '/dev/null');
 
 try {
-    if ($mode === 'fu' && count($a) === 2) {
+    if ($mode === 'fu' && (count($a) === 2 || count($a) === 3)) {
         // ── F16: the planted threads as ROOT's follow-up run reads their text ──
         $root = rh109_root((string)$a[0], ['PluginConfig', 'FollowUpPolicy', 'EmailReplyPolicy', 'StaffJobsGate', 'FeeProducts']);
         $copy = rh109_copy((string)$a[1]);
@@ -101,7 +121,19 @@ try {
         $ug = StaffJobsGate::applies($cfg, $copy);
         $own = FeeProducts::fullOn($cfg, $copy);
         $arity = (new ReflectionMethod('FollowUpPolicy', 'threadText'))->getNumberOfParameters();
-        $maxAge = (float)($cfg['followup_max_age_hours'] ?? 336);
+        $given = count($a) === 3 ? (string)$a[2] : '-';
+        if ($given !== '-') {   // the jobs' own max age, read by rh109q.py fumax (FUMAX109)
+            if (preg_match('/^[0-9]+(?:\.[0-9]+)?$/', $given) !== 1 || !((float)$given > 0)) rh109_no('MAXAGE is a positive number of hours, or -');
+            $maxAge = (float)$given;
+        } else {   // ROOT's own read on COPY; the scan's default from ROOT's text (round 4: never typed here)
+            $sc = @file_get_contents($root . '/cron/followup_scan.php');
+            if (!is_string($sc) || preg_match_all('/\$config\[\'followup_max_age_hours\'\] \?\? ([0-9]+(?:\.[0-9]+)?)\)/', $sc, $dm) < 1 || count(array_unique($dm[1])) !== 1) {
+                rh109_no("ROOT's cron/followup_scan.php gives no one default for followup_max_age_hours");
+            }
+            $maxAge = (float)($cfg['followup_max_age_hours'] ?? (float)$dm[1][0]);   // as the scan: (float)(… ?? <default>)
+        }
+        $hword = rh109_hword($maxAge);
+        if ($hword === null) rh109_out('fu=unread(hours)', 3);
         $p = new PDO('sqlite:' . $copy . '/plugin.sqlite3', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                                                                         PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
         $p->exec('PRAGMA query_only = ON');
@@ -125,7 +157,8 @@ try {
             $lc = (string)($c['last_customer_at'] ?? '');
             if ($lc !== '' && strtotime($lc . ' UTC') < $floor) $out++;
         }
-        rh109_out('fu=read threads=' . $n . ' esc=' . $esc . ' due=' . $due . ' outwin=' . $out . ' ug=' . ($ug ? 1 : 0) . ' own=' . ($own ? 1 : 0) . ' arity=' . $arity);
+        rh109_out('fu=read threads=' . $n . ' esc=' . $esc . ' due=' . $due . ' outwin=' . $out . ' ug=' . ($ug ? 1 : 0) . ' own=' . ($own ? 1 : 0) . ' arity=' . $arity
+                  . ' max_h=' . $hword);
     }
 
     if ($mode === 'wbshow' && count($a) === 2) {
@@ -175,6 +208,7 @@ try {
         if (!rh109_dir($dir) || preg_match('#/data/ucrm/|/opt/dishnet/|/root/dnb-#', $dir . '/') === 1) rh109_no('DIR is not a folder of the rehearsal\'s');
         $there = array_values(array_diff(scandir($dir) ?: [], ['.', '..']));
         if ($there !== ['.rh109-copy']) rh109_no('DIR must hold the .rh109-copy marker and nothing else');
+        putenv('TMPDIR=' . $dir);   // round 3: not even SQLite's own temporary files (VACUUM INTO, sorts) under /tmp — DIR is the harness's to remove
         $f093 = $pin . '/migrations/' . RH109_F093;
         if (!is_file($f093)) rh109_no('the pin holds no ' . RH109_F093);
         require_once $pin . '/lib/MigrationRunner.php';
@@ -240,7 +274,7 @@ try {
             return $d;
         };
         $repair = function (string $mode, string $book) use ($pin, $rphp): array {
-            $env = ['DN_R093_MODE' => $mode];
+            $env = ['DN_R093_MODE' => $mode, 'TMPDIR' => $book];   // round 3: the repair's own temporary files beside its book, never under /tmp
             foreach (['PATH', 'LD_PRELOAD', 'RH104_CLOCK_FILE'] as $e) { $v = getenv($e); if (is_string($v) && $v !== '') $env[$e] = $v; }
             $pr = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'log_errors=0', '--', $pin, $book],
                             [0 => ['file', $rphp, 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $book, $env);

@@ -72,7 +72,7 @@ check "$(kv105 "$CH2X109" chain)|$(kv105 "$CH2X109" tests)|$(WT9="$(kv105 "$CH2X
       "0|0|tests-only|0|ctl" \
   "109-0g chain2's reuse, read from Git against the commit the chain's clone recorded (HEADB104, ${HEADB104:0:7}): nothing the 93–107 chain runs or reads at run time has changed since — the whole folders of the quarantine's and 5.18.93's to 5.18.107's harnesses (their helpers among them), their deploy scripts, deploy-hybrid.sh and the two sales-followup scripts (the reading's control: 5.18.108's own harness folder, $(kv105 "$CH2X109" ctl) changed file(s) by the same diff); of the plugin's $(kv105 "$CH2X109" plugin) changed file(s) none is under tests/; the only working-tree plugin reads of the chain are \$P/tests/ — every line naming the working tree's plugin names its tests/ alone ($(kv105 "$CH2X109" wt): 5.18.106's and 5.18.107's number sweeps), safe while tests=0; a changed file the chain names it reads from a commit only ($(kv105 "$CH2X109" named)) — every install is install_commit, so chain2 stands as part 1 (decided)"
 check "$(ch4rule109)" "$CH4X109" \
-  "109-0g CH-4 (FIXTURES FS-12): each of the chain's $CH4N109 deploy scripts at HEAD checks out a pinned commit before each of its two deploy-hybrid.sh runs — four checkout -q lines each, two forward (\$EXPECTED_PLUGIN_COMMIT inside if [ -n \"\$PIN_CHECKOUT\" ], \$BASELINE_COMMIT) and two returns (\$ref, \$DEPLOY_REF), PIN_CHECKOUT=1 assigned once at the top level; the totals the control, computed from the count of scripts"
+  "109-0g CH-4 (FIXTURES FS-12): each of the chain's $CH4N109 deploy scripts at HEAD checks out a pinned commit before each of its two executed deploy-hybrid.sh runs — four checkout -q lines each, two forward (\$EXPECTED_PLUGIN_COMMIT inside if [ -n \"\$PIN_CHECKOUT\" ], \$BASELINE_COMMIT) and two returns (\$ref, \$DEPLOY_REF), PIN_CHECKOUT=1 assigned once at the top level — and runs it a third time as --check alone, on its '  --check says:' line (it installs nothing); the totals the control, computed from the count of scripts"
 echo "  note  RH-NOTE 109-cut: the chain's failures before 5.18.109's own sections: FAIL_PRE109=$FAIL_PRE109 — chain2's three of known limit 10 (wip/rehearsal-5.18.108/dev/chain1-failures.md) and any of 5.18.108's own sections in part 2 (none expected: its 108-infra a and 108-9e-0 compare with the commit they copy from, E2 and E3), reported with their attribution at 109-10, never absorbed (design §B.10)"
 
 # ══════════════════════════════════════════════════════════════════════════════════════
@@ -90,7 +90,7 @@ for f109 in ug102 tables104 qrun104c; do declare -F "$f109" >/dev/null || { echo
 [ -f "$H107/boot.php" ] || { echo "refusing: 5.18.107's boot.php ($H107/boot.php) is not in the sandbox"; exit 2; }
 AM0_109="$(n103 "$(grep -c . "$SB/anchor-missing" 2>/dev/null)")"; WF0_109="$(n103 "$(grep -c . "$R104/wait104.fail" 2>/dev/null)")"
 BR0_109="$(n103 "$(grep -c '^run109-' "$SB/bad-runs" 2>/dev/null)")"
-ST0_109="$(git -C "$R" status --porcelain 2>/dev/null | sha256sum | cut -c1-16)"   # this checkout as the rehearsal found it
+ST0_109="$(GIT_OPTIONAL_LOCKS=0 git -C "$R" status --porcelain 2>/dev/null | sha256sum | cut -c1-16)"   # this checkout as the rehearsal found it (never git's optional index lock: nothing is written into the checkout)
 WL0_109="$(n103 "$(grep -c . "$SB/web.log" 2>/dev/null)")"; WF0X_109="$(n103 "$(grep -cE 'Fatal error|Parse error' "$SB/web.log" 2>/dev/null)")"
 # 107's and 108's hooks never fire under 109 (MAP-rehearse §2, 918–938): their counters read here, asserted at 109-10
 BF0_109="$(n103 "$(grep -c . "$SB/boot107.fired" 2>/dev/null)")"; RF7_0_109="$(n103 "$(grep -c . "$SB/rbfail107.fired" 2>/dev/null)")"
@@ -173,8 +173,16 @@ ucat109() { rq109 ucat109 "$DATA/plugin.sqlite3" "${PRODIDS109:--}"; }   # PRODI
 kyc109() { rq109 kyc109 "$DATA/plugin.sqlite3" "$FWN109"; }  # the hardware list by FW-G1 (d)'s counters
 # fuwin109 [DATA-DIR] — F16 (decided, round 2): what the four follow-up jobs could act on once the switches are on, by each
 # job's own predicate, under the clock (rh109q.py fuwin: the scan's candidate SQL asserted to stand in followup_scan.php,
-# sql=same); FUMAX109 the jobs' max age where the settings give one, '-' the scan's own default read from its text
+# sql=same); FUMAX109 the jobs' max age as THEY read it — rh109q.py fumax over p, d and k in PluginConfig's order (round 3;
+# fumax109 below, read at 109-infra n and again at 109-pre6-0) — '-' where no file decides: the scan's own default, read
+# from its text
 fuwin109() { rq109 fuwin "${1:-$DATA}/plugin.sqlite3" "$(fnow104)" "${FUMAX109:--}" "$BASE109"; }
+fumax109() { rq109 fumax "$DATA/kyc_config.json" "$PD/data/config.json" "$DATA/config.json" "$BASE109"; }   # fumax=<h|-|unusable> from=<p|d|k|default> unread=<places|-> scan=<default>
+# fusent109 SINCE PHONES [DATA-DIR] — F16 option (c)'s reading (round 4): the follow-up SENDS of the case's own conversations
+# since SINCE (an epoch on the clock: the pass's start), PHONES comma-joined digits as normalisePhone stores them — rh109q.py
+# fusent: "fusent=read sends=<followup_sends rows on those phones' follow-ups, sent_at at or after SINCE> fus=<their
+# follow-ups whose last_sent_at is at or after SINCE>"; mpost109 takes it right after a pass that declared (c)
+fusent109() { rq109 fusent "${3:-$DATA}/plugin.sqlite3" "$1" "$2"; }
 # places109 KEY… — each KEY's class in k, s, p and d (rh109q.py places109: KEY=k:<c>,s:<c>,p:<c>,d:<c>, c absent, empty, v0,
 # v1, set, norow or unread; never a value). Not keys109 below, which prints the eight new keys in its own -/x form
 places109() { rq109 places109 "$DATA/kyc_config.json" "$DATA/plugin.sqlite3" "$PD/data/config.json" "$DATA/config.json" "$@"; }
@@ -182,7 +190,7 @@ wb109() { rq109 wb109 "$DATA/plugin.sqlite3" "$(fnow104)" "$DEPLOY109"; }   # wi
 kb109() { rq109 kb109 "$DATA/plugin.sqlite3" "$H109/basekb/$P" "$(pinroot109)"; }   # the Knowledge Base's rows by key and source, against the baseline's seed and the pin's
 qw109() { rq109 qw109 "$DATA/kyc_config.json" "$DATA/plugin.sqlite3" "${1:--}"; }   # qw109 [REF] — the three tax texts by rb_qw's classes; amt/ref compared, never printed
 mg093r109() { rq109 mg093r "$DATA/plugin.sqlite3" "$(pinroot109)/migrations/017_wa_conversation_store.sql" "$(pin093_109)"; }   # 093's shape, in mg093's words
-kept109() { find "$KEEP109" -mindepth 1 2>/dev/null | wc -l | tr -d ' '; }
+kept109() { find "$KEEP109" -mindepth 1 2>/dev/null | wc -l | tr -d ' '; }   # FILES, not tags: a case expecting a keep to stand reads the sum of its live tags' kept_files (a book keep is 3: .db, .meta, .after), never a typed number
 printed109() { grep -F -- "$2" <<<"$1" | grep -E '^      ' | head -1 | sed -E 's/^ {6}//'; }   # printed109 OUTPUT FRAGMENT — the first command line the script printed (six spaces) holding FRAGMENT
 # the eight new keys' places, read-only (MAP-rehearse §5 pre4): each key in p, d, k and s — absent, or a value's kind
 # (present); its control is a copy of k with one key planted. keys109 [K-FILE] — "<key>:<p><d><k><s>,…" with - absent, x present, ? unread
@@ -222,19 +230,25 @@ PR109='+2567001090'
 RX109='(^|[^0-9])(\+?256|0)?7001090[0-9]{2}([^0-9]|$)|0700 109 0[0-9]{2}'; RXC109="$RX108"
 ph109() { case "${1:-}" in [0-9][0-9]) printf '%s%s\n' "$PR109" "$1" ;; *) echo "ph109:${1:-}" >> "$SB/anchor-missing"; return 1 ;; esac; }   # ph109 NN
 seed109() {   # seed109 CODE-ROOT OPS-JSON [DATA-DIR] — rh109-seed.php over the live data folder (or DATA-DIR), as the store's user, under
-              # the clock, RH109_RANGE given to that run alone (S108H's seed108, re-pointed); one line of JSON, or none(<why>)
+              # the clock, RH109_RANGE given to that run alone (S108H's seed108, re-pointed); one line of JSON, or none(<why>).
+              # TMPDIR is the seed's own folder in the sandbox (round 3): even SQLite's unlinked temporary files stand there,
+              # never under /tmp, where a snapshot would carry them (read109 likewise)
   local o v="$H109/v/seed-vault.json"
   rm -f "$v"; [ ! -f "$VAULT" ] || { cp "$VAULT" "$v"; chown 1000:1000 "$v"; chmod 600 "$v"; }
   [ -f "$v" ] || { printf '{}\n' > "$v"; chown 1000:1000 "$v"; chmod 600 "$v"; }
-  o="$(cd "$H109/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$v" RH109_RANGE="${PR109#+}" LD_PRELOAD="$CLKPRE104" RH104_CLOCK_FILE="$CLKF104" \
+  o="$(cd "$H109/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env DN_VAULT_FILE="$v" RH109_RANGE="${PR109#+}" LD_PRELOAD="$CLKPRE104" RH104_CLOCK_FILE="$CLKF104" TMPDIR="$H109/v" \
         http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= NO_PROXY='*' "$PHPBIN" -d log_errors=0 "$H109/rh109-seed.php" "$1" "${3:-$DATA}" "$2" 2>"$H109/v/seed.err")"
   rm -f "$v"
   case "$o" in '{'*) printf '%s' "$o" ;; *) echo "none($(head -c 160 "$H109/v/seed.err" | tr -c 'A-Za-z0-9 :._(),-' '_'))" ;; esac
 }
 sd109() { python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); print(d.get(sys.argv[2], ""))' "$1" "$2" 2>/dev/null; }   # sd109 JSON KEY — one field of a seed's answer
+# seedcode109 ANSWER — a refusal's CODE, "family:word" (FIXTURES §1's list), read from seed109's none(…) — which carries the
+# head of the seed's own stderr, where the code stands — or nothing where the answer is not a refusal. A case matches the
+# code, never the prose
+seedcode109() { case "$1" in none\(*) grep -oE '\((bootsafe|wbadd|fuadd|fuback|fuage|nd|mlogpad|mlog|ledger093|p093|settle|keep):[a-z]+' <<<"$1" | head -1 | tr -d '(' ;; esac; }
 seedk109() { seed109 "$1" "[{\"op\":\"$2\",\"keep\":\"$KEEP109\",\"tag\":\"$3\"${4:+,$4}}]"; }   # seedk109 ROOT OP TAG [JSON-FIELDS] — one op with this rehearsal's keep folder and TAG
 read109() {   # read109 MODE ROOT ARG… — rh109-read.php, read-only PHP through ROOT on a COPY in this rehearsal's folder, as the store's user, under the clock
-  (cd "$H109/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env LD_PRELOAD="$CLKPRE104" RH104_CLOCK_FILE="$CLKF104" "$PHPBIN" -d log_errors=0 "$H109/rh109-read.php" "$@" 2>/dev/null) || echo unread
+  (cd "$H109/v" && setpriv --reuid 1000 --regid 1000 --clear-groups -- env LD_PRELOAD="$CLKPRE104" RH104_CLOCK_FILE="$CLKF104" TMPDIR="$H109/v" "$PHPBIN" -d log_errors=0 "$H109/rh109-read.php" "$@" 2>/dev/null) || echo unread
 }
 # The pin's ladder, read by the RELEASE's own code from Git (S108H 1039–1096, carried), and the script's own lists: $X (the
 # LK reading's keys — the eight new keys among them, RD10), $NS (NS-G1's two), $NSF (K, Q and W.1) and $EVU (EVU-G1's

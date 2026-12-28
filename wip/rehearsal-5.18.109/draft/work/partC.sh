@@ -62,7 +62,7 @@ fi
 # the plants' expected fields, by plant kind (the design's, not a measurement): inert same; the two run by their own text on
 # their rule's field; the chained command setrun; every other display variable printed-only; R7's three on their own field
 VBC109_WANT="inert:same,fwwording:wording,feeson:setrun,chained:setrun$(tr ',' '\n' <<<"$DV109" | grep -vxE 'FW_WORDING_CMD|QF_FEES_ON_CMD' | tr 'A-Z' 'a-z' | sed 's/_cmd$//; s/$/:printed-only/; s/^/,/' | tr -d '\n'),qftool:qftool,wrapper:wrapper,verbs:verbs"
-VBD109="$(mktemp -d)"
+VBD109="$(mktemp -d -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"   # the step's work folder (round 3: never a /tmp entry a snapshot carries)
 VBC109="$(python3 -I - "$SRC109" "$VBD109" "$H109_DIR/rh109q.py" "$VBREF109" "$(qtv109 vtail109)" "$DV109" <<'PY'
 import subprocess, sys
 src, d, q, want, tailtext, dv = sys.argv[1:7]
@@ -120,8 +120,11 @@ fi
 #       P2.1 108-0 to 108-3z; P2.2 108-5 and 108-4 part one; P2.3 108-4 D1, 108-5 part two, 108-7; P2.4 108-6 and 108-8 to
 #       step 7; P2.5 108-8 steps 8–10; P2.6 108-9 — each boundary S108H's own top-level heading, asserted once and in order.
 # Then (a): each of the 108 variables, guards and function heads 109 reads starts exactly one line of what is sourced.
-# A part-3 step restores its shell from a snapshot and skips this whole block, from its first line to its last (devres109). ──
-H109_PREFIX="$(mktemp)"
+# A part-3 step restores its shell from a snapshot and skips this whole block, from its first line to its last (devres109).
+# The cut is written into the step's work folder (RH109_WORK, devres109's; round 3), so that a part-2 step stopped inside
+# the sourced cut leaves nothing under /tmp: devres109 removes that folder at EXIT. devres109 finds this block by its first
+# line, exactly as written here, and by its last, rm -f "$H109_PREFIX" — each once. ──
+H109_PREFIX="$(mktemp -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"
 H108_HARNESS109="$H109_DIR/../deploy-5.18.108/rehearse.sh"; RH109_P2STEP="${RH109_STEP:-}"
 case "$RH109_P2STEP" in P2.[1-6]) ;; '') ;; *) echo "refusing: this block sources part 2 (RH109_STEP P2.1–P2.6) or the whole cut (no RH109_STEP); a part-3 step skips it (${RH109_P2STEP})"; rm -f "$H109_PREFIX"; exit 2 ;; esac
 [ -f "$H108_HARNESS109" ] || { echo "refusing: 5.18.108's rehearsal is not beside this one"; rm -f "$H109_PREFIX"; exit 2; }

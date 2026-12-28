@@ -20,27 +20,34 @@
 #   pre4   the eight new keys still absent after pre1–pre3
 #   pre5   win-back as production reads it (notification_dedup present, 0 claims; wa_auto_sends with 0 winback rows) —
 #          where the chain's book lacks notification_dedup, made by rh109-seed nd_make and settled into S0 (settle109
-#          {"for":"nd_make"}: the seed's own names bind — there is no op nd_settle)
+#          {"for":"nd_make"}: the seed's own names bind — there is no op nd_settle); a refusal matched by its code
+#          ((nd:notmade): nd_make puts the book back itself — round 3), one FAIL, nothing kept
 #   pre5b  the Knowledge Base as production holds it (3767406's own seed_knowledge.php, only where the book has none)
 #   pre6   F16 (decided, round 2): production runs followup_enabled and followup_auto_send ON (RD14), so S0 does —
-#          6-0  the switches and the follow-up window read as the chain left them (fuwin109), recorded;
+#          6-0  the switches, the jobs' max age as THEY read it (rh109q.py fumax: p, d, k in PluginConfig's order — round 3)
+#               and the follow-up window (fuwin109, with that max age), read as the chain left them, recorded;
 #          6a   every conversation the chain left inside followup_scan's window or newer, and every open enquiry follow-up's
-#               copy of its stamp, aged out of the window through the seed's own op (fu_age, kept first, its ids recorded),
-#               then settled into S0 (settle109 {"for":"fu_age"}); read again by Python (fuwin: win=cand=later=openwin=
+#               copy of its stamp, aged out of the window through the seed's own op (fu_age, kept first, reading the max age
+#               through the installed plugin root as the jobs do: jobs_root), then settled into S0 (settle109
+#               {"for":"fu_age"}); the seed's max age and Python's asserted equal; every aged id and the exact shift
+#               written to $R109/fu_age-pre6-age.ids (0600) and checked against the answer's own sha16 and counts; a
+#               refusal matched by its code — one FAIL, nothing kept; read again by Python (fuwin: win=cand=later=openwin=
 #               opendue=approvedlive=0, the scan's own SQL standing in its file);
 #          6b   F16's revived follow-ups on a COPY of the book only ($H109/fucopy, removed in the step — where no master
 #               pass, no range sweep and no snapshot looks): threads beyond the window, 3767406's follow-up run closes them
-#               escalated, the pin's finds them due; and the window reader's positive control, an in-window thread found
-#               on the same copy; the live book never holds 109's range;
+#               escalated, the pin's finds them due (each reader given the jobs' max age: max_h); and the window reader's
+#               positive control, an in-window thread past the quiet hours found on the same copy; the live book never
+#               holds 109's range;
 #          6c   the switches turned on by 5.18.108's own set_config, each only where the chain's is not on;
 #          6d   the control: one master pass with the four follow-up jobs due, in followup_send's sending hours — each RUN,
-#               the Evolution stand-in not called, nothing in the window
+#               the Evolution stand-in not called, nothing in the window, the open follow-ups and approved drafts as before
 #   pre7   the settings text (the RH107SECRET- text; v10 cannot be planted — S108H's note carried)
-#   pre8   109's numbers read again after pre's writes
+#   pre8   109's numbers read again after pre's writes; no copy marker in the live data folder
 #   pre9   108's archived plans A and B still in the stand-in, with O15's two plans beside them
 #   pre10  PERSONA measured (MAP-rehearse §4) — the measuring run stops here: MEASURE ONLY
 #   pre11  a 5.18.109 --check on S0: GO (and 11e SA and FW ask uCRM nothing of their own, 11f A14 reads 5.18.108's copy)
-#   pre12  snap109 — S0, every reset109 returns here
+#   pre12  snap109 — S0, every reset109 returns here; then F16's per-case rule from S0 on (round 3): every master pass
+#          bracketed (master104 wrapped once: mwrap109), Evolution's count and the run counter at S0 recorded for 109-10
 # Every fixture is fictitious: numbers of 109's own range only, RH109SECRET- names, the amounts the maps name.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 echo; echo "== 109-pre. production now (S0, root docs/81 §R.6 RD25): $BV109 serving; Part QF's two switches absent; the stand-in uCRM's fee, withheld and kit products and O15's plans; the catalogue screen's two standards; O-9 reached as the owner reached it; win-back and the Knowledge Base as production reads them; the revived follow-ups on a copy; PERSONA measured; a $V109 --check GO; the snapshot =="
@@ -48,7 +55,7 @@ for f109 in run109c run_line109c last109 rc109 fresh109 checkgo109 a13keep109 jv
             cat103 seed109 seedk109 sd109 read109 owner104 dk104 u99_set u99_state_102 sv109 sv109e snap109 snapeq109 ahe108 migc108 \
             ledgerx109 keys109 prods109 ucat109 kyc109 wb109 kb109 qw109 uplans109 pinroot109 anc109 mutant109 okline noteline has fails \
             n103 live inst_ver check ph109 kept109 fuwin109 places109 setcfg106 setrc106 master104 kwin106 kdow104 clk_to104 fnow104 \
-            idle104 evo_calls; do
+            idle104 evo_calls fumax109 seedcode109 mwrap109 mpre109 mpost109 mpcheck109 evoexp109 fuage109 fuageback109 evoz109; do
   declare -F "$f109" >/dev/null || { echo "refusing: 109-pre needs $f109(), which neither 109-infra nor the chain defined"; exit 2; }
 done
 for v109 in DEPLOY109 P109 P109F V109 B109 B109F BV109 BRANCH109 R109 H109 OUT109 OUT108 RECS IN_CONTAINER PDD104_IN APPKEY99 U99_URL \
@@ -334,14 +341,37 @@ WB0_109="$(wb109)"
 case "$(kv109 "$WB0_109" table)" in
   absent)
     ND5_109="$(seedk109 "$BASE109" nd_make pre5-nd)"
-    if [ "$(sd109 "$ND5_109" nd)" = made ]; then
-      NS5_109="$(seedk109 "$BASE109" settle109 pre5-nd '"for":"nd_make"')"
-      check "$(sd109 "$ND5_109" op)|$(sd109 "$NS5_109" op)|$(sd109 "$NS5_109" for)|$(sd109 "$NS5_109" claims)|$(kept109)" "nd_make|settle109|nd_make|0|0" \
-        "109-pre5a notification_dedup was absent from the chain's book: made by 3767406's NotificationService::dedupMark (rh109-seed.php nd_make, kept first), then settled into S0 (settle109 for nd_make: no claim, the keep taken away)"
-    else
-      check "$(sd109 "$ND5_109" op)|$(sd109 "$ND5_109" nd)|$(kept109)" "nd_make|already|0" \
-        "109-pre5a nd_make found notification_dedup there after all (nd=already): nothing kept, nothing settled"
-    fi ;;
+    case "$(sd109 "$ND5_109" nd)" in
+      made)
+        NS5_109="$(seedk109 "$BASE109" settle109 pre5-nd '"for":"nd_make"')"
+        if [ "$(sd109 "$NS5_109" op)" = settle109 ]; then
+          check "$(sd109 "$ND5_109" op)|$(sd109 "$NS5_109" op)|$(sd109 "$NS5_109" for)|$(sd109 "$NS5_109" claims)|$(kept109)" "nd_make|settle109|nd_make|0|0" \
+            "109-pre5a notification_dedup was absent from the chain's book: made by 3767406's NotificationService::dedupMark (rh109-seed.php nd_make, kept first), then settled into S0 (settle109 for nd_make: no claim, the keep taken away)"
+        else
+          # settle109 refused ((settle:nd), (keep:otherdata)): nd_make's keep stands — the plant put back by nd_back, and S0
+          # is not made of it (one FAIL; nothing kept)
+          NB5_109="$(seedk109 "$BASE109" nd_back pre5-nd)"
+          check "refused:$(seedcode109 "$NS5_109" | grep . || echo nocode)|$(sd109 "$NB5_109" op)|$(kept109)" "settled|nd_back|0" \
+            "109-pre5a settle109 did not accept nd_make's plant (rh109-seed.php's refusal, by its code): the plant put back by nd_back, nothing kept — S0 holds no notification_dedup of this rehearsal's"
+        fi ;;
+      already)
+        check "$(sd109 "$ND5_109" op)|$(sd109 "$ND5_109" nd)|$(kept109)" "nd_make|already|0" \
+          "109-pre5a nd_make found notification_dedup there after all (nd=already): nothing kept, nothing settled" ;;
+      *)
+        # a refusal, matched by its CODE (round 3), in the seed's interface order (round 4): ONE FAIL naming the code (a
+        # refusal with none reads refused:nocode); THEN kept109 0 asserted — (nd:notmade) puts the book back itself and a
+        # refusal before the keep keeps nothing; and only where something is still kept (its put-back failed: its message
+        # says so) nd_back, said, so that nothing of pre5-nd stands to pre12
+        check "refused:$(seedcode109 "$ND5_109" | grep . || echo nocode)" "made|already" \
+          "109-pre5a nd_make did not make notification_dedup (rh109-seed.php's refusal, by its code: ${ND5_109:0:120}) — S0 lacks the table"
+        K5A_109="$(kept109)"
+        check "$K5A_109" "0" \
+          "109-pre5a′ after nd_make's refusal nothing is kept: (nd:notmade) puts the book back itself (round 3), and a refusal before the keep keeps nothing"
+        if [ "$K5A_109" != 0 ]; then
+          NB5_109="$(seedk109 "$BASE109" nd_back pre5-nd)"
+          echo "  note  RH-NOTE 109-pre5a: $K5A_109 file(s) still kept after nd_make's refusal (its own put-back did not hold) — nd_back run: $(sd109 "$NB5_109" op)$(seedcode109 "$NB5_109" | sed 's/^/ refused /'); kept now $(kept109) (109-pre12 reads kept109 0 again)"
+        fi ;;
+    esac ;;
   present) echo "  note  RH-NOTE 109-pre5a: notification_dedup is in the chain's book already — nothing written" ;;
   *) check "$WB0_109" "wb=read table=present|absent" "109-pre5a win-back could not be read" ;;
 esac
@@ -388,33 +418,77 @@ check "$(kv109 "$KB5_109" kb)|rows=$(kv109 "$KB5_109" rows)|$(kv109 "$KB5_109" s
 # snapshot looks; and a control reading after master's pass asserts the Evolution stand-in received nothing outside a run.
 # The range-free reading at S0 is not broken by fu_add's threads: they are planted where it does not look (the copy,
 # removed before the step ends), never excluded from it. ──
-# pre6-0 — as the chain left them, recorded whatever they are
+# pre6-0 — as the chain left them, recorded whatever they are; the jobs' max age as THEY read it (round 3: rh109q.py fumax
+# over <plugin>/data/config.json, <data>/config.json and kyc_config.json in PluginConfig's order — not k alone), and the
+# window read with it: fuwin's max_h is those hours ('-': no file decides, the scan's own default, fumax's scan=)
 FE0_109="$(kvs109 kjv followup_enabled)|$(kvs109 sjv followup_enabled)"; FA0_109="$(kvs109 kjv followup_auto_send)|$(kvs109 sjv followup_auto_send)"
-FUMK109="$(kvs109 kjv followup_max_age_hours)"
-case "$FUMK109" in absent) FUMAX109="-" ;; \"[0-9]*\"|[0-9]*) FUMAX109="$(tr -cd '0-9.' <<<"$FUMK109")"; FUMAX109="${FUMAX109%%.*}" ;; *) FUMAX109="-" ;; esac   # '-': the scan's own default, read from its text
+FUMX109="$(fumax109)"; FUMAX109="$(kv109 "$FUMX109" fumax)"
 FW60_109="$(fuwin109)"; FUMAXN109="$(kv109 "$FW60_109" max_h)"
-check "$(kv109 "$FW60_109" fuwin)|$(kv109 "$FW60_109" sql)|$(kv109 "$FW60_109" now)|$(case "$FUMAXN109" in ''|*[!0-9]*) echo "max:$FUMAXN109" ;; *) echo hours ;; esac)" "read|same|clock|hours" \
-  "109-pre6-0 the follow-up window read as the chain left it (rh109q.py fuwin, under the clock; the scan's own candidate SQL standing in followup_scan.php): $(cut -d' ' -f2- <<<"$FW60_109") — followup_enabled $FE0_109, followup_auto_send $FA0_109 (k|s), followup_max_age_hours ${FUMK109} (the jobs read $FUMAXN109 h)"
-echo "  note  RH-NOTE 109-pre6-0: as the chain left them — followup_enabled $FE0_109, followup_auto_send $FA0_109 (kyc_config.json|the store row); the window: $(cut -d' ' -f2- <<<"$FW60_109")"
-# pre6a — every stamp inside the window or newer aged out, kept first; then settled into S0
-FAG109="$(seedk109 "$BASE109" fu_age pre6-age '"beyond_h":48')"
+check "$(kv109 "$FW60_109" fuwin)|$(kv109 "$FW60_109" sql)|$(kv109 "$FW60_109" now)|$(case "$FUMAXN109" in ''|*[!0-9.]*) echo "max:$FUMAXN109" ;; *) echo hours ;; esac)|$(case "$FUMAX109" in -|[0-9]*) echo usable ;; *) echo "fumax:${FUMX109:0:80}" ;; esac)|$( [ -n "$FUMAXN109" ] && [ "$FUMAXN109" = "$( [ "$FUMAX109" = - ] && kv109 "$FUMX109" scan || echo "$FUMAX109")" ] && echo agree || echo "differs:$FUMAXN109")" \
+      "read|same|clock|hours|usable|agree" \
+  "109-pre6-0 the follow-up window read as the chain left it (rh109q.py fuwin, under the clock; the scan's own candidate SQL standing in followup_scan.php): $(cut -d' ' -f2- <<<"$FW60_109") — followup_enabled $FE0_109, followup_auto_send $FA0_109 (k|s); the jobs' max age as they read it (rh109q.py fumax: $FUMX109) — a number or the scan's own default, never unusable — and fuwin's max_h those hours ($FUMAXN109 h)"
+echo "  note  RH-NOTE 109-pre6-0: as the chain left them — followup_enabled $FE0_109, followup_auto_send $FA0_109 (kyc_config.json|the store row); the jobs' max age $FUMX109; the window: $(cut -d' ' -f2- <<<"$FW60_109")"
+# pre6a — every stamp inside the window or newer aged out, kept first; then settled into S0. The seed reads the max age as the
+# jobs do (jobs_root: the installed plugin root, whose data/config.json PluginConfig reads first — round 3); its reading and
+# Python's are asserted equal in both of its answering branches; where it aged, every aged id and the exact shift go into
+# $R109/fu_age-pre6-age.ids (0600), checked against the answer's own sha16 and counts — the step's record of what moved,
+# after settle109 has taken the kept book away. A refusal is matched by its CODE: one FAIL, and nothing may stay kept.
+idsha109() { if [ "${1:--}" = - ]; then echo -; else printf %s "$1" | sha256sum | cut -c1-16; fi; }   # idsha109 LIST — the seed's sha16 of a comma-joined id list ('-' for none)
+idsn109() { if [ "${1:--}" = - ]; then echo 0; else tr ',' '\n' <<<"$1" | grep -c .; fi; }          # idsn109 LIST — how many ids
+FAG109="$(seedk109 "$BASE109" fu_age pre6-age '"beyond_h":48,"jobs_root":"'"$PD"'"')"
+FAGC109="$(seedcode109 "$FAG109")"
 case "$(sd109 "$FAG109" kept)" in
   book)
-    FST109="$(seedk109 "$BASE109" settle109 pre6-age '"for":"fu_age"')"
-    check "$(sd109 "$FAG109" op)|$(sd109 "$FAG109" fuage)|$(sd109 "$FAG109" win)|$(sd109 "$FAG109" openwin)|$(sd109 "$FAG109" approvedlive)|$(sd109 "$FST109" op)|$(sd109 "$FST109" for)|$(sd109 "$FST109" win)|$(sd109 "$FST109" openwin)|$(sd109 "$FST109" approvedlive)" \
-          "fu_age|aged|0|0|0|settle109|fu_age|0|0|0" \
-      "109-pre6a every conversation the chain left inside followup_scan's window or newer ($(sd109 "$FAG109" aged) conversation(s), $(sd109 "$FAG109" aged_fu) open follow-up copy(ies)) aged out of it through rh109-seed.php fu_age (kept first, its own scan comparison; ids $(sd109 "$FAG109" ids_sha)), so none lies in it, no open enquiry follow-up's copy is live and no approved draft's conversation is live; then settled into S0 (settle109 for fu_age, the same three counts 0, the keep taken away)"
-    echo "  note  RH-NOTE 109-pre6a: fu_age moved $(sd109 "$FAG109" aged) conversation stamp(s) $(sd109 "$FAG109" shift_h) h back (ids, first 40: $(sd109 "$FAG109" ids); sha16 $(sd109 "$FAG109" ids_sha)) and $(sd109 "$FAG109" aged_fu) open follow-up copy(ies); before: win $(sd109 "$FAG109" win0), openwin $(sd109 "$FAG109" openwin0), approvedlive $(sd109 "$FAG109" approvedlive0); the book's digest before $(sd109 "$FAG109" dig)" ;;
+    FST109="$(seedk109 "$BASE109" settle109 pre6-age '"for":"fu_age","jobs_root":"'"$PD"'"')"
+    if [ "$(sd109 "$FST109" op)" = settle109 ]; then
+      check "$(sd109 "$FAG109" op)|$(sd109 "$FAG109" fuage)|$(sd109 "$FAG109" win)|$(sd109 "$FAG109" openwin)|$(sd109 "$FAG109" approvedlive)|$(sd109 "$FAG109" kept_files)|$(sd109 "$FST109" op)|$(sd109 "$FST109" for)|$(sd109 "$FST109" win)|$(sd109 "$FST109" openwin)|$(sd109 "$FST109" approvedlive)|$(sd109 "$FST109" max_age_h)|$(sd109 "$FST109" max_from)|$(sd109 "$FST109" kept_files)" \
+            "fu_age|aged|0|0|0|3|settle109|fu_age|0|0|0|$(sd109 "$FAG109" max_age_h)|$(sd109 "$FAG109" max_from)|0" \
+        "109-pre6a every conversation the chain left inside followup_scan's window or newer ($(sd109 "$FAG109" aged) conversation(s), $(sd109 "$FAG109" aged_fu) open follow-up copy(ies)) aged out of it through rh109-seed.php fu_age (the book kept first, three files; its own scan comparison), so none lies in it, no open enquiry follow-up's copy is live and no approved draft's conversation is live; then settled into S0 (settle109 for fu_age, the same three counts 0, reading the same max age, the keep taken away)"
+      FAIDS109="$R109/fu_age-pre6-age.ids"
+      ( umask 077; { printf 'shift_s=%s\n' "$(sd109 "$FAG109" shift_s)"; printf 'ids=%s\n' "$(sd109 "$FAG109" ids_all)"; printf 'fuids=%s\n' "$(sd109 "$FAG109" fuids_all)"; } > "$FAIDS109" )
+      FAI1_109="$(sed -n 's/^ids=//p' "$FAIDS109")"; FAI2_109="$(sed -n 's/^fuids=//p' "$FAIDS109")"
+      check "$(stat -c %a "$FAIDS109" 2>/dev/null)|$(grep -c . "$FAIDS109" 2>/dev/null)|$(idsha109 "$FAI1_109")|$(idsn109 "$FAI1_109")|$(idsha109 "$FAI2_109")|$(idsn109 "$FAI2_109")|$(sed -n 's/^shift_s=//p' "$FAIDS109")|$(case "$(sd109 "$FAG109" shift_s)" in ''|*[!0-9]*) echo unread ;; 0) echo zero ;; *) echo seconds ;; esac)" \
+            "600|3|$(sd109 "$FAG109" ids_sha)|$(sd109 "$FAG109" aged)|$(sd109 "$FAG109" fuids_sha)|$(sd109 "$FAG109" aged_fu)|$(sd109 "$FAG109" shift_s)|seconds" \
+        "109-pre6a″′ the record of what fu_age moved, in full (round 3): $FAIDS109 (0600, three lines) holds every aged conversation id and every aged open follow-up id — their sha16 the answer's own ids_sha and fuids_sha, as many as it aged — and the exact shift in seconds (old stamp = new + shift_s), so the step's record says which rows moved and by how much after settle109 has taken the kept book away"
+      echo "  note  RH-NOTE 109-pre6a: fu_age moved $(sd109 "$FAG109" aged) conversation stamp(s) back by $(sd109 "$FAG109" shift_s) s (about $(sd109 "$FAG109" shift_h) h; ids in $FAIDS109, sha16 $(sd109 "$FAG109" ids_sha); the first 40: $(sd109 "$FAG109" ids)) and $(sd109 "$FAG109" aged_fu) open follow-up copy(ies) (sha16 $(sd109 "$FAG109" fuids_sha)); before: win $(sd109 "$FAG109" win0), openwin $(sd109 "$FAG109" openwin0), approvedlive $(sd109 "$FAG109" approvedlive0); the book's digest before $(sd109 "$FAG109" dig)"
+    else
+      # settle109 refused ((settle:fuage:…), (keep:otherdata)): fu_age's keep stands — the book put back by fu_age_back, the
+      # FAIL recorded, and the window is NOT emptied into S0
+      FAB109="$(seedk109 "$BASE109" fu_age_back pre6-age)"
+      check "refused:$(seedcode109 "$FST109" | grep . || echo nocode)|$(sd109 "$FAB109" op)|$(kept109)" "settled|fu_age_back|0" \
+        "109-pre6a settle109 did not accept fu_age's plant (rh109-seed.php's refusal, by its code): the book put back by fu_age_back, nothing kept — the follow-up window was NOT emptied into S0"
+    fi ;;
   none)
-    check "$(sd109 "$FAG109" op)|$(sd109 "$FAG109" fuage)|$(kept109)" "fu_age|none|0" \
+    check "$(sd109 "$FAG109" op)|$(sd109 "$FAG109" fuage)|$(sd109 "$FAG109" kept_files)|$(kept109)" "fu_age|none|0|0" \
       "109-pre6a nothing the chain left lies inside followup_scan's window (fu_age: nothing to age, nothing kept, nothing settled)" ;;
-  *) check "${FAG109:0:120}" "fu_age kept=book|none" "109-pre6a the follow-up window could not be emptied (rh109-seed.php fu_age's answer)" ;;
+  *)
+    # a refusal, matched by its CODE (round 3), in the seed's interface order (round 4): ONE FAIL naming the code (a refusal
+    # with none reads refused:nocode — never "unread", which is a reader's word); THEN kept109 0 asserted — (fuage:notmoved)
+    # and (fuage:notaged:…) put the book back themselves and a refusal before the keep keeps nothing; and only where
+    # something is still kept (its message then says it could NOT be put back) fu_age_back, said, so that nothing of
+    # pre6-age stands to pre12
+    check "refused:${FAGC109:-nocode}" "aged|none" \
+      "109-pre6a fu_age did not empty the follow-up window (rh109-seed.php's refusal, by its code: ${FAG109:0:160})"
+    K6A_109="$(kept109)"
+    check "$K6A_109" "0" \
+      "109-pre6a″′ after fu_age's refusal nothing is kept: (fuage:notmoved) and (fuage:notaged:…) put the book back themselves (round 3), and a refusal before the keep keeps nothing"
+    if [ "$K6A_109" != 0 ]; then
+      FAB109="$(seedk109 "$BASE109" fu_age_back pre6-age)"
+      echo "  note  RH-NOTE 109-pre6a: $K6A_109 file(s) still kept after fu_age's refusal (its own put-back did not hold) — fu_age_back run: $(sd109 "$FAB109" op)$(seedcode109 "$FAB109" | sed 's/^/ refused /'); kept now $(kept109) (109-pre12 reads kept109 0 again)"
+    fi ;;
 esac
 FW6A_109="$(fuwin109)"
+# the jobs' max age read twice, the same (round 3), in both of fu_age's answering branches (aged and none)
+case "$(sd109 "$FAG109" fuage)" in
+  aged|none)
+    check "$(sd109 "$FAG109" max_age_h)|$(sd109 "$FAG109" max_from)|$(sd109 "$FAG109" max_unread)|$(sd109 "$FAG109" cfgroot)" "$(kv109 "$FW6A_109" max_h)|$(kv109 "$FUMX109" from)|$(kv109 "$FUMX109" unread)|jobs" \
+      "109-pre6a″ the jobs' max age read twice, the same: rh109-seed.php fu_age's (PluginConfig::read through the installed plugin root, jobs_root) and Python's (rh109q.py fuwin's max_h; fumax's from= and unread=) — so the PHP and the Python windows are one window" ;;
+esac
 check "$(kv109 "$FW6A_109" win)|$(kv109 "$FW6A_109" cand)|$(kv109 "$FW6A_109" later)|$(kv109 "$FW6A_109" openwin)|$(kv109 "$FW6A_109" opendue)|$(kv109 "$FW6A_109" approvedlive)|$(kv109 "$FW6A_109" sql)|$(kv109 "$FW6A_109" now)|$(kept109)" \
       "0|0|0|0|0|0|same|clock|0" \
-  "109-pre6a' the second reader, in Python (rh109q.py fuwin, under the clock): no conversation inside the window, no candidate by the scan's own SQL, none waiting to become one, no open enquiry follow-up live or due, no approved draft on a live conversation; nothing kept"
-# pre6b — F16's revived follow-ups, on the copy only; and the window reader's positive control on the same copy
+  "109-pre6a' the second reader, in Python (rh109q.py fuwin, under the clock, the jobs' max age): no conversation inside the window, no candidate by the scan's own SQL, none waiting to become one, no open enquiry follow-up live or due, no approved draft on a live conversation; nothing kept"
+# pre6b — F16's revived follow-ups, on the copy only; and the window reader's positive control on the same copy. Every
+# fu_add reads the max age as the jobs do (jobs_root, round 3), and each read109 fu is given it (MAXAGE: FUMAX109)
 FUC109="$H109/fucopy"; rm -rf "$FUC109"; mkdir -p "$FUC109"
 sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
 FUCP109="$(python3 -I - "$DATA/plugin.sqlite3" "$FUC109/plugin.sqlite3" <<'PY' 2>/dev/null
@@ -427,20 +501,21 @@ PY
 )"
 for f109 in kyc_config.json config.json; do [ ! -f "$DATA/$f109" ] || cp -p "$DATA/$f109" "$FUC109/$f109"; done
 : > "$FUC109/.rh109-copy"; chown -R 1000:1000 "$FUC109"; chmod 700 "$FUC109"
-FUA109="$(seed109 "$BASE109" "[{\"op\":\"fu_add\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-fu\",\"threads\":3,\"ago_h\":$(( $(n103 "$FUMAXN109") + 48 ))}]" "$FUC109")"
-FUB109="$(read109 fu "$BASE109" "$FUC109")"; FUP109="$(read109 fu "$(pinroot109)" "$FUC109")"
+AGO6B_109=$(( $(n103 "${FUMAXN109%%.*}") + 48 ))   # two days beyond the jobs' max age (fuwin's max_h)
+FUA109="$(seed109 "$BASE109" "[{\"op\":\"fu_add\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-fu\",\"threads\":3,\"ago_h\":$AGO6B_109,\"jobs_root\":\"$PD\"}]" "$FUC109")"
+FUB109="$(read109 fu "$BASE109" "$FUC109" "${FUMAX109:--}")"; FUP109="$(read109 fu "$(pinroot109)" "$FUC109" "${FUMAX109:--}")"
 FUK109="$(seed109 "$BASE109" "[{\"op\":\"fu_back\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-fu\"}]" "$FUC109")"
-FUI109="$(seed109 "$BASE109" "[{\"op\":\"fu_add\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-in\",\"threads\":1,\"ago_h\":30}]" "$FUC109")"
+FUI109="$(seed109 "$BASE109" "[{\"op\":\"fu_add\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-in\",\"threads\":1,\"ago_h\":30,\"jobs_root\":\"$PD\"}]" "$FUC109")"
 FWC109="$(fuwin109 "$FUC109")"
 FUIK109="$(seed109 "$BASE109" "[{\"op\":\"fu_back\",\"keep\":\"$KEEP109\",\"tag\":\"pre6b-in\"}]" "$FUC109")"
 FWC2_109="$(fuwin109 "$FUC109")"
 rm -rf "$FUC109"
-check "$FUCP109|$(sd109 "$FUA109" op)|$(sd109 "$FUA109" window)|$(sd109 "$FUA109" copy)|$(kv109 "$FUB109" fu)|$(kv109 "$FUB109" threads)|$(kv109 "$FUB109" esc)|$(kv109 "$FUB109" due)|$(kv109 "$FUB109" outwin)|$(kv109 "$FUB109" arity)|$(kv109 "$FUP109" threads)|$(kv109 "$FUP109" esc)|$(kv109 "$FUP109" due)|$(kv109 "$FUP109" outwin)|$(kv109 "$FUP109" arity)|$(sd109 "$FUK109" op)" \
-      "copied|fu_add|out|1|read|3|3|0|3|3|3|0|3|3|4|fu_back" \
-  "109-pre6b F16 on a copy of the book (never the live one): three enquiry threads planted by 3767406's own ConversationService beyond followup_max_age_hours ($FUMAXN109 h) by two days — so followup_scan would never open them — read by each release's own follow-up text rule: 3767406's (threadText with three arguments) closes all three escalated, the pin's (four) finds all three due — Part FW's strip; the plant put back"
-check "$(sd109 "$FUI109" op)|$(sd109 "$FUI109" window)|$(kv109 "$FWC109" win)|$(kv109 "$FWC109" cand)|$(kv109 "$FWC109" sql)|$(sd109 "$FUIK109" op)|$(kv109 "$FWC2_109" win)|$( [ -e "$FUC109" ] && echo left || echo gone)|$(kept109)|$(grep -rlaE "$RX109" "$DATA" 2>/dev/null | grep -c .)" \
-      "fu_add|in|1|1|same|fu_back|0|gone|0|0" \
-  "109-pre6b' the window reader's positive control, on the same copy: one thread planted 30 h back (inside the window, past the quiet hours) is the one conversation fuwin finds in the window and the one candidate the scan's own SQL counts — the same reading that reads 0 on the live book; put back, it reads 0 again; the copy removed, nothing kept, none of 109's numbers in the live data folder"
+check "$FUCP109|$(sd109 "$FUA109" op)|$(sd109 "$FUA109" window)|$(sd109 "$FUA109" copy)|$(sd109 "$FUA109" max_from)|$(sd109 "$FUA109" kept_files)|$(kv109 "$FUB109" fu)|$(kv109 "$FUB109" threads)|$(kv109 "$FUB109" esc)|$(kv109 "$FUB109" due)|$(kv109 "$FUB109" outwin)|$(kv109 "$FUB109" arity)|$(kv109 "$FUB109" max_h)|$(kv109 "$FUP109" threads)|$(kv109 "$FUP109" esc)|$(kv109 "$FUP109" due)|$(kv109 "$FUP109" outwin)|$(kv109 "$FUP109" arity)|$(kv109 "$FUP109" max_h)|$(sd109 "$FUK109" op)|$(sd109 "$FUK109" kept_files)" \
+      "copied|fu_add|out|1|$(kv109 "$FUMX109" from)|3|read|3|3|0|3|3|$FUMAXN109|3|0|3|3|4|$FUMAXN109|fu_back|0" \
+  "109-pre6b F16 on a copy of the book (never the live one): three enquiry threads planted by 3767406's own ConversationService ${AGO6B_109} h back, two days beyond the jobs' max age ($FUMAXN109 h, read as they read it) — so followup_scan would never open them — read by each release's own follow-up text rule, each reader given that max age (max_h): 3767406's (threadText with three arguments) closes all three escalated, the pin's (four) finds all three due — Part FW's strip; the plant put back, nothing left under its tag"
+check "$(sd109 "$FUI109" op)|$(sd109 "$FUI109" window)|$(sd109 "$FUI109" past_quiet)|$(kv109 "$FWC109" win)|$(kv109 "$FWC109" cand)|$(kv109 "$FWC109" sql)|$(sd109 "$FUIK109" op)|$(kv109 "$FWC2_109" win)|$( [ -e "$FUC109" ] && echo left || echo gone)|$(kept109)|$(grep -rlaE "$RX109" "$DATA" 2>/dev/null | grep -c .)" \
+      "fu_add|in|1|1|1|same|fu_back|0|gone|0|0" \
+  "109-pre6b' the window reader's positive control, on the same copy: one thread planted 30 h back (inside the window, past the quiet hours: past_quiet) is the one conversation fuwin finds in the window and the one candidate the scan's own SQL counts — the same reading that reads 0 on the live book; put back, it reads 0 again; the copy removed, nothing kept, none of 109's numbers in the live data folder"
 # pre6c — the switches on, as production runs them: 5.18.108's own set_config (the owner's printed form, setcfg106), each only
 # where the chain's value is not on in both places
 onv109() { case "${1:-}" in '"1"'|1|true|'"true"'|'"on"'|'"yes"') echo on ;; *) echo off ;; esac; }   # onv109 JSON — a switch's value in k, on or off (the set_config forms; anything else off)
@@ -460,14 +535,32 @@ check "$(tr ' ' '\n' <<<"$PL6C_109" | sed -E 's/^([a-z_]+)=k:([a-z0-9]+),s:([a-z
   "109-pre6c both follow-up switches on in kyc_config.json and the store row (rh109q.py places109: $PL6C_109) — S0 as production runs it (RD14)"
 # pre6d — the control: one master pass with the four follow-up jobs due, inside followup_send's sending hours (09:00 Kampala
 # on the next date that is not a Sunday: H106's kwin106 — outside them no send could happen and the reading would prove
-# nothing); each job RUN in master's own output; the Evolution stand-in not called; nothing in the window after
+# nothing); each job RUN in master's own output; the Evolution stand-in not called; nothing in the window after. On Uganda
+# followup_close ends with FollowUpService::expireStale (3767406 cron/followup_close.php:85–92; FollowUpService.php:218–239):
+# up to 200 open enquiry follow-ups whose customer, by the row's copy AND the conversation's, wrote before staleBefore —
+# every one fu_age aged, and any the chain left stale — close 'expired'. That is correct behaviour, so it is COUNTED, never
+# assumed away (decided, round 4; fu_age is not changed for it): before the pass rh109q.py fuwin reads expire=, the rows
+# expireStale's own query selects under the pass's clock and max age; after it the open enquiry follow-ups are fewer by
+# exactly that, followup_close's own line says exactly that (closed=0 expired=<n>, no line where it closes none), and the
+# approved drafts fall by exactly the approved drafts on the rows it expires (expireappr=; round 4's check)
 clk_to104 "$(kwin106)" || true
-idle104; E6D0_109="$(evo_calls)"; T6D_109="$(fnow104)"
+idle104; E6D0_109="$(evo_calls)"; T6D_109="$(fnow104)"; FW6D0_109="$(fuwin109)"
 R6D_109="$(master104 109-pre6d followup_close followup_scan followup_run followup_send)"; F6D_109="$R104/logs/master-109-pre6d.out"
 idle104; E6D1_109="$(evo_calls)"; FW6D_109="$(fuwin109)"
-check "$( [ "$(kdow104 "$T6D_109")" != 7 ] && echo weekday)|$(H6D=$(TZ=Africa/Kampala date -d "@$T6D_109" +%H); [ "$((10#$H6D))" -ge 8 ] && [ "$((10#$H6D))" -le 19 ] && echo window)|$R6D_109|$(for j109 in followup_close followup_scan followup_run followup_send; do grep -c "\] \[master\] RUN $j109\$" "$F6D_109" 2>/dev/null; done | paste -sd, -)|$(( E6D1_109 - E6D0_109 ))|$(kv109 "$FW6D_109" cand)|$(kv109 "$FW6D_109" opendue)|$(kv109 "$FW6D_109" approvedlive)" \
-      "weekday|window|0|1,1,1,1|0|0|0|0" \
-  "109-pre6d the control after master's pass ($(kday104 "$T6D_109") $(TZ=Africa/Kampala date -d "@$T6D_109" +%H:%M) Kampala, inside followup_send's sending hours, both switches on): followup_close, followup_scan, followup_run and followup_send each RUN in master's own output, exit 0; the Evolution stand-in received nothing; still no candidate, no open follow-up due, no approved draft on a live conversation — 108-10a's Evolution reading (nothing outside a run) holds from S0 on"
+X6D_109="$(kv109 "$FW6D0_109" expire)"; O6D0_109="$(kv109 "$FW6D0_109" open)"; A6D0_109="$(kv109 "$FW6D0_109" approved)"
+# expireStale's rows may carry approved drafts (FS-13: H106 planted some), and fuwin counts approved drafts on OPEN rows
+# only, so the approved drafts fall by exactly expireappr= (round 4's check, new problem 1); followup_close's own loop
+# runs before expireStale, so a row it closes never reaches expireStale and closed=0 holds only while closable= is 0 —
+# 109-pre6d-0 asserts that before the pass, by its own name, so a closable row cannot corrupt the close-line comparison
+XA6D_109="$(kv109 "$FW6D0_109" expireappr)"; CL6D_109="$(kv109 "$FW6D0_109" closable)"
+check "closable=${CL6D_109:-unread}" "closable=0" \
+  "109-pre6d-0 before master's pass no open enquiry follow-up is one followup_close's own loop would close (rh109q.py fuwin's closable=, a lower bound; its whole reading: $FW6D0_109)"
+XO6D_109="$(case "$X6D_109:$XA6D_109:$O6D0_109:$A6D0_109" in *[!0-9:]*|:*|*::*|*:) echo "unread:$X6D_109:$XA6D_109:$O6D0_109:$A6D0_109" ;; *) echo "$(( O6D0_109 - X6D_109 )):$(( A6D0_109 - XA6D_109 ))" ;; esac)"
+XL6D_109="$(case "$X6D_109" in ''|*[!0-9]*) echo "unread:$X6D_109" ;; 0) echo none ;; *) echo "[followup_close] closed=0 expired=$X6D_109" ;; esac)"
+FC6D_109="$(grep -oE '\[followup_close\] closed=[0-9]+( expired=[0-9]+)?' "$F6D_109" 2>/dev/null | tail -n1)"
+check "$( [ "$(kdow104 "$T6D_109")" != 7 ] && echo weekday)|$(H6D=$(TZ=Africa/Kampala date -d "@$T6D_109" +%H); [ "$((10#$H6D))" -ge 8 ] && [ "$((10#$H6D))" -le 19 ] && echo window)|$R6D_109|$(for j109 in followup_close followup_scan followup_run followup_send; do grep -c "\] \[master\] RUN $j109\$" "$F6D_109" 2>/dev/null; done | paste -sd, -)|$(( E6D1_109 - E6D0_109 ))|$(kv109 "$FW6D_109" cand)|$(kv109 "$FW6D_109" opendue)|$(kv109 "$FW6D_109" approvedlive)|$(kv109 "$FW6D_109" open):$(kv109 "$FW6D_109" approved)|${FC6D_109:-none}" \
+      "weekday|window|0|1,1,1,1|0|0|0|0|$XO6D_109|$XL6D_109" \
+  "109-pre6d the control after master's pass ($(kday104 "$T6D_109") $(TZ=Africa/Kampala date -d "@$T6D_109" +%H:%M) Kampala, inside followup_send's sending hours, both switches on): followup_close, followup_scan, followup_run and followup_send each RUN in master's own output, exit 0; the Evolution stand-in received nothing; still no candidate, no open follow-up due, no approved draft on a live conversation; the open enquiry follow-ups fewer by exactly the ${X6D_109:-?} FollowUpService::expireStale closes (read before the pass by its own query: rh109q.py fuwin's expire=, the pass's clock and max age; ${O6D0_109:-?} before), followup_close's own line saying exactly that (closed=0 expired=${X6D_109:-?}, no line where it closes none), and the approved drafts fewer by exactly the ${XA6D_109:-?} on the rows it expires (${A6D0_109:-?} before; closable=${CL6D_109:-?}) — nothing opened, drafted or sent; 108-10a's Evolution reading (nothing outside a run) holds from S0 on"
 
 # ── pre7 — the settings text (S108H's pre2, one release on): v10 cannot be planted — its bytes are production's, in no file of
 # this repository — so the RH107SECRET- text 107-pre5 planted stays, read in both places (its sha256 prefix, never the text). ──
@@ -483,9 +576,9 @@ NP8_109="$(for i109 in $(seq -w 0 99); do grep -qxF -- "$(ph109 "$i109")" "$NAME
 NF8_109="$(for i109 in $(seq -w 0 99); do grep -qxF -- "$(ph109 "$i109")" "$R109/phones109.txt" 2>/dev/null && echo x; done | grep -c .)"
 ND8_109="$(grep -rlaE "$RX109" "$DATA" "$PD/data" "$RECS" "$U99" 2>/dev/null | wc -l | tr -d ' ')"
 NDC8_109="$(grep -rlaE "$RXC108" "$DATA" 2>/dev/null | wc -l | tr -d ' ')"
-check "$NP8_109|$NF8_109|$ND8_109|$( [ "$(n103 "$NDC8_109")" -ge 1 ] && echo read)|$(stat -c %a "$FORMS109" 2>/dev/null)|$(grep -cxF 'RH109SECRET-' "$NM109F" 2>/dev/null)" \
-      "100|100|0|read|600|1" \
-  "109-pre8 109's own numbers ($PR109<NN>) read again at S0: all 100 in the names pattern and in phones109.txt, the forms file 0600, RH109SECRET- in the names pattern; none in the data folders, the records or the stand-in uCRM after 109-pre's writes — 106's range found in the data folder by the same reading"
+check "$NP8_109|$NF8_109|$ND8_109|$( [ "$(n103 "$NDC8_109")" -ge 1 ] && echo read)|$(stat -c %a "$FORMS109" 2>/dev/null)|$(grep -cxF 'RH109SECRET-' "$NM109F" 2>/dev/null)|$( [ -e "$DATA/.rh109-copy" ] && echo marker || echo nomarker)" \
+      "100|100|0|read|600|1|nomarker" \
+  "109-pre8 109's own numbers ($PR109<NN>) read again at S0: all 100 in the names pattern and in phones109.txt, the forms file 0600, RH109SECRET- in the names pattern; none in the data folders, the records or the stand-in uCRM after 109-pre's writes — 106's range found in the data folder by the same reading; the live data folder holds no copy marker (.rh109-copy: fu_add and fu_back acted on the copy alone, round 3)"
 
 # ── pre9 — 108's archived plans still in the stand-in (MAP-rehearse §5 pre9): A (#$PA108, archived exactly true) and B
 # (#$PB108, archived 1) as 108-pre8 planted them, read by SA's own rule (rh109q.py plans109, unchanged — RD11), with O15's
@@ -719,3 +812,17 @@ check "$(snapeq109)|$( [ -d "$R104/dsnap/pre109/data" ] && echo snap)|$(kept109)
 PL12_109="$(uplans109)"; u99_set 'plans_500=true'; SN12_109="$(snapeq109)"; u99_set
 check "$(case "$SN12_109" in *state.json*) echo seen ;; *) echo "missed:$SN12_109" ;; esac)|$(snapeq109)|$(u99_state_102)|$(uplans109)" "seen|same|base|$PL12_109" \
   "109-pre12' the snapshot's control: the stand-in's state moved by its own writer is named (state.json), and put back by u99_set the snapshot reads the same, the plans as planted"
+# ── pre12″ — F16's per-case rule from S0 on (decided, round 3; FIXTURES F16 "Every case after S0"): Evolution's count and the
+# run counter at S0 (109-10's reading counts from here: evoz109), no pass recorded and no follow-up send declared yet; then
+# master104 — the chain's, which master106 calls — wrapped once (mwrap109), so that every master pass from S0 on records its
+# window and Evolution's calls whoever runs it, asserted at every reset109 and at 109-10 (mpcheck109). The wrap's control: the
+# chain's own body kept whole as master104_s0 and called by the wrapper alone, a second mwrap109 changing nothing; the
+# bracket's own reading taken once at S0 on a control file — the window empty, Evolution read twice the same ──
+EVOS0_109="$(evo_calls)"; RUNS0_109="$(n103 "$(cat "$SB/runs" 2>/dev/null)")"
+rm -f "$MPL109" "$R109/mpass109.checked" "$R109/mpass109.expect"; : > "$EVX109"
+M104A_109="$(declare -f master104 | tail -n +2)"
+mwrap109; MW12_109=$?; mwrap109; MW12_109="$MW12_109:$?"
+MPL12_109="$MPL109"; MPL109="$R109/mpass109.ctl"; rm -f "$MPL109"; mpre109 109-pre12-ctl; mpost109 0; MPC12_109="$(cat "$MPL109" 2>/dev/null)"; rm -f "$MPL109"; MPL109="$MPL12_109"
+check "$MW12_109|$( [ -n "$M104A_109" ] && [ "$(declare -f master104_s0 | tail -n +2)" = "$M104A_109" ] && echo kept)|$(declare -f master104 | grep -c 'master104_s0 ')|$( [ "$(declare -f master106 | grep -c 'master104 ')" -ge 1 ] && echo via106)|$(kv109 "$MPC12_109" cand)|$(kv109 "$MPC12_109" opendue)|$(kv109 "$MPC12_109" approvedlive)|$( [ -n "$(kv109 "$MPC12_109" e0)" ] && [ "$(kv109 "$MPC12_109" e0)" = "$(kv109 "$MPC12_109" e1)" ] && echo evo)|$(kv109 "$MPC12_109" expect)|$( [ -e "$MPL109" ] && echo log || echo nolog)|$( [ -e "$R109/mpass109.ctl" ] && echo ctl || echo noctl)|$(grep -c . "$EVX109")|$( [ "$EVOS0_109" = "$(evo_calls)" ] && echo evo0)|$(kv109 "$MPC12_109" sends):$(kv109 "$MPC12_109" fus)" \
+      "0:0|kept|1|via106|0|0|0|evo|0|nolog|noctl|0|evo0|-:-" \
+  "109-pre12″ F16's per-case rule from S0 on (round 3): master104 — which master106 calls — wrapped once (a second wrap changes nothing), the chain's own kept whole as master104_s0 and called by the wrapper alone, so every master pass from here records its window and Evolution's calls ($MPL109), asserted at every reset109 and at 109-10 (mpcheck109); the bracket's own reading at S0, taken on a control file and removed: no candidate, nothing due, no approved draft live, Evolution read twice the same; no pass recorded yet and no follow-up send declared ($EVX109 empty), the bracket reading no send where none was declared (sends=- fus=-: round 4); Evolution's count at S0 $EVOS0_109, the run counter $RUNS0_109"

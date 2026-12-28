@@ -81,9 +81,42 @@
 #                         later= (inside the bound but not yet quiet for FollowUpPolicy::SCHEDULE[1] hours, read from ROOT),
 #                         open= openwin= opendue= (open enquiry follow-ups; their own copy not stale; and due by now: due()
 #                         on Uganda), approved= approvedlive= (approved enquiry drafts on open rows; their conversation not
-#                         stale: the sender closes the rest 'expired'), max_h= quiet_h= sql= now=. MAXAGE '-' reads the
-#                         scan's own default from its text. A second reading, in Python, of what rh109-seed.php fu_age and
-#                         settle109 assert in PHP
+#                         stale: the sender closes the rest 'expired'), expire= (round 4: the open enquiry follow-ups
+#                         followup_close's last act, FollowUpService::expireStale, would close at NOW — its own query, read
+#                         from ROOT's lib/FollowUpService.php and asserted to stand there, each fragment once, its 200 and
+#                         its staleBefore call asserted in ROOT's cron/followup_close.php: by the row's copy AND the
+#                         conversation's, both before staleBefore = this reading's not_before, oldest first, at most 200;
+#                         differs where a fragment does not stand, absent without the tables), expireappr= (approved enquiry
+#                         drafts on exactly those rows: they leave every list when the row closes, so the approved count
+#                         falls by them), closable= (followup_close's loop before expireStale, allOpen(200, 'enquiry') in its
+#                         own order, closing a row whose conversation is gone, whose customer wrote since, whose
+#                         conversation a colleague holds, or whose attempts are spent with nothing armed — every case but
+#                         the opt-out, which reads ContactOptOut and is not ported: a LOWER BOUND of its closed=; its
+#                         fragments asserted in ROOT's followup_close.php and FollowUpService.php; differs, absent likewise),
+#                         max_h= quiet_h= sql= now=. MAXAGE '-' reads the scan's own default from its text. A second reading,
+#                         in Python, of what rh109-seed.php fu_age and settle109 assert in PHP
+#   fusent DB SINCE PHONES   F16 option (c), round 4: the follow-up SENDS a pass made to the case's own conversations — SINCE
+#                         an epoch on the rehearsal's clock (the pass's start: rehearse.sh's MPAT109), PHONES their numbers'
+#                         digits comma-joined (2567001090NN, as ContactOptOut::normalise stores a follow-up's phone):
+#                         fusent=read sends=<followup_sends rows on those numbers' follow-ups whose sent_at is at or after
+#                         SINCE> fus=<those numbers' follow-ups whose last_sent_at is at or after SINCE>; absent for a table
+#                         the book lacks. Both stamps are SQLite's datetime('now') under the clock's preload, compared as text
+#                         with SINCE's gmdate form
+#   fumax KF PF DF ROOT   followup_max_age_hours as the four follow-up jobs read it (round 3; FIXTURES F16): PluginConfig's
+#                         own order — PF (<installed plugin>/data/config.json, place p), DF (<data>/config.json, d), KF
+#                         (<data>/kyc_config.json, k), a later file holding the key winning it (the vault holds no such key)
+#                         — then the scan's (float)(… ?? <default>), the default read from ROOT's cron/followup_scan.php. A
+#                         file is read as the data folder's owner would read it (the book's owner, as rh109-seed.php and the
+#                         jobs run; by mode bits): one it could not read is absent, as PluginConfig::readJsonFile makes it,
+#                         and named in unread=. fumax=<hours> | - (no file decides: the scan's default — fuwin's MAXAGE '-') |
+#                         unusable (not a positive number, or not a scalar) from=<p|d|k|default> (the last file holding the
+#                         key) unread=<places|-> scan=<the default>. Its value is what rehearse.sh passes fuwin as MAXAGE
+#                         (FUMAX109), and its from= must equal rh109-seed.php fu_age's max_from. HOURS (round 4, one form in
+#                         every reader of this layer): a whole number as %d; any other as the shortest decimal that reads
+#                         back as the same double (repr — what sd109 prints of the seed's own JSON number, and what
+#                         rh109-read.php fu prints with serialize_precision -1), never rounded, so that the hours handed on
+#                         as MAXAGE are the jobs' own to the bit; a value needing an exponent, not finite, or of 1e9 hours or
+#                         more is refused (unread:ValueError), never printed another way
 import calendar
 import hashlib
 import json
@@ -1179,6 +1212,69 @@ FUSCAN_CORE = ("SELECT c.* FROM wa_conversations c\n"
                "           AND c.last_customer_at >= ?")
 
 
+def php_float(v):   # PHP 7.4's (float)$v for a JSON-decoded scalar (a string already trimmed by PluginConfig::normalise)
+    if isinstance(v, bool):
+        return 1.0 if v else 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.match(r'[ \t\n\r\v\f]*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)', v)   # its leading number, else 0
+    return float(m.group(1)) if m else 0.0
+
+
+def readable_as(path, uid, gid):   # access(R_OK) as UID/GID would find it, by the mode bits (this reader runs as root)
+    st = os.stat(path)
+    if uid == 0:
+        return True
+    if st.st_uid == uid:
+        return bool(st.st_mode & 0o400)
+    if st.st_gid == gid:
+        return bool(st.st_mode & 0o040)
+    return bool(st.st_mode & 0o004)
+
+
+def hours_word(h):   # the jobs' hours as every reader of this layer prints them (round 4, one form): a whole number as %d;
+    # any other as the shortest decimal that reads back as the same double (repr: what sd109 prints of the seed's JSON number,
+    # and rh109-read.php fu's json_encode with serialize_precision -1) — never rounded, so FUMAX109 handed on as MAXAGE is the
+    # jobs' own value to the bit. Not finite, 1e9 hours or more, or a form needing an exponent: refused (unread), never printed
+    if not (0 < h < 1e9):
+        raise ValueError('hours')
+    if h == int(h):
+        return '%d' % h
+    r = repr(h)
+    if not re.match(r'^[0-9]+\.[0-9]+\Z', r):
+        raise ValueError('hours')
+    return r
+
+
+def fumax(kf, pf, df, root):
+    scan = open(os.path.join(root, 'cron', 'followup_scan.php'), encoding='utf-8', errors='replace').read()
+    dflt = re.findall(r"\$config\['followup_max_age_hours'\] \?\? ([0-9]+(?:\.[0-9]+)?)\)", scan)
+    if len(set(dflt)) != 1:
+        raise ValueError('scan')
+    own = os.stat(os.path.dirname(os.path.abspath(kf)))   # the data folder's owner: the book's, as the seed and the jobs run
+    frm, val, unread = 'default', None, []
+    for w, f in (('p', pf), ('d', df), ('k', kf)):
+        if not os.path.isfile(f):
+            continue
+        if not readable_as(f, own.st_uid, own.st_gid):
+            unread.append(w)
+            continue
+        try:
+            d = json.loads(open(f, 'rb').read().decode('utf-8'))
+        except (OSError, ValueError):
+            continue   # PluginConfig::readJsonFile: a file that does not decode is no file
+        if isinstance(d, dict) and 'followup_max_age_hours' in d:
+            frm, val = w, d['followup_max_age_hours']
+    if val is None:
+        word = '-'   # the merged value is absent or null: the scan's own default (fuwin reads it from the same text)
+    elif isinstance(val, (list, dict)):
+        word = 'unusable'
+    else:
+        h = php_float(php_trim(val) if isinstance(val, str) else val)
+        word = hours_word(h) if h > 0 else 'unusable'
+    print('fumax=%s from=%s unread=%s scan=%s' % (word, frm, ','.join(unread) or '-', dflt[0]))
+
+
 def gmstamp(t):   # gmdate('Y-m-d H:i:s', t)
     return time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(t))
 
@@ -1239,8 +1335,93 @@ def fuwin(db, now, maxage, root):
             out += ['approved=absent', 'approvedlive=absent']
     else:
         out += ['open=absent', 'openwin=absent', 'opendue=absent', 'approved=absent', 'approvedlive=absent']
-    out.append('max_h=%s quiet_h=%d sql=%s now=%s' % (('%d' % maxh) if maxh == int(maxh) else ('%g' % maxh), quiet, sql, 'clock' if clock else 'wall'))
+    out += fuclose(c, root, not_before)
+    out.append('max_h=%s quiet_h=%d sql=%s now=%s' % (hours_word(maxh), quiet, sql, 'clock' if clock else 'wall'))
     print(' '.join(out))
+
+
+def textof(path):   # a code root's file as text, or '' where it cannot be read (its fragments then stand nowhere: differs)
+    try:
+        return open(path, encoding='utf-8', errors='replace').read()
+    except OSError:
+        return ''
+
+
+# round 4 (pre6d, decided): what followup_close would close at NOW, read before master's pass. The jobs' own texts, each
+# fragment asserted to stand exactly once in ROOT (3767406 and the pin alike, read from Git): FollowUpService::expireStale's
+# query (lib/FollowUpService.php) and its call (cron/followup_close.php: at most 200, on Uganda, staleBefore on time()); the
+# loop before it — allOpen(200, 'enquiry') in due_at order, and its cases: the conversation gone (cancelled), the customer
+# wrote since (replied), a colleague holds it (human_closed), the attempts spent with nothing armed (exhausted). Its opt-out
+# case reads ContactOptOut and is NOT ported here, so closable= is a lower bound of the line's closed=
+EXP_FUS = ('SELECT f.id, f.last_customer_at, c.id AS cid FROM followups f LEFT JOIN wa_conversations c ON c.id = f.conversation_id',
+           'WHERE f.closed_at IS NULL" . $kind . " AND f.last_customer_at < ?',
+           'AND (c.id IS NULL OR c.last_customer_at IS NULL OR c.last_customer_at < ?)',
+           'ORDER BY f.last_customer_at, f.id LIMIT ?')
+EXP_FCL = ('$svc->expireStale($fcStale, 200, ', 'FollowUpService::staleBefore($config, time())')
+CLO_FUS = ('"SELECT * FROM followups WHERE closed_at IS NULL" . $and . " ORDER BY due_at LIMIT ?");',
+           "$and = ($kind !== '' && $this->hasKind()) ? \" AND COALESCE(kind,'enquiry') = \" . $this->db->quote($kind) : '';")
+CLO_FCL = ("foreach ($svc->allOpen(200, 'enquiry') as $fu) {", 'if ($conv === null) {',
+           "$lastCust !== '' && $lastCust > (string)$fu['last_customer_at']", "(string)($conv['state'] ?? '') === 'human_active'",
+           "(int)$fu['attempts'] >= (int)$fu['max_attempts'] && empty($fu['due_at'])")
+
+
+def fuclose(c, root, stale):
+    fus = textof(os.path.join(root, 'lib', 'FollowUpService.php'))
+    fcl = textof(os.path.join(root, 'cron', 'followup_close.php'))
+    exp_ok = all(fus.count(x) == 1 for x in EXP_FUS) and all(fcl.count(x) == 1 for x in EXP_FCL)
+    clo_ok = all(fus.count(x) == 1 for x in CLO_FUS) and all(fcl.count(x) == 1 for x in CLO_FCL)
+    if not (has(c, 'followups') and has(c, 'wa_conversations')):
+        return ['expire=absent', 'expireappr=absent', 'closable=absent']
+    one = lambda q_, a=(): c.execute(q_, a).fetchone()[0]
+    fcols = [r[1] for r in c.execute("SELECT * FROM pragma_table_info('followups')")]
+    ccols = [r[1] for r in c.execute("SELECT * FROM pragma_table_info('wa_conversations')")]
+    k = " AND COALESCE(f.kind,'enquiry')='enquiry'" if 'kind' in fcols else ''
+    exq = ('SELECT f.id FROM followups f LEFT JOIN wa_conversations c ON c.id = f.conversation_id'
+           ' WHERE f.closed_at IS NULL' + k + ' AND f.last_customer_at < ?'
+           ' AND (c.id IS NULL OR c.last_customer_at IS NULL OR c.last_customer_at < ?)'
+           ' ORDER BY f.last_customer_at, f.id LIMIT 200')
+    out = []
+    if exp_ok:
+        out.append('expire=%d' % one('SELECT COUNT(*) FROM (' + exq + ')', (stale, stale)))
+        out.append(('expireappr=%d' % one("SELECT COUNT(*) FROM followup_drafts d WHERE d.status = 'approved' AND d.followup_id IN (" + exq + ')', (stale, stale)))
+                   if has(c, 'followup_drafts') else 'expireappr=absent')
+    else:
+        out += ['expire=differs', 'expireappr=differs']
+    if not clo_ok:
+        out.append('closable=differs')
+    elif not (all(x in fcols for x in ('conversation_id', 'last_customer_at', 'due_at', 'attempts', 'max_attempts'))
+              and all(x in ccols for x in ('last_customer_at', 'state'))):
+        out.append('closable=absent')
+    else:
+        kq = " AND COALESCE(kind,'enquiry') = 'enquiry'" if 'kind' in fcols else ''
+        out.append('closable=%d' % one('SELECT COUNT(*) FROM (SELECT * FROM followups WHERE closed_at IS NULL' + kq + ' ORDER BY due_at LIMIT 200) f'
+                                        ' LEFT JOIN wa_conversations c ON c.id = f.conversation_id'
+                                        " WHERE c.id IS NULL"
+                                        " OR (COALESCE(c.last_customer_at, '') <> '' AND c.last_customer_at > f.last_customer_at)"
+                                        " OR COALESCE(c.state, '') = 'human_active'"
+                                        " OR (CAST(f.attempts AS INTEGER) >= CAST(f.max_attempts AS INTEGER)"
+                                        " AND (f.due_at IS NULL OR f.due_at = '' OR f.due_at = '0'))"))
+    return out
+
+
+def fusent(db, since, phones):   # F16 option (c)'s reading (round 4): the sends a pass made to the case's own conversations
+    if not re.match(r'^[0-9]{9,11}\Z', since):
+        raise ValueError('since')
+    ph = phones.split(',')
+    if not all(re.match(r'^[0-9]{6,15}\Z', p) for p in ph) or len(set(ph)) != len(ph):
+        raise ValueError('phones')
+    want, at = set(ph), gmstamp(int(since))
+    dig = lambda v: re.sub(r'[^0-9]', '', '' if v is None else str(v))
+    c = ro(db)
+    if not has(c, 'followups'):
+        print('fusent=read sends=absent fus=absent'); return
+    if has(c, 'followup_sends'):
+        n = '%d' % sum(1 for (p,) in c.execute('SELECT f.phone FROM followup_sends s JOIN followups f ON f.id = s.followup_id WHERE s.sent_at >= ?', (at,))
+                       if dig(p) in want)
+    else:
+        n = 'absent'
+    m = sum(1 for (p,) in c.execute('SELECT f.phone FROM followups f WHERE f.last_sent_at IS NOT NULL AND f.last_sent_at >= ?', (at,)) if dig(p) in want)
+    print('fusent=read sends=%s fus=%d' % (n, m))
 
 
 def main(argv):
@@ -1284,6 +1465,10 @@ def main(argv):
             mg093r(argv[2], argv[3], argv[4]); return 0
         if cmd == 'fuwin' and len(argv) == 6:   # fuwin DB NOW|- MAXAGE|- ROOT
             fuwin(argv[2], argv[3], argv[4], argv[5]); return 0
+        if cmd == 'fumax' and len(argv) == 6:   # fumax KF PF DF ROOT
+            fumax(argv[2], argv[3], argv[4], argv[5]); return 0
+        if cmd == 'fusent' and len(argv) == 5:   # fusent DB SINCE PHONES (round 4)
+            fusent(argv[2], argv[3], argv[4]); return 0
         if cmd == 'places109' and len(argv) >= 7:
             places109(argv[2], argv[3], argv[4], argv[5], argv[6:]); return 0
     except Exception as e:   # a reader that could not read says so, and never guesses

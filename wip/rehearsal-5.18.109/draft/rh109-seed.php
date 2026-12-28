@@ -34,8 +34,11 @@
 // in the ledger — so a 5.18.109 root over a book without 093 refuses, (bootsafe:apply:093_price_hi_lead_ask.sql) — and
 // 092 and 093 each at their own md5, (bootsafe:warn:<file>) otherwise, so that boot applies nothing and logs no WARNING
 // for either. Any other file whose md5 differs logs its WARNING as every boot of that root does (production's 071);
-// counted (boot_warnings), never refused. The refusal comes before anything is kept or written. Its control is a case of
-// its own (FIXTURES.md F28): the same setk109 refused on a 5.18.109 root, accepted on 3767406's, over one book.
+// counted (boot_warnings), never refused — and those lines STAY in migration.log: an accepted setk109 or taxtext109 appends
+// them (its answer's mlog says how the log moved: same, added:<n>, halved, moved), and its undo puts k and s back, never the
+// log (a case that reads the log after one wraps it in mlog_pad/mlog_back's keep, or reads it first). The refusal comes
+// before anything is kept or written. Its control is a case of its own (FIXTURES.md F28): the same setk109 refused on a
+// 5.18.109 root, accepted on 3767406's, over one book.
 //
 // KEEP FIRST, PUT BACK BYTE FOR BYTE (rh108-seed's rule, carried). Every op takes keep (an absolute folder of the
 // caller's) and tag ([a-z0-9][a-z0-9-]{0,39}). A plant keeps what it is about to change under that tag, mode 0600, before
@@ -46,8 +49,14 @@
 // with that one object left out, before and after the DROP) — never the book as it was kept, since the boot between the
 // plant and its undo is the state under test. KEEP109 reads empty after every case's undo, whatever the case consumed:
 // an undo after a run, a repair or a halving puts back all the same and says since=moved. A refusal before the keep
-// keeps nothing; one after it leaves the keep, which the same op's undo clears (since=already). Only nd_make and fu_age,
-// at 109-pre, are made part of S0 — by settle109, never by leaving a keep behind.
+// keeps nothing; one after it leaves the keep, which the same op's undo clears (since=already) — except nd_make and fu_age,
+// the two plants of S0, which on a refusal after their keep put the book back themselves and keep nothing (round 3: their
+// refusal's message says so after its code). Only nd_make and fu_age, at 109-pre, are made part of S0 — by settle109,
+// never by leaving a keep behind. Every keep records the real path of the data folder it was taken from, and every undo
+// refuses another folder, (keep:otherdata), before it puts anything back. A book keep is exactly three files (.db — made
+// rollback-journal, so no -wal or -shm ever stands beside it — .meta and .after), a file keep three (.meta, .orig where
+// the file existed, .after); every answer says how many files its tag holds now (kept_files), so kept109 — which counts
+// files — is the sum of kept_files over the tags still kept.
 //
 //   php rh109-seed.php <code root> <data dir> <ops as JSON: [{"op":…}, …]>
 // Environment: DN_VAULT_FILE (into the sandbox, never the live vault), RH109_RANGE (exactly 2567001090) and, for the ops
@@ -103,11 +112,14 @@
 //                                               to exactly 262144 + n bytes (n 1–4096), MEASURED against the log's real
 //                                               size at padding time: refused (mlogpad:long:<size>) where it is that long
 //                                               already. Over 262144 the runner's next write halves it first (substr from
-//                                               131072, then past the next newline); the answer says, from the padded
-//                                               bytes themselves, where that cut falls (cut=), where 093's first PARTIAL
-//                                               line starts (paroff093=) and how many PARTIAL and OK lines for 093 the cut
-//                                               drops and keeps. Only a runner WRITE halves: a boot that applies nothing
-//                                               and logs no WARNING leaves the file as padded
+//                                               131072, then past the next newline, then its own '--- earlier entries
+//                                               trimmed ---' line in front); the answer says, from the padded bytes
+//                                               themselves, where that cut falls (cut=), where 093's first PARTIAL line
+//                                               starts (paroff093=), how many PARTIAL and OK lines for 093 the cut drops
+//                                               and keeps, and where the first kept PARTIAL line will stand after it
+//                                               (paroff093_after=, P′: logmig's paroff093 then; '-' where none is kept).
+//                                               Only a runner WRITE halves: a boot that applies nothing and logs no
+//                                               WARNING leaves the file as padded
 //   mlog_back          {}                       migration.log put back byte for byte with its mode, or taken away — after
 //                                               EVERY mlog_add or mlog_pad, before reset109 (since=moved after a halving)
 //   cq_add, cq_back, whlog_add, whlog_back, sc_add, sc_back
@@ -123,8 +135,11 @@
 //   wb_back            {}                       the book put back (for wb_add or wb_drop)
 //   nd_make            {}                       where notification_dedup is absent, the book kept first and the table made
 //                                               by NotificationService::dedupMark('RH109-nd-0') — production's reading
-//                                               (the table there, 0 claims); where present, nothing written, nothing kept
-//   fu_age             {"beyond_h":h}           F16 (decided): followup_enabled and followup_auto_send are turned on at
+//                                               (the table there, 0 claims); where present, nothing written, nothing kept.
+//                                               A refusal after its keep, (nd:notmade) — the code also given to anything
+//                                               else that threw there (round 4) — puts the book back itself
+//   fu_age             {"beyond_h":h[,"phones":["NN",…]][,"jobs_root":R]}
+//                                               F16 (decided): followup_enabled and followup_auto_send are turned on at
 //                                               109-pre, so first every conversation the chain left inside
 //                                               followup_scan's window — or that the clock would carry into it, its
 //                                               customer's last message not yet beyond followup_max_age_hours — is aged
@@ -139,29 +154,49 @@
 //                                               off Uganda none of the last two holds, so open rows or approved drafts
 //                                               there are refused (fuage:notug). Quote follow-ups are QuoteChase's and
 //                                               untouched. Nothing to age: nothing written, nothing kept (fuage=none).
-//                                               The answer records the ids aged (the first 40, and the sha256 of all)
+//                                               The answer records what moved, in full (round 3): ids_all and fuids_all
+//                                               (every id; ids/fuids the first 40, ids_sha/fuids_sha the sha16 of all)
+//                                               and shift_s, the exact seconds (old stamp = new + shift_s). The max age is
+//                                               the jobs' own (jobs_root, R: the INSTALLED plugin root, whose
+//                                               data/config.json PluginConfig reads first; without it the code root's):
+//                                               max_age_h, max_from (p, d, k or default — the last file holding the key),
+//                                               max_unread (files this process cannot read, ignored as PluginConfig ignores
+//                                               them) and cfgroot (jobs|code). phones, a case's own conversations (F16's
+//                                               per-case rule): the rows aged must be exactly theirs, refused before the
+//                                               keep otherwise — (fuage:phone:<nn>:0) no conversation on that number,
+//                                               (fuage:others:<n>) anything else inside the window, (fuage:notinwin:<n>)
+//                                               numbers none of whose conversations lies in it. A refusal after the keep — (fuage:notmoved),
+//                                               (fuage:notaged:…), or (fuage:failed) for anything else that threw
+//                                               there (round 4) — puts the book back itself and keeps nothing
 //   fu_age_back        {}                       the book put back
-//   settle109          {"for":"nd_make"|"fu_age"}   a 109-pre plant made part of S0, only where it kept the book: what it
+//   settle109          {"for":"nd_make"|"fu_age"[,"jobs_root":R]}   a 109-pre plant made part of S0, only where it kept the book: what it
 //                                               planted asserted there (nd_make: the table and its one row; fu_age: no
 //                                               conversation and no open enquiry follow-up inside the window, no approved
 //                                               enquiry draft whose conversation is), its keep taken away — so KEEP109
-//                                               reads empty at S0. fu_add is never settled: it plants on a copy alone
+//                                               reads empty at S0. fu_add is never settled: it plants on a copy alone.
+//                                               For fu_age, jobs_root as fu_age's; the answer carries max_age_h and max_from
 //   nd_back            {}                       the book put back
 //   kyc_add            {"rows":[{"as":"withheld"|"kit","active":true|false|null},…]}   the book kept first: hardware-list
 //                                               rows through SqliteStore::appendWithId('kyc_devices.json'), titled with
 //                                               the pin's catalogue name (withheld: the withheld product's first match;
 //                                               kit: the standard kit's), is_active as given (null: the key left out)
 //   kyc_back           {}                       the book put back
-//   fu_add             {"threads":n,"ago_h":h}  ON A COPY ONLY — a data folder holding the marker .rh109-copy, which no
+//   fu_add             {"threads":n,"ago_h":h[,"jobs_root":R]}
+//                                               ON A COPY ONLY — a data folder holding the marker .rh109-copy, which no
 //                                               master pass reads (refused elsewhere: fuadd:notcopy), so that the live book
 //                                               never holds these numbers and no range sweep meets them: the copy's book
 //                                               kept first, n enquiry threads (phones 2567001090 60–69), each an inbound
 //                                               row (no escalation word) and the assistant's reply carrying
-//                                               QuoteTaxLine::LEGACY[0] (the pin's), h hours ago. window=out where h lies a
-//                                               day or more beyond followup_max_age_hours (F16's revived follow-ups, read
-//                                               by rh109-read.php fu), window=in otherwise (the window reading's positive
-//                                               control: rh109q.py fuwin finds it)
-//   fu_back            {}                       the copy's book put back
+//                                               QuoteTaxLine::LEGACY[0] (the pin's), h hours ago. Three ways (round 3):
+//                                               window=out where h lies a day or more beyond followup_max_age_hours (F16's
+//                                               revived follow-ups, read by rh109-read.php fu); window=in where it lies an
+//                                               hour or more inside (the window reading's positive control: rh109q.py fuwin
+//                                               finds it; past_quiet=1 where h >= FollowUpPolicy::SCHEDULE[1], quiet_h, so
+//                                               the scan's own SQL counts it too); between, refused before anything is kept
+//                                               (fuadd:edge:<h>:<max>). The max age as fu_age reads it (jobs_root)
+//   fu_back            {}                       the copy's book put back — a copy only, as fu_add: refused (fuback:notcopy)
+//                                               where the folder holds no .rh109-copy, and (keep:otherdata) where the keep
+//                                               was taken from another folder
 //   kb_edit            {"key":K}                the book kept first: knowledge_items' row K, still as seeded, made hand-
 //                                               edited (updated_by an RH109SECRET- label; its text unchanged)
 //   kb_back            {}                       the book put back
@@ -174,8 +209,10 @@
 // name, message and text carries RH109SECRET-, and a run of seven digits or more in any of them is a number of the
 // rehearsal's own range in its canonical form (2567001090NN), as every phone is.
 //
-// Prints one line of JSON: the last op's fields at the top level — always op, fixture, places, kept and what — then
-// "ops", "at" (the clock's time), "uid" and "done" (every op's). Counts, ids, key names, fixed words, UTC times and the
+// Prints one line of JSON: the last op's fields at the top level — always op, fixture, places, kept, what and kept_files
+// (how many files its tag holds in the keep after it) — then "ops", "at" (the clock's time), "uid" and "done" (every
+// op's). Nothing of this helper's is ever written under /tmp (round 3: the euid fallback reads /proc/self/status; a file
+// is replaced through a file beside it in its own folder). Counts, ids, key names, fixed words, UTC times and the
 // first 16 hex of sha256s — never a name, a phone, a text, an amount or a value. Exit 2: refused before anything was
 // opened; 3: refused after N ops.
 //
@@ -183,13 +220,27 @@
 // to [a-z0-9_ :.()-] (so no text of the book can ride out on it), and rehearse.sh's seed109 then keeps its first 160
 // bytes with every other byte made '_'. A case therefore never matches the prose: every refusal a case relies on carries
 // a code in parentheses straight after the op's name — (bootsafe:apply:<file>), (bootsafe:warn:<file>),
-// (bootsafe:noledger), (wbadd:ledger:off), (wbadd:ledger:notable), (wbadd:ledger:recorded:<n>:<m>), (fuadd:notcopy),
-// (fuage:unparsed), (fuage:notug), (fuage:maxage), (fuage:notable), (fuage:notaged:<w>:<ow>:<al>:<n>),
-// (mlogpad:long:<size>), (mlog:notlines), (ledger093:notwhole), (ledger093:notabsent), (p093:inledger), (settle:for),
-// (settle:nd), (settle:fuage:<w>:<ow>:<al>), (keep:kept) — which both strippings leave whole and which lies inside the
-// first 160 bytes. PHP 7.4 syntax.
+// (bootsafe:noledger), (bootsafe:nomigrations), (bootsafe:unread:<file>), (wbadd:ledger:off), (wbadd:ledger:notable),
+// (wbadd:ledger:recorded:<n>:<m>), (fuadd:notcopy), (fuadd:edge:<h>:<max>), (fuback:notcopy), (fuage:unparsed),
+// (fuage:notug), (fuage:maxage), (fuage:notable), (fuage:phone:<nn>:0), (fuage:others:<n>), (fuage:notinwin:<n>),
+// (fuage:notmoved), (fuage:notaged:<w>:<ow>:<al>:<n>), (fuage:failed), (nd:notmade), (mlogpad:long:<size>),
+// (mlog:notlines), (ledger093:notwhole), (ledger093:notabsent), (p093:inledger), (settle:for), (settle:nd),
+// (settle:fuage:<w>:<ow>:<al>), (keep:kept), (keep:notone), (keep:otherdata) — which both strippings leave whole and which
+// lies inside the first 160 bytes (the longest prefix, '…: RuntimeException back: (keep:otherdata)', is under 70).
+// Round 4: no refusal of nd_make or fu_age after their keep, and none of the book keep itself, goes out without a code —
+// whatever threw (a busy book, a class of the code root's, the SQLite3 extension): nd_make's carries (nd:notmade) and
+// fu_age's (fuage:failed) before its message where the message holds no code of its own, and the book keep's (keep:notone),
+// its own files taken away first (nothing kept). Before the keep: every bootsafe:, wbadd:ledger:off and :notable, fuadd:,
+// fuback:, fuage: but notmoved, notaged and failed, mlogpad:, mlog:, ledger093:, p093:, keep:kept, keep:notone. After it:
+// wbadd:ledger:recorded (its keep stands: wb_back), and fuage:notmoved, fuage:notaged, fuage:failed, nd:notmade (the book
+// put back, nothing kept — or, where that put-back itself failed, said so: the op's undo clears it). By an undo or a settle,
+// the plant's keep left as it stood: keep:otherdata, fuback:notcopy, settle:. HOURS (round 4): max_age_h is the jobs' own
+// value, a JSON integer where whole, else the float written with serialize_precision -1 (the shortest form that reads back as
+// the same double — what rh109q.py prints, through sd109, as repr), so the PHP and Python windows compare to the bit; the
+// scan's default is read from the jobs' own cron/followup_scan.php, never typed. PHP 7.4 syntax.
 declare(strict_types=1);
 ini_set('display_errors', 'stderr');
+ini_set('serialize_precision', '-1');   // round 4: json_encode writes a float as the shortest form that reads back the same
 
 const RH109_MARK = 'RH109SECRET-';
 const RH109_RANGE = '2567001090';
@@ -211,7 +262,7 @@ const RH109_FIELDS = ['store_keys109' => ['keys'], 'setk109' => ['keys'], 'taxte
                       'wb_add' => ['claims', 'ago_d', 'ledger'], 'kyc_add' => ['rows'], 'fu_add' => ['threads', 'ago_h'], 'kb_edit' => ['key'],
                       'fu_age' => ['beyond_h'], 'settle109' => ['for']];
 const RH109_SETTLE = ['nd_make', 'fu_age'];   // the two 109-pre plants that become S0 (fu_add plants on a copy alone)
-const RH109_OPTIONAL = ['taxtext109' => ['key']];
+const RH109_OPTIONAL = ['taxtext109' => ['key'], 'fu_age' => ['phones', 'jobs_root'], 'fu_add' => ['jobs_root'], 'settle109' => ['jobs_root']];
 const RH109_TAXWHAT = ['legacy', 'fw', 'other', 'interim', 'fwamt', 'absent', 'mixed', 'mixedfw'];
 const RH109_L093 = ['absent', 'row094', 'rowafter', 'cks', 'partial', 'coltype', 'colonly'];
 const RH109_F092 = '092_wa_no_ai.sql';
@@ -372,26 +423,84 @@ function rh109_bad(array $o): string
         case 'fu_add':
             if (!is_int($o['threads']) || $o['threads'] < 1 || $o['threads'] > 10) return 'threads is a whole number from 1 to 10';
             if (!is_int($o['ago_h']) || $o['ago_h'] < 1 || $o['ago_h'] > 8760) return 'ago_h is whole hours, up to a year';
-            return '';
+            return rh109_jobsroot($o);
         case 'kb_edit':
             return (is_string($o['key']) && preg_match('/^[A-Z][A-Z0-9_]{2,60}$/', $o['key']) === 1) ? '' : 'key is an item_key in capitals';
         case 'fu_age':
-            return (is_int($o['beyond_h']) && $o['beyond_h'] >= 24 && $o['beyond_h'] <= 2000) ? '' : 'beyond_h is whole hours from 24 to 2000: how far beyond followup_max_age_hours the newest aged stamp lies';
+            if (!(is_int($o['beyond_h']) && $o['beyond_h'] >= 24 && $o['beyond_h'] <= 2000)) return 'beyond_h is whole hours from 24 to 2000: how far beyond followup_max_age_hours the newest aged stamp lies';
+            if (array_key_exists('phones', $o)) {   // a case's own conversation(s): F16's per-case rule (round 3)
+                if (!rh109_list($o['phones']) || count($o['phones']) > 10) return 'phones is a list of one to ten';
+                foreach ($o['phones'] as $nn) {
+                    if (!is_string($nn) || preg_match('/^[0-9]{2}$/', $nn) !== 1) return "a phone is the two digits NN of the rehearsal's own number +" . RH109_RANGE . 'NN, as a string';
+                }
+                if (count(array_unique($o['phones'])) !== count($o['phones'])) return 'a phone is named twice';
+            }
+            return rh109_jobsroot($o);
         case 'settle109':
-            return in_array($o['for'], RH109_SETTLE, true) ? '' : 'for is nd_make or fu_age: the two plants 109-pre makes part of S0 (fu_add plants on a copy alone and is never settled)';
+            if (!in_array($o['for'], RH109_SETTLE, true)) return 'for is nd_make or fu_age: the two plants 109-pre makes part of S0 (fu_add plants on a copy alone and is never settled)';
+            if (array_key_exists('jobs_root', $o) && $o['for'] !== 'fu_age') return 'jobs_root goes with for fu_age alone';
+            return rh109_jobsroot($o);
     }
     return '';   // the undos, the backs, p093trg, stray093, sc_add, wb_drop and nd_make take keep and tag alone
+}
+
+/**
+ * '' where the op names no jobs_root, or names the INSTALLED plugin's root as the four follow-up jobs run from it (round 3):
+ * an absolute folder of the sandbox holding lib/PluginConfig.php and cron/followup_scan.php — the jobs' own pluginRoot,
+ * whose data/config.json PluginConfig reads first (place p), so that followup_max_age_hours is read here as the jobs read it.
+ */
+function rh109_jobsroot(array $o): string
+{
+    if (!array_key_exists('jobs_root', $o)) return '';
+    $j = is_string($o['jobs_root']) ? rtrim($o['jobs_root'], '/') : '';
+    if (!rh109_dir($j) || preg_match('#/data/ucrm/|/opt/dishnet/|/root/dnb-#', $j . '/') === 1) return 'jobs_root is an absolute folder of the sandbox';
+    foreach (['lib/PluginConfig.php', 'cron/followup_scan.php'] as $f) {
+        if (!is_file($j . '/' . $f)) return 'jobs_root holds no ' . $f . ': not a plugin root the follow-up jobs run from';
+    }
+    return '';
+}
+
+/** The root whose data/config.json the max age is read through: the op's jobs_root where given, else the code root. */
+function rh109_cfgroot(array $o, string $root): string { return array_key_exists('jobs_root', $o) ? rtrim((string)$o['jobs_root'], '/') : $root; }
+
+/**
+ * Hours as the answer gives them (round 4): a whole number as a JSON integer, else the float itself, which json_encode writes
+ * under serialize_precision -1 as the shortest form that reads back as the same double — so sd109's Python reading of it is
+ * the same repr rh109q.py fuwin and fumax print (hours_word). $fuMax has refused 1e9 hours or more, and a fraction with no
+ * plain decimal form, before any answer carries them.
+ */
+function rh109_hours(float $h) { return $h == floor($h) ? (int)$h : $h; }
+
+/** FollowUpPolicy::SCHEDULE[1], read from the code root's text exactly as rh109q.py fuwin reads it (never loaded). */
+function rh109_quiet(string $root): int
+{
+    $t = @file_get_contents($root . '/lib/FollowUpPolicy.php');
+    if (!is_string($t) || preg_match_all('/const SCHEDULE = \[1 => ([0-9]+)/', $t, $m) !== 1) throw new RuntimeException("the code root's FollowUpPolicy::SCHEDULE could not be read");
+    return (int)$m[1][0];
+}
+
+/** The real path of the data folder this run works on: every keep records it, and no undo puts anything back elsewhere. */
+function rh109_here(): string { return (string)($GLOBALS['RH109_DATA'] ?? ''); }
+
+/** A message already carrying a refusal code of this helper's — the families rehearse.sh's seedcode109 reads (round 4). */
+function rh109_coded(string $m): bool { return preg_match('/\((bootsafe|wbadd|fuadd|fuback|fuage|nd|mlogpad|mlog|ledger093|p093|settle|keep):[a-z]/', $m) === 1; }
+
+/** How many files TAG holds in the keep folder (a book keep: .db, .meta and .after; a file keep: .meta, .orig and .after). */
+function rh109_keptfiles(string $keep, string $tag): int
+{
+    $n = 0;
+    foreach (scandir($keep) ?: [] as $f) if (strpos($f, $tag . '.') === 0) $n++;
+    return $n;
 }
 
 function rh109_euid(): int
 {
     if (function_exists('posix_geteuid')) return (int)posix_geteuid();
-    $t = @tempnam(sys_get_temp_dir(), 'rh109');
-    if ($t === false) return -1;
-    clearstatcache();
-    $u = @fileowner($t);
-    @unlink($t);
-    return $u === false ? -1 : (int)$u;
+    // never a file of this helper's under /tmp (round 3: a step's /tmp files must not reach its snapshot): the kernel's own
+    // record of this process, its effective uid the second field of Uid:
+    $st = @file_get_contents('/proc/self/status');
+    if (is_string($st) && preg_match('/^Uid:\s+[0-9]+\s+([0-9]+)/m', $st, $m) === 1) return (int)$m[1];
+    return -1;
 }
 
 function rh109_sha(string $f): string
@@ -428,6 +537,7 @@ function rh109_meta(string $keep, string $tag, string $kind): array
     $raw = @file_get_contents($keep . '/' . $tag . '.meta');
     $m = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($m) || ($m['kind'] ?? '') !== $kind) throw new RuntimeException('back: nothing is kept under that tag for this kind');
+    if ((string)($m['data'] ?? '') !== rh109_here() || rh109_here() === '') throw new RuntimeException('back: (keep:otherdata) that tag was kept from another data folder — nothing put back here');
     return $m;
 }
 
@@ -625,6 +735,8 @@ date_default_timezone_set('UTC');
 if (is_file($root . '/lib/bootstrap_data.php')) require_once $root . '/lib/bootstrap_data.php';
 foreach ($libs as $l) require_once $root . '/lib/' . $l . '.php';
 $GLOBALS['dataDir'] = $data;
+$GLOBALS['RH109_DATA'] = (string)realpath($data);   // every keep records it; every undo refuses another folder (keep:otherdata)
+if (rh109_here() === '') $no('the data folder has no real path');
 $s = rh109_store($data);
 $pdo = $s->getPdo();
 $kf = $data . '/kyc_config.json';
@@ -675,7 +787,7 @@ $fPut = function (string $path, ?string $c, int $mode): void {
 $fileKeep = function (string $kt, string $kind, string $path, string $label) use ($fRead): array {
     [$c0, $m0] = $fRead($path, $label);
     $mode = $c0 !== null ? $m0 : (0666 & ~umask());
-    rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $kind, 'path' => $path, 'had' => $c0 !== null, 'sha256' => rh109_shaof($c0), 'mode' => $mode]));
+    rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $kind, 'path' => $path, 'had' => $c0 !== null, 'sha256' => rh109_shaof($c0), 'mode' => $mode, 'data' => rh109_here()]));
     if ($c0 !== null) rh109_put0600($kt . '.orig', $c0);
     return [$c0, $mode];
 };
@@ -820,29 +932,89 @@ $fuCounts = function (float $maxAge) use (&$pdo, $fuKind): array {
     }
     return $r;
 };
-// followup_max_age_hours as the scan reads it (its own default 336), refused where it is not a positive number
-$fuMaxAge = function (array $cfg, string $op): float {
-    $h = (float)($cfg['followup_max_age_hours'] ?? 336);
+// followup_max_age_hours as the four follow-up jobs read it (round 3): PluginConfig's own merge of CFGROOT/data/config.json
+// (place p), the data folder's config.json (d) and kyc_config.json (k), a later file winning a key (the vault holds no such
+// key: ConfigVault::VAULT_KEYS at 3767406 and the pin), then the scan's own (float)($config['followup_max_age_hours'] ??
+// <default>) — the default read from CFGROOT's cron/followup_scan.php by rh109q.py fumax's own pattern (round 4: never typed
+// here; one value, else refused). CFGROOT is the INSTALLED plugin's root where the op names one (jobs_root: the jobs' own
+// pluginRoot, so that p is the file they read and the scan the one they run), else the code root. Answered: [the hours, the
+// place that decided them — p, d or k, the last file holding the key — or default, the places that exist but this process
+// (the book's owner, as the jobs run) cannot read and PluginConfig therefore ignores as absent, or '-', and which root: jobs
+// or code]. rh109q.py fumax reads the same three files the same way, a second reading. Refused where the value is not a scalar
+// (PHP would read an array as 1 hour), the hours not positive, 1e9 or more, or a fraction whose shortest form needs an
+// exponent — the forms rh109q.py refuses too (round 4), so neither reader prints the hours another way than the other.
+$fuMax = function (string $cfgRoot, string $op) use ($data, $root): array {
+    $from = 'default'; $unread = [];
+    foreach (['p' => $cfgRoot . '/data/config.json', 'd' => $data . '/config.json', 'k' => $data . '/kyc_config.json'] as $w => $f) {
+        clearstatcache();
+        if (!is_file($f)) continue;
+        if (!is_readable($f)) { $unread[] = $w; continue; }
+        $d = json_decode((string)@file_get_contents($f), true);
+        if (is_array($d) && array_key_exists('followup_max_age_hours', $d)) $from = $w;
+    }
+    $sc = @file_get_contents($cfgRoot . '/cron/followup_scan.php');
+    if (!is_string($sc) || preg_match_all('/\$config\[\'followup_max_age_hours\'\] \?\? ([0-9]+(?:\.[0-9]+)?)\)/', $sc, $dm) < 1 || count(array_unique($dm[1])) !== 1) {
+        throw new RuntimeException($op . ": (fuage:maxage) the scan's own default could not be read as one value from cron/followup_scan.php — no window to read");
+    }
+    $cfg = PluginConfig::read($cfgRoot, $data);
+    $v = $cfg['followup_max_age_hours'] ?? null;
+    if ($v !== null && !is_scalar($v)) throw new RuntimeException($op . ': (fuage:maxage) followup_max_age_hours is not a number — the scan has no window to read');
+    $h = (float)($v ?? (float)$dm[1][0]);
     if (!($h > 0)) throw new RuntimeException($op . ': (fuage:maxage) followup_max_age_hours is not a positive number — the scan has no window to read');
-    return $h;
+    if (!($h < 1e9) || ($h != floor($h) && preg_match('/^[0-9]+\.[0-9]+$/', (string)json_encode($h)) !== 1)) {
+        throw new RuntimeException($op . ': (fuage:maxage) followup_max_age_hours is 1e9 hours or more, or a fraction with no plain decimal form — beyond what this rehearsal reads');
+    }
+    return [$h, $from, $unread === [] ? '-' : implode(',', $unread), $cfgRoot === $root ? 'code' : 'jobs'];
 };
 // ── the book whole: kept through SQLite's backup (its digest read on the kept copy), put back the same way ──
 $bookKeep = function (string $keep, string $tag, array $meta) use ($data): string {
     $kdb = $keep . '/' . $tag . '.db';
-    if (file_exists($kdb) || file_exists($keep . '/' . $tag . '.meta')) throw new RuntimeException('keep: (keep:kept) that tag is kept already');
-    $dst = new SQLite3($kdb);
-    $src = new SQLite3($data . '/plugin.sqlite3', SQLITE3_OPEN_READONLY);
-    $src->busyTimeout(5000);
-    $ok = $src->backup($dst);
-    $src->close();
-    $dst->close();
-    @chmod($kdb, 0600);
-    if (!$ok) { @unlink($kdb); throw new RuntimeException('keep: the backup did not complete'); }
-    $kp = new PDO('sqlite:' . $kdb, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
-    $dig = rh109_bookdig($kp);
-    $kp = null;
-    rh109_put0600($keep . '/' . $tag . '.meta', (string)json_encode($meta + ['kind' => 'book', 'dig' => $dig]));
-    return $dig;
+    $kmeta = $keep . '/' . $tag . '.meta';
+    if (file_exists($kdb) || file_exists($kmeta)) throw new RuntimeException('keep: (keep:kept) that tag is kept already');
+    // round 4: whatever fails from here — the SQLite3 extension, a busy book, the copy's own read — takes this keep's own files
+    // away (the .db and its journals, which the check above proved were not there; the .meta only where this call began it)
+    // and refuses with a code, (keep:notone) unless the message carries one: nothing kept, and never a refusal a case cannot
+    // match. A .meta that appeared under our feet is someone else's (keep:kept) and is left
+    $metaOurs = false;
+    try {
+        $dst = new SQLite3($kdb);
+        $src = new SQLite3($data . '/plugin.sqlite3', SQLITE3_OPEN_READONLY);
+        $src->busyTimeout(5000);
+        $ok = $src->backup($dst);
+        $src->close();
+        $dst->close();
+        @chmod($kdb, 0600);
+        // the kept copy made rollback-journal (round 3): SQLite's backup copies the live book's header, WAL's (file format bytes 18
+        // and 19 = 2), and every later open of a WAL copy would leave -wal and -shm files beside it in the keep. The backup's own
+        // connection never opened that WAL, so a journal_mode pragma there would change nothing: a FRESH connection reads the copy
+        // first (its pager opens the WAL), then journal_mode = DELETE checkpoints it, deletes -wal and -shm and writes 1 into both
+        // bytes — read back from the file itself. So a book keep is exactly three files: .db, .meta and .after
+        $jm = '';
+        if ($ok) {
+            $cv = new SQLite3($kdb);
+            $cv->busyTimeout(5000);
+            $cv->querySingle('SELECT COUNT(*) FROM sqlite_master');
+            $jm = strtolower((string)$cv->querySingle('PRAGMA journal_mode = DELETE'));
+            $cv->close();
+        }
+        clearstatcache();
+        $hd = $ok ? (string)@file_get_contents($kdb, false, null, 0, 20) : '';
+        if (!$ok || $jm !== 'delete' || strlen($hd) !== 20 || ord($hd[18]) !== 1 || ord($hd[19]) !== 1 || file_exists($kdb . '-wal') || file_exists($kdb . '-shm')) {
+            throw new RuntimeException('keep: (keep:notone) the backup did not complete as one rollback-journal file');
+        }
+        $kp = new PDO('sqlite:' . $kdb, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
+        $dig = rh109_bookdig($kp);
+        $kp = null;
+        $metaOurs = true;   // rh109_put0600 makes it new ('x'): a part-written .meta is this call's own
+        rh109_put0600($kmeta, (string)json_encode($meta + ['kind' => 'book', 'dig' => $dig, 'data' => rh109_here()]));
+        return $dig;
+    } catch (Throwable $e) {
+        $kp = null;
+        foreach (['', '-wal', '-shm', '-journal'] as $x) @unlink($kdb . $x);
+        $m = $e->getMessage();
+        if ($metaOurs && strpos($m, '(keep:kept)') === false) @unlink($kmeta);
+        throw new RuntimeException(rh109_coded($m) ? $m : 'keep: (keep:notone) the book could not be kept whole, nothing kept: ' . $m);
+    }
 };
 $bookBack = function (string $keep, string $tag, array $fors) use (&$pdo, &$s, $data): array {
     $m = rh109_meta($keep, $tag, 'book');
@@ -871,11 +1043,35 @@ $bookBackOp = function (string $keep, string $tag, array $fors, string $what) us
     [$dig, $since, $for] = $bookBack($keep, $tag, $fors);
     return ['fixture' => 1, 'places' => '-', 'kept' => 'none', 'put_back' => 'book', 'since' => $since, 'for' => $for, 'what' => $what, 'dig' => $dig];
 };
+// ── a 109-pre plant (nd_make, fu_age) that refuses AFTER its keep puts the book back itself and keeps nothing (round 3): its
+// refusal must never leave a keep that reaches S0. Says what it did, for the refusal's message (after the code) ──
+$selfBack = function (string $keep, string $tag, string $for, string $undo, string $dig) use (&$pdo, $bookBack): string {
+    try {
+        if ($pdo !== null && $pdo->inTransaction()) $pdo->rollBack();
+        if ($pdo !== null && rh109_bookdig($pdo) === $dig) { rh109_unkeep($keep, $tag); return 'the book unchanged, nothing kept'; }
+        $bookBack($keep, $tag, [$for]);
+        return 'the book put back as kept, nothing kept';
+    } catch (Throwable $e) {
+        return 'the book could NOT be put back: ' . $undo . ' ' . $tag . ' clears it';
+    }
+};
+// ── migration.log as a boot leaves it (setk109, taxtext109 boot through saveOverrides): same, added:<lines>, halved, moved ──
+$logNow = function () use ($lf): ?string { clearstatcache(); $c = @file_get_contents($lf); return is_string($c) ? $c : null; };
+$logMoved = function (?string $a, ?string $b): string {
+    $mk = function (?string $c): string {   // the runner's own first line after a halving, or ''
+        return ($c !== null && preg_match('/^(\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\] --- earlier entries trimmed ---)\n/', $c, $m) === 1) ? $m[1] : '';
+    };
+    if ($a === $b) return $b === null ? 'absent' : 'same';
+    if ($b === null) return 'moved';
+    if ($mk($b) !== '' && $mk($b) !== $mk($a)) return 'halved';
+    if ($a === null) return 'added:' . substr_count($b, "\n");
+    return strpos($b, $a) === 0 ? 'added:' . substr_count(substr($b, strlen($a)), "\n") : 'moved';
+};
 // ── the k/s pair kept for setk109 and taxtext109 (kind KIND), and put back ──
 $ksKeep = function (string $kt, string $kind, array $keys) use ($fRead, $kf, $sRaw): void {
     [$kc, $km] = $fRead($kf, 'kyc_config.json');
     $raw0 = $sRaw();
-    rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $kind, 'k_had' => $kc !== null, 'k_sha256' => rh109_shaof($kc), 'k_mode' => $km,
+    rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $kind, 'data' => rh109_here(), 'k_had' => $kc !== null, 'k_sha256' => rh109_shaof($kc), 'k_mode' => $km,
                                                       's_had' => $raw0 !== null, 's_sha256' => rh109_shaof($raw0), 'keys' => $keys]));
     if ($kc !== null) rh109_put0600($kt . '.k', $kc);
     if ($raw0 !== null) rh109_put0600($kt . '.s', $raw0);
@@ -930,17 +1126,25 @@ $halving = function (string $c): array {
     $over = strlen($c) > RH109_LOGMAX ? 1 : 0;
     $p0 = strpos($c, 'PARTIAL: ' . RH109_F093);
     $r = ['over_max' => $over, 'cut' => '-', 'paroff093' => $p0 === false ? '-' : $p0,
-          'p093_dropped_by_halving' => '-', 'p093_kept_by_halving' => '-', 'ok093_dropped_by_halving' => '-', 'ok093_kept_by_halving' => '-'];
+          'p093_dropped_by_halving' => '-', 'p093_kept_by_halving' => '-', 'ok093_dropped_by_halving' => '-', 'ok093_kept_by_halving' => '-', 'paroff093_after' => '-'];
     if ($over === 0) return $r;
     $cut = strpos($c, "\n", (int)(RH109_LOGMAX / 2));
     $from = $cut === false ? strlen($c) : $cut + 1;
-    $pd = 0; $pk = 0; $od = 0; $ok = 0; $off = 0;
+    // the runner writes its own first line in front of what it keeps: '[' . date('Y-m-d H:i:s') . "] --- earlier entries
+    // trimmed ---\n" — its length measured from that same text, never typed
+    $mark = strlen('[' . date('Y-m-d H:i:s') . "] --- earlier entries trimmed ---\n");
+    $pd = 0; $pk = 0; $od = 0; $ok = 0; $off = 0; $after = '-';
     foreach (explode("\n", $c) as $line) {
-        if (strpos($line, 'PARTIAL: ' . RH109_F093) !== false) { if ($off < $from) $pd++; else $pk++; }
+        $at = strpos($line, 'PARTIAL: ' . RH109_F093);
+        if ($at !== false) {
+            if ($off < $from) $pd++;
+            else { $pk++; if ($after === '-') $after = $off + $at - $from + $mark; }   // where logmig's paroff093 will read it (P′)
+        }
         if (strpos($line, 'OK: ' . RH109_F093 . ' (') !== false) { if ($off < $from) $od++; else $ok++; }
         $off += strlen($line) + 1;
     }
-    return ['cut' => $from, 'p093_dropped_by_halving' => $pd, 'p093_kept_by_halving' => $pk, 'ok093_dropped_by_halving' => $od, 'ok093_kept_by_halving' => $ok] + $r;
+    return ['cut' => $from, 'p093_dropped_by_halving' => $pd, 'p093_kept_by_halving' => $pk, 'ok093_dropped_by_halving' => $od, 'ok093_kept_by_halving' => $ok,
+            'paroff093_after' => $after] + $r;
 };
 
 $out = [];
@@ -962,7 +1166,7 @@ try {
             }
             $row = $s->load('kyc_config.json');
             foreach ($keys as $k) if (array_key_exists($k, $row)) throw new RuntimeException('store_keys109: the store row holds that key already');
-            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => 'storekeys', 'had' => $raw0 !== null, 'sha256' => rh109_shaof($raw0), 'keys' => $keys]));
+            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => 'storekeys', 'data' => rh109_here(), 'had' => $raw0 !== null, 'sha256' => rh109_shaof($raw0), 'keys' => $keys]));
             if ($raw0 !== null) rh109_put0600($kt . '.s', $raw0);
             $next = $row;
             foreach ($keys as $k) $next[$k] = $o['keys'][$k];
@@ -996,7 +1200,9 @@ try {
             }
             $warn = $bootSafe('setk109');
             $ksKeep($kt, 'setk', $keys);
+            $lg0 = $logNow();
             [$ok] = PluginConfig::saveOverrides($data, $o['keys']);
+            $lgw = $logMoved($lg0, $logNow());   // the boot's own WARNING lines (boot_warnings), which setk109_undo leaves
             if (!$ok) throw new RuntimeException('setk109: saveOverrides refused');
             foreach ($o['keys'] as $k => $v) {
                 if ($places((string)$k, $v) !== ['k', 's']) throw new RuntimeException('setk109: a key does not read as written in both kyc_config.json and the store row (mirrorToStore is silent)');
@@ -1005,8 +1211,9 @@ try {
             $prose = array_intersect($keys, RH109_PROSE) !== [];
             $r += ['fixture' => $prose ? 1 : 0, 'places' => 'k,s', 'kept' => 'k,s',
                    'what' => 'k and its mirror s together through PluginConfig::saveOverrides, the generic writer: kyc_config.json and the row\'s text kept first'
-                             . ($prose ? '; a reply text is the rehearsal\'s own' : ''),
-                   'keys' => implode(',', $keys), 'boot_warnings' => $warn];
+                             . ($prose ? '; a reply text is the rehearsal\'s own' : '')
+                             . "; its mirror booted the code root's store, which appended its WARNING lines (boot_warnings) to migration.log (mlog) — setk109_undo does not take them away",
+                   'keys' => implode(',', $keys), 'boot_warnings' => $warn, 'mlog' => $lgw];
         } elseif ($op === 'setk109_undo') {
             $r += $ksBack($keep, $tag, 'setk');
         } elseif ($op === 'taxtext109') {
@@ -1053,7 +1260,9 @@ try {
             $want = ['legacy' => 'legacy', 'fw' => 'fw', 'other' => 'other', 'interim' => 'interim', 'fwamt' => 'fwamt', 'absent' => 'absent'];
             $warn = $bootSafe('taxtext109');
             $ksKeep($kt, 'taxtext', array_keys($set));
+            $lg0 = $logNow();
             [$ok] = PluginConfig::saveOverrides($data, $set);
+            $lgw = $logMoved($lg0, $logNow());   // the boot's own WARNING lines (boot_warnings), which taxtext109_undo leaves
             if (!$ok) throw new RuntimeException('taxtext109: saveOverrides refused');
             $now = []; $amt = [];
             foreach (RH109_TAX as $k) {
@@ -1072,10 +1281,10 @@ try {
             if (in_array($what, ['mixed', 'mixedfw'], true) && $st !== 'mixed') throw new RuntimeException('taxtext109: the set does not read as mixed');
             $ksAfter($kt);
             $r += ['fixture' => 1, 'places' => 'k,s', 'kept' => 'k,s',
-                   'what' => "the three tax texts through PluginConfig::saveOverrides, k and s together, from the pin's own classes or the texts already there (never typed): kyc_config.json and the row's text kept first",
+                   'what' => "the three tax texts through PluginConfig::saveOverrides, k and s together, from the pin's own classes or the texts already there (never typed): kyc_config.json and the row's text kept first; its mirror booted the code root's store, which appended its WARNING lines (boot_warnings) to migration.log (mlog) — taxtext109_undo does not take them away",
                    'plant' => $what, 'keys' => implode(',', array_keys($set)), 'kt' => $now['ai_fact_kit_taxes'], 'fp' => $now['ai_fact_prices'],
                    'tl' => $now['connection_quote_tax_line'], 'st' => $st, 'amt' => $amt === [] ? '-' : (count(array_unique($amt)) === 1 ? 'same' : 'differ'),
-                   'boot_warnings' => $warn];
+                   'boot_warnings' => $warn, 'mlog' => $lgw];
         } elseif ($op === 'taxtext109_undo') {
             $r += $ksBack($keep, $tag, 'taxtext');
         } elseif ($op === 'ledger092') {
@@ -1177,7 +1386,7 @@ try {
             if (rh109_obj($pdo, $nm) !== null) throw new RuntimeException($op . ': an object of that name is there already');
             if ($trg && !rh109_has($pdo, '_schema_checks')) throw new RuntimeException('p093trg: the book has no _schema_checks table to plant on');
             $dig = rh109_bookdig($pdo);
-            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $op, 'dig' => $dig]));
+            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => $op, 'data' => rh109_here(), 'dig' => $dig]));
             $pdo->exec($trg ? RH109_TRG_SQL : RH109_STRAY_SQL);
             $ob = rh109_obj($pdo, $nm);
             if ($ob === null || $ob[0] !== ($trg ? 'trigger' : 'table')) throw new RuntimeException($op . ': not read back');
@@ -1244,7 +1453,7 @@ try {
             $hv = $halving($txt);
             $r += ['fixture' => 1, 'places' => '-', 'kept' => 'migration.log',
                    'what' => $op === 'mlog_add' ? "lines appended to migration.log in the runner's own shape (the file kept first)"
-                                                : "migration.log padded with lines that name no migration to 262144 + over bytes, measured on its real size now (the file kept first): over the limit, the runner's next WRITE halves it before it appends",
+                                                : "migration.log padded with lines that name no migration to 262144 + over bytes, measured on its real size now (the file kept first): over the limit, the runner's next WRITE halves it before it appends — paroff093_after says where 093's first PARTIAL line will then stand (P′), or '-' where the halving drops it",
                    'lines' => $op === 'mlog_add' ? implode(',', $kinds) : '-', 'size0' => $size0, 'size' => strlen($txt)]
                 + $hv + ['zone' => 'UTC', 'sha' => rh109_s16(hash('sha256', $txt))];
         } elseif ($op === 'mlog_back') {
@@ -1341,7 +1550,7 @@ try {
             $rows0 = $scRows();
             foreach ($rows0 as $x) if ((string)$x[1] === RH109_SC) throw new RuntimeException('sc_add: the row is there already');
             $j0 = (string)json_encode($rows0);
-            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => 'sc', 'sha256' => hash('sha256', $j0), 'rows' => count($rows0)]));
+            rh109_put0600($kt . '.meta', (string)json_encode(['kind' => 'sc', 'data' => rh109_here(), 'sha256' => hash('sha256', $j0), 'rows' => count($rows0)]));
             rh109_put0600($kt . '.orig', $j0);
             $i = $pdo->prepare('INSERT INTO _schema_checks (migration, expected, found, checked_at) VALUES (?, 1, 1, ?)');
             $i->execute([RH109_SC, gmdate('Y-m-d H:i:s')]);
@@ -1431,14 +1640,21 @@ try {
                 $r += ['fixture' => 0, 'places' => '-', 'kept' => 'none', 'what' => 'notification_dedup is there already: nothing written, nothing kept', 'nd' => 'already', 'claims' => $cnt()];
             } else {
                 $dig = $bookKeep($keep, $tag, ['for' => 'nd_make']);
-                require_once $root . '/lib/NotificationService.php';
-                $ns = new NotificationService($s, PluginConfig::read($root, $data));
-                $ns->dedupMark(RH109_ND);
-                unset($ns);
-                if (!rh109_has($pdo, 'notification_dedup') || (int)$pdo->query("SELECT COUNT(*) FROM notification_dedup WHERE dedup_key = '" . RH109_ND . "'")->fetchColumn() !== 1) {
-                    throw new RuntimeException('nd_make: dedupMark made no table or no row (it answers true on an error too)');
+                try {   // a refusal from here on puts the book back itself and keeps nothing (round 3): it must never reach S0
+                    require_once $root . '/lib/NotificationService.php';
+                    $ns = new NotificationService($s, PluginConfig::read($root, $data));
+                    $ns->dedupMark(RH109_ND);
+                    unset($ns);
+                    if (!rh109_has($pdo, 'notification_dedup') || (int)$pdo->query("SELECT COUNT(*) FROM notification_dedup WHERE dedup_key = '" . RH109_ND . "'")->fetchColumn() !== 1) {
+                        throw new RuntimeException('nd_make: (nd:notmade) dedupMark made no table or no row (it answers true on an error too)');
+                    }
+                    $afterBook($kt);
+                } catch (Throwable $e) {
+                    // round 4: a message with no code of its own (a busy book, the class's own exception) gets nd_make's, so
+                    // the refusal is never one a case cannot match; the put-back's own words follow it
+                    $em = $e->getMessage();
+                    throw new RuntimeException((rh109_coded($em) ? $em : 'nd_make: (nd:notmade) ' . $em) . ' — ' . $selfBack($keep, $tag, 'nd_make', 'nd_back', $dig));
                 }
-                $afterBook($kt);
                 $r += ['fixture' => 0, 'places' => '-', 'kept' => 'book', 'what' => "notification_dedup made by NotificationService::dedupMark with one key that is not a claim (the book kept first)",
                        'nd' => 'made', 'claims' => $cnt(), 'dig' => $dig];
             }
@@ -1455,11 +1671,13 @@ try {
                 }
                 $extra = ['claims' => (int)$pdo->query("SELECT COUNT(*) FROM notification_dedup WHERE dedup_key GLOB 'WB[0-9]*'")->fetchColumn()];
             } else {
-                $cf = $fuCounts($fuMaxAge(PluginConfig::read($root, $data), 'settle109'));
+                [$sMax, $sFrom, $sUnread, $sWhich] = $fuMax(rh109_cfgroot($o, $root), 'settle109');
+                $cf = $fuCounts($sMax);
                 if ($cf['win'] !== 0 || $cf['openwin'] !== 0 || $cf['approvedlive'] !== 0) {
                     throw new RuntimeException('settle109: (settle:fuage:' . $cf['win'] . ':' . $cf['openwin'] . ':' . $cf['approvedlive'] . ') a conversation, an open enquiry follow-up or an approved draft is inside the window again — not settled');
                 }
-                $extra = ['win' => 0, 'openwin' => 0, 'approvedlive' => 0, 'open' => $cf['open'], 'approved' => $cf['approved'], 'stale_before' => $cf['stale_before']];
+                $extra = ['win' => 0, 'openwin' => 0, 'approvedlive' => 0, 'open' => $cf['open'], 'approved' => $cf['approved'], 'stale_before' => $cf['stale_before'],
+                          'max_age_h' => rh109_hours($sMax), 'max_from' => $sFrom, 'max_unread' => $sUnread, 'cfgroot' => $sWhich];
             }
             $since = rh109_since(rh109_bookdig($pdo), (string)$m['dig'], (string)(rh109_after($keep, $tag)['dig'] ?? ''));
             rh109_unkeep($keep, $tag);
@@ -1509,9 +1727,14 @@ try {
             }
             foreach (['wa_conversations', 'wa_messages'] as $tb) if (!rh109_has($pdo, $tb)) throw new RuntimeException('fu_add: the book has no ' . $tb);
             [$nt, $agoH] = [(int)$o['threads'], (int)$o['ago_h']];
-            $cfg = PluginConfig::read($root, $data);
-            $maxAge = $fuMaxAge($cfg, 'fu_add');
-            $window = $agoH >= $maxAge + 24 ? 'out' : 'in';
+            [$maxAge, $maxFrom, $maxUnread, $cfgWhich] = $fuMax(rh109_cfgroot($o, $root), 'fu_add');
+            // three ways (round 3): out where ago_h lies a day or more beyond the max age (followup_scan never opens it, and the
+            // clock only carries it further out); in where it lies an hour or more inside (the clock moving minutes during the
+            // step cannot carry it out); between, neither the reading nor its control — refused before anything is kept
+            if ($agoH >= $maxAge + 24) $window = 'out';
+            elseif ($agoH + 1 <= $maxAge) $window = 'in';
+            else throw new RuntimeException('fu_add: (fuadd:edge:' . $agoH . ':' . rh109_hours($maxAge) . ') ago_h lies less than a day beyond followup_max_age_hours, or less than an hour inside it: neither the reading nor its control; nothing written');
+            $quiet = rh109_quiet($root);
             $t = rh109_pintext();
             $in = RH109_MARK . ' a question about a kit, planted by fu_add';
             $outb = RH109_MARK . ' a reply of the assistant, planted by fu_add. ' . (string)$t['legacy0'];
@@ -1555,7 +1778,8 @@ try {
             $r += ['fixture' => 0, 'places' => '-', 'kept' => 'book',
                    'what' => "enquiry threads on a copy through ConversationService::ensureConversation and ::storeMessage — the customer's question, then the assistant's reply carrying the pin's QuoteTaxLine::LEGACY[0] — " . ($window === 'out' ? "beyond followup_scan's window" : "inside followup_scan's window (the window reading's control)") . " (the copy's book kept first)",
                    'threads' => count($cids), 'convs' => implode(',', $cids), 'rows' => count($mids), 'esc_reply' => $esc['matched'], 'esc_question' => 0,
-                   'max_age_h' => (int)$maxAge, 'ago_h' => $agoH, 'window' => $window, 'copy' => 1, 'dig' => $dig];
+                   'max_age_h' => rh109_hours($maxAge), 'max_from' => $maxFrom, 'max_unread' => $maxUnread, 'cfgroot' => $cfgWhich, 'ago_h' => $agoH, 'window' => $window,
+                   'quiet_h' => $quiet, 'past_quiet' => ($window === 'in' && $agoH >= $quiet) ? 1 : 0, 'copy' => 1, 'dig' => $dig];
         } elseif ($op === 'fu_age') {
             // ── F16 (decided): S0 runs followup_enabled and followup_auto_send on, as production does (RD14). Before 109-pre turns
             // them on, every conversation the chain left inside followup_scan's window — or that the clock would carry into it —
@@ -1564,8 +1788,8 @@ try {
             // rows are chosen by the scan's own text comparison; the book is kept first; the change is one transaction; the
             // counts the four jobs would act on are read before and after (fuCounts). Nothing to age: nothing kept ──
             foreach (['wa_conversations', 'followups'] as $tb) if (!rh109_has($pdo, $tb)) throw new RuntimeException('fu_age: (fuage:notable) the book has no ' . $tb);
-            $cfg = PluginConfig::read($root, $data);
-            $maxAge = $fuMaxAge($cfg, 'fu_age');
+            [$maxAge, $maxFrom, $maxUnread, $cfgWhich] = $fuMax(rh109_cfgroot($o, $root), 'fu_age');
+            $cfg = PluginConfig::read(rh109_cfgroot($o, $root), $data);
             require_once $root . '/lib/StaffJobsGate.php';
             $ug = StaffJobsGate::applies($cfg, $data);
             $beyond = (int)$o['beyond_h'];
@@ -1579,15 +1803,37 @@ try {
             $sq = $pdo->prepare('SELECT id, last_customer_at FROM wa_conversations WHERE last_customer_at IS NOT NULL AND last_customer_at >= ? ORDER BY id');
             $sq->execute([$edge]);
             $convs = $sq->fetchAll(PDO::FETCH_NUM);
-            $sq = $pdo->prepare('SELECT f.id, f.last_customer_at FROM followups f WHERE f.closed_at IS NULL AND f.last_customer_at >= ?' . $fk . ' ORDER BY f.id');
+            $sq = $pdo->prepare('SELECT f.id, f.last_customer_at, f.conversation_id FROM followups f WHERE f.closed_at IS NULL AND f.last_customer_at >= ?' . $fk . ' ORDER BY f.id');
             $sq->execute([$edge]);
             $fus = $sq->fetchAll(PDO::FETCH_NUM);
+            $own = '-';
+            if (array_key_exists('phones', $o)) {
+                // a case's own conversation(s) (F16's per-case rule, round 3): the rows chosen must be exactly these and their
+                // open follow-ups — anything else inside the window means S0's emptiness no longer holds, which is a finding to
+                // read, never one to age away. Refused before anything is kept
+                $pq = $pdo->prepare('SELECT id FROM wa_conversations WHERE phone = ? OR phone = ?');
+                $chosen = array_map(function ($x): int { return (int)$x[0]; }, $convs);
+                $mine = []; $missing = 0;
+                foreach ($o['phones'] as $nn) {   // every conversation on the number (one a channel), as stored with or without '+'
+                    $pq->execute([RH109_RANGE . $nn, '+' . RH109_RANGE . $nn]);
+                    $hit = array_map('intval', $pq->fetchAll(PDO::FETCH_COLUMN));
+                    if ($hit === []) throw new RuntimeException('fu_age: (fuage:phone:' . $nn . ":0) no conversation on that number of the rehearsal's; nothing aged, nothing kept");
+                    foreach ($hit as $h) $mine[$h] = 1;
+                    if (array_intersect($hit, $chosen) === []) $missing++;   // none of the number's conversations inside the window
+                }
+                $others = count(array_diff($chosen, array_keys($mine))) + count(array_filter($fus, function ($x) use ($mine): bool { return !isset($mine[(int)$x[2]]); }));
+                if ($others > 0) throw new RuntimeException('fu_age: (fuage:others:' . $others . ") a conversation or open follow-up besides the case's own lies inside the window or newer; nothing aged, nothing kept");
+                if ($missing > 0) throw new RuntimeException('fu_age: (fuage:notinwin:' . $missing . ") a case's own number has no conversation inside the window or newer: nothing of it to age, nothing kept");
+                $own = implode(',', $o['phones']);
+            }
             $before = ['win0' => $c0['win'], 'openwin0' => $c0['openwin'], 'open' => $c0['open'], 'approved' => $c0['approved'], 'approvedlive0' => $c0['approvedlive'],
-                       'max_age_h' => $maxAge == floor($maxAge) ? (int)$maxAge : $maxAge, 'beyond_h' => $beyond, 'edge' => $edge, 'ug' => $ug ? 1 : 0];
+                       'max_age_h' => rh109_hours($maxAge), 'max_from' => $maxFrom, 'max_unread' => $maxUnread, 'cfgroot' => $cfgWhich,
+                       'beyond_h' => $beyond, 'edge' => $edge, 'ug' => $ug ? 1 : 0, 'phones' => $own];
             if ($convs === [] && $fus === []) {
                 $r += ['fixture' => 0, 'places' => '-', 'kept' => 'none', 'fuage' => 'none',
                        'what' => "no conversation and no open enquiry follow-up inside followup_scan's window or newer: nothing written, nothing kept",
-                       'aged' => 0, 'aged_fu' => 0] + $before + ['win' => $c0['win'], 'openwin' => $c0['openwin'], 'approvedlive' => $c0['approvedlive']];
+                       'aged' => 0, 'aged_fu' => 0, 'shift_s' => 0, 'shift_h' => 0, 'ids' => '-', 'ids_sha' => '-', 'ids_all' => '-', 'fuids' => '-', 'fuids_sha' => '-', 'fuids_all' => '-']
+                    + $before + ['win' => $c0['win'], 'openwin' => $c0['openwin'], 'approvedlive' => $c0['approvedlive']];
             } else {
                 $ts = function (string $v): int {   // a stamp the release writes (gmdate 'Y-m-d H:i:s'), else -1
                     if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/', $v) !== 1) return -1;
@@ -1602,37 +1848,52 @@ try {
                 }
                 $shift = $max - ($edgeTs - 60);   // >= 60: every chosen stamp is at or after the edge, by the scan's own comparison
                 $dig = $bookKeep($keep, $tag, ['for' => 'fu_age']);
-                $pdo->beginTransaction();
-                $u = $pdo->prepare('UPDATE wa_conversations SET last_customer_at = ? WHERE id = ? AND last_customer_at = ?');
-                foreach ($convs as $x) {
-                    $u->execute([gmdate('Y-m-d H:i:s', $ts((string)$x[1]) - $shift), (int)$x[0], (string)$x[1]]);
-                    if ($u->rowCount() !== 1) throw new RuntimeException('fu_age: a conversation\'s stamp was not moved — rolled back; the book is kept: fu_age_back clears it');
+                try {   // a refusal from here on puts the book back itself and keeps nothing (round 3): it must never reach S0
+                    $pdo->beginTransaction();
+                    $u = $pdo->prepare('UPDATE wa_conversations SET last_customer_at = ? WHERE id = ? AND last_customer_at = ?');
+                    foreach ($convs as $x) {
+                        $u->execute([gmdate('Y-m-d H:i:s', $ts((string)$x[1]) - $shift), (int)$x[0], (string)$x[1]]);
+                        if ($u->rowCount() !== 1) throw new RuntimeException('fu_age: (fuage:notmoved) a conversation\'s stamp was not moved: rolled back');
+                    }
+                    $u = $pdo->prepare('UPDATE followups SET last_customer_at = ? WHERE id = ? AND closed_at IS NULL AND last_customer_at = ?');
+                    foreach ($fus as $x) {
+                        $u->execute([gmdate('Y-m-d H:i:s', $ts((string)$x[1]) - $shift), (int)$x[0], (string)$x[1]]);
+                        if ($u->rowCount() !== 1) throw new RuntimeException('fu_age: (fuage:notmoved) an open follow-up\'s copy was not moved: rolled back');
+                    }
+                    $pdo->commit();
+                    $c1 = $fuCounts($maxAge);
+                    $left = function (string $q) use (&$pdo, $edge): int { $st = $pdo->prepare($q); $st->execute([$edge]); return (int)$st->fetchColumn(); };
+                    $nl = $left('SELECT COUNT(*) FROM wa_conversations WHERE last_customer_at IS NOT NULL AND last_customer_at >= ?')
+                        + $left('SELECT COUNT(*) FROM followups f WHERE f.closed_at IS NULL AND f.last_customer_at >= ?' . $fk);
+                    if ($c1['win'] !== 0 || $c1['openwin'] !== 0 || $c1['approvedlive'] !== 0 || $nl !== 0) {
+                        throw new RuntimeException('fu_age: (fuage:notaged:' . $c1['win'] . ':' . $c1['openwin'] . ':' . $c1['approvedlive'] . ':' . $nl . ') something is inside the window after the change');
+                    }
+                    $afterBook($kt);
+                } catch (Throwable $e) {
+                    // round 4: a message with no code of its own (SQLITE_BUSY at beginTransaction or an UPDATE, a counting
+                    // query's error) gets (fuage:failed), so the refusal is never one a case cannot match
+                    $em = $e->getMessage();
+                    throw new RuntimeException((rh109_coded($em) ? $em : 'fu_age: (fuage:failed) ' . $em) . ' — ' . $selfBack($keep, $tag, 'fu_age', 'fu_age_back', $dig));
                 }
-                $u = $pdo->prepare('UPDATE followups SET last_customer_at = ? WHERE id = ? AND closed_at IS NULL AND last_customer_at = ?');
-                foreach ($fus as $x) {
-                    $u->execute([gmdate('Y-m-d H:i:s', $ts((string)$x[1]) - $shift), (int)$x[0], (string)$x[1]]);
-                    if ($u->rowCount() !== 1) throw new RuntimeException('fu_age: an open follow-up\'s copy was not moved — rolled back; the book is kept: fu_age_back clears it');
-                }
-                $pdo->commit();
-                $c1 = $fuCounts($maxAge);
-                $left = function (string $q) use (&$pdo, $edge): int { $st = $pdo->prepare($q); $st->execute([$edge]); return (int)$st->fetchColumn(); };
-                $nl = $left('SELECT COUNT(*) FROM wa_conversations WHERE last_customer_at IS NOT NULL AND last_customer_at >= ?')
-                    + $left('SELECT COUNT(*) FROM followups f WHERE f.closed_at IS NULL AND f.last_customer_at >= ?' . $fk);
-                if ($c1['win'] !== 0 || $c1['openwin'] !== 0 || $c1['approvedlive'] !== 0 || $nl !== 0) {
-                    throw new RuntimeException('fu_age: (fuage:notaged:' . $c1['win'] . ':' . $c1['openwin'] . ':' . $c1['approvedlive'] . ':' . $nl . ') something is inside the window after the change — the book is kept: fu_age_back puts it back');
-                }
-                $afterBook($kt);
                 $ids = array_map(function ($x): int { return (int)$x[0]; }, $convs);
                 $fids = array_map(function ($x): int { return (int)$x[0]; }, $fus);
+                // the record of what moved (round 3): every id, both lists, and the exact shift — old stamp = new + shift_s, so the
+                // step's record can say which rows moved and by how much after settle109 has taken the kept book away
                 $r += ['fixture' => 1, 'places' => '-', 'kept' => 'book', 'fuage' => 'aged',
-                       'what' => "the chain's conversations inside followup_scan's window or newer, and the copies their open enquiry follow-ups hold, aged out by one common shift (a fixture: no release writer moves a stamp back); the book kept first",
-                       'aged' => count($ids), 'aged_fu' => count($fids), 'shift_h' => (int)ceil($shift / 3600),
+                       'what' => "the conversations inside followup_scan's window or newer, and the copies their open enquiry follow-ups hold, aged out by one common shift (a fixture: no release writer moves a stamp back); the book kept first",
+                       'aged' => count($ids), 'aged_fu' => count($fids), 'shift_s' => $shift, 'shift_h' => (int)ceil($shift / 3600),
                        'ids' => $ids === [] ? '-' : implode(',', array_slice($ids, 0, 40)), 'ids_sha' => $ids === [] ? '-' : rh109_s16(hash('sha256', implode(',', $ids))),
-                       'fuids' => $fids === [] ? '-' : implode(',', array_slice($fids, 0, 40))]
+                       'ids_all' => $ids === [] ? '-' : implode(',', $ids),
+                       'fuids' => $fids === [] ? '-' : implode(',', array_slice($fids, 0, 40)), 'fuids_sha' => $fids === [] ? '-' : rh109_s16(hash('sha256', implode(',', $fids))),
+                       'fuids_all' => $fids === [] ? '-' : implode(',', $fids)]
                     + $before + ['win' => $c1['win'], 'openwin' => $c1['openwin'], 'approvedlive' => $c1['approvedlive'], 'dig' => $dig];
             }
         } elseif ($op === 'fu_back') {
-            $r += $bookBackOp($keep, $tag, ['fu_add'], "the book put back (SQLite's backup), its digest as kept");
+            // a copy's book only, like fu_add (round 3): the marker first, then the keep's own data folder (keep:otherdata)
+            if (!is_file($data . '/.rh109-copy') || is_link($data . '/.rh109-copy')) {
+                throw new RuntimeException('fu_back: (fuback:notcopy) fu_back puts back a copy\'s book alone — this data folder holds no .rh109-copy; nothing put back');
+            }
+            $r += $bookBackOp($keep, $tag, ['fu_add'], "the copy's book put back (SQLite's backup), its digest as kept");
         } elseif ($op === 'kb_edit') {
             // ── a Knowledge Base row made hand-edited (F15): KB part 1's dry run reports it and leaves it ──
             $key = (string)$o['key'];
@@ -1652,7 +1913,8 @@ try {
         } elseif ($op === 'kb_back') {
             $r += $bookBackOp($keep, $tag, ['kb_edit'], "the book put back (SQLite's backup), its digest as kept");
         }
-        unset($st, $d1, $d2, $i, $u, $q, $sq, $chk, $lc, $uc);   // no statement of this op outlives it (bookBack closes the connection)
+        unset($st, $d1, $d2, $i, $u, $q, $sq, $chk, $lc, $uc, $pq);   // no statement of this op outlives it (bookBack closes the connection)
+        $r['kept_files'] = rh109_keptfiles($keep, $tag);   // the files this tag holds in the keep now: kept109 is their sum over the live tags
         $out[] = $r;
         $n++;
     }
