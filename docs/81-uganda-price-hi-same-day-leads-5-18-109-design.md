@@ -2,12 +2,12 @@
 
 **Status, 28 Dec 2026 (evening):** cut 3 is `3dceff8` (§R.5): cut 2 with the owner's answer on the unread hand-over
 (*"Fix it in 5.18.109"*, M7). Its cut check ran 18:07–21:53 UTC and holds (§R.5): 30 runners, 9,664 ok, 6 FAIL, `test_voice_ack`'s six date-aged lines,
-which `3767406` fails the same way in the same hour. The derivation is at round 5 on it (§R.6.6, *Round 5*): round 4, BR1's and
-three other texts corrected, and the copy window's rehearsal cases written, reviewed and not yet run. `measure109.sh` ran on it
-at 22:14 UTC and gave its control's five values (partB's `MEASURED_ON` is cut 3); PERSONA comes next. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
+which `3767406` fails the same way in the same hour. **The deploy script is derived on it with every value measured, and committed** (§R.6.6, the
+end of *Round 5*): `measure109.sh` at 22:14 UTC, PERSONA at 22:29, twice byte for byte by 22:48 (`2f1c7e04…`, 18,535
+lines). The copy window's rehearsal cases are written and reviewed; the rehearsal from 109.0 runs them next. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
 AC-O15) is superseded; its check was stopped at 17:08 UTC. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, which `3767406` fails line for
-line in the same window (22:02 UTC): named, not a stop. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
+line in the same window (22:02 UTC): named, not a stop. The deploy script derived on cut 1 (§R.6.6) is replaced by cut 3's.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
 docs/80) and migration 093 — cut 1 `d8aa5ce`, local, pushed only on the owner's word. Parts H, S, N, L and XT were never
 built and move to a later release (owner, 19 Dec, A-19). The deploy script's design is §R.6.
@@ -1032,6 +1032,25 @@ mine, which the dry test could not see.
     note out. The note now says so.
   - **The header's list of writes (G)** left out `cw_place`'s placement and the QL key file.
 - **Refuted, with reasons recorded in the review:** A, C, D, F and I.
+
+**Derived on cut 3 with every value measured, and committed as `scripts/deploy-5.18.109.sh`** (28 Dec). In order:
+- **The cut-3 check held** (§R.5).
+- **`measure109.sh` on cut 3** (22:14 UTC) gave its control's values and partB's five on the pin (§R.5). `MEASURED_ON`
+  is cut 3.
+- **The PERSONA measuring run** (22:29 UTC), from P2.6 on interim build 5:
+  - RD16's value for A10, R16 and RB alike, on PHP 8.3.6, with the reason recorded;
+  - 4,137 passed and 3 failed: the chain's 3, all before 5.18.109's own sections, none since. That is one pass more
+    than cut 1's run: the quarantine's own `--check`, added to the harness since;
+  - `persona109.py` recorded it in partT.
+- **The derivation, twice without `DERIVE_ALLOW_EXPECTED`** (22:31–22:48 UTC): byte for byte the same. 18,535 lines,
+  sha256 `2f1c7e04dd30d5eefc9d6d6b54ee094e61156f9d6abe2c757dd0d170726ad106`, 377 asserted edits. These hold:
+  - keepcheck109's 201 weakened copies and 32 pass controls;
+  - the folder check's 3 copies;
+  - `bash -n`;
+  - the rehearsal's 748 registered texts.
+
+The bytes equal interim build 4's, because every measured value equals the one it carried. It replaces cut 1's
+`1dc0e4e6…` (`407cf26`). **Next:** the rehearsal from 109.0, which runs N11p–N11r; then the suite's two passes on cut 3.
 
 ### R.3 The re-map, part by part
 

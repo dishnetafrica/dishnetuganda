@@ -391,5 +391,11 @@ fails the same six in the same hour (21:55 and 21:57 UTC, 336 ok / 6 FAIL on bot
 **`measure109.sh` on cut 3** (22:14 UTC): the control `3767406` as on 14 Dec, cut 3 the same five values (T1 548/0,
 T4 20/0); partB's `MEASURED_ON` moved to cut 3.
 
-**Next, each alone:** the PERSONA measuring run; the derivation twice without `DERIVE_ALLOW_EXPECTED`; the rehearsal from
-109.0; the suite's two passes.
+**PERSONA on cut 3** (22:29 UTC, from P2.6 on interim build 5): RD16's value, PHP 8.3.6. The run read 4,137 passed and
+3 failed, the chain's 3, none since; `persona109.py` recorded it in partT.
+
+**`scripts/deploy-5.18.109.sh`, derived on cut 3 twice without `DERIVE_ALLOW_EXPECTED`** (22:31–22:48 UTC): byte for
+byte the same, `2f1c7e04…`, 18,535 lines, 377 edits. keepcheck109 (201 copies, 32 controls), the folder check, `bash -n`
+and the 748 registered texts hold. It replaces cut 1's `1dc0e4e6…`.
+
+**Next, each alone:** the rehearsal from 109.0 (N11p–N11r included); the suite's two passes on cut 3.

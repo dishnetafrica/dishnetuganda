@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 #
-# deploy-5.18.109.sh — on Uganda, Part FW's quotation tax line and the support product it withholds, from the copy;
-# O15's plan list once the owner sets it; Parts E, V and U built and off; migration 093 — plugin 5.18.109, Uganda; root
-# docs/80 and root docs/81, 19–20 Dec — over 5.18.108 (live), every switch of the sales follow-up kept exactly as found
-# and nothing written; or roll it back to 5.18.108, nothing written, after Part QF's two switches and Parts E, V and U's
-# three are off where they read on (root docs/81 §R.6 RD19).
+# deploy-5.18.109.sh — on Uganda, Part FW's quotation tax line and the support product it withholds, and F-AC1's balance
+# sign, from the copy; O15's plan list once the owner sets it; Parts E, V and U built and off; migration 093 — plugin
+# 5.18.109, Uganda; root docs/80 and root docs/81, 19–20 Dec, and root docs/82 §AC.16, 28 Dec — over 5.18.108 (live),
+# every switch of the sales follow-up kept exactly as found and nothing written; or roll it back to 5.18.108, nothing
+# written, after Part QF's two switches and Parts E, V and U's three are off where they read on (root docs/81 §R.6
+# RD19).
 #
 #   5.18.109 (root docs/80; root docs/81 §R.6.2): in force from the copy, with no switch, on Uganda — Part FW: the
 #            quotation's tax line (QuoteTaxLine::TEXT) and the code defaults say all prices are inclusive of all taxes
@@ -12,28 +13,38 @@
 #            price feed (up to 10 minutes later: its cache, public_prices_cache.json), the shop, the tools API and the
 #            hardware import; the follow-up scan strips the plugin's own earlier tax sentences before it looks for an
 #            escalation word, so the enquiry follow-ups the old wording closed (about 300 a month, root docs/80 §FW.5.2)
-#            become due again; and the prompt's two Uganda edits. O15 leaves the uCRM plans ai_plan_exclude_ids lists
-#            out of the assistant's prices, and does nothing while that key is absent. Built and OFF, each its own
-#            switch until the owner's own step after a PASSED --after-only (root docs/81 §R.6 RD22):
-#            existing_customer_enabled (Part E: one fixed reply to an existing customer, then staff),
-#            customer_standing_enabled (Part U: a customer's standing in the assistant's prompt, a former customer
-#            welcomed back on the sales lines) and winback_ended_enabled (Part V: win-back to services uCRM ended 7–10
-#            days earlier) — while it is off, win-back makes no uCRM request at all, where 5.18.108's asks uCRM each day
-#            for status 3, else 5. Part QF's two switches, quote_fees_enabled and connection_quote_full_enabled, stay
-#            off — its switch-on is suspended (root docs/77 §QF.15.9) — and are 5.18.109's too. K, Q and W.1
-#            (quoted_no_prices_enabled, connection_quote_enabled, ai_burst_merge_enabled), on since 30 Nov–1 Dec, are
-#            5.18.109's too, unchanged, kept as found and never judged. South Sudan unchanged. ONE MIGRATION, 093:
-#            additive, read by nothing in this release, applied by the plugin's own runner at the copy's first boot
-#            (MG-G1, MG-CA1, MG-CA2, R7). The live tax texts hold O-9's sentence with the fee's amount; the owner's
-#            scripts/fw-wording.sh writes Part FW's, the amount read from uCRM, after the deploy (O-10). The new log
-#            lines carry no phone number, name, price or amount (root docs/81 §R.6.4). THIS SCRIPT WRITES NOTHING, AND
-#            NEITHER DOES ITS ROLLBACK: it writes no setting, keeps every key of the sales follow-up's ladder as found,
-#            runs neither the switch tool's on, off, skip, set or erase nor scripts/sales-followup.sh, runs no wording
-#            script, changes nothing in uCRM, and refuses (NS-G1 and EVU-G1, and NS-B1 and EVU-B1 after DEPLOY is typed)
-#            while one of the five switches — quote_fees_enabled, connection_quote_full_enabled,
-#            existing_customer_enabled, winback_ended_enabled, customer_standing_enabled — reads on in any of the four
-#            places their readers read, and (FW-G1 e) unless the owner types NOTAGGED or LISTED. Files, against 3767406:
-#            72 changed, 17 added — 89 (the added ones 14 tests, two lib classes and migration 093).
+#            become due again; and the prompt's two Uganda edits; and, from the copy too, with no switch and on both
+#            tenants, F-AC1 (root docs/82 §AC.16): the eight places that read a uCRM client's balance read it the right
+#            way round — on this uCRM a negative balance is owed — and a balance uCRM could not give is shown as not
+#            available, never as clear (F-AC11): on the older WhatsApp auto-reply the chat is handed to the accounts
+#            team (needs_human and one staff alert to that team only: unlike 4 chosen from its menu, which also tries to
+#            open a uCRM job for the field engineer and to send the engineer a WhatsApp, it opens no job — the owner's
+#            answer of 28 Dec), and the tools API's account answer gains balance_state, its owes and in_credit flags now
+#            read from it, but still carries a balance of 0 beside balance_state unknown (SAFETY.md, known limits); the
+#            external brain, where shopbot_ai_url is set, is sent the balance figure as before and no balance_state. O15
+#            leaves the uCRM plans ai_plan_exclude_ids lists out of the assistant's prices, and does nothing while that
+#            key is absent. Built and OFF, each its own switch until the owner's own step after a PASSED --after-only
+#            (root docs/81 §R.6 RD22): existing_customer_enabled (Part E: one fixed reply to an existing customer, then
+#            staff), customer_standing_enabled (Part U: a customer's standing in the assistant's prompt, a former
+#            customer welcomed back on the sales lines) and winback_ended_enabled (Part V: win-back to services uCRM
+#            ended 7–10 days earlier) — while it is off, win-back makes no uCRM request at all, where 5.18.108's asks
+#            uCRM each day for status 3, else 5. Part QF's two switches, quote_fees_enabled and
+#            connection_quote_full_enabled, stay off — its switch-on is suspended (root docs/77 §QF.15.9) — and are
+#            5.18.109's too. K, Q and W.1 (quoted_no_prices_enabled, connection_quote_enabled, ai_burst_merge_enabled),
+#            on since 30 Nov–1 Dec, are 5.18.109's too, unchanged, kept as found and never judged. South Sudan's code
+#            changes only by F-AC1, which is not tenant-gated: South Sudan takes 5.18.109 only after N-AC18 has read its
+#            sign on that server (root docs/82 §AC.16). ONE MIGRATION, 093: additive, read by nothing in this release,
+#            applied by the plugin's own runner at the copy's first boot (MG-G1, MG-CA1, MG-CA2, R7). The live tax texts
+#            hold O-9's sentence with the fee's amount; the owner's scripts/fw-wording.sh writes Part FW's, the amount
+#            read from uCRM, after the deploy (O-10). The new log lines carry no phone number, name, price or amount
+#            (root docs/81 §R.6.4). THIS SCRIPT WRITES NOTHING, AND NEITHER DOES ITS ROLLBACK: it writes no setting,
+#            keeps every key of the sales follow-up's ladder as found, runs neither the switch tool's on, off, skip, set
+#            or erase nor scripts/sales-followup.sh, runs no wording script, changes nothing in uCRM, and refuses (NS-G1
+#            and EVU-G1, and NS-B1 and EVU-B1 after DEPLOY is typed) while one of the five switches —
+#            quote_fees_enabled, connection_quote_full_enabled, existing_customer_enabled, winback_ended_enabled,
+#            customer_standing_enabled — reads on in any of the four places their readers read, and (FW-G1 e) unless the
+#            owner types NOTAGGED or LISTED. Files, against 3767406: 86 changed, 19 added — 105 (the added ones 15
+#            tests, three lib classes and migration 093).
 #
 #   THE FIGURES GO TO A CASH SHEET, NEVER TO THE TERMINAL OR THE LOG. Each run writes its own sheet,
 #            /root/dnb-5.18.109/cash-<mode>-<UTC stamp>.txt, mode 0600, in a folder of mode 700. It holds the book's cash in
@@ -215,12 +226,13 @@
 #            in the log. THE MASKED LINES (LM), 5.18.105's, still holding: LM-G1, stage A: in the pin's files from Git,
 #            in 3767406's and as installed, each of 5.18.105's blocks (one per hunk, from Git, markers aside; counted as
 #            blocks of lines by sha256 — this script carries no source text) once and its old block nowhere, the control
-#            fixed on 994d660 (5.18.104's release commit, before the lines were masked) — none of its 21 files is one
-#            5.18.109 changes (root docs/81 §R.6 RD18); LM-G2: the on-chase precondition's two strings once each in the
-#            pin's evo_webhook.php; LM-CA1 the same on the installed files; LM-CA2 the PHP log's old-form opt-out lines
-#            60 s or more after the copy (0, else FAIL) and the sinks' records with a run of 9 or more digits since then
-#            (a note), received_at read and zone-less stamps read in the plugin's zone, with a positive control; LM-ON
-#            in --after-only; LM-RB1 after a rollback to 3767406: the masked form still there.
+#            fixed on 994d660 (5.18.104's release commit, before the lines were masked) — of its 21 files 5.18.109
+#            changes only lib/WaAutoReplyService.php, for F-AC1, outside its masked block, which reads the same at
+#            3767406 and the pin (root docs/81 §R.6 RD18); LM-G2: the on-chase precondition's two strings once each in
+#            the pin's evo_webhook.php; LM-CA1 the same on the installed files; LM-CA2 the PHP log's old-form opt-out
+#            lines 60 s or more after the copy (0, else FAIL) and the sinks' records with a run of 9 or more digits
+#            since then (a note), received_at read and zone-less stamps read in the plugin's zone, with a positive
+#            control; LM-ON in --after-only; LM-RB1 after a rollback to 3767406: the masked form still there.
 #
 #   5.18.104'S CHECKS, CARRIED AND MADE LIVE-AWARE (root docs/74 §H.4.4). The paragraphs below are 5.18.104's, and
 #            stand as amended here: QF-G1 accepts only 5.18.104's tables as it left them (088 last is "open the
@@ -358,16 +370,16 @@
 #            not read, fails QC-ON1. Either way QC-ON4 G-7 over the copy's web-direct records — package_choice and device_id
 #            empty, only
 #            id 0 in the cart. After a rollback: QC-RB1, re-pointed to 5.18.109 (root docs/81 §R.6 RD4): no file 3767406
-#            tracks names one of the 17 files 5.18.109 adds — their basenames, read off Git, none part of another and
+#            tracks names one of the 19 files 5.18.109 adds — their basenames, read off Git, none part of another and
 #            none naming a 3767406 file, so none qualified — every file 3767406 tracks swept, data/ aside, beside its
 #            control on the pin (tests/fixtures/r109_revert.php); and what reaches them is said: the new test sections
-#            by 3767406's test glob, tests only; the two lib classes required by nothing in 3767406; 093 reached by
-#            3767406's runner glob (MigrationRunner's migrations/ glob), and applied by it if absent at a rollback (root
-#            docs/81 §R.6.5 RVC-14); and the table ucrm_catalogue counted, 5.18.103's own; QC-RB2 the web-direct
-#            applications with no quotation, counted, their ids on the sheet (a note: the rollback changes none of them
-#            — 5.18.108, put back, handles each exactly as 5.18.109 does, with the same KycService and UcrmQuoteLines:
-#            retried by its uCRM ids, Make the quotation where its Orders card offers it; an admin quotes one in uCRM by
-#            hand only where its own card says so).
+#            by 3767406's test glob and tests/test_balance_sign.php by its tests/run.sh glob, tests only; the three lib
+#            classes required by nothing in 3767406; 093 reached by 3767406's runner glob (MigrationRunner's migrations/
+#            glob), and applied by it if absent at a rollback (root docs/81 §R.6.5 RVC-14); and the table ucrm_catalogue
+#            counted, 5.18.103's own; QC-RB2 the web-direct applications with no quotation, counted, their ids on the
+#            sheet (a note: the rollback changes none of them — 5.18.108, put back, handles each exactly as 5.18.109
+#            does, with the same KycService and UcrmQuoteLines: retried by its uCRM ids, Make the quotation where its
+#            Orders card offers it; an admin quotes one in uCRM by hand only where its own card says so).
 #
 #   5.18.102'S CHECKS, CARRIED (QL, "quote lines"), against 5.18.108's code (its UcrmQuoteLines and UcrmQuoteLinks
 #            5.18.103's byte for byte): with the switch off 5.18.108 quotes, as 5.18.103 does, through
@@ -409,13 +421,13 @@
 #            the new line nowhere — a reader that could not tell the two apart would pass anything. Whether this server
 #            sees the new line is Q-G2's question — the tenant is Uganda through the installed code on a copy — the
 #            gate's own rule (TenantProfile::current()->id()). By the sha256 pinned here, Q-CA1 reads every file
-#            5.18.109 changes or adds (its 89, as the pin has them); Q-G1 before the copy, and RB after a rollback, read
-#            every file it changes (72), as 5.18.108 has them; all three read the 487 files of 5.18.108 it must not
+#            5.18.109 changes or adds (its 105, as the pin has them); Q-G1 before the copy, and RB after a rollback,
+#            read every file it changes (86), as 5.18.108 has them; all three read the 483 files of 5.18.108 it must not
 #            touch — lib/QuoteOrganization.php, lib/TenantProfile.php, lib/UcrmQuoteLinks.php, lib/UcrmQuoteLines.php,
 #            lib/UcrmCatalogue.php, cron_quote_wa.php, post_kyc.php, lib/SalesFollowupChecks.php, the uCRM catalogue
 #            screen, webhook.php and the ladder among them (lib/QuoteTaxLine.php, tools/sales_followup.php,
-#            lib/PublicPriceFeed.php and tools/set_config.php are among the 72 it changes). The 17 files it adds (14
-#            tests, two lib classes and migration 093) have no 5.18.108 form: BR1 counts any left on disk, and QC-RB1
+#            lib/PublicPriceFeed.php and tools/set_config.php are among the 86 it changes). The 19 files it adds (15
+#            tests, three lib classes and migration 093) have no 5.18.108 form: BR1 counts any left on disk, and QC-RB1
 #            shows that no file 3767406 tracks names them.
 #
 #   5.18.100'S CHECKS, CARRIED, AGAINST 5.18.108'S CODE (TN, "technician number"). Refusals before the copy: TN-G1 the
@@ -438,8 +450,8 @@
 #            numbers a technician owns counted — they keep their owner and work under 5.18.108 as before.
 #
 #   5.18.99'S CHECKS, CARRIED, AGAINST 5.18.108'S CODE. Its quoting checks keep their ids (SPEC-quote-company §6): Q-G1 the
-#            live plugin is 5.18.108 — the version, every file 5.18.109 changes (72) by 3767406's sha256 (pinned here),
-#            and the 5.18.108 files 5.18.109 must not touch (487) by theirs, the quoting files it keeps (QuoteOrganization,
+#            live plugin is 5.18.108 — the version, every file 5.18.109 changes (86) by 3767406's sha256 (pinned here),
+#            and the 5.18.108 files 5.18.109 must not touch (483) by theirs, the quoting files it keeps (QuoteOrganization,
 #            QuotePdfSource, UcrmLeadSync, the Uganda profile; tools/set_config.php is among the changed) and 5.18.100's owner
 #            rule among them; Q-G2 the tenant is Uganda through the INSTALLED code on a copy (TenantProfile::current()->id()
 #            and QuoteTaxLine::applies()); Q-G3 the effective quoting organization through the PIN's
@@ -561,12 +573,12 @@
 #            plugin WhatsApps every new quote to its customer.
 #
 #   THE COMMIT IT INSTALLS IS A RELEASE COMMIT, NOT THE BRANCH TIP. The pin below, on release/5.18.109, is cut on
-#            3767406 (5.18.108, live): 89 files — 72 changed, 17 added (14 tests, two lib classes and migration 093) —
-#            each file's sha256 pinned here. Stage A refuses a pin whose parent is not 5.18.108, whose short hash names
-#            another commit, whose delta is not exactly these files by these hashes, which carries any migration but 093
-#            — exactly one added, never modified, at its sha256 and md5, with 089–092 held at the pin by theirs — and a
-#            checkout holding a file git does not track under the plugin folder outside data/. Its master.php and
-#            main.php are checked byte for byte (A0).
+#            3767406 (5.18.108, live): 105 files — 86 changed, 19 added (15 tests, three lib classes and migration 093)
+#            — each file's sha256 pinned here. Stage A refuses a pin whose parent is not 5.18.108, whose short hash
+#            names another commit, whose delta is not exactly these files by these hashes, which carries any migration
+#            but 093 — exactly one added, never modified, at its sha256 and md5, with 089–092 held at the pin by theirs
+#            — and a checkout holding a file git does not track under the plugin folder outside data/. Its master.php
+#            and main.php are checked byte for byte (A0).
 #
 # 5.18.108 must be the live plugin: this script refuses any other live commit or version — deploy 5.18.108 first.
 #
@@ -651,7 +663,7 @@
 # prints, alone, what a rollback changes: what comes back and what stays (root docs/81 §R.6 RD20). Once ROLLBACK is
 # typed it puts 3767406 back — the documented deploy of 5.18.108 — and writes nothing: no switch tool, no off-hook, no
 # key; every switch is kept, K's, Q's and W.1's among them, and every step that is on keeps running; every close made
-# since stays (nothing reopens one); 089–093 and the assistant-off list stay, and the 17 files 5.18.109 adds stay on
+# since stays (nothing reopens one); 089–093 and the assistant-off list stay, and the 19 files 5.18.109 adds stay on
 # disk, named by nothing 3767406 tracks (QC-RB1). If a switch is left on through a rollback, RB109 says in capitals
 # which places read on, with its repair: one of Part QF's two with 5.18.108's own off pair; one of Parts E, V and U,
 # inert under 5.18.108 but needed off before any --redeploy, with 5.18.109's set_config from the pin's git archive —
@@ -742,7 +754,7 @@
 #                        checked: RB109 (root docs/81 §R.6 RD21: master, LK-RB1, the rows, the open quote follow-ups and
 #                        running offers counted, LM-RB1: 5.18.105's masked lines still in place, the five switches read
 #                        again — in capitals where one is left on, with its repair — and the tax texts again by class),
-#                        5.18.108's files by sha256, its sign-off line, owner rule and quoting code in place, the 17
+#                        5.18.108's files by sha256, its sign-off line, owner rule and quoting code in place, the 19
 #                        files 5.18.109 adds left on disk and named by nothing 3767406 tracks (QC-RB1), the Cashbook's
 #                        list and ECO Bank exactly as they were, D2 = A on a copy of the book (its own cash sheet),
 #                        5.18.95's security fixes, the documents, the database (the ledger the same, 093 staying), and
@@ -778,9 +790,11 @@
 # (A9–A11, R2–R22, RB, Q-N1) — 088's tables among them, read-only as the database's owner (BA1) — the installed tests of
 # master's lock and of the documents' overrides run from the plugin folder (R20, R22), and the distributor switch read
 # with tools/set_distributors.php --show as root, whose load refreshes the live vault when its content differs — Z1 says
-# so; it is not a run on a copy. The writes are the documented deploy (or rollback), a backup under /root/dnb-5.18.109/,
-# the state file, the LK key file (mode 0600), the cash sheets and the run's copies in the container's /tmp (removed),
-# and the time of the copy on the files this release changes or adds — never a key, in any mode (root docs/81 §R.6.4).
+# so; it is not a run on a copy. The writes are the documented deploy (or rollback), with the lib classes this release
+# adds placed alone just before it (cw_place: the pin's bytes, the destination's owner; after a cw_place stop they
+# stay), a backup under /root/dnb-5.18.109/, the state file, the LK and QL key files (mode 0600), the cash sheets
+# and the run's copies in the container's /tmp (removed), and the time of the copy on the files this release changes
+# or adds — never a key, in any mode (root docs/81 §R.6.4).
 #
 # Stages:  A before-evidence: the release delta by its pinned sha256, one migration added (093, by its sha256
 #            and md5, never modified), and 089–092 at the pin by sha256 and md5 (A0); Domain B untouched (A7); 5.18.95's fixes in
@@ -811,10 +825,11 @@
 #            snapshot and the row digest → GO/NO-GO (--check stops here; --move-list-only stops after Q-G1–Q-G4 and Q-N2).
 #            With --rollback: the web-direct applications with no quotation, counted on a copy (QC-RB2) — a note
 #          B after GO, the "No Auto Reply" question (FW-G1 e: NOTAGGED or LISTED typed, anything else NO-GO, nothing
-#            changed); after DEPLOY is typed NS-B1, EVU-B1, LK-B1 and the baselines, then the documented deploy (or,
-#            with --rollback, rb_pre109 — LK-RB0, the five switches, the tax texts by class, the settings text, the open
-#            YES windows and what a rollback changes — and, once ROLLBACK is typed, the documented deploy of 5.18.108 —
-#            nothing written, no switch tool and no drain); the copy's time on each file
+#            changed); after DEPLOY is typed NS-B1, EVU-B1, LK-B1 and the baselines, then the lib classes 5.18.109 adds,
+#            placed alone and each read by its pinned sha256 (cw_place: the copy window, closed), then the documented
+#            deploy (or, with --rollback, rb_pre109 — LK-RB0, the five switches, the tax texts by class, the settings
+#            text, the open YES windows and what a rollback changes — and, once ROLLBACK is typed, the documented deploy
+#            of 5.18.108 — nothing written, no switch tool and no drain); the copy's time on each file
 #          V as 5.18.108 (V1's automatic rollback writes nothing, runs no switch tool, and RB109 once verified;
 #            093 stays applied; the five switches read off since stage A, every switch kept): the public pages and the
 #            anonymous refusals (V1–V13, BA4, CA4) — a deploy whose public sign-in
@@ -844,7 +859,7 @@
 #            --after-only run, the switch, the installation product, the standard quotations and G-7 (QC-ON1–QC-ON4)
 #          RB after a rollback (rb_pre109 before it; RB109 after it — master, LK-RB1, the rows, LM-RB1, the five
 #            switches and the tax texts read again): 5.18.108's files by sha256 where 5.18.109 changed them (Q-G1's set
-#            of 72), every ladder key as before, the 17 files 5.18.109 adds on disk, named by nothing 3767406 tracks
+#            of 86), every ladder key as before, the 19 files 5.18.109 adds on disk, named by nothing 3767406 tracks
 #            (QC-RB1, re-pointed), the uCRM catalogue's table counted, 5.18.103's own screen's and read by 5.18.108
 #            again (a note), the web-direct applications with no quotation counted again, ids on the sheet (QC-RB2, a record —
 #            none newly to quote by hand), its sign-off line, its owner rule (as text and on a copy) and its quoting code
@@ -866,7 +881,8 @@
 #            exit status 3) and FAILED, its leads NA-CA1's probe-1 throw (QD7) and 093's ledger fact (root docs/81 §R.6
 #            RD6); --after-only (20 minutes after the copy, and again after each of the owner's steps) and the
 #            quarantine's --check, each its own command with its own log; the screens (on Uganda, the quotation's new
-#            tax line and the support product Part FW withholds left out; every switch kept by the deploy) and the
+#            tax line and the support product Part FW withholds left out; on both tenants, F-AC1's balances on the Inbox
+#            chat header, the support app and the collect-payment screen; every switch kept by the deploy) and the
 #            operator's steps — where the ladder stands; after a PASSED --after-only alone, the owner's steps in the
 #            owner's order (root docs/81 §R.6 RD22), keyed on LK-AO's reading, each write command its own; right after a
 #            PASSED deploy where WB-N1 read win-back sending, Part V's step (H0c); the rollback last, after the verdict,
@@ -890,8 +906,8 @@ drained() { local rc; "$@"; rc=$?; cat >/dev/null; return "$rc"; }   # … | dra
 main() {
 PLUGIN="dishnet-hybrid-sudan"
 CONTAINER="${UCRM_CONTAINER:-ucrm}"
-EXPECTED_PLUGIN_COMMIT="d8aa5ce"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation's tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan's strip, the prompt's two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today's win-back makes no uCRM request (5.18.108's asks uCRM each day); 27 runtime files changed and 3 added (two lib classes and migration 093, applied at the copy's first boot and read by nothing); Part QF's two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting
-EXPECTED_PLUGIN_COMMIT_FULL="d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # the same commit in full: A0 refuses a short hash that names any other
+EXPECTED_PLUGIN_COMMIT="3dceff8"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation's tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan's strip, the prompt's two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; on both tenants, uCRM's balance read the right way round by lib/BalanceSign.php and one it could not read shown as not available — on the older WhatsApp auto-reply, the chat handed to the accounts team with that team's staff alert only, no field-engineer job, and the tools API's account still giving a balance of 0 beside balance_state unknown (F-AC1, F-AC11, root docs/82 §AC.16: South Sudan takes it only after N-AC18); Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today's win-back makes no uCRM request (5.18.108's asks uCRM each day); 36 runtime files changed and 4 added (three lib classes and migration 093, applied at the copy's first boot and read by nothing); Part QF's two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting
+EXPECTED_PLUGIN_COMMIT_FULL="3dceff8434995ee2d423ca6ac031d4074ee25e49"   # the same commit in full: A0 refuses a short hash that names any other
 EXPECTED_VERSION="5.18.109"
 BASELINE_COMMIT="3767406"          # 5.18.108 (release, Part QF; live since the copy of 18 Dec 19:33:49 UTC, its second --after-only PASSED at 20:18:45 UTC and the quarantine's --check of 20:23:35 UTC PASSED — root docs/07, 18 Dec; Part QF's switch-on suspended, root docs/77 §QF.15.9) — what the server runs first, and the rollback (K, Q and W.1 on, Part QF's two switches as they were; Parts E, V and U's switches turned off first by the owner's own commands, ai_plan_exclude_ids kept, unread by 5.18.108; the rollback writes nothing); G3 and V3j require ECO Bank's switch ON and a statement kept on it, as 5.18.108's did
 BASELINE_COMMIT_FULL="37674067984649cbadd906f8f27d03886e3ce207"
@@ -1015,19 +1031,20 @@ BK_NAV_BLOCK_SHA256="001cd3878bcb31f472c9e3835cdfe63a50f767c1b3f755f56fff967c4a3
 BK_CEO_BLOCK_SHA256="b6cbebe06664579fbf68a9b39f6a76a7ba314290d3b3c8c836e5b1b7f711d1d3"
 # 5.18.109 (Q-G1, Q-CA1, RB) — the files of 5.18.108 this release must leave exactly as they are, each with the sha256
 # release/5.18.108 (3767406) gives it, pinned here so that no other 5.18.108 can pass for it (root docs/81 §R.6 RD4):
-# the 473 of 5.18.108's own kept list that 5.18.109 does not change — all but the 19 it does (tests/test_master_104.php,
-# tests/test_wa_send_budget.php, tests/test_catalogue_direct.php, tests/test_quote_from_ucrm.php,
-# tests/log_mask/_lib.php, lib/DishNetTools.php, lib/QuoteTaxLine.php, lib/WinBack.php,
-# tests/catalogue_direct/E_send_quote.php, tests/quote_followup/mutants_N.php, tests/quote_followup/mutants_U.php,
-# tests/quote_from_ucrm/F_send_quote.php, tests/test_airtel_money.php, tests/test_bank_store.php,
-# tests/test_kit_tax_note.php, tests/test_sales_numbers.php, tools/sales_followup.php,
-# tests/quote_followup/QP_prompt.php, tests/quote_followup/X_noai.php): cron/master.php, lib/SalesFollowupChecks.php,
-# lib/MigrationRunner.php, migrations 089–092, cron/followup_close.php, lib/FollowUpService.php, the report's seven
-# inputs, cron/event_processor.php, lib/NotificationService.php, lib/SalesFollowupLadder.php, evo_webhook.php,
-# cron/wa_watchdog.php, cron/followup_send.php and seven of the nine lib classes 5.18.107 added (lib/BurstMerge.php,
-# lib/NoAiAlert.php, lib/NoAiGuard.php, lib/NoAiList.php, lib/QuotedAlert.php, lib/QuotedFloor.php, lib/TopicRule.php)
-# among them — then the 14 of 5.18.108's own release files that 5.18.109 does not change — all but the 38 it does
-# (SAFETY.md, assets/shop/catalogue.json, cron/followup_run.php, lib/AlertService.php, lib/BrainContext.php,
+# the 469 of 5.18.108's own kept list that 5.18.109 does not change — all but the 23 it does (tests/test_master_104.php,
+# tests/test_wa_send_budget.php, lib/WaAutoReplyService.php, tests/test_catalogue_direct.php,
+# tests/test_quote_from_ucrm.php, tests/log_mask/_lib.php, includes/api/api_whatsapp.php, lib/DishNetTools.php,
+# lib/QuoteTaxLine.php, lib/WinBack.php, tabs/engage/wa_inbox.php, tests/catalogue_direct/E_send_quote.php,
+# tests/quote_followup/mutants_N.php, tests/quote_followup/mutants_U.php, tests/quote_from_ucrm/F_send_quote.php,
+# tests/test_airtel_money.php, tests/test_bank_store.php, tests/test_kit_tax_note.php, tests/test_sales_numbers.php,
+# tests/wa_offers/J_south_sudan.php, tools/sales_followup.php, tests/quote_followup/QP_prompt.php,
+# tests/quote_followup/X_noai.php): cron/master.php, lib/SalesFollowupChecks.php, lib/MigrationRunner.php, migrations
+# 089–092, cron/followup_close.php, lib/FollowUpService.php, the report's seven inputs, cron/event_processor.php,
+# lib/NotificationService.php, lib/SalesFollowupLadder.php, evo_webhook.php, cron/wa_watchdog.php,
+# cron/followup_send.php and seven of the nine lib classes 5.18.107 added (lib/BurstMerge.php, lib/NoAiAlert.php,
+# lib/NoAiGuard.php, lib/NoAiList.php, lib/QuotedAlert.php, lib/QuotedFloor.php, lib/TopicRule.php) among them — then
+# the 14 of 5.18.108's own release files that 5.18.109 does not change — all but the 38 it does (SAFETY.md,
+# assets/shop/catalogue.json, cron/followup_run.php, lib/AlertService.php, lib/BrainContext.php,
 # lib/ConnectionQuote.php, lib/DishNetAiBrain.php, lib/FollowUpPolicy.php, lib/KitTaxNote.php, lib/PublicPriceFeed.php,
 # lib/ShopCatalogue.php, manifest.json, tests/quote_followup/Q_connection.php, tests/quote_followup/_lib.php,
 # tests/quote_followup/mutants_FX.php, tests/test_bank_boundaries.php, tests/test_cashbook_physical_list.php,
@@ -1388,7 +1405,6 @@ b9899a13a3e752a0d13a9754814dd4b05c95739f1f270e241046645e713c6f27  includes/post/
 c7728236cdd6f3eada657ff6fae27510651ee5560248b3e65d8932476acf93df  includes/post/post_kyc.php
 a0d588ad2057ae4c9a51996a768bad5d15b494aafbb272ce630fe496b0a55d26  lib/PluginLog.php
 281688243bcf7214592ac3e9db1245af286a5153b0bfa40c52f931a226532adc  lib/QuotationService.php
-264d798989aad541cdfb2374e7ce71ad6ab9c2392ba09e93f3c5db1c3070a740  lib/WaAutoReplyService.php
 4cf19a38d3c3ce89453c183a22b59e73a2714c4c829c065f2cd47688a447f314  tests/catalogue_direct/I_boundary.php
 565c31ee6c0d6bac3035412ef11fe3d2c339ead6fcbb179fb516f84853c92c36  tests/catalogue_direct/mutants_I.php
 a364c7d893b35978ec63becdbb6fb63cf45c5dbf14c4d561404874a35917aac9  tests/quote_agent_copy/J.php
@@ -1450,7 +1466,6 @@ fc799657a4a0401a8eb8bd21b5fa6f500d670d9fd065f161ef9817bd9aebebd9  cron/followup_
 a8cf63ef7e580bf4278158b712cd855a9146ff0459672d043b8014e4c34eca24  cron/followup_send.php
 a8acc077b60cd0f0472feb497ae0b0b02155636398a551ee85c1a427c99fb7b2  cron/wa_watchdog.php
 5834bfc275167adbef964cbd3f2472cb99f71ac7cc8f563b7c7fc597d5022b47  evo_webhook.php
-8aa744187740bb7712a9632682918a8843c71ffaadc69f9fc4637c963c64caf6  includes/api/api_whatsapp.php
 bc4676e8e453bb8524866b33b4fb27bf6ed4a98ce496546fc594c6d4ff77d52b  includes/navigation.php
 30e4571840569417fcf30f140fedfa40962d19b11219d0e8a710ca1872545319  lib/EvolutionApiService.php
 812e4278adff812a56b3bc6f58ff54e72c3cca123685ea230d446761f205a132  lib/NotificationService.php
@@ -1463,7 +1478,6 @@ f854d824f5221c8f56b1e0ff1a3b9c17930bb6ce54ba9e34c2d1469759024366  lib/SalesFollo
 5f75191331b71d0abf11723a1996668acccf4b836929060b74e3d6193ae2ccf3  public.php
 1f843d5e267003170fbb2c2cbbbbd8eca6df6296b0f5350547642507b767deee  tabs/admin/knowledge_base.php
 7a95e415c00e05c36eb7d4842dfc23918e78286e8b21402a62a619bb5a7e1e4b  tabs/engage/wa_ai_setup.php
-e366a6dddd3955630b9153473b626d686bc7a221f99ec51c5ea649a5a13b814d  tabs/engage/wa_inbox.php
 32cad7942511ebf78ecee82ac69ed7245822cd34f94fe605f23725df3f7d1215  tabs/sales/kyc_form.php
 6fbc2b169bf974cecccdedf158ab9fa1f70acb9a5ff2afc97764f77d77081bbe  tabs/sales/ucrm_catalogue.php
 45136ce64e253b53de4399e3ce8520a178320a04c6f1c726a4682618925b6b31  tests/fixtures/r106_revert.php
@@ -1481,7 +1495,6 @@ c8cbd3afce2430dc695b3cf2834168af0e1b03b7c16d6f506e0611a792f22363  tests/sales_fo
 ffe1942a6114ccacfc73640a2fbf5f6806e5e845fef7bda116aa605588ad987c  tests/voice_ack/H_static.php
 5aa9cc159814aa7e5911c0560d25f45d6c2adac7b14c9ea5c2a37dcf209d7366  tests/voice_ack/mutants_A.php
 08e2321e524cc1c43b07900453300140b5ca27d343e409bfd064751ccdf52295  tests/voice_switches/VK_tool.php
-72e020157033491e79cb0d481bacf6f9148858489bec24cbbd95a43ff57aa15f  tests/wa_offers/J_south_sudan.php
 0f086db7de481b6bfacd16fbfe640e7e93a7a2c4ac828375cec8581c9a1a0e1c  tests/wa_offers/M_boundary.php
 45d75d5effa82498f5790425374d17387ac90770ad9194bce983a0df807858de  workers/MediaWorker.php
 c426bf56b92eada9603dac81f388ee2b500c597cc5723a1a6589fc70690ed53b  lib/BurstMerge.php
@@ -1532,20 +1545,23 @@ c0d4a2d730e4c88fba135b0ef9b2ae1de44af8cebb1b44c182423e0149adbd84  lib/PaymentCla
 a0cb72a0e35989aec1870cb9fc19e2f2beac844d3d8576931cc926936364a05a  lib/QuoteYes.php
 SUMS
 )"
-PREV_KEPT_N=487
+PREV_KEPT_N=483
 # 5.18.109 (Q-G1, RB) — every file 5.18.109 changes, with the sha256 release/5.18.108 (3767406) gives it: what the live
 # plugin must hold before anything changes (Q-G1: live 5.18.108), and what a rollback must put back (RB). A0 finds them
-# in 5.18.108's release commit from Git: 19 of them were in 5.18.108's kept list, 38 in its delta and 15 in neither. The
-# 17 files 5.18.109 adds (14 tests, two lib classes and migration 093) have no 5.18.108 form (A0 refuses one listed
+# in 5.18.108's release commit from Git: 23 of them were in 5.18.108's kept list, 38 in its delta and 25 in neither. The
+# 19 files 5.18.109 adds (15 tests, three lib classes and migration 093) have no 5.18.108 form (A0 refuses one listed
 # here).
 PREV_CHANGED_SHA256S="$(cat <<'SUMS'
 33573c92b4378f5d33a1b405b6f1780490fda16625c7b3e6e6b1414c5ea8e833  SAFETY.md
 10775919d7f03a29cb9f1f9ba7b27ae898168ca363b4f2a763082a5ded62e79d  ai_tools.php
 dca7f79ecac24bbeda8d4b6e79f82b34a3c18b3dd9d381ecbdab6884f4ef6942  assets/shop/catalogue.json
 27529ff0209a07f40b091d830b2b6742b7cb39a0aa73f6c69c9e3cf4e4390fa9  cron/followup_run.php
+083172cd88bf83824d1be51d50b6de9e08c660cdef3848fd1de60f7e2278c42e  includes/api/api_crm_sync.php
+8aa744187740bb7712a9632682918a8843c71ffaadc69f9fc4637c963c64caf6  includes/api/api_whatsapp.php
 c0cd85f4b25a890ac281fdfebac055374bf569338c76b5d0d89e59519785ee32  lib/AlertService.php
 4cfc26bdd1c60657a348d086d0d05116759efb78aeb6e15781c1cc9196ba2500  lib/BrainContext.php
 f106fd57e892d208025434464307edc5d7e0e9e037fb3b42ed663c18ff2f22a7  lib/ConnectionQuote.php
+990618e638c9c59d67091b8a0632612d5e2152ab5379d269db15a5804dd67ce6  lib/CustomerDataTools.php
 de8217a1f3561641815a2e57209c90fffafe5dcb1b98ce20edba2908cbc2fde0  lib/DishNetAiBrain.php
 142370b5a21b706457752c18e0dbaff9fdbf25913299cc0d54e0fb12674fcaa7  lib/DishNetTools.php
 e506441c9a7139635bcf5ffd526d74efb381fb0bd63a9fa7aafdae51a655b97f  lib/FeeProducts.php
@@ -1553,11 +1569,17 @@ c29c1730ef52da285dc39aa8cc6b473a449546950757b88c92b8d845f408175d  lib/FollowUpPo
 c08972dbf29ae8b3cf237167d3a076f3f8de0d36be449bdad87e59d6dbdd68de  lib/KitTaxNote.php
 27251f1289f73ad1f7023a612e41aa7994b1a66bfef2cf516167e8c9e0a839b3  lib/PublicPriceFeed.php
 2374c6fb7b45a686bff5c8f7d25f24774aaccb425ad09ab8e903451ed9a35613  lib/QuoteTaxLine.php
+cead58a9f0747acf4b8572320a007769c6acae402c56e7b7c9c935575d73c828  lib/ShadowCompare.php
 6f7bd9259b20eb4da9790deac6c9a5dd207e0202bbc4db91c6acfe4515605246  lib/ShopCatalogue.php
+ffda9ef723029c3641a95f95885212f7c21930c28146c912f5244fecfa485111  lib/UcrmCustomerDataGateway.php
+264d798989aad541cdfb2374e7ce71ad6ab9c2392ba09e93f3c5db1c3070a740  lib/WaAutoReplyService.php
 ac8c70337c1b086e844c519274cf7c45d6fb3b7bf0a3ca4f6589d52437b51f21  lib/WinBack.php
 81afbebe9911068db30698c6e5580ca262204b7b47774301b1c963a70e87621d  manifest.json
 c590c25867759c06cade930229ba93b882742412e270f36ecd0789269e886db7  production-preflight.php
+4d1036f84770fcbd91767862150f73d9d4ddbb6909a809a527c5927d2be0970f  pwa/support.html
+e366a6dddd3955630b9153473b626d686bc7a221f99ec51c5ea649a5a13b814d  tabs/engage/wa_inbox.php
 91e32f2c1ebc7745c3c72bd1438962f3e18e3e57fd2f6b26147c00506a8aa4a8  tabs/help/training.php
+e3a220bc8bec3d9f9c9fe5eac041307177fc1d68ee57133ffed34abe467c3f45  tabs/sales/collect_payment.php
 7655242109c25dd806f50241644bb7ba96d8214227c8c8923be44c818aa6bd7c  tests/catalogue_direct/E_send_quote.php
 0397f271030668f7e70fab995658fe972d659dbd0631df62f50b4ec52498ff0c  tests/fixtures/notify_reminders_side.php
 6a140c0aa1fd89af518df5ca6b925a3a794601205e6e631dc36d71f49b50cca7  tests/fixtures/r108_revert.php
@@ -1577,12 +1599,15 @@ d231db716761453f51913e3f1dc3717811825af6cab5b51703c9a43c2ddd6a0d  tests/quote_fo
 507d53531969c4641c10a8df1ad4d14b37f18f0040400dc7e8719d5d15d154b7  tests/quote_followup/mutants_QF.php
 3da786b65ad5c212de82a42969363e887b85f5337cc144d0487a0cb6dffdb56c  tests/quote_followup/mutants_U.php
 14df4c28cd436787a871f7045ee071fc10ec7c51fed53c32f1019b33aff8d547  tests/quote_from_ucrm/F_send_quote.php
+db0e159c00ed0465fb680b9aba1fd7d550d4db64cfe42628b2ef3f3ec785ce1e  tests/test_ai_brain.php
 5c404c8a28652636c0f942efd4ea0e2e4d07cd5c57df8840a994ee0253a93724  tests/test_airtel_money.php
 41d66929515ab98c4721f16b4e67915b17301e7ce6f9e5d3d294e66d108e5ac6  tests/test_bank_boundaries.php
 eef65db0727a35426f20df4aad35e841ff71ef305a705c72c7aee7258a6b6ab6  tests/test_bank_store.php
 606d75400b7fd3277df75dc5e8ec7700627e4fa4b50786ec77f8aa341f7d7774  tests/test_bot_stays_awake.php
+2be955cd1c71820dd453a4a5967143c632b7bd6346aa9e69de63d38d9f46851e  tests/test_brain_customer_tools.php
 8283e8d85d9dda0e38838b2f6a4335ca4ecfa2f0a9de7cffb3f05ce4ba98988d  tests/test_cashbook_physical_list.php
 2af59ccbff6c590a7a2bb201ebf1fcb0bfd3cd5c07b392f110eec63c16c22483  tests/test_catalogue_direct.php
+9127819b3ce0c2124e14532d8a3136fdc1fa192a7bc6eb3b13e606a04129452d  tests/test_customer_data_tools.php
 d0a9a6262de31362441c2a4aa08f970cd502aa951a8cb0f320049f379fb797e6  tests/test_distributor_apply.php
 c1e50b2bfbb9b5588c8601a8c738b3a9c0a10548f8142ced77901e7b0e076838  tests/test_distributor_link_ucrm.php
 be619a672c817675fab54f250a09c221cafb2c138ba46e20b9cb4741f5e58630  tests/test_distributor_notify.php
@@ -1599,8 +1624,10 @@ ebf8f85b4866ce9b20942faf93afcd4ca6df38fa61a0d5c7ab4a3b16b513c5a7  tests/test_quo
 5240da9af3577ccbdd3abc7af893f569a76788013d42cd5209b49ae6f4afe660  tests/test_reminders_one_path.php
 34a3d0a83039b8ad5909927286f8a226b587ead73b9bacbb9fc826b5be3e8f17  tests/test_sales_numbers.php
 f9d949a3d6571db1844c9ba5e2def6166791481ab9ac063efec37538a3de41d7  tests/test_shop_part1.php
+e8a433d0748961e8e8941757dcd70a94901e0aa28cc058d6e54e4228e3a90ce1  tests/test_staff_jobs_south_sudan.php
 f9e122fe90cc755d19b0d6ff74dad0ad08b9392448635b0d4822082e486333ba  tests/test_total_to_get_connected.php
 6508edea03ef83313e46492e051007b579ff111d0c321ad23fdac7a99c4de70f  tests/test_wa_send_budget.php
+72e020157033491e79cb0d481bacf6f9148858489bec24cbbd95a43ff57aa15f  tests/wa_offers/J_south_sudan.php
 11cb0c83b873b11a84895b74aa3c20fef73a2536d5be48f4afa9285bcf7a3f27  tools/followup_doctor.php
 6046892bf48829dcb79435ba546c0cd7540afd6006ea8fa1a8bc3d7360feeba8  tools/hardware_diff.php
 ab30a799106bf66e8b0e7cfba0352aef4fc450fabec75c3627b3f3f80f7e1706  tools/import-from-ucrm.php
@@ -1613,30 +1640,39 @@ a3d006106966695d9aa731f20cf0e870c12e0a3f5d32cc9b6135a5123e75f0b3  tools/set_conf
 3ca6cd795849b7ae12bb0aa846334170a473c44c7d0a2e9548f41938cd24070e  workers/AiReplyWorker.php
 SUMS
 )"
-PREV_CHANGED_N=72
-# 5.18.109 — the release's own files, each with the sha256 the release commit (d8aa5ce) gives it: the delta,
-# exactly, its 17 added files (two lib classes, migration 093 and 14 tests) among them — A0 reads them
+PREV_CHANGED_N=86
+# 5.18.109 — the release's own files, each with the sha256 the release commit (3dceff8) gives it: the delta,
+# exactly, its 19 added files (three lib classes, migration 093 and 15 tests) among them — A0 reads them
 # in Git, R1 and Q-CA1 installed.
 PIN_SHA256S="$(cat <<'SUMS'
-73ebf25c80e1c98ef4d1248016a946083924cc427e957524cd53bbc2284f350f  SAFETY.md
+8708c707048ca668eef488277ec6eaaf727d08a387096626567e634c2f5ad5b2  SAFETY.md
 f75e8f7407145e900b3b81b7aa9aaacce5d0c5821c144948ce4fb4c1375d8288  ai_tools.php
 8d428baec7136ddc1899ebd25e5b69bf7c68ea42a7ba7f3476a6b5cc02d2fc83  assets/shop/catalogue.json
 eea6abce45c648c864bcffd67792e7dd68453ce6d1d93cd36ff96a87b142f9d3  cron/followup_run.php
+4cb113b1a1c2e446cae5956722549870380b186dc6bea4cd058dc6782072cbe4  includes/api/api_crm_sync.php
+4f10cc7551b9c8f0aa99fdd5f59de94424df3e7ff0a24cdb754e78c03a94c853  includes/api/api_whatsapp.php
 7b2e3105362799c6cc2a09b5435610a22bdb199e91aad36761a43e3a5c1ac439  lib/AlertService.php
 b61815daded3a84bb8eeff4ea6360d9a8b7cdc5c53fe06d5940b81e6ed01f926  lib/BrainContext.php
 ec9cfa8112866faca123cec6d2ebcec3b22940e8c9acf2751b4e938f3f37f993  lib/ConnectionQuote.php
-d006f3c72338979c9bc78dc9d3ba83c424ae38616600ddb3fc2944c9d6eb901e  lib/DishNetAiBrain.php
-95bf8cdea99ad12102295b10b70ecf4d323d33b18ce920843c7bd9842537b0d7  lib/DishNetTools.php
+66e66cef6d2f2b76f018f3a94b66c2814366a261109699366416b13b4e1cec6c  lib/CustomerDataTools.php
+8879a16917ca15a57c64072c88e3fc17b53c8922497728d03a86606f0d1a97fb  lib/DishNetAiBrain.php
+da2e0d35556703c0878b1deea9825d44ea18b374010494c31975d7e15a2f82b7  lib/DishNetTools.php
 d38b652ff79c6c719b9a25414a0238757eee5d41ec4898dfb9f408c350129c79  lib/FeeProducts.php
 c579466f85ee202dea2e3278e4aae11048f1903bbe1f52a5ab25ba5c0e5f1a6d  lib/FollowUpPolicy.php
 fef6f6235062c99e9ed02da7473b5b5e01c10764621eed2cbcd16ac7d2e0da4b  lib/KitTaxNote.php
 74b016973cbc9e22cbd51020d8711034e11c3759e7ea28f84a69ec78fc76db8a  lib/PublicPriceFeed.php
 dfdabe24794d7ca4d0d61aa80ff869edbe85cdefda02f7e7a565a7421cd8aae1  lib/QuoteTaxLine.php
+7dd652089d57a836a93e2941595b8ef6243a6b48bf805a99263de76623340d4d  lib/ShadowCompare.php
 d81f778c56e704a0183c019ac2cdccbe388bb3cbc275fe2056bcb7656d9b4552  lib/ShopCatalogue.php
+7d287a01757f349110ff6c7303f1989430c891dbbae97db2eb149d0a07e59c13  lib/UcrmCustomerDataGateway.php
+c5c53a44937fbfb98210246b8fe2ed90a28a48bd74599a5b7095c4a32d81f64d  lib/WaAutoReplyService.php
 fd648dee2f162a6bc84a6e5ae223fe24a1a2ec7ddadbe10700a32ddfc13da570  lib/WinBack.php
 31fd4035c5d48a8e203b1f6f8e03122590d5ef086978a856eeea70aa5cef7bd6  manifest.json
 f5569b94936a06e60e3fcd6d1e8c72f315f1ca00b9f59b189c76512268feb96e  production-preflight.php
+6b4a91d94c79168f81ed3ffe0870fb49f9dfd4a0e2e7e673df49b07624f40df7  pwa/support.html
+d121beebebb3c15c51c1bfb5a296a79b9a259d2a0611d0940c9d802b46f16772  tabs/engage/wa_inbox.php
 ad8036180ae4eb88127313508b5a3101973964e144d640bcf7da976a5fee8df9  tabs/help/training.php
+f03e2ad8f8abf6eb1c15876b7fbe7989bcfd6f1317331da48f8f0b8e6ab8c557  tabs/sales/collect_payment.php
 38d20fca6ed74847ce71a02b95f15b20bfa7972e3a16ea8973220e458caab051  tests/catalogue_direct/E_send_quote.php
 e979f3472c707011a633c39a361d0108054fefec1dbb614844f6b7f0008e5200  tests/fixtures/notify_reminders_side.php
 e1677db9fd1086a8f37321486a5ff5809f3b97205c9f29c10b2c5713dbef28a4  tests/fixtures/r108_revert.php
@@ -1656,12 +1692,15 @@ b9dda29d7b2133236a8a5885772ad108cb4ff1637a0c86e447b9ec0e20c2258a  tests/quote_fo
 fa86a5545702ace0fa0e26a605278cfb19a8e462e9b5630dde6bb101ed3c3a4c  tests/quote_followup/mutants_QF.php
 f2392732c381ee1362c986f9fd0e358229a871431dfed5e32bcba4cd079c9c14  tests/quote_followup/mutants_U.php
 4d4be064c16e676447855c1d77135c9887596a90a52ffc646d1bd245d3e64ded  tests/quote_from_ucrm/F_send_quote.php
+ec760291299a0f42339996a2f727a36e3c259033c040b07984624076d5e95cd9  tests/test_ai_brain.php
 e02f8d5bc51dab170337630b1f8fffea25ae62f8d33df98d900839b61ee430ec  tests/test_airtel_money.php
 8874cec21222fc0030787bd24a99ef7174549d50c7f5c6540382690c180524a3  tests/test_bank_boundaries.php
 46b4308cdc229378f8d1d3bede6bf1e51041b06c004308a7cde7326f8455c548  tests/test_bank_store.php
 dfd0e0ba4b7a41836e26886cd9208a83de8fffea49f87b2d96a4651c53672029  tests/test_bot_stays_awake.php
+8217c13aa5b4e2972097f231003bcdf604e950a44ba07ad4dfdb606ba5c95007  tests/test_brain_customer_tools.php
 a32b6e1b158cfb76fc71c19f026d30ca8b6cb301a06521856b41fb90c2398829  tests/test_cashbook_physical_list.php
 20090cf1e461f3ec7f4d3f58d39448e2cd98d26f54864918111b0ce5f031850b  tests/test_catalogue_direct.php
+06502456961cfba94ce2a48b9d29308799edbf7b6773e0cf1617ee9abfc7856b  tests/test_customer_data_tools.php
 ae558ce403cc770b3c02eda5c656b75e9405686f197589d74991e55344f1629a  tests/test_distributor_apply.php
 7b2c031dd12253ea5e2a604182884bb29d2c17c7b500488c7458bae5a3aed1a7  tests/test_distributor_link_ucrm.php
 7575225a8c4d8c8c0722e29d905ee70803bbaddcecadda3d0886880f1860b4e3  tests/test_distributor_notify.php
@@ -1678,8 +1717,10 @@ f5aa9e33b91f5f807dfb436f83660c4e65dcbed0d91e06c2303a2a2d81e1f22b  tests/test_quo
 ec64280a127170519a6d206f036db7bfeb9c4c4e96711398b1c0dcd7dad99836  tests/test_reminders_one_path.php
 8b6753452c8aecace542ae56e865293593a207787c46d76c69381958530c8ddd  tests/test_sales_numbers.php
 771d8b221ef11ab02c94c663c42489bd193d4cbd43dca07b24f3be28eb0ead59  tests/test_shop_part1.php
+98507b4064de731f8060ccc3b0e9628c428ea1a98479ac42a4ac62f9356ec89d  tests/test_staff_jobs_south_sudan.php
 0263458f0b30abe5e7e64a8b05f9abc7158d730903acecb055d4e0258c7dc2fd  tests/test_total_to_get_connected.php
 98e1e222de4a78021eecb9d6f9b5667785dd68d91d99ed82ba9cffa40caba2ca  tests/test_wa_send_budget.php
+d538abee856b2b476c79e6460857c140eb84104aa4302511f97838640491689c  tests/wa_offers/J_south_sudan.php
 0a7ecba9e385a955a90c700e355d59dc51869a3dc56c6d79d128104e330f4c37  tools/followup_doctor.php
 7df4abbacd2e2700149a19a061f5caf0145236e121f63438b76ecb2121a51913  tools/hardware_diff.php
 76289caa4c5a9bcfda44117c7471b5463e67d1563b8a5cb180e3b5ac99e0f9fc  tools/import-from-ucrm.php
@@ -1690,11 +1731,12 @@ ec64280a127170519a6d206f036db7bfeb9c4c4e96711398b1c0dcd7dad99836  tests/test_rem
 81b1197b9dbeae20f48d28f45fa1635cf66b1d6d3477bc820d258293121a80dd  tools/set_config.php
 ca0a5445210224bf32b29ca24af54d7788b2b04a5bc9294f50293653dc87f778  ucrm_pdf_templates/quotation_uganda/template.html.twig
 e34e66a3a61cb92ed33a1d351fd25a9a34f12ea32fdb9a557592dce59f316e90  workers/AiReplyWorker.php
+fe6877858449652c2d85f4e6a993ad89573a3f362fdcb7c63cbea69631a2869f  lib/BalanceSign.php
 2ecb62e7f945e3377178bfa94227909cc9d75d293e763b21341208f04e84e6ef  lib/CustomerStanding.php
 8df316e2cd7b2664fa694e39cedb5ffc536fc0abce6db0e9a85787ee4384b43d  lib/ExistingCustomer.php
 0f5f6675a481bd81fe791d8043b3cb3fe2d278a97d86bf2a9aefe38bfcd21d77  migrations/093_price_hi_lead_ask.sql
 1b6814ef6d68412ff773c3cd61b2222cd7aa35cec0558bafb56b36b559eb7847  tests/fixtures/fw_prompt.php
-8500fa9af31ec7c3a29e45fd00ad8b2a6508ed8450d90ffd4d44941442cfb0fa  tests/fixtures/r109_revert.php
+93c74129572e9ed5fedee241417d4867c16ad736d520fb4231f24500ad368323  tests/fixtures/r109_revert.php
 7718a88f69a5373eabe35b4cd79f9b07eb9034a04adcb6e1cf52a95844c33882  tests/quote_followup/EX_existing.php
 da124cf868cda9bbe20932845afa1bc5227bc9a31bbe185f20671c414bd8d8aa  tests/quote_followup/FW_withhold.php
 dbb7ca0bd5238b2f1822b7e8ef329ab5ebce81400f6a833fd81232ece2982bb3  tests/quote_followup/PH_price_hi.php
@@ -1707,9 +1749,10 @@ a004585ab17dc8c5917ede95ea4ec0917fd6c497ffa49b9f6c2ffd05629fc557  tests/quote_fo
 d57ad393de4cab33014fbfa151e581f8884be4023334471634c5b8095200d171  tests/quote_followup/mutants_US.php
 4f4b0be0bc08da3b0e5f5c2e6c39f96ea0b568cce17df9513720966db5f421e7  tests/quote_followup/mutants_VB.php
 64f3dea464eb3cf7400886d6f20574cd54828b04ca04a78db4e705621654b5b9  tests/quote_followup/mutants_ZB.php
+f2647ef22f3fbc409bbda07403b0ffa1a1da64e167fb96872d715025364a7f38  tests/test_balance_sign.php
 SUMS
 )"
-PIN_SHA_N=89
+PIN_SHA_N=105
 DOMAIN_B="dishnet-mikrotik-control-plane docs"    # Domain B and the plugin's documents, under the plugin directory: never touched (A7, R14)
 # The event processor run once on a throwaway database with five events (A6, R13, RB): type=status/attempts, and +unknown
 # when it was logged as an unknown type. South Sudan's loop — 5.18.87's, kept by 5.18.88 — and Uganda's since 5.18.88, which
@@ -1756,9 +1799,11 @@ B2_SIGNATURE="uganda+on: card=shown visibility=on lead=hidden registry=on hold=h
 # 8.1.34): the derivation writes no committed script until both are. 5.18.109 changes lib/DishNetAiBrain.php and
 # lib/BrainContext.php again, but nothing else these prompts build: a customer's standing (Part U) only when the context
 # carries customer.standing, the full layout's figure lists only under fullLayout, read only where turn.quotation_offer
-# is set, and the two wordings only in channelRules('sales'), where the configuration selects Uganda — PERSONA_PHP
-# passes "products" => [] and sets no turn, no quotation and no rule 8, and its customers carry no standing (root
-# docs/76 §T.14, DF-1; root docs/80 §FW.3.6).
+# is set, F-AC1's ACCOUNT block (a balance's sign read through BalanceSign, and a balance not read said to be not
+# available) only when the context carries an account entry, and the two wordings only in channelRules('sales'), where
+# the configuration selects Uganda — PERSONA_PHP passes "products" => [] and sets no turn, no quotation, no account
+# entry (its account conversation sets the channel alone) and no rule 8, and its customers carry no standing; so A10 and
+# R16 do not check F-AC1's change (root docs/76 §T.14, DF-1; root docs/80 §FW.3.6; root docs/82 §AC.16).
 PERSONA_SIGNATURE="cases=12 same=12 differs=- control=same base-ignores=no"
 PERSONA_RB_SIGNATURE="cases=12 same=12 differs=- control=same base-ignores=no"
 # Part FW's two declared prompt wordings (root docs/81 §R.6 RD16): the pin's own file, staged with the pin's code below
@@ -1779,11 +1824,11 @@ P90_SIGNATURE="uganda+on: gaps=sales,support seller=internal_numbers_incomplete;
 # registry off it reads "policy=off/off refusal=-/- sql=-/- evo=off,-/off,- gaps=-/- channels=0:0/0:0 internal=<n>:0/<n>:0
 # statements=0 registry-reads=0 writes=0", then "|" and an HMAC under this run's key — inert; on, it reads the registry and
 # refuses what it finds unsafe. writes= is 0 in every reading.
-# The release's own files, and nothing else: 17 added, 72 changed — 89, each by its sha256
+# The release's own files, and nothing else: 19 added, 86 changed — 105, each by its sha256
 # (PIN_SHA256S). Anything outside this list in the pin is another build. A0 word-splits both lists: no path in them
 # holds a space or a glob character.
-EXPECTED_ADDED="lib/CustomerStanding.php lib/ExistingCustomer.php migrations/093_price_hi_lead_ask.sql tests/fixtures/fw_prompt.php tests/fixtures/r109_revert.php tests/quote_followup/EX_existing.php tests/quote_followup/FW_withhold.php tests/quote_followup/PH_price_hi.php tests/quote_followup/US_standing.php tests/quote_followup/VB_winback.php tests/quote_followup/ZB_boundary.php tests/quote_followup/mutants_EX.php tests/quote_followup/mutants_FW.php tests/quote_followup/mutants_PH.php tests/quote_followup/mutants_US.php tests/quote_followup/mutants_VB.php tests/quote_followup/mutants_ZB.php"
-EXPECTED_CHANGED="SAFETY.md ai_tools.php assets/shop/catalogue.json cron/followup_run.php lib/AlertService.php lib/BrainContext.php lib/ConnectionQuote.php lib/DishNetAiBrain.php lib/DishNetTools.php lib/FeeProducts.php lib/FollowUpPolicy.php lib/KitTaxNote.php lib/PublicPriceFeed.php lib/QuoteTaxLine.php lib/ShopCatalogue.php lib/WinBack.php manifest.json production-preflight.php tabs/help/training.php tests/catalogue_direct/E_send_quote.php tests/fixtures/notify_reminders_side.php tests/fixtures/r108_revert.php tests/log_mask/_lib.php tests/quote_followup/QB_build.php tests/quote_followup/QG_prompt.php tests/quote_followup/QP_prompt.php tests/quote_followup/QT_followup.php tests/quote_followup/QV_web.php tests/quote_followup/QY_yes.php tests/quote_followup/Q_connection.php tests/quote_followup/X_noai.php tests/quote_followup/YB_boundary.php tests/quote_followup/_lib.php tests/quote_followup/mutants_FX.php tests/quote_followup/mutants_N.php tests/quote_followup/mutants_QF.php tests/quote_followup/mutants_U.php tests/quote_from_ucrm/F_send_quote.php tests/test_airtel_money.php tests/test_bank_boundaries.php tests/test_bank_store.php tests/test_bot_stays_awake.php tests/test_cashbook_physical_list.php tests/test_catalogue_direct.php tests/test_distributor_apply.php tests/test_distributor_link_ucrm.php tests/test_distributor_notify.php tests/test_distributor_registry.php tests/test_distributor_territory.php tests/test_kit_tax_note.php tests/test_knowledge_seed.php tests/test_master_104.php tests/test_pilot_safety.php tests/test_quote_company.php tests/test_quote_from_ucrm.php tests/test_quote_summary.php tests/test_quote_tax_line.php tests/test_reminders_one_path.php tests/test_sales_numbers.php tests/test_shop_part1.php tests/test_total_to_get_connected.php tests/test_wa_send_budget.php tools/followup_doctor.php tools/hardware_diff.php tools/import-from-ucrm.php tools/knowledge_seed.json tools/pdf_template_doctor.php tools/price_check.php tools/sales_followup.php tools/set_config.php ucrm_pdf_templates/quotation_uganda/template.html.twig workers/AiReplyWorker.php"
+EXPECTED_ADDED="lib/BalanceSign.php lib/CustomerStanding.php lib/ExistingCustomer.php migrations/093_price_hi_lead_ask.sql tests/fixtures/fw_prompt.php tests/fixtures/r109_revert.php tests/quote_followup/EX_existing.php tests/quote_followup/FW_withhold.php tests/quote_followup/PH_price_hi.php tests/quote_followup/US_standing.php tests/quote_followup/VB_winback.php tests/quote_followup/ZB_boundary.php tests/quote_followup/mutants_EX.php tests/quote_followup/mutants_FW.php tests/quote_followup/mutants_PH.php tests/quote_followup/mutants_US.php tests/quote_followup/mutants_VB.php tests/quote_followup/mutants_ZB.php tests/test_balance_sign.php"
+EXPECTED_CHANGED="SAFETY.md ai_tools.php assets/shop/catalogue.json cron/followup_run.php includes/api/api_crm_sync.php includes/api/api_whatsapp.php lib/AlertService.php lib/BrainContext.php lib/ConnectionQuote.php lib/CustomerDataTools.php lib/DishNetAiBrain.php lib/DishNetTools.php lib/FeeProducts.php lib/FollowUpPolicy.php lib/KitTaxNote.php lib/PublicPriceFeed.php lib/QuoteTaxLine.php lib/ShadowCompare.php lib/ShopCatalogue.php lib/UcrmCustomerDataGateway.php lib/WaAutoReplyService.php lib/WinBack.php manifest.json production-preflight.php pwa/support.html tabs/engage/wa_inbox.php tabs/help/training.php tabs/sales/collect_payment.php tests/catalogue_direct/E_send_quote.php tests/fixtures/notify_reminders_side.php tests/fixtures/r108_revert.php tests/log_mask/_lib.php tests/quote_followup/QB_build.php tests/quote_followup/QG_prompt.php tests/quote_followup/QP_prompt.php tests/quote_followup/QT_followup.php tests/quote_followup/QV_web.php tests/quote_followup/QY_yes.php tests/quote_followup/Q_connection.php tests/quote_followup/X_noai.php tests/quote_followup/YB_boundary.php tests/quote_followup/_lib.php tests/quote_followup/mutants_FX.php tests/quote_followup/mutants_N.php tests/quote_followup/mutants_QF.php tests/quote_followup/mutants_U.php tests/quote_from_ucrm/F_send_quote.php tests/test_ai_brain.php tests/test_airtel_money.php tests/test_bank_boundaries.php tests/test_bank_store.php tests/test_bot_stays_awake.php tests/test_brain_customer_tools.php tests/test_cashbook_physical_list.php tests/test_catalogue_direct.php tests/test_customer_data_tools.php tests/test_distributor_apply.php tests/test_distributor_link_ucrm.php tests/test_distributor_notify.php tests/test_distributor_registry.php tests/test_distributor_territory.php tests/test_kit_tax_note.php tests/test_knowledge_seed.php tests/test_master_104.php tests/test_pilot_safety.php tests/test_quote_company.php tests/test_quote_from_ucrm.php tests/test_quote_summary.php tests/test_quote_tax_line.php tests/test_reminders_one_path.php tests/test_sales_numbers.php tests/test_shop_part1.php tests/test_staff_jobs_south_sudan.php tests/test_total_to_get_connected.php tests/test_wa_send_budget.php tests/wa_offers/J_south_sudan.php tools/followup_doctor.php tools/hardware_diff.php tools/import-from-ucrm.php tools/knowledge_seed.json tools/pdf_template_doctor.php tools/price_check.php tools/sales_followup.php tools/set_config.php ucrm_pdf_templates/quotation_uganda/template.html.twig workers/AiReplyWorker.php"
 # 5.18.96 — the two of its tests the server runs under its own PHP, kept by 5.18.97 through 5.18.109 (which change
 # neither). The page tests (T2, T3) serve the plugin over HTTP and run only in the suites; the weakened copies (the
 # mutant driver) only there too; ECO Bank's tests, 5.18.98's (tests/test_cashbook_physical_list.php and its weakened
@@ -1803,8 +1848,9 @@ EXPECTED_CHANGED="SAFETY.md ai_tools.php assets/shop/catalogue.json cron/followu
 # QV_web.php, QY_yes.php, YB_boundary.php and mutants_QF.php, and tests/fixtures/r108_revert.php) and 5.18.109's
 # (tests/quote_followup/EX_existing.php, FW_withhold.php, PH_price_hi.php, US_standing.php, VB_winback.php and
 # ZB_boundary.php, their weakened copies mutants_EX.php, mutants_FW.php, mutants_PH.php, mutants_US.php, mutants_VB.php
-# and mutants_ZB.php, and tests/fixtures/fw_prompt.php and r109_revert.php) too — they build their books, serve the
-# plugin or a fake service on HTTP servers of their own, or start the relay on a port of their own.
+# and mutants_ZB.php, tests/fixtures/fw_prompt.php and r109_revert.php, and tests/test_balance_sign.php) too — they
+# build their books, serve the plugin or a fake service on HTTP servers of their own, or start the relay on a port of
+# their own.
 T1_TEST="tests/test_cash_in_hand_p3b.php"          # in process, on synthetic books it builds itself (A22-T1, R25)
 T4_TEST="tests/test_d1_bank_balance_readers.php"   # static, with 5.18.94's own tree as its positive control (R24)
 # T1's count is the release suite's own run of the release commit — the one number this script cannot read off the code.
@@ -1817,7 +1863,7 @@ T4_TEST="tests/test_d1_bank_balance_readers.php"   # static, with 5.18.94's own 
 # not.
 T1_SIGNATURE="548 passed, 0 failed rc=0"
 # T4 without its weakened copies (--no-mutants): its matcher and readers (6), the positive control on 5.18.94's tree (4),
-# the tree judged (4), the allowed list against the SPEC (6). 5.18.109 changes one tab page and adds 2 lib
+# the tree judged (4), the allowed list against the SPEC (6). 5.18.109 changes three tab pages and adds 3 lib
 # classes, which T4 scans: the count is measured on the release commit (root docs/81 §R.6.1;
 # wip/derive-5.18.109/measure109.sh).
 T4_SIGNATURE="20 passed, 0 failed, 0 skipped rc=0"
@@ -8934,10 +8980,12 @@ lk_ao() {
 # Every count below was asserted on Git's two trees by the derivation. An entry that only inserts has no old block (0|-).
 # 5.18.109 (root docs/81 §R.6.3 RD18; root docs/77 §QF.15.3 QD21, root docs/76 §T.2 and root docs/75 §L.6 before it) —
 # 5.18.105's masking still holds: the list is 5.18.105's, kept byte for byte, and derive109.py asserts it equal to Git's
-# 994d660 → 7835906 diff, recomputed as above (7835906 was 5.18.105's pin). None of its 21 files is in 5.18.109's delta:
-# all 21, and lib/SalesFollowupChecks.php, are the same file at 3767406 and at the pin (PREV_KEPT holds them by sha256)
-# — webhook.php, which 5.18.108 changed, among them. No runtime file of the delta holds an old block or a masked one.
-# 5.18.109 adds log lines LM cannot see — it counts 5.18.105's blocks, never a new line — in lib/WinBack.php and
+# 994d660 → 7835906 diff, recomputed as above (7835906 was 5.18.105's pin). Of its 21 files only
+# lib/WaAutoReplyService.php is in 5.18.109's delta — its balance answer changes (root docs/82 §AC.16), and its masked
+# block stands once at the pin and its old block nowhere, as at 3767406 (derive109.py asserts it); the other 20, and
+# lib/SalesFollowupChecks.php, are the same file at 3767406 and at the pin (PREV_KEPT holds them by sha256) —
+# webhook.php, which 5.18.108 changed, among them. No other runtime file of the delta holds an old block or a masked
+# one. 5.18.109 adds log lines LM cannot see — it counts 5.18.105's blocks, never a new line — in lib/WinBack.php and
 # workers/AiReplyWorker.php: they name no phone number, no name and no price. The worker's name the conversation id,
 # counts, a fixed code and an exception's class, never its message; WinBack's name counts and, on its new skip line, a
 # uCRM client id, as its held and sent lines already did (derive109.py reads every variable of those lines off Git).
@@ -10383,7 +10431,7 @@ qf_on() {
 #   of --rollback, after RB, in the summary's "what it means" and in its rollback paragraph. No product name, plan name,
 #   amount or phone number in it (the header's log rule).
 RB_PRE_SAY=""; RB_PRE_QW=""
-RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
+RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; F-AC1's eight balance readers backwards again (root docs/82 §AC.16), both ways round: a customer who owes shown as in credit or clear, and a customer in credit shown as owing, on the staff screens (the collect-payment screen among them), in the assistant's account answers where shopbot_ai_url is unset, and in the tools API's account answer (its owes and in_credit flags swapped back, its balance_state gone); where the older WhatsApp auto-reply answers, a customer who owes told they have a credit and a customer in credit asked to pay and to send 2 to confirm; and a balance uCRM could not give shown as clear, and told to the customer as clear by the older auto-reply, with no hand-over to the accounts team; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
 RB_STAYS="What stays: 093's table, column, ledger row and file — where 093 is not yet applied, $BASELINE_VERSION's own runner applies it at its next boot (it reads migrations/ by its glob), and nothing reads it; the Knowledge Base rows, as the owner refreshed them; the owner's acts in uCRM, as the owner left them — the template's clause 2, the standard quotation records, the support product kept off the forms — each true under $BASELINE_VERSION; the three tax texts as found, with no restore (O-PAUSE), and the kept copy scripts/fw-wording.sh made; v10 of the settings text, $BASELINE_VERSION's own; K, Q and W.1 as found; the open YES windows, counted before ROLLBACK (rb_pre109); Part QF's two switches, $BASELINE_VERSION's own, which its set_config manages; and Parts E, V and U's three switches, Part E's four settings and ai_plan_exclude_ids, which $BASELINE_VERSION neither reads nor manages — a switch of Parts E, V or U left on blocks every redeploy (EVU-G1) until its repair, which RB109 prints"
 # QF-O12's interim sentence of 11 Dec, which carries no amount: its sha256 prefix (scripts/fw-wording.php's
 # FW_INTERIM_SHA, from Git; root docs/80 §FW.3.2), never the text — the one 12-hex prefix the tax-text reader holds: a
@@ -13930,9 +13978,9 @@ done
 M87_SHA="$(git -C "$REPO" show "$EXPECTED_PLUGIN_COMMIT:$PLUGIN/$MIG87" 2>/dev/null | sha256sum | cut -c1-64)"
 [ "$M87_SHA" = "$MIG87_SHA256" ] || stop "the pin's $MIG87 is not the reviewed one production applied on 7 Oct (sha256 ${M87_SHA:0:16}…, reviewed ${MIG87_SHA256:0:16}…) — this script is for another build"
 # 5.18.98: every file of the delta by the sha256 pinned in this script (PIN_SHA256S) — the list is the delta exactly, its
-# 89 files and no other, the 17 it adds among them — and the 487 files of 5.18.108 this release must leave
+# 105 files and no other, the 19 it adds among them — and the 483 files of 5.18.108 this release must leave
 # as they are (PREV_KEPT_SHA256S) by theirs, in both release commits: what Q-G1 reads installed before anything changes,
-# Q-CA1 after the copy and RB after a rollback. 5.18.99: and every file it changes (72) by the sha256 5.18.108's
+# Q-CA1 after the copy and RB after a rollback. 5.18.99: and every file it changes (86) by the sha256 5.18.108's
 # release commit (3767406) gives it (PREV_CHANGED_SHA256S; an added file has no such form, and is refused there) —
 # what Q-G1 requires installed before anything changes, and RB after a rollback.
 PS_BAD=""; PS_N=0
@@ -14114,10 +14162,10 @@ esac
 # that the target has must be the target's byte for byte. A copy that stopped part-way may have replaced some of them,
 # manifest.json or not; the deploy and the rollback each refuse then, and print the put-back (the tenth and eleventh
 # reviews). Files the release adds are not asked about: a rollback leaves them on disk, and no 5.18.108 file names any
-# of them (EXPECTED_ADDED: 5.18.109's 17 — 14 test files, the 12 under tests/quote_followup/ reached by 3767406's test
-# runner's globs alone and its two fixtures by no file; two lib classes nothing in 3767406 requires; and 093, which
-# 3767406's runner reaches by its glob alone; QC-RB1 shows it after a rollback) — and BR1 counts the ones an earlier
-# rollback left.
+# of them (EXPECTED_ADDED: 5.18.109's 19 — 15 test files, the 12 under tests/quote_followup/ reached by 3767406's test
+# runner's globs alone, its two fixtures by no file and tests/test_balance_sign.php by 3767406's tests/run.sh glob
+# (test_*.php) alone; three lib classes nothing in 3767406 requires; and 093, which 3767406's runner reaches by its glob
+# alone; QC-RB1 shows it after a rollback) — and BR1 counts the ones an earlier rollback left.
 if [ "$LIVE_BEFORE" = "$BASELINE_COMMIT" ] && [ "$MODE" != "after" ]; then
   BASE_DIFFERS=""
   for bf in $CHANGED; do
@@ -14161,9 +14209,9 @@ fi
 # plugin, data/ aside, byte for byte (sha256 on the host, from git archive into this run's folder, removed at once), not
 # only the files this release changes (the record and the manifest say 5.18.108 above; BASE_DIFFERS read this release's
 # own). Files on disk beyond them are not asked about: deploy-hybrid.sh never deletes, so an earlier 5.18.109 and its
-# rollback leave the 17 files it adds behind — 14 test files, two lib classes and 093 — counted and said (BR1_LEFT, over
-# EXPECTED_ADDED); no 5.18.108 file names them (QC-RB1), nothing in 3767406 requires the two classes, and the copy
-# replaces them. 5.18.109 adds one migration, 093: after an earlier 5.18.109 and its rollback it is in the ledger
+# rollback leave the 19 files it adds behind — 15 test files, three lib classes and 093 — counted and said (BR1_LEFT,
+# over EXPECTED_ADDED); no 5.18.108 file names them (QC-RB1), nothing in 3767406 requires the three classes, and the
+# copy replaces them. 5.18.109 adds one migration, 093: after an earlier 5.18.109 and its rollback it is in the ledger
 # already — applied at that release's first boot, or by 3767406's own runner at its next boot, which reads migrations/
 # by its glob — and MG-G1 reads it whole: a redeploy after a rollback (root docs/81 §R.6 RD5, RD27). 089–092, applied at
 # 5.18.104's and 5.18.107's first boots, are in the ledger and are not run again.
@@ -14173,14 +14221,14 @@ if [ "$MODE" = "deploy" ]; then
   [ "$BR1_MISS" != "?" ] || stop "NO-GO (BR1): the installed plugin could not be compared with $BASELINE_COMMIT. Nothing was changed. Send the log file"
   [ -z "$BR1_MISS" ] || stop "NO-GO (BR1): the installed plugin is not $BASELINE_VERSION's as $BASELINE_COMMIT has it — these files differ or are missing (at most five named): $BR1_MISS — an edit by hand, or a copy that did not complete. Nothing was changed. Send the log file"
   BR1_LEFT=0; for rel in $EXPECTED_ADDED; do [ -e "$DEST/$rel" ] && BR1_LEFT=$((BR1_LEFT + 1)); done
-  ok "BR1 the installed plugin is live $BASELINE_VERSION ($BASELINE_COMMIT): all $BR1_N files it tracks under the plugin, data/ aside, byte for byte (sha256)$( [ "$BR1_LEFT" -gt 0 ] && echo "; $BR1_LEFT of the $N_ADDED files $EXPECTED_VERSION adds are already on disk, left by an earlier $EXPECTED_VERSION and its rollback (deploy-hybrid.sh never deletes) — the copy replaces them")"
-  [ "$BR1_LEFT" = "0" ] || [ -n "$REDEPLOY" ] || note "BR1 $BR1_LEFT of $EXPECTED_VERSION's own files are on disk although --redeploy was not asked for: an earlier $EXPECTED_VERSION was deployed here and rolled back. This run is a deploy after that rollback all the same: the copy replaces those files; that rollback wrote no setting, and a switch turned off before it by your own command comes back on only by yours (root docs/77 §QF.15.3 QD14) — --redeploy changes only the run's name, its log's and the deploy command a --check prints"
+  ok "BR1 the installed plugin is live $BASELINE_VERSION ($BASELINE_COMMIT): all $BR1_N files it tracks under the plugin, data/ aside, byte for byte (sha256)$( [ "$BR1_LEFT" -gt 0 ] && echo "; $BR1_LEFT of the $N_ADDED files $EXPECTED_VERSION adds are already on disk, left by an earlier $EXPECTED_VERSION and its rollback (deploy-hybrid.sh never deletes), or placed by a deploy of it that the copy window stopped (cw_place) — the copy replaces them")"
+  [ "$BR1_LEFT" = "0" ] || [ -n "$REDEPLOY" ] || note "BR1 $BR1_LEFT of $EXPECTED_VERSION's own files are on disk although --redeploy was not asked for: an earlier $EXPECTED_VERSION was deployed here and rolled back, or a deploy of it was stopped at the copy window (cw_place) after placing some or all of its lib classes. This run is a deploy after that all the same: the copy replaces those files; a rollback writes no setting, and a switch turned off before one by your own command comes back on only by yours (root docs/77 §QF.15.3 QD14) — --redeploy changes no check: it changes the run's name, its log's and the commands the run prints (a --check's deploy command and a refusal's), records itself in the state file, and leaves this note out"
 fi
 # Q-G1 — 5.18.99 (SPEC-quote-company §6; 5.18.98's G1, carried): the live plugin is 5.18.108 — the container's record
 # and the manifest say so above, and (a deploy) BR1 has read every file 3767406 tracks — and, by the sha256 THIS SCRIPT
-# pins for each (not only Git's), every file 5.18.109 changes (72: lib/DishNetAiBrain.php, lib/QuoteTaxLine.php,
+# pins for each (not only Git's), every file 5.18.109 changes (86: lib/DishNetAiBrain.php, lib/QuoteTaxLine.php,
 # lib/PublicPriceFeed.php, tools/set_config.php and workers/AiReplyWorker.php among them) is 5.18.108's as installed
-# (PREV_CHANGED_SHA256S), and every file 5.18.108 has that 5.18.109 must not touch (487, PREV_KEPT_SHA256S): ECO Bank's
+# (PREV_CHANGED_SHA256S), and every file 5.18.108 has that 5.18.109 must not touch (483, PREV_KEPT_SHA256S): ECO Bank's
 # module, its link on the CEO page (BK3 reads the one in navigation.php, which 5.18.109 leaves byte for byte), the More
 # menu, the styles, the Cashbook's list split, the cash-in-hand tool, the files the quoting code reads and 5.18.99's
 # quoting files that 5.18.109 keeps (TenantProfile; QuoteOrganization, QuotePdfSource and UcrmLeadSync —
@@ -14188,8 +14236,8 @@ fi
 # (lib/UcrmQuoteLinks.php among them — lib/PublicPriceFeed.php is among the changed), 5.18.103's own
 # (lib/UcrmCatalogue.php and its screen, prices.php and shop.php among them) and the files the follow-up's code reads
 # (lib/StaffJobsGate.php and lib/MigrationRunner.php among them; of 5.18.104's ladder trio, lib/SalesFollowupChecks.php
-# and the ladder are held by sha256 and its tool, tools/sales_followup.php, is among the changed), unchanged. The 17
-# files 5.18.109 adds (14 test files, two lib classes and 093) are not asked about here: BR1 counts any an earlier
+# and the ladder are held by sha256 and its tool, tools/sales_followup.php, is among the changed), unchanged. The 19
+# files 5.18.109 adds (15 test files, three lib classes and 093) are not asked about here: BR1 counts any an earlier
 # rollback left. Run before a deploy and before the move-list.
 if [ "$MODE" = "deploy" ] || [ "$MODE" = "movelist" ]; then
   G1_BAD=""; G1_N=0; G1_C=0
@@ -14453,6 +14501,21 @@ echo "  owned follow-up ${FH_BEFORE}   ($FH_KEY — 5.18.89's; absent means OFF,
 # by the run (V3j). This script never sets it, and no mode of it clears it.
 BK_BEFORE="$(cfg_switch "$BK_KEY" bk)"
 echo "  ECO Bank switch ${BK_BEFORE}   ($BK_KEY in the configuration files / the store row — BankGate reads the files; this run never changes it)"
+# 5.18.109 (root docs/82 §AC.16; the review of cut 2): the older WhatsApp auto-reply, whose balance answer F-AC1
+# changes. It answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the accounts line only with
+# wa_accounts_autoreply_enabled on too (lib/WaMessageProcessor.php, lib/WaAutoReplyService.php), and its callers read
+# the store row (wa_webhook.php, cron_wa_sync.php); shopbot_ai_url set sends the assistant to the external brain
+# (workers/AiReplyWorker.php), and the tools API answers only where ai_tools_token is set (ai_tools.php). Each is read
+# here as every switch is (cfg_switch: the files, then the store row), said as a class and never as a value — the two
+# settings as set or unset. A note, never a refusal; the summary prints it beside F-AC1 (AR_SAY).
+ar_set() { case "$1" in on|off) printf set ;; absent) printf unset ;; *) printf '%s' "$1" ;; esac; }
+AR_SAY=""
+for ar_k in wa_bot_enabled wa_auto_reply_enabled wa_accounts_autoreply_enabled ai_tools_token shopbot_ai_url; do
+  ar_v="$(cfg_switch "$ar_k" ar)"; ar_v="${ar_v#ar=}"
+  case "$ar_k" in ai_tools_token|shopbot_ai_url) ar_v="$(ar_set "${ar_v%%/*}")/$(ar_set "${ar_v#*/}")" ;; esac
+  AR_SAY="$AR_SAY${AR_SAY:+, }$ar_k $ar_v"
+done
+note "the older WhatsApp auto-reply, whose balance answer F-AC1 changes (root docs/82 §AC.16), as stage A reads its switches (files/store, never a value): $AR_SAY — it answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the accounts line only with wa_accounts_autoreply_enabled on too, by the store row"
 
 # The settings row the WhatsApp Inbox reads — public.php's $config is $store->load('kyc_config.json'): the kyc_config row
 # of plugin.sqlite3 alone, no configuration file and no vault (docs/65 §Z.6) — judged by the INSTALLED EvolutionApiService's
@@ -14544,7 +14607,7 @@ if [ "$MODE" = "deploy" ]; then
   case "$IX_BEFORE" in
     "evo=yes sales=yes support="*" account=yes registry="*) ok "A3 the settings row the Inbox reads still reaches Evolution and names a sales and an account number — 5.18.86's Inbox replies keep a number to leave on ($IX_BEFORE)" ;;
     nodb|norow|"?"|"") stop "NO-GO: the settings row the Inbox reads could not be read read-only as its owner (${DB_OWNER:-unknown}): '$IX_BEFORE'. Send the log file" ;;
-    *) note "the settings row the Inbox reads does not name every number ($IX_BEFORE): 5.18.86's Inbox refuses a reply in a chat whose number it lacks. $EXPECTED_VERSION changes no Inbox file, nor how the Inbox routes or refuses a reply (lib/InboxReplyRoute.php is kept byte for byte); 5.18.104's Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says, and 5.18.107's, the Inbox button that turns the assistant off for one number, stays as it is" ;;
+    *) note "the settings row the Inbox reads does not name every number ($IX_BEFORE): 5.18.86's Inbox refuses a reply in a chat whose number it lacks. $EXPECTED_VERSION changes three Inbox files, and in them only the balance, which now says which way round uCRM holds it (F-AC1, root docs/82 §AC.16): the Inbox tab's chat header (tabs/engage/wa_inbox.php), the staff support app's CRM bar and customer-360 sheet (pwa/support.html), and the Inbox API that feeds both (includes/api/api_whatsapp.php: wa_crm_client_info and wa_customer_360). It changes neither how the Inbox routes a reply nor how it refuses one: lib/InboxReplyRoute.php is kept byte for byte, and the Inbox API's four sends and their refusals stay as they were; 5.18.104's Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says, and 5.18.107's, the Inbox button that turns the assistant off for one number, stays as it is" ;;
   esac
   # A4 — the lead switches, evidence: the operator decided on 07 Oct "Leads on, uCRM later" (capture ON in both copies, the
   # uCRM write OFF). 5.18.88 changes what becomes of a lead's sync on Uganda — the event processor no longer takes it — so
@@ -14870,8 +14933,8 @@ if [ "$MODE" = "deploy" ]; then
   [ "$NA_LIVE_UG|$NA_LIVE_SS" = "$EP_NOAI_PIN_UG|$EP_NOAI_DONE" ] || A6_BAD="$A6_BAD live-no-ai-alert-not-measured"
   [ "$NA_PIN_SS" = "$NA_LIVE_SS" ] || A6_BAD="$A6_BAD south-sudan-no-ai-alert-differs"
   [ "$NA_PIN_UG" = "$EP_NOAI_PIN_UG" ] || A6_BAD="$A6_BAD uganda-no-ai-alert-not-$EXPECTED_VERSION's"
-  [ -z "$A6_BAD" ] || stop "NO-GO (South Sudan): the pin does not keep South Sudan exactly as it is, or the check could not be made:$A6_BAD — nothing was changed. Send the log file"
-  ok "A6 South Sudan stays exactly as it is: the pin's event processor leaves five events as the live one does as a South Sudan install (its list ['ai.reply'], no ai.media), and settles the assistant-off alert done as unknown as the live one does ($NA_PIN_SS); as a Uganda one it leaves the workers' events to them, ai.media among them ($UG_PIN, UG_PIN_SIGNATURE), and the assistant-off alert to its worker ($NA_PIN_UG), as the live code does; the pin's Batch 2 rules, with every switch on, apply nothing as a South Sudan install — no card, no own-leads filter, no registry, nothing held — while on Uganda, with the switches absent, they show the card alone; and the pin's automated-send policy, with every switch on, refuses and classifies nothing as a South Sudan install, nor on Uganda with the switches absent, while on Uganda with the registry on it keeps a salesperson's number from answering a department's — on throwaway databases, nothing sent, nothing of the plugin's touched"
+  [ -z "$A6_BAD" ] || stop "NO-GO (South Sudan): the pin does not keep South Sudan's event processor, Batch 2 rules or send policy exactly as they are, or the check could not be made:$A6_BAD — nothing was changed. Send the log file"
+  ok "A6 South Sudan stays exactly as it is in its event processor, Batch 2 rules and send policy — F-AC1's balance readers are not A6's (root docs/82 §AC.16): the pin's event processor leaves five events as the live one does as a South Sudan install (its list ['ai.reply'], no ai.media), and settles the assistant-off alert done as unknown as the live one does ($NA_PIN_SS); as a Uganda one it leaves the workers' events to them, ai.media among them ($UG_PIN, UG_PIN_SIGNATURE), and the assistant-off alert to its worker ($NA_PIN_UG), as the live code does; the pin's Batch 2 rules, with every switch on, apply nothing as a South Sudan install — no card, no own-leads filter, no registry, nothing held — while on Uganda, with the switches absent, they show the card alone; and the pin's automated-send policy, with every switch on, refuses and classifies nothing as a South Sudan install, nor on Uganda with the switches absent, while on Uganda with the registry on it keeps a salesperson's number from answering a department's — on throwaway databases, nothing sent, nothing of the plugin's touched"
 fi
 
 # A14 — the stray store's quarantine (refusal 14). scripts/quarantine-stray-store.sh moves <plugin>/data/plugin.sqlite3
@@ -15557,9 +15620,50 @@ PHP
 fi
 
 # §16.23: each changed file gets the time of this copy so PHP-FPM recompiles it. $CHANGED holds the files this release
-# adds too: after a rollback the 17 that 5.18.109 adds are left on disk (deploy-hybrid.sh never deletes) and are given
+# adds too: after a rollback the 19 that 5.18.109 adds are left on disk (deploy-hybrid.sh never deletes) and are given
 # the time as well, so the count then is every file of the delta found on disk, not the ones copied.
 stamp_copy() { local f rel n=0; for f in $CHANGED; do rel="${f#"$PLUGIN"/}"; [ -f "$DEST/$rel" ] && touch -c "$DEST/$rel" && n=$((n+1)); done; echo "  gave the $n installed file(s) this release changes or adds the time of this copy, $(date -u +%H:%M:%S) UTC"; }
+
+# 5.18.109 (root docs/81 §R.6.6; the review of cut 2): the copy window, closed rather than accepted. deploy-hybrid.sh's
+# tar writes the pin file by file, in the order the checkout's folders list them, and of the files 5.18.109 changes four
+# load lib/BalanceSign.php unconditionally at their top: includes/api/api_whatsapp.php, which the API router
+# (includes/api_handlers.php) requires after its sign-in guard, lib/CustomerDataTools.php, lib/ShadowCompare.php and
+# lib/WaAutoReplyService.php; others load the classes 5.18.109 adds later in their code. One written before the class it
+# needs would fail each request that reaches it until the class lands, and V4 would then fail a correct deploy. So
+# cw_place puts the three lib classes 5.18.109 adds in place first, alone: by deploy-hybrid.sh's own tar, with the
+# destination's owner as deploy-hybrid.sh gives it, each read by its pinned sha256 (PIN_SHA256S) in the checkout before
+# and as installed after. No file 3767406 tracks names one (QC-RB1, BR1) or reads lib/ by a glob, so until the copy they
+# change nothing that runs. A failure stops here, before deploy-hybrid.sh, with the checkout put back: only what was
+# placed of the classes stays, and the next deploy's copy replaces it. The derivation reads each of these facts off Git
+# (partA).
+cw_place() {   # the copy window: stage B, after the pin's checkout, right before deploy-hybrid.sh
+  local rel want why="" srcs="" n=0 own placed="" back=""
+  for rel in $EXPECTED_ADDED; do
+    case "$rel" in lib/*.php) ;; *) continue ;; esac
+    n=$((n + 1)); srcs="$srcs ./$rel"
+    want="$(printf '%s\n' "$PIN_SHA256S" | awk -v f="$rel" '$2 == f { print $1 }')"
+    { [ -n "$want" ] && [ "$(sha256sum "$REPO/$PLUGIN/$rel" 2>/dev/null | cut -c1-64)" = "$want" ]; } || why="$why $rel"
+  done
+  [ "$n" = "3" ] || why=" (EXPECTED_ADDED names $n lib classes, not 3)$why"
+  [ -z "$why" ] || why="in the checkout, not the pin's by sha256:$why — none was placed"
+  if [ -z "$why" ]; then
+    own="$(stat -c '%u:%g' "$DEST" 2>/dev/null || true)"; placed=1
+    if tar -C "$REPO/$PLUGIN" -cf - $srcs | tar -C "$DEST" --no-overwrite-dir -xf -; then
+      for rel in $srcs; do
+        rel="${rel#./}"; [ -z "$own" ] || chown "$own" "$DEST/$rel" 2>/dev/null || true
+        want="$(printf '%s\n' "$PIN_SHA256S" | awk -v f="$rel" '$2 == f { print $1 }')"
+        [ "$(sha256sum "$DEST/$rel" 2>/dev/null | cut -c1-64)" = "$want" ] || why="$why $rel"
+      done
+      [ -z "$why" ] || why="placed, but not the pin's by sha256 as installed:$why"
+    else why="the tar that places them did not complete"; fi
+  fi
+  if [ -z "$why" ]; then ok "the $n lib classes $EXPECTED_VERSION adds are in place before the copy, each the pin's by its sha256 in the checkout and as installed: no file the copy brings can require a class that has not landed (the copy window, root docs/81 §R.6.6)"; return 0; fi
+  if [ -n "$DEPLOY_REF" ]; then
+    if git -C "$REPO" checkout -q "$DEPLOY_REF"; then back="; the checkout is back on $DEPLOY_REF"
+    else back="; the checkout could not be returned to $DEPLOY_REF — run: cd $REPO && git checkout $DEPLOY_REF"; fi
+  fi
+  stop "NO-GO: the lib classes $EXPECTED_VERSION adds could not be put in place before the copy ($why). deploy-hybrid.sh did not run: the container still serves $BASELINE_COMMIT ($BASELINE_VERSION), and no other file was copied$( [ -n "$placed" ] && echo "; what was placed of the classes stays on disk, named by no file $BASELINE_COMMIT tracks (QC-RB1), so it changes nothing that runs, and the next deploy's copy replaces it — that run's BR1 counts it among the files $EXPECTED_VERSION adds already on disk, as it counts what a rollback leaves")$back"
+}
 
 do_rollback() {
   local ref; ref="$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD)"
@@ -15613,6 +15717,7 @@ if [ "$MODE" = "deploy" ]; then
     echo "  the checkout is on $DEPLOY_REF ($HEAD_PLUGIN); checking out $EXPECTED_PLUGIN_COMMIT ($EXPECTED_VERSION, the release commit) for the documented deploy"
     git -C "$REPO" checkout -q "$EXPECTED_PLUGIN_COMMIT" || stop "git checkout $EXPECTED_PLUGIN_COMMIT failed — nothing was deployed"
   fi
+  cw_place   # the copy window, closed (root docs/81 §R.6.6): the lib classes 5.18.109 adds first, each by its pinned sha256; a failure stops here
   bash "$REPO/scripts/deploy-hybrid.sh" 2>&1 | sed 's/^/     /'; RC=${PIPESTATUS[0]}
   # 5.18.91: deploy-hybrid.sh exits 2 both when the container does not answer after the copy and when the copy itself
   # fails (set -e on tar). Its record on the host tells the two apart: written only after the whole copy (the eleventh review).
@@ -15979,8 +16084,14 @@ fi
 # V4 — no fatal of the plugin in the container log since the deploy started, read in the form the log writes its times;
 # docker failing to read the log is a FAIL, never a silent pass. Each fatal is named by its time and its file and line —
 # "<file>:<line>" as an uncaught exception writes it, or "<file> on line <line>" as every other fatal and every parse error
-# does — never by more of its text. No fatal is known in 5.18.95 or in 5.18.96, so none is expected from a run that
-# began before the copy either: any fatal fails, after a rollback too.
+# does — never by more of its text. No fatal is known in 5.18.95 or in 5.18.96, and any fatal fails, after a rollback
+# too. One window was known, and is closed rather than accepted (root docs/81 §R.6.6): deploy-hybrid.sh's tar writes
+# file by file, and four files 5.18.109 changes load lib/BalanceSign.php unconditionally at their top,
+# includes/api/api_whatsapp.php among them, which the API router requires after its sign-in guard; one written before
+# that class would fail each request that reaches it until the class lands. cw_place (stage B) puts the lib classes
+# 5.18.109 adds in place first, each by its pinned sha256, so no file the copy brings can require a class that has not
+# landed, and V4 stays strict. It does not cover a changed file that calls a new method of another changed file not yet
+# copied (root docs/81 §R.6.6, open).
 if [ "$MODE" != "after" ] && [ -n "$BK" ]; then printf '  …     waiting %ss for the first requests on the code now installed\n' "$GUARD_SECONDS"; sleep "$GUARD_SECONDS"; fi
 V4_SINCE="$(iso_time "$DEPLOY_STARTED")"; V4_FILE="/tmp/dnb_v4.$$"
 if log_since "$V4_SINCE" "$V4_FILE"; then
@@ -16161,9 +16272,9 @@ done
 IV="$(grep -o '"version": *"5[^"]*"' "$DEST/manifest.json" | head -1 | sed -E 's/.*"(5[^"]*)".*/\1/')"
 [ "$IV" = "$EXPECTED_VERSION" ] && ok "R1 the installed manifest says $IV" || bad "R1 the installed manifest says ${IV:-?}"
 # Q-CA1 — 5.18.99 (SPEC-quote-company §6), carried: the installed files are this release's by the sha256 THIS SCRIPT
-# pins for each of its 89 (R1 compared them with Git), the 17 it adds among them (two lib classes, migration 093 and its
-# tests) and the 72 it changes; the 487 5.18.108 files this release must not touch — ECO Bank's module, its link on the
-# CEO page, the Cashbook's service, its page, its tab, its export, its routes and its post handler, api/index.php,
+# pins for each of its 105 (R1 compared them with Git), the 19 it adds among them (three lib classes, migration 093 and
+# its tests) and the 86 it changes; the 483 5.18.108 files this release must not touch — ECO Bank's module, its link on
+# the CEO page, the Cashbook's service, its page, its tab, its export, its routes and its post handler, api/index.php,
 # cron_quote_wa.php, the quoting files 5.18.109 keeps (QuoteOrganization, TenantProfile, QuoteInPlay, UcrmQuoteLinks,
 # UcrmQuoteLines, UcrmCatalogue), lib/SalesNumbersAdmin.php and its page, master, the switch checks, the migration
 # runner and the rest — are still 5.18.108's by theirs, and master.php and main.php are the reviewed ones byte for byte;
@@ -16821,8 +16932,9 @@ else bad "R15 the installed Batch 2 rules do not apply as $EXPECTED_VERSION's mu
 # all twelve conversations and for the control, an owner named, which differs from a department's.
 # lib/DishNetAiBrain.php and lib/BrainContext.php change in 5.18.104 only for a voice-note turn, in 5.18.107 only for
 # rule 8 and a quotation's turn, in 5.18.108 only for the fees in a turn's data and the full layout's quotation
-# sentence, and in 5.18.109 only for Part U's standing (none of the twelve carries one), the full layout's figure lists
-# and those two wordings (DF-1, above).
+# sentence, and in 5.18.109 only for Part U's standing (none of the twelve carries one), the full layout's figure lists,
+# F-AC1's ACCOUNT block (a balance's sign read through BalanceSign, and a balance not read said to be not available;
+# none of the twelve carries an account entry, so A10 and R16 do not check it) and those two wordings (DF-1, above).
 if [ -n "$CHK_OK" ]; then PS_R="$(persona_state "$BASE_ROOT" "$IN_CONTAINER" "$PIN_ROOT/$FW_PROMPT")"; else PS_R="?nocode"; fi
 if [ "$PS_R" = "$PERSONA_SIGNATURE" ]; then ok "R16 D3 the installed assistant builds exactly $BASELINE_VERSION's prompt with Part FW's two declared Uganda wordings put in — each found once in each of the two sales conversations and nowhere else (root docs/81 §R.6 RD16) — on this server's own configuration for all twelve conversations and for the control, an owner named — which the comparison sees differ from a department's conversation — prompts hashed and compared, never printed or sent"
 else bad "R16 the installed assistant's prompt is not $BASELINE_VERSION's with Part FW's two declared Uganda wordings put in, or the comparison could not be made: $PS_R (expected $PERSONA_SIGNATURE)"; fi
@@ -17185,9 +17297,9 @@ hdr "RB. $BASELINE_VERSION, back in place (read-only)"
 IV="$(grep -o '"version": *"5[^"]*"' "$DEST/manifest.json" | head -1 | sed -E 's/.*"(5[^"]*)".*/\1/')"
 [ "$IV" = "$BASELINE_VERSION" ] && ok "RB the installed manifest says $IV" || bad "RB the installed manifest says ${IV:-?}, expected $BASELINE_VERSION"
 RB_REF=""
-# 5.18.109's change is gone (below: 3767406's files by sha256 where 5.18.109 changed them (72) and the 487 it keeps by
-# theirs; the 17 files it adds left on disk — two classes nothing in 3767406 requires, 093 (reached by its runner's
-# glob, applied by it where absent) and 14 tests — named by nothing 3767406 tracks, QC-RB1; every ladder key as before,
+# 5.18.109's change is gone (below: 3767406's files by sha256 where 5.18.109 changed them (86) and the 483 it keeps by
+# theirs; the 19 files it adds left on disk — three classes nothing in 3767406 requires, 093 (reached by its runner's
+# glob, applied by it where absent) and 15 tests — named by nothing 3767406 tracks, QC-RB1; every ladder key as before,
 # RB109, the five switches read, and nothing written; no drain (root docs/81 §R.6 RD21);
 # the uCRM catalogue's table, 5.18.103's own, counted and read by it again, QC-RB1; the web-direct applications with no
 # quotation counted again, QC-RB2, their ids on the sheet, a record; 5.18.101's sign-off, unchanged, 5.18.100's owner
@@ -17372,8 +17484,8 @@ else
 fi
 note "RB run the quarantine's --check next, its own command (printed at the end, with its own log): it is the authority on the kept file, and it measures what this script does not — whether a process holds it"
 # 5.18.109's files are 3767406's again, each byte for byte — by Git's sha256 and by the one THIS SCRIPT pins for each
-# (PREV_CHANGED_SHA256S, Q-G1's set read again: 72) — and the 17 files it added stay on disk (deploy-hybrid.sh never
-# deletes, nor can the by-hand put-back): two classes nothing in 3767406 requires, 093 and 14 tests. Git's loop below
+# (PREV_CHANGED_SHA256S, Q-G1's set read again: 86) — and the 19 files it added stay on disk (deploy-hybrid.sh never
+# deletes, nor can the by-hand put-back): three classes nothing in 3767406 requires, 093 and 15 tests. Git's loop below
 # passes over them, since 3767406 has none of them; QC-RB1 (below) shows that no file 3767406 tracks names them (093 is
 # reached by its runner's glob).
 # The files 5.18.109 adds, as they are on disk now —
@@ -17392,12 +17504,12 @@ while read -r rbp_sum rbp_rel; do
   [ "$(sha256sum "$DEST/$rbp_rel" 2>/dev/null | cut -c1-64)" = "$rbp_sum" ] || RB_SHA_BAD="$RB_SHA_BAD $rbp_rel(not-the-pinned-$BASELINE_VERSION)"
 done <<< "$PREV_CHANGED_SHA256S"
 [ "$RB_PC_N" = "$PREV_CHANGED_N" ] || RB_SHA_BAD="$RB_SHA_BAD count:$RB_PC_N/$PREV_CHANGED_N"
-if [ -z "$RB_SHA_BAD" ] && [ "$RB_SHA_N" -gt 0 ]; then ok "RB all $RB_SHA_N files $EXPECTED_VERSION changed are $BASELINE_VERSION's again, byte for byte — by Git's sha256 and by the $RB_PC_N this script pins (Q-G1's set); $ADDED_LEFT of the $N_ADDED files it adds are on disk (deploy-hybrid.sh never deletes) — two classes nothing in $BASELINE_COMMIT requires (CustomerStanding, ExistingCustomer), $MIG109_LAST and the release's tests — named by nothing $BASELINE_COMMIT tracks (QC-RB1, below)"
+if [ -z "$RB_SHA_BAD" ] && [ "$RB_SHA_N" -gt 0 ]; then ok "RB all $RB_SHA_N files $EXPECTED_VERSION changed are $BASELINE_VERSION's again, byte for byte — by Git's sha256 and by the $RB_PC_N this script pins (Q-G1's set); $ADDED_LEFT of the $N_ADDED files it adds are on disk (deploy-hybrid.sh never deletes) — three classes nothing in $BASELINE_COMMIT requires (BalanceSign, CustomerStanding, ExistingCustomer), $MIG109_LAST and the release's tests — named by nothing $BASELINE_COMMIT tracks (QC-RB1, below)"
 else bad "RB installed files that are not $BASELINE_VERSION's after the rollback:${RB_SHA_BAD:- none could be compared}"; fi
 RB_BK=""; RB_KEEP=""; RB_KEEP_N=0; RB_QO=""
 # 5.18.99's quoting code is in place: the rollback target has it. 5.18.109 changes one of its files, not where it
 # reaches uCRM — tools/set_config.php (Parts E, V and U's switches, Part E's four settings, O15's ai_plan_exclude_ids
-# and their refusals, and the help texts of four existing keys with a warning on one of them), among the 72 it changes
+# and their refusals, and the help texts of four existing keys with a warning on one of them), among the 86 it changes
 # and 5.18.108's again by Q-G1's set (above) — and none of the rest:
 # lib/QuotationService.php (5.18.105's, its log lines masked), lib/KycService.php, lib/KycCrmSync.php,
 # includes/api/api_cron_debug.php, includes/api/api_products_admin.php, tabs/sales/kyc_form.php (5.18.107's
@@ -17438,20 +17550,22 @@ else
   bad "RB the installed code after the rollback is not $BASELINE_VERSION's as it must be:$RB_WHY (kept files $RB_KEEP_N/$PREV_KEPT_N)"
 fi
 # QC-RB1 — carried from 5.18.103, re-pointed to 5.18.109 (root docs/81 §R.6 RD4): no file 3767406 tracks names what
-# 5.18.109 adds and leaves. 5.18.109 adds 17 files — 14 tests, two lib classes and migrations/093_price_hi_lead_ask.sql
-# — and they stay on disk (deploy-hybrid.sh never deletes; counted above). The words are their basenames, read off Git
-# by the derivation (derive109.py, partA); none names a 3767406 file and none is part of another, so none is qualified;
-# the derivation also asserts that no file 3767406 tracks names one. One reader for every file (qc_rb1_n, as text, from
-# its input): every file 3767406 tracks under the plugin, data/ aside, as installed, must name none — a tracked file
-# missing on disk fails, so the sweep never passes over a file it did not read — beside its control, the pin's
-# tests/fixtures/r109_revert.php from Git (its sha256 pinned in PIN_SHA256S), which names them on its pinned count of
-# lines (23). Fixed words and counts only. Naming is not reaching: 093 is reached by 3767406's MigrationRunner glob
-# (migrations/*.sql), passed over once applied, and applied by it if absent at a rollback (RVC-14); the new test
-# sections are reached by 3767406's test glob (tests/test_quote_followup.php) — tests only; the two lib classes are
+# 5.18.109 adds and leaves. 5.18.109 adds 19 files — 15 tests, three lib classes and
+# migrations/093_price_hi_lead_ask.sql — and they stay on disk (deploy-hybrid.sh never deletes; counted above). The
+# words are their basenames, read off Git by the derivation (derive109.py, partA); none names a 3767406 file and none is
+# part of another, so none is qualified; the derivation also asserts that no file 3767406 tracks names one. One reader
+# for every file (qc_rb1_n, as text, from its input): every file 3767406 tracks under the plugin, data/ aside, as
+# installed, must name none — a tracked file missing on disk fails, so the sweep never passes over a file it did not
+# read — beside its control, the pin's tests/fixtures/r109_revert.php from Git (its sha256 pinned in PIN_SHA256S), which
+# names them on its pinned count of lines (30). Fixed words and counts only. Naming is not reaching: 093 is reached by
+# 3767406's MigrationRunner glob (migrations/*.sql), passed over once applied, and applied by it if absent at a rollback
+# (RVC-14); the new test sections are reached by 3767406's test glob (tests/test_quote_followup.php), and
+# tests/test_balance_sign.php by 3767406's tests/run.sh glob (test_*.php) — tests only; the three lib classes are
 # required by no file of 3767406's (the sweep shows none names one); no server-run test (T1, T4) names a 5.18.109 test
 # file (the derivation asserts these from Git), and the ok line says so.
 QC_RB1_WORDS="$(cat <<'WORDS'
 093_price_hi_lead_ask
+BalanceSign
 CustomerStanding
 EX_existing
 ExistingCustomer
@@ -17468,15 +17582,16 @@ mutants_US
 mutants_VB
 mutants_ZB
 r109_revert
+test_balance_sign
 WORDS
 )"
 QC_RB1_E=(); while IFS= read -r qr1_w; do [ -n "$qr1_w" ] && QC_RB1_E+=(-e "$qr1_w"); done <<< "$QC_RB1_WORDS"
 qc_rb1_n() { grep -cF "${QC_RB1_E[@]}" 2>/dev/null || true; }   # qc_rb1_n <INPUT — the lines of INPUT naming any of the words, or nothing when INPUT could not be read: one reader, pin and installed
 QCRB1_BAD=""; QCRB1_SW_N=0; QCRB1_SW_HIT=0; QCRB1_SW_MISS=0
-[ "${#QC_RB1_E[@]}" = "34" ] || QCRB1_BAD="$QCRB1_BAD words:$(( ${#QC_RB1_E[@]} / 2 ))/17"
+[ "${#QC_RB1_E[@]}" = "38" ] || QCRB1_BAD="$QCRB1_BAD words:$(( ${#QC_RB1_E[@]} / 2 ))/19"
 qr1_ctl="$(git -C "$REPO" show "$EXPECTED_PLUGIN_COMMIT:$PLUGIN/tests/fixtures/r109_revert.php" 2>/dev/null | qc_rb1_n)"
 case "$qr1_ctl" in
-  23)
+  30)
     while IFS= read -r -d '' qr1_rel; do
       qr1_rel="${qr1_rel#"$PLUGIN"/}"
       case "$qr1_rel" in data/*) continue ;; esac
@@ -17488,9 +17603,9 @@ case "$qr1_ctl" in
     [ "$QCRB1_SW_N" -gt 0 ] || QCRB1_BAD="$QCRB1_BAD sweep:no-file-of-$BASELINE_COMMIT-listed"
     [ "$QCRB1_SW_HIT" -le 5 ] || QCRB1_BAD="$QCRB1_BAD sweep:$QCRB1_SW_HIT-files-name-one-in-all"
     [ "$QCRB1_SW_MISS" -le 5 ] || QCRB1_BAD="$QCRB1_BAD sweep:$QCRB1_SW_MISS-files-missing-in-all" ;;
-  *) QCRB1_BAD="$QCRB1_BAD sweep(the-control:the-pin-tests/fixtures/r109_revert.php-reads-${qr1_ctl:-?}-not-23)" ;;
+  *) QCRB1_BAD="$QCRB1_BAD sweep(the-control:the-pin-tests/fixtures/r109_revert.php-reads-${qr1_ctl:-?}-not-30)" ;;
 esac
-if [ -z "$QCRB1_BAD" ]; then ok "QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the $QCRB1_SW_N files $BASELINE_COMMIT tracks, as installed, names one of its $(printf '%s\n' "$QC_RB1_WORDS" | grep -c .) words (the basenames of its two lib classes, migration 093 and its tests), each read as text — beside the control, the pin's tests/fixtures/r109_revert.php, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob — tests only; the two lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file"
+if [ -z "$QCRB1_BAD" ]; then ok "QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the $QCRB1_SW_N files $BASELINE_COMMIT tracks, as installed, names one of its $(printf '%s\n' "$QC_RB1_WORDS" | grep -c .) words (the basenames of its three lib classes, migration 093 and its tests), each read as text — beside the control, the pin's tests/fixtures/r109_revert.php, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob, and tests/test_balance_sign.php is reached by $BASELINE_COMMIT's tests/run.sh glob (test_*.php) — tests only; the three lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file"
 else bad "QC-RB1 $BASELINE_VERSION's installed code names what $EXPECTED_VERSION leaves, or its readers could not see the release:$QCRB1_BAD — the rollback leaves the files $EXPECTED_VERSION adds in place, so nothing installed may name them. Send the log file"; fi
 # The quoting records, as they are: quote_refused* on applications, quote_org_missing on leads, an explicit
 # ucrm_quote_organization_id in kyc_config.json or the store row — 5.18.99's quoting code writes and reads them, before
@@ -17638,7 +17753,7 @@ grep -qF 'var UG_PHOTOS' "$DEST/tabs/support/scheduling.php" 2>/dev/null && grep
 # reads on), the three tax texts by kind, 5.18.105's masked lines still in place (LM-RB1). Read-only; no drain. When
 # this run rolled nothing back (RB_NOTHING), LK-RB1 is a note — not judged, nothing to compare. Nothing was written.
 rb109
-note "RB the code is $BASELINE_VERSION's again where $EXPECTED_VERSION changed it, and nothing else moved: the rollback ran no switch tool, no set_config and no off-hook, removed no migration and wrote no key (root docs/81 §R.6.4; where $MIG109_LAST was absent at this rollback's stage A, the first boot after the put-back applies it — $BASELINE_COMMIT's runner reads migrations/ by its glob — and RB's database line above judges exactly that) — every step of the sales follow-up keeps running as its switch says, K, Q and W.1 stay as found, $BASELINE_VERSION's own, and 5.18.105's masked log lines stay masked (LM-RB1). Every close $EXPECTED_VERSION made stays (nothing reopens one), and so does every hand-over it sent. $ADDED_LEFT of the $N_ADDED files $EXPECTED_VERSION adds are on disk (deploy-hybrid.sh never deletes; counted above) — its two classes and $MIG109_LAST among them — named by nothing $BASELINE_COMMIT tracks (QC-RB1). $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with its command). ECO Bank, the uCRM catalogue's settings, the channel registry and every number's owner stay as they were (RB above). A14 of any later deploy needs the quarantine's --check begun after this rollback's copy (RB_COPY_AT), and a later deploy of $EXPECTED_VERSION goes with --redeploy, which NS-G1 refuses while a Part QF switch reads on, and EVU-G1 while one of Parts E, V and U's does"
+note "RB the code is $BASELINE_VERSION's again where $EXPECTED_VERSION changed it, and nothing else moved: the rollback ran no switch tool, no set_config and no off-hook, removed no migration and wrote no key (root docs/81 §R.6.4; where $MIG109_LAST was absent at this rollback's stage A, the first boot after the put-back applies it — $BASELINE_COMMIT's runner reads migrations/ by its glob — and RB's database line above judges exactly that) — every step of the sales follow-up keeps running as its switch says, K, Q and W.1 stay as found, $BASELINE_VERSION's own, and 5.18.105's masked log lines stay masked (LM-RB1). Every close $EXPECTED_VERSION made stays (nothing reopens one), and so does every hand-over it sent. $ADDED_LEFT of the $N_ADDED files $EXPECTED_VERSION adds — its three classes, $MIG109_LAST and its tests — are on disk (deploy-hybrid.sh never deletes; counted above), named by nothing $BASELINE_COMMIT tracks (QC-RB1). $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with its command). ECO Bank, the uCRM catalogue's settings, the channel registry and every number's owner stay as they were (RB above). A14 of any later deploy needs the quarantine's --check begun after this rollback's copy (RB_COPY_AT), and a later deploy of $EXPECTED_VERSION goes with --redeploy, which NS-G1 refuses while a Part QF switch reads on, and EVU-G1 while one of Parts E, V and U's does"
 fi
 
 # 5.18.93: the salesperson pilot against the deploy's own record of it. A run compares the pilot only with what it read
@@ -17760,7 +17875,7 @@ fi
 LIVE_NOW="$(live_commit)"
 case "$MODE" in
   rollback) echo "  serving           ${LIVE_NOW:-?}  (plugin $BASELINE_VERSION)"
-            echo "  what it means     the code is $BASELINE_VERSION's again where $EXPECTED_VERSION changed it (RB); the rollback wrote nothing, and every switch of the sales follow-up is as it was (LK-RB1): the steps that were on keep running, and K, Q and W.1 stay as the owner left them, $BASELINE_VERSION's own; 5.18.105's masked lines stay masked (LM-RB1); every close $EXPECTED_VERSION made stays (nothing reopens one), and so does every hand-over it sent; the two classes $EXPECTED_VERSION adds stay on disk, required by no $BASELINE_VERSION file. $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with its command). On Uganda the uCRM catalogue is 5.18.103's own and the rollback leaves it exactly as it was — its screen, its settings and its switch as an admin left them, the KYC form, Send Quotation and the lead quotes offering what they offered (RB); the web-direct applications stay on 5.18.103's direct rules, as under $EXPECTED_VERSION — ${QCRB_SAY:-not counted} (QC-RB2$( [ -n "$QC_RB" ] && echo "; $QC_RB_IDS")): retried by their uCRM ids, Make the quotation on an Orders card where it applies; the rollback adds none to quote by hand, and nothing is quoted at price 0. The files $EXPECTED_VERSION adds stay on disk, named by nothing $BASELINE_COMMIT tracks (QC-RB1). The Cashbook, ECO Bank, every number and the quoting organization stay as they are (RB)" ;;
+            echo "  what it means     the code is $BASELINE_VERSION's again where $EXPECTED_VERSION changed it (RB); the rollback wrote nothing, and every switch of the sales follow-up is as it was (LK-RB1): the steps that were on keep running, and K, Q and W.1 stay as the owner left them, $BASELINE_VERSION's own; 5.18.105's masked lines stay masked (LM-RB1); every close $EXPECTED_VERSION made stays (nothing reopens one), and so does every hand-over it sent; the three classes $EXPECTED_VERSION adds stay on disk, required by no $BASELINE_VERSION file. $RB_BACK. $RB_STAYS (RB109 above says in capitals where a switch reads on, with its command). On Uganda the uCRM catalogue is 5.18.103's own and the rollback leaves it exactly as it was — its screen, its settings and its switch as an admin left them, the KYC form, Send Quotation and the lead quotes offering what they offered (RB); the web-direct applications stay on 5.18.103's direct rules, as under $EXPECTED_VERSION — ${QCRB_SAY:-not counted} (QC-RB2$( [ -n "$QC_RB" ] && echo "; $QC_RB_IDS")): retried by their uCRM ids, Make the quotation on an Orders card where it applies; the rollback adds none to quote by hand, and nothing is quoted at price 0. The files $EXPECTED_VERSION adds stay on disk, named by nothing $BASELINE_COMMIT tracks (QC-RB1). The Cashbook, ECO Bank, every number and the quoting organization stay as they are (RB)" ;;
   *)        echo "  deployed commit   ${LIVE_NOW:-?}  (plugin $EXPECTED_VERSION, the release commit on $RELEASE_BRANCH)" ;;
 esac
 [ -n "$BK" ] && echo "  backup            $BK"
@@ -17823,11 +17938,12 @@ if [ "$MODE" != "rollback" ]; then
   case "$F_P1" in ''|*[!0-9]*) F_P1="not counted" ;; esac
   F_QLNS=""
   [ -z "$F_QLN" ] || F_QLNS=" The deploy went ahead on --accept-unpriced — the operator's explicit choice (QL-G1): with the switch off a kind of item uCRM offered nothing linkable for stays unpriced until uCRM is prepared and its items linked, as under $BASELINE_VERSION; with the switch on, links decide nothing."
-  echo "  what changed      on this Uganda server, in force from the copy: Part FW — the quotation's tax line (QuoteTaxLine::TEXT) and the code defaults say all prices are inclusive of all taxes and name no tax office; the support product Part FW withholds leaves the assistant's lists, the public price feed (up to 10 minutes later: its cache, public_prices_cache.json), the shop, the tools API and the hardware import; the follow-up scan strips the plugin's own earlier tax sentences, so the enquiry follow-ups the old wording closed become due again; the prompt's two Uganda edits — and O15, which leaves nothing out until ai_plan_exclude_ids is set; migration 093, read by nothing; win-back makes no uCRM request until winback_ended_enabled is on (root docs/81 §R.6.2). Built and OFF, each its own switch until your own step (root docs/81 §R.6 RD22): existing_customer_enabled (Part E), customer_standing_enabled (Part U) and winback_ended_enabled (Part V). Part QF's two switches as found, its switch-on suspended (root docs/77 §QF.15.9). K, Q and W.1 stay as found, $BASELINE_VERSION's own. The sales follow-up's ladder is $BASELINE_VERSION's$( if [ "$MODE" = "after" ]; then echo "; its keys as LK-AO above reads them against the deploy's: the steps on now ($( [ -n "$LK_AO_ON" ] && printf '%s' "$LK_AO_ON" | tr ',' ' ' || printf 'not read — LK-AO above')); the five switches as LK-AO reads them: quote_fees_enabled $(rb_kq "${LK_AO_LINE:-}" quote_fees_enabled), connection_quote_full_enabled $(rb_kq "${LK_AO_LINE:-}" connection_quote_full_enabled), existing_customer_enabled $(rb_kq "${LK_AO_LINE:-}" existing_customer_enabled), customer_standing_enabled $(rb_kq "${LK_AO_LINE:-}" customer_standing_enabled), winback_ended_enabled $(rb_kq "${LK_AO_LINE:-}" winback_ended_enabled)"; else echo ", and every key of it is as this run found it (LK-CA1), the five switches off (NS-B1, EVU-B1): the steps that are on keep running ($(qf_kv "${LK_B1:-$LK_G1}" on | tr ',' ' '))"; fi)"
+  echo "  what changed      on this Uganda server, in force from the copy: Part FW — the quotation's tax line (QuoteTaxLine::TEXT) and the code defaults say all prices are inclusive of all taxes and name no tax office; the support product Part FW withholds leaves the assistant's lists, the public price feed (up to 10 minutes later: its cache, public_prices_cache.json), the shop, the tools API and the hardware import; the follow-up scan strips the plugin's own earlier tax sentences, so the enquiry follow-ups the old wording closed become due again; the prompt's two Uganda edits — and O15, which leaves nothing out until ai_plan_exclude_ids is set; migration 093, read by nothing; win-back makes no uCRM request until winback_ended_enabled is on (root docs/81 §R.6.2). F-AC1 too, on both tenants, from the copy, with no switch (root docs/82 §AC.16): the eight places that read a uCRM client's balance read it the right way round — on this uCRM a negative balance is owed — so the Inbox chat header, the support app's CRM bar and customer-360 sheet, the collect-payment screen, the assistant's account answers (where shopbot_ai_url is unset) and the older WhatsApp auto-reply's balance answer show owed where $BASELINE_VERSION showed credit or clear, and credit where it showed owed; a balance uCRM could not give shows as not available, never as clear (F-AC11), and the older auto-reply then hands the chat to the accounts team with that team's alert only, no field-engineer job. Built and OFF, each its own switch until your own step (root docs/81 §R.6 RD22): existing_customer_enabled (Part E), customer_standing_enabled (Part U) and winback_ended_enabled (Part V). Part QF's two switches as found, its switch-on suspended (root docs/77 §QF.15.9). K, Q and W.1 stay as found, $BASELINE_VERSION's own. The sales follow-up's ladder is $BASELINE_VERSION's$( if [ "$MODE" = "after" ]; then echo "; its keys as LK-AO above reads them against the deploy's: the steps on now ($( [ -n "$LK_AO_ON" ] && printf '%s' "$LK_AO_ON" | tr ',' ' ' || printf 'not read — LK-AO above')); the five switches as LK-AO reads them: quote_fees_enabled $(rb_kq "${LK_AO_LINE:-}" quote_fees_enabled), connection_quote_full_enabled $(rb_kq "${LK_AO_LINE:-}" connection_quote_full_enabled), existing_customer_enabled $(rb_kq "${LK_AO_LINE:-}" existing_customer_enabled), customer_standing_enabled $(rb_kq "${LK_AO_LINE:-}" customer_standing_enabled), winback_ended_enabled $(rb_kq "${LK_AO_LINE:-}" winback_ended_enabled)"; else echo ", and every key of it is as this run found it (LK-CA1), the five switches off (NS-B1, EVU-B1): the steps that are on keep running ($(qf_kv "${LK_B1:-$LK_G1}" on | tr ',' ' '))"; fi)"
+  echo "  the auto-reply    ${AR_SAY:-not read at stage A} (files/store, as stage A read them, never a value) — the older WhatsApp auto-reply answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the accounts line, where F-AC1 changes its balance answer, only with wa_accounts_autoreply_enabled on too, by the store row; shopbot_ai_url set sends the assistant to the external brain, which is sent the balance figure but no balance_state (0 for one not read), and the tools API answers only where ai_tools_token is set (root docs/82 §AC.16)"
   if [ "$MN_BEFORE|$OL_BEFORE|$FH_BEFORE|$HC_BEFORE" = "${MN_AFTER:-}|${OL_AFTER:-}|${FH_AFTER:-}|${HC_AFTER:-}" ]; then F_PILOT="as the operator left them, unchanged by this run"; else F_PILOT="CHANGED during this run, or not read"; fi
   echo "  the pilot         $MN_FLAG ${MN_AFTER#mn=}, $OL_KEY ${OL_AFTER#ol=}, $FH_KEY ${FH_AFTER#fh=}, $HC_KEY ${HC_AFTER#hc=} (files/store) — the salesperson pilot's switches, $F_PILOT (A5, A5b, V3f, V3h): the registry $(sw_both_on "$MN_AFTER" && echo "ON" || { sw_off "$MN_AFTER" && echo "OFF" || echo "with its two copies disagreeing"; }); 087's rows and trail, the registry, 5.18.89's rules, the routing and the automated-send policy as the code reads them, compared before and after (A8, R3, R11, R2b, R12, R2c)"
   echo "  the switches      $LC_KEY ${LC_AFTER#lc=}, $LS_KEY ${LS_AFTER#ls=}, $QU_KEY ${QU_AFTER#qu=}, $SA_KEY ${SA_AFTER#sa=}; install_auth_enabled ${IA_AFTER#ia=}, $WA_KEY ${WA_AFTER#wa=}; $BK_KEY ${BK_AFTER#bk=} — as the operator left them (V3b–V3e, V3j, R2)"
-  echo "  what did not      the WhatsApp AI screen's Salesperson numbers card — its owner lists the salespeople and technicians exactly as $BASELINE_VERSION offers them (TN-G2, TN-CA2); the quoting organization — $F_QWHAT — the company every quote is made on, as 5.18.99 made it; the quotation summary's sign-off, $BASELINE_VERSION's line as text (QS-G1, QS-CA1; webhook.php $BASELINE_VERSION's byte for byte); QuoteOrganization.php, TenantProfile.php, includes/api/api_retailer.php, retailer/index.html, cron_quote_wa.php and includes/post/post_kyc.php, $BASELINE_VERSION's byte for byte (Q-G1, Q-CA1)$F_QD9; every number in the registry, its owner, its role and its switches (R11, TN-N1); wa_inbox_roles — read, never set (TN-G3, TN-CA3); every staff row, its role and is_admin — read on copies only; $F_SW (V3j); both ECO BANK cards show a figure (G3, BA2)$( [ -n "${V3J_WBB:-}" ] && echo " — or, with --without-bank-balance, said otherwise"); the Cashbook — its list, its tab \"Bank & other accounts\", both exports and cash in hand: D2 = A, read by both codes on the same copy and the same to the last digit in every currency and project (BK1, C1, A23, R23, BA2, CA2); the split itself and the tab's buttons $BASELINE_VERSION's (C3, CA2); every Balance, the counts, the pending disbursements and the P&L (C2, C4); the Cashbook's card, the landing page, the CEO page's tiles, the evening WhatsApp and tools/cash_in_hand.php as before; ECO Bank — every file of it, its two links, 088 and every statement kept, byte for byte and row for row (Q-G1, Q-CA1, BK3, BR2, BA1, BA2); the phone's More menu, byte for byte (BK3); 5.18.95's security fixes — the photo route, the repair page, the EFRIS links, the Splynx credentials — in the pin, the live code and the installed code alike (A22, A22L, R23a–R23g); the quarantine — the kept file and the stray store's old name, never opened, moved or written by this run: ${R19_SUM:-?} (A14, R19); the database — nothing written by this run, 093 added by the plugin's own runner the only change of its ledger (R7, MG-CA1, BA1); $( if [ "$MODE" = "after" ]; then echo "the sales follow-up's ladder but for your own steps since the deploy — LK-AO above names every key changed since then (the five switches, Part E's settings, ai_plan_exclude_ids and the tax texts among them once you set them; root docs/81 §R.6 RD22)"; else echo "every key of the sales follow-up's ladder, in every place, as this run found it (LK-B1, LK-CA1), Part QF's two switches and Parts E, V and U's three off (NS-G1, NS-B1, EVU-G1, EVU-B1, EVU-CA1)"; fi); the Cashbook's tables (cb_ledger, cb_accounts) and the schema unchanged by every read of $EXPECTED_VERSION's code on the copies (C5, CA2); what a live plugin writes at use is the plugin's own (5.18.103's keys on Uganda applications — the uCRM catalogue's web-direct records, which 5.18.104 through 5.18.109 carry unchanged and add none to — among it: R7, QC-RB2); every figure of the book read on copies only, the live vault never written by a run on a copy (A23, R23, Q-G2, Q-CA2, Z1, Z2); 5.18.94's documents and every authorisation record (A17, R22, V13); the operator's three settings and the recordings' retention, read and said only (A18, A21); South Sudan (A6, A13, A17, A24, R13, R15, R17, R18, R22, R26, Q-CA2); Domain B (A7, R14); every switch and AI setting (V3–V3j), the sales follow-up's among them (LK-CA1); ucrm_quote_organization_id and every other key — read, never set (Q-G3, Q-CA6); every number's routing — the three departments' and any salesperson's (A9, R12); the assistant's prompt as A10 and R16 build it, rule 8 and K's and Q's per-turn facts left out, and Part QF's fees and full layout with them (root docs/76 §T.14, DF-1; root docs/77 §QF.15.3 QD23), Part FW's two declared replacements applied to the base's prompts first (root docs/81 §R.6 RD16); the registry, 5.18.89's rules and the automated-send policy as the code judges them on this server's own configuration, the pilot as the operator left it (A11, R2b, R2c, R11); 087's rows and trail (A8, R3); cliDataDir() and getDataDir()'s rescue copy; uCRM: GETs only — no quote, no client, no product and no attribute created, changed or deleted (Q-G4, Q-CA3, QL-G1, QC-G1, QC-CA1); Evolution, WhatsApp, Splynx: nothing called or sent by this run — no number verified, switched or messaged"
+  echo "  what did not      the WhatsApp AI screen's Salesperson numbers card — its owner lists the salespeople and technicians exactly as $BASELINE_VERSION offers them (TN-G2, TN-CA2); the quoting organization — $F_QWHAT — the company every quote is made on, as 5.18.99 made it; the quotation summary's sign-off, $BASELINE_VERSION's line as text (QS-G1, QS-CA1; webhook.php $BASELINE_VERSION's byte for byte); QuoteOrganization.php, TenantProfile.php, includes/api/api_retailer.php, retailer/index.html, cron_quote_wa.php and includes/post/post_kyc.php, $BASELINE_VERSION's byte for byte (Q-G1, Q-CA1)$F_QD9; every number in the registry, its owner, its role and its switches (R11, TN-N1); wa_inbox_roles — read, never set (TN-G3, TN-CA3); every staff row, its role and is_admin — read on copies only; $F_SW (V3j); both ECO BANK cards show a figure (G3, BA2)$( [ -n "${V3J_WBB:-}" ] && echo " — or, with --without-bank-balance, said otherwise"); the Cashbook — its list, its tab \"Bank & other accounts\", both exports and cash in hand: D2 = A, read by both codes on the same copy and the same to the last digit in every currency and project (BK1, C1, A23, R23, BA2, CA2); the split itself and the tab's buttons $BASELINE_VERSION's (C3, CA2); every Balance, the counts, the pending disbursements and the P&L (C2, C4); the Cashbook's card, the landing page, the CEO page's tiles, the evening WhatsApp and tools/cash_in_hand.php as before; ECO Bank — every file of it, its two links, 088 and every statement kept, byte for byte and row for row (Q-G1, Q-CA1, BK3, BR2, BA1, BA2); the phone's More menu, byte for byte (BK3); 5.18.95's security fixes — the photo route, the repair page, the EFRIS links, the Splynx credentials — in the pin, the live code and the installed code alike (A22, A22L, R23a–R23g); the quarantine — the kept file and the stray store's old name, never opened, moved or written by this run: ${R19_SUM:-?} (A14, R19); the database — nothing written by this run, 093 added by the plugin's own runner the only change of its ledger (R7, MG-CA1, BA1); $( if [ "$MODE" = "after" ]; then echo "the sales follow-up's ladder but for your own steps since the deploy — LK-AO above names every key changed since then (the five switches, Part E's settings, ai_plan_exclude_ids and the tax texts among them once you set them; root docs/81 §R.6 RD22)"; else echo "every key of the sales follow-up's ladder, in every place, as this run found it (LK-B1, LK-CA1), Part QF's two switches and Parts E, V and U's three off (NS-G1, NS-B1, EVU-G1, EVU-B1, EVU-CA1)"; fi); the Cashbook's tables (cb_ledger, cb_accounts) and the schema unchanged by every read of $EXPECTED_VERSION's code on the copies (C5, CA2); what a live plugin writes at use is the plugin's own (5.18.103's keys on Uganda applications — the uCRM catalogue's web-direct records, which 5.18.104 through 5.18.109 carry unchanged and add none to — among it: R7, QC-RB2); every figure of the book read on copies only, the live vault never written by a run on a copy (A23, R23, Q-G2, Q-CA2, Z1, Z2); 5.18.94's documents and every authorisation record (A17, R22, V13); the operator's three settings and the recordings' retention, read and said only (A18, A21); South Sudan (A6, A13, A17, A24, R13, R15, R17, R18, R22, R26, Q-CA2) but for F-AC1's balance readers, which are not tenant-gated: South Sudan takes $EXPECTED_VERSION only after N-AC18 has read its sign on that server (root docs/82 §AC.16); Domain B (A7, R14); every switch and AI setting (V3–V3j), the sales follow-up's among them (LK-CA1); ucrm_quote_organization_id and every other key — read, never set (Q-G3, Q-CA6); every number's routing — the three departments' and any salesperson's (A9, R12); the assistant's prompt as A10 and R16 build it, rule 8 and K's and Q's per-turn facts left out, and Part QF's fees and full layout with them (root docs/76 §T.14, DF-1; root docs/77 §QF.15.3 QD23), Part FW's two declared replacements applied to the base's prompts first (root docs/81 §R.6 RD16) — no conversation of theirs carries an account, so none builds the prompt's account block, which F-AC1 changes; the registry, 5.18.89's rules and the automated-send policy as the code judges them on this server's own configuration, the pilot as the operator left it (A11, R2b, R2c, R11); 087's rows and trail (A8, R3); cliDataDir() and getDataDir()'s rescue copy; uCRM: GETs only — no quote, no client, no product and no attribute created, changed or deleted (Q-G4, Q-CA3, QL-G1, QC-G1, QC-CA1); Evolution, WhatsApp, Splynx: nothing called or sent by this run — no number verified, switched or messaged"
   echo "  migrations        093 added — its 5 objects and a column, read by nothing in this release — by the plugin's own runner at its first boot after a first deploy, or by an earlier deploy (MG-G1, MG-CA1, MG-CA2, R7)$( [ "${MG093_FAIL:-0}" = "0" ] || echo ": NOT WHOLE — the lead below"); 089, 090 and 091 as 5.18.104 left them and 092 as 5.18.107's first boot applied it (30 Nov), each at the pin by sha256 and md5 (A0, QF-G1, QF-CA1, MG-G1, MG-CA1); the ledger the same before and after but for 093 (R7)"
 fi
 echo
@@ -17875,10 +17991,15 @@ if [ "$MODE" != "rollback" ]; then
   echo "                    welcomed back on the sales lines; once winback_ended_enabled is on, win-back to services ended"
   echo "                    7–10 days earlier; once quote_fees_enabled and connection_quote_full_enabled are on, the WhatsApp"
   echo "                    quotation's full layout with the kit's one-time fee and its YES and payment turns; the WhatsApp"
-  echo "                    AI screen's OpenAI key field says set or not set and never shows the key (VN-K2); every other"
-  echo "                    screen as under $BASELINE_VERSION: the assistant-off list, the Salesperson numbers card, the"
-  echo "                    Cashbook and ECO Bank as before. No screen of uCRM's changes. Do NOT make a test quote for a"
-  echo "                    real customer:"
+  echo "                    AI screen's OpenAI key field says set or not set and never shows the key (VN-K2); and on both"
+  echo "                    tenants, whatever the steps, F-AC1 (root docs/82 §AC.16): the Inbox chat header, the support"
+  echo "                    app's CRM bar and customer-360 sheet and the collect-payment screen say owes and credit by"
+  echo "                    uCRM's sign — a negative balance is owed, the other way round from $BASELINE_VERSION — and"
+  echo "                    show a balance not read, and an LTE row's on the collect-payment screen, as not available,"
+  echo "                    never as clear; a page open since before the copy keeps the old reading until it is reloaded;"
+  echo "                    every other screen as under $BASELINE_VERSION: the assistant-off list, the Salesperson numbers"
+  echo "                    card, the Cashbook and ECO Bank as before. No screen of uCRM's changes. Do NOT make a test"
+  echo "                    quote for a real customer:"
   echo "                    the plugin WhatsApps every new quote"
   else
   echo "  the screens       every switch of the sales follow-up is as this run found it (LK-CA1, QF-CA5), K, Q and W.1"
@@ -17886,8 +18007,13 @@ if [ "$MODE" != "rollback" ]; then
   echo "                    $BASELINE_VERSION with the steps that are on — but, on Uganda, the tax line of the WhatsApp staff"
   echo "                    summary and of the app's quotations says all prices are inclusive of all taxes, and the support"
   echo "                    product Part FW withholds is in none of the assistant's lists, the public price pages (the feed"
-  echo "                    up to 10 minutes after the copy: its cache), the shop or the tools API. No screen of uCRM's"
-  echo "                    changes. Do NOT make a test quote for a real customer:"
+  echo "                    up to 10 minutes after the copy: its cache), the shop or the tools API; and, on both tenants,"
+  echo "                    F-AC1 (root docs/82 §AC.16): the Inbox chat header, the support app's CRM bar and customer-360"
+  echo "                    sheet and the collect-payment screen say owes and credit by uCRM's sign — a negative balance"
+  echo "                    is owed, the other way round from $BASELINE_VERSION — and show a balance not read, and an LTE"
+  echo "                    row's on the collect-payment screen, as not available, never as clear; a page open since"
+  echo "                    before the copy keeps the old reading until it is reloaded. No screen of uCRM's changes. Do"
+  echo "                    NOT make a test quote for a real customer:"
   echo "                    the plugin WhatsApps every new quote"
   fi
   echo
