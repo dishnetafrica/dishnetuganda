@@ -32,12 +32,17 @@ import re, subprocess, textwrap, json, os.path
 from d109lib import git, sha_at, delta
 
 V108, V109 = "5.18.108", "5.18.109"
-# cut 1's figures (root docs/81 §R.6.1): expectations, asserted equal to Git's at the pin, never written from them
+# cut 2's figures (root docs/81 §R.5, §R.6.6; the rule, §R.6.1): expectations, asserted equal to Git's at the pin,
+# never written from them
 N_ADDED, N_CHANGED, N_KEPT, N_TESTS = 19, 86, 483, 15   # cut 2 (28 Dec): cut 1's 17, 72, 487 and 14, with F-AC1's 2 added (BalanceSign, test_balance_sign), 14 changed and 4 leaving the kept list
 LIB_ADDED = ["lib/BalanceSign.php", "lib/CustomerStanding.php", "lib/ExistingCustomer.php"]   # cut 2: F-AC1's BalanceSign
 NEW_CLASSES = ["ExistingCustomer", "CustomerStanding", "BalanceSign"]
 MIG = "migrations/093_price_hi_lead_ask.sql"
 FW_PROMPT = "tests/fixtures/fw_prompt.php"          # RD16: Part FW's two declared replacements, the pin's own file
+# cut 2 (the review of cut 2): the Inbox's files F-AC1 changes, found by what they do — the Inbox API, which answers the
+# two lookups wa_crm_client_info and wa_customer_360, and the two pages that call them (asserted from Git below)
+IB_API = "includes/api/api_whatsapp.php"
+IB_FILES = [IB_API, "pwa/support.html", "tabs/engage/wa_inbox.php"]
 # files the new texts call kept by 5.18.109: each in the kept list, outside the delta, the same at 3767406 and the pin
 KEPT_NAMED = ["lib/KycService.php", "lib/UcrmQuoteLines.php", "lib/KycCrmSync.php", "lib/QuotationService.php",
               "cron_quote_wa.php", "lib/SalesNumbersAdmin.php", "tabs/engage/wa_ai_setup.php", "lib/CashbookService.php",
@@ -103,7 +108,7 @@ PERSONA_PROV = ("root docs/81 §R.6 RD16, RD25 (QD23's rule): A10's, R16's and R
 # generic bans ("read by nothing" and its kin) are dropped — partA's and partMG's 093 texts use them rightly — and the
 # stale names in STALE are refused only in the lines this part writes, its own places.
 STALE = ("771a3c1", "5.18.107 here", "live 5.18.107")
-GONE = ("$EXPECTED_VERSION changes no Inbox file", "5.18.98 through 5.18.108 leave them", "the control. 5.18.107's code", "5.18.107's\n# code and 5.18.108's from Git",
+GONE = ("$EXPECTED_VERSION changes one Inbox file", "$EXPECTED_VERSION changes no Inbox file", "5.18.98 through 5.18.108 leave them", "the control. 5.18.107's code", "5.18.107's\n# code and 5.18.108's from Git",
         "5.18.107's and 5.18.108's code from Git", "project: 5.18.108 does not change cash in hand", "# 5.18.107 classes (G3)",
         "5.18.108 changes none of the files they are read through", "carried: 5.18.107's code and 5.18.108's, both from Git",
         "5.18.108 changes no file of the Cashbook's", "# code (5.18.107's, from Git)", "— 5.18.108 changes no figure",
@@ -439,9 +444,22 @@ def apply(doc, ctx):
         raise SystemExit("PART T: 5.18.109 changes a Cashbook, cash or bank file — the texts below say it changes none")
     if any(re.search(r"login|portal", f) for f in d109):
         raise SystemExit("PART T: 5.18.109 changes a sign-in or portal file — V6's note says the rollback target's page is the same")
-    # F-AC1 (root docs/82 §AC.16) changes one Inbox file, the chat header's balance, and nothing else of it
-    if sorted(f for f in d109 if re.search(r"inbox", f, re.I)) != ["tabs/engage/wa_inbox.php"]:
-        raise SystemExit("PART T: 5.18.109's Inbox files are not tabs/engage/wa_inbox.php alone — the Inbox note says so")
+    # F-AC1 (root docs/82 §AC.16) changes three Inbox files, and in each only the balance (the review of cut 2: "inbox"
+    # in the path found one). The Inbox's files are those, tests aside, that answer or call the Inbox API's two lookups,
+    # wa_crm_client_info and wa_customer_360: the same three at 3767406 and the pin, each changed, every delta path with
+    # "inbox" in it among them, and the API and the support app headed as the Inbox's own
+    ib_rx = re.compile(r"(\$act === |\bap\(|\bapi\()'(wa_crm_client_info|wa_customer_360)'")
+
+    def ib_at(c):
+        out = git(repo, "grep", "-l", "-F", "-e", "wa_crm_client_info", "-e", "wa_customer_360", c, "--", plugin).decode()
+        fs = [h.split(":", 1)[1][len(plugin) + 1:] for h in out.split("\n") if h]
+        return sorted(f for f in fs if not f.startswith("tests/") and ib_rx.search(show(c, f)))
+    if ib_at(base) != IB_FILES or ib_at(pin) != IB_FILES or not set(IB_FILES) <= set(changed) or \
+            not {f for f in d109 if re.search(r"inbox", f, re.I)} <= set(IB_FILES) or \
+            show(pin, IB_API).count("// WHATSAPP UNIFIED INBOX") != 1 or \
+            show(pin, "pwa/support.html").count("<p>Staff WhatsApp Inbox</p>") != 1:
+        raise SystemExit("PART T: 5.18.109's Inbox files are not the Inbox API, the Inbox tab and the staff support app — "
+                         "the Inbox note says so")
     ib_d = [l for l in git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/tabs/engage/wa_inbox.php").decode().split("\n")
             if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
     ib_old = sorted(l[1:].strip()[:24] for l in ib_d if l[0] == "-")
@@ -451,6 +469,52 @@ def apply(doc, ctx):
             not all(l.startswith("//") or "st===" in l or l.startswith(("var st=", "var amt=", "else parts.push('<span style=\"color:#94a3b8;\">balance not available"))
                     for l in ib_new) or sum(bool(re.search(r"F-AC1(?!\d)", l)) for l in ib_new) != 1:
         raise SystemExit("PART T: tabs/engage/wa_inbox.php's change is not F-AC1's balance header alone — the Inbox note would be wrong")
+    # the Inbox API (DERIVATION-1: what HELD guaranteed before cut 2): F-AC1 removes no line of it and adds only the
+    # BalanceSign require, the two lookups' $_balLive and balance_state lines, and their comments; its sends and their
+    # refusals are as many at 3767406 as at the pin — so the note's sentence on routing and refusal holds of this file too
+    aw_d = [l for l in git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/{IB_API}").decode().split("\n")
+            if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
+    aw_new = [l[1:].strip() for l in aw_d if l[0] == "+"]
+    aw_code = sorted(c for c in (l.split("//", 1)[0].rstrip() for l in aw_new) if c)
+    bal_live = "if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];"
+    if any(l[0] == "-" for l in aw_d) or len(aw_new) != 18 or aw_code != sorted(
+            ["require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';", "$_balLive = null;", "$_balLive = null;", bal_live,
+             bal_live, "$info['balance_state'] = BalanceSign::stateOf($_balLive);",
+             "$result['balance_state'] = BalanceSign::stateOf($_balLive);"]) or \
+            sum(bool(re.search(r"F-AC1(?!\d)", l)) for l in aw_new) != 7:
+        raise SystemExit(f"PART T: {IB_API}'s change is not F-AC1's balance_state alone — the Inbox note would be wrong")
+    # the note's "the Inbox API that feeds both (…: wa_crm_client_info and wa_customer_360)": each lookup's $_balLive and
+    # balance_state lines stand inside its own handler at the pin, and the Inbox tab and the support app call the two
+    aw_src = show(pin, IB_API)
+    for act, var in (("wa_crm_client_info", "info"), ("wa_customer_360", "result")):
+        a = aw_src.find(f"\n    if ($act === '{act}') {{\n") if aw_src.count(f"\n    if ($act === '{act}') {{\n") == 1 else -1
+        e = aw_src.find("\n    if ($act === ", a + 1) if a >= 0 else -1
+        blk = aw_src[a:e] if 0 <= a < e else ""
+        if [blk.count(s) for s in ("$_balLive = null;", bal_live, f"${var}['balance_state'] = BalanceSign::stateOf($_balLive);")] \
+                != [1, 1, 1]:
+            raise SystemExit(f"PART T: {IB_API}'s balance_state lines are not each inside {act}'s own handler — the Inbox note")
+    if show(pin, "tabs/engage/wa_inbox.php").count("ap('wa_crm_client_info'") != 1 or \
+            [show(pin, "pwa/support.html").count(f"api('{x}'") for x in ("wa_crm_client_info", "wa_customer_360")] != [1, 1]:
+        raise SystemExit("PART T: the Inbox tab and the support app do not call the Inbox API's lookups as the Inbox note says")
+    refuse = "if ($_route['mode'] === 'refused') $er2($_route['reason'], 409);"
+    n_sr = {show(c, IB_API).count(s) for c in (base, pin) for s in (refuse, "InboxReplyRoute::decide(")}
+    if len(n_sr) != 1 or min(n_sr) not in WORDS:
+        raise SystemExit(f"PART T: the Inbox API's sends and refusals do not stand alike at {b7} and the pin: {sorted(n_sr)}")
+    sends_w = WORDS[min(n_sr)]
+    # the staff support app: F-AC1 changes its CRM bar's balance chip and its customer-360 sheet, nothing else of it
+    su_d = [l for l in git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/pwa/support.html").decode().split("\n")
+            if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
+    su_new = [l[1:].strip() for l in su_d if l[0] == "+"]
+    su_ok = ("//", ".crm-chip.grey{", ".c360-bal.grey{", "const bst = String(d.balance_state||'unknown');",
+             "const amt = Math.abs(parseFloat(d.balance||0)).toFixed(2);", "chips.push(balChip);", "if (balEl) {",
+             "let balChip = '<span class=\"crm-chip grey\">Balance not available</span>';",
+             "let txt = 'Balance not available', cls = 'grey';", "balEl.textContent = txt; balEl.className = 'c360-bal '+cls;")
+    if sorted(l[1:].strip()[:24] for l in su_d if l[0] == "-") != ["chips.push(`<span class=", "const bal = parseFloat(d",
+                                                                    "const bal = parseFloat(d", "if (balEl) { balEl.textC"] \
+            or len(su_new) != 24 or not all(l == "}" or "bst===" in l or l.startswith(su_ok) for l in su_new) \
+            or sum(bool(re.search(r"F-AC1(?!\d)", l)) for l in su_new) != 5:
+        raise SystemExit("PART T: pwa/support.html's change is not F-AC1's CRM bar chip and customer-360 sheet alone — the Inbox "
+                         "note would be wrong")
     for what, start in REACH_NONE.items():
         hit = sorted(_closure(show, pin, start) & d109)
         if hit:
@@ -598,6 +662,23 @@ def apply(doc, ctx):
     if bc.count("if (is_string($standing) && in_array($standing, self::STANDINGS, true)) $out['customer']['standing'] = $standing;") != 1 \
             or bc.count("$standing = $in['customer']['standing'] ?? null;") != 1:
         raise SystemExit("PART T: the pin's BrainContext carries a standing other than from the caller's customer.standing")
+    # F-AC1 (root docs/82 §AC.16) in the brain: only inside the ACCOUNT block, built only from a non-empty account entry
+    # of the context, which the brain never fills itself. PERSONA_PHP sets none — the word stands twice, its account
+    # conversation's name and that conversation's channel — so A10 and R16 do not check F-AC1 (PERSONA's and R16's comments)
+    ac_head = "        $acct = $ctx['account'] ?? null;\n        if (is_array($acct) && $acct) {\n            $d .= \"\\nACCOUNT:\\n\";\n"
+    ac_rx = r"BalanceSign|F-AC1(?!\d)|Balance: not available"
+    if brain.count(ac_head) != 1 or brain0.count(ac_head) != 1 or "['account'] =" in brain or re.search(ac_rx, brain0):
+        raise SystemExit("PART T: the ACCOUNT block is not read from the context's account entry alone at both commits, or "
+                         "3767406's brain already has F-AC1")
+    ac_a = brain.index(ac_head)
+    ac_b = brain.index("\n        }\n", ac_a)
+    ac_m = [m.start() for m in re.finditer(ac_rx, brain)]
+    if not ac_m or any(not ac_a < i < ac_b for i in ac_m) or \
+            not all(s in brain[ac_a:ac_b] for s in ("BalanceSign::owes($bal)", "BalanceSign::inCredit($bal)",
+                                                    "- Balance: not available — it could not be read, so state no balance")):
+        raise SystemExit("PART T: F-AC1's change to the brain is not the ACCOUNT block's alone — PERSONA's and R16's comments say so")
+    if body.count('"account"') != 2 or "'account'" in body or body.count('"account" => ["channel" => "account"] + $support') != 1:
+        raise SystemExit("PART T: PERSONA_PHP carries an account entry — F-AC1's ACCOUNT block would reach its prompts")
     # the gate of Part FW's wordings: set only from the configuration's profile (false on any doubt), read only in sales
     cases1, fn1 = _cases(brain)
     cases0, fn0 = _cases(brain0)
@@ -900,10 +981,12 @@ def apply(doc, ctx):
         "with the reason recorded; production runs 8.1.34): the derivation writes no committed script until both are. "
         "5.18.109 changes lib/DishNetAiBrain.php and lib/BrainContext.php again, but nothing else these prompts build: a "
         "customer's standing (Part U) only when the context carries customer.standing, the full layout's figure lists "
-        "only under fullLayout, read only where turn.quotation_offer is set, and the two wordings only in "
-        "channelRules('sales'), where the configuration selects Uganda — PERSONA_PHP passes \"products\" => [] and sets "
-        "no turn, no quotation and no rule 8, and its customers carry no standing (root docs/76 §T.14, DF-1; root docs/80 "
-        "§FW.3.6).")
+        "only under fullLayout, read only where turn.quotation_offer is set, F-AC1's ACCOUNT block (a balance's sign "
+        "read through BalanceSign, and a balance not read said to be not available) only when the context carries an "
+        "account entry, and the two wordings only in channelRules('sales'), where the configuration selects Uganda — "
+        "PERSONA_PHP passes \"products\" => [] and sets no turn, no quotation, no account entry (its account "
+        "conversation sets the channel alone) and no rule 8, and its customers carry no standing; so A10 and R16 do not "
+        "check F-AC1's change (root docs/76 §T.14, DF-1; root docs/80 §FW.3.6; root docs/82 §AC.16).")
     doc.lines_between("# The assistant's prompt, built by two releases' brains on this server's own configuration and compared",
                       "# §T.14, DF-1; root docs/77 §QF.15.3 QD23).", persona_c, why="PERSONA's comment (RD16)")
     rb_sig = f'PERSONA_RB_SIGNATURE="{PERSONA["PERSONA_RB_SIGNATURE"]}"\n'
@@ -956,7 +1039,9 @@ def apply(doc, ctx):
                   "differs from a department's. lib/DishNetAiBrain.php and lib/BrainContext.php change in 5.18.104 only for a "
                   "voice-note turn, in 5.18.107 only for rule 8 and a quotation's turn, in 5.18.108 only for the fees in a "
                   "turn's data and the full layout's quotation sentence, and in 5.18.109 only for Part U's standing (none of "
-                  "the twelve carries one), the full layout's figure lists and those two wordings (DF-1, above).") + "\n",
+                  "the twelve carries one), the full layout's figure lists, F-AC1's ACCOUNT block (a balance's sign "
+                  "read through BalanceSign, and a balance not read said to be not available; none of the twelve carries "
+                  "an account entry, so A10 and R16 do not check it) and those two wordings (DF-1, above).") + "\n",
             why="R16's comment (RD16)")
     doc.sub('then PS_R="$(persona_state "$BASE_ROOT" "$IN_CONTAINER")"; else PS_R="?nocode"; fi',
             'then PS_R="$(persona_state "$BASE_ROOT" "$IN_CONTAINER" "$PIN_ROOT/$FW_PROMPT")"; else PS_R="?nocode"; fi',
@@ -990,8 +1075,12 @@ def apply(doc, ctx):
                   "execution proof.", "  # ") + "\n",
             why="AC-CA2's reason (RD17)")
 
-    # ── BASE_DIFFERS, BR1 and Q-G1: 5.18.108 (3767406) is live; the 17 files 5.18.109 adds, 093 among them ──
+    # ── BASE_DIFFERS, BR1 and Q-G1: 5.18.108 (3767406) is live; the files 5.18.109 adds (N_ADDED), 093 among them ──
     two, nt_w = WORDS[len(libs)], len(tests)
+    # "alone" below, for the added top-level tests: partA's glob_reach found tests/run.sh's glob and no other wildcard
+    if ctx.get("top_test_reach") != {f: [partA.RUN_SH_GLOB[0]] for f in t_top} or partA.RUN_SH_GLOB[0] != "tests/run.sh":
+        raise SystemExit(f"PART T: partA does not hand over tests/run.sh's glob as the one wildcard reaching "
+                         f"{', '.join(t_top)} — BASE_DIFFERS' comment says it alone does")
     doc.lines_between(
         "# Since 5.18.91: with the container's record on the rollback target (5.18.107 here), every file this release changes",
         "# an earlier rollback left.",
@@ -1048,10 +1137,13 @@ def apply(doc, ctx):
             "class $EXPECTED_VERSION changes answer alike — so the rollback adds none",
             why="MODE_NOTE's web-direct sentence, re-verified (partR's open question)")
     doc.sub("$EXPECTED_VERSION changes no Inbox file, nor how the Inbox routes or refuses a reply (lib/InboxReplyRoute.php is kept byte for byte)",
-            "$EXPECTED_VERSION changes one Inbox file, and in it only the chat header's balance, which now says which way round "
-            "uCRM holds it (F-AC1, root docs/82 §AC.16); it changes neither how the Inbox routes a reply nor how it refuses one "
-            "(lib/InboxReplyRoute.php is kept byte for byte)",
-            why="the Inbox note: F-AC1's header balance, the one Inbox change")
+            f"$EXPECTED_VERSION changes {WORDS[len(IB_FILES)]} Inbox files, and in them only the balance, which now says "
+            "which way round uCRM holds it (F-AC1, root docs/82 §AC.16): the Inbox tab's chat header (tabs/engage/wa_inbox.php), "
+            "the staff support app's CRM bar and customer-360 sheet (pwa/support.html), and the Inbox API that feeds both "
+            "(includes/api/api_whatsapp.php: wa_crm_client_info and wa_customer_360). It changes neither how the Inbox routes "
+            "a reply nor how it refuses one: lib/InboxReplyRoute.php is kept byte for byte, and the Inbox API's "
+            f"{sends_w} sends and their refusals stay as they were",
+            why="the Inbox note: F-AC1's balance in the Inbox's three files, and nothing of how it routes or refuses")
     doc.sub("$BASELINE_VERSION's one Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says",
             "5.18.104's Inbox change, on Uganda only — a voice note's machine transcript shown to staff once voice notes are switched on — stays as its switch says, and 5.18.107's, the Inbox button that turns the assistant off for one number, stays as it is",
             why="the Inbox note: 5.18.104's and 5.18.107's changes, named")
@@ -1093,6 +1185,8 @@ def apply(doc, ctx):
     if pp.count('in_array($k, ["sales", "sales_identified"], true) ? 1 : 0') != 1 or "standing" in pp or \
             pp.count('"products" => []') != 2 or any(s in pp for s in ("setTopicRule", "'quotation'", "'turn'", "'fees'")):
         raise SystemExit("PART T: PERSONA_PHP's replacement does not count the two sales conversations as RD16 says")
+    if pp.count('"account"') != 2 or "'account'" in pp or pp.count('"account" => ["channel" => "account"] + $support') != 1:
+        raise SystemExit("PART T: the script's PERSONA_PHP carries an account entry — PERSONA's and R16's comments say it sets none")
     # nothing of the catalogue named, and no new number of four or more digits (Z23), in what this part wrote
     cat = json.loads(show(pin, "assets/shop/catalogue.json")).get("items", [])
     names = {str(s).strip() for it in cat if isinstance(it, dict) for s in [it.get("name", "")] + list(it.get("match") or [])}

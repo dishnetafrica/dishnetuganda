@@ -1,5 +1,5 @@
 # Part Z — the rules over the whole result, last of the parts (root docs/81 §R.6; 5.18.108's partZ, root docs/77
-# §QF.15, carried where its subject survives, re-pointed). No edit: Z1–Z35 over the whole text, every failure reported
+# §QF.15, carried where its subject survives, re-pointed). No edit: Z1–Z36 over the whole text, every failure reported
 # together; then weakened copies of the result, each refused by its own rule alone and for its own reason (a message of
 # that rule names it), every rule with at least one; then pass controls, harmless edits that every rule accepts. Its
 # constants are the parts' hand-overs (wip/derive-5.18.109/HANDOFF.md), never retyped where ctx has them: partH's title,
@@ -108,6 +108,11 @@
 #       assignment measured as its expansion (trailing newlines cut), each one that size expanded only as standard
 #       input (printf '<?php\n%s\n' "$NAME" | docker exec -i …), and QF_PHP so in partFW's qf_php alone; no
 #       NAME="$(cat << assignment of a form the measure does not read.
+#   Z36 (the review of cut 2: CRIT-1, TEXT-TRUTH-07) the copy window, closed: cw_place defined once and called once,
+#       right after the pin's checkout and right before deploy-hybrid.sh (in the deploy run alone); it reads each of
+#       EXPECTED_ADDED's lib classes by PIN_SHA256S in the checkout, places them with deploy-hybrid.sh's tar, reads
+#       each again as installed and stops once on a failure (partA's hand-over, ctx["cw"]); V4 keeps every fatal a
+#       FAIL — nothing classes a "failed opening required" line apart — and its comment names the window closed.
 import json, re
 from d109lib import git
 import partB, partT, partFW
@@ -313,7 +318,7 @@ SUBJECT_FILES = {"bank": ["lib/BankGate.php", "lib/BankStatementStore.php", "lib
                  "report": ["tools/sales_followup_report.php", "lib/QuoteSendEvidence.php", "lib/PhoneNumber.php",
                             "lib/TenantProfile.php", "lib/PluginConfig.php", "lib/ConfigVault.php", "lib/ContactOptOut.php"],
                  "tn": ["tabs/engage/wa_ai_setup.php"], "qs": ["webhook.php"]}
-NRULES = 35
+NRULES = 36
 ARG_ONE = 131072   # the kernel's MAX_ARG_STRLEN (32 pages): execve refuses one argument or environment string this long, NUL counted
 HEREDOC_RX = re.compile(r"(?ms)^[ \t]*(?:local[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=\"\$\(cat <<'?([A-Za-z0-9_]+)'?\n(.*?)\n\2\n")
 QF_FEED = partFW.QF_CALL_NEW.split("\n")[0] + "\n"   # partFW's qf_php (C19), its first line
@@ -1015,6 +1020,20 @@ def rules(t, B):
                          f"argument on line {ln}: {l.strip()[:70]!r}")
     if t.count(QF_FEED) != 1 or '-r "$QF_PHP"' in t:
         F("Z35", "qf_php does not feed QF_PHP on standard input once (partFW's C19), or php -r is given QF_PHP")
+    # Z36 the copy window, closed (root docs/81 §R.6.6; the review of cut 2: CRIT-1, TEXT-TRUTH-07)
+    cw = B["cw"]
+    cwc = [l for _, l in CL if re.match(r"\s*cw_place\b(?!\(\))", l)]
+    if t.count("\ncw_place() {") != 1 or len(cwc) != 1 or t.count(cw["co"] + cw["call"] + "\n" + cw["copy"]) != 1:
+        F("Z36", "cw_place is not defined once and called once, right after the pin's checkout and right before "
+                 "deploy-hybrid.sh, in the deploy run alone (the copy window)")
+    cb = _body(t, "cw_place")
+    if not _seq(cb, cw["marks"]) or cb.count('stop "') != 1 or cb.count(' ok "') != 1:
+        F("Z36", "cw_place does not read each of EXPECTED_ADDED's lib classes by PIN_SHA256S in the checkout, place them "
+                 "with deploy-hybrid.sh's tar, read each again as installed, and stop once on a failure")
+    if re.search(r"(?i)failed opening required", "\n".join(l for _, l in CL)) or t.count(cw["v4_bad"]) != 1 \
+            or t.count(cw["v4"]) != 1:
+        F("Z36", "V4 classes a fatal of the copy window apart (every fatal stays a FAIL), or its comment does not name "
+                 "the window closed")
     return bad
 
 
@@ -1315,6 +1334,10 @@ def _controls(B):
         ("Z32", "the interim prefix twice", "interim prefix", before_rb(f"# {B['qf_sha']}, as before")),
         ("Z33", "a literal grep of a delta file that does not hold", "grep sweep",
          ins('  grep -qF \'no such line in this release\' "$DEST/lib/WinBack.php" 2>/dev/null || R7_BAD="$R7_BAD x"')),
+        ("Z33", "R6's two-line count of the Inbox route compared with 3 (judged after the copy)", "grep sweep",
+         lambda t: _rep(t, '[ "$N_IR" = "4" ] || R6_BAD=', '[ "$N_IR" = "3" ] || R6_BAD=')),
+        ("Z33", "RB's two-line count of the Inbox route compared with 3 (judged after a rollback)", "grep sweep",
+         lambda t: _rep(t, '[ "$N_IR" = "4" ] || RBI=', '[ "$N_IR" = "3" ] || RBI=')),
         ("Z34", "a gone wording of partT's back", "gone or stale", before_rb("# $BASELINE_VERSION's one Inbox change, as before")),
         ("Z34", "an S108 claim carried unverified", "in no inventory entry", ins(B["s108_claim"])),
         ("Z35", "5.18.108's qf_php back (QF_PHP on php -r)", "limit on one argument",
@@ -1322,6 +1345,14 @@ def _controls(B):
         ("Z35", "QF_PHP on php -r at a second site", "limit on one argument", ins('  o="$(dxo php -r "$QF_PHP" lk)"')),
         ("Z35", "QO_PHP grown over the limit, still on php -r", "limit on one argument",
          lambda t: _rep(t, "QO_PHP=\"$(cat <<'PHP'\n", "QO_PHP=\"$(cat <<'PHP'\n// " + "x " * 6200 + "\n")),
+        ("Z36", "the copy window left open (cw_place not called)", "right after the pin's checkout",
+         drop(B["cw"]["call"])),
+        ("Z36", "the lib classes placed after the copy", "right after the pin's checkout",
+         lambda t: _rep(t, B["cw"]["call"] + "\n" + B["cw"]["copy"], B["cw"]["copy"] + B["cw"]["call"] + "\n")),
+        ("Z36", "the placed classes not read again as installed", "read each again as installed",
+         lambda t: _rep(t, B["cw"]["dest"], "        :")),
+        ("Z36", "V4 lenient for the copy window", "V4 classes a fatal",
+         ins('  case "$v4l" in *"failed opening required"*) continue ;; esac')),
     ]
 
 
@@ -1447,7 +1478,7 @@ def _base(ctx):
             "ahead": list(ctx["defined_by_later_parts"]), "mig_last": ctx["mig_added"].split("/")[-1],
             "nsp_line": next(l for l in s108 if l.strip() == "$NSP = ['p', 'd', 'k', 's'];"),
             "qf_sha": ctx["qf_interim_sha"], "sweep_n": ctx["grep_sweep"][0], "doubled": sorted(partB.DOUBLED),
-            "s108_lines": set(s108), "s108_claim": s108_claim[0]}
+            "s108_lines": set(s108), "s108_claim": s108_claim[0], "cw": ctx["cw"]}
 
 
 def _dv_sites(dv, fw):
@@ -1465,7 +1496,7 @@ def _dv_sites(dv, fw):
 def apply(doc, ctx):
     for k in ("h_title", "h_steps", "h_own", "h_owner_head", "h_names", "h_verdict", "h_checks", "h_owner_cmds", "dv109", "evu",
               "fw", "rb109", "t109", "mg109", "named_ahead", "qf_interim_sha", "o15_ids", "grep_sweep", "defined_by_later_parts",
-              "mig_added", "lm_files", "lm_in_delta_masked"):
+              "mig_added", "lm_files", "lm_in_delta_masked", "cw"):
         if k not in ctx:
             raise SystemExit(f"PART Z: ctx[{k!r}] is not handed over — a part before this one did not run")
     mg = ctx["mg109"]

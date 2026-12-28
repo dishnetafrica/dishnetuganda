@@ -20,7 +20,8 @@
 #       with the two folder literals partA left for this part (ctx parth_folder_lines, S108:574 and :592; C15)
 #   H8  the options; H9 what it never does and what it writes; H10 the stages
 #   H11 the summary: the names, what changed, what did not, the migrations, the cash sheet, check it, the screens, your
-#       steps, a step behaves, deploy again
+#       steps, a step behaves, deploy again — F-AC1 named in what changed, what did not and the screens, as in the
+#       header (FAC1_*, each claim read off Git first; the review of cut 2)
 #   H12 the verdicts (RD35): the checks line counts MG093_FAIL; two leads, NA-CA1's probe-1 throw (QD7, carried) and
 #       093's (RD6), which never says the assistant stops; PASSED, PASSED — 093 NOT WHOLE (closing in RD35's words, the
 #       owner's steps printed), NOT YET and FAILED, whose 093 case has a branch of its own, never the last one
@@ -138,6 +139,119 @@ NAMES = (NAMES_LINE + "\n"
 'echo "                    switches; ME-CA2 on ai_reply, inbound_mail and customer_reminders; RB107 as RB109, with the five"\n'
 'echo "                    switches and the tax texts by class; SA-G1 and SA-CA1 are 5.18.108\'s (root docs/77 §QF.15), carried —"\n'
 'echo "                    SA-G1 a note since $EXPECTED_VERSION (root docs/81 §R.6 RD11); LK-G1, LK-B1, LK-CA1, LK-CA2, LK-ON,"')
+# F-AC1 (root docs/82 §AC.16), on both tenants with no switch (the review of cut 2: RUNTIME-B-1, TEXT-TRUTH-01, -02,
+# -04, -09, DERIVATION-9; CRIT-5: each line fixed once). Every claim the summary and the header make of it is read off
+# Git in apply() before any text is written: FAC1_READERS, the eight places that read a uCRM client's balance — the
+# pin's lines that decide each by BalanceSign and, where the balance can go unread, the null they pass then (F-AC11);
+# FAC1_SCREENS, the three pages drawing that state, never the figure, and saying not available; FAC1_BASE, 3767406's
+# readers, a positive balance owed and a negative one credit or clear — the other way round, and what a page open
+# since before the copy still runs; FAC1_RAW, the signed figure the pin's answers still carry beside the state;
+# FAC1_HAND and FAC1_MENU4, the older auto-reply's hand-over of an unread balance, as 4 on its menu did, but with the
+# accounts alert only — no field-engineer job, which 4 keeps (M7, the owner's answer of 28 Dec); FAC1_ACCT,
+# the one place the prompt's account block is built (A10 and R16's conversations carry no account)
+CUT1 = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # release/5.18.109's cut 1 (refs/keep/5.18.109-cut1): the pin less F-AC1
+# the eight are root docs/82 §AC.16's, named by its sentence FAC1_EIGHT (read at HEAD): each place, the pin's lines that
+# decide it by BalanceSign (on the server: the screens draw the state) and, where its balance can go unread, the null
+# passed then; the Inbox header and the support app's CRM bar share the server's one decision (wa_crm_client_info)
+FAC1_EIGHT = ("in eight places: `getAccount`, the ACCOUNT block, `get_my_balance`, `accountsBalance`, the Inbox header, "
+              "the collect-payment screen and the support app's two panels.")
+FAC1_WA_NULL = (("includes/api/api_whatsapp.php", "$_balLive = null;", 2),
+                ("includes/api/api_whatsapp.php",
+                 "if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];", 2))
+FAC1_READERS = (
+    ("getAccount, the tools API's account", (
+        ("lib/DishNetTools.php", "$state   = BalanceSign::stateOf($live);", 1),
+        ("lib/DishNetTools.php", "$live    = is_numeric($raw) ? (float)$raw : null;", 1))),
+    ("the prompt's ACCOUNT block", (
+        ("lib/DishNetAiBrain.php", "if (($acct['balance_state'] ?? '') === BalanceSign::UNKNOWN) {", 1),
+        ("lib/DishNetAiBrain.php", "$d .= \"- Balance: not available — it could not be read, so state no balance\\n\";", 1))),
+    ("the assistant's get_my_balance", (
+        ("lib/CustomerDataTools.php", "'state'    => $words[BalanceSign::stateOf($amount)]];", 1),
+        ("lib/CustomerDataTools.php", "$amount = is_numeric($raw) ? (float)$raw : null;", 1))),
+    ("accountsBalance, the older auto-reply's balance answer", (
+        ("lib/WaAutoReplyService.php", "$state   = \\BalanceSign::stateOf($balance);", 1),
+        ("lib/WaAutoReplyService.php", "$balance = is_numeric($raw) ? (float)$raw : null;", 1),
+        ("lib/WaAutoReplyService.php", "    private function accountsBalance(array $conv, string $phone, ?string $displayName): array", 1))),
+    ("the Inbox chat header", (
+        ("includes/api/api_whatsapp.php", "$info['balance_state'] = BalanceSign::stateOf($_balLive);", 1),
+        ("tabs/engage/wa_inbox.php", "var st=String(info.balance_state||'unknown');", 1)) + FAC1_WA_NULL),
+    ("the collect-payment screen", (
+        ("tabs/sales/collect_payment.php",
+         ": BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);", 1),
+        ("includes/api/api_crm_sync.php",
+         "$idx[$_k]['bal_state'] = BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);", 1))),
+    ("the support app's CRM bar", (
+        ("includes/api/api_whatsapp.php", "$info['balance_state'] = BalanceSign::stateOf($_balLive);", 1),
+        ("pwa/support.html", "let balChip = '<span class=\"crm-chip grey\">Balance not available</span>';", 1)) + FAC1_WA_NULL),
+    ("the support app's customer-360 sheet", (
+        ("includes/api/api_whatsapp.php", "$result['balance_state'] = BalanceSign::stateOf($_balLive);", 1),
+        ("pwa/support.html", "let txt = 'Balance not available', cls = 'grey';", 1)) + FAC1_WA_NULL),
+)
+# asks BalanceSign too and is none of the eight: the shadow comparison only compares its buckets with one another and
+# logs, so its verdicts are unchanged (root docs/82 §AC.16)
+FAC1_ALSO = (("lib/ShadowCompare.php", "return \\BalanceSign::state($a);", 1),)
+FAC1_FILES = sorted({f for _, rows in FAC1_READERS for f, s, _ in rows if "BalanceSign" in s}
+                    | {f for f, _, _ in FAC1_ALSO})
+FAC1_FRONT = ["pwa/support.html", "tabs/engage/wa_inbox.php"]   # draw the state the API decided, ask no BalanceSign::
+FAC1_SCREENS = (
+    ("tabs/engage/wa_inbox.php", "ap('wa_crm_client_info','&client_id='+conv.crm_client_id).then(function(d){", 1),
+    ("tabs/engage/wa_inbox.php", "var st=String(info.balance_state||'unknown');", 1),
+    ("tabs/engage/wa_inbox.php", "else parts.push('<span style=\"color:#94a3b8;\">balance not available</span>');", 1),
+    ("pwa/support.html", "const res = await api('wa_crm_client_info', { params:{ client_id:cid } });", 1),
+    ("pwa/support.html", "const res = await api('wa_customer_360', { params:{ client_id:cid } });", 1),
+    ("pwa/support.html", "const bst = String(d.balance_state||'unknown');", 2),
+    ("pwa/support.html", "let balChip = '<span class=\"crm-chip grey\">Balance not available</span>';", 1),
+    ("pwa/support.html", "let txt = 'Balance not available', cls = 'grey';", 1),
+    ("tabs/sales/collect_payment.php", "var cnSt = String(c.bal_state||'unknown');", 1),
+    ("tabs/sales/collect_payment.php", "var balSt = String(c.bal_state||'unknown');", 1),
+    ("tabs/sales/collect_payment.php", "var balSt = String(bst||'unknown');", 1),
+    ("tabs/sales/collect_payment.php", "var cnBal = ' · balance not available';", 1),
+    ("tabs/sales/collect_payment.php", "var balColor = '#94A3B8', balLabel = 'balance not available';", 1),
+    ("tabs/sales/collect_payment.php",
+     "var balHtml = '<span style=\"color:#6c757d;font-weight:800;\">balance not available</span>';", 1),
+    ("tabs/sales/collect_payment.php",
+     "$_compactIdx[$_k]['bal_state'] = ($_r['_src'] ?? '') === 'lte' ? BalanceSign::UNKNOWN", 1),
+)
+FAC1_BASE = (
+    ("lib/DishNetTools.php", "'owes'         => $balance > 0.01,", 1),
+    ("lib/DishNetAiBrain.php", ". ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed'))", 1),
+    ("lib/CustomerDataTools.php", "'state'    => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear')];", 1),
+    ("lib/WaAutoReplyService.php", "if ($balance > 0.01) {\n            $reply = \"Hi {$name}, your current balance is {$balStr}.", 1),
+    ("tabs/engage/wa_inbox.php", "if(bal>0.01) parts.push('<span style=\"color:#dc2626;font-weight:700;\">Owes '", 1),
+    ("pwa/support.html", "${bal>0?'red':'green'}", 1),
+    ("pwa/support.html", "' owing':'✅ Clear'}", 1),                                   # a negative balance: clear
+    ("pwa/support.html", "bal>0?'-'+CUR+Math.abs(bal).toFixed(2):CUR+'0.00'", 1),    # and 0.00, in green
+    ("pwa/support.html", "balEl.className='c360-bal '+(bal>0?'red':'green');", 1),
+    ("tabs/sales/collect_payment.php", "var balColor = c.bal > 0 ? '#DC2626' : '#16A34A';", 1),
+    ("tabs/sales/collect_payment.php", "const balColor = balance > 0 ? '#dc3545' : '#28a745';", 1),
+)
+FAC1_RAW = (
+    ("includes/api/api_whatsapp.php", "$info['balance'] = (float)($cl['accountBalance'] ?? 0);", 1),
+    ("includes/api/api_whatsapp.php", "$result['balance'] = (float)($cl['accountBalance'] ?? 0);", 1),
+)
+FAC1_HAND = (
+    ("lib/WaAutoReplyService.php", "if ($answer['action'] === 'balance_unavailable') {", 1),
+    ("lib/WaAutoReplyService.php", "$this->handToAccounts($conv, $phone, $displayName, $reply,", 2),
+    ("lib/WaAutoReplyService.php", "$this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert, $fieldJob);", 1),
+    ("lib/WaAutoReplyService.php", "'Asked for their balance, but uCRM could not be read, so no balance was given. Please check it and reply.', false);", 1),
+    ("lib/WaAutoReplyService.php", "$this->handToAccounts($conv, $phone, $displayName, $reply, $text);", 1),
+    ("lib/WaAutoReplyService.php", "        if (!$fieldJob) return;", 1),
+    ("lib/WaAutoReplyService.php", "$crm->post('scheduling/jobs', $jobPayload);", 1),
+)
+FAC1_MENU4 = ("$reply  = \"Sure, let me connect you with our accounts team. {$escMsg}\";\n"
+              "                $this->sendReply($phone, $reply, 'accounts', $conv['id']);\n"
+              "                $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $text);")
+FAC1_ACCT = "$acct = $ctx['account'] ?? null;\n        if (is_array($acct) && $acct) {\n            $d .= \"\\nACCOUNT:\\n\";"
+FAC1_WHAT = ("F-AC1 too, on both tenants, from the copy, with no switch (root docs/82 §AC.16): the eight places that read a "
+             "uCRM client's balance read it the right way round — on this uCRM a negative balance is owed — so the Inbox "
+             "chat header, the support app's CRM bar and customer-360 sheet, the collect-payment screen, the assistant's "
+             "account answers (where shopbot_ai_url is unset) and the older WhatsApp auto-reply's balance answer show "
+             "owed where $BASELINE_VERSION showed credit or clear, and credit where it showed owed; a balance uCRM could "
+             "not give shows as not available, never as clear (F-AC11), and the older auto-reply then hands the chat to "
+             "the accounts team with that team's alert only, no field-engineer job.")
+FAC1_SS = ("South Sudan (A6, A13, A17, A24, R13, R15, R17, R18, R22, R26, Q-CA2) but for F-AC1's balance readers, which "
+           "are not tenant-gated: South Sudan takes $EXPECTED_VERSION only after N-AC18 has read its sign on that server "
+           "(root docs/82 §AC.16);")
 WHAT_CHANGED = (
     '  echo "  what changed      on this Uganda server, in force from the copy: Part FW — the quotation\'s tax line '
     '(QuoteTaxLine::TEXT) and the code defaults say all prices are inclusive of all taxes and name no tax office; the support '
@@ -145,7 +259,8 @@ WHAT_CHANGED = (
     'public_prices_cache.json), the shop, the tools API and the hardware import; the follow-up scan strips the plugin\'s own '
     'earlier tax sentences, so the enquiry follow-ups the old wording closed become due again; the prompt\'s two Uganda edits '
     '— and O15, which leaves nothing out until ai_plan_exclude_ids is set; migration 093, read by nothing; win-back makes no '
-    'uCRM request until winback_ended_enabled is on (root docs/81 §R.6.2). Built and OFF, each its own switch until your own '
+    'uCRM request until winback_ended_enabled is on (root docs/81 §R.6.2). ' + FAC1_WHAT + ' Built and OFF, each its own '
+    'switch until your own '
     'step (root docs/81 §R.6 RD22): existing_customer_enabled (Part E), customer_standing_enabled (Part U) and '
     'winback_ended_enabled (Part V). Part QF\'s two switches as found, its switch-on suspended (root docs/77 §QF.15.9). K, Q '
     'and W.1 stay as found, $BASELINE_VERSION\'s own. The sales follow-up\'s ladder is $BASELINE_VERSION\'s$( if [ "$MODE" = '
@@ -173,17 +288,27 @@ SCREENS_AFTER = """  echo "  the screens       as the steps now on make them —
   echo "                    welcomed back on the sales lines; once winback_ended_enabled is on, win-back to services ended"
   echo "                    7–10 days earlier; once quote_fees_enabled and connection_quote_full_enabled are on, the WhatsApp"
   echo "                    quotation's full layout with the kit's one-time fee and its YES and payment turns; the WhatsApp"
-  echo "                    AI screen's OpenAI key field says set or not set and never shows the key (VN-K2); every other"
-  echo "                    screen as under $BASELINE_VERSION: the assistant-off list, the Salesperson numbers card, the"
-  echo "                    Cashbook and ECO Bank as before. No screen of uCRM's changes. Do NOT make a test quote for a"
-  echo "                    real customer:\""""
+  echo "                    AI screen's OpenAI key field says set or not set and never shows the key (VN-K2); and on both"
+  echo "                    tenants, whatever the steps, F-AC1 (root docs/82 §AC.16): the Inbox chat header, the support"
+  echo "                    app's CRM bar and customer-360 sheet and the collect-payment screen say owes and credit by"
+  echo "                    uCRM's sign — a negative balance is owed, the other way round from $BASELINE_VERSION — and"
+  echo "                    show a balance not read, and an LTE row's on the collect-payment screen, as not available,"
+  echo "                    never as clear; a page open since before the copy keeps the old reading until it is reloaded;"
+  echo "                    every other screen as under $BASELINE_VERSION: the assistant-off list, the Salesperson numbers"
+  echo "                    card, the Cashbook and ECO Bank as before. No screen of uCRM's changes. Do NOT make a test"
+  echo "                    quote for a real customer:\""""
 SCREENS_DEPLOY = """  echo "  the screens       every switch of the sales follow-up is as this run found it (LK-CA1, QF-CA5), K, Q and W.1"
   echo "                    among them, and the five switches off (NS-B1, EVU-B1), so every screen is as under"
   echo "                    $BASELINE_VERSION with the steps that are on — but, on Uganda, the tax line of the WhatsApp staff"
   echo "                    summary and of the app's quotations says all prices are inclusive of all taxes, and the support"
   echo "                    product Part FW withholds is in none of the assistant's lists, the public price pages (the feed"
-  echo "                    up to 10 minutes after the copy: its cache), the shop or the tools API. No screen of uCRM's"
-  echo "                    changes. Do NOT make a test quote for a real customer:\""""
+  echo "                    up to 10 minutes after the copy: its cache), the shop or the tools API; and, on both tenants,"
+  echo "                    F-AC1 (root docs/82 §AC.16): the Inbox chat header, the support app's CRM bar and customer-360"
+  echo "                    sheet and the collect-payment screen say owes and credit by uCRM's sign — a negative balance"
+  echo "                    is owed, the other way round from $BASELINE_VERSION — and show a balance not read, and an LTE"
+  echo "                    row's on the collect-payment screen, as not available, never as clear; a page open since"
+  echo "                    before the copy keeps the old reading until it is reloaded. No screen of uCRM's changes. Do"
+  echo "                    NOT make a test quote for a real customer:\""""
 YOUR_STEPS = """  echo "  your steps        yours alone, one at a time and only in the ladder's order (root docs/73 §H.2.3, C6) — this"
   echo "                    script does none of them, and kept every one as it found it. Each ladder step: on, then its"
   echo "                    check, each its own command, alone, through the switch tool's wrapper, its log in"
@@ -709,7 +834,7 @@ def apply(doc, ctx):
     # the no-drain sentence and the FAILED lead's: the worker reads the assistant-off list as 3767406's does, and its
     # burst lines are the same
     wk = git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/workers/AiReplyWorker.php").decode().split("\n")
-    if any(("NoAi" in l or "noAiList" in l or "urst" in l) for l in wk if l[:1] in "+-" and l[:3] not in ("+++", "---")):
+    if any(("NoAi" in l or "noAiList" in l or "urst" in l) for l in wk if l[:1] in ("+", "-") and l[:3] not in ("+++", "---")):
         raise SystemExit("PART H: 5.18.109 changes how the worker reads the assistant-off list, or its burst lines")
     # LM's same-file rule (RD18): none of LM_HUNKS' files is in 5.18.109's delta but partL's LM_IN_DELTA (cut 2: F-AC1
     # changes lib/WaAutoReplyService.php outside its masked block, which partL asserts at 3767406 and the pin)
@@ -809,6 +934,137 @@ def apply(doc, ctx):
     L179 = [l for l in doc.t.split("\n") if l.startswith("#            /root/dnb-5.18.109/lk-key-5.18.109 (mode 0600)")]
     if len(L179) != 1:
         raise SystemExit("PART H: partA's lk key line (S108:179) is not there once (C14)")
+    # F-AC1 (root docs/82 §AC.16): every claim the texts below make of it, read off Git (FAC1_*; the review of cut 2,
+    # DERIVATION-9): root docs/82's eight places, each deciding by BalanceSign and passing null for a balance not read;
+    # no other file but the shadow comparison's (none of the eight) asks BalanceSign, and 3767406 names it nowhere; a
+    # negative balance owed and an unread one unknown; the three pages
+    # drawing that state and saying not available, an LTE row unknown; 3767406's readers the other way round; the pin's
+    # answers keep the signed figure, so a page open since before the copy reads as before, and a reload fetches the
+    # support app afresh (its service worker's network first, the same at both); the older auto-reply's hand-over, as 4
+    # on its menu, its job call skipped for an unread balance alone (M7), the job 4 keeps — for the field engineer, and
+    # the engineer's WhatsApp; the external brain sent the figure, no state (ShopBotPayload the same at both); the tools
+    # API's balance_state, its flags read from it and 3767406's without it, and its 0 beside unknown; F-AC1 alone
+    # between cut 1 and the pin,
+    # no line of it naming a tenant;
+    # the account block built from a conversation's account alone, which no PERSONA conversation carries
+    import partR
+
+    def fac1_at(c, rows, what):
+        for f, s, k in rows:
+            if show(c, f).count(s) != k:
+                raise SystemExit(f"PART H: {c[:7]}'s {f} does not hold {s[:60]!r} {k} time(s) — {what} would be false")
+    if len(FAC1_READERS) != 8 or root("docs/82-uganda-account-answer-design.md").count(FAC1_EIGHT) != 1:
+        raise SystemExit("PART H: F-AC1's readers are not root docs/82 §AC.16's eight places — the header and the "
+                         "summary say eight")
+    for what, rows in FAC1_READERS:
+        fac1_at(pin, rows, f"F-AC1's reader ({what})")
+    fac1_at(pin, FAC1_ALSO, "the shadow comparison's one sign rule (none of the eight)")
+    # none of their files, nor the two pages', compares a balance with zero itself at the pin; 3767406's do (the
+    # control: the reading finds something where it must)
+    cmp0 = re.compile(r"(?:bal|balance|Balance)[A-Za-z_]*\)? *(?:>|<|>=|<=) *-?0(?:\.0?1)?\b")
+    if any(cmp0.search(show(pin, f)) for f in FAC1_FILES + FAC1_FRONT) \
+            or not all(cmp0.search(show(base, f)) for f in FAC1_FRONT + ["lib/DishNetTools.php", "tabs/sales/collect_payment.php"]):
+        raise SystemExit("PART H: a reader or screen at the pin still compares a balance with zero itself, or the reading "
+                         "finds no such comparison at 3767406 — 'read it the right way round' rests on BalanceSign alone")
+    if sorted(set(partR._grep_l(repo, pin, plugin, r"BalanceSign::")) - {"lib/BalanceSign.php"}) != FAC1_FILES \
+            or partR._grep_l(repo, base, plugin, r"BalanceSign"):
+        raise SystemExit("PART H: the pin's files that ask BalanceSign are not FAC1_READERS' (a reader more or gone), or "
+                         "3767406 names BalanceSign")
+    bsg = show(pin, "lib/BalanceSign.php")
+    if bsg.count("return $accountBalance < -self::EPSILON;") != 1 \
+            or bsg.count("return $accountBalance === null ? self::UNKNOWN : self::state($accountBalance);") != 1:
+        raise SystemExit("PART H: the pin's BalanceSign does not read a negative balance as owed and an unread one as unknown")
+    aw = show(pin, "includes/api/api_whatsapp.php")
+    hi = [aw.find(s) for s in ("    if ($act === 'wa_crm_client_info') {", "$info['balance_state'] = BalanceSign::stateOf(",
+                               "    if ($act === 'wa_customer_360') {", "$result['balance_state'] = BalanceSign::stateOf(")]
+    if aw.count("    if ($act === 'wa_crm_client_info') {") != 1 or aw.count("    if ($act === 'wa_customer_360') {") != 1 \
+            or min(hi) < 0 or hi != sorted(hi):
+        raise SystemExit("PART H: the Inbox API's two states are not wa_crm_client_info's and wa_customer_360's")
+    fac1_at(pin, FAC1_SCREENS, "the screens' F-AC1 text")
+    fac1_at(base, FAC1_BASE, "'the other way round from 5.18.108'")
+    fac1_at(pin, FAC1_RAW, "'a page open since before the copy keeps the old reading'")
+    csd = git(repo, "diff", "-U0", base, pin, "--", f"{plugin}/includes/api/api_crm_sync.php").decode().split("\n")
+    if [l for l in csd if l.startswith("-") and not l.startswith("---")] \
+            or not any("bal_state" in l for l in csd if l.startswith("+")):
+        raise SystemExit("PART H: the pin's client index changes a line of 3767406's — its rows' signed bal may be gone")
+    swp = show(pin, "pwa/sw.js")
+    if sha_at(repo, base, f"{plugin}/pwa/sw.js") != sha_at(repo, pin, f"{plugin}/pwa/sw.js") \
+            or swp.count("if (url.searchParams.get('page') === 'pwa' && e.request.method === 'GET') {\n    e.respondWith(\n"
+                         "      fetch(e.request).then(res => {") != 1 \
+            or swp.count("}).catch(() => caches.match(e.request))") != 1 \
+            or "Cache-Control" in _block(show(pin, "includes/routes.php"), "if ($page === 'pwa') {", "exit;"):
+        raise SystemExit("PART H: a reload does not fetch the support app afresh (its service worker's network first, no "
+                         "cache header on its page) — 'until it is reloaded' would be false")
+    fac1_at(pin, FAC1_HAND, "the older auto-reply's hand-over (F-AC11)")
+    wap = show(pin, "lib/WaAutoReplyService.php")
+    hta = _block(wap, "    private function handToAccounts(array $conv, string $phone, ?string $displayName, string $reply, "
+                      "string $alert, bool $fieldJob = true): void", "\n    }\n")
+    als = _block(wap, "    private function alertStaff(string $channel, string $phone, string $name, string $context, "
+                      "bool $fieldJob = true): void", "\n    }\n")
+    jc = [m.start() for m in re.finditer(r"\$this->createCrmJobFor\w+\(\$phone, \$name, \$context, \$channel\);", als)]
+    if hta.count("$this->") != 3 or not 0 <= hta.find("'needs_human'") < hta.find("$this->sendReply(") \
+            < hta.find("$this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert, $fieldJob);") \
+            or len(jc) != 1 or als.count("if (") != 1 \
+            or not 0 <= als.find("$this->notify->sendAdmin(") < als.find("        if (!$fieldJob) return;") < jc[0] \
+            or wap.count("$this->handToAccounts(") != 2 or wap.count("$this->alertStaff(") != 8 \
+            or len(re.findall(r"\$this->alertStaff\([^;]*, false\);", wap)) != 0 \
+            or show(base, "lib/WaAutoReplyService.php").count(FAC1_MENU4) != 1:
+        raise SystemExit("PART H: the older auto-reply's hand-over is not needs_human, the reply and one accounts alert "
+                         "that skips the uCRM job only for an unread balance (4 keeps it), as 3767406's menu 4 alerted")
+    # the job alertStaff tries (its function is named for the engineer, whose name is written nowhere here): one
+    # function, its docblock naming the field engineer and a WhatsApp; it posts the job with an assignee, then sends
+    # the engineer a WhatsApp
+    jh = re.findall(r"\n    private function (createCrmJobFor\w+)\(\n", wap)
+    jb = _block(wap, f"    private function {jh[0]}(\n", "\n    }\n") if len(jh) == 1 else ""
+    jd = re.findall(r"     \* Create a UCRM scheduling job and assign to \w+ \(field engineer\)\.\n"
+                    r"     \* Also notifies \w+ on WhatsApp\.\n(?:     \*[^\n]*\n)*     \*/\n    private function "
+                    r"createCrmJobFor\w+\(\n", wap)
+    jw = [m.start() for m in re.finditer(r"\$this->notify->sendVia\('support', \$\w+Phone, \$msg, "
+                                         r"'wa_job_assigned_\w+', \[\]\);", jb)]
+    if len(jd) != 1 or jb.count("'assignedUserId' => $") != 1 \
+            or jb.count("$newJob = $crm->post('scheduling/jobs', $jobPayload);") != 1 or len(jw) != 1 \
+            or jb.index("$newJob = $crm->post('scheduling/jobs', $jobPayload);") > jw[0]:
+        raise SystemExit("PART H: the job 4's alert tries is not one for the field engineer, posted "
+                         "with an assignee and then sent to the engineer on WhatsApp — the header would be false")
+    sbp = show(pin, "lib/ShopBotPayload.php")
+    awp = show(pin, "workers/AiReplyWorker.php")
+    if sha_at(repo, base, f"{plugin}/lib/ShopBotPayload.php") != sha_at(repo, pin, f"{plugin}/lib/ShopBotPayload.php") \
+            or "balance_state" in sbp or sbp.count("        'account'            => ['balance', ") != 1 \
+            or sbp.count("if (isset($acct['balance'])) $a['balance'] = self::num($acct['balance']);") != 1 \
+            or awp.count("        if (trim((string)($this->config['shopbot_ai_url'] ?? '')) !== '') {") != 1 \
+            or awp.count("ShopBotPayload::project($context)") < 1:
+        raise SystemExit("PART H: the external brain is not sent the balance figure alone, by the same ShopBotPayload at "
+                         "both commits, behind shopbot_ai_url — 'where shopbot_ai_url is unset' would be false")
+    dtp = show(pin, "lib/DishNetTools.php")
+    if [dtp.count(s) for s in ("'owes'         => $state === BalanceSign::OWES,",
+                               "'in_credit'    => $state === BalanceSign::IN_CREDIT,", "'balance_state' => $state,")] \
+            != [1, 1, 1] or "balance_state" in show(base, "lib/DishNetTools.php"):
+        raise SystemExit("PART H: the tools API's account does not gain balance_state with its owes and in_credit flags "
+                         "read from it — the header would be false")
+    if dtp.count("$balance = $live ?? 0.0;") != 1 or dtp.count("'balance'      => $balance,") != 1 \
+            or show(pin, "SAFETY.md").count("- **`getAccount` keeps `'balance' => 0.0` beside `balance_state` unknown") != 1:
+        raise SystemExit("PART H: the tools API's account does not keep a balance of 0 beside an unknown state, or "
+                         "SAFETY.md's known limits do not say so")
+    if git(repo, "rev-parse", CUT1 + "^").decode().strip() != base:
+        raise SystemExit("PART H: CUT1 is not one commit on 3767406 — it is not cut 1")
+    c1 = ["--", plugin, f":!{plugin}/tests", f":!{plugin}/SAFETY.md"]
+    c1n = sorted(p[len(plugin) + 1:] for p in git(repo, "diff", "--name-only", CUT1, pin, *c1).decode().split())
+    c1d = [l for l in git(repo, "diff", "-U0", CUT1, pin, *c1).decode().split("\n")
+           if l[:1] in ("+", "-") and not l.startswith(("+++", "---"))]
+    if c1n != sorted(set(FAC1_FILES) | set(FAC1_FRONT) | {"lib/BalanceSign.php", "lib/UcrmCustomerDataGateway.php"}) \
+            or any(re.search(r"tenant|uganda|staffjobsgate|south", l, re.I) for l in c1d) \
+            or show(pin, "SAFETY.md").count("South Sudan runs exactly as before but for F-AC1's eight balance readers") != 1 \
+            or show(pin, "SAFETY.md").count("F-AC1 is not tenant-gated, so South Sudan takes this release only\n  after "
+                                            "N-AC18 has read its sign on that server") != 1:
+        raise SystemExit("PART H: cut 1 to the pin is not F-AC1's files alone, a line of F-AC1 names a tenant, or "
+                         "SAFETY.md does not say South Sudan changes only by it and takes it only after N-AC18 — 'not "
+                         "tenant-gated' would be false")
+    pba = _block(doc.t, "PERSONA_PHP=\"$(cat <<'PHP'\n", "\nPHP\n")
+    brp = show(pin, "lib/DishNetAiBrain.php")
+    if pba.count('"account"') != 2 or pba.count('"account" => ["channel" => "account"] + $support,') != 1 \
+            or "'account'" in pba or brp.count(FAC1_ACCT) != 1 or brp.count("ACCOUNT:") != 1:
+        raise SystemExit("PART H: a PERSONA conversation carries an account, or the pin's prompt builds its account block "
+                         "otherwise — 'none builds the account block' would be false")
     mine = []   # every text this part writes, for the rules over its own words
 
     def w(s):
@@ -831,7 +1087,15 @@ def apply(doc, ctx):
         "enquiry follow-ups the old wording closed (about 300 a month, root docs/80 §FW.5.2) become due again; and the "
         "prompt's two Uganda edits; and, from the copy too, with no switch and on both tenants, F-AC1 (root docs/82 §AC.16): the "
         "eight places that read a uCRM client's balance read it the right way round — on this uCRM a negative balance is "
-        "owed — and a balance uCRM could not give is shown as not available, never as clear (F-AC11). O15 leaves the uCRM plans ai_plan_exclude_ids lists out of the assistant's prices, "
+        "owed — and a balance uCRM could not give is shown as not available, never as clear (F-AC11): on the older "
+        "WhatsApp auto-reply the chat is handed to the accounts team (needs_human and one staff alert to that team "
+        "only: unlike 4 chosen from its menu, which also tries to open a uCRM job for the field engineer and to send "
+        "the engineer a WhatsApp, it opens no job — the owner's answer of 28 Dec), and the tools API's account answer "
+        "gains balance_state, its owes and in_credit flags now read from it, but still carries a balance of 0 beside "
+        "balance_state unknown (SAFETY.md, known limits); the external brain, where shopbot_ai_url is set, is sent "
+        "the balance figure as before and no balance_state. O15 leaves "
+        "the uCRM plans "
+        "ai_plan_exclude_ids lists out of the assistant's prices, "
         "and does nothing while that key is absent. Built and OFF, each its own switch until the owner's own step after a "
         "PASSED --after-only (root docs/81 §R.6 RD22): existing_customer_enabled (Part E: one fixed reply to an existing "
         "customer, then staff), customer_standing_enabled (Part U: a customer's standing in the assistant's prompt, a "
@@ -1327,7 +1591,9 @@ def apply(doc, ctx):
     doc.lines_between("#          B NS-B1, LK-B1 and the baselines, then the documented deploy (or, with --rollback, rb_pre108 — LK-RB0,",
                       "#            time on each file",
         para(w("B after GO, the \"No Auto Reply\" question (FW-G1 e: NOTAGGED or LISTED typed, anything else NO-GO, "
-               "nothing changed); after DEPLOY is typed NS-B1, EVU-B1, LK-B1 and the baselines, then the documented deploy "
+               "nothing changed); after DEPLOY is typed NS-B1, EVU-B1, LK-B1 and the baselines, then the lib classes "
+               "5.18.109 adds, placed alone and each read by its pinned sha256 (cw_place: the copy window, closed), then "
+               "the documented deploy "
                "(or, with --rollback, rb_pre109 — LK-RB0, the five switches, the tax texts by class, the settings text, "
                "the open YES windows and what a rollback changes — and, once ROLLBACK is typed, the documented deploy of "
                "5.18.108 — nothing written, no switch tool and no drain); the copy's time on each file"),
@@ -1371,7 +1637,8 @@ def apply(doc, ctx):
                "and FAILED, its leads NA-CA1's probe-1 throw (QD7) and 093's ledger fact (root docs/81 §R.6 RD6); "
                "--after-only (20 minutes after the copy, and again after each of the owner's steps) and the quarantine's "
                "--check, each its own command with its own log; the screens (on Uganda, the quotation's new tax line and "
-               "the support product Part FW withholds left out; every switch kept by the deploy) and the operator's steps "
+               "the support product Part FW withholds left out; on both tenants, F-AC1's balances on the Inbox chat header, "
+               "the support app and the collect-payment screen; every switch kept by the deploy) and the operator's steps "
                "— where the ladder stands; after a PASSED --after-only alone, the owner's steps in the owner's order (root "
                "docs/81 §R.6 RD22), keyed on LK-AO's reading, each write command its own; right after a PASSED deploy where "
                "WB-N1 read win-back sending, Part V's step (H0c); the rollback last, after the verdict, its own block — Part "
@@ -1384,6 +1651,19 @@ def apply(doc, ctx):
                       w(NAMES), why="H11: the names")
     doc.line('  echo "  what changed      on this Uganda server, in force from the copy: a uCRM service plan marked archived',
              w(WHAT_CHANGED), why="H11: what changed")
+    # the review of cut 2 (CRIT-2): beside F-AC1's what changed, the older WhatsApp auto-reply's switches as stage A
+    # read them (partSA's AR_SAY; the gates this line states are read off Git there) — a reading, never a verdict
+    ar_line = ('  echo "  the auto-reply    ${AR_SAY:-not read at stage A} (files/store, as stage A read them, never a value) — '
+               'the older WhatsApp auto-reply answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the '
+               'accounts line, where F-AC1 changes its balance answer, only with wa_accounts_autoreply_enabled on too, by '
+               'the store row; shopbot_ai_url set sends the assistant to the external brain, which is sent the balance figure '
+               'but no balance_state (0 for one not read), and the tools API answers only '
+               'where ai_tools_token is set (root docs/82 §AC.16)"')
+    pilot_if = ('  if [ "$MN_BEFORE|$OL_BEFORE|$FH_BEFORE|$HC_BEFORE" = "${MN_AFTER:-}|${OL_AFTER:-}|${FH_AFTER:-}|'
+                '${HC_AFTER:-}" ]; then F_PILOT=')
+    doc.must('AR_SAY=""\n', 1, why="CRIT-2: partSA's stage-A reading of the older auto-reply (AR_SAY)")
+    doc.sub(pilot_if, w(ar_line) + "\n" + pilot_if, why="H11: the older auto-reply beside F-AC1 (CRIT-2)")
+    doc.must(ar_line + "\n" + pilot_if, 1, why="H11: the older auto-reply's line, once")
     doc.line('  echo "  migrations        none added: 089, 090 and 091', w(MIGRATIONS.replace("__NOBJ__", str(n_obj))),
              why="H11: the migrations (RD5)")
     doc.subs([
@@ -1404,8 +1684,10 @@ def apply(doc, ctx):
          "DF-1; root docs/77 §QF.15.3 QD23);",
          w("rule 8 and K's and Q's per-turn facts left out, and Part QF's fees and full layout with them (root docs/76 "
            "§T.14, DF-1; root docs/77 §QF.15.3 QD23), Part FW's two declared replacements applied to the base's prompts "
-           "first (root docs/81 §R.6 RD16);")),
+           "first (root docs/81 §R.6 RD16) — no conversation of theirs carries an account, so none builds the prompt's "
+           "account block, which F-AC1 changes;")),
         ("a record only: 5.18.107, put back,", "a record only: 5.18.108, put back,"),
+        ("South Sudan (A6, A13, A17, A24, R13, R15, R17, R18, R22, R26, Q-CA2);", w(FAC1_SS)),
         ("and again after the switch-on session of root docs/77 §QF.16 (its step 7; the owner's steps, printed after a "
          "PASSED run)",
          w("and again after each of the owner's steps (root docs/81 §R.6 RD22; printed after a PASSED run, below)")),

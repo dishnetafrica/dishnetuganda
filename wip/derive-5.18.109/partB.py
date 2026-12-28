@@ -79,9 +79,16 @@ DOUBLED = [
 # stand for the pin only while MEASURED_ON's tree, outside tests/ (T1's and T4's own files and the fixtures counted in),
 # is the pin's; otherwise each reads "expected" and the driver refuses to write the committed script. Measured on cut 1
 # on 20 Dec: the pin gave the same five values as its control, 3767406.
-# the sweep's floor: the literal greps of "$DEST/<file>" on 5.18.109's delta, as partB reads them off its own run on the pin
-# (39 on cut 1: AiReplyWorker 17, set_config 11, DishNetAiBrain 4, AlertService 3, BrainContext 2, followup_run 2)
-SWEEP_FLOOR = 39
+# the sweep's reading: the literal greps of "$DEST/<file>" on 5.18.109's delta, file by file, as partB reads them off
+# its own run (cut 2, d351a5b: cut 1's 39, and R6's three of includes/api/api_whatsapp.php, a file of the delta since
+# F-AC1 — the Inbox route counted after the copy and after a rollback, and 5.18.85's sender line absent, which partA's
+# HELD move rests on). Asserted file by file (review DERIVATION-3), so that a grep lost in one file cannot pass behind
+# one gained in another; the floor is their sum, and Z33 reads the whole result against it
+SWEEP_FILES = {"workers/AiReplyWorker.php": 17, "tools/set_config.php": 11, "lib/DishNetAiBrain.php": 4,
+               "lib/AlertService.php": 3, "includes/api/api_whatsapp.php": 3, "lib/BrainContext.php": 2,
+               "cron/followup_run.php": 2}
+SWEEP_WA = [("base", ("count", 4)), ("pin", ("absent", 0)), ("pin", ("count", 4))]   # R6's three, sorted
+SWEEP_FLOOR = sum(SWEEP_FILES.values())
 MEASURED_ON = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # release/5.18.109's cut 1
 MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 20 Dec 14:02 UTC
 _PROV = ("wip/derive-5.18.109/measure109.sh on d8aa5ce (cut 1), PHP 8.3.6 CLI, 20 Dec — the deploy script's own EP_PHP, "
@@ -386,6 +393,22 @@ def apply(doc, ctx):
         raise SystemExit(f"PART B: the processor's closure at the pin adds a file that is not kept ({extra}), or loses one "
                          "that 5.18.109 does not change")
     ctx.update(ep_closure=(len(ep_close_b), len(ep_close_p), extra))
+    # A6's ok and NO-GO name what A6 reads (the review of cut 2: TEXT-TRUTH-08): F-AC1's files (root docs/82 §AC.16),
+    # every runtime file naming BalanceSign at the pin, are in 5.18.109's delta and loaded by none of A6's probes
+    fr_ = subprocess.run(["git", "-C", repo, "grep", "-l", "BalanceSign", pin, "--", plugin, f":!{plugin}/tests",
+                          f":!{plugin}/SAFETY.md"], capture_output=True)
+    fac1 = {l.split(":", 1)[1][len(plugin) + 1:] for l in fr_.stdout.decode().split("\n") if l}
+    a6_load = ep_close_p.union(*(require_closure(show, pin, [f"lib/{l}.php" for l in libs]) for libs in (B2_LIBS, P90_LIBS)))
+    if fr_.returncode != 0 or "lib/BalanceSign.php" not in fac1 or not fac1 <= d109 or fac1 & a6_load:
+        raise SystemExit(f"PART B: F-AC1's files are not in 5.18.109's delta, or A6's probes load {sorted(fac1 & a6_load)} "
+                         "— A6's narrowed text would be wrong")
+    doc.sub('  [ -z "$A6_BAD" ] || stop "NO-GO (South Sudan): the pin does not keep South Sudan exactly as it is, or the check '
+            'could not be made:$A6_BAD',
+            '  [ -z "$A6_BAD" ] || stop "NO-GO (South Sudan): the pin does not keep South Sudan\'s event processor, Batch 2 '
+            'rules or send policy exactly as they are, or the check could not be made:$A6_BAD', why="A6's NO-GO: what A6 reads")
+    doc.sub('  ok "A6 South Sudan stays exactly as it is: the pin\'s event processor',
+            '  ok "A6 South Sudan stays exactly as it is in its event processor, Batch 2 rules and send policy — F-AC1\'s '
+            'balance readers are not A6\'s (root docs/82 §AC.16): the pin\'s event processor', why="A6's ok: what A6 reads")
     for name, libs in (("B2", B2_LIBS), ("P90", P90_LIBS)):
         for c in (base, pin):
             cl = require_closure(show, c, [f"lib/{l}.php" for l in libs])
@@ -549,6 +572,17 @@ def apply(doc, ctx):
         raise SystemExit(f"PART B: the sweep read {len(sw)} greps (floor {SWEEP_FLOOR}), {len(moved)} of them different at "
                          f"3767406 and the pin — not R6's three needles Part E repeats, each present, 1 → 2, judged at the "
                          f"pin: {[(r[0], r[1], r[2], r[5], r[6]) for r in moved]}")
+    per_file = {}
+    for r in sw:
+        per_file[r[1]] = per_file.get(r[1], 0) + 1
+    if per_file != SWEEP_FILES or len(sw) != SWEEP_FLOOR:
+        raise SystemExit(f"PART B: the sweep reads {dict(sorted(per_file.items()))} file by file, not SWEEP_FILES — a "
+                         "grep lost in one file must not pass behind one gained in another")
+    wa = sorted((r[2], r[3]) for r in sw if r[1] == "includes/api/api_whatsapp.php")
+    if wa != SWEEP_WA or "includes/api/api_whatsapp.php" not in changed:
+        raise SystemExit(f"PART B: the sweep's greps of includes/api/api_whatsapp.php are {wa}, not R6's three (the route "
+                         "counted 4 after the copy and after a rollback, 5.18.85's sender line absent) — partA's HELD "
+                         "move rests on them")
     ctx.update(grep_sweep=(len(sw), len(moved)))
 
     # ── B6 — T1 and T4: their files unchanged; their counts measured on the release commit ──

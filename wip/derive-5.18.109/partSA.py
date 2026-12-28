@@ -42,6 +42,10 @@
 #        FW-G1 (a)–(d) and FW-N1. Parts that run later write most of them: the codes this part names ahead of them are
 #        handed on in ctx["named_ahead"], for partZ to assert each printed by the whole script.
 #   partFW's functions go after sa_arch's `}` and before `# sa_after INST_ROOT …`: that line stays byte for byte.
+#   CRIT-2 (the review of cut 2): the older WhatsApp auto-reply's three switches, shopbot_ai_url and ai_tools_token,
+#        read at stage A right after ECO Bank's switch as cfg_switch reads every switch, a class and never a value —
+#        a note, AR_SAY, which partH's summary prints beside F-AC1; the gates its comment states read off Git at the
+#        pin first (AR_FACTS).
 import re, json, subprocess
 from d109lib import git
 
@@ -53,6 +57,38 @@ DESIGN = "docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md"
 NAMED_AHEAD = (("EVU-G1", "partEVU"), ("EVU-N1", "partEVU"), ("WB-N1", "partEVU"), ("FW-G1", "partFW"), ("FW-N1", "partFW"),
                ("FW-CA1", "partFW"), ("O15-CA1", "partFW"))
 ME_HEAD = "# ── 5.18.108: master's own record after the copy"   # the next block's head (partME's): the SA block's end
+# CRIT-2 (the review of cut 2): the older WhatsApp auto-reply. The lines at the pin its comment rests on (file, line,
+# each once), the ECO Bank line it follows at stage A, and the block itself
+AR_FACTS = (("lib/WaMessageProcessor.php",
+             "        if (empty($this->config['wa_bot_enabled']) && empty($this->config['wa_auto_reply_enabled'])) {"),
+            ("lib/WaMessageProcessor.php",
+             "        if ($channel === 'accounts' && empty($this->config['wa_accounts_autoreply_enabled'])) {"),
+            ("lib/WaAutoReplyService.php",
+             "        if ($channel === 'accounts' && empty($this->config['wa_accounts_autoreply_enabled'])) {"),
+            ("wa_webhook.php", "$config = $store->load('kyc_config.json') ?? [];"),
+            ("cron_wa_sync.php", "$config  = $store->load('kyc_config.json') ?? [];"),
+            ("workers/AiReplyWorker.php", "        if (trim((string)($this->config['shopbot_ai_url'] ?? '')) !== '') {\n"
+                                         "            $external = $this->askShopBot($context);"),
+            ("ai_tools.php", "$expected = trim((string)($config['ai_tools_token'] ?? ''));\nif ($expected === '') {\n"
+                             "    toolsRespond(503, ['ok' => false, 'error' => 'Tool API is not configured']);"))
+AR_ANCHOR = ('echo "  ECO Bank switch ${BK_BEFORE}   ($BK_KEY in the configuration files / the store row — BankGate reads the '
+             'files; this run never changes it)"\n')
+AR_BLOCK = r'''# 5.18.109 (root docs/82 §AC.16; the review of cut 2): the older WhatsApp auto-reply, whose balance answer F-AC1
+# changes. It answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the accounts line only with
+# wa_accounts_autoreply_enabled on too (lib/WaMessageProcessor.php, lib/WaAutoReplyService.php), and its callers read
+# the store row (wa_webhook.php, cron_wa_sync.php); shopbot_ai_url set sends the assistant to the external brain
+# (workers/AiReplyWorker.php), and the tools API answers only where ai_tools_token is set (ai_tools.php). Each is read
+# here as every switch is (cfg_switch: the files, then the store row), said as a class and never as a value — the two
+# settings as set or unset. A note, never a refusal; the summary prints it beside F-AC1 (AR_SAY).
+ar_set() { case "$1" in on|off) printf set ;; absent) printf unset ;; *) printf '%s' "$1" ;; esac; }
+AR_SAY=""
+for ar_k in wa_bot_enabled wa_auto_reply_enabled wa_accounts_autoreply_enabled ai_tools_token shopbot_ai_url; do
+  ar_v="$(cfg_switch "$ar_k" ar)"; ar_v="${ar_v#ar=}"
+  case "$ar_k" in ai_tools_token|shopbot_ai_url) ar_v="$(ar_set "${ar_v%%/*}")/$(ar_set "${ar_v#*/}")" ;; esac
+  AR_SAY="$AR_SAY${AR_SAY:+, }$ar_k $ar_v"
+done
+note "the older WhatsApp auto-reply, whose balance answer F-AC1 changes (root docs/82 §AC.16), as stage A reads its switches (files/store, never a value): $AR_SAY — it answers only with wa_bot_enabled or wa_auto_reply_enabled on, and on the accounts line only with wa_accounts_autoreply_enabled on too, by the store row"
+'''
 
 # ── the texts; each old one is asserted once in S108 by the edit that replaces it ──
 QO_OLD = ("                                // these very rows, no request of their own (QL-G1's and Q-CA3's counts unchanged): each row's id, name\n"
@@ -262,8 +298,12 @@ def apply(doc, ctx):
     # ── QD15's ground, for the head comment's "3767406 runs the same burst code as the pin" (no drain, RD21) ──
     if not same("lib/BurstMerge.php"):
         raise SystemExit("PART SA: lib/BurstMerge.php differs between 3767406 and the pin — the rollback's no-drain would not hold")
+    def _pm(l):   # a changed line of the diff: a tuple, since "" is in "+-" (review DERIVATION-5)
+        return l[:1] in ("+", "-") and not l.startswith(("+++", "---"))
+    if _pm("") or not (_pm("+a") and _pm("-a")) or _pm("+++ b") or _pm("--- b") or _pm(" a"):
+        raise SystemExit("PART SA: QD15's line test is not what its control reads (an empty line is no line of the delta)")
     pm = [l for l in git(repo, "diff", "-U0", base, pin, "--", plugin, f":!{plugin}/tests").decode().split("\n")
-          if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+          if _pm(l)]
     burst = [l for l in pm if re.search(r"burst", l, re.I)]
     if not pm or burst:
         raise SystemExit(f"PART SA: the delta outside tests/ reads no line, or names burst ({len(burst)} line(s)) — QD15's no-drain would not hold")
@@ -331,7 +371,8 @@ def apply(doc, ctx):
         if not same(f):
             raise SystemExit(f"PART SA: {f} differs between 3767406 and the pin")
         once(show(pin, f), "PublicPriceFeed::build($plans, $products, $config, $dataDir)", f"{f}'s feed, built with the data folder")
-    # DishNetTools: mapServicePlan (sx) and getProducts' isActive rule (listed=); 5.18.109 adds to it and removes nothing
+    # DishNetTools: mapServicePlan (sx) and getProducts' isActive rule (listed=), each once at both commits (cut 2
+    # changes the file elsewhere; the two methods are compared whole below)
     for c in (base, pin):
         dt = show(c, "lib/DishNetTools.php")
         for s in ("public static function mapServicePlan(array $p): array", "            '_raw'           => $p,",
@@ -443,6 +484,21 @@ def apply(doc, ctx):
     doc.sub(HD_OLD, HD_NEW, why="C9: stage A's heading")
     # C8: stage R's SA-CA1 comment and heading; its call kept
     doc.sub(R_OLD, R_NEW, why="C8: stage R's SA-CA1, a regression check")
+    # CRIT-2 (the review of cut 2): the older WhatsApp auto-reply's switches and the two settings, read at stage A as
+    # every switch is (cfg_switch), a note (AR_SAY) that partH's summary prints beside F-AC1; each fact its comment
+    # states is read off Git at the pin first
+    for f, s in AR_FACTS:
+        once(show(pin, f), s, f"the pin's {f}, the line AR's comment rests on")
+    for f in ("wa_webhook.php", "cron_wa_sync.php"):
+        once(show(pin, f), "new WaAutoReplyService(", f"{f}'s older auto-reply")
+    if "lib/WaAutoReplyService.php" not in ctx["changed"] or "BalanceSign" not in show(pin, "lib/WaAutoReplyService.php"):
+        raise SystemExit("PART SA: lib/WaAutoReplyService.php is not changed by 5.18.109 through BalanceSign — AR's comment "
+                         "would be wrong")
+    doc.must("cfg_switch() {  # cfg_switch KEY PREFIX", 1, why="CRIT-2: AR reads as every switch is read")
+    doc.sub(AR_ANCHOR, AR_ANCHOR + AR_BLOCK, why="CRIT-2: the older auto-reply's switches at stage A, a note")
+    doc.must(AR_ANCHOR + AR_BLOCK, 1, why="CRIT-2 as written")
+    if doc.t.index("cfg_switch() {  # cfg_switch KEY PREFIX") > doc.t.index(AR_BLOCK):
+        raise SystemExit("PART SA: AR reads cfg_switch before it is defined")
 
     # ── handed on: the codes named ahead of their parts (partZ asserts each printed by the whole script), and SA's values ──
     ctx.setdefault("named_ahead", []).extend(NAMED_AHEAD)

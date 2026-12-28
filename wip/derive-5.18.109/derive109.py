@@ -19,8 +19,10 @@
 # decisions in brackets; the order is CRITIC.md §3's (partEVU after partSA, partFW after partR); each part's own header
 # says what it does:
 #   partA   identity: the pin, the baseline (3767406, live), the PREV chain (PREV12 = 5.18.97, RD3), the sha256 lists and
-#           their counts (19 from the kept list, 38 from the pinned, 15 in neither; kept 487), COPY_MARK kept on
-#           workers/AiReplyWorker.php (RD2), QC-RB1's 17 words and control (RD4)
+#           their counts (cut 2: 23 from the kept list, 38 from the pinned, 25 in neither; kept 483 — partA's constants,
+#           asserted from Git), COPY_MARK kept on workers/AiReplyWorker.php (RD2), QC-RB1's words (the added files'
+#           basenames) and control (RD4), and glob_reach: tests/run.sh's glob the one wildcard reaching the added
+#           top-level test
 #   partB   the carried checks re-asserted from Git: 093 the one added migration (partMG's), master, the event processor's
 #           lists, QF_HOOKS, the text pins and the grep sweep, T1, T4, Q-G1/Q-CA1; the values measured on the release
 #           commit (MEASURED, measure109.sh)

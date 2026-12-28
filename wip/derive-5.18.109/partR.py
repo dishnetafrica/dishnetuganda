@@ -128,7 +128,7 @@ HEAD = ("# ── 5.18.109: the rollback writes nothing; the five switches off b
               "paragraph. No product name, plan name, amount or phone number in it (the header's log rule).", "#   "))
 
 STATEMENT = r'''RB_PRE_SAY=""; RB_PRE_QW=""
-RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; F-AC1's eight balance readers backwards again (root docs/82 §AC.16): a customer who owes shown as in credit or clear on the staff screens and in the assistant's account answers, and, where the older WhatsApp auto-reply answers, told they have a credit, and a balance uCRM could not give shown as clear; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
+RB_BACK="What comes back is $BASELINE_VERSION's, whatever a switch reads: on every Uganda quotation the tax line that names URA and UCC — in the WhatsApp staff summary and the app's quotations — while the uCRM PDF's clause 2 keeps the owner's own sentence, so the two differ; the support product Part FW withholds, a one-time HARDWARE item again in the assistant's lists, in the public price feed (within its 10-minute cache, public_prices_cache.json), in the tools API and in the hardware import, unless the product has been deleted in uCRM; the prompt's TAX rule as it was, which names a regulatory or UCC charge; the follow-up scan reading the assistant's whole replies again, so a thread whose reply names UCC closes its enquiry follow-up as escalated; the plans ai_plan_exclude_ids hides (O15), back in the assistant's plan list, the tools API and the feed; F-AC1's eight balance readers backwards again (root docs/82 §AC.16), both ways round: a customer who owes shown as in credit or clear, and a customer in credit shown as owing, on the staff screens (the collect-payment screen among them), in the assistant's account answers where shopbot_ai_url is unset, and in the tools API's account answer (its owes and in_credit flags swapped back, its balance_state gone); where the older WhatsApp auto-reply answers, a customer who owes told they have a credit and a customer in credit asked to pay and to send 2 to confirm; and a balance uCRM could not give shown as clear, and told to the customer as clear by the older auto-reply, with no hand-over to the accounts team; Parts E and U with no effect, since nothing of $BASELINE_VERSION's reads their switches, settings, lock file or classes; and, after a rollback, the old win-back sends again to customers whose service uCRM shows suspended, whatever the switch says; Part X's list still holds"
 RB_STAYS="What stays: 093's table, column, ledger row and file — where 093 is not yet applied, $BASELINE_VERSION's own runner applies it at its next boot (it reads migrations/ by its glob), and nothing reads it; the Knowledge Base rows, as the owner refreshed them; the owner's acts in uCRM, as the owner left them — the template's clause 2, the standard quotation records, the support product kept off the forms — each true under $BASELINE_VERSION; the three tax texts as found, with no restore (O-PAUSE), and the kept copy scripts/fw-wording.sh made; v10 of the settings text, $BASELINE_VERSION's own; K, Q and W.1 as found; the open YES windows, counted before ROLLBACK (rb_pre109); Part QF's two switches, $BASELINE_VERSION's own, which its set_config manages; and Parts E, V and U's three switches, Part E's four settings and ai_plan_exclude_ids, which $BASELINE_VERSION neither reads nor manages — a switch of Parts E, V or U left on blocks every redeploy (EVU-G1) until its repair, which RB109 prints"
 '''
 
@@ -656,6 +656,93 @@ def _grep_l(repo, commit, plugin, rx):
     return sorted(ln.split(":", 1)[1][len(plugin) + 1:] for ln in r.stdout.decode().split("\n") if ln)
 
 
+# F-AC1's readers (root docs/82 §AC.16): its table's eight rows, in its order — what RB_BACK's "eight" counts. Each row:
+# its name, then (file, text) pairs: the backwards form 3767406 reads, each once in the file's code and nowhere in the
+# pin's file, and what the pin reads instead, each once in the pin's code and nowhere in 3767406's. Code is the file
+# with its comments taken out (_code), so a comment that names BalanceSign or balance_state proves nothing here.
+# FAC1_KEPT: what both commits read, once each in code (the tools API's account route; the Inbox API's 0 for a failed
+# read). FAC1_CODE: per file, how often the pin's code names BalanceSign::, balance_state and bal_state (3767406's:
+# never)
+FAC1 = [
+    ("getAccount's owes and in_credit, the tools API's account answer",
+     [("lib/DishNetTools.php", "                'owes'         => $balance > 0.01,"),
+      ("lib/DishNetTools.php", "                'in_credit'    => $balance < -0.01,"),
+      ("lib/DishNetTools.php", "                : (float)($client['balance'] ?? 0);")],
+     [("lib/DishNetTools.php", "            $state   = BalanceSign::stateOf($live);"),
+      ("lib/DishNetTools.php", "                'owes'         => $state === BalanceSign::OWES,"),
+      ("lib/DishNetTools.php", "                'in_credit'    => $state === BalanceSign::IN_CREDIT,"),
+      ("lib/DishNetTools.php", "                'balance_state' => $state,")]),
+    ("the ACCOUNT block",
+     [("lib/DishNetAiBrain.php", "                    . ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed'))")],
+     [("lib/DishNetAiBrain.php", "                if (($acct['balance_state'] ?? '') === BalanceSign::UNKNOWN) {"),
+      ("lib/DishNetAiBrain.php", "                        . (BalanceSign::owes($bal) ? ' OWED by the customer' : (BalanceSign::inCredit($bal) ? ' in CREDIT' : ' — nothing owed'))")]),
+    ("get_my_balance",
+     [("lib/CustomerDataTools.php", "                'state'    => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear')];")],
+     [("lib/CustomerDataTools.php", "                'state'    => $words[BalanceSign::stateOf($amount)]];")]),
+    ("the older auto-reply's fixed balance answer",
+     [("lib/WaAutoReplyService.php", "        $balance  = (float)($client['accountBalance'] ?? $client['balance'] ?? 0);"),
+      ("lib/WaAutoReplyService.php", '        if ($balance > 0.01) {\n            $reply = "Hi {$name}, your current balance is {$balStr}.'),
+      ("lib/WaAutoReplyService.php", 'Once paid, send 2 here to confirm.";\n        } elseif ($balance < -0.01) {\n'
+                                     '            $reply = "Hi {$name}, you actually have a credit of {$balStr} on your account.'),
+      ("lib/WaAutoReplyService.php", '        } else {\n            $reply = "Hi {$name}, your account is all clear')],
+     [("lib/WaAutoReplyService.php", "        $state   = \\BalanceSign::stateOf($balance);"),
+      ("lib/WaAutoReplyService.php", "        if ($state === \\BalanceSign::OWES) {"),
+      ("lib/WaAutoReplyService.php", "        if ($answer['action'] === 'balance_unavailable') {"),
+      ("lib/WaAutoReplyService.php", "            $this->handToAccounts($conv, $phone, $displayName, $reply,\n")]),
+    ("the Inbox chat header",
+     [("tabs/engage/wa_inbox.php", "            var bal=parseFloat(info.balance||0);"),
+      ("tabs/engage/wa_inbox.php", "            if(bal>0.01) parts.push('<span style=\"color:#dc2626;font-weight:700;\">Owes '"),
+      ("tabs/engage/wa_inbox.php", "            else if(bal<-0.01) parts.push('<span style=\"color:#16a34a;\">Credit '"),
+      ("tabs/engage/wa_inbox.php", "            else parts.push('<span style=\"color:#16a34a;\">$0 — clear</span>');")],
+     [("tabs/engage/wa_inbox.php", "            var st=String(info.balance_state||'unknown');"),
+      ("tabs/engage/wa_inbox.php", "            if(st==='owes') parts.push("),
+      ("includes/api/api_whatsapp.php", "        $info['balance_state'] = BalanceSign::stateOf($_balLive);")]),
+    ("the collect-payment screen",
+     [("tabs/sales/collect_payment.php", "        var balLabel = c.bal > 0 ? '-' + "),
+      ("tabs/sales/collect_payment.php", "+ (balance > 0 ? ' <span style=\"color:#dc3545;font-size:11px;\">(owes)</span>' : '');")],
+     [("tabs/sales/collect_payment.php", "        : BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);"),
+      ("tabs/sales/collect_payment.php", "        var balSt = String(c.bal_state||'unknown');"),
+      ("tabs/sales/collect_payment.php", "    var balSt = String(bst||'unknown');")]),
+    ("the support app's bar",
+     [("pwa/support.html", "    chips.push(`<span class=\"crm-chip ${bal>0?'red':'green'}\">${bal>0?'")],
+     [("pwa/support.html", "    if (bst==='owes')           balChip = "),
+      ("includes/api/api_whatsapp.php", "        $info['balance_state'] = BalanceSign::stateOf($_balLive);")]),
+    ("the support app's sheet",
+     [("pwa/support.html", "    if (balEl) { balEl.textContent = bal>0?'-'+CUR+Math.abs(bal).toFixed(2):CUR+'0.00'; balEl.className='c360-bal '+(bal>0?'red':'green'); }")],
+     [("pwa/support.html", "      if (bst==='owes')           { txt = CUR+amt+' owing';  cls = 'red'; }"),
+      ("includes/api/api_whatsapp.php", "        $result['balance_state'] = BalanceSign::stateOf($_balLive);")]),
+]
+FAC1_KEPT = [("ai_tools.php", "    case 'account':\n"), ("ai_tools.php", "        $result = $tools->getAccount($clientId);\n"),
+             ("includes/api/api_whatsapp.php", "        $info = ['balance' => 0, 'services' => '', 'status' => ''];")]
+FAC1_CODE = {"lib/DishNetTools.php": (3, 1, 0), "lib/DishNetAiBrain.php": (3, 1, 0), "lib/CustomerDataTools.php": (5, 0, 0),
+             "lib/WaAutoReplyService.php": (6, 0, 0), "tabs/engage/wa_inbox.php": (0, 1, 0),
+             "tabs/sales/collect_payment.php": (2, 0, 3), "pwa/support.html": (0, 2, 0),
+             "includes/api/api_whatsapp.php": (2, 2, 0)}
+# FAC1_RULE: the pin's lib/BalanceSign.php, once each in its code — a negative balance owed, a positive one a credit, an
+# unread one unknown (on this uCRM a negative balance is owed, root docs/82 §AC.16). "The right way round" at the pin,
+# and so "backwards again" after a rollback, rests on it. FAC1_ANSWER: 3767406's balance answer, read whole for its
+# calls — none of them hands the chat to the accounts team ("with no hand-over")
+FAC1_RULE = ["    public const EPSILON = 0.01;\n", "    public const OWES      = 'owes';\n",
+             "    public const IN_CREDIT = 'in_credit';\n", "    public const CLEAR     = 'clear';\n",
+             "    public const UNKNOWN   = 'unknown';\n",
+             "    public static function owes(float $accountBalance): bool\n    {\n        return $accountBalance < -self::EPSILON;\n",
+             "    public static function inCredit(float $accountBalance): bool\n    {\n        return $accountBalance > self::EPSILON;\n",
+             "        if (self::owes($accountBalance)) return self::OWES;\n"
+             "        if (self::inCredit($accountBalance)) return self::IN_CREDIT;\n        return self::CLEAR;\n",
+             "        return $accountBalance === null ? self::UNKNOWN : self::state($accountBalance);\n"]
+FAC1_ANSWER = ("    private function accountsBalance(array $conv, string $phone, ?string $displayName): array\n",
+               ["getClientServices", "linkConvToCrm", "lookupCrmClient", "sendReply", "sendReply"])
+NUMWORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+
+def _code(text):
+    """TEXT with its comments taken out: /* … */ and <!-- … --> blocks, and // to the end of its line — each only where it
+    starts a line or follows a space or ; { } ( ) , — so a URL's :// and a quoted '/*' stay. Measured on F-AC1's files only."""
+    t = re.sub(r"(?:^|(?<=[\s;{}(),]))/\*.*?\*/", "", text, flags=re.S)
+    t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
+    return re.sub(r"(?m)(?:^|(?<=[\s;{}(),]))//.*$", "", t)
+
+
 def apply(doc, ctx):
     repo, plugin, base, pin, dev = ctx["repo"], ctx["plugin"], ctx["base_full"], ctx["pin_full"], ctx["dev"]
     added, changed = ctx["added"], ctx["changed"]
@@ -755,14 +842,47 @@ def apply(doc, ctx):
     if _grep_l(repo, base, plugin, r"ExistingCustomer|CustomerStanding") \
             or show(pin, "lib/ExistingCustomer.php").count("const LOCK_FILE  = 'existing_customer_locks.json';") != 1:
         raise SystemExit("PART R: Parts E and U are named by a 3767406 file, or the pin's lock file is not as said")
-    # F-AC1 (root docs/82 §AC.16): nothing at 3767406 names BalanceSign and its tools read a positive balance as owed; at the
-    # pin the eight readers' files all read it through BalanceSign
-    fac1 = {"lib/DishNetTools.php", "lib/DishNetAiBrain.php", "lib/CustomerDataTools.php", "lib/WaAutoReplyService.php",
-            "tabs/engage/wa_inbox.php", "tabs/sales/collect_payment.php", "pwa/support.html"}
-    if _grep_l(repo, base, plugin, r"BalanceSign") or not fac1 <= set(_grep_l(repo, pin, plugin, r"BalanceSign")) \
-            or show(base, "lib/DishNetTools.php").count("'owes'         => $balance > 0.01,") != 1 \
-            or "'owes'         => $balance > 0.01," in show(pin, "lib/DishNetTools.php"):
-        raise SystemExit("PART R: F-AC1's readers are not 3767406's positive-as-owed and the pin's BalanceSign — 'backwards again' rests on it")
+    # F-AC1 (root docs/82 §AC.16): nothing at 3767406 names BalanceSign; each of the eight readers of FAC1 reads the
+    # balance backwards there, in its code, and through BalanceSign at the pin — in the PHP readers' own code, and for
+    # the four screens by the balance_state or bal_state the server decided by it. A comment counts for nothing (_code):
+    # the control is that each file names BalanceSign more often than its code does. The pin's BalanceSign owes a
+    # negative balance (FAC1_RULE); 3767406's balance answer calls nothing that hands the chat over (FAC1_ANSWER)
+    if _grep_l(repo, base, plugin, r"BalanceSign") or len(FAC1) >= len(NUMWORD) or len({r[0] for r in FAC1}) != len(FAC1) \
+            or STATEMENT.count(f"F-AC1's {NUMWORD[len(FAC1)]} balance readers backwards again (root docs/82 §AC.16)") != 1:
+        raise SystemExit("PART R: a 3767406 file names BalanceSign, or RB_BACK's count of F-AC1's readers is not FAC1's")
+    fac1_f = sorted({f for _n, bk, pn in FAC1 for f, _s in bk + pn} | {f for f, _s in FAC1_KEPT})
+    raw_b, raw_p = {f: show(base, f) for f in fac1_f}, {f: show(pin, f) for f in fac1_f}
+    code_b, code_p = {f: _code(raw_b[f]) for f in fac1_f}, {f: _code(raw_p[f]) for f in fac1_f}
+    for name, bk, pn in FAC1:
+        bad = [s for f, s in bk if code_b[f].count(s) != 1 or s in raw_p[f]] \
+            + [s for f, s in pn if code_p[f].count(s) != 1 or s in raw_b[f]]
+        if bad or any(f not in changed for f, _s in bk + pn):
+            what = bad[0].strip()[:60] if bad else "a file outside the delta"
+            raise SystemExit(f"PART R: F-AC1's reader ({name}) does not read the balance backwards in 3767406's code and "
+                             f"through BalanceSign in the pin's ({what!r}) — 'backwards again' rests on it")
+    for f, s in FAC1_KEPT:
+        if code_b[f].count(s) != 1 or code_p[f].count(s) != 1:
+            raise SystemExit(f"PART R: {f} does not read, once in its code at both commits: {s.strip()[:60]!r}")
+    for f, (n_bs, n_st, n_bst) in FAC1_CODE.items():
+        k, kb = code_p[f], code_b[f]
+        if (k.count("BalanceSign::"), k.count("balance_state"), k.count("bal_state")) != (n_bs, n_st, n_bst) \
+                or any(w in kb for w in ("BalanceSign", "balance_state", "bal_state")) \
+                or not raw_p[f].count("BalanceSign") > k.count("BalanceSign"):
+            raise SystemExit(f"PART R: {f}'s code at the pin does not name BalanceSign::, balance_state and bal_state "
+                             f"{n_bs}, {n_st} and {n_bst} times, 3767406's names one, or no comment of it names BalanceSign")
+    if {f for _n, bk, pn in FAC1 for f, _s in bk + pn} != set(FAC1_CODE):
+        raise SystemExit("PART R: FAC1_CODE does not count exactly the readers' files")
+    rule = _code(show(pin, "lib/BalanceSign.php")) if "lib/BalanceSign.php" in added else ""
+    if any(rule.count(s) != 1 for s in FAC1_RULE):
+        raise SystemExit("PART R: the pin's BalanceSign does not owe a negative balance, credit a positive one and leave an "
+                         "unread one unknown — 'backwards again' rests on it")
+    wa_b = code_b["lib/WaAutoReplyService.php"]
+    i = wa_b.find(FAC1_ANSWER[0])
+    j = wa_b.find("\n    private function ", i + 1) if i >= 0 else -1
+    if wa_b.count(FAC1_ANSWER[0]) != 1 or j < 0 \
+            or sorted(re.findall(r"\$this->([A-Za-z_]+)\(", wa_b[i:j])) != FAC1_ANSWER[1]:
+        raise SystemExit("PART R: 3767406's balance answer calls more than it did, so it may hand the chat to the accounts "
+                         "team — 'with no hand-over' rests on it")
     wbb, wbp = show(base, "lib/WinBack.php"), show(pin, "lib/WinBack.php")
     if wbb.count("$this->crm->get('clients/services?statuses[]=3&limit=500')") != 1 \
             or wbb.count("$this->crm->get('clients/services?statuses[]=5&limit=500')") != 1 \

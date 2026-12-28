@@ -5,15 +5,17 @@
 # … PREV11 = 5.18.98, and PREV12 = 5.18.97 added so that 5.18.97's STRAY_Q_FAILED record stays in reach — the rule
 # 5.18.106 through 5.18.108 followed), A14's loop, its three messages and its ok line, its comments and the header's
 # state-file paths following, COPY_MARK kept on workers/AiReplyWorker.php (RD2: in 5.18.109's delta, changed, and at
-# 3767406), QC-RB1's words and control with MigrationRunner's migrations glob revived (RD4), and the constants' comments
-# that name a release. Carried from wip/derive-5.18.108/partA.py and re-pointed (wip/derive-5.18.109/MAP.md, partA).
+# 3767406), QC-RB1's words and control with MigrationRunner's migrations glob revived (RD4), what reaches the added
+# top-level test (glob_reach: tests/run.sh's glob, and no other wildcard), and the constants' comments that name a
+# release. Carried from wip/derive-5.18.108/partA.py and re-pointed (wip/derive-5.18.109/MAP.md, partA).
 # 5.18.108's edits are not re-run (§R.6.1): every anchor below is 5.18.108's own text. Every list, count and sha256 is
-# read off Git (3767406 → the pin) and off the source's own lists, never typed; the numbers below are cut 1's (d8aa5ce,
-# §R.5), asserted equal to what Git gives at the pin, never written from them — a difference is refused, never adjusted:
+# read off Git (3767406 → the pin) and off the source's own lists, never typed; the numbers below are cut 2's (d351a5b,
+# §R.5, §R.6.6), asserted equal to what Git gives at the pin, never written from them — a difference is refused, never
+# adjusted:
 #   PREV_KEPT_SHA256S    (5.18.108's kept ∪ its pinned) − 5.18.109's delta, at 3767406's sha, asserted identical at the
-#                        pin: 487 — 5.18.108's 492 kept less the 19 that 5.18.109 changes, its 52 pinned less the 38
-#   PREV_CHANGED_SHA256S exactly 5.18.109's 72 changed files, at 3767406's sha (Q-G1 reads them as live 5.18.108; RB puts
-#                        them back): 19 of 5.18.108's kept, 38 of its delta, 15 in neither
+#                        pin: 483 — 5.18.108's 492 kept less the 23 that 5.18.109 changes, its 52 pinned less the 38
+#   PREV_CHANGED_SHA256S exactly 5.18.109's 86 changed files, at 3767406's sha (Q-G1 reads them as live 5.18.108; RB puts
+#                        them back): 23 of 5.18.108's kept, 38 of its delta, 25 in neither
 #   PIN_SHA256S          5.18.109's 105 at the pin (cut 2): 86 changed, 19 added (three lib classes, migration 093 and 15 tests —
 #                        asserted)
 # The source's own lists are asserted first — 492, 52 and 41, each file at the sha Git gives it (771a3c1's for the kept
@@ -22,7 +24,11 @@
 # The ctx keys this part hands on name the source's baseline and lists by role, not by release ("base_src", "n_src"):
 # 5.18.108's "base106" and "n107" are not set, so a part still reading them fails loudly instead of reading 771a3c1 under
 # an old name.
-import os, re, subprocess, textwrap
+# The copy window (root docs/81 §R.6.6; the review of cut 2: CRIT-1, TEXT-TRUTH-07), closed rather than accepted:
+# cw_place puts the lib classes 5.18.109 adds in place before deploy-hybrid.sh, each by its pinned sha256, and V4's
+# comment names the window. Every fact either text states is read off Git here (CW_TOP, CW_ROUTER,
+# CW_DH); partZ's Z36 judges the result through ctx["cw"].
+import fnmatch, os, posixpath, re, subprocess, textwrap
 from d109lib import sha_at, delta, git
 
 N_KEPT_108, N_PIN_108, N_CHANGED_108 = 492, 52, 41      # 5.18.108's own lists, as its derivation left them (asserted)
@@ -35,6 +41,63 @@ SRC_BASE_FULL = "771a3c12fd92cf195ed51b480becd8e21b9939ed"   # 5.18.107's releas
 # the three lib classes and the migration 5.18.109 adds (RD5); every other added file is a test, and nothing under
 # migrations/ is changed (089–092 carried, unchanged since 771a3c1)
 LIB_ADDED = ["lib/BalanceSign.php", "lib/CustomerStanding.php", "lib/ExistingCustomer.php"]   # cut 2: F-AC1's BalanceSign
+# the copy window (root docs/81 §R.6.6; the review of cut 2, CRIT-1, TEXT-TRUTH-07): the runtime files 5.18.109
+# changes that load lib/BalanceSign.php unconditionally at their top (asserted below to be exactly these four), and the
+# API router that requires the first of them after its sign-in guard
+CW_TOP = ["includes/api/api_whatsapp.php", "lib/CustomerDataTools.php", "lib/ShadowCompare.php", "lib/WaAutoReplyService.php"]
+CW_ROUTER = ("includes/api_handlers.php", "    // AUTH GUARD — Bearer token or browser session required below",
+             "    require __DIR__ . '/api/api_whatsapp.php';")
+CW_WORDS = {3: "three", 4: "four"}
+# cw_place as the script carries it (@N@: the count of the lib classes, from Git); its lines are partZ's Z36 marks
+CW_FN = r'''cw_place() {   # the copy window: stage B, after the pin's checkout, right before deploy-hybrid.sh
+  local rel want why="" srcs="" n=0 own placed="" back=""
+  for rel in $EXPECTED_ADDED; do
+    case "$rel" in lib/*.php) ;; *) continue ;; esac
+    n=$((n + 1)); srcs="$srcs ./$rel"
+    want="$(printf '%s\n' "$PIN_SHA256S" | awk -v f="$rel" '$2 == f { print $1 }')"
+    { [ -n "$want" ] && [ "$(sha256sum "$REPO/$PLUGIN/$rel" 2>/dev/null | cut -c1-64)" = "$want" ]; } || why="$why $rel"
+  done
+  [ "$n" = "@N@" ] || why=" (EXPECTED_ADDED names $n lib classes, not @N@)$why"
+  [ -z "$why" ] || why="in the checkout, not the pin's by sha256:$why — none was placed"
+  if [ -z "$why" ]; then
+    own="$(stat -c '%u:%g' "$DEST" 2>/dev/null || true)"; placed=1
+    if tar -C "$REPO/$PLUGIN" -cf - $srcs | tar -C "$DEST" --no-overwrite-dir -xf -; then
+      for rel in $srcs; do
+        rel="${rel#./}"; [ -z "$own" ] || chown "$own" "$DEST/$rel" 2>/dev/null || true
+        want="$(printf '%s\n' "$PIN_SHA256S" | awk -v f="$rel" '$2 == f { print $1 }')"
+        [ "$(sha256sum "$DEST/$rel" 2>/dev/null | cut -c1-64)" = "$want" ] || why="$why $rel"
+      done
+      [ -z "$why" ] || why="placed, but not the pin's by sha256 as installed:$why"
+    else why="the tar that places them did not complete"; fi
+  fi
+  if [ -z "$why" ]; then ok "the $n lib classes $EXPECTED_VERSION adds are in place before the copy, each the pin's by its sha256 in the checkout and as installed: no file the copy brings can require a class that has not landed (the copy window, root docs/81 §R.6.6)"; return 0; fi
+  if [ -n "$DEPLOY_REF" ]; then
+    if git -C "$REPO" checkout -q "$DEPLOY_REF"; then back="; the checkout is back on $DEPLOY_REF"
+    else back="; the checkout could not be returned to $DEPLOY_REF — run: cd $REPO && git checkout $DEPLOY_REF"; fi
+  fi
+  stop "NO-GO: the lib classes $EXPECTED_VERSION adds could not be put in place before the copy ($why). deploy-hybrid.sh did not run: the container still serves $BASELINE_COMMIT ($BASELINE_VERSION), and no other file was copied$( [ -n "$placed" ] && echo "; what was placed of the classes stays on disk, named by no file $BASELINE_COMMIT tracks (QC-RB1), so it changes nothing that runs, and the next deploy's copy replaces it — that run's BR1 counts it among the files $EXPECTED_VERSION adds already on disk, as it counts what a rollback leaves")$back"
+}
+'''
+CW_CO = ('    git -C "$REPO" checkout -q "$EXPECTED_PLUGIN_COMMIT" || stop "git checkout $EXPECTED_PLUGIN_COMMIT failed — nothing '
+         'was deployed"\n  fi\n')
+CW_COPY = "  bash \"$REPO/scripts/deploy-hybrid.sh\" 2>&1 | sed 's/^/     /'; RC=${PIPESTATUS[0]}\n"
+CW_CALL = ("  cw_place   # the copy window, closed (root docs/81 §R.6.6): the lib classes 5.18.109 adds first, each by its "
+           "pinned sha256; a failure stops here")
+CW_MARK_PREFIXES = ("  for rel in $EXPECTED_ADDED; do", '    case "$rel" in lib/*.php)', '    want="$(printf',
+                    '    { [ -n "$want" ] && [ "$(sha256sum "$REPO/$PLUGIN/$rel"',
+                    '    if tar -C "$REPO/$PLUGIN" -cf - $srcs | tar -C "$DEST" --no-overwrite-dir -xf -; then',
+                    '        [ "$(sha256sum "$DEST/$rel"', '  if [ -z "$why" ]; then ok "', '  stop "NO-GO: ')
+CW_V4_OLD = ("# does — never by more of its text. No fatal is known in 5.18.95 or in 5.18.96, so none is expected from a run "
+             "that\n# began before the copy either: any fatal fails, after a rollback too.\n")
+CW_V4_BAD = '  else bad "V4 ${V4_N_NEW} fatal line(s) of $PLUGIN since $V4_SINCE (time, file:line):'
+# deploy-hybrid.sh at the pin, the checkout it runs from: its source, its destination, the owner it keeps, its one tar
+# and its chown, each once and in this order. cw_place's tar, destination and owner are these (asserted below)
+CW_DH = ("scripts/deploy-hybrid.sh", ('SRC="$REPO/$PLUGIN"', 'DEST="$MOUNT/ucrm/data/plugins/$PLUGIN"',
+         "OWNER=\"$(stat -c '%u:%g' \"$DEST\")\"",
+         'tar -C "$SRC" --exclude=./data --exclude=./.git -cf - . \\\n  | tar -C "$DEST" --no-overwrite-dir -xf -\n',
+         'chown -R "$OWNER" "$DEST" 2>/dev/null'))
+# the stage-A gate that lets a deploy go on only over live 3767406: cw_place's stop says the container still serves it
+CW_GATE = '    elif [ "$LIVE_BEFORE" != "$BASELINE_COMMIT" ]; then\n      stop "NO-GO: the container serves '
 MIG_ADDED = "migrations/093_price_hi_lead_ask.sql"
 # 5.18.108's three, for the kept prose: the two 5.18.109 does not change stay held by their sha256
 LIB_108 = ["lib/FeeProducts.php", "lib/PaymentClaim.php", "lib/QuoteYes.php"]
@@ -42,13 +105,28 @@ LIB_108 = ["lib/FeeProducts.php", "lib/PaymentClaim.php", "lib/QuoteYes.php"]
 LIB_107 = ["lib/BurstMerge.php", "lib/ConnectionQuote.php", "lib/NoAiAlert.php", "lib/NoAiGuard.php", "lib/NoAiList.php",
            "lib/QuoteInPlay.php", "lib/QuotedAlert.php", "lib/QuotedFloor.php", "lib/TopicRule.php"]
 COPY_MARK = "workers/AiReplyWorker.php"                 # QD1, kept (RD2): in 5.18.109's delta too, changed, at 3767406
-# QC-RB1's words are the 17 basenames, read off Git; none names a 3767406 file and none is part of another, so none is
-# qualified
+# QC-RB1's words are the basenames of the files 5.18.109 adds (N_ADDED_109 of them), read off Git; none names a 3767406
+# file and none is part of another, so none is qualified
 QC_CONTROL = "tests/fixtures/r109_revert.php"
 # cut 2, F-AC1: the one added test outside quote_followup/ and fixtures/, reached at 3767406 only by tests/run.sh's own glob
-# (asserted from Git below) — a test run, never the server's own jobs, and never by name (the sweep: no 3767406 file names it)
+# (asserted from Git below: glob_reach finds no other wildcard that can match it) — a test run, never the server's own
+# jobs, and never by name (the sweep: no 3767406 file names it)
 TOP_TESTS_ADDED = ["tests/test_balance_sign.php"]
 RUN_SH_GLOB = ("tests/run.sh", "for t in test_*.php; do")
+# glob_reach's planted controls (review DERIVATION-6): (texts, the files it must name for TOP_TESTS_ADDED[0]) — a folder
+# in a variable with a pattern naming test files; the same line as a comment; a pattern beside its own __DIR__; a
+# shell glob after the script's cd up to the plugin; the same glob after a cd that stays in another folder; a
+# pattern naming no test file beside dirname(__DIR__) and dirname(__DIR__, 2), which only the folder's resolution finds
+GLOB_REACH_CONTROLS = [
+    ({"cron/a.php": "<?php\nforeach (glob($root . '/tests/test_*.php') ?: [] as $f) require $f;\n"}, ["cron/a.php"]),
+    ({"cron/a.php": "<?php\n// foreach (glob($root . '/tests/test_*.php') ?: [] as $f) require $f;\n"}, []),
+    ({"tests/a.php": "<?php\nforeach (glob(__DIR__ . '/*.php') ?: [] as $f) require $f;\n"}, ["tests/a.php"]),
+    ({"tools/a.sh": 'cd "$(dirname "$0")/.."\nfor t in tests/test_*.php; do php "$t"; done\n'}, ["tools/a.sh"]),
+    ({"sub/tests/a.sh": 'cd "$(dirname "$0")/.."\nfor t in tests/test_*.php; do php "$t"; done\n'}, []),
+    ({"tests/sub/a.php": "<?php\nforeach (glob(dirname(__DIR__) . '/*.php') ?: [] as $f) require $f;\n"}, ["tests/sub/a.php"]),
+    ({"tests/sub/b/a.php": "<?php\nforeach (glob(dirname(__DIR__, 2) . '/*.php') ?: [] as $f) require $f;\n"},
+     ["tests/sub/b/a.php"]),
+]
 # the loaders at 3767406 that reach the added files by glob, never by name: the quote_followup runner (tests only), and
 # — revived from 5.18.107 (RD4, RVC-14) — MigrationRunner's migrations glob, which reaches 093
 QC_TEST_GLOBS = {
@@ -60,8 +138,8 @@ QC_TEST_GLOBS = {
 }
 QC_MIG_GLOB = ("lib/MigrationRunner.php", "        $files = glob($this->migrationsDir . '/*.sql');")
 # what stays held by sha256 in the new kept list (each at 3767406's sha, identical at the pin): exactly 5.18.108's HELD
-# less the four files 5.18.109 changes (RD4, §R.6.5 RVC-14: lib/QuoteTaxLine.php, tools/sales_followup.php,
-# tests/test_catalogue_direct.php, tests/test_wa_send_budget.php)
+# less HELD_LEAVES, its files that 5.18.109 changes (RD4, §R.6.5 RVC-14: RD4's four, and since cut 2
+# includes/api/api_whatsapp.php — HELD_LEAVES, below)
 HELD = ["cron/master.php", "lib/MigrationRunner.php", "lib/SqliteStore.php", "lib/SalesFollowupChecks.php",
         "migrations/089_quote_followups.sql", "migrations/090_wa_voice.sql", "migrations/091_wa_offers.sql",
         "migrations/092_wa_no_ai.sql",
@@ -183,6 +261,105 @@ def is_runtime(f):
     return not f.startswith("tests/") and f not in ("SAFETY.md", "manifest.json")
 
 
+def code_texts(repo, commit, plugin):
+    """{path under the plugin: text} for every *.php and *.sh file COMMIT tracks there, data/ aside, in one read."""
+    want = []
+    for r in git(repo, "ls-tree", "-r", "-z", commit, "--", plugin).decode().split("\0"):   # -z: paths unquoted
+        if not r:
+            continue
+        meta, path = r.split("\t", 1)
+        rel = path[len(plugin) + 1:]
+        if meta.split()[1] == "blob" and re.search(r"\.(php|sh)$", rel) and not rel.startswith("data/"):
+            want.append((rel, meta.split()[2]))
+    out = subprocess.run(["git", "-C", repo, "cat-file", "--batch"], input="".join(s + "\n" for _, s in want).encode(),
+                         check=True, capture_output=True).stdout
+    texts, i = {}, 0
+    for rel, s in want:
+        j = out.index(b"\n", i)
+        h = out[i:j].split()
+        if len(h) != 3 or h[0].decode() != s or h[1] != b"blob":
+            raise SystemExit(f"PART A: git cat-file did not give {rel}")
+        n = int(h[2])
+        texts[rel] = out[j + 1:j + 1 + n].decode("utf-8", "replace")
+        i = j + 1 + n + 1
+    if i != len(out) or not texts:
+        raise SystemExit("PART A: git cat-file gave other than the files asked for")
+    return texts
+
+
+GR_WILD = re.compile(r"[^\s'\"`;|&()<>]*[*?][^\s'\"`;|&()<>]*")     # a word holding * or ?
+GR_VAR = re.compile(r"\$\{[^}]*\}|\{\$[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*")    # a variable inside a PHP string
+GR_CD = re.compile(r'^\s*cd "\$\(dirname "\$0"\)((?:/\.\.)*)"\s*$')         # a script's cd to its own folder or above
+
+
+def _gr_match(parts, pat, whole):
+    """Path parts matched one by one (a * never crosses a /): all of them, or the last ones only (whole=False)."""
+    if whole:
+        return len(parts) == len(pat) and all(fnmatch.fnmatchcase(a, b) for a, b in zip(parts, pat))
+    k = min(len(pat), len(parts))
+    return k > 0 and all(fnmatch.fnmatchcase(a, b) for a, b in zip(parts[-k:], pat[-k:]))
+
+
+def glob_reach(texts, targets):
+    """{target: the (file, line) of every wildcard in TEXTS' code that can match it}, a target being a path under the
+    plugin. Whole comment lines are passed over (# in a shell script; //, #, * and /* … */ in PHP). PHP's wildcards
+    are read inside its quoted strings, and outside them where they name test files; a shell script's on the whole
+    line. A folder written as __DIR__ or dirname(__DIR__[, n]) just before the string, or a shell script's
+    cd "$(dirname "$0")…" before a relative word (any other cd forgets it), is resolved, and the whole path must
+    match; a folder held in a variable is not known, so the wildcard is judged on its own last parts, and only when
+    it names test files ("test" in it): one over a variable folder that does not is not judged (review DERIVATION-6)."""
+    tps, hits = {tg: tg.split("/") for tg in targets}, {tg: set() for tg in targets}
+    for rel, t in sorted(texts.items()):
+        sh, cwd, blk = rel.endswith(".sh"), None, False
+        for no, l in enumerate(t.split("\n"), 1):
+            s = l.strip()
+            if sh:
+                if s.startswith("#"):
+                    continue
+                m = GR_CD.match(l)
+                if m:
+                    cwd = posixpath.normpath(posixpath.join(posixpath.dirname(rel), m.group(1).lstrip("/") or "."))
+                elif re.search(r"(?:^|[\s;&|(])cd\s", l):
+                    cwd = None
+                pieces = [(l[:w.start()], w.group(0)) for w in GR_WILD.finditer(l)]
+            else:
+                if blk:
+                    blk = "*/" not in s
+                    continue
+                if s.startswith("/*"):
+                    blk = "*/" not in s[2:]
+                    continue
+                if s.startswith(("//", "#", "*")) or ("*" not in l and "?" not in l):
+                    continue
+                pieces = [("", w.group(0)) for w in GR_WILD.finditer(l) if "test" in w.group(0)]
+                for q in re.finditer(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", l):
+                    segs = [q.group(1)] if q.group(1) is not None else GR_VAR.split(q.group(2))
+                    for k, sg in enumerate(segs):
+                        lead = l[:q.start()] if k == 0 else "$"
+                        pieces += [(lead, w.group(0)) for w in GR_WILD.finditer(sg)]
+            for lead, tok in pieces:
+                folder = None
+                if sh:
+                    if cwd is not None and re.search(r"(?:^|[\s=])$", lead) and not tok.startswith(("/", "$", "~")):
+                        folder = cwd
+                else:
+                    d = re.search(r"(?:dirname\(__DIR__(?:,\s*([0-9]))?\)|(__DIR__))\s*\.\s*$", lead)
+                    if d and tok.startswith("/"):
+                        folder = posixpath.dirname(rel)
+                        for _ in range(0 if d.group(2) else int(d.group(1) or 1)):
+                            folder = posixpath.dirname(folder)
+                for tg, tp in tps.items():
+                    if folder is not None:
+                        ok = _gr_match(tp, posixpath.normpath(posixpath.join(folder, tok.lstrip("/"))).split("/"), True)
+                    else:
+                        pat = tok.split("/")
+                        pat = pat[1:] if pat[0] == "" else ["*" + pat[0]] + pat[1:]
+                        ok = "test" in tok and _gr_match(tp, [p for p in pat if p], False)
+                    if ok:
+                        hits[tg].add((rel, no))
+    return {tg: sorted(h) for tg, h in hits.items()}
+
+
 def apply(doc, ctx):
     repo, plugin, base, pin = ctx["repo"], ctx["plugin"], ctx["base_full"], ctx["pin_full"]
 
@@ -289,7 +466,8 @@ def apply(doc, ctx):
     p108 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "derive-5.18.108", "partA.py")
     h108 = re.findall(r'"([^"]+)"', open(p108, encoding="utf-8").read().split("\nHELD = [", 1)[1].split("]", 1)[0])
     if sorted(HELD) != sorted(set(h108) - set(HELD_LEAVES)) or not set(HELD_LEAVES) <= set(h108):
-        raise SystemExit("PART A: HELD is not wip/derive-5.18.108/partA.py's list less exactly RD4's four (RVC-14)")
+        raise SystemExit(f"PART A: HELD is not wip/derive-5.18.108/partA.py's list less exactly the {len(HELD_LEAVES)} of "
+                         f"HELD_LEAVES ({', '.join(HELD_LEAVES)}; RD4, RVC-14)")
     # A0's own rule, asserted here first: a kept file is the same file in both release commits
     for f in kept_all:
         if sha_at(repo, base, f"{plugin}/{f}") != sha_at(repo, pin, f"{plugin}/{f}"):
@@ -342,8 +520,25 @@ def apply(doc, ctx):
     doc.line('EXPECTED_CHANGED="', 'EXPECTED_CHANGED="' + " ".join(sorted(changed)) + '"', why="EXPECTED_CHANGED")
 
     # ── the pin and the baseline (RD1) ──
+    # F-AC11 on the older WhatsApp auto-reply and in the tools API, as the comment below says it (the review of cut 2:
+    # TEXT-TRUTH-09): a balance the auto-reply could not read hands the chat to the accounts team — needs_human, the
+    # reply, one accounts alert and no field-engineer job (M7: false passed, alertStaff returns before the job); the
+    # tools API's account keeps a balance of 0 beside balance_state unknown
+    wap = git(repo, "show", f"{pin}:{plugin}/lib/WaAutoReplyService.php").decode()
+    dtp = git(repo, "show", f"{pin}:{plugin}/lib/DishNetTools.php").decode()
+    if "BalanceSign" in git(repo, "show", f"{base}:{plugin}/lib/WaAutoReplyService.php").decode() \
+            or wap.count("if ($answer['action'] === 'balance_unavailable') {") != 1 \
+            or wap.count("$this->updateConvState($conv['id'], 'needs_human');\n        $this->sendReply($phone, "
+                         "$reply, 'accounts', $conv['id']);\n        $this->alertStaff('accounts', $phone, $displayName "
+                         "?? 'Customer', $alert, $fieldJob);") != 1 \
+            or wap.count("Please check it and reply.', false);") != 1 or wap.count("        if (!$fieldJob) return;") != 1 \
+            or dtp.count("$state   = BalanceSign::stateOf($live);") != 1 or dtp.count("$balance = $live ?? 0.0;") != 1 \
+            or dtp.count("'balance'      => $balance,") != 1:
+        raise SystemExit("PART A: the pin's older auto-reply does not hand an unread balance to the accounts team with "
+                         "one alert, or its tools API does not keep 0 beside an unknown state — EXPECTED_PLUGIN_COMMIT's "
+                         "comment would be false")
     doc.line(f'EXPECTED_PLUGIN_COMMIT="{base[:7]}"',
-             f'EXPECTED_PLUGIN_COMMIT="{pin[:7]}"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation\'s tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan\'s strip, the prompt\'s two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; on both tenants, uCRM\'s balance read the right way round by lib/BalanceSign.php (F-AC1, root docs/82 §AC.16: South Sudan takes it only after N-AC18); Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today\'s win-back makes no uCRM request (5.18.108\'s asks uCRM each day); {len(rt_c)} runtime files changed and {len(rt_a)} added (three lib classes and migration 093, applied at the copy\'s first boot and read by nothing); Part QF\'s two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting',
+             f'EXPECTED_PLUGIN_COMMIT="{pin[:7]}"   # 5.18.109 (release) — on Uganda, Part FW and O15 in force from the copy with no switch (root docs/80, docs/81): the quotation\'s tax line reworded and the support product Part FW withholds kept from every reader, the follow-up scan\'s strip, the prompt\'s two Uganda edits; O15 does nothing while ai_plan_exclude_ids is absent; on both tenants, uCRM\'s balance read the right way round by lib/BalanceSign.php and one it could not read shown as not available — on the older WhatsApp auto-reply, the chat handed to the accounts team with that team\'s staff alert only, no field-engineer job, and the tools API\'s account still giving a balance of 0 beside balance_state unknown (F-AC1, F-AC11, root docs/82 §AC.16: South Sudan takes it only after N-AC18); Parts E, V and U built and off — existing_customer_enabled, winback_ended_enabled and customer_standing_enabled, absent live, any one on is NO-GO — and with Part V off today\'s win-back makes no uCRM request (5.18.108\'s asks uCRM each day); {len(rt_c)} runtime files changed and {len(rt_a)} added (three lib classes and migration 093, applied at the copy\'s first boot and read by nothing); Part QF\'s two switches stay off (NS-G1, NS-B1); the deploy and its rollback write no setting',
              why="EXPECTED_PLUGIN_COMMIT")
     doc.line(f'EXPECTED_PLUGIN_COMMIT_FULL="{base}"',
              f'EXPECTED_PLUGIN_COMMIT_FULL="{pin}"   # the same commit in full: A0 refuses a short hash that names any other',
@@ -558,6 +753,100 @@ def apply(doc, ctx):
     doc.mustnot("which R19 and V4\n  # read;")
     doc.mustnot("a file 5.18.108 changes):")
 
+    # ── the copy window, closed (root docs/81 §R.6.6; the review of cut 2: CRIT-1, TEXT-TRUTH-07) ──
+    # deploy-hybrid.sh's tar writes file by file; cut 2 loads lib/BalanceSign.php at the top of four files it changes,
+    # one of them on the API router's path. cw_place puts the lib classes 5.18.109 adds in place first, each by its
+    # pinned sha256; V4 stays strict and its comment names the window. Every fact either text states is read off Git.
+    if sorted(f for f in added if f.startswith("lib/") and f.endswith(".php")) != sorted(LIB_ADDED) \
+            or len(LIB_ADDED) not in CW_WORDS or len(CW_TOP) not in CW_WORDS:
+        raise SystemExit("PART A: the lib classes 5.18.109 adds are not LIB_ADDED's — cw_place would place others")
+    cls_rx = "|".join(re.escape(f.split("/")[-1]) for f in LIB_ADDED)
+    top_rx = re.compile(r"^(?:require|include)(?:_once)?\b[^\n]*/(" + cls_rx + r")'")
+    any_rx = re.compile(r"\b(?:require|include)(?:_once)?\b[^;\n]*/(?:" + cls_rx + r")'")
+    cls_files = [f.split("/")[-1] for f in LIB_ADDED]
+    cw_tops, cw_later, cw_other = [], [], []
+    for f in rt_c:
+        if not f.endswith(".php"):
+            continue
+        for ln in git(repo, "show", f"{pin}:{plugin}/{f}").decode().split("\n"):
+            m = top_rx.match(ln)
+            if m:
+                cw_tops.append((f, m.group(1)))
+            elif any_rx.search(ln):
+                cw_later.append(f)
+            elif any(c in ln or f"'{c[:-4]}'" in ln or f'"{c[:-4]}"' in ln for c in cls_files):
+                cw_other.append(f)   # named in a form neither reader reads (another quote, a split line, a list of
+                                     # class names a loop requires): refused
+    if sorted(cw_tops) != sorted((f, "BalanceSign.php") for f in CW_TOP) or not cw_later or cw_other:
+        raise SystemExit(f"PART A: the runtime files 5.18.109 changes that load an added class unconditionally at their top are "
+                         f"{sorted(cw_tops)}, not CW_TOP's four, each lib/BalanceSign.php once, or none loads one later in "
+                         f"its code, or {sorted(set(cw_other))} name one in a form these readers do not read — the copy "
+                         "window's comments would be wrong")
+    for f in CW_TOP:
+        if f not in changed or "BalanceSign" in git(repo, "show", f"{base}:{plugin}/{f}").decode():
+            raise SystemExit(f"PART A: {f} is not a file 5.18.109 changes, or names BalanceSign at {base[:7]} already")
+    rl = git(repo, "show", f"{pin}:{plugin}/{CW_ROUTER[0]}").decode().split("\n")
+    if rl.count(CW_ROUTER[1]) != 1 or rl.count(CW_ROUTER[2]) != 1 or rl.index(CW_ROUTER[1]) > rl.index(CW_ROUTER[2]):
+        raise SystemExit("PART A: the pin's API router does not require includes/api/api_whatsapp.php once, after its "
+                         "sign-in guard")
+    dh = git(repo, "show", f"{pin}:{CW_DH[0]}").decode()
+    dh_at = [dh.find(x) for x in CW_DH[1]]
+    if any(dh.count(x) != 1 for x in CW_DH[1]) or dh_at != sorted(dh_at) or dh.count(f'PLUGIN="{plugin}"\n') != 1:
+        raise SystemExit("PART A: the pin's scripts/deploy-hybrid.sh does not copy $REPO/$PLUGIN into the plugin's folder "
+                         "with one tar, keeping the destination's owner — cw_place would not copy as it does")
+    doc.must(f'PLUGIN="{plugin}"\n', 1, why="the copy window: the script's plugin is deploy-hybrid.sh's")
+    doc.must(CW_DH[1][1] + "\n", 1, why="the copy window: the script's destination is deploy-hybrid.sh's")
+    doc.must(CW_GATE, 1, why="the copy window: a deploy goes on only over live 3767406, as cw_place's stop says")
+    r = subprocess.run(["git", "-C", repo, "grep", "-l", "-E", "-e", r"(glob|scandir)\([^)]*lib", base, "--", plugin,
+                        f":(exclude){plugin}/tests"], capture_output=True)
+    if r.returncode != 1 or r.stdout.strip():
+        raise SystemExit(f"PART A: a file {base[:7]} tracks reads lib/ by a glob: {r.stdout.decode()[:200]}")
+    cw_fn = CW_FN.replace("@N@", str(len(LIB_ADDED)))
+    if "@N@" in cw_fn or cw_fn.count("\n}\n") != 1 or not cw_fn.endswith("\n}\n"):
+        raise SystemExit("PART A: cw_place is not one function, its count filled")
+    cw_marks = []
+    for p in CW_MARK_PREFIXES:
+        ls = [l for l in cw_fn.split("\n") if l.startswith(p)]
+        if len(ls) != 1:
+            raise SystemExit(f"PART A: cw_place's line {p!r} is not there once")
+        cw_marks.append(ls[0] + "\n")
+    if [cw_fn.index(m) for m in cw_marks] != sorted(cw_fn.index(m) for m in cw_marks):
+        raise SystemExit("PART A: cw_place's lines are not in their order")
+    four, three = CW_WORDS[len(CW_TOP)], CW_WORDS[len(LIB_ADDED)]
+    cw_c = wrap(
+        "5.18.109 (root docs/81 §R.6.6; the review of cut 2): the copy window, closed rather than accepted. "
+        "deploy-hybrid.sh's tar writes the pin file by file, in the order the checkout's folders list them, and of the "
+        f"files 5.18.109 changes {four} load lib/BalanceSign.php unconditionally at their top: {CW_TOP[0]}, which the API "
+        f"router ({CW_ROUTER[0]}) requires after its sign-in guard, {CW_TOP[1]}, {CW_TOP[2]} and {CW_TOP[3]}; others "
+        "load the classes 5.18.109 adds later in their code. One written before the class it needs would fail each "
+        "request that reaches it until the class lands, and V4 would then fail a correct deploy. So cw_place puts the "
+        f"{three} lib classes 5.18.109 adds in place first, alone: by deploy-hybrid.sh's own tar, with the destination's "
+        "owner as deploy-hybrid.sh gives it, each read by its pinned sha256 (PIN_SHA256S) in the checkout before and as "
+        f"installed after. No file {base[:7]} tracks names one (QC-RB1, BR1) or reads lib/ by a glob, so until the copy "
+        "they change nothing that runs. A failure stops here, before deploy-hybrid.sh, with the checkout put back: only "
+        "what was placed of the classes stays, and the next deploy's copy replaces it. The derivation reads each of these "
+        "facts off Git (partA).", "# ")
+    st_l = [l for l in doc.t.split("\n") if l.startswith("stamp_copy() { ")]
+    if len(st_l) != 1:
+        raise SystemExit("PART A: stamp_copy is not defined on one line, once")
+    doc.sub(st_l[0] + "\n", st_l[0] + "\n\n" + cw_c + "\n" + cw_fn, why="the copy window: cw_place, after stamp_copy")
+    doc.sub(CW_CO + CW_COPY, CW_CO + CW_CALL + "\n" + CW_COPY, why="the copy window: cw_place right before deploy-hybrid.sh")
+    cw_v4 = wrap(
+        "does — never by more of its text. No fatal is known in 5.18.95 or in 5.18.96, and any fatal fails, after a "
+        "rollback too. One window was known, and is closed rather than accepted (root docs/81 §R.6.6): deploy-hybrid.sh's "
+        f"tar writes file by file, and {four} files 5.18.109 changes load lib/BalanceSign.php unconditionally at their "
+        f"top, {CW_TOP[0]} among them, which the API router requires after its sign-in guard; one written before that "
+        "class would fail each request that reaches it until the class lands. cw_place (stage B) puts the lib classes "
+        "5.18.109 adds in place first, each by its pinned sha256, so no file the copy brings can require a class that "
+        "has not landed, and V4 stays strict. It does not cover a changed file that calls a new method of another "
+        "changed file not yet copied (root docs/81 §R.6.6, open).", "# ") + "\n"
+    doc.sub(CW_V4_OLD, cw_v4, why="V4's comment: the copy window named, and closed")
+    for s in (cw_c + "\n" + cw_fn, CW_CO + CW_CALL + "\n" + CW_COPY, cw_v4, CW_V4_BAD):
+        doc.must(s, 1, why="the copy window as written")
+    doc.mustnot("so none is expected from a run that")
+    ctx.update(cw={"call": CW_CALL, "co": CW_CO, "copy": CW_COPY, "marks": tuple(cw_marks),
+                   "dest": cw_marks[5].rstrip("\n"), "v4": cw_v4, "v4_bad": CW_V4_BAD})
+
     # ── QC-RB1: the words are the basenames of the files 5.18.109 adds; the control is the pin's layer file (RD4) ──
     bases = sorted(re.sub(r"\.(php|sql)$", "", f.split("/")[-1]) for f in added)
     if len(set(bases)) != len(bases):
@@ -602,6 +891,28 @@ def apply(doc, ctx):
         raise SystemExit("PART A: the added top-level tests are not TOP_TESTS_ADDED, or one is not a test_*.php")
     if git(repo, "show", f"{base}:{plugin}/{RUN_SH_GLOB[0]}").decode().split("\n").count(RUN_SH_GLOB[1]) != 1:
         raise SystemExit("PART A: 3767406's tests/run.sh does not glob test_*.php once — the reach note would be wrong")
+    # "alone" (partT's BASE_DIFFERS note; review DERIVATION-6): of every wildcard in the code of 3767406 and of the
+    # files 5.18.109 adds — what a rollback leaves on disk — only tests/run.sh's can match an added top-level test. Its
+    # controls: the quote_followup runner's own glob found, alone, for a new section by its __DIR__ folder, and
+    # GLOB_REACH_CONTROLS' planted lines, each judged as planted
+    texts = code_texts(repo, base, plugin)
+    texts.update({f: git(repo, "show", f"{pin}:{plugin}/{f}").decode() for f in added if re.search(r"\.(php|sh)$", f)})
+    qr = "tests/test_quote_followup.php"
+    qf = [f for f in added if re.fullmatch(r"tests/quote_followup/[A-Z]{1,2}_[a-z0-9_]+\.php", f)]
+    if not qf or qr not in texts or RUN_SH_GLOB[0] not in texts:
+        raise SystemExit("PART A: glob_reach's control has no new quote_followup section, or a runner is not read")
+    reach = glob_reach(texts, TOP_TESTS_ADDED + qf[:1])
+    rs_no = texts[RUN_SH_GLOB[0]].split("\n").index(RUN_SH_GLOB[1]) + 1
+    if any(reach[f] != [(RUN_SH_GLOB[0], rs_no)] for f in TOP_TESTS_ADDED):
+        raise SystemExit(f"PART A: a wildcard other than tests/run.sh's can reach an added top-level test, or that one does "
+                         f"not: {[(f, reach[f]) for f in TOP_TESTS_ADDED]}")
+    if reach[qf[0]] != [(qr, texts[qr].split("\n").index(QC_TEST_GLOBS[qr][0]) + 1)]:
+        raise SystemExit(f"PART A: glob_reach does not find the quote_followup runner's glob alone for {qf[0]} (its "
+                         f"control): {reach[qf[0]]}")
+    for planted, want in GLOB_REACH_CONTROLS:
+        if [h[0] for h in glob_reach(planted, TOP_TESTS_ADDED[:1])[TOP_TESTS_ADDED[0]]] != want:
+            raise SystemExit(f"PART A: glob_reach misjudges its planted control {sorted(planted)} (it should name {want})")
+    ctx.update(top_test_reach={f: [h[0] for h in reach[f]] for f in TOP_TESTS_ADDED})
     r = subprocess.run(["git", "-C", repo, "grep", "-l", "-E", "-e", "quote_followup/|catalogue_direct/", base, "--",
                         f"{plugin}/*.php", f":(exclude){plugin}/tests"], capture_output=True)
     if r.returncode != 1 or r.stdout.strip():
@@ -652,12 +963,17 @@ def apply(doc, ctx):
         f"  *) QCRB1_BAD=\"$QCRB1_BAD sweep(the-control:the-pin-{QC_CONTROL}-reads-${{qr1_ctl:-?}}-not-{ctl_n})\" ;;\n"
         "esac\n"
         "if [ -z \"$QCRB1_BAD\" ]; then ok \"QC-RB1 no file $BASELINE_COMMIT tracks names one of the files $EXPECTED_VERSION adds and leaves on disk: none of the $QCRB1_SW_N files $BASELINE_COMMIT tracks, as installed, names one of its $(printf '%s\\n' \"$QC_RB1_WORDS\" | grep -c .) words (the basenames of its three lib classes, migration 093 and its tests), each read as text — beside the control, the pin's "
-        f"{QC_CONTROL}, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob — tests only; the three lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file\"\n"
+        f"{QC_CONTROL}, which names them on its pinned count of lines. A note: 093 is reached by $BASELINE_COMMIT's MigrationRunner glob, and applied by it if absent at a rollback; $BASELINE_COMMIT's test runner (tests/test_quote_followup.php) loads the new test sections by glob, and {', '.join(TOP_TESTS_ADDED)} is reached by $BASELINE_COMMIT's {RUN_SH_GLOB[0]} glob (test_*.php) — tests only; the three lib classes are required by no file of $BASELINE_COMMIT's; and no server-run test (T1, T4) names a 5.18.109 test file\"\n"
         "else bad \"QC-RB1 $BASELINE_VERSION's installed code names what $EXPECTED_VERSION leaves, or its readers could not see the release:$QCRB1_BAD — the rollback leaves the files $EXPECTED_VERSION adds in place, so nothing installed may name them. Send the log file\"; fi\n")
     doc.between("# QC-RB1 — carried from 5.18.103, re-pointed to 5.18.108 (root docs/77 §QF.15.1): no file 771a3c1 tracks names what\n",
                 "# The quoting records, as they are: quote_refused* on applications,",
                 new_block + "# The quoting records, as they are: quote_refused* on applications,", keep_ends=False, why="QC-RB1")
     doc.must(new_block, 1, why="QC-RB1 as written")
+    okl = [l for l in new_block.split("\n") if l.startswith('if [ -z "$QCRB1_BAD" ]; then ok "QC-RB1 ')]
+    if len(okl) != 1 or any(okl[0].count(f"{f} is reached by $BASELINE_COMMIT's {RUN_SH_GLOB[0]} glob (test_*.php)") != 1
+                            for f in TOP_TESTS_ADDED):
+        raise SystemExit("PART A: QC-RB1's ok line does not say once what reaches each added top-level test, as its "
+                         "comment says it does (review RUNTIME-B-2)")
     doc.mustnot("tests/fixtures/r108_revert.php from Git, which names them")
     doc.mustnot("r108_revert\nWORDS")
     doc.mustnot("5.18.108 test file")
