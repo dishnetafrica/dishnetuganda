@@ -90,8 +90,8 @@ UG_SET = "$ugFw = TenantProfile::resolveId((array)$this->config) === 'uganda';" 
 # the pin only while that commit's tree outside tests/, tests/fixtures/fw_prompt.php counted in, is the pin's.
 PERSONA = {"PERSONA_SIGNATURE": "cases=12 same=12 differs=- control=same base-ignores=no",
            "PERSONA_RB_SIGNATURE": "cases=12 same=12 differs=- control=same base-ignores=no"}
-PERSONA_MEASURED_ON = ""
-PERSONA_MEASURED_PHP = ""
+PERSONA_MEASURED_ON = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"
+PERSONA_MEASURED_PHP = "8.3.6 — no PHP 8.1 in the rehearsal's container (/usr/bin/php8.3 only; the stand-in docker runs the host's php); production runs 8.1.34"
 PERSONA_PROV = ("root docs/81 §R.6 RD16, RD25 (QD23's rule): A10's, R16's and RB's comparison (PERSONA_PHP) of 3767406's "
                 "prompts — Part FW's two declared replacements (tests/fixtures/fw_prompt.php at the pin) put in for A10 and "
                 "R16, none for RB — with the pin's, in the rehearsal on the release commit from 5.18.108 live as it is (QF "

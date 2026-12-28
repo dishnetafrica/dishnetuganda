@@ -2,7 +2,7 @@
 
 **Status, 28 Dec 2026:** the release suite's two passes have run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
 E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
-`3767406` in the same window tonight. The deploy script's rehearsal is in its development trial.
+`3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
 docs/80) and migration 093 — cut 1 `d8aa5ce`, local, pushed only on the owner's word. Parts H, S, N, L and XT were never
 built and move to a later release (owner, 19 Dec, A-19). The deploy script's design is §R.6.
@@ -704,6 +704,22 @@ minor defects, N1 and N2):
 18,404 lines, sha256 `ca28f68ff05b12a3f0e3d643701dd1be3bd466c3cab032cd58bc5c86a7e26221`, 362 edits; partZ's 34 rules
 with 136 weakened copies and keepcheck109's 10 rules with 201 copies, each as designed. Still an interim build: PERSONA
 awaits the rehearsal's measurement.
+
+**PERSONA measured, and the script committed** (28 Dec). The rehearsal's development trial ran part 2 on the interim
+build: six steps, **518 passed, 0 failed** of their own (4,069 and 3 with the chain's; the 3 are the chain's own, as in
+5.18.108's record). The measuring run then started from P2.6's snapshot (MAP-rehearse §4, by hand, `RH109_MODE=dev`,
+`REHEARSE_MEASURE109` the interim build). The first run, at 09:51 UTC, measured RD16's value, but four of the harness's
+own checks failed (109-infra e, i and j, 109-pre1). Each failure was an expected value written wrong in the harness; none
+was a fault of the script or the sandbox. The harness was fixed (round 6, `06c9eee`) and the run made again at 09:55 UTC:
+**4,136 passed, 3 failed — all 3 before 5.18.109's own sections, 0 since — MEASURE ONLY.** `persona109.py` recorded its
+line in partT (dry run first). Both signatures read `cases=12 same=12 differs=- control=same base-ignores=no`, measured on
+`d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38` on PHP 8.3.6. The rehearsal's container has no PHP 8.1; production runs
+8.1.34, and the record run compares the measurement with the committed script's. The script was then derived twice
+**without `DERIVE_ALLOW_EXPECTED`** (09:57–10:14 UTC). The two runs are **byte-identical**, and their bytes are the interim
+build's: sha256 `ca28f68ff05b12a3f0e3d643701dd1be3bd466c3cab032cd58bc5c86a7e26221`, 18,404 lines, 362 edits.
+The interim build already carried RD16's expected value, and the measured value is that value. keepcheck109's 201 weakened
+copies, its 32 pass controls and the folder check's 3 copies hold, and so does `bash -n`. It is committed as
+`scripts/deploy-5.18.109.sh`.
 
 ### R.3 The re-map, part by part
 

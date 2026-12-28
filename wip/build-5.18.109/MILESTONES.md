@@ -270,6 +270,23 @@ The harness and machinery were committed in place first (`5e16682`: `scripts/har
 `wip/rehearsal-5.18.109/dev/`, byte for byte the drafts), and the chain's worktree `/home/user/t108` was moved to a new
 local branch `wt-rh109` there, clean; the snapshot's clone (`6cbd536`) is its ancestor, so it can fast-forward. Four
 superseded 5.18.108 development-trial keeps (6.4 GB, scratchpad) were deleted for room; 26 GB free at the start.
+- **Round 5 (`d50e266`).** P2.1's first attempt failed 108-pre4 and 108-pre6 (and their primes): 5.18.107's
+  `--after-only` said the checkout had 4 locally edited tracked files. The cause was the clone, forwarded to the
+  branch's tip, where `246a725` retired four wording wrappers that 5.18.108's own harness copies back from `3302c88`.
+  A part-2 step now forwards the clone to 5.18.108's record commit `bb8420c`, asserting that those wrappers and the two
+  deploy scripts are what part 2 needs. P2.1 was re-tried (`--retry P2.1`, the first attempt's records kept as
+  `retried-1`), and the sequence relaunched at 07:36:51 UTC.
+- **Part 2 passed** (07:37–09:50 UTC): P2.1 195, P2.2 71, P2.3 76, P2.4 89, P2.5 55, P2.6 32 — **518 passed, 0
+  failed** of their own, 4,069 and 3 with the chain's (its own 3). One process of this session (a read-only agent's
+  shell) ran beside P2.3 at 09:09; development finalizes that step, and a record would not.
+- **PERSONA measured; the script committed.** The first measuring run (09:51 UTC, from P2.6's snapshot) measured RD16's
+  value. It also failed four of the harness's own checks, each on an expected value written wrong in the harness: wleft108
+  prints `0:1`, never `none`; 108's numbers are never literal, so infra j's control is 106's range; and `grep -c` had
+  counted two commands on one line. Fixed in round 6 (`06c9eee`); the second run (09:55 UTC) read **4,136 passed, 3
+  failed, 0 since 5.18.109's own sections**. `persona109.py` recorded it in partT, and the script was derived twice
+  without `DERIVE_ALLOW_EXPECTED`. Both runs are byte-identical and equal the interim build, `ca28f68f…`, 18,404 lines.
+  The script is committed as `scripts/deploy-5.18.109.sh` (root docs/81 §R.6.6). Next: the sequence resumes at 109.0 on
+  the committed script, then A1–Z as build step 3 drafts them.
 
 **Review 1 of the derivation** (root docs/81 §R.6.6): 19 findings, none refuted; fixed in cf6d4e2 (derivation) and
 2a59ae0 (the repair tool). The fix check (`wf_0243f961-110`): 12 of the 14 derivation findings fixed, S1 and S6
