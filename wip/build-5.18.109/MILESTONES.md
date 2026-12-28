@@ -233,6 +233,9 @@ task's limit; the tree clean before and after, commit `d8aa5ce`). By each file's
   (Kampala Monday 00:1x). **E2 passed it at about 01:50 UTC**, both files 0. This is a time class of the test, not
   the cut's; §R.5 names it only once `3767406` is shown to fail it in the same window, so both commits run it alone
   inside 21:00-24:00 UTC on 28 Dec, after E2 has ended.
+- **Named, 28 Dec 22:02–22:07 UTC** (`cut109/cashbook_window.sh`, after the cut-3 check, each file alone): `3767406` and
+  `d8aa5ce` failed the same three lines — 495 ok / 1 FAIL and 4 ok / 2 FAIL on each (the mutant runner stops at its
+  failed control). A time class shared with the live release.
 
 **The two-hour limit, worked around (28 Dec 05:07 UTC).** Each tracked task's stop (03:06 and 05:06 in E2) was clean
 under the fixed runner, but each cut the file running: at 05:06 `test_quote_from_ucrm.php` (about two hours alone) had
@@ -375,6 +378,18 @@ saved as `wip/build-5.18.109/m6-m7-wip.mbox`. The cut-2 check was stopped at 17:
 `test_voice_ack`'s six date-aged failures, and every runner runs again on cut 3. The cut-3 check (`cut3check.sh`: cut
 2's list and the five other tests that load the WhatsApp service) runs from 18:07 UTC.
 
-**Next, each alone:** the cut-3 check; tonight's cashbook check (moved to after it, inside 21:00–24:00 UTC);
-`measure109.sh` on cut 3; the PERSONA measuring run; the derivation twice without `DERIVE_ALLOW_EXPECTED`; the rehearsal
-from 109.0; the suite's two passes.
+**The cut-3 check: the cut holds** (18:07:56–21:53:45 UTC, `cut109/cut3check.sh`, each runner alone, the tree clean
+before and after). It read 30 runners, **9,664 ok, 6 FAIL**: `test_voice_ack`'s six date-aged lines, and `3767406`
+fails the same six in the same hour (21:55 and 21:57 UTC, 336 ok / 6 FAIL on both). Its runners:
+- `test_balance_sign` 236/0;
+- `test_quote_followup` 2,461/0;
+- `test_quote_from_ucrm` 1,729/0;
+- `test_catalogue_direct` 526/0, without `ulimit -v`.
+
+**The cashbook check** (22:02–22:07 UTC) named E1's three lines a time class; see E1 above.
+
+**`measure109.sh` on cut 3** (22:14 UTC): the control `3767406` as on 14 Dec, cut 3 the same five values (T1 548/0,
+T4 20/0); partB's `MEASURED_ON` moved to cut 3.
+
+**Next, each alone:** the PERSONA measuring run; the derivation twice without `DERIVE_ALLOW_EXPECTED`; the rehearsal from
+109.0; the suite's two passes.

@@ -1,12 +1,13 @@
 # 81 — Uganda: a "Hi" after a price reply, a same-day reminder, name and email, leads, existing customers, win-back and a customer's standing (5.18.109 design)
 
 **Status, 28 Dec 2026 (evening):** cut 3 is `3dceff8` (§R.5): cut 2 with the owner's answer on the unread hand-over
-(*"Fix it in 5.18.109"*, M7). Its cut check runs from 18:07 UTC. The derivation is at round 5 on it (§R.6.6, *Round 5*): round 4, BR1's and
-three other texts corrected, and the copy window's rehearsal cases written, reviewed and not yet run. `measure109.sh` and
-PERSONA come after tonight's cashbook check, moved to 23:00 UTC because the cut check runs until about 22:50. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
+(*"Fix it in 5.18.109"*, M7). Its cut check ran 18:07–21:53 UTC and holds (§R.5): 30 runners, 9,664 ok, 6 FAIL, `test_voice_ack`'s six date-aged lines,
+which `3767406` fails the same way in the same hour. The derivation is at round 5 on it (§R.6.6, *Round 5*): round 4, BR1's and
+three other texts corrected, and the copy window's rehearsal cases written, reviewed and not yet run. `measure109.sh` ran on it
+at 22:14 UTC and gave its control's five values (partB's `MEASURED_ON` is cut 3); PERSONA comes next. Cut 2 (`d351a5b`, re-cut for F-AC1, the owner's
 AC-O15) is superseded; its check was stopped at 17:08 UTC. **Earlier the same day:** the release suite's two passes had run on cut 1 (§R.5). E2 fails only 5.18.108's known 13;
-E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, to be classified against
-`3767406` in the same window tonight. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
+E1 fails the same 13 and three lines of one time class in `test_cashbook_physical_list`, which `3767406` fails line for
+line in the same window (22:02 UTC): named, not a stop. The deploy script is derived with PERSONA measured and committed (§R.6.6, the last paragraph); its rehearsal is in its development trial.
 **Status, 20 Dec 2026:** the release is CUT (§R.5): Parts E, V and U, built and off, with Part FW and O15 (root
 docs/80) and migration 093 — cut 1 `d8aa5ce`, local, pushed only on the owner's word. Parts H, S, N, L and XT were never
 built and move to a later release (owner, 19 Dec, A-19). The deploy script's design is §R.6.
@@ -443,9 +444,14 @@ either pass; read-only review agents and the F-AC1 drafts' own php checks (scrat
   and the two lines of its mutants that first run it. The test plants its rows on Kampala dates but its reader takes
   today and yesterday under PHP's default zone, UTC, so from 21:00 to 24:00 UTC the daily report reads empty; E1 ran it
   at about 21:1x UTC, and E2, at about 01:50, passed both files (496/0 and 49/0). Every other file reads the same counts
-  in both passes. **These three are not yet named:** both commits run the two files, each alone, inside 21:00–24:00 UTC
-  on 28 Dec (`cut109/cashbook_window.sh`, from 21:05). If `3767406` fails the same control there, they are a time class
-  of the test, named here with that reason; if it passes where `d8aa5ce` fails, the release stops.
+  in both passes. Both commits were to run the two files, each alone, inside 21:00–24:00 UTC on 28 Dec
+  (`cut109/cashbook_window.sh`): if `3767406` failed the same control there, a time class of the test; if it passed
+  where `d8aa5ce` failed, the release would stop.
+- **Named, 28 Dec 22:02–22:07 UTC** (Kampala Tuesday 01:02–01:07; moved from 21:05 to after the cut-3 check; nothing
+  else running; both trees clean before and after): **`3767406` failed the same three lines as `d8aa5ce`**, each file
+  alone — `test_cashbook_physical_list` 495 ok / 1 FAIL on both, the control above; its mutant runner 4 ok / 2 FAIL on
+  both, *"The control failed: no weakened copy is judged against a harness that does not pass unchanged"* (so 4, not 49).
+  **They are a time class of the test, shared with the live release, not the cut's.**
 - **The cut reads as declared in both passes:** ZB01 exactly the 89 declared entries against `3767406`, ZB04's control
   (1,487 files kept), YB01 the 52 against `771a3c1`, `test_log_mask` D1 the 49 (89 files).
 - **Leaks, as 5.18.108's passes had them:** `test_customer_pwa` left its `php -S` server once per pass; the three
@@ -488,6 +494,25 @@ failed. Cut 3 is one commit on `3767406` with `0fb0796`'s tree, **105 files** as
 message with M7's clause. Cut 2 is kept as `refs/keep/5.18.109-cut2`; `release/5.18.109` and `refs/keep/5.18.109-wip`
 moved, locally; `wip/release-5.18.109.patch` is the diff of 3767406 and cut 3, and `wip/build-5.18.109/m6-m7-wip.mbox`
 holds M6 and M7 (four commits on `fa59fd5`). The cut-3 check is cut 2's list and the five others (`cut3check.sh`).
+
+**The cut-3 check, result (28 Dec, 18:07:56–21:53:45 UTC): the cut holds.** The 30 runners, each alone, read **9,664 ok
+and 6 FAIL**, the tree clean before and after. Phase A ran under `ulimit -v 6000000`; the browser-driven three ran
+without it (`test_catalogue_direct` 526/0, `test_quote_from_ucrm` 1,729/0, `test_quote_summary` 102/0).
+`test_balance_sign` read 236/0. The cashbook runners ran 18:11–18:30 UTC, outside the time window: 496/0 and 49/0.
+- The six FAILs are `test_voice_ack`'s known date-aged lines (L05, O05, P04, two each).
+- **`3767406` fails exactly the same six** in the same hour: each alone, 21:55 and 21:57 UTC, 336 ok / 6 FAIL on both
+  (`cut109/voiceack_pair.sh`).
+
+Nothing else failed.
+
+**Measured on cut 3** (partB's MEASURED): `measure109.sh` ran at 22:14 UTC, PHP 8.3.6. Its control, `3767406`, gave the
+values measured on it on 14 Dec. Cut 3 gave the same five:
+- the Uganda and South Sudan event signatures;
+- `wa.no_ai_alert`, both ways;
+- T1: 548 passed, 0 failed;
+- T4: 20 passed, 0 failed, 0 skipped.
+
+`MEASURED_ON` is now cut 3, so these five no longer need `DERIVE_ALLOW_EXPECTED`.
 
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3

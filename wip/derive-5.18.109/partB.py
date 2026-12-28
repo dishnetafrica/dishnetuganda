@@ -78,7 +78,8 @@ DOUBLED = [
 # Values measured on the release commit, never read off Git (QD23's rule, carried by §R.6.1): each with its source. They
 # stand for the pin only while MEASURED_ON's tree, outside tests/ (T1's and T4's own files and the fixtures counted in),
 # is the pin's; otherwise each reads "expected" and the driver refuses to write the committed script. Measured on cut 1
-# on 20 Dec: the pin gave the same five values as its control, 3767406.
+# on 20 Dec, and again on cut 3 on 28 Dec (M6 and M7 changed the runtime tree): each time the pin gave the same five
+# values as its control, 3767406.
 # the sweep's reading: the literal greps of "$DEST/<file>" on 5.18.109's delta, file by file, as partB reads them off
 # its own run (cut 2, d351a5b: cut 1's 39, and R6's three of includes/api/api_whatsapp.php, a file of the delta since
 # F-AC1 — the Inbox route counted after the copy and after a rollback, and 5.18.85's sender line absent, which partA's
@@ -89,9 +90,9 @@ SWEEP_FILES = {"workers/AiReplyWorker.php": 17, "tools/set_config.php": 11, "lib
                "cron/followup_run.php": 2}
 SWEEP_WA = [("base", ("count", 4)), ("pin", ("absent", 0)), ("pin", ("count", 4))]   # R6's three, sorted
 SWEEP_FLOOR = sum(SWEEP_FILES.values())
-MEASURED_ON = "d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38"   # release/5.18.109's cut 1
-MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 20 Dec 14:02 UTC
-_PROV = ("wip/derive-5.18.109/measure109.sh on d8aa5ce (cut 1), PHP 8.3.6 CLI, 20 Dec — the deploy script's own EP_PHP, "
+MEASURED_ON = "3dceff8434995ee2d423ca6ac031d4074ee25e49"   # release/5.18.109's cut 3
+MEASURED_STATE = "measured"                                # measure109.sh ran on MEASURED_ON, 28 Dec 22:14 UTC
+_PROV = ("wip/derive-5.18.109/measure109.sh on 3dceff8 (cut 3), PHP 8.3.6 CLI, 28 Dec — the deploy script's own EP_PHP, "
          "t1_run's and t4_run's commands; its control, 3767406, gave the values 5.18.108 measured on it on 14 Dec, and "
          "the pin the same five")
 MEASURED = {
