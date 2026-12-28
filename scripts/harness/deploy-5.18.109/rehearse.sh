@@ -1322,9 +1322,11 @@ jv109() { jv108 "$@"; }
 js109() { js108 "$@"; }
 kvs109() { kvs108 "$@"; }
 # 109's own numbers (+2567001090NN; MAP-rehearse §2 1722–1745; MAP-seed) and its mark: set here, before the first plant;
-# proved free at 109-infra j. The control is 108's range, literal in 108's rehearsal.
+# proved free at 109-infra j. The control is 106's range (S108H's RXC108), literal in 106's rehearsal — not 108's: 108's
+# harness builds each of its numbers from PR108 at run time, so its range is literal nowhere and read 0 (round 6: the first
+# measuring run, 28 Dec).
 PR109='+2567001090'
-RX109='(^|[^0-9])(\+?256|0)?7001090[0-9]{2}([^0-9]|$)|0700 109 0[0-9]{2}'; RXC109="$RX108"
+RX109='(^|[^0-9])(\+?256|0)?7001090[0-9]{2}([^0-9]|$)|0700 109 0[0-9]{2}'; RXC109="$RXC108"
 ph109() { case "${1:-}" in [0-9][0-9]) printf '%s%s\n' "$PR109" "$1" ;; *) echo "ph109:${1:-}" >> "$SB/anchor-missing"; return 1 ;; esac; }   # ph109 NN
 seed109() {   # seed109 CODE-ROOT OPS-JSON [DATA-DIR] — rh109-seed.php over the live data folder (or DATA-DIR), as the store's user, under
               # the clock, RH109_RANGE given to that run alone (S108H's seed108, re-pointed); one line of JSON, or none(<why>).
@@ -1810,7 +1812,8 @@ dredeploy109() {
 
 # ── 109-infra e — what the chain leaves behind, before 109 touches a stand-in (S108H 1349–1368): LEFT109 is LEFT108's reading
 # and 109's own triggers beside it, so it holds every one LEFT108 does; no weakened copy in the clone by name; 108's three
-# docker and touch counters read at infra 0 (none fires under 109). ──
+# docker and touch counters read at infra 0 (none fires under 109). wleft108 prints N:1 — N copies left, its control's 1 —
+# so "none left" reads 0:1 (round 6: the first measuring run read it, 28 Dec). ──
 LEFT109() {   # LEFT109 — the chain's, 107's, 108's and this release's triggers still armed, comma-joined, or none
   local f out="" l8
   l8="$(LEFT108)"; [ "$l8" = none ] || out=",$l8"
@@ -1832,7 +1835,7 @@ print(",".join((["idx_wph_conv-table"] if t else []) + (["rh109_p093"] if g else
 }
 WN0_109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"
 cp "$DEPLOY108" "$REPO/scripts/.zz109ctl.sh"; WN1_109="$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)"; rm -f "$REPO/scripts/.zz109ctl.sh"
-check "$(LEFT109)|$WN0_109:$(( WN1_109 - WN0_109 )):$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)|$(wleft108)|$( [ -f "$SB/rbfail108.fired" ] && [ -f "$SB/dhfail108.fired" ] && [ -f "$SB/sc108touch.fired" ] && echo counters)" "none|0:1:0|none|counters" \
+check "$(LEFT109)|$WN0_109:$(( WN1_109 - WN0_109 )):$(find "$REPO/scripts" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)|$(wleft108)|$( [ -f "$SB/rbfail108.fired" ] && [ -f "$SB/dhfail108.fired" ] && [ -f "$SB/sc108touch.fired" ] && echo counters)" "none|0:1:0|0:1|counters" \
   "109-infra e nothing the chain armed is left armed: no trigger of the chain's, 107's or 108's; no weakened copy in the clone by name (every scripts/.NAME.sh but the quarantine's .qpin.sh, its control a copy planted and counted, then removed; 108's own reading, wleft108, the same); 108's three hook counters read for 109-10"
 
 # ── 109-infra f — the stand-in web server still on the rehearsal's clock (S108H 1370–1378, carried): one server, opcache off,
@@ -2390,7 +2393,7 @@ WKP109="$(weak109 zz109ctl zz109ctl)"
 WKR109="$(bash -n "$WKP109" 2>/dev/null && echo parses)|$(grep -cF -- "$(qtv109 inf109.rolltail)" "$WKP109")|$(grep -c 'RH109SECRET-weak-control' "$WKP109")|$(cmp -s "$WKP109" "$DEPLOY109" && echo same || echo weakened)"
 rm -f "$WKP109" "$AN109/zz109ctl.a" "$AN109/zz109ctl.b"
 check "$( [ "$(ancreg109 "$(qtv109 inf109.rolltail)")" != unregistered ] && echo registered)|$(ancreg109 'RH109SECRET-not-a-registered-text')|$WKR109|$(ancc109)|$(( $(n103 "$(grep -c . "$SB/anchor-missing" 2>/dev/null)") - WK0_109 ))|$(wleft108)" \
-      "registered|unregistered|parses|0|1|weakened|0|0|-|0|none" \
+      "registered|unregistered|parses|0|1|weakened|0|0|-|0|0:1" \
   "109-infra i the weakened copies: an anchor is a registered text found once (an unregistered one is named); a copy on one parses, its anchor gone and its replacement once, and is removed — no anchor missing, no copy left, no anchor set"
 
 # ── The snapshot S0 and the reset (MAP-rehearse §3.4; S108H 1674–1720). snap109 is taken once, by 109-pre at its end: the
@@ -2575,7 +2578,7 @@ reset109() {   # reset109 LABEL — S0 from anywhere (MAP-rehearse §3.4): 37674
 
 # ── 109-infra j — 109's own numbers (+2567001090NN) proved free here, never assumed (S108H 1722–1736, one release on): no
 # harness of this checkout (5.18.109's own folder aside), no test or fixture, nothing in the pin's or the baseline's tree in
-# Git, no file of the sandbox's data folders or records, neither pattern file — each reading's control 108's range. ──
+# Git, no file of the sandbox's data folders or records, neither pattern file — each reading's control 106's range (RXC109 above). ──
 sqx "PRAGMA wal_checkpoint(TRUNCATE)" >/dev/null 2>&1
 NH109="$(grep -rlE --exclude-dir=deploy-5.18.109 "$RX109" "$H109_ROOT/scripts/harness" 2>/dev/null | wc -l | tr -d ' ')"
 NHC109="$(grep -rlE --exclude-dir=deploy-5.18.109 "$RXC109" "$H109_ROOT/scripts/harness" 2>/dev/null | wc -l | tr -d ' ')"
@@ -2586,7 +2589,7 @@ ND109="$(grep -rlaE "$RX109" "$DATA" "$PD/data" "$RECS" 2>/dev/null | wc -l | tr
 NDC109="$(grep -rlaE "$RXC108" "$DATA" 2>/dev/null | wc -l | tr -d ' ')"   # the data reading's control: 106's range (S108H's RXC108), which 108-pre9 found in the data folder
 NP109="$(cat "$NAMES104" "$FORMS108" 2>/dev/null | grep -cE "$RX109")"
 check "$NH109|$( [ "$(n103 "$NHC109")" -ge 1 ] && echo read)|$NT109|$NG109|$( [ "$(n103 "$NGC109")" -ge 1 ] && echo read)|$ND109|$( [ "$(n103 "$NDC109")" -ge 1 ] && echo read)|$NP109" "0|read|0|0,0|read|0|read|0" \
-  "109-infra j 109's own numbers ($PR109<NN>) proved free: in no harness ($NHC109 file(s) of 108's range found by the same reading), no test or fixture of this checkout, nowhere in the pin's or the baseline's tree in Git (108's range in the clone's own harness at HEAD: $NGC109), no file of the sandbox's data or records ($NDC109 file(s) of 106's range found in the data folder by the same reading), and in neither pattern file"
+  "109-infra j 109's own numbers ($PR109<NN>) proved free: in no harness ($NHC109 file(s) of 106's range found by the same reading), no test or fixture of this checkout, nowhere in the pin's or the baseline's tree in Git (106's range in the clone's own harness at HEAD: $NGC109), no file of the sandbox's data or records ($NDC109 file(s) of 106's range found in the data folder by the same reading), and in neither pattern file"
 # ── 109-infra k — the 100 numbers beside the chain's, in their written forms (S108H 1737–1744) ──
 for i109 in $(seq -w 0 99); do n109="$(ph109 "$i109")"; grep -qxF -- "$n109" "$NAMES104" || printf '%s\n' "$n109" >> "$NAMES104"; done
 { cat "$R108/phones108.txt" 2>/dev/null; for i109 in $(seq -w 0 99); do ph109 "$i109"; done; } | grep . | sort -u > "$R109/phones109.txt"
@@ -2858,7 +2861,7 @@ CLR109='" cleared — back to the default.\n"'   # set_config.php's own --clear 
 QFC1_109="$(qfclear109 "$FULLOFFX9_108" connection_quote_full_enabled)"; QFC2_109="$(qfclear109 "$FEESOFFX9_108" quote_fees_enabled)"
 OQC1_109="$(run_line109c "" "$QFC1_109")"; RQC1_109="$(rc109)"
 OQC2_109="$(run_line109c "" "$QFC2_109")"; RQC2_109="$(rc109)"
-check "$(grep -cF -- "$CLR109" "$PD/tools/set_config.php" 2>/dev/null)|$(grep -c -- '--clear' <<<"$QFC1_109$QFC2_109")|$RQC1_109|$(grep -cxF '  connection_quote_full_enabled cleared — back to the default.' <<<"$OQC1_109")|$RQC2_109|$(grep -cxF '  quote_fees_enabled cleared — back to the default.' <<<"$OQC2_109")|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 sjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 kjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)" \
+check "$(grep -cF -- "$CLR109" "$PD/tools/set_config.php" 2>/dev/null)|$(printf '%s\n%s\n' "$QFC1_109" "$QFC2_109" | grep -c -- '--clear')|$RQC1_109|$(grep -cxF '  connection_quote_full_enabled cleared — back to the default.' <<<"$OQC1_109")|$RQC2_109|$(grep -cxF '  quote_fees_enabled cleared — back to the default.' <<<"$OQC2_109")|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 sjv quote_fees_enabled connection_quote_full_enabled)|$(kvs109 kjv quoted_no_prices_enabled connection_quote_enabled ai_burst_merge_enabled)" \
       '1|2|0|1|0|1|absent|absent|absent|absent|"1"|"1"|"1"' \
   "109-pre1 Part QF's two switches made absent, as production has them (FX-9): $BV109's own off commands, as 108-9 printed them, made the tool's documented --clear form (asserted edits: the value, the log's name and folder), run as printed — connection_quote_full_enabled first: each '<key> cleared — back to the default.' (the installed tool's own line), exit 0; both absent in kyc_config.json and the store row; K, Q and W.1 untouched"
 echo "  note  RH-NOTE 109-pre1: S0 holds Part QF's two switches absent (MAP-seed FX-9, open question 1: nothing records production's form; RD25 says only \"off\"); the chain's '0'-present form is kept as a variant (qf0_109, F5a) for the cases, never as S0"
