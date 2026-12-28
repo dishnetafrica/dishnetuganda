@@ -354,16 +354,43 @@ esac
 trap -- "devres_keep; ${DR109_EXIT}; devres_tmpend" EXIT
 # ── the clone forwarded to this worktree's head: $R must be this worktree, on its branch, clean (devres108 96–110). The
 #    status read never takes git's optional index lock (round 3; and GIT_OPTIONAL_LOCKS=0 is exported above, round 4) ──
+# PART 2'S CHECKOUT (round 5, 28 Dec — measured in the first development trial, P2.1's 108-pre4/pre6): a part-2 step
+#    replays 5.18.108's own sections on the checkout 5.18.108's record ran them on, P2BASE109 (bb8420c, its part 2 trial
+#    r3), never past it. Since 246a725 HEAD has retired the four wording wrappers, and S108H (:955) copies 3302c88's live
+#    six wording files into the clone; on a clone forwarded past 246a725 those copies are four locally edited tracked
+#    files, and 5.18.107's and 5.18.108's scripts refuse such a checkout ("STOP: the checkout has 4 locally edited tracked
+#    files"; exit 1, nothing changed). At P2BASE109 the six are 3302c88's byte for byte, and the two deploy scripts part 2
+#    copies in are this worktree's (each asserted below, before the forward), so the copies change nothing Git sees. Part 3
+#    (109.0 on, and the hand runs from P2.6) forwards to this worktree's branch as before: a fast-forward that retires the
+#    wrappers, as production's checkout pull does before 5.18.109 is deployed. ──
+P2BASE109=bb8420c88409c841e0910b980a5654253fcf82e4
+P2WORD109="scripts/tax-wording-now.sh scripts/tax-wording-restore.sh scripts/tax-wording.php scripts/qf-wording-switch-on.sh scripts/qf-wording-restore.sh scripts/qf-wording.php"
 devres_forward() {
-  local wt br h
+  local wt br h f tgt
   wt="$(cd "$(dirname "$0")/../../.." && pwd)"
   [ "$R" = "$wt" ] || { echo "devres109: the chain's checkout $R is not this worktree $wt"; exit 2; }
   br="$(git -C "$R" symbolic-ref --short HEAD 2>/dev/null)" || { echo "devres109: $R is not on a branch"; exit 2; }
   [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$R" status --porcelain)" ] || { echo "devres109: $R is not clean — commit the harness, its helpers and this machinery there before a development trial (the precondition above)"; exit 2; }
   git -C "$REPO" fetch -q "$R" '+refs/heads/*:refs/remotes/origin/*' || { echo "devres109: the clone's branches could not be refreshed from $R"; exit 2; }
-  git -C "$REPO" fetch -q "$R" "$br" && git -C "$REPO" merge -q --ff-only FETCH_HEAD || { echo "devres109: the clone could not be fast-forwarded to $br"; exit 2; }
+  case "$DR109_STEP" in
+    P2.[1-6])
+      git -C "$R" merge-base --is-ancestor "$P2BASE109" HEAD || { echo "devres109: part 2's checkout $P2BASE109 is not an ancestor of $br"; exit 2; }
+      for f in $P2WORD109; do
+        cmp -s <(git -C "$R" show "$P2BASE109:$f" 2>/dev/null) <(git -C "$R" show "3302c88:$f" 2>/dev/null) || { echo "devres109: $f at part 2's checkout ${P2BASE109:0:7} is not 3302c88's — the copies S108H makes would be edits"; exit 2; }
+      done
+      for f in scripts/deploy-5.18.108.sh scripts/deploy-5.18.107.sh; do
+        cmp -s <(git -C "$R" show "$P2BASE109:$f" 2>/dev/null) <(git -C "$R" show "HEAD:$f" 2>/dev/null) || { echo "devres109: $f at part 2's checkout ${P2BASE109:0:7} is not this worktree's — the copy S108H makes would be an edit"; exit 2; }
+      done
+      git -C "$REPO" merge-base --is-ancestor HEAD "$P2BASE109" 2>/dev/null || { echo "devres109: the clone's HEAD $(git -C "$REPO" rev-parse --short HEAD) is not an ancestor of part 2's checkout ${P2BASE109:0:7}"; exit 2; }
+      git -C "$REPO" merge -q --ff-only "$P2BASE109" || { echo "devres109: the clone could not be fast-forwarded to part 2's checkout ${P2BASE109:0:7}"; exit 2; }
+      tgt="part 2's checkout, 5.18.108's record commit" ;;
+    *)
+      git -C "$REPO" fetch -q "$R" "$br" && git -C "$REPO" merge -q --ff-only FETCH_HEAD || { echo "devres109: the clone could not be fast-forwarded to $br"; exit 2; }
+      tgt="$br" ;;
+  esac
   h="$(git -C "$REPO" rev-parse --short HEAD)"; [ "${#h}" -le 7 ] || git -C "$REPO" config core.abbrev 7
-  echo "  devres109: the clone at $(git -C "$REPO" rev-parse --short HEAD) ($br)"
+  [ -z "$(GIT_OPTIONAL_LOCKS=0 git -C "$REPO" status --porcelain --untracked-files=no)" ] || { echo "devres109: the clone has locally edited tracked files after the forward: $(GIT_OPTIONAL_LOCKS=0 git -C "$REPO" status --porcelain --untracked-files=no | tr '\n' ' ')"; exit 2; }
+  echo "  devres109: the clone at $(git -C "$REPO" rev-parse --short HEAD) ($tgt)"
 }
 devres_forward
 # ── 8. the harness text for this step: above the sourcing block, then the block (part 2) or the step's own text (part 3),
