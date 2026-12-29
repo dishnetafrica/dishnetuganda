@@ -1282,8 +1282,9 @@ esac
 # from inside $( sh -c … ), one case arm running it, and bash -c — each refused on printed-only; then R7's three inherited
 # plants (qftool, wrapper, verbs), QF_FEES_ON_CMD's command chained after an echo on one line (setrun: a print is text only
 # as its line's last command), and an inert line (the control on the control) that must change nothing. ──
-VB109_WANT='@MEASURE: python3 -I scripts/harness/deploy-5.18.109/rh109q.py verbs109 <the final script> — its one line, written here@'
-VBX109_WANT='@MEASURE: python3 -I scripts/harness/deploy-5.18.108/rh108q.py verbs108 <the final script> — its one line, written here@'
+# measured 29 Dec 2026 on scripts/deploy-5.18.109.sh 2f1c7e04dd30d5ee… (cut 3's, committed cb21d6c), each reader's one line as it printed it
+VB109_WANT='lk=1 qftool=0 wrapper=0 verbs=0 setrun=0 probe=2 probes=qca6:1,scca1:1 wording=5 retired=0 cmds=FW_WORDING_CMD,QF_FULL_OFF_CMD,QF_FEES_OFF_CMD,QF_FEES_ON_CMD,QF_FULL_ON_CMD,EC_OFF_CMD,WB_OFF_CMD,CS_OFF_CMD,EC_REPAIR_CMD,WB_REPAIR_CMD,CS_REPAIR_CMD,EC_ON_CMD,CS_ON_CMD,WB_ON_CMD,O15_SET_CMD,O15_CLEAR_CMD,KB1_DRY_CMD,KB1_CMD,KB2_DRY_CMD,KB2_CMD printed-only=20 textvars=1 textvars-printed-only=1 at=9963,10013,10013,10015,10105'
+VBX109_WANT='lk=1 qftool=0 wrapper=0 verbs=0 setrun=1 probe=1 wording=0 cmds=QF_FULL_OFF_CMD,QF_FEES_OFF_CMD,QF_FEES_ON_CMD,QF_FULL_ON_CMD,EC_OFF_CMD,WB_OFF_CMD,CS_OFF_CMD,EC_REPAIR_CMD,WB_REPAIR_CMD,CS_REPAIR_CMD,EC_ON_CMD,CS_ON_CMD,WB_ON_CMD,O15_SET_CMD,O15_CLEAR_CMD printed-only=7'
 case "$VB109_WANT|$VBX109_WANT" in *@MEASURE*) VBM109=unmeasured ;; *) VBM109=measured ;; esac
 [ "$MODE109" != record ] || [ "$VBM109" = measured ] \
   || { echo "refusing: the static guard's expected lines are not measured yet (VB109_WANT, VBX109_WANT) — a record needs both: run each reader on the final script (MAP-rehearse §2 707–771: measured, never typed) and write its line here"; exit 2; }
