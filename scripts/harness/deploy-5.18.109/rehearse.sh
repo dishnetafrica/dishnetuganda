@@ -8993,14 +8993,23 @@ pf_rb109() {   # pf_rb109 KEY ARG… — a registered printf format printed as t
   # shellcheck disable=SC2059
   printf "$t" "$@"
 }
-asg_rb109() {   # asg_rb109 KEY [PLACEHOLDER VALUE]… — a registered NAME="…" assignment rendered as the script prints it: qtr109's
-                # placeholders replaced, the quotes taken off, \$ \" \\ \` unescaped; anything else is the harness's own fault
+asg_rb109() {   # asg_rb109 KEY [PLACEHOLDER VALUE]… — a registered NAME="…" assignment rendered as the script prints it: each
+                # PLACEHOLDER, written as the script writes it, replaced by its VALUE in one pass, the quotes taken off, \$ \" \\ \`
+                # unescaped; a placeholder the text does not hold, a pair missing, or an unescaped "$" left outside the
+                # placeholders is the harness's own fault. Not through qtr109 (R7-12): its "no $ left" is read after the values
+                # are in, and a VALUE may hold one — LOGW109's $(date -u …), which the script prints literally — so PUTBACK_CMD
+                # and ROLLBACK_CMD were never rendered. Here the "$" rule reads the text with its placeholders taken out
   local k="$1" t; shift
-  t="$(qtr109 "$k" "$@")" || { printf '<asg_rb109 %s unrendered>' "$k"; return 1; }
+  t="$(qtv109 "$k")" || { printf '<asg_rb109 %s unregistered>' "$k"; return 1; }
   python3 -I -c 'import re, sys
-m = re.fullmatch(r"[A-Z][A-Z0-9_]*=\"(.*)\"", sys.argv[1], re.S)
-assert m and "\n" not in m.group(1)
-sys.stdout.write(re.sub(r"\\([$\"\\`])", r"\1", m.group(1)))' "$t" 2>/dev/null \
+t, a = sys.argv[1], sys.argv[2:]
+m = re.fullmatch(r"[A-Z][A-Z0-9_]*=\"(.*)\"", t, re.S)
+assert m and "\n" not in m.group(1) and a and len(a) % 2 == 0
+b, v = m.group(1), dict(zip(a[0::2], a[1::2]))
+assert len(v) == len(a) // 2 and all(p.startswith("$") and p in b for p in v)
+pat = r"\\([$\"\\`])|" + "|".join(re.escape(p) for p in sorted(v, key=len, reverse=True))
+assert "$" not in re.sub(pat, "", b)
+sys.stdout.write(re.sub(pat, lambda x: x.group(1) if x.group(1) is not None else v[x.group(0)], b))' "$t" "$@" 2>/dev/null \
     || { echo "asg_rb109:$k" >> "$SB/anchor-missing"; printf '<asg_rb109 %s unrendered>' "$k"; return 1; }
 }
 on_rb109() {   # on_rb109 PLACES109-LINE KEY — KEY as NS-G1's and EVU-G1's rule reads it, from rh109q.py's own reading: on:<the
@@ -9162,8 +9171,10 @@ EXFULLOFF109="$(cmd109 QF_FULL_OFF_CMD)"; EXFEESOFF109="$(cmd109 QF_FEES_OFF_CMD
 EXECOFF109="$(cmd109 EC_OFF_CMD)"; EXWBOFF109="$(cmd109 WB_OFF_CMD)"; EXCSOFF109="$(cmd109 CS_OFF_CMD)"
 EXECON109="$(cmd109 EC_ON_CMD)"; EXWBON109="$(cmd109 WB_ON_CMD)"; EXCSON109="$(cmd109 CS_ON_CMD)"
 EXECREP109="$(cmd109 EC_REPAIR_CMD)"; EXWBREP109="$(cmd109 WB_REPAIR_CMD)"; EXCSREP109="$(cmd109 CS_REPAIR_CMD)"
+# (each repair line paired with its key as "COMMAND|KEY": the key is what follows the LAST "|" — the command holds pipes of its
+# own, so ${x109#*|} read the rest of the command as the key and no repair line could match: R7-12)
 EXPB109="$(asg_rb109 rb8.putback '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109" '$(LOGW putback)' "$(LOGW109 putback)")"
-check "$(for x109 in "$EXFULLOFF109" "$EXFEESOFF109" "$EXFEESON109" "$EXFULLON109" "$EXECOFF109" "$EXWBOFF109" "$EXCSOFF109" "$EXECON109" "$EXWBON109" "$EXCSON109" "$EXECREP109" "$EXWBREP109" "$EXCSREP109" "$EXPB109"; do case "$x109" in ''|'<'*) echo bad ;; esac; done | grep -c .)|$(has "$EXFULLOFF109" '--key connection_quote_full_enabled --value 0')$(has "$EXFEESOFF109" '--key quote_fees_enabled --value 0')$(has "$EXECOFF109" '--key existing_customer_enabled --value 0')$(has "$EXWBOFF109" '--key winback_ended_enabled --value 0')$(has "$EXCSOFF109" '--key customer_standing_enabled --value 0')|$(has "$EXFEESON109" '--key quote_fees_enabled --value 1')$(has "$EXFULLON109" '--key connection_quote_full_enabled --value 1')$(has "$EXECON109" '--key existing_customer_enabled --value 1')$(has "$EXWBON109" '--key winback_ended_enabled --value 1')$(has "$EXCSON109" '--key customer_standing_enabled --value 1')|$(for x109 in "$EXECREP109|existing_customer_enabled" "$EXWBREP109|winback_ended_enabled" "$EXCSREP109|customer_standing_enabled"; do has "${x109%|*}" "git -C $REPO archive $P109 $P/lib $P/profiles $P/tools | docker exec -i -u "; has "${x109%|*}" " _ $PDD104_IN $P ${x109#*|} 2>&1 "; done | paste -sd '' -)|$(has "$EXPB109" "( cd $REPO && git checkout $B109 && { bash scripts/deploy-hybrid.sh; git checkout -; } ) ")|$( [ "$(asg_rb109 inf109.rbcmd '$REPO' "$REPO" '$EXPECTED_VERSION' "$V109" '$(LOGW rollback)' "$(LOGW109 rollback)")" = "$EXP_ROLLBACK109" ] && echo control)" \
+check "$(for x109 in "$EXFULLOFF109" "$EXFEESOFF109" "$EXFEESON109" "$EXFULLON109" "$EXECOFF109" "$EXWBOFF109" "$EXCSOFF109" "$EXECON109" "$EXWBON109" "$EXCSON109" "$EXECREP109" "$EXWBREP109" "$EXCSREP109" "$EXPB109"; do case "$x109" in ''|'<'*) echo bad ;; esac; done | grep -c .)|$(has "$EXFULLOFF109" '--key connection_quote_full_enabled --value 0')$(has "$EXFEESOFF109" '--key quote_fees_enabled --value 0')$(has "$EXECOFF109" '--key existing_customer_enabled --value 0')$(has "$EXWBOFF109" '--key winback_ended_enabled --value 0')$(has "$EXCSOFF109" '--key customer_standing_enabled --value 0')|$(has "$EXFEESON109" '--key quote_fees_enabled --value 1')$(has "$EXFULLON109" '--key connection_quote_full_enabled --value 1')$(has "$EXECON109" '--key existing_customer_enabled --value 1')$(has "$EXWBON109" '--key winback_ended_enabled --value 1')$(has "$EXCSON109" '--key customer_standing_enabled --value 1')|$(for x109 in "$EXECREP109|existing_customer_enabled" "$EXWBREP109|winback_ended_enabled" "$EXCSREP109|customer_standing_enabled"; do has "${x109%|*}" "git -C $REPO archive $P109 $P/lib $P/profiles $P/tools | docker exec -i -u "; has "${x109%|*}" " _ $PDD104_IN $P ${x109##*|} 2>&1 "; done | paste -sd '' -)|$(has "$EXPB109" "( cd $REPO && git checkout $B109 && { bash scripts/deploy-hybrid.sh; git checkout -; } ) ")|$( [ "$(asg_rb109 inf109.rbcmd '$REPO' "$REPO" '$EXPECTED_VERSION' "$V109" '$(LOGW rollback)' "$(LOGW109 rollback)")" = "$EXP_ROLLBACK109" ] && echo control)" \
       "0|yesyesyesyesyes|yesyesyesyesyes|yesyesyesyesyesyes|yes|control" \
   "109-N34-0c the commands this step and H1–H2 run, each rendered from its own assignment in the script with the sandbox's values (cmd109: owner_cmds' QF and E/V/U off, on and repair lines — each repair 5.18.109's own set_config from the release commit's git archive, as the book's owner, against the data folder; asg_rb109: PUTBACK_CMD); the second renderer's control: ROLLBACK_CMD rendered by it equals 109-infra's own composition (EXP_ROLLBACK109)"
 ONS_RB109=""
