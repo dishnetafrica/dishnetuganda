@@ -188,7 +188,14 @@ calls** (exactly). `$P` = `dishnet-hybrid-sudan`; `$PD` = the installed plugin; 
 - **Read by:** every 109-10 sweep (`grep -cFf`); `rh109q.py prods109`/`kyc109` as drafted (`work/partD.sh` passes
   FWN109: `cat=names`, one spelling per item — the one `kyc_add` writes; the pin root also works: `cat=ok`).
 - **rehearse.sh calls:** the sweeps (a) over every run output, `$OUT109` log, state file and sheet (0 hits; 0600 sheets
-  counted, never printed); (b) the positive control: `fee-amount-now.sh`'s log and `fw-wording.sh`'s log in `$SALES104`
+  counted, never printed); **amended 29 Dec (R7-13, an accepted behaviour of the script, not a harness reading
+  defect):** over 5.18.109's own records FW-G1's names are judged outside exactly two lines that git itself prints when
+  the printed put-back (`PUTBACK_CMD`, `deploy-5.18.109.sh:14087`) checks out the baseline without `-q`: `HEAD is now at
+  <BASELINE_COMMIT> <subject>` and `Previous HEAD position was <BASELINE_COMMIT> <subject>`, the subject read from git. 5.18.108's
+  public release subject names the fee product, so those lines carry it in git's words, never the catalogue's data. Bound:
+  every record exempted this way holds the `HEAD is now at` line exactly, and the reading is text-mode (a record with a NUL
+  byte is still judged). 109-N46c‴ counts the exempt records and proves the rule both ways. The exemption is the owner's
+  to accept; a later release can make both checkouts `-q` instead (the script is final for 5.18.109); (b) the positive control: `fee-amount-now.sh`'s log and `fw-wording.sh`'s log in `$SALES104`
   each hold the amount ≥ 1 and the fee name ≥ 1; (c) a planted control file holding one name and one amount, found, then
   removed. **The readers' controls — 109-infra n (`rehearse.sh:2706–2719`, its one check at `:2717–2719`), read on the chain's
   book as 108-9 left it, BEFORE 109-pre (never S0), each answer below exactly what that check expects:**

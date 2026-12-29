@@ -2426,6 +2426,19 @@ check "$H8A_109|$H8B_109|$H8C_109|$H8D_109|$H8E_109|$(left109)|$(( $(n103 "$(gre
       "$MOUNT|0|absent|$MOUNT|1|unspent|absent|$MOUNT|1|unspent|$MOUNT|1|spent|blocked|removed|absent|0|0" \
   "109-infra h H8′ in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail109 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB109#$PD/} (the first file the release adds under tests/: nothing places one before the copy) and is spent — every read answering the mount; the folder removed, none of $V109's files on disk; 108's H8 never fired"
 : > "$SB/dhfail109.fired"; : > "$SB/dhfail109.passed"
+# H8′'s refusal arm (the review of R7-3, F2): where its path is already taken the hook refuses — "notblocked" in
+# dhfail109.passed, nothing logged as fired, nothing made — and is spent. Planted as a plain file (never the hook's own folder),
+# read, removed with any parent folder it made. Under the old unconditional form (mkdir …; echo fired) this leg reads fired 1
+# and notblocked 0: it is the control on that arm
+DHP109="$(dirname "$DHB109")"; if [ -d "$DHP109" ]; then H8P109=kept; else mkdir -p "$DHP109"; H8P109=made; fi
+printf 'rh109 H8F plant\n' > "$DHB109"; H8FS_109="$(sha256sum < "$DHB109" | cut -c1-16)"
+armdh109
+H8F_109="$(dhrun109 'bash scripts/deploy-hybrid.sh')|$(grep -c . "$SB/dhfail109.fired")|$(grep -cx notblocked "$SB/dhfail109.passed")|$( [ -e "$SB/.dhfail109" ] && echo unspent || echo spent)|$( [ -f "$DHB109" ] && [ "$(sha256sum < "$DHB109" | cut -c1-16)" = "$H8FS_109" ] && [ ! -e "$DHB109/.rh109-dhfail-blocker" ] && echo untouched || echo changed)|$(dhunblock109)"
+rm -f "$DHB109" "$SB/.dhfail109"; [ "$H8P109" = kept ] || rmdir "$DHP109" 2>/dev/null
+check "$H8F_109|$( [ -e "$DHB109" ] && echo left || echo gone)|$( [ -d "$DHP109" ] && echo parent || echo noparent)|$(left109)" \
+      "$MOUNT|0|1|spent|untouched|other|gone|$( [ "$H8P109" = kept ] && echo parent || echo noparent)|0" \
+  "109-infra h H8′'s refusal arm (the review of R7-3): with its path already taken — a plain file planted at ${DHB109#$PD/} — deploy-hybrid's read answers the mount and the hook refuses: notblocked once, nothing logged as fired, the plant untouched (a file, its bytes, no blocker inside), the hook spent, dhunblock109 reading it as not its own ('other'); the plant removed (its parent folder $H8P109, as found), none of $V109's files on disk. The old unconditional form would read fired 1 and notblocked 0 here"
+: > "$SB/dhfail109.fired"; : > "$SB/dhfail109.passed"
 # H14's control: unarmed, the script's DB_OWNER reading answers the book's owner (owner104's own reading); .noowner109
 # armed, the same reading answers nothing with exit 1, twice (armed for a whole run: run109 spends it when its run ends),
 # while a stat of another file still answers; removed, the owner again
@@ -2437,6 +2450,25 @@ rm -f "$SB/.noowner109"
 H14C_109="$(dk104 exec ucrm stat -c %u:%g "$PDD104_IN/plugin.sqlite3" 2>/dev/null)"
 check "$H14A_109|$H14B_109|$( [ "$H14C_109" = "$NOW_109" ] && echo owner)" "owner|rc=1|rc=1|other|2|armed|owner" \
   "109-infra h H14 (.noowner109, MAP-seed's) in the stand-in docker: unarmed, the script's own DB_OWNER reading answers the book's owner; armed, that reading answers nothing with exit 1, every time while armed (one whole run), a stat of another file untouched; removed, the owner again"
+# rh109q.py logmig's entry boundary (the review of R7-7, F4): pcause093 is read from the first PARTIAL entry for 093 — its line
+# and the lines after it up to the next "[YYYY-MM-DD HH:MM:SS] " head (MigrationRunner::log's), never from the entry after it.
+# Two synthetic logs in that format, in the step's work folder: (a) a PARTIAL entry with no known cause, then a new entry
+# naming the planted trigger, reads other; (b) the same PARTIAL entry continued by an untimestamped line naming it reads
+# trigger. The control on the control: a copy of the reader whose ENTRY never matches reads (a) as trigger
+LMD109="$(mktemp -d -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"; LMF093_109="$(sed -nE "s/^F093 = '([^']+)'$/\1/p" "$H109/rh109q.py")"
+printf '[2027-01-01 00:00:00] PARTIAL: %s (1 of 2) — INSERT INTO rh109_x … — no such table: rh109_y\n[2027-01-01 00:00:01] rh109 planted partial\n' "$LMF093_109" > "$LMD109/a.log"
+printf '[2027-01-01 00:00:00] PARTIAL: %s (1 of 2) — INSERT INTO rh109_x\n  VALUES (1) … — rh109 planted partial\n[2027-01-01 00:00:01] OK: 092_wa_no_ai.sql (1)\n' "$LMF093_109" > "$LMD109/b.log"
+python3 -I - "$H109/rh109q.py" "$LMD109/w.py" <<'PY' 2>/dev/null || echo "lmw109:copy" >> "$SB/anchor-missing"
+import sys
+s = open(sys.argv[1], encoding='utf-8').read()
+a = "ENTRY = re.compile(r'^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\] ')"
+assert s.count(a) == 1, s.count(a)
+open(sys.argv[2], 'w', encoding='utf-8').write(s.replace(a, "ENTRY = re.compile(r'(?!x)x')"))
+PY
+check "$( [ -n "$LMF093_109" ] && echo named)|$(kv109 "$(q109 logmig "$LMD109/a.log" 2>/dev/null)" pcause093)|$(kv109 "$(q109 logmig "$LMD109/b.log" 2>/dev/null)" pcause093)|$(kv109 "$(python3 -I "$LMD109/w.py" logmig "$LMD109/a.log" 2>/dev/null)" pcause093)" \
+      "named|other|trigger|trigger" \
+  "109-infra h logmig's entry boundary (the review of R7-7): on two logs in MigrationRunner's own line format, the first PARTIAL entry for 093 read to the next entry head and no further — a PARTIAL entry with no known cause followed by a new entry naming the planted trigger reads other; the same entry continued by an untimestamped line naming it reads trigger; the control on the control: the reader with its entry head never matching reads the first log as trigger"
+rm -rf "${LMD109:?}"
 : > "$SB/noowner109.fired"
 # H1′ and H9′ in the stand-in web's public.php (MAP-rehearse §3.3). H1′ after .noboot107's line, BEFORE the boot line, with
 # rh109's probe beside it (a probe that never boots); H9′ after .redirect108's line, before `$page = …`. THE ORDER, measured
@@ -6828,8 +6860,9 @@ check "$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(sget109
 # through the poll); 093's own line keyed (B), the owner's steps withheld, AFTER_CMD alone after "Then --after-only again" ──
 aft109 "109-N14b" NOTYET $L2ON109
 # AFTER_CMD three times in a NOT YET --after-only (B3's first trial, 28 Dec): the summary's "check it" block prints it twice
-# (this run's next, and again after each of the owner's steps) and the NOT YET verdict once more — 5.18.108's own three echo
-# sites (scripts/deploy-5.18.108.sh :16174, :16176, :16259), carried; the third field reads the one after NOT YET's words
+# (this run's next, and again after each of the owner's steps) and the NOT YET verdict once more — scripts/deploy-5.18.109.sh
+# :17976 and :17978 (under MODE != rollback, :17972) and :18133 (after NOT YET's line), carried from 5.18.108's own three
+# (scripts/deploy-5.18.108.sh :16174, :16176, :16259); the third field reads the one after NOT YET's words
 check "$(ny109b3 2 "$WHYB109B3" "$AFT109")|$(why109 "$AFT109")|$(TX="$(qtv109 v109.b3nyafter)" awk 'f { print; exit } index($0, ENVIRON["TX"]) { f = 1 }' <<<"$AFT109")|$(grep -cxF -- "      $EXP_AFTER109" <<<"$AFT109")|$(grep -cF -- "$(qtv109 ow.b3head)" <<<"$AFT109")|$(nw109b3 "$MW_AFTER109" 2 "$AFT109")|$(lead109b3 "$AFT109")|$(grep -cxF -- "$(ca1f109b3 "$(mgo109b3 "$AFT109")")" <<<"$AFT109")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$AFT109")|$(air109b3 "$AFT109")" \
       "1|B|      $EXP_AFTER109|3|0|0|1111|1|1|0" \
   "109-N14b1 --after-only before master's pass: NOT YET (exit 3) — its line '093: 2 of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it …' keyed (B); AFTER_CMD alone on the line after 'Then --after-only again, its own command, alone, with its own log:'; no owner's step and no NOT WHOLE verdict line (NOT YET withholds both); the same lead, MG-CA1 FAIL with the repair named and MG-CA2 FAIL judged (rp=fix in this run too); no 093 line speaks of an AI reply"
@@ -8996,7 +9029,8 @@ pf_rb109() {   # pf_rb109 KEY ARG… — a registered printf format printed as t
 asg_rb109() {   # asg_rb109 KEY [PLACEHOLDER VALUE]… — a registered NAME="…" assignment rendered as the script prints it: each
                 # PLACEHOLDER, written as the script writes it, replaced by its VALUE in one pass, the quotes taken off, \$ \" \\ \`
                 # unescaped; a placeholder the text does not hold, a pair missing, or an unescaped "$" left outside the
-                # placeholders is the harness's own fault. Not through qtr109 (R7-12): its "no $ left" is read after the values
+                # placeholders, or a placeholder never substituted (held only inside an escape), is the harness's own fault
+                # (the review of R7-12). Not through qtr109 (R7-12): its "no $ left" is read after the values
                 # are in, and a VALUE may hold one — LOGW109's $(date -u …), which the script prints literally — so PUTBACK_CMD
                 # and ROLLBACK_CMD were never rendered. Here the "$" rule reads the text with its placeholders taken out
   local k="$1" t; shift
@@ -9006,10 +9040,18 @@ t, a = sys.argv[1], sys.argv[2:]
 m = re.fullmatch(r"[A-Z][A-Z0-9_]*=\"(.*)\"", t, re.S)
 assert m and "\n" not in m.group(1) and a and len(a) % 2 == 0
 b, v = m.group(1), dict(zip(a[0::2], a[1::2]))
-assert len(v) == len(a) // 2 and all(p.startswith("$") and p in b for p in v)
+assert len(v) == len(a) // 2 and all(p.startswith("$") for p in v)
 pat = r"\\([$\"\\`])|" + "|".join(re.escape(p) for p in sorted(v, key=len, reverse=True))
 assert "$" not in re.sub(pat, "", b)
-sys.stdout.write(re.sub(pat, lambda x: x.group(1) if x.group(1) is not None else v[x.group(0)], b))' "$t" "$@" 2>/dev/null \
+u = set()
+def r(x):
+    if x.group(1) is not None:
+        return x.group(1)
+    u.add(x.group(0))
+    return v[x.group(0)]
+o = re.sub(pat, r, b)
+assert u == set(v), "a placeholder never substituted"
+sys.stdout.write(o)' "$t" "$@" 2>/dev/null \
     || { echo "asg_rb109:$k" >> "$SB/anchor-missing"; printf '<asg_rb109 %s unrendered>' "$k"; return 1; }
 }
 on_rb109() {   # on_rb109 PLACES109-LINE KEY — KEY as NS-G1's and EVU-G1's rule reads it, from rh109q.py's own reading: on:<the
@@ -9177,6 +9219,17 @@ EXPB109="$(asg_rb109 rb8.putback '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109" '$(L
 check "$(for x109 in "$EXFULLOFF109" "$EXFEESOFF109" "$EXFEESON109" "$EXFULLON109" "$EXECOFF109" "$EXWBOFF109" "$EXCSOFF109" "$EXECON109" "$EXWBON109" "$EXCSON109" "$EXECREP109" "$EXWBREP109" "$EXCSREP109" "$EXPB109"; do case "$x109" in ''|'<'*) echo bad ;; esac; done | grep -c .)|$(has "$EXFULLOFF109" '--key connection_quote_full_enabled --value 0')$(has "$EXFEESOFF109" '--key quote_fees_enabled --value 0')$(has "$EXECOFF109" '--key existing_customer_enabled --value 0')$(has "$EXWBOFF109" '--key winback_ended_enabled --value 0')$(has "$EXCSOFF109" '--key customer_standing_enabled --value 0')|$(has "$EXFEESON109" '--key quote_fees_enabled --value 1')$(has "$EXFULLON109" '--key connection_quote_full_enabled --value 1')$(has "$EXECON109" '--key existing_customer_enabled --value 1')$(has "$EXWBON109" '--key winback_ended_enabled --value 1')$(has "$EXCSON109" '--key customer_standing_enabled --value 1')|$(for x109 in "$EXECREP109|existing_customer_enabled" "$EXWBREP109|winback_ended_enabled" "$EXCSREP109|customer_standing_enabled"; do has "${x109%|*}" "git -C $REPO archive $P109 $P/lib $P/profiles $P/tools | docker exec -i -u "; has "${x109%|*}" " _ $PDD104_IN $P ${x109##*|} 2>&1 "; done | paste -sd '' -)|$(has "$EXPB109" "( cd $REPO && git checkout $B109 && { bash scripts/deploy-hybrid.sh; git checkout -; } ) ")|$( [ "$(asg_rb109 inf109.rbcmd '$REPO' "$REPO" '$EXPECTED_VERSION' "$V109" '$(LOGW rollback)' "$(LOGW109 rollback)")" = "$EXP_ROLLBACK109" ] && echo control)" \
       "0|yesyesyesyesyes|yesyesyesyesyes|yesyesyesyesyesyes|yes|control" \
   "109-N34-0c the commands this step and H1–H2 run, each rendered from its own assignment in the script with the sandbox's values (cmd109: owner_cmds' QF and E/V/U off, on and repair lines — each repair 5.18.109's own set_config from the release commit's git archive, as the book's owner, against the data folder; asg_rb109: PUTBACK_CMD); the second renderer's control: ROLLBACK_CMD rendered by it equals 109-infra's own composition (EXP_ROLLBACK109)"
+# asg_rb109's refusals read in the harness (the review of R7-12): each in a subshell, so its registry entry and its
+# anchor-missing line stay in a folder of its own — a pair missing (PUTBACK's $(LOGW putback)), a placeholder held only inside
+# an escape (never substituted: the old form rendered it and passed), and the positive form beside it (an escaped $ kept)
+AR0_109="$(mktemp -d -p "${RH109_WORK:-${TMPDIR:-/tmp}}")"
+AR1_109="$(SB="$AR0_109"; asg_rb109 rb8.putback '$REPO' "$REPO" '$BASELINE_COMMIT' "$B109")"
+AR2_109="$(SB="$AR0_109"; QT109[zz.asg109esc]='ZZ_CMD="cd \$REPO && true"'; asg_rb109 zz.asg109esc '$REPO' "$REPO")"
+AR3_109="$(SB="$AR0_109"; QT109[zz.asg109pos]='ZZ_CMD="cd $REPO && echo \$HOME"'; asg_rb109 zz.asg109pos '$REPO' /rh109-r)"
+check "$AR1_109|$AR2_109|$AR3_109|$(grep -cx 'asg_rb109:rb8.putback' "$AR0_109/anchor-missing" 2>/dev/null)|$(grep -cx 'asg_rb109:zz.asg109esc' "$AR0_109/anchor-missing" 2>/dev/null)|$( [ -n "${QT109[zz.asg109esc]+set}" ] && echo leaked || echo kept-in)" \
+      '<asg_rb109 rb8.putback unrendered>|<asg_rb109 zz.asg109esc unrendered>|cd /rh109-r && echo $HOME|1|1|kept-in' \
+  "109-N34-0c′ the second renderer's refusals (the review of R7-12): a pair missing refused and named in anchor-missing; a placeholder held only inside an escape refused (never substituted); an escaped \$ beside a substituted placeholder kept as the script prints it; each read in a subshell with a folder of its own, nothing left in the registry"
+rm -rf "${AR0_109:?}"
 ONS_RB109=""
 for v109 in QF_FEES_ON_CMD QF_FULL_ON_CMD EC_ON_CMD WB_ON_CMD CS_ON_CMD; do
   case "$v109" in   # each command is a pipeline: chosen by name, never split out of a joined string
@@ -10445,12 +10498,21 @@ nhitZ109() { xargs -r grep -lF -f "$1" 2>/dev/null | wc -l | tr -d ' '; }   # nh
 # subject unread the two lines match nothing, so every hit is judged: it fails closed
 GSUBJ_Z109="$(git -C "$REPO" log -1 --format=%s "$B109" 2>/dev/null)"
 fwnownZ109() {   # fwnownZ109 — of the files named on stdin, how many hold an FW-G1 name outside git's two lines naming $B109 by its subject
+  # read as text (-a, the review of R7-13): grep stops writing lines from a file it judges binary, so without it a record
+  # holding a NUL byte and then a name would move silently from the judged count into the exempt one
   local f109 n109=0
   while IFS= read -r f109; do
-    [ -n "$f109" ] && grep -qF -f "$FWN109" "$f109" 2>/dev/null || continue
-    grep -vxF -e "HEAD is now at $B109 $GSUBJ_Z109" -e "Previous HEAD position was $B109 $GSUBJ_Z109" "$f109" 2>/dev/null | grep -qF -f "$FWN109" && n109=$((n109 + 1))
+    [ -n "$f109" ] && grep -aqF -f "$FWN109" "$f109" 2>/dev/null || continue
+    grep -avxF -e "HEAD is now at $B109 $GSUBJ_Z109" -e "Previous HEAD position was $B109 $GSUBJ_Z109" "$f109" 2>/dev/null | grep -aqF -f "$FWN109" && n109=$((n109 + 1))
   done
   echo "$n109"
+}
+fwgZ109() {   # fwgZ109 — of the files named on stdin, those holding an FW-G1 name ONLY in git's two lines naming $B109 by its subject
+  local f109
+  while IFS= read -r f109; do
+    [ -n "$f109" ] && grep -aqF -f "$FWN109" "$f109" 2>/dev/null || continue
+    grep -avxF -e "HEAD is now at $B109 $GSUBJ_Z109" -e "Previous HEAD position was $B109 $GSUBJ_Z109" "$f109" 2>/dev/null | grep -aqF -f "$FWN109" || printf '%s\n' "$f109"
+  done
 }
 check "$(grep -cF 'say "== fw-wording $MODE — ' "$REPO/scripts/fw-wording.sh" 2>/dev/null)$(grep -cF 'say "== fee-amount-now — ' "$REPO/scripts/fee-amount-now.sh" 2>/dev/null)|$(tail -n +"$(( AM0_109 + 1 ))" "$SB/anchor-missing" 2>/dev/null | grep -c '^rh109:list')" "11|0" \
   "109-N46c-0 the lists: 107's four, 104's three and 108's six re-read from their own rehearsals after each one's section heading, each its one definition, asserted, sourced; the two tools' banners each their tool's own text, found once in it"
@@ -10466,7 +10528,7 @@ check "$(grep -cF 'say "== fw-wording $MODE — ' "$REPO/scripts/fw-wording.sh" 
 # archived plans', 108's kits' and O15's plans' names stay judged over all six releases, as S108H judged them.
 RECL_Z109="$(recs109)"; OWNL_Z109="$(own109)"; OLDL_Z109="$(old109)"; SHTL_Z109="$(shts109)"; SH9L_Z109="$(shts9_109)"; TOOLL_Z109="$(toolrec109)"; KJ9L_Z109="$(keptj109)"; KJ8L_Z109="$(keptj108)"
 NHR_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NM109F")"; FHR_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$FORMS109")"; N8R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NAMES108")"; K8R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$KITA108")"
-N9R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NAMES109")"; FWR_Z109="$(printf '%s\n' "$OWNL_Z109" | fwnownZ109)"; FWG_Z109="$(( $(printf '%s\n' "$OWNL_Z109" | nhitZ109 "$FWN109") - FWR_Z109 ))"; K9R_Z109="$(printf '%s\n' "$OWNL_Z109" | nhitZ109 "$KITA109")"; AMR_Z109="$(printf '%s\n' "$OWNL_Z109" | amtfI109)"
+N9R_Z109="$(printf '%s\n' "$RECL_Z109" | nhitZ109 "$NAMES109")"; FWR_Z109="$(printf '%s\n' "$OWNL_Z109" | fwnownZ109)"; FWGL_Z109="$(printf '%s\n' "$OWNL_Z109" | fwgZ109)"; FWG_Z109="$(grep -c . <<<"$FWGL_Z109")"; K9R_Z109="$(printf '%s\n' "$OWNL_Z109" | nhitZ109 "$KITA109")"; AMR_Z109="$(printf '%s\n' "$OWNL_Z109" | amtfI109)"
 AMH_Z109="$(printf '%s\n' "$OWNL_Z109" | amthexZ109)"   # said only where AMR is not 0: the hits' files, and how many hold an amount only beside a hex letter
 FWO_Z109="$(printf '%s\n' "$OLDL_Z109" | nhitZ109 "$FWN109")"; K9O_Z109="$(printf '%s\n' "$OLDL_Z109" | nhitZ109 "$KITA109")"   # 104's to 108's: counted, said, never judged
 NHS_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$NM107F")"; FHS_Z109="$(printf '%s\n' "$SHTL_Z109" | nhitZ109 "$FORMS109")"
@@ -10487,10 +10549,18 @@ check "$NHR_Z109|$FHR_Z109|$N8R_Z109|$K8R_Z109|$N9R_Z109|$FWR_Z109|$K9R_Z109|$AM
       "0|0|0|0|0|0|0|0|0|0|00000|logs|00000|0000|kept|600|600|600|yyyyyyyyyyyyyyyyyyy|0" \
   "109-N46c the records of $V109's to $V104's but the sheets and the tools' own ($NRC_Z109 files: $NOW_Z109 of $V109's own — terminals, logs (the printed commands' and repair-093.sh's among them), state and rollback records, row digests, case files, held actions, request records, boot outputs, A13's, R18's and the alone lines, and every record of the older lists written since 109-pre2, master's passes among them — and $NOL_Z109 of $V108's to $V104's, each older than the amounts' plant; the two make the whole): in all of them no planted name (the chain's names, RH104/106/107/108/109SECRET-), no fixture number (the chain's ranges and $V109's, each in its four forms and its last nine digits), none of the archived plans', 108's kits' plans' or O15's plans' names; in $V109's own none of FW-G1's product names (but in git's own two lines naming the put-back's commit by its subject, 109-N46c‴) or the kits' and no amount of AMOUNTS109's as a whole number (FIXTURES F1 (a)) — in $V108's to $V104's $FWO_Z109 hold a product's name and $K9O_Z109 a kit's, by design (5.18.108's and 5.18.107's own wording tools name the fee and the support product: counted, said, never judged), the amounts not read there (planted after every one of them); the sheets ($NSC_Z109, each of $V109's mode 600) none of the chain's names and no number — of them $N8S_Z109 hold an archived plan's name, $K8S_Z109 a kit's plan name, $N9S_Z109 an O15 plan's name, $FWS_Z109 a product's name and $K9S_Z109 a kit's, and $AMS_Z109 of $V109's $NS9_Z109 an amount (the cash sheet carries uCRM's prices by design), all counted, never printed; the printed tools' own records ($NTC_Z109: $NTR_Z109 of their runs, the rest their logs, mode 600) no mark, no number and no plan name — $FWT_Z109 hold a product's name, $K9T_Z109 a kit's and $AMT_Z109 an amount, by design: the fee's name and its amount each in a fw-wording log ($FWLC_Z109) and a fee-amount-now log ($FALC_Z109), the control; the kept JSONs ($NKJ_Z109, mode 600) none of 109's range or 108's, their marks or a plan name — the amount in $KJA_Z109 of 109's (the texts fw-wording.sh replaced), the control; every list read some"
 [ "$(n103 "$AMR_Z109")" -eq 0 ] || echo "  note  RH-NOTE 109-N46c: $AMR_Z109 of $V109's own records hold one of AMOUNTS109's amounts as a whole number ($AMH_Z109): a hit with a hex letter beside it may be a digest, never yet a price — the binding rule bounds a match by digits only, so each is to be inspected before it is called a leak; no amount printed"
-CG_Z109="$SCNZ_109/putback-git-ctl.txt"; printf 'HEAD is now at %s %s\n' "$B109" "$GSUBJ_Z109" > "$CG_Z109"; chmod 600 "$CG_Z109"; GC1_Z109="$(fwnownZ109 <<<"$CG_Z109")"
-head -n1 "$FWN109" >> "$CG_Z109"; GC2_Z109="$(fwnownZ109 <<<"$CG_Z109")"; rm -f "$CG_Z109"
-check "$( [ -n "$GSUBJ_Z109" ] && grep -qF -f "$FWN109" <<<"$GSUBJ_Z109" && echo names)|$( [ "$(n103 "$FWG_Z109")" -ge 1 ] && echo some)|$GC1_Z109|$GC2_Z109" "names|some|0|1" \
-  "109-N46c‴ (R7-13) git's own two lines naming the put-back's commit by its subject — 'HEAD is now at $B109 …' and 'Previous HEAD position was $B109 …', which PUTBACK_CMD's documented git checkout prints (109-N41c): the subject, read from git, names an FW-G1 product in git's words (the public release subject, never the catalogue's data); $FWG_Z109 of $V109's own records hold such a name in those two lines only — counted, said, never judged; the rule's control: such a line alone reads 0, and the same file with an FW-G1 name on a line of its own reads 1 (no name printed)"
+# the exemption's bound: every exempt record holds git's own 'HEAD is now at $B109 <subject>' line exactly — it is the
+# put-back's output, by its content (the review of R7-13: the exemption may never take in another record)
+FWGX_Z109="$(printf '%s\n' "$FWGL_Z109" | while IFS= read -r f109; do [ -n "$f109" ] || continue; grep -aqxF -- "HEAD is now at $B109 $GSUBJ_Z109" "$f109" || echo "$f109"; done | grep -c .)"
+CG_Z109="$SCNZ_109/putback-git-ctl.txt"
+printf 'HEAD is now at %s %s\n' "$B109" "$GSUBJ_Z109" > "$CG_Z109"; chmod 600 "$CG_Z109"; GC1_Z109="$(fwnownZ109 <<<"$CG_Z109"):$(fwgZ109 <<<"$CG_Z109" | grep -c .)"
+head -n1 "$FWN109" >> "$CG_Z109"; GC2_Z109="$(fwnownZ109 <<<"$CG_Z109")"
+printf 'Previous HEAD position was %s %s\n' "$B109" "$GSUBJ_Z109" > "$CG_Z109"; GC3_Z109="$(fwnownZ109 <<<"$CG_Z109")"
+head -n1 "$FWN109" >> "$CG_Z109"; GC4_Z109="$(fwnownZ109 <<<"$CG_Z109")"
+printf 'rh109 control\0\n%s\n' "$(head -n1 "$FWN109")" > "$CG_Z109"; GC5_Z109="$(fwnownZ109 <<<"$CG_Z109"):$(fwgZ109 <<<"$CG_Z109" | grep -c .)"
+rm -f "$CG_Z109"
+check "$( [ -n "$GSUBJ_Z109" ] && grep -qF -f "$FWN109" <<<"$GSUBJ_Z109" && echo names)|$( [ "$(n103 "$FWG_Z109")" -ge 1 ] && echo some)|$FWGX_Z109|$GC1_Z109|$GC2_Z109|$GC3_Z109|$GC4_Z109|$GC5_Z109" "names|some|0|0:1|1|0|1|1:0" \
+  "109-N46c‴ (R7-13, an accepted behaviour of the printed put-back, never a harness reading defect) git's own two lines naming the put-back's commit by its subject — 'HEAD is now at $B109 …' and 'Previous HEAD position was $B109 …', which PUTBACK_CMD's documented git checkout prints (not -q; 109-N41c): the subject, read from git, names an FW-G1 product in git's words (the public release subject, never the catalogue's data); $FWG_Z109 of $V109's own records hold such a name in those two lines only ($(printf '%s\n' "$FWGL_Z109" | sed 's#.*/##' | paste -sd, -)) — counted, said, never judged — and each of them holds git's 'HEAD is now at' line exactly (none outside the bound); the rule's controls: either line alone reads 0 and is listed exempt, the same file with an FW-G1 name on a line of its own reads 1, and a file holding a NUL byte and then a name reads 1, never exempt (no name printed)"
 # the CONTROLS: one file per list, each holding one of each fictitious kind (FORMS109's number, NAMES108's and NAMES109's names,
 # an amount, the marks — never a real name), planted, read through every scan above, removed; and three of the split's own:
 # 104's-to-108's class (a terminal of 108's whose mtime stands an hour before the amounts' plant: read as older, found by the

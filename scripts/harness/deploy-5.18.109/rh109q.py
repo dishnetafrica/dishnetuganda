@@ -30,8 +30,9 @@
 #   ledger DB             mig092= wa_no_ai= (rh108q.py's, unchanged), then mig093= wa_price_hi=<table|none>
 #   ledgerx DB            the same, then cks092= at092= sc092= cks071= sentinel= rows= obj092= last= (unchanged), then 093's:
 #                         cks093= sc093= obj093=<by name> typed093=<of 093's own type> col093= coltype093= after093=
-#   logmig LOG            migration.log per LINE: ok/partial/warning for 092 and 093, w071=, pcause093= (the first PARTIAL
-#                         line's cause: stray — there is already a table named; trigger — rh109 planted partial; planted —
+#   logmig LOG            migration.log per LINE: ok/partial/warning for 092 and 093, w071=, pcause093= (the cause in the
+#                         first PARTIAL entry for 093 — its line and the lines after it up to the next "[YYYY-MM-DD
+#                         HH:MM:SS] " head, R7-7: stray — there is already a table named; trigger — rh109 planted partial; planted —
 #                         mlog_add's fixture; check — CHECK constraint failed; other), mk= mkt= size= okoff092= okoff093=
 #                         paroff093= owner= lines=
 #   sched DB, evstat DB ID…, bookdig DB      (rh108q.py's, unchanged)
