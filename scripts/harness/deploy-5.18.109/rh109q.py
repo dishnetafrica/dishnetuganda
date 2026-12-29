@@ -400,6 +400,7 @@ def ledger(db, full):
 
 
 TRIM = re.compile(r'^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] --- earlier entries trimmed ---$')
+ENTRY = re.compile(r'^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] ')   # MigrationRunner::log's line head: one entry begins
 CAUSES = (('stray', 'there is already a table named'), ('trigger', 'rh109 planted partial'),
           ('planted', 'a line planted by the rehearsal'), ('check', 'CHECK constraint failed'))
 
@@ -413,7 +414,16 @@ def logmig(path):
         out.append('partial%s=%d' % (short, sum(1 for l in lines if 'PARTIAL: %s' % f in l)))
         out.append('warning%s=%d' % (short, sum(1 for l in lines if 'WARNING: %s has been modified after being applied (checksum mismatch)' % f in l)))
     out.append('w071=%d' % sum(1 for l in lines if 'WARNING: 071_dpo_payments.sql has been modified after being applied (checksum mismatch)' in l))
-    p1 = next((l for l in lines if 'PARTIAL: %s' % F093 in l), None)
+    # the cause is read from the PARTIAL entry, not its first physical line (B4's first trial, 28 Dec): the runner's summary
+    # carries each failing statement's first 80 characters (R/lib/MigrationRunner.php:235, :254), and 093's self-check INSERT
+    # spans lines, so its entry runs on to the next lines with the error last; an entry ends where the next one begins
+    i1 = next((i for i, l in enumerate(lines) if 'PARTIAL: %s' % F093 in l), None)
+    p1 = None
+    if i1 is not None:
+        j = i1 + 1
+        while j < len(lines) and not ENTRY.match(lines[j]):
+            j += 1
+        p1 = '\n'.join(lines[i1:j])
     out.append('pcause093=%s' % ('-' if p1 is None else next((k for k, needle in CAUSES if needle in p1), 'other')))
     m = TRIM.match(lines[0]) if lines else None
     out.append('mk=%d mkt=%s size=%d' % (1 if m else 0, utc_epoch(m.group(1)) if m else '-', len(b)))

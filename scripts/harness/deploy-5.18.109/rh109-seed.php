@@ -1627,7 +1627,13 @@ try {
             if (!rh109_has($pdo, 'notification_dedup')) throw new RuntimeException('wb_drop: notification_dedup is not there');
             if (rh109_obj($pdo, 'rh109_notification_dedup') !== null) throw new RuntimeException('wb_drop: the renamed table is there already');
             $dig = $bookKeep($keep, $tag, ['for' => 'wb_drop']);
+            // legacy_alter_table (A3's first trial, 28 Dec): a modern RENAME re-checks every view, and 027's v_lte_pending_jobs
+            // orders by j.run_after, a column 002's job_queue does not have — so SQLite refuses ("error in view
+            // v_lte_pending_jobs: no such column: j.run_after") on every book the release meets. The legacy form renames the
+            // table and its index alone; the book was kept first and wb_back puts it back whole
+            $pdo->exec('PRAGMA legacy_alter_table = ON');
             $pdo->exec('ALTER TABLE notification_dedup RENAME TO rh109_notification_dedup');
+            $pdo->exec('PRAGMA legacy_alter_table = OFF');
             if (rh109_has($pdo, 'notification_dedup')) throw new RuntimeException('wb_drop: not renamed');
             $afterBook($kt);
             $r += ['fixture' => 1, 'places' => '-', 'kept' => 'book', 'what' => 'notification_dedup renamed rh109_notification_dedup (the book kept first)', 'dig' => $dig];

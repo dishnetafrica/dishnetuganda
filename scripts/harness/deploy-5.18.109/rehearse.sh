@@ -2046,14 +2046,16 @@ verd109() {   # verd109 OUTPUT — the run's verdict as read: PASSED, PASSED093 
   else echo none; fi
 }
 p093n109() {   # p093n109 OUTPUT — the count the NOT WHOLE verdict line names (PASSED — 093 NOT WHOLE, deploy or --after-only), or nothing
+               # (the OUTPUT on standard input, never as an argument: a deploy's output passes 131,072 bytes, one argument's limit —
+               # B2's first trial, 28 Dec, where execve refused it and every NOT WHOLE verdict read as none)
   python3 -I -c 'import sys
-o, v, ms, a, b = sys.argv[1:6]
+o = sys.stdin.read(); v, ms, a, b = sys.argv[1:5]
 for m in ms.split(","):
     pre = "  %s (%s%s" % (v, m, a)
     for l in o.split("\n"):
         if l.startswith(pre) and l.endswith(b) and l[len(pre):len(l) - len(b)].isdigit():
             print(l[len(pre):len(l) - len(b)])
-            sys.exit(0)' "$1" "$V109" "$MW_DEP109,$MW_AFTER109" "$(qtv109 v109.p093a)" "$(qtv109 v109.p093b)" 2>/dev/null
+            sys.exit(0)' "$V109" "$MW_DEP109,$MW_AFTER109" "$(qtv109 v109.p093a)" "$(qtv109 v109.p093b)" 2>/dev/null <<<"$1"
 }
 why109() {   # why109 OUTPUT — the keyed closing line's form (MAP-rehearse §3.5 1; the script's MG093_WHY): B, U, R, W, other or none —
              # read from the first line holding "DO NOT ROLL BACK FOR THIS — nothing reads 093; ": the NOT WHOLE closing line, NOT
@@ -2338,7 +2340,10 @@ armpl109() { : > "$SB/.plant093touch109"; }                           # H2′: o
 armpt109() { : > "$SB/.part093touch109"; [ "${1:-}" != keep ] || : > "$SB/.part093keep109"; }   # H12 [keep]: 093 applied in part at stamp_copy's touch
 armo093() { case "${1:-comment}" in comment|shape) printf '%s\n' "${1:-comment}" > "$SB/.o093touch" ;; *) echo "armo093:${1:-}" >> "$SB/anchor-missing"; return 1 ;; esac; }   # H13 [comment|shape] (MAP-seed's): the installed 093 file changed at stamp_copy's touch
 armnoown109() { : > "$SB/.noowner109"; }                               # H14 (MAP-seed's): DB_OWNER's stat answers nothing, exit 1, for one whole run
-DHB109="$PD/$(tr ' ' '\n' <<<"$ADDED109" | grep . | grep -v '^tests/' | head -1)"   # H8′'s blocker: a folder where the release adds its first runtime file
+# H8′'s blocker: a folder where the release adds its first runtime file that cw_place does not place. cw_place (stage B)
+# puts EXPECTED_ADDED's lib/*.php classes in before deploy-hybrid's copy, so a folder at one of them cannot be made at
+# deploy-hybrid's mount read and nothing would block the copy (A1b's first trial, 28 Dec: N3a'' recorded the pin)
+DHB109="$PD/$(tr ' ' '\n' <<<"$ADDED109" | grep . | grep -v '^tests/' | grep -v '^lib/.*[.]php$' | head -1)"
 dhunblock109() {
   if [ -f "$DHB109/.rh109-dhfail-blocker" ] && [ -d "$DHB109" ] && [ "$(ls -A "$DHB109")" = ".rh109-dhfail-blocker" ]; then rm -rf "$DHB109"; echo removed
   elif [ -e "$DHB109" ]; then echo other; else echo absent; fi
@@ -2357,7 +2362,9 @@ fi
 if [ "${1:-}" = inspect ] && [ -f "@SB@/.dhfail109" ] && [ "$*" = 'inspect ucrm --format {{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' ]; then
   case "$(ps -o args= -p "$PPID" 2>/dev/null)" in
     *deploy-hybrid.sh\ --check*) echo dhcheck >> "@SB@/dhfail109.passed" ;;
-    *deploy-hybrid.sh*) rm -f "@SB@/.dhfail109"; mkdir -p "@BLOCK@" && : > "@BLOCK@/.rh109-dhfail-blocker"; echo fired >> "@SB@/dhfail109.fired" ;;
+    *deploy-hybrid.sh*) rm -f "@SB@/.dhfail109"
+      if [ ! -e "@BLOCK@" ] && mkdir -p "@BLOCK@" && : > "@BLOCK@/.rh109-dhfail-blocker"; then echo fired >> "@SB@/dhfail109.fired"
+      else echo notblocked >> "@SB@/dhfail109.passed"; fi ;;   # fired only when the blocker was made: a miss is a FAIL (A1b)
     *) echo notdh >> "@SB@/dhfail109.passed" ;;
   esac
 fi
@@ -2413,7 +2420,7 @@ H8E_109="$(dhunblock109)|$( [ -e "$DHB109" ] && echo blocked || echo absent)"
 rm -f "$SB/.dhfail109"
 check "$H8A_109|$H8B_109|$H8C_109|$H8D_109|$H8E_109|$(left109)|$(( $(n103 "$(grep -c . "$SB/dhfail108.fired")") - DF0_109 ))" \
       "$MOUNT|0|absent|$MOUNT|1|unspent|absent|$MOUNT|1|unspent|$MOUNT|1|spent|blocked|removed|absent|0|0" \
-  "109-infra h H8′ in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail109 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB109#$PD/} (the release's first added runtime file) and is spent — every read answering the mount; the folder removed, none of $V109's files on disk; 108's H8 never fired"
+  "109-infra h H8′ in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail109 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB109#$PD/} (the release's first added runtime file that cw_place does not place) and is spent — every read answering the mount; the folder removed, none of $V109's files on disk; 108's H8 never fired"
 : > "$SB/dhfail109.fired"; : > "$SB/dhfail109.passed"
 # H14's control: unarmed, the script's DB_OWNER reading answers the book's owner (owner104's own reading); .noowner109
 # armed, the same reading answers nothing with exit 1, twice (armed for a whole run: run109 spends it when its run ends),
@@ -4172,7 +4179,7 @@ pbx109() {   # pbx109 KIND DIFFERS READING — the block stage A prints from "  
   esac
   printf '%s\n' "$(qtv109 inf109.stopp)$l1" "" "$(pf109 p4.pbhead "$OUT109" "${B109:0:7}" "$w")"
   for k in $SW5_109; do pbkey109 "$k" "$rd"; done
-  printf '%s\n' "$(pf109 p4.pbnorest "$BV109" "")$(qtv109 p4.pbpre)$(qtr109 "$tl" '$BASELINE_VERSION' "$BV109" '$PUTBACK_SHOW' '')" "      $CPUT109" "$(qtv109 inf109.nochg)"
+  printf '%s\n' "$(pf109 p4.pbnorest "$BV109" "")$(pf109 p4.pbpre)$(qtr109 "$tl" '$BASELINE_VERSION' "$BV109" '$PUTBACK_SHOW' '')" "      $CPUT109" "$(qtv109 inf109.nochg)"
 }
 # the pb_tool weakened copy (S108H's pbswap108 on 5.18.109's reading): the pin's and the baseline's readings swapped
 PBTSW109="$(python3 -I -c 'import sys
@@ -4360,8 +4367,10 @@ check "$(checkgo109 "$O2A109")|$(okline "$O2A109" MG-G1 "$MGA109$AT2A109$MGB109"
       "yesyesnonono0|0|0|samekey|0|yes|ledger|yes|yes|yes|0|read107|yes" \
   "109-N2a 092 present and whole (S0): GO, nothing changed; MG-G1's 092 ok line — its checksum, 5 of 5, its five objects — names the ledger's own applied_at ($AT2A109, this rehearsal's reader's); MG-G1 093 absent (a first deploy); QF-G2 applies 093 on its trial ($STMTS109 statements), passes 092 over and reads it whole, 093's negative control reset=0; no 'negative control (092)' line ($BV109's 5.18.107 reading, retired: the same reading finds it in 5.18.107's own runs); LK-G1: file and store disagree on no key"
 # ── N2a′ — inverted (MAP-rehearse §1 fact 3): 5.18.109 writes MG_G1= and MG_CA2_SEEN= again (p4.mgg1w 1, p4.mgca2w 4, as
-# registered); a --check writes neither (no state file); D1's state file carries them (N18, step C) ──
-check "$(grep -cF -- "$(qtv109 p4.mgg1w)" "$DEPLOY109")|$(grep -cF -- "$(qtv109 p4.mgca2w)" "$DEPLOY109")|$(grep -cF -- "$(qtv109 mg9.state)" "$DEPLOY109")|$(states109)|$( [ -e "$STATE109" ] && echo statefile || echo none)" "1|4|1|0|none" \
+# registered); a --check writes neither (no state file); D1's state file carries them (N18, step C). Each counted by
+# occurrence, as the registry counts it (grep -o, never grep -c: the four MG_CA2_SEEN= writers share one line; A1's first
+# trial, 28 Dec) ──
+check "$(grep -oF -- "$(qtv109 p4.mgg1w)" "$DEPLOY109" | wc -l)|$(grep -oF -- "$(qtv109 p4.mgca2w)" "$DEPLOY109" | wc -l)|$(grep -oF -- "$(qtv109 mg9.state)" "$DEPLOY109" | wc -l)|$(states109)|$( [ -e "$STATE109" ] && echo statefile || echo none)" "1|4|1|0|none" \
   "109-N2a' 5.18.109's script writes MG_G1= once (with QF_COPY_UNIX, past DEPLOY) and MG_CA2_SEEN= in four places — 5.18.108's 0, inverted — and the --check left no state file (N18 reads D1's)"
 # ── N2b — absent (rh109-seed ledger092 absent: the five objects dropped, the two rows deleted, the book kept first), H1′ armed so
 # no boot of $BV109's runner applies it again during the run: MG-G1's "open the plugin in uCRM once", nothing changed, the plant
@@ -6199,14 +6208,14 @@ PY
 }
 bf093n109() {   # bf093n109 OUTPUT — the count of migration 093's failures FAILED's verdict line names (its ", and N of migration 093's besides" clause, b2.f093), or nothing
   python3 -I -c 'import re, sys
-o, v, m, fw, t = sys.argv[1:6]
+o = sys.stdin.read(); v, m, fw, t = sys.argv[1:5]   # the OUTPUT on standard input (p093n109: the limit of one argument)
 pre, suf = t.split("$MG093_FAIL")
 rx = re.compile(re.escape(fw + pre) + r"([0-9]+)" + re.escape(suf))
 for l in o.split("\n"):
     if l.startswith("  %s (%s): " % (v, m)):
         x = rx.search(l)
         if x:
-            print(x.group(1)); break' "$1" "$V109" "$MW_DEP109" "$(qtv109 inf109.failedw)" "$(qtv109 b2.f093)" 2>/dev/null
+            print(x.group(1)); break' "$V109" "$MW_DEP109" "$(qtv109 inf109.failedw)" "$(qtv109 b2.f093)" 2>/dev/null <<<"$1"
 }
 bfids109() { grep -E '^  FAIL  ' <<<"$1" | awk '{print $2}' | sort | uniq -c | awk '{printf "%s%s×%s", (NR > 1 ? "," : ""), $2, $1}'; }   # bfids109 OUTPUT — each FAIL line's check id, with its count
 I017_109="$PD/migrations/017_wa_conversation_store.sql"
@@ -6645,11 +6654,11 @@ mgo109b3() {   # mgo109b3 OUTPUT — the mg093 reading MG-CA1's "not whole" FAIL
                # head of its registered middle ("; the reviewed checksum "), or none
   local t; t="$(qtv109 mg9.b3ca1mid)"
   python3 -I -c 'import sys
-o, h, m = sys.argv[1:4]
+o = sys.stdin.read(); h, m = sys.argv[1:3]   # the OUTPUT on standard input (p093n109: the limit of one argument)
 for l in o.split("\n"):
     if l.startswith(h) and m in l[len(h):]:
         print(l[len(h):len(h) + l[len(h):].index(m)]); sys.exit(0)
-print("none")' "$1" "$(qtv109 inf109.failp)$(qtv109 b2.nw93)" "${t%%\$*}" 2>/dev/null || echo none
+print("none")' "$(qtv109 inf109.failp)$(qtv109 b2.nw93)" "${t%%\$*}" 2>/dev/null <<<"$1" || echo none
 }
 ca1f109b3() {   # ca1f109b3 READING — MG-CA1's "not whole" FAIL line, whole, as the script words it for READING in the shape repair-093.sh repairs
   printf '%s%s%s%s%s%s' "$(qtv109 inf109.failp)" "$(qtv109 b2.nw93)" "$1" \
@@ -6811,8 +6820,11 @@ check "$(sget109 "$STATE109" MG_G1)|$(sget109 "$STATE109" MG_CA2_SEEN)|$(sget109
 # NOT YET at once (its notyet arm — no (L, −1) plant and no poll are needed for the form: 108-7's no-cycle case reached it
 # through the poll); 093's own line keyed (B), the owner's steps withheld, AFTER_CMD alone after "Then --after-only again" ──
 aft109 "109-N14b" NOTYET $L2ON109
+# AFTER_CMD three times in a NOT YET --after-only (B3's first trial, 28 Dec): the summary's "check it" block prints it twice
+# (this run's next, and again after each of the owner's steps) and the NOT YET verdict once more — 5.18.108's own three echo
+# sites (scripts/deploy-5.18.108.sh :16174, :16176, :16259), carried; the third field reads the one after NOT YET's words
 check "$(ny109b3 2 "$WHYB109B3" "$AFT109")|$(why109 "$AFT109")|$(TX="$(qtv109 v109.b3nyafter)" awk 'f { print; exit } index($0, ENVIRON["TX"]) { f = 1 }' <<<"$AFT109")|$(grep -cxF -- "      $EXP_AFTER109" <<<"$AFT109")|$(grep -cF -- "$(qtv109 ow.b3head)" <<<"$AFT109")|$(nw109b3 "$MW_AFTER109" 2 "$AFT109")|$(lead109b3 "$AFT109")|$(grep -cxF -- "$(ca1f109b3 "$(mgo109b3 "$AFT109")")" <<<"$AFT109")|$(grep -cxF -- "$(ca2f109b3 1)" <<<"$AFT109")|$(air109b3 "$AFT109")" \
-      "1|B|      $EXP_AFTER109|1|0|0|1111|1|1|0" \
+      "1|B|      $EXP_AFTER109|3|0|0|1111|1|1|0" \
   "109-N14b1 --after-only before master's pass: NOT YET (exit 3) — its line '093: 2 of its checks failed (the lead above). DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it …' keyed (B); AFTER_CMD alone on the line after 'Then --after-only again, its own command, alone, with its own log:'; no owner's step and no NOT WHOLE verdict line (NOT YET withholds both); the same lead, MG-CA1 FAIL with the repair named and MG-CA2 FAIL judged (rp=fix in this run too); no 093 line speaks of an AI reply"
 
 # ── N14c — the FAILED form: a weakened copy with NA-CA1's positive control flipped (its probe 2 expected none,listed where the
