@@ -8773,13 +8773,15 @@ check "$(sd109 "$U29T109" op)|$(sd109 "$U29T109" since_k)|$(sd109 "$U29T109" sin
 # not the book's owner's (find -newer a marker, ! -user 1000; its positive control a root file made beside the marker); the
 # one-block reader over its output counting no set_config and no Knowledge Base command (FIXTURES F23: setcfg:0 kb:0) ──
 # (the marker is made after the harness's own pre-run readings and the root-file count taken before its post-run ones: data94
-# opens the book as the harness's user, so only what the run itself left is counted)
+# opens the book as the harness's user, so only what the run itself left is counted; the control's find starts below its folder
+# (-mindepth 1): that folder is the harness's own, root's, and making the control file in it makes the folder newer than the
+# marker too, so a find that started at it counted 2 for its one file — R7-10)
 mkdir -p "$R109/case/109-N29c"; MK29C109="$R109/case/109-N29c/before"; rm -f "$MK29C109" "$R109/case/109-N29c/ctl"
 NF0_29C109="$(n103 "$(grep -c . "$SB/noowner109.fired" 2>/dev/null)")"
 idle104; E0_29C109="$(evo_calls)"; fresh109; D0_29C109="$(data94)"; V0_29C109="$(vt_host)"; : > "$MK29C109"; armnoown109
 O29H109="$(run109c --after-only)"; T29H109="$(last109)"; RC29H109="$(rc109)"; V29H109="$(verd109 "$O29H109")"
 NR29C109="$(find "$DATA" "$PD" -newer "$MK29C109" ! -user 1000 2>/dev/null | grep -c .)"
-: > "$R109/case/109-N29c/ctl"; NRC29C109="$(find "$R109/case/109-N29c" -newer "$MK29C109" ! -user 1000 2>/dev/null | grep -c .)"; rm -f "$R109/case/109-N29c/ctl"
+: > "$R109/case/109-N29c/ctl"; NRC29C109="$(find "$R109/case/109-N29c" -mindepth 1 -newer "$MK29C109" ! -user 1000 2>/dev/null | grep -c .)"; rm -f "$R109/case/109-N29c/ctl"
 Q29H109="$(quiet109)"; V1_29C109="$(vt_host)"
 B29H109="$(blk109 "$R109/run-$T29H109.txt")"
 NF1_29C109="$(( $(n103 "$(grep -c . "$SB/noowner109.fired" 2>/dev/null)") - NF0_29C109 ))"
@@ -8848,6 +8850,9 @@ FWT109="$REPO/scripts/fw-wording.sh"; KEPT109="$SALES104/fw-wording-kept.json"
 FWPAT109="$(sed -nE "s/.*pgrep -f '([^']+)'.*/\1/p" "$FWT109" 2>/dev/null)"
 FWH109="$(fwline109 "$(sfc109 FW_WORDING_CMD)")"; FWR109="$FWH109 --restore"
 FWNO109='  answered something other than RESTORE: nothing was changed'
+# the restore's question, printed to the terminal with no newline: under script(1) the typed word's echo can come before it, and
+# the answer then follows the question on the same line — N33a reads the answer either alone or after it (R7-11)
+FWPR109='  Type RESTORE to put these back into the three settings (anything else stops, with nothing changed): '
 FWRS109='== restored =='; FWKN109='  the kept copy is now '
 FWSV109="== saved: the assistant uses Part FW's sentence with the amount from its next reply =="; FWKI109="  kept in $KEPT109 (mode 600)"
 FWRF109='fw-wording: REFUSED — %s. Nothing was changed.'
@@ -8855,16 +8860,16 @@ FWMX109='the three settings do not hold one text — send the log before anythin
 PR33_109="$(python3 -I -c 'import json, sys
 p = [x for x in json.load(open(sys.argv[1], encoding="utf-8")).get("products", []) if isinstance(x, dict) and x.get("id") == 1091]
 print("eq" if len(p) == 1 and p[0].get("price") == int(sys.argv[2]) else "ne")' "$U99/state.json" "$AMT1_109" 2>/dev/null)"
-check "$(git -C "$H109_ROOT" show "HEAD:scripts/fw-wording.sh" 2>/dev/null | cmp -s - "$FWT109" && echo head)|$(grep -c . <<<"$FWPAT109")|$(pgrep -f -- "$FWPAT109" 2>/dev/null | grep -c .)|$FWH109|$(grep -cF "say \"$FWNO109\"" "$FWT109")$(grep -cF "say \"$FWRS109\"" "$FWT109")$(grep -cF "say \"$FWKN109\$DONE\"" "$FWT109")$(grep -cF "say \"$FWSV109\"" "$FWT109")$(grep -cF 'say "  kept in $KEPT (mode 600)"' "$FWT109")$(grep -cF "printf '$FWRF109\\n'" "$FWT109")$(grep -cF "refuse \"$FWMX109\"" "$FWT109")$(grep -cF "refuse \"$FWOT109\"" "$FWT109")|$( [ -f "$KEPT109" ] && stat -c %a "$KEPT109")|$PR33_109" \
-      "head|1|0|cd $REPO && bash scripts/fw-wording.sh|11111111|600|eq" \
+check "$(git -C "$H109_ROOT" show "HEAD:scripts/fw-wording.sh" 2>/dev/null | cmp -s - "$FWT109" && echo head)|$(grep -c . <<<"$FWPAT109")|$(pgrep -f -- "$FWPAT109" 2>/dev/null | grep -c .)|$FWH109|$(grep -cF "say \"$FWNO109\"" "$FWT109")$(grep -cF "printf '\\n$FWPR109' > \"\$TTY_OUT\"" "$FWT109")$(grep -cF "say \"$FWRS109\"" "$FWT109")$(grep -cF "say \"$FWKN109\$DONE\"" "$FWT109")$(grep -cF "say \"$FWSV109\"" "$FWT109")$(grep -cF 'say "  kept in $KEPT (mode 600)"' "$FWT109")$(grep -cF "printf '$FWRF109\\n'" "$FWT109")$(grep -cF "refuse \"$FWMX109\"" "$FWT109")$(grep -cF "refuse \"$FWOT109\"" "$FWT109")|$( [ -f "$KEPT109" ] && stat -c %a "$KEPT109")|$PR33_109" \
+      "head|1|0|cd $REPO && bash scripts/fw-wording.sh|111111111|600|eq" \
   "109-N33-0 before the tool runs: the clone's fw-wording.sh is HEAD's; no process matches its own pattern; FW_WORDING_CMD as the script assigns it, its header's git pull taken out (fwline109); the tool's lines this step reads its own, once each; its kept copy there, mode 600; the stand-in's fee at its planted price"
 K0_33_109="$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)"; KC0_33_109="$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)"; QW0_33_109="$(qw109 "$AMT1_109")"
 NR0_33_109="$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .)"
 # ── N33a — the restore, "no" typed: nothing changed ──
 O33A109="$(run_line109c "no" "$FWR109")"; R33A109="$(rc109)"; LG33A109="$(ls -1t "$SALES104"/fw-wording-restore-*.log 2>/dev/null | head -1)"
-check "$R33A109|$(grep -cxF -- "$FWNO109" <<<"$O33A109")|$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$(qw109 "$AMT1_109")|$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .)|$(stat -c %a "$LG33A109" 2>/dev/null)|$(grep -cxF -- "$FWNO109" "$LG33A109" 2>/dev/null)" \
+check "$R33A109|$(grep -cxF -e "$FWNO109" -e "$FWPR109$FWNO109" <<<"$O33A109")|$(sha256sum < "$KEPT109" 2>/dev/null | cut -c1-16)|$(sha256sum < "$DATA/kyc_config.json" | cut -c1-16)|$(qw109 "$AMT1_109")|$(ls -1 "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | grep -c .)|$(stat -c %a "$LG33A109" 2>/dev/null)|$(grep -cxF -- "$FWNO109" "$LG33A109" 2>/dev/null)" \
       "1|1|$K0_33_109|$KC0_33_109|$QW0_33_109|$NR0_33_109|600|1" \
-  "109-N33a fw-wording.sh --restore (the tool's own form), 'no' typed: '  answered something other than RESTORE: nothing was changed', exit 1; the kept copy, kyc_config.json and the three texts as they were; no restored copy made; its log in the sales folder, mode 600, holding that line"
+  "109-N33a fw-wording.sh --restore (the tool's own form), 'no' typed: '  answered something other than RESTORE: nothing was changed' (alone on its line, or after the question when the terminal echoed the word first), exit 1; the kept copy, kyc_config.json and the three texts as they were; no restored copy made; its log in the sales folder, mode 600, holding that line"
 # ── N33b — the restore, RESTORE typed: O-9's three back, the kept copy renamed fw-wording-kept-restored-*.json ──
 O33B109="$(run_line109c "RESTORE" "$FWR109")"; R33B109="$(rc109)"; NEW33_109="$(ls -1t "$SALES104"/fw-wording-kept-restored-*.json 2>/dev/null | head -1)"; QW33B109="$(qw109 "$AMT1_109")"
 LG33B109="$(ls -1t "$SALES104"/fw-wording-restore-*.log 2>/dev/null | head -1)"
