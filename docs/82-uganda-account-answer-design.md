@@ -17,7 +17,8 @@
     as drafted"*): the older WhatsApp path's reply when the balance cannot be read (*"Hi <name>, I can't read your balance right
     now, so I've passed your message to our accounts team. A member of the accounts team will reply to you here."*, with the
     hand-over), *"balance not available"* on the staff screens, and the ACCOUNT block's unread line. The fix changes South
-    Sudan's code too: South Sudan takes it only after N-AC18 has read its sign there (§AC.16).
+    Sudan's code too: South Sudan takes it only after N-AC18 has read its sign there (§AC.16). N-AC18 is built and
+    rehearsed (29 Dec, `1067099`), not yet run on either server.
   - **The unread hand-over, answered 28 Dec: *"Fix it in 5.18.109"*.** The review of cut 2 found that the hand-over above also
     filed a uCRM job for the field engineer and WhatsApped him, because it goes through the same staff alert as every
     older-path hand-over (FAC1-CODE-01). Asked whether an unread balance should alert Accounts only, the owner chose to fix
@@ -28,7 +29,7 @@
   - AC-O17, new: the hand-overs the design adds to the owner's list of what binds the company (§AC.19.2).
 - **F-AC1 is CONFIRMED, and it is not AC's to fix.** The live plugin reads uCRM's `accountBalance` backwards in eight places. Review 2 found the sixth, the staff collect-payment screen. Review 3 found the seventh and eighth, in the staff support app. A sweep of every file type then found no ninth (§AC.16). A read-only reading on 26 Sep, on Uganda's uCRM, had already shown which way round it is (§AC.3.5). South Sudan's sign has never been read.
   - **The sweep also found F-AC11:** a failed uCRM read is shown as *"clear"*, to staff, and on the older auto-reply to customers. The fix must carry an UNKNOWN state from the read (§AC.16).
-  - The fix is drafted for the first five readers, not applied (`wip/f-ac1/`, commit `4a1bcb2`). Proposed: the fix on its own (AC-O15), and a read-only check, N-AC18, which is not built yet: it is built, rehearsed and handed over first (§AC.14).
+  - The fix is drafted for the first five readers, not applied (`wip/f-ac1/`, commit `4a1bcb2`). Proposed: the fix on its own (AC-O15), and a read-only check, N-AC18, built and rehearsed on 29 Dec (`1067099`) and handed over first (§AC.14).
 - **Release.** AC is proposed for the first release after Part XT (AC-O12). 5.18.109 (cut 1, `d8aa5ce`) is not touched; 5.18.108 is live.
 - **Scope.** Uganda only. Every AC switch is off at the deploy, and AC leaves South Sudan byte for byte as it is. F-AC1's fix is a separate change and touches both tenants.
 
@@ -63,7 +64,7 @@
 10. **The invoice and payment reads run only after the model places `<<ACCOUNT>>`,** and every read is counted (AC-D5).
 11. **F-AC1 has a sixth reader**, and South Sudan's sign is read before the fix reaches its server (§AC.16, N-AC18).
 12. **The interim lever is settled from code:** no screen or command switches off one department line's assistant (§AC.16, AC-O15).
-13. **The readings script is named as it is,** `scripts/account-answer-readings.sh`: built and rehearsed for nine readings, not yet run. N-AC18 is still to build, first (§AC.14).
+13. **The readings script is named as it is,** `scripts/account-answer-readings.sh`: built and rehearsed for nine readings, not yet run. N-AC18 is built and rehearsed (`1067099`) and runs first (§AC.14).
 14. **AC-O4 and AC-O5 are asked again** on the corrected rationale (§AC.19.2).
 15. **Smaller corrections:** Part K's pointer, the accounts role for callers who are not identified, the switch dependencies both ways, `account_shape` on other turns, one "to pay" line, the scope of "another client", and seven code claims (§AC.21).
 
@@ -1108,7 +1109,7 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 ### AC.12.2 The order
 
 1. **Now, read only.**
-   - **F-AC1's check (N-AC18) is built and rehearsed first**, then handed over and run on each server (§AC.14). It does not exist yet.
+   - **F-AC1's check (N-AC18) is built and rehearsed first**, then handed over and run on each server (§AC.14). Built and rehearsed on 29 Dec (`1067099`); not yet run.
    - **Recommended, whatever AC-O15's answer: staff are told to read balances in uCRM itself,** not in the Inbox header, on the collect-payment screen or in the support app. It needs no release and no setting (§AC.16).
 2. **5.18.109 as deployed, with AC-O2's answer.**
    - Recommended (a): H0b (Part U) is run alone, and H0 (Part E) is not.
@@ -1167,14 +1168,25 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 
 **The script is `scripts/account-answer-readings.sh`, with its `.php`** (commit `3d9be04`).
 - **Built and rehearsed; not yet run on a server.** Its harness (`scripts/harness/account-answer-readings/`) read 103 ok, 0 failed, run alone twice.
-- **It covers N-AC1 to N-AC8 and N-AC15 only.** It prints that N-AC9 to N-AC14 and N-AC16 are not read (`scripts/account-answer-readings.php:818`). N-AC17 and N-AC18 are not in it either.
+- **It covers N-AC1 to N-AC8 and N-AC15 only.** It prints that N-AC9 to N-AC14 and N-AC16 are not read (`scripts/account-answer-readings.php:818`). N-AC17 is not in it either. N-AC18 is, since `1067099` (below).
 - **N-AC5 and N-AC6 are built only in part** (Review 3, code-AC3-C4). **So the built readings do not yet answer rule (2)'s cost.**
   - The built N-AC5 splits other holders only as *"as their billing number"* or *"on another key"* (`scripts/account-answer-readings.php:579-595`). Its search probe uses the first eligible client's billing number, never the `--owes` client, and never a number held only on a second contact (`:598-615`).
   - The built N-AC6 reports index rows, archived rows, missing rows and stale rows only (`:660-690`).
   - Neither reads a lead or an organization.
   - **Still to build, each with a weakened copy:** N-AC5's split by the other holder's kind (a live client, a lead, the plugin's own lead copy, an archived client, another organization); its second-contact search probe on the `--owes` client; and N-AC6's lead and organization counts.
 - **N-AC18, F-AC1's check, is added as its own section, runnable alone with `--f-ac1`.** It is built and rehearsed before anything else is handed over, and step 1 of §AC.12.2 waits for it.
-- **Its header is out of date.** It calls `--owes` *"N-AC1's control: which sign means owes"* (`scripts/account-answer-readings.sh:9`), a framing AC-CK1 withdrew. The header and N-AC1's output are to say *"confirms the owing case; reads the credit case"*.
+  - **Built and rehearsed, 29 Dec (`1067099`); not yet run on a server.** It was drafted read-only over six verified
+    rounds. Its harness reads **543 ok, 0 failed**, run alone twice with identical lines: 75 weakened copies (R1–R66 of
+    the reader, X1–X9 of the wrapper), each caught, and seven cases (G1–G7) that force a guard's own branch.
+  - It reads, by counts: (1) the channel registry as `tools/channels.php` reads it; (2) messages on the accounts line
+    since 5 Dec, by UTC day; (3) the older WhatsApp path's switches from the store row; (4) the in-process assistant's
+    switches as the worker reads them, whether it answers on the accounts number, and which brain makes that answer;
+    (5) the class of `accountBalance` over every client whose `accountOutstanding` is above 0.01.
+  - **`shopbot_ai_url` is added to N-AC18's reading** (set or not only), although the row below did not list it: with it
+    set the external brain makes the answer, and F-AC1's fix does not reach it (FAC1-CODE-02, §AC.16).
+  - `--f-ac1` takes no client (with `--owes` or `--credit` it is refused) and names its own log,
+    `account-answer-readings-f-ac1-<UTC>.log`. South Sudan runs only this.
+- **Its header is corrected** (`1067099`). It called `--owes` *"N-AC1's control: which sign means owes"*, a framing AC-CK1 withdrew. The header and N-AC1's RESULT now say that `--owes` confirms the owing case and `--credit` reads the credit case.
 - It is modelled on `scripts/part-e-readings.sh`.
 
 **How it runs:**
@@ -1227,7 +1239,7 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
 
 | Milestone | What | Done when |
 |---|---|---|
-| **AC-M0** | `scripts/account-answer-readings.sh` and `.php`: built and rehearsed for N-AC1 to N-AC8 and N-AC15 (`3d9be04`). Still to build, each with weakened copies in the harness: N-AC18 (`--f-ac1`) first, then N-AC5's and N-AC6's missing parts (§AC.14), N-AC9 to N-AC14, N-AC16 and N-AC17. The owner's runs, and the logs recorded | The readings are recorded, and the three maps are decided in this document |
+| **AC-M0** | `scripts/account-answer-readings.sh` and `.php`: built and rehearsed for N-AC1 to N-AC8 and N-AC15 (`3d9be04`). N-AC18 (`--f-ac1`) built and rehearsed (`1067099`). Still to build, each with weakened copies in the harness: N-AC5's and N-AC6's missing parts (§AC.14), N-AC9 to N-AC14, N-AC16 and N-AC17. The owner's runs, and the logs recorded | The readings are recorded, and the three maps are decided in this document |
 | **AC-M1** | `AccountFacts`: the strict reader, the three maps as constants (the sign rule shared with F-AC1's fix), the consistency checks and the refusals. Tests with fictitious amounts only | Every (R) of §AC.7.3 has a case and a weakened copy |
 | **AC-M2** | Identity: AC's phone table (a migration), its writers mirroring every index writer (AC-D6), and `AccountIdentity` (ID-A) | §AC.5.2's seven rows each have a case. The two senders' disagreement has a case. A client planted through each writer is found in both stores. The turn identity is byte for byte. Rules (2) and (3) use `CustomerIdentity::same`, with a weakened copy that uses the legacy match. Every kind of other holder (a lead, an archived client, another organization) refuses rule (2) |
 | **AC-M3** | `AccountBlock::render()`, the settings and their refusals, the resume and unavailable texts, and the pay page by the configured-key rule | Layout cases, the money-off layout included. The 1,200-character trim and refusal. A default-only `contact_pay_url` leaves the line out |
@@ -1247,7 +1259,7 @@ Each milestone is reviewed by two read-only reviewers before the next starts, as
 AC-O15 *"Inside 5.18.109"* and approved its texts; it was built as M6 and re-cut as cut 2 (`d351a5b`). A review of cut 2
 then found one behaviour the owner had not seen — the unread hand-over also filed a job for the field engineer — and the
 owner chose *"Fix it in 5.18.109"*: M7, cut 3. South Sudan takes 5.18.109 only after N-AC18 has read its sign there;
-**N-AC18 is not built yet** and is the next step for South Sudan (§AC.14).
+**N-AC18 is built and rehearsed (29 Dec, `1067099`); running it on South Sudan's server is the next step there** (§AC.14).
 
 **What the review of cut 2 left for a later release** (each recorded, none blocking Uganda's deploy):
 - **FAC1-CODE-02 — the external brain gets no `balance_state`.** With `shopbot_ai_url` set, the assistant is the
@@ -1336,7 +1348,7 @@ BalanceSign's docblock names the six readers that already used a cent and the th
    - **Drafted, not applied:** `wip/f-ac1/` (commit `4a1bcb2`) holds `BalanceSign`, the edits for the first five readers and a test with nine weakened copies, checked in memory (43 of 43). Still to add, each with its own weakened copy: the collect-payment screen, the support app's two readers, and F-AC11's UNKNOWN state. The three tests that pin the backwards direction change with it.
    - Add tests with fictitious amounts, and a weakened copy for each.
    - AC-O15 asks when.
-2. **Now, read only: N-AC18 on each server, once it is built and rehearsed** (§AC.14). It reads the accounts line's assistant switch, its inbound since 5 Dec, the older path's switches, the global assistant switch, and the sign by counts.
+2. **Now, read only: N-AC18 on each server** (built and rehearsed, `1067099`; §AC.14). It reads the accounts line's assistant switch, its inbound since 5 Dec, the older path's switches, the global assistant switch, and the sign by counts.
    - **No setting turns the account block off by itself.** `getAccount` runs for every identified, unambiguous accounts turn (`W:677-683`).
    - **No screen or command switches off one department line's assistant.** Settled from code (Review 2, AC2-R11):
      - the registry row has an `ai_enabled` (`R/lib/ChannelContext.php:67`; `R/lib/ChannelRegistry.php:253`), but its only writer, the sales-numbers screen, refuses department numbers: *"The department numbers are changed under Numbers, not here"* (`R/lib/SalesNumbersAdmin.php:269-276, 456-461`). `tools/channels.php` only prints (`R/tools/channels.php:84`);
