@@ -4352,14 +4352,14 @@ mgo109() {   # mgo109 OUTPUT KEY… — the reading ("$o") a refusal names, cut 
   local o="$1" a=() k; shift
   for k in "$@"; do a+=("$(qtv109 "$k")"); done
   python3 -I -c 'import sys
-out, stp = sys.argv[1], sys.argv[2]
-pre = [stp + t[:t.index("($o)") + 1] for t in sys.argv[3:]]
+out, stp = sys.stdin.read(), sys.argv[1]   # the OUTPUT on standard input (p093n109: the limit of one argument)
+pre = [stp + t[:t.index("($o)") + 1] for t in sys.argv[2:]]
 for l in out.split("\n"):
     for p in pre:
         if l.startswith(p):
             r = l[len(p):]
             print(r[:r.index(")")] if ")" in r else "unclosed"); sys.exit(0)
-print("none")' "$o" "$(qtv109 inf109.stopp)" "${a[@]}" 2>/dev/null || echo unread
+print("none")' "$(qtv109 inf109.stopp)" "${a[@]}" 2>/dev/null <<<"$o" || echo unread
 }
 # ── N2a — present and whole (S0): GO; MG-G1's 092 ok line names the ledger's own applied_at; 093 absent its first-deploy ok
 # line; QF-G2 applies 093 on its trial, passes 092 over, 093's negative control reset=0; no 'negative control (092)' line
@@ -6686,10 +6686,10 @@ fl109b3() {   # fl109b3 MODEWORD F N WHY OUTPUT — FAILED's verdict line with m
 chk109b3() {   # chk109b3 N OUTPUT — the checks line counting N of 093's apart (its head, 0 failed, then the registered clause): yes or no
   local t; t="$(qtv109 v109.b3checks)"
   python3 -I -c 'import re, sys
-pre, mid, post, c, o = sys.argv[1:6]
+pre, mid, post, c = sys.argv[1:5]; o = sys.stdin.read()   # the OUTPUT on standard input (p093n109: the limit of one argument)
 r = re.compile("^" + re.escape(pre) + "[0-9]+" + re.escape(mid) + "0" + re.escape(post) + re.escape(c))
 print("yes" if sum(1 for l in o.split("\n") if r.match(l)) == 1 else "no")' "${t%%\$PASS*}" "$(x="${t#*\$PASS}"; printf '%s' "${x%%\$FAIL*}")" "${t##*\$FAIL}" \
-    "$(qtr109 v109.b3chk093 '$MG093_FAIL' "$1")" "$2" 2>/dev/null || echo no
+    "$(qtr109 v109.b3chk093 '$MG093_FAIL' "$1")" 2>/dev/null <<<"$2" || echo no
 }
 ow93_109b3() { has "$1" "$(qtr109 ow.afterhd '$EXPECTED_VERSION' "$V109")$(qtv109 ow.b3n93)"; }   # ow93_109b3 OUTPUT — the owner's steps' head with 093's clause
 air109b3() { grep -F -- '093' <<<"$1" | grep -ciE 'ai repl'; }   # air109b3 OUTPUT — lines naming 093 that speak of an AI reply (RD6/RD35: none may say one stops)
