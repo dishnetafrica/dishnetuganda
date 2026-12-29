@@ -9851,6 +9851,7 @@ done
 RON109="$(sed -nE 's/.*echo "(reads on)".*/\1/p' <<<"$(qtv109 p4.pbkq)")"   # pb_para's word for a switch that reads on
 UNMG109="$(sed -nE 's/^echo "(.*)"$/\1/p' <<<"$(qtv109 rb9.pbunmg)")"      # "refuses it (unmanaged)": the installed set_config 3767406's
 PBPUT109="$(sed -E 's/\$PUTBACK_SHOW.*$//; s/\$BASELINE_VERSION/'"$BV109"'/' <<<"$(qtv109 rb9.pbput)")"   # " Put 5.18.108 back by hand, with its own command:"
+pblog109() { set -- "$1"/putback-[0-9]*.log; [ "$#" = 1 ] && [ -s "$1" ] && stat -c %a -- "$1"; }   # pblog109 DIR — R7-14: the mode of the ONE put-back log in DIR, read by pattern. LOGW prints '$(date -u +%Y%m%dT%H%M%SZ)' as TEXT (DATE_TS98), so the log's name is the time the shell running the printed line gave and "DIR/putback-$DATE_TS98.log" names no file (109-N41c's last field read empty in every pass until this). Nothing when there is none, more than one, or an empty one; fresh109 moved every earlier log aside before 109-N41's rollback, and nothing between it and the put-back moves one
 
 # ── 109-H2b-0 the entry (step H2's exit, S1′), read — never assumed ──
 check "$(live)|$(inst_ver)|$(sget109 "$STATE109" REDEPLOY)|$(st_rb109)|$(kvs109 kjv quote_fees_enabled connection_quote_full_enabled existing_customer_enabled)|$(kv109 "$(qw109)" st)|$(kv109 "$(ledgerx109)" mig093)|$(kept109)|$(nskept107)|$(stk109)|$(LEFT109)" \
@@ -9888,7 +9889,7 @@ qcheck106 "109-N41b q"   # its copy wrote RB_COPY_AT before the verify failed: A
 # own closing line (counted from Git at $B109F first), the stand-in docker's calls of that run (the container's /data mount
 # asked, its record read back), the record rewritten — beside its positive control: one installed file of the delta (SAFETY.md,
 # a document the plugin never executes) kept by pk109 and made to differ first, which only the put-back's copy makes $BV109's
-# again; the keep taken away after ──
+# again; the keep taken away after. The put-back's own log is read by pattern (pblog109, R7-14) ──
 P41_109="$(printed109 "$A41_109" 'deploy-hybrid.sh; git checkout -;')"
 REF41_109="$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null)"
 PB41F_109="SAFETY.md"; DHOK41_109='echo "  ✓ container now serves $SEEN"'
@@ -9899,10 +9900,19 @@ pk109 n41safety "$PD/$PB41F_109"; printf '\n%s\n' 'RH109SECRET- 109-N41c control
 DC041_109="$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)"
 check "$(installed109 "$B109F")|$(cmp -s <(git -C "$REPO" show "$B109F:$P/$PB41F_109" 2>/dev/null) "$PD/$PB41F_109" && echo same || echo differs)|$( [ -n "$DC041_109" ] && echo record)" "1|differs|record" \
   "109-N41c0 the control's plant: <plugin>/SAFETY.md kept first (pk109) and a line appended — installed109 now reads one file of the delta not $BV109's, so a put-back that copied nothing leaves it so; the record's time read"
+# 109-N41c-l — pblog109 on a folder of its own (R7-14): its positive control, and the old reader beside it as the control on it
+PBC41_109="$(mktemp -d -p "${RH109_WORK:-${TMPDIR:-/tmp}}")" && [ -d "$PBC41_109" ] || { echo "refusing: 109-N41c-l could not make its folder"; exit 2; }   # the step's work folder (round 3: never a /tmp entry a snapshot carries)
+printf 'x\n' > "$PBC41_109/putback-20270130T000000Z.log"; chmod 644 "$PBC41_109/putback-20270130T000000Z.log"; printf 'x\n' > "$PBC41_109/rollback-20270130T000000Z.log"
+PBA41_109="$(pblog109 "$PBC41_109")"; PBO41_109="$( [ -s "$PBC41_109/putback-$DATE_TS98.log" ] && stat -c %a "$PBC41_109/putback-$DATE_TS98.log")"; PBL41_109="$( [[ "$DATE_TS98" == *'$(date -u '* ]] && echo literal || echo other)"
+printf 'y\n' > "$PBC41_109/putback-20270130T000001Z.log"; PBB41_109="$(pblog109 "$PBC41_109")"
+rm -f -- "$PBC41_109"/putback-*.log; PBN41_109="$(pblog109 "$PBC41_109")"; : > "$PBC41_109/putback-20270130T000002Z.log"; PBZ41_109="$(pblog109 "$PBC41_109")"
+rm -rf -- "${PBC41_109:?}"
+check "$PBA41_109|$PBO41_109|$PBL41_109|$PBB41_109|$PBN41_109|$PBZ41_109|$( [ -e "$PBC41_109" ] && echo left || echo gone)" "644||literal||||gone" \
+  "109-N41c-l the put-back log's reader (pblog109, R7-14) on a folder of its own: one log, mode 644, beside a rollback log — 644; the old reader's '<dir>/putback-\$DATE_TS98.log' — nothing, with that log there, because DATE_TS98 is LOGW's command text, '\$(date -u …)' (read: literal); two logs, none, or one empty — nothing; the folder removed"
 O41P_109="$(run_line109c "" "$P41_109")"; T41P_109="$(last109)"
-check "$( [ "$P41_109" = "$EXPB109" ] && echo printed)|$(grep -c "^HEAD is now at $B109 " <<<"$O41P_109")|$(grep -cxF -- "  ✓ container now serves $B109" <<<"$O41P_109")|$(execw109 "$T41P_109" "$DHF109")|$( [ "$(n103 "$(execw109 "$T41P_109" "$DC109")")" -ge 1 ] && echo read)|$( [ -n "$DC041_109" ] && [ "$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)" != "$DC041_109" ] && echo rewritten)|$(tail -n1 "$PD/.deployed-commit" 2>/dev/null | tr -cd '0-9a-f')|$(installed109 "$B109F")|$(cmp -s <(git -C "$REPO" show "$B109F:$P/$PB41F_109" 2>/dev/null) "$PD/$PB41F_109" && echo same || echo differs)|$(live)|$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null)|$(LEFT109)|$( [ -s "$OUT109/putback-$DATE_TS98.log" ] && stat -c %a "$OUT109/putback-$DATE_TS98.log")" \
+check "$( [ "$P41_109" = "$EXPB109" ] && echo printed)|$(grep -c "^HEAD is now at $B109 " <<<"$O41P_109")|$(grep -cxF -- "  ✓ container now serves $B109" <<<"$O41P_109")|$(execw109 "$T41P_109" "$DHF109")|$( [ "$(n103 "$(execw109 "$T41P_109" "$DC109")")" -ge 1 ] && echo read)|$( [ -n "$DC041_109" ] && [ "$(stat -c %y "$PD/.deployed-commit" 2>/dev/null)" != "$DC041_109" ] && echo rewritten)|$(tail -n1 "$PD/.deployed-commit" 2>/dev/null | tr -cd '0-9a-f')|$(installed109 "$B109F")|$(cmp -s <(git -C "$REPO" show "$B109F:$P/$PB41F_109" 2>/dev/null) "$PD/$PB41F_109" && echo same || echo differs)|$(live)|$(git -C "$REPO" symbolic-ref -q --short HEAD 2>/dev/null || git -C "$REPO" rev-parse HEAD 2>/dev/null)|$(LEFT109)|$(pblog109 "$OUT109")" \
       "printed|1|1|1|read|rewritten|$B109|0|same|$B109|$REF41_109|none|600" \
-  "109-N41c PUTBACK_CMD as printed (PUTBACK_CMD's own assignment), run as printed — the documented deploy of $B109 from its own checkout: git's own 'HEAD is now at $B109 …', deploy-hybrid.sh's own '  ✓ container now serves $B109' (its copy done and read back through the container), the stand-in docker asked once for the container's /data mount and the record read in that run, the record rewritten (its time moved), naming $B109; the control's file $BV109's again, every file of the delta with it (installed109 0) — the copy happened; $B109 serving; the clone back on its own ref; the put-back's own log in $OUT109, mode 600"
+  "109-N41c PUTBACK_CMD as printed (PUTBACK_CMD's own assignment), run as printed — the documented deploy of $B109 from its own checkout: git's own 'HEAD is now at $B109 …', deploy-hybrid.sh's own '  ✓ container now serves $B109' (its copy done and read back through the container), the stand-in docker asked once for the container's /data mount and the record read in that run, the record rewritten (its time moved), naming $B109; the control's file $BV109's again, every file of the delta with it (installed109 0) — the copy happened; $B109 serving; the clone back on its own ref; the put-back's own log in $OUT109 — exactly one, named by the time its shell gave (pblog109) — mode 600"
 check "$(pb109 n41safety)|$(installed109 "$B109F")|$(stk109)" "same|0|0" \
   "109-N41c* the control's keep taken away: SAFETY.md put back as kept — $BV109's bytes, owner and mode, which the put-back's copy had written already (pb109 same) — nothing kept"
 qcheck106 "109-N41c q"
