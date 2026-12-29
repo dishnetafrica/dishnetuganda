@@ -1,19 +1,28 @@
 <?php
 /**
  * account-answer-readings.php — READ ONLY. Run by scripts/account-answer-readings.sh inside the plugin's container, as
- * the book's owner:  php -- <plugin root> <data dir> <owes> <credit>
+ * the book's owner:  php -- <plugin root> <data dir> <owes> <credit> <mode>
  * <owes> and <credit> are uCRM client ids the owner picked (a client with a known unpaid invoice; a client in credit),
- * or 0 for none. They are never printed.
+ * or 0 for none. They are never printed. <mode> is "all", or "f-ac1" for N-AC18 alone (then both ids are 0).
  *
- * Part AC's blocking readings, root docs/82-uganda-account-answer-design.md §AC.14: N-AC1 to N-AC8 and N-AC15.
+ * Part AC's blocking readings, root docs/82-uganda-account-answer-design.md §AC.14: N-AC18 (F-AC1's check, §AC.16,
+ * first), then N-AC1 to N-AC8 and N-AC15. With "f-ac1" N-AC18 alone is run: only uCRM's client list (and single
+ * clients), the settings, the book and wa_sync_state.json (cron_wa_sync's record, which the Inbox's Sync Now and its
+ * reset also write: a date and counts) are read.
  *  - uCRM: the installed plugin's own client (CrmApiClient), by GET alone, through GetOnlyCrm, which allows the paths
  *    and query words it names and refuses anything else. [] and {} decode alike: an empty answer is said to be one.
  *    N-AC5 sends one number's last nine digits to clients?phone= and ?search=, as the plugin's identity fallback does.
  *  - The book (plugin.sqlite3): opened read-only (SQLITE_OPEN_READONLY, PRAGMA query_only), never through SqliteStore,
  *    which writes on open. Of sl_suspension_state only client_id and state: never the saved Wi-Fi names or passwords.
- *  - The settings: PluginConfig::read, which writes nothing. webhook_log.json: event names and times only.
- * It prints counts, signs (+, 0, −), status codes, uCRM key names and types. Never a name, a phone number, an e-mail, an
- * amount, a label, a message, an id or uCRM's error body. A reading that read nothing is INCONCLUSIVE, never 0.
+ *  - The settings: PluginConfig::read, which writes nothing. webhook_log.json: event names and times only. N-AC18 also
+ *    reads the book's store row (kyc_config id 0, what the older WhatsApp path reads: its switches, and its provider key
+ *    as set or not set) with a SELECT, and the channel
+ *    registry through the installed ChannelRegistry on the read-only book — never tools/channels.php, which opens the
+ *    book read-write and prints display and instance names.
+ * It prints counts, signs (+, 0, −), status codes, uCRM key names and types, set or not set, and the plugin's own line
+ * ids (sales, support, account, sales-NNN; any other is "other"). Never a name, a phone number, an e-mail, an amount, a
+ * label, a message, a uCRM id, an instance name, a token or key's value, or uCRM's error body. A reading that read
+ * nothing is INCONCLUSIVE, never 0.
  * Exit 0: every reading made. 3: a reading NOT READ, PARTIAL or INCONCLUSIVE, a PHP notice, a refused request, or the
  * reader stopped. 2: bad arguments.
  */
@@ -23,14 +32,17 @@ $root = rtrim((string)($argv[1] ?? ''), '/');
 $data = rtrim((string)($argv[2] ?? ''), '/');
 $owesArg = (string)($argv[3] ?? '');
 $creditArg = (string)($argv[4] ?? '');
+$modeArg = (string)($argv[5] ?? '');
 $idRe = '/^(0|[1-9][0-9]{0,8})$/';
 if ($root === '' || $data === '' || !preg_match($idRe, $owesArg) || !preg_match($idRe, $creditArg) || ($owesArg !== '0' && $owesArg === $creditArg)
+    || !in_array($modeArg, ['all', 'f-ac1'], true) || ($modeArg === 'f-ac1' && ($owesArg !== '0' || $creditArg !== '0'))
     || !is_file($root . '/lib/CrmApiClient.php') || !is_file($root . '/lib/PluginConfig.php') || !is_file($root . '/lib/CustomerIdentity.php')) {
-    fwrite(STDERR, "account-answer-readings: give the plugin's root, its data directory and two different client ids (0 for none)\n");
+    fwrite(STDERR, "account-answer-readings: give the plugin's root, its data directory, two different client ids (0 for none) and the mode (all, or f-ac1 with no client)\n");
     exit(2);
 }
 $owesId = (int)$owesArg;
 $creditId = (int)$creditArg;
+$fac1Only = $modeArg === 'f-ac1';   // --f-ac1: N-AC18 alone (root docs/82 §AC.14)
 const LIVE = [1, 3];          // Part E's LIVE_STATUSES (R/lib/ExistingCustomer.php): "a live service" in every reading
 const UNPAID_A = [1, 2];      // the 0-4 numbering's unpaid and partly paid: what the plugin's unpaid readers ask for
 const UNPAID_B = [2, 3, 6];   // the 1-6 numbering's unpaid, partly paid and overdue (R/lib/CustomerAccountService.php)
@@ -40,6 +52,17 @@ const MINUS = '−';
 const FEES = ['late' => '/\blate\b/i', 'penalty' => '/penalt/i', 'reactivate' => '/re-?activat/i', 'reconnect' => '/re-?connect/i', 'restore' => '/\brestor/i'];
 // N-AC7: the uCRM events counted in the webhook log; any other is "other"
 const EVENTS = ['invoice.near_due', 'invoice.overdue', 'payment.add', 'service.activate', 'service.end', 'service.postpone', 'service.suspend', 'service.suspend_cancel'];
+// N-AC18: BalanceSign's threshold, carried here (3dceff8 R/lib/BalanceSign.php:31, EPSILON 0.01): the live 3767406 has no
+// BalanceSign, and this reader runs on both. Not EPS above (0.005), which N-AC1 keeps.
+const FAC1_EPS = 0.01;
+// N-AC18: "since 5 Dec", the last reading of the accounts line (root docs/81:3896). UTC, the book's own clock
+// (wa_messages.created_at and events.created_at are datetime('now')).
+const FAC1_SINCE = '2026-12-05 00:00:00';
+// N-AC18, round 2 (V6): a message must also have been SENT from 4 Dec on. created_at is when the row was stored, and a
+// late or imported message is stored now with its own time in sent_at; a day early, because sent_at's clock is mixed
+const FAC1_SENT = '2026-12-04 00:00:00';
+const FAC1_UG = "balance = credit − outstanding (Uganda's way)";
+const FAC1_OT = 'balance = outstanding − credit (the other way)';
 $now = time();
 $missed = 0; $partial = 0; $inconclusive = 0; $notices = 0; $owner = [];
 $part = ['clients' => true, 'services' => true, 'invoices' => true, 'unpaid' => true];   // true until read whole
@@ -90,6 +113,47 @@ function readJsonFile(string $path): array
     if (!is_readable($path)) return [null, 'not readable by the book\'s owner'];
     $d = json_decode((string)@file_get_contents($path), true);
     return is_array($d) ? [$d, ''] : [null, 'not JSON'];
+}
+/** N-AC18: a balance's class by BalanceSign's threshold, never the value. */
+function fac1Class($v): string { $n = num($v); if ($n === null) return 'absent or not a number'; return $n < -FAC1_EPS ? 'negative' : ($n > FAC1_EPS ? 'positive' : 'zero'); }
+/** N-AC18: a setting as the plugin's readers test it (trim((string)…) !== ''), never its value: set, empty or not set. */
+function fac1Set(array $c, string $k): string
+{
+    if (!array_key_exists($k, $c) || $c[$k] === null) return 'not set';
+    if (is_array($c[$k])) return 'set (not text)';
+    return trim((string)$c[$k]) === '' ? 'empty' : 'set';
+}
+function fac1On(array $c, string $k): bool { return strpos(fac1Set($c, $k), 'set') === 0; }
+/** N-AC18: a switch as the older WhatsApp path tests it, with empty() (R/lib/WaMessageProcessor.php:123-128): its type and the verdict, never its value. */
+function fac1Empty(array $c, string $k): string { return !array_key_exists($k, $c) ? 'absent → off' : typeOf($c[$k]) . ' → ' . (empty($c[$k]) ? 'off' : 'ON'); }
+/** N-AC18: a line id as printed: the plugin's own words only (R/lib/ChannelRegistry.php:39-47, SalesNumbersAdmin's sales-NNN); any other is "other". */
+function fac1Id(string $id): string { return preg_match('/^(sales|support|account|accounts|sales-[0-9]{3})$/', $id) === 1 ? $id : 'other'; }
+/** N-AC18: a UTC day the book gave, or "no date". */
+function fac1Day($d): string { return is_string($d) && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $d) === 1 ? $d : 'no date'; }
+/** N-AC18: a count a state file gave, or "not a count" (never an arbitrary value). */
+function fac1Count($v): string { return is_int($v) && $v >= 0 && $v < 100000000 ? (string)$v : 'not a count'; }
+/** N-AC18, round 3 (R3-3): a client's balance as the three fixed readers take it, accountBalance else balance (3dceff8
+ * R/lib/DishNetTools.php:306, R/lib/UcrmCustomerDataGateway.php:45, R/lib/WaAutoReplyService.php:591); never printed. */
+function fac1Bal(array $c) { return $c['accountBalance'] ?? $c['balance'] ?? null; }
+/** N-AC18, round 3 (R3-4): the open PHP's error_log() makes at each write (append, create), not access(2): true if it opens. */
+function fac1Opens(string $f): bool { $h = @fopen($f, 'ab'); if ($h === false) return false; fclose($h); return true; }
+/**
+ * N-AC18, round 3 (R3-4): routing() error_logs a line it cannot route, by its id, only while that id is not yet in
+ * ChannelRegistry::$saidConflict (R/lib/ChannelRegistry.php:58-59, :164-167; there since the file came, b1865ea). Each
+ * row's id marked there first, routing() logs nothing at all. False when this build has no such list to mark: then
+ * routing() is not called.
+ */
+function fac1Quiet(array $ids): bool
+{
+    if (!property_exists('ChannelRegistry', 'saidConflict')) return false;
+    $p = new ReflectionProperty('ChannelRegistry', 'saidConflict');
+    if (!$p->isStatic()) return false;
+    if (PHP_VERSION_ID < 80100) $p->setAccessible(true);   // from PHP 8.1 on every property is accessible to reflection
+    $said = $p->getValue();
+    if (!is_array($said)) return false;
+    foreach ($ids as $id) $said[(string)$id] = true;
+    $p->setValue(null, $said);
+    return true;
 }
 /** The book, opened read-only: [PDO|null, why]. Never through SqliteStore, which writes on open. */
 function openBook(string $data): array
@@ -176,9 +240,12 @@ $config = PluginConfig::read($root, $data);
 $unreadSettings = [];
 foreach ([$root . '/data/config.json', $data . '/config.json', $data . '/kyc_config.json'] as $f) if (is_file($f) && !is_readable($f)) $unreadSettings[] = basename(dirname($f)) . '/' . basename($f);
 $have = [];
-foreach (['TenantProfile', 'NotifyGate', 'InvoiceReminders'] as $cl) {
+// N-AC18's two: the registry and the instance map (5.18.86 and later); --f-ac1 needs neither NotifyGate nor InvoiceReminders
+foreach ($fac1Only ? ['TenantProfile', 'ChannelRegistry', 'EvolutionApiService'] : ['TenantProfile', 'NotifyGate', 'InvoiceReminders', 'ChannelRegistry', 'EvolutionApiService'] as $cl) {
     $have[$cl] = false;
     if (!is_file($root . '/lib/' . $cl . '.php')) continue;
+    // a file each of N-AC18's two requires at its top: missing, that require_once would stop PHP, so the class is "missing"
+    if (isset(['ChannelRegistry' => 1, 'EvolutionApiService' => 1][$cl]) && !is_file($root . '/lib/' . ($cl === 'ChannelRegistry' ? 'ChannelContext' : 'ContactOptOut') . '.php')) continue;
     try { require_once $root . '/lib/' . $cl . '.php'; $have[$cl] = class_exists($cl); } catch (Throwable $e) { $have[$cl] = false; }
 }
 
@@ -245,16 +312,19 @@ function listRead(string $key, string $what, array $res): bool
 }
 
 // ── the run ──
-head('account-answer-readings — the run');
+head('account-answer-readings — the run' . ($fac1Only ? ' (--f-ac1: N-AC18 alone)' : ''));
 $missing = array_keys(array_filter($have, fn($x) => !$x));
 line('  the installed plugin\'s classes this reader calls: ' . ($missing === [] ? 'all present' : 'MISSING ' . implode(', ', $missing)));
 $tenantId = '?';
 if ($have['TenantProfile']) { try { $tenantId = TenantProfile::current($config, $data)->id(); } catch (Throwable $e) { $tenantId = 'unreadable'; } }
-line('  the tenant profile: ' . preg_replace('/[^a-z0-9_-]/', '?', (string)$tenantId) . ($tenantId === 'uganda' ? '' : ' — NOTE: Part AC is for Uganda'));
-if ($unreadSettings !== []) line('  NOTE: settings file(s) the book\'s owner cannot read: ' . implode(', ', $unreadSettings) . ' — N-AC7 cannot be read');
+line('  the tenant profile: ' . preg_replace('/[^a-z0-9_-]/', '?', (string)$tenantId) . ($fac1Only ? ' (N-AC18 is read on both servers)' : ($tenantId === 'uganda' ? '' : ' — NOTE: Part AC is for Uganda')));
+if ($unreadSettings !== []) line('  NOTE: settings file(s) the book\'s owner cannot read: ' . implode(', ', $unreadSettings) . ' — ' . ($fac1Only ? 'N-AC18\'s switches' : 'N-AC7 and N-AC18\'s switches') . ' cannot be read');
+if (!$fac1Only) {
 line('  the owner\'s clients: --owes ' . ($owesId > 0 ? 'given' : 'not given') . ' · --credit ' . ($creditId > 0 ? 'given' : 'not given') . ' (their ids are never printed)');
 line('  now ' . (new DateTime('@' . $now))->setTimezone(new DateTimeZone('Africa/Kampala'))->format('Y-m-d H:i') . ' Kampala · a live service is one at code '
     . implode(' or ', LIVE) . ' (Part E\'s rule) · windows: N-AC5 90 days of chats, N-AC8 90 days of invoices');
+} else line('  now ' . gmdate('Y-m-d H:i', $now) . ' UTC');
+line('  N-AC18 counts messages since ' . substr(FAC1_SINCE, 0, 10) . ' 00:00 UTC (the book\'s clock), sent from ' . substr(FAC1_SENT, 0, 10) . ' on, and classes a balance by BalanceSign\'s ' . FAC1_EPS);
 
 $crm = new GetOnlyCrm(CrmApiClient::fromUcrm($root, $config));
 $crmOk = $crm->isConfigured();
@@ -262,6 +332,8 @@ line('  uCRM: ' . ($crmOk ? 'configured' : 'NOT configured'));
 $clients = null; $services = null; $invoices = null; $unpaidListed = null; $hidden = []; $probeFail = 0;
 if ($crmOk) {
     $res = pages($crm, 'clients', 500, 40);            if (listRead('clients', 'uCRM clients', $res)) $clients = $res[0];
+}
+if ($crmOk && !$fac1Only) {   // --f-ac1 reads uCRM's client list alone (N-AC18's sign)
     $res = pages($crm, 'clients/services', 500, 40);   if (listRead('services', 'uCRM services', $res)) $services = $res[0];
     if ($services !== null) {
         // uCRM's full list may leave a code out by default: ask for each code 0-9 it did not show, and read those too
@@ -293,7 +365,7 @@ $invByClient = [];
 foreach ($invoices ?? [] as $iv) { $cid = is_numeric($iv['clientId'] ?? null) ? (int)$iv['clientId'] : 0; if ($cid > 0) $invByClient[$cid][] = $iv; }
 // Each live-service client read alone (clients/<id>), as an account answer would read it; the list's row if that fails.
 $acct = []; $acctFrom = ['alone' => 0, 'list' => 0, 'failed' => 0]; $acctSame = ['the same' => 0, 'different' => 0];
-if ($crmOk && $clients !== null) {
+if ($crmOk && $clients !== null && !$fac1Only) {
     $n = 0;
     foreach (array_keys($live) as $id) {
         if (!isset($byClient[$id])) continue;
@@ -319,8 +391,444 @@ $cols = function (string $t) use ($bk): array {
     return $o;
 };
 
+// ── N-AC18 ── F-AC1's check (root docs/82 §AC.14, §AC.16): first, on both servers; alone with --f-ac1. Read only: the
+// registry through the installed ChannelRegistry on the read-only book (never tools/channels.php, which opens the book
+// read-write and prints display and instance names), the book's messages, events and store row by SELECT, the settings
+// with PluginConfig::read, and uCRM's client list. It prints switch verdicts, set or not set, counts per UTC day and
+// sign classes; never a display name, an instance name, a number, a message, a token or a key's value.
+$fac1 = ['enabled' => null, 'inEffect' => null, 'acct' => null, 'inbound' => null];
+$fac1T = preg_replace('/[^a-z0-9_-]/', '?', (string)$tenantId);
+
+head('N-AC18 (1) — F-AC1\'s check: the channel registry, as tools/channels.php reads it (never a display name, an instance name, an owner or a number)');
+section(function () use ($have, $config, $data, $bk, $bookNote, $unreadSettings, $fac1T, &$fac1) {
+    // round 1, D10: a settings file that was not read leaves every switch below unread, and the owner's line says so
+    $unread = $unreadSettings === [] ? '' : ' — the settings were NOT read';
+    if (!$have['ChannelRegistry'] || !$have['EvolutionApiService'] || !method_exists('EvolutionApiService', 'configInstanceMap')) {
+        notRead('this build has no channel registry (ChannelRegistry and EvolutionApiService::configInstanceMap came with 5.18.86)');
+        forOwner('N-AC18 (1) registry on ' . $fac1T . ': NOT read (the installed build predates it)' . $unread); return;
+    }
+    if ($unreadSettings !== []) notRead('the settings: ' . implode(', ', $unreadSettings) . ' cannot be read by the book\'s owner, so the switch and the instances below may be wrong');
+    $flag = filter_var($config[ChannelRegistry::FLAG] ?? false, FILTER_VALIDATE_BOOLEAN);
+    $enabled = ChannelRegistry::enabled($config, $data);
+    $cmap = EvolutionApiService::configInstanceMap($config);
+    line('  ' . ChannelRegistry::FLAG . ': ' . ($flag ? 'ON' : 'OFF (absent means off)') . ' · the registry enabled (the flag, on a Uganda install): ' . ($enabled ? 'yes' : 'no'));
+    // the accounts number: its instance (EvolutionApiService::configInstanceMap), and whether an earlier department takes it
+    $low = function (string $ch) use ($cmap): string { return mb_strtolower(trim((string)($cmap[$ch] ?? ''))); };
+    $acc = $low('account'); $shared = '';
+    foreach (['sales', 'support'] as $d) if ($acc !== '' && $shared === '' && $low($d) === $acc) $shared = $d;
+    $src = trim((string)($config['evo_instance_account'] ?? '')) !== '' ? 'evo_instance_account' : 'evo_accounts_instance_name, the legacy key';
+    // round 1, D7: a shared instance's messages go where the earlier department's go — to it, or, with the registry in
+    // effect and that row not active, refused (R/lib/ChannelRegistry.php:139-143). $sharedRow: '' routed to it; that
+    // row's status when the registry refuses them; null when the registry decides and was not read
+    $acctLine = function (?string $sharedRow) use ($acc, $src, $shared): void {
+        $t = $acc === '' ? 'NO instance configured (evo_instance_account, evo_accounts_instance_name) — a message to it is unknown_instance, not stored' : 'an instance is set, from ' . $src;
+        if ($acc !== '' && $shared !== '') $t .= ' — SHARED with the ' . $shared . ' number, ' . ($sharedRow === '' ? 'so its messages are routed to ' . $shared . ' (the first department wins)'
+            : ($sharedRow === null ? 'so its messages are routed to ' . $shared . ' (the first department wins), unless the registry, NOT read here, refuses them'
+            : 'whose registry row is ' . $sharedRow . ': its messages are refused (channel_disabled), never routed to account (the first department wins)'));
+        line('  the accounts number (channel account): ' . $t);
+    };
+    $fac1['enabled'] = $enabled;
+    $fac1['inEffect'] = $enabled ? null : false;   // enabled: in effect only once the book's registry is read below
+    $fac1['acct'] = ['inst' => $acc === '' ? 'none' : ($shared === '' ? 'own' : 'shared'), 'shared' => $shared, 'sharedRow' => $enabled ? null : '', 'status' => null, 'ai' => null];
+    if ($bk === null) {
+        $acctLine($enabled ? null : '');
+        notRead('the book: ' . $bookNote);
+        forOwner('N-AC18 (1) registry on ' . $fac1T . ': the book NOT read (the registry enabled: ' . ($enabled ? 'yes' : 'no') . ')' . $unread); return;
+    }
+    $reg = new ChannelRegistry($bk);
+    $installed = $reg->available();
+    $rows = []; $routing = null; $redirected = true; $quiet = true;
+    if ($installed) {
+        // routing() logs a line it cannot route by its id (R/lib/ChannelRegistry.php:164-167), and an id is anything
+        // ID_PATTERN allows (:55); this reader prints that line its own way, so the log goes nowhere. Round 1, D3: if PHP's
+        // error log cannot be pointed at /dev/null (an open_basedir, say), routing() is not called at all. Round 2, V2: the
+        // setting is not the open — PHP opens it at each write and, if that fails, writes to stderr (the log, through the
+        // wrapper's 2>&1) — so /dev/null must also be writable here (is_writable, which open_basedir binds too). Round 3,
+        // R3-4: and it must open, as PHP opens it (fac1Opens: access(2) does not see an LSM, a seccomp filter or a nodev
+        // mount). routing() is also kept from logging at all (fac1Quiet, below), so this redirect is the second guard
+        $prev = ini_set('error_log', '/dev/null');
+        if ($prev === false || ini_get('error_log') !== '/dev/null' || !is_writable('/dev/null') || !fac1Opens('/dev/null')) {
+            if ($prev !== false) ini_set('error_log', (string)$prev);
+            $redirected = false;
+        } else {
+            // round 1, D6: forStore reads the verified instances in the same try (R/lib/EvolutionApiService.php:194-197)
+            // round 3, R3-4: each row's id marked as already said first, so routing() never calls error_log
+            // round 4, N4-5: and both reads of the table (this rows() and routing()'s own, R/lib/ChannelRegistry.php:128)
+            // from one snapshot, so a line created between them cannot reach routing() unmarked: a deferred BEGIN, which
+            // writes nothing and which query_only and a read-only open allow, rolled back once read
+            try { $bk->beginTransaction(); $rows = $reg->rows(); $quiet = fac1Quiet(array_keys($rows)); if ($quiet) { $routing = $reg->routing($cmap); $reg->verifiedInstances(); } }
+            finally { ini_set('error_log', (string)$prev); if ($bk->inTransaction()) $bk->rollBack(); }
+        }
+    }
+    $inEffect = !$enabled || !$installed ? false : (is_array($routing) ? true : null);
+    $fac1['inEffect'] = $inEffect;
+    if (!$redirected) notRead('the registry\'s rows and routing: PHP\'s error log could not be pointed at /dev/null, and routing() logs a line it cannot route by its id — so neither is read');
+    if (!$quiet) notRead('the registry\'s routing: routing() was not called — the installed ChannelRegistry has no saidConflict list to mark, and routing() logs a line it cannot route by its id');
+    // the instance the accounts number shares: who takes its messages, as routing reads it
+    $sharedRow = $inEffect === null ? null : '';
+    if ($inEffect === true && $shared !== '' && !isset($routing['instance_to_channel'][$acc]) && isset($routing['refused'][$acc])) {
+        $by = (string)$routing['refused'][$acc];
+        $sharedRow = isset($routing['contexts'][$by]) ? word($routing['contexts'][$by]->status()) : 'not active';
+    }
+    $fac1['acct']['sharedRow'] = $sharedRow;
+    $acctLine($sharedRow);
+    line('  installed (migration 087): ' . ($installed ? 'yes' : 'no') . ' · in effect: ' . ($inEffect === null ? 'NOT READ'
+        : ($inEffect ? 'YES — each line\'s status and ai decide (as forStore reads the registry; the send policy it builds next is not built here)' : 'no — every number routes as configured; no line\'s ai decides anything')));
+    $ctx = is_array($routing) ? ($routing['contexts']['account'] ?? null) : null;
+    if ($installed && is_array($routing)) {
+        // round 2, V3: routing() is read whether or not the registry is in effect. With it off, the column is what the
+        // registry WOULD do: the constructor's map routes the three departments as configured and no other line (its
+        // instance is unknown_instance, not stored, R/lib/EvolutionApiService.php:118-133, :179-184)
+        line('  line | role | status | ai | owner | instance | routed' . ($inEffect === true ? '' : ' (the registry NOT in effect: what it would do)'));
+        $other = 0; $acctRole = 0;
+        foreach ($rows as $id => $r) {
+            $id = (string)$id; $dept = in_array($id, ChannelRegistry::DEPARTMENT, true);
+            $inst = $dept ? trim((string)($cmap[$id] ?? '')) : trim((string)($r['evo_instance'] ?? ''));
+            // round 1, D7: the line that takes the instance's inbound, as routing reads it (R/lib/ChannelRegistry.php:139-143, :171-172)
+            $key = mb_strtolower($inst); $i2c = $routing['instance_to_channel'][$key] ?? null; $ref = $routing['refused'][$key] ?? null;
+            if (in_array($id, $routing['conflicts'] ?? [], true)) $routed = 'NOT ROUTED (its instance is a department number\'s)';
+            elseif ($inst === '') $routed = 'no instance';
+            elseif ($i2c === $id) $routed = 'routed';
+            elseif ($i2c !== null) $routed = 'its inbound goes to ' . fac1Id((string)$i2c) . ' (the first department wins)';
+            elseif ($ref !== null && (string)$ref !== $id) $routed = 'refused (the ' . fac1Id((string)$ref) . ' row takes its instance first, and is '
+                . (isset($routing['contexts'][(string)$ref]) ? word($routing['contexts'][(string)$ref]->status()) : 'not active') . ')';
+            else $routed = 'refused (' . word((string)$r['status']) . ')';
+            if ($inEffect !== true) $routed = 'not in effect (if it were: ' . $routed . ')';
+            $label = fac1Id($id);
+            if ($label === 'other') $other++;
+            if (!$dept && (string)$r['role'] === 'account') $acctRole++;
+            line(sprintf('    %s | %s | %s | ai %s | %s | %s | %s', $label, word((string)$r['role']), word((string)$r['status']),
+                (int)$r['ai_enabled'] === 1 ? 'on' : 'off', word((string)$r['owner_type']), $inst === '' ? 'none' : ($dept ? 'from the settings' : 'its own'), $routed));
+        }
+        if ($rows === []) line('    no row: the three departments keep their old behaviour (active, ai on)');
+        if ($other > 0) line('  lines whose id is not one of the plugin\'s own words, printed "other": ' . $other);
+        if ($acctRole > 0) line('  other lines with the account role (the worker answers there as on account): ' . $acctRole);
+    }
+    if ($ctx !== null) $fac1['acct'] = ['status' => word($ctx->status()), 'ai' => $ctx->aiEnabled()] + $fac1['acct'];
+    line('  lever (a1), a one-off registry write for the account row, would take effect here: ' . ($inEffect === true ? 'yes' : ($inEffect === null ? 'NOT READ (the registry was not read)' : 'no — the registry is not in effect')));
+    $acctTxt = $ctx === null ? ($installed ? 'not read' : 'not read (no registry here)') : word($ctx->status()) . ', ai ' . ($ctx->aiEnabled() ? 'on' : 'off') . ($inEffect ? '' : ', binding nothing');
+    forOwner('N-AC18 (1) registry on ' . $fac1T . ': in effect ' . ($inEffect === null ? 'NOT READ' : ($inEffect ? 'YES' : 'no')) . ' (flag ' . ($flag ? 'ON' : 'OFF') . ', installed ' . ($installed ? 'yes' : 'no')
+        . '); the account row ' . $acctTxt . '; the accounts number\'s instance ' . ($acc === '' ? 'NOT set' : ($shared === '' ? 'set' : 'SHARED with ' . $shared . ($sharedRow !== null && $sharedRow !== '' ? ', whose row is ' . $sharedRow . ': refused' : '')))
+        . '; lever (a1) ' . ($inEffect === true ? 'available' : ($inEffect === null ? 'NOT read' : 'NOT available')) . $unread);
+});
+
+head('N-AC18 (2) — messages on the accounts line since 5 Dec, by UTC day (the book\'s clock; counts only, never a message or a number)');
+section(function () use ($bk, $bookNote, $has, &$fac1) {
+    if ($bk === null) { notRead('the book: ' . $bookNote); forOwner('N-AC18 (2) messages: NOT read'); return; }
+    if (!$has('wa_conversations') || !$has('wa_messages')) { notRead('the book has no wa_conversations or wa_messages table'); forOwner('N-AC18 (2) messages: NOT read'); return; }
+    // the accounts line: channel account (the Evolution number), accounts (the older WhatsML path, where the plugin's own
+    // notices are kept too), and any registry line whose role is account; their ids are compared, never printed
+    $ids = ['account', 'accounts'];
+    if ($has('wa_channels')) foreach ($bk->query("SELECT channel_id FROM wa_channels WHERE role = 'account'")->fetchAll(PDO::FETCH_COLUMN) as $x) $ids[] = (string)$x;
+    $ids = array_values(array_unique($ids));
+    $in = implode(', ', array_fill(0, count($ids), '?'));
+    $lineOf = "CASE WHEN c.channel = 'account' THEN 'account' WHEN c.channel = 'accounts' THEN 'accounts' ELSE 'another account-role line' END";
+    // round 2, V6: created_at is when the row was stored (datetime('now'), R/lib/ConversationService.php:784-785), and
+    // a message can be stored long after it was sent, with its own time in sent_at: the older feed catching up
+    // (cron_wa_sync → WaMessageProcessor.php:115, the message's own time from WaInbound.php:93), and importEvoMessage
+    // (ConversationService.php:1124, :1205) for the Inbox's fetch of a chat's history (R/tabs/engage/whatsapp.php:153,
+    // :1717) and cron_evo_sync.php:180. So a message counts only if its sent_at is from 4 Dec on as well: a day early,
+    // because sent_at's clock is mixed — UTC from the feeds, the install's local time from a staff media send
+    // (R/includes/api/api_whatsapp.php:1087, :1123) and from rows stored before the UTC rule (ConversationService.php:811-816)
+    $win = 'm.created_at >= ? AND m.sent_at >= ?'; $wp = [FAC1_SINCE, FAC1_SENT];
+    // the control: every customer message since 5 Dec on any WhatsApp line, so a zero on the accounts line is told from a
+    // book that receives no WhatsApp. Round 1, D2: the website chat is stored in the same tables as channel web
+    // (R/web_chat.php:286, :300, :323-327), and web, email and marketing are ids with a meaning of their own, never one of
+    // the plugin's numbers (R/lib/ChannelRegistry.php:41-46): left out, or a live website chat would hide a WhatsApp outage
+    $q = $bk->prepare("SELECT CASE WHEN c.channel IN ('sales', 'support', 'account', 'accounts') THEN c.channel ELSE 'another line' END l, COUNT(*) n
+                         FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+                        WHERE m.direction = 'in' AND {$win} AND c.channel NOT IN ('web', 'email', 'marketing') GROUP BY l");
+    $q->execute($wp);
+    $every = [];
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $every[(string)$r['l']] = (int)$r['n'];
+    $all = array_sum($every);
+    line('  the control counts the WhatsApp lines only: the website chat (web), email and the old chat import (marketing) are left out');
+    line('  customer messages since 5 Dec on every line (the control): ' . $all . ($all > 0 ? ' (' . counts($every) . ')' : ''));
+    if ($all === 0) {   // no traffic at all: the accounts line's counts below would read as zero, and they are not printed
+        inconclusive('no customer message on any line since 5 Dec: the book shows no traffic, so a zero on the accounts line would say nothing');
+        forOwner('N-AC18 (2) messages: INCONCLUSIVE (no customer message on any line since 5 Dec)'); return;
+    }
+    $q = $bk->prepare("SELECT {$lineOf} l, COUNT(*) n, COUNT(DISTINCT m.conversation_id) ch,
+                              SUM(CASE WHEN COALESCE(c.crm_client_id, 0) > 0 THEN 1 ELSE 0 END) lk,
+                              SUM(CASE WHEN COALESCE(c.category, '') = 'staff' THEN 1 ELSE 0 END) st
+                         FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+                        WHERE m.direction = 'in' AND {$win} AND c.channel IN ({$in}) GROUP BY l ORDER BY l");
+    $q->execute(array_merge($wp, $ids));
+    $tot = ['account' => 0, 'accounts' => 0, 'another account-role line' => 0]; $tr = [];
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { $tot[(string)$r['l']] = (int)$r['n']; $tr[] = $r; }
+    $n = array_sum($tot);
+    line('  the accounts line since 5 Dec — line | customer messages | chats | in a chat linked to a uCRM client | in a colleague\'s chat');
+    foreach ($tr as $r) line(sprintf('    %s | %d | %d | %d | %d', $r['l'], (int)$r['n'], (int)$r['ch'], (int)$r['lk'], (int)$r['st']));
+    if ($tr === []) line('    none');
+    $q = $bk->prepare("SELECT COUNT(*) FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+                        WHERE m.direction = 'in' AND m.created_at >= ? AND m.sent_at < ? AND c.channel IN ({$in})");
+    $q->execute(array_merge([FAC1_SINCE, FAC1_SENT], $ids));
+    line('  left out of these: customer messages stored since 5 Dec whose sent_at is before 4 Dec (older history stored late: an import, or a feed catching up): ' . (int)$q->fetchColumn());
+    $q = $bk->prepare("SELECT date(m.created_at) d, {$lineOf} l, COUNT(*) n FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+                        WHERE m.direction = 'in' AND {$win} AND c.channel IN ({$in}) GROUP BY d, l ORDER BY d, l");
+    $q->execute(array_merge($wp, $ids));
+    $days = $q->fetchAll(PDO::FETCH_ASSOC);
+    if ($days !== []) { line('  by UTC day — date | line | customer messages'); foreach ($days as $r) line(sprintf('    %s | %s | %d', fac1Day($r['d']), $r['l'], (int)$r['n'])); }
+    // who answered there, by the role stored. Round 1, D9: role assistant is the in-process worker's — its answers
+    // (R/workers/AiReplyWorker.php), and also its hand-over holding line (R/lib/Handover.php:69) and its voice-note
+    // acknowledgements (R/lib/VoiceAck.php:265), fixed texts with no ACCOUNT block; role bot is the older path's auto-reply
+    // (R/lib/WaAutoReplyService.php:1109-1115); any other role is a person in the Inbox, the plugin's notices (role agent,
+    // R/lib/NotificationService.php:2477-2484) or the older path's media acknowledgements (role agent, R/lib/WaMessageProcessor.php:219)
+    $q = $bk->prepare("SELECT date(m.created_at) d, {$lineOf} l, SUM(CASE WHEN m.role = 'assistant' THEN 1 ELSE 0 END) a,
+                              SUM(CASE WHEN m.role = 'bot' THEN 1 ELSE 0 END) b, SUM(CASE WHEN m.role NOT IN ('assistant', 'bot') THEN 1 ELSE 0 END) o
+                         FROM wa_messages m JOIN wa_conversations c ON c.id = m.conversation_id
+                        WHERE m.direction = 'out' AND {$win} AND c.channel IN ({$in}) GROUP BY d, l ORDER BY d, l");
+    $q->execute(array_merge($wp, $ids));
+    $asst = []; $bot = [];
+    line('  our messages there since 5 Dec, by UTC day — date | line | role assistant (the in-process worker: its answers, hand-over lines, voice acknowledgements) | role bot (the older path\'s auto-reply) | any other role (a person in the Inbox, the plugin\'s notices, the older path\'s media acknowledgements)');
+    $rep = $q->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rep as $r) { line(sprintf('    %s | %s | %d | %d | %d', fac1Day($r['d']), $r['l'], (int)$r['a'], (int)$r['b'], (int)$r['o'])); bump($asst, (string)$r['l'], (int)$r['a']); bump($bot, (string)$r['l'], (int)$r['b']); }
+    if ($rep === []) line('    none');
+    if (!$has('events')) notRead('ai.reply events: the book has no events table');   // round 3, R3-2: never read as no event
+    else {
+        $ev = []; $odd = 0;
+        $q = $bk->prepare("SELECT status, payload FROM events WHERE event_type = 'ai.reply' AND created_at >= ?");
+        $q->execute([FAC1_SINCE]);
+        while (($r = $q->fetch(PDO::FETCH_ASSOC)) !== false) {
+            $p = json_decode((string)$r['payload'], true);
+            if (!is_array($p)) { $odd++; continue; }
+            if (is_string($p['channel'] ?? null) && in_array($p['channel'], $ids, true)) bump($ev, word((string)$r['status']));
+        }
+        line('  ai.reply events queued for the accounts line since 5 Dec, by status: ' . counts($ev) . ($odd > 0 ? ' · events whose payload is not JSON: ' . $odd : '') . ' (done ones are pruned after 30 days)');
+    }
+    $fac1['inbound'] = ['account' => $tot['account'], 'accounts' => $tot['accounts'], 'asst' => (int)($asst['account'] ?? 0), 'bot' => (int)($bot['accounts'] ?? 0)];
+    if ($n === 0) line('  none on the accounts line since 5 Dec, against ' . $all . ' on every line (the control)');
+    forOwner('N-AC18 (2) since 5 Dec: customer messages on the accounts line ' . $n . ' (account ' . $tot['account'] . ', accounts ' . $tot['accounts'] . ', another account-role line '
+        . $tot['another account-role line'] . ') of ' . $all . ' on every line; role-assistant messages on account ' . (int)($asst['account'] ?? 0)
+        . ' (the worker\'s answers, hand-over lines, voice acknowledgements), the older path\'s auto-replies on accounts ' . (int)($bot['accounts'] ?? 0));
+});
+
+head('N-AC18 (3) — the older WhatsApp path (WhatsML, WASender): its switches as it reads them, from the store row (kyc_config id 0), judged with empty()');
+section(function () use ($bk, $bookNote, $has, $config, $data, $unreadSettings, &$fac1) {
+    if ($bk === null) { notRead('the book: ' . $bookNote); forOwner('N-AC18 (3) the older path: NOT read'); return; }
+    // wa_webhook.php and cron_wa_sync.php load this row (SqliteStore::load('kyc_config.json')), not the settings files
+    $store = null; $how = '';
+    if (!$has('kyc_config')) { $store = []; $how = 'no kyc_config table — the older path reads every switch as absent'; }
+    else {
+        $j = $bk->query('SELECT data FROM kyc_config WHERE id = 0 LIMIT 1')->fetchColumn();
+        if ($j === false) { $store = []; $how = 'no row id 0 — the older path reads every switch as absent'; }
+        else { $d = json_decode((string)$j, true); if (is_array($d)) { $store = $d; $how = 'read'; } }
+    }
+    if ($store === null) {
+        notRead('the store row (kyc_config id 0) is not JSON — the plugin would take it as empty, every switch off; it is not read as off here');
+        forOwner('N-AC18 (3) the older path: NOT read (the store row is not JSON)'); return;
+    }
+    line('  the store row: ' . $how);
+    foreach (['wa_bot_enabled', 'wa_auto_reply_enabled', 'wa_accounts_autoreply_enabled'] as $k)
+        line('  ' . $k . ': store row ' . fac1Empty($store, $k) . ' · the settings files ' . ($unreadSettings !== [] ? 'NOT read' : fac1Empty($config, $k)) . ' (this path does not read them)');
+    // round 1, D1: a model answer — and so get_my_balance — takes its provider and key from this same row, as getAiReply
+    // reads them (R/lib/WaAutoReplyService.php:1146-1153): no key, no model; the openai client has no tools (:1178-1192)
+    $pv = $store['ai_provider'] ?? 'claude';
+    $prov = !is_string($pv) ? 'not text' : (trim($pv) === 'openai' ? 'openai' : 'claude');
+    $kk = $prov === 'openai' ? 'openai_api_key' : 'claude_api_key';
+    $keySet = is_string($store[$kk] ?? null) && trim($store[$kk]) !== '';
+    line('  ai_provider: store row ' . ($prov === 'not text' ? 'not text (getAiReply would stop on it)' : $prov . ' (as getAiReply reads it) · ' . $kk . ': store row ' . ($keySet ? 'set' : 'NOT set')));
+    $answers = !empty($store['wa_bot_enabled']) || !empty($store['wa_auto_reply_enabled']);
+    $acctOn = $answers && !empty($store['wa_accounts_autoreply_enabled']);
+    $sync = (bool)($store['wa_sync_enabled'] ?? true);   // as cron_wa_sync.php casts it
+    $ss = fac1Set($store, 'wa_session_accounts');
+    line('  so it answers at all: ' . ($answers ? 'YES' : 'no') . ' · on its accounts channel (accounts): ' . ($acctOn ? 'YES' : 'no'));
+    // round 1, D8: master.php schedules it every 60 s (R/cron/master.php:166) but itself runs on a ~300 s heartbeat
+    // (:140-141, :299-300), and cron_wa_sync answers nothing 300 s old or more (R/cron_wa_sync.php:190). Its support
+    // channel is also fed by wa_webhook.php, which no switch here turns off (R/wa_webhook.php:211); its accounts channel
+    // by cron_wa_sync alone (R/cron_wa_sync.php:51-54) among the feeds that answer. Round 5, V5-2: the Inbox's admin
+    // Sync Now (its button, R/tabs/engage/wa_inbox.php:181-184, :492-494) runs wa_run_sync
+    // (R/includes/api/api_whatsapp.php:526-652), which reads the same feed, set from the same store row (R/public.php:512,
+    // R/includes/api_handlers.php:110), into this channel without testing wa_sync_enabled, and never replies: it calls
+    // ensureConversation, storeMessage and linkToCrm only (api_whatsapp.php:617, :620, :635). It writes wa_sync_state.json
+    // too (api_whatsapp.php:568, :649), and so does the Inbox's reset (api_whatsapp.php:840-843)
+    line('  that channel\'s feed, cron_wa_sync (scheduled every 60 s by master.php, which itself runs on a ~300 s heartbeat; it answers only a message under 300 s old; the Inbox\'s admin Sync Now also stores its messages, whatever wa_sync_enabled says, and never replies): wa_sync_enabled ' . (array_key_exists('wa_sync_enabled', $store) ? typeOf($store['wa_sync_enabled']) : 'absent') . ' → ' . ($sync ? 'on' : 'off')
+        . ' · wa_session_accounts ' . ($ss === 'not set' ? 'not set (the built-in session)' : $ss));
+    [$st, $why] = readJsonFile($data . '/wa_sync_state.json');
+    // round 3, R3-2: no file is the record never having been written (round 5, V5-2: not the feed never having run,
+    // since cron_wa_sync, switched on, writes none on a curl error, an HTTP error or an invalid answer,
+    // R/cron_wa_sync.php:89-105); a file the book's owner cannot read, or not JSON, is unread
+    if ($st === null && $why === 'no file') line('  wa_sync_state.json (cron_wa_sync\'s record, also written by the Inbox\'s Sync Now and reset): no file');
+    elseif ($st === null) notRead('wa_sync_state.json: ' . $why);
+    else {
+        // round 1, D8: a run that fetched nothing writes last_batch_size 0 and leaves last_stored as an earlier run left it
+        // (R/cron_wa_sync.php:108-116), so a stored count is printed only beside a run that read something
+        // round 6, V6-1 and V6-3: the Inbox's Sync Now, finding nothing new, writes last_sync_at alone and leaves the batch
+        // counts as an earlier run left them (R/includes/api/api_whatsapp.php:565-569), and its reset writes no batch at all
+        // (:840-843) — so the counts are the record's last batch, never tied to the dated run, and the local-date note
+        // stands beside a date only
+        $bs = $st['last_batch_size'] ?? null;
+        $dt = is_string($st['last_sync_at'] ?? null) && preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})/', $st['last_sync_at'], $mm) === 1
+            ? $mm[1] . ' (the install\'s local date)' : 'not recorded';
+        line('  wa_sync_state.json (cron_wa_sync\'s record, also written by the Inbox\'s Sync Now and reset): last run ' . $dt
+            . (array_key_exists('last_batch_size', $st)
+                ? ' · the last batch the record holds (a Sync Now that finds nothing new writes the date alone, so it may be an earlier run\'s): read '
+                  . fac1Count($bs) . (is_int($bs) && $bs > 0 ? ', stored ' . fac1Count($st['last_stored'] ?? null)
+                  : ($bs === 0 ? ' (nothing new: the stored count is an earlier run\'s, not printed)' : ''))
+                : ' · no batch recorded'));
+    }
+    $ev = $fac1['inbound'];
+    // round 1, D1: two readers, two verdicts. accountsBalance (F-AC1's fourth): the accounts channel's balance keyword,
+    // answered with no model (R/lib/WaAutoReplyService.php:466-467, :532-567) — the accounts switch and its one feed.
+    // get_my_balance (F-AC1's third): the model's tool for an identified customer (R/lib/ClaudeWaClient.php:161-162,
+    // R/lib/CustomerDataTools.php:180-183), on support (no accounts switch, :77; R/lib/WaMessageProcessor.php:126) and on
+    // accounts (with it) — and only with the claude key in the store row
+    $abWhy = !$answers ? 'neither wa_bot_enabled nor wa_auto_reply_enabled is on in the store row' : (!$acctOn ? 'wa_accounts_autoreply_enabled is off in the store row' : (!$sync ? 'its feed is off (wa_sync_enabled)' : ''));
+    $keyWhy = $prov === 'not text' ? 'the store row\'s ai_provider is not text' : ($prov === 'openai' ? 'the store row\'s ai_provider is openai, whose client offers no tools' : (!$keySet ? 'no claude_api_key in the store row' : ''));
+    $gSup = !$answers ? $abWhy : $keyWhy;
+    $gAcc = $abWhy !== '' ? $abWhy : $keyWhy;
+    line('  RESULT: accountsBalance (F-AC1\'s fourth reader: the balance keyword, answered with no model) can run on its accounts channel: ' . ($abWhy === '' ? 'YES' : 'no — ' . $abWhy)
+        . ($ev === null ? '' : ' · since 5 Dec on accounts: customer messages ' . $ev['accounts'] . ', its replies ' . $ev['bot']));
+    line('  RESULT: get_my_balance (F-AC1\'s third reader: the model\'s tool, for an identified customer) can run on its support channel: ' . ($gSup === '' ? 'YES' : 'no — ' . $gSup)
+        . ' · on its accounts channel: ' . ($gAcc === '' ? 'YES' : 'no — ' . $gAcc));
+    forOwner('N-AC18 (3) the older path: answers ' . ($answers ? 'YES' : 'no') . ', on its accounts channel ' . ($acctOn ? 'YES' : 'no') . ', its feed ' . ($sync ? 'on' : 'off')
+        . ' — accountsBalance can run on its accounts channel: ' . ($abWhy === '' ? 'YES' : 'no') . '; get_my_balance (provider ' . $prov . ', its key ' . ($keySet ? 'set' : 'NOT set')
+        . ') can run on support: ' . ($gSup === '' ? 'YES' : 'no') . ', on accounts: ' . ($gAcc === '' ? 'YES' : 'no'));
+});
+
+head('N-AC18 (4) — the in-process assistant: its switches as the worker reads them (PluginConfig), and whether it answers on the accounts number');
+section(function () use ($config, $unreadSettings, &$fac1) {
+    if ($unreadSettings !== []) {
+        notRead('the settings: ' . implode(', ', $unreadSettings) . ' cannot be read by the book\'s owner, so a switch would read off without having been read');
+        forOwner('N-AC18 (4) the assistant: NOT read (a settings file cannot be read)'); return;
+    }
+    $ai = PluginConfig::toBool($config['ai_enabled'] ?? false);           // run_worker.php:33
+    $shadow = !empty($config['ai_shadow_compare']);                       // AiReplyWorker::shadowCompare: logs only
+    $shop = fac1On($config, 'shopbot_ai_url');                            // AiReplyWorker::askBrain: the external brain
+    $prov = strtolower(trim((string)($config['ai_provider'] ?? 'claude'))) === 'openai' ? 'openai' : 'claude';   // DishNetAiBrain
+    $key = fac1On($config, $prov === 'openai' ? 'openai_api_key' : 'claude_api_key');
+    line('  ai_enabled (run_worker.php: toBool): ' . ($ai ? 'ON' : 'off') . ' · ai_shadow_compare: ' . ($shadow ? 'on (it only logs)' : 'off'));
+    line('  ai_tools_token: ' . fac1Set($config, 'ai_tools_token') . ' (ai_tools.php\'s account tool, for an outside caller) · shopbot_ai_url: ' . fac1Set($config, 'shopbot_ai_url') . ' (set: the external brain answers every turn)');
+    line('  the in-process brain: provider ' . $prov . ' · its key ' . ($key ? 'set' : 'NOT set'));
+    $a = $fac1['acct'];
+    if (!$ai) $why = 'ai_enabled is off: the worker answers on no number';
+    elseif ($a === null) $why = null;
+    elseif ($a['inst'] === 'none') $why = 'the accounts number has no instance configured: its messages are not stored';
+    elseif ($a['inst'] === 'shared') $why = $a['sharedRow'] === null ? null : 'its instance is the ' . $a['shared'] . ' number\'s too: '
+        . ($a['sharedRow'] === '' ? 'its messages are routed to ' . $a['shared'] : 'the registry refuses them (the ' . $a['shared'] . ' row is ' . $a['sharedRow'] . ', channel_disabled)');
+    elseif ($fac1['inEffect'] === null) $why = null;
+    elseif ($fac1['inEffect'] && $a['status'] !== 'active') $why = 'the registry\'s account row is ' . $a['status'] . ': its messages are refused (channel_disabled)';
+    elseif ($fac1['inEffect'] && $a['ai'] === false) $why = 'the registry\'s account row has ai off: its messages are kept for the team, nothing is queued';
+    elseif (!$shop && !$key) $why = 'no shopbot_ai_url and no ' . $prov . ' key: no answer is made';
+    else $why = '';
+    if ($why === null) { notRead('the accounts number\'s routing could not be read (N-AC18 (1) above)'); forOwner('N-AC18 (4) the assistant on the accounts number: NOT read'); return; }
+    $brain = $shop ? 'the EXTERNAL brain (shopbot_ai_url) — F-AC1\'s fix does not reach its account answer (FAC1-CODE-02)' : 'the in-process brain (its ACCOUNT block, F-AC1\'s second reader)';
+    line('  RESULT: the assistant answers on the accounts number: ' . ($why === '' ? 'YES, through ' . $brain : 'no — ' . $why));
+    $ev = $fac1['inbound'];
+    if ($ev !== null) line('  beside it, from (2): customer messages on channel account since 5 Dec ' . $ev['account'] . ' · role-assistant messages there ' . $ev['asst'] . ' (the worker\'s answers, hand-over lines, voice acknowledgements)');
+    line('  the two levers (AC-O15), for use only if it answers with traffic: (a1) a one-off registry write ' . ($fac1['inEffect'] === true ? 'would take effect here' : 'would NOT take effect here')
+        . ' · (a2) the global ai_enabled, now ' . ($ai ? 'ON' : 'off') . ', which stops the assistant on every number');
+    forOwner('N-AC18 (4) the assistant on the accounts number: ' . ($why === '' ? 'YES (' . ($shop ? 'the external brain' : 'the in-process brain') . ')' : 'no (' . $why . ')')
+        . ($ev === null ? '' : '; customer messages there since 5 Dec ' . $ev['account'] . ', role-assistant messages ' . $ev['asst'])
+        . '; ai_tools_token ' . fac1Set($config, 'ai_tools_token') . ', ai_shadow_compare ' . ($shadow ? 'on' : 'off') . ', shopbot_ai_url ' . fac1Set($config, 'shopbot_ai_url'));
+});
+
+head('N-AC18 (5) — the sign, by counts: every uCRM client whose accountOutstanding is above 0.01, and the class of its accountBalance');
+section(function () use ($crmOk, $crm, $clients, $part, $fac1T) {
+    if (!$crmOk) { notRead('uCRM is not configured for the plugin'); forOwner('N-AC18 (5) sign: NOT read'); return; }
+    if ($clients === null) { notRead('uCRM clients'); forOwner('N-AC18 (5) sign: NOT read (uCRM clients)'); return; }
+    if ($part['clients']) partly('uCRM\'s client list was read only in part: an owing client may be missed');
+    $present = ['accountBalance' => 0, 'accountOutstanding' => 0, 'accountCredit' => 0]; $kind = ['isLead true' => 0, 'isArchived true' => 0];
+    $owing = []; $fromList = []; $badOut = 0; $alone = ['read' => 0, 'could not be read' => 0, 'not read (over 150)' => 0];
+    foreach ($clients as $c) {
+        foreach (array_keys($present) as $k) if (array_key_exists($k, $c)) $present[$k]++;
+        $id = idOf($c); $listRow = true;
+        if (!array_key_exists('accountOutstanding', $c)) {   // the list row lacks it: the client read alone, as getAccount reads it
+            if ($alone['read'] + $alone['could not be read'] >= 150) { $alone['not read (over 150)']++; continue; }
+            $r = $id > 0 ? $crm->get('clients/' . $id) : null;
+            if ($r === null || isList($r) || idOf($r) !== $id || !array_key_exists('accountOutstanding', $r)) { $alone['could not be read']++; continue; }
+            $alone['read']++; $c = $r; $listRow = false;
+        }
+        $o = num($c['accountOutstanding']);
+        if ($o === null) { $badOut++; continue; }
+        if ($o <= FAC1_EPS) continue;
+        $owing[] = $c;
+        if ($listRow && $id > 0) $fromList[$id] = $c;
+        if (($c['isLead'] ?? null) === true) $kind['isLead true']++;
+        if (($c['isArchived'] ?? null) === true) $kind['isArchived true']++;
+    }
+    // round 1, D4: an owing client whose list row carries no balance (absent or not a number) is read alone too, as getAccount
+    // reads it (3dceff8 R/lib/DishNetTools.php:299-306), and the single record is classed — never the list row's missing field
+    $noBal = ['read' => 0, 'could not be read' => 0, 'not read (over 150)' => 0];
+    foreach ($owing as $i => $c) {
+        $id = idOf($c);
+        if (!isset($fromList[$id]) || num(fac1Bal($c)) !== null) continue;
+        if ($alone['read'] + $alone['could not be read'] + $noBal['read'] + $noBal['could not be read'] >= 150) { $noBal['not read (over 150)']++; continue; }
+        $r = $crm->get('clients/' . $id);
+        if ($r === null || isList($r) || idOf($r) !== $id || num($r['accountOutstanding'] ?? null) === null) { $noBal['could not be read']++; continue; }
+        $noBal['read']++; $owing[$i] = $r; unset($fromList[$id]);
+    }
+    // round 3, R3-3: the balance as the three fixed readers take it (fac1Bal); $fromBal counts those it took from balance
+    $cls = ['negative' => 0, 'zero' => 0, 'positive' => 0, 'absent or not a number' => 0]; $rel = []; $crAbsent = 0; $fromBal = 0;
+    foreach ($owing as $c) {
+        $cls[fac1Class(fac1Bal($c))]++;
+        if (($c['accountBalance'] ?? null) === null && ($c['balance'] ?? null) !== null) $fromBal++;
+        $b = num(fac1Bal($c));
+        if ($b === null) { bump($rel, 'the balance absent or not a number'); continue; }
+        $o = (float)num($c['accountOutstanding']); $cr = num($c['accountCredit'] ?? null);
+        if ($cr === null) { $crAbsent++; $cr = 0.0; }
+        $ug = abs($b - ($cr - $o)) <= FAC1_EPS; $ot = abs($b - ($o - $cr)) <= FAC1_EPS;
+        bump($rel, $ug && $ot ? 'credit equals outstanding (either way)' : ($ug ? FAC1_UG : ($ot ? FAC1_OT : 'neither')));
+    }
+    // up to 25 owing clients read alone (clients/<id>, as getAccount reads them): does the single record class the balance as the list does?
+    $cmp = ['the same' => 0, 'different' => 0, 'could not be read' => 0]; $k = 0;
+    ksort($fromList);
+    foreach ($fromList as $id => $c) {
+        if (++$k > 25) break;
+        // round 1, D4: a list row with no balance is not a disagreement. Round 2, V5: it is tested before the GET, so a
+        // client whose own read already failed above is not asked for again; and a single record with no balance is not
+        // a disagreement either: it is counted apart, and is PARTIAL below
+        $lc = fac1Class(fac1Bal($c));
+        if ($lc === 'absent or not a number') { bump($cmp, 'the list row had no balance'); continue; }
+        $r = $crm->get('clients/' . $id);
+        if ($r === null || isList($r) || idOf($r) !== $id) { $cmp['could not be read']++; continue; }
+        $rc = fac1Class(fac1Bal($r));
+        if ($rc === 'absent or not a number') { bump($cmp, 'the single record had no balance'); continue; }
+        $cmp[$rc === $lc ? 'the same' : 'different']++;
+    }
+    $n = count($owing);
+    if ($clients !== []) line('  clients read: ' . count($clients) . ' · in the list rows, present: accountBalance ' . $present['accountBalance'] . ' · accountOutstanding ' . $present['accountOutstanding'] . ' · accountCredit ' . $present['accountCredit']);
+    if (array_sum($alone) > 0) line('  read alone (clients/<id>) because the list row carried no accountOutstanding: ' . counts($alone));
+    if ($alone['could not be read'] + $alone['not read (over 150)'] > 0) partly(($alone['could not be read'] + $alone['not read (over 150)']) . ' client(s) whose list row carried no accountOutstanding were not read');
+    if (array_sum($noBal) > 0) line('  owing clients read alone (clients/<id>) because the list row carried no balance (absent or not a number): ' . counts($noBal));
+    if ($noBal['could not be read'] + $noBal['not read (over 150)'] > 0) partly(($noBal['could not be read'] + $noBal['not read (over 150)']) . ' owing client(s) whose list row carried no balance were not read alone: their balance counts as absent');
+    if ($badOut > 0) line('  accountOutstanding not a number: ' . $badOut);
+    if ($n === 0) {   // nobody owes in what was read: no class is printed, so nothing reads as a zero
+        inconclusive(count($clients) === 0 ? 'uCRM lists no client ([] and {} decode alike)' : 'no client\'s accountOutstanding is above 0.01: nothing here shows the sign');
+        forOwner('N-AC18 (5) sign on ' . $fac1T . ': INCONCLUSIVE (no owing client in what was read)'); return;
+    }
+    line('  where accountOutstanding is above 0.01 (' . $n . '): accountBalance negative ' . $cls['negative'] . ' · zero ' . $cls['zero'] . ' · positive ' . $cls['positive']
+        . ' · absent or not a number ' . $cls['absent or not a number'] . ' — of them leads ' . $kind['isLead true'] . ', archived ' . $kind['isArchived true']);
+    if ($fromBal > 0) line('  of them, the balance taken from uCRM\'s key balance (accountBalance null or absent), as the three fixed readers fall back to it: ' . $fromBal);
+    line('  the same clients, the balance against the other two: ' . counts($rel) . ($crAbsent > 0 ? ' (accountCredit absent on ' . $crAbsent . ', taken as 0)' : ''));
+    line('  as BalanceSign (5.18.109, one rule for both tenants) would show them: owes ' . $cls['negative'] . ' · clear ' . $cls['zero'] . ' · in credit ' . $cls['positive'] . ' · unknown ' . $cls['absent or not a number']);
+    if (array_sum($cmp) > 0) line('  of them read alone (clients/<id>, up to 25, as getAccount reads them), the balance\'s class against the list\'s: ' . counts($cmp));
+    if ($cmp['could not be read'] > 0) partly($cmp['could not be read'] . ' owing client(s) could not be read alone');
+    // round 4, N4-4: "no balance" is fac1Bal's, accountBalance else balance, as getAccount takes it (3dceff8 R/lib/DishNetTools.php:306-307)
+    if (($cmp['the single record had no balance'] ?? 0) > 0) partly($cmp['the single record had no balance'] . ' owing client(s) read alone carry no balance (accountBalance, else balance: absent or not a number) in the single record, which getAccount reads: BalanceSign would show them unknown there; the list\'s class is the one counted above');
+    $u = $rel[FAC1_UG] ?? 0; $w = $rel[FAC1_OT] ?? 0; $nx = $rel['neither'] ?? 0;
+    if ($cmp['different'] > 0) { $vw = 'NOT SETTLED'; $v = 'the list and the single record disagree on ' . $cmp['different'] . ' owing client(s)'; }
+    elseif ($u > 0 && $w === 0) { $vw = 'AGREES'; $v = 'with Uganda\'s reading of 26 Sep: an owing client\'s balance is credit − outstanding, so negative means owes; BalanceSign\'s one rule holds here'; }
+    elseif ($w > 0 && $u === 0) { $vw = 'DISAGREES'; $v = 'here the balance is outstanding − credit, so positive means owes; BalanceSign would read this uCRM backwards — a rule per tenant is needed (§AC.16)'; }
+    elseif ($u > 0 && $w > 0) { $vw = 'MIXED'; $v = $u . ' owing client(s) one way, ' . $w . ' the other — not settled'; }
+    else { $vw = 'INCONCLUSIVE'; $v = 'no owing client\'s balance shows a direction (see the rows above)'; }   // round 1, D4: an empty answer (root docs/82:1189)
+    if ($nx > 0 && ($u > 0) !== ($w > 0)) $v .= ' (' . $nx . ' fit neither: see above)';
+    // round 2, V4: owing clients whose balance is absent even read alone add to no relation, so the verdict rests on the
+    // others; it says how many it does not rest on
+    if ($cls['absent or not a number'] > 0) $v .= ' (' . $cls['absent or not a number'] . ' with no balance: BalanceSign shows them unknown)';
+    if ($vw === 'INCONCLUSIVE') inconclusive($v); else line('  RESULT: ' . $vw . ' — ' . $v);
+    // round 5, V5-3: the owner's line carries the fit-neither count as well, whenever there is one
+    forOwner('N-AC18 (5) sign on ' . $fac1T . ': ' . $vw . ' — owing ' . $n . ': negative ' . $cls['negative'] . ', zero ' . $cls['zero'] . ', positive ' . $cls['positive']
+        . ($cls['zero'] > 0 ? '; BalanceSign would show ' . $cls['zero'] . ' owing client(s) as clear' : '')
+        . ($cls['absent or not a number'] > 0 ? '; ' . $cls['absent or not a number'] . ' with no balance, which BalanceSign would show as unknown' : '')
+        . ($nx > 0 ? '; ' . $nx . ' fit neither relation' : ''));
+});
+
+// ── N-AC1 to N-AC15: the full run only (--f-ac1 runs N-AC18 alone) ──
+if (!$fac1Only) {
+
 // ── N-AC1 ──
-head('N-AC1 — which sign of accountBalance means "owes": the owner\'s two clients, then every client with a live service');
+head('N-AC1 — the sign of accountBalance: --owes confirms the owing case, --credit reads the credit case; then every client with a live service');
 section(function () use ($crmOk, $crm, $clients, $acct, $acctFrom, $acctSame, $live, $invByClient, $owesId, $creditId) {
     if (!$crmOk) { notRead('uCRM is not configured for the plugin'); forOwner('N-AC1: NOT read'); return; }
     $ctl = [];
@@ -385,9 +893,15 @@ section(function () use ($crmOk, $crm, $clients, $acct, $acctFrom, $acctSame, $l
     $r = 'a ' . $v . ' accountBalance means the client owes; ' . ($v === 'NEGATIVE' ? 'positive' : 'negative') . ' is credit';
     $f = $v === 'NEGATIVE' ? 'the assistant\'s ACCOUNT block, getAccount and CustomerDataTools (positive read as owed) state it BACKWARDS (F-AC1)'
                            : 'webhook.php:449, cron_wallet_sync.php and api_retailer.php (positive read as credit) read it backwards; the assistant\'s path reads it as uCRM does';
-    line('  RESULT: ' . $r);
+    // round 1, D11 (root docs/82:1177): the owing case's direction is already known, so --owes confirms it; --credit reads the credit case.
+    // Round 2, V1: the --owes client is taken whenever uCRM shows it owing, whatever its balance; a balance of 0, absent, null or
+    // not a number adds to neither count above, so it confirms only when its own balance carries the sign found
+    $oc = isset($ctl['owes']) && $ctl['owes']['bal'] === ($v === 'NEGATIVE' ? MINUS : '+');
+    $ob = isset($ctl['owes']) ? 'its balance reads ' . $ctl['owes']['bal'] : '';
+    line('  RESULT: ' . $r . ' — ' . ($oc ? 'the --owes client confirms the owing case' : ($ob !== '' ? 'the --owes client\'s balance reads ' . $ctl['owes']['bal'] . ': it confirms nothing' : 'no --owes client confirms the owing case')) . '; '
+        . (isset($ctl['credit']) ? 'the --credit client reads the credit case' : 'no --credit client reads the credit case'));
     line('  so ' . $f);
-    forOwner('N-AC1: ' . $r . ' (' . max($neg, $pos) . ' piece(s) of evidence, none against, ' . (isset($ctl['owes']) ? 'the --owes client among them' : 'WITHOUT the --owes client')
+    forOwner('N-AC1: ' . $r . ' (' . max($neg, $pos) . ' piece(s) of evidence, none against, ' . ($oc ? 'the --owes client among them' : 'WITHOUT the --owes client' . ($ob !== '' ? ': ' . $ob : ''))
         . '); ' . $f . '; accountCredit present on ' . $present['accountCredit'] . ' of ' . $m);
 });
 
@@ -812,10 +1326,12 @@ section(function () use ($crmOk, $bk, $bookNote, $has, $services, $svcByClient, 
         . $stillOn . '); services at code 3 now: ' . $c3);
 });
 
+}   // the full run's readings end here
+
 head('for the owner');
 foreach ($owner as $o) line('  ' . $o);
 if ($owner === []) line('  nothing — every reading stopped before a result');
-line('  uCRM requests this run: ' . $crm->gets . ' GET, ' . $crm->refused . ' refused (N-AC9 to N-AC14 and N-AC16 are not read by this reader)');
+line('  uCRM requests this run: ' . $crm->gets . ' GET, ' . $crm->refused . ' refused ' . ($fac1Only ? '(--f-ac1: N-AC18 alone; no other reading was run)' : '(N-AC9 to N-AC14 and N-AC16 are not read by this reader)'));
 line();
 if ($notices > 0)      line('== done: ' . $notices . ' PHP notice(s) or warning(s), placed above — send the log anyway ==');
 if ($missed > 0)       line('== done: ' . $missed . ' reading(s) NOT READ — send the log anyway ==');

@@ -11,6 +11,24 @@
  *   nofilter     invoices ignore statuses[]                   settings    options answers a list of settings
  *   feeline      a product and an invoice line named like a fee
  *   owesnone     48901 owes nothing                           clients500  the client list answers HTTP 500
+ * and N-AC18's (the sign; every amount reused, none new):
+ *   signzero     48904's credit equals what it owes: balance 0 signmixed   48904 signed outstanding − credit, 48901 not
+ *   nobodyowes   no client owes anything                      clientsempty the client list answers []
+ *   noout        the list rows carry no accountOutstanding    alonediff   a client read alone signs outstanding − credit
+ * and round 1's (D4, D5):
+ *   nobal        the list rows carry no accountBalance (a client read alone does)
+ *   balnull      accountBalance is null everywhere            owecent     48903 owes 0.01, not above BalanceSign's 0.01
+ * and round 2's (V4, V5):
+ *   bal1null     48904's accountBalance null everywhere (48901's kept)
+ *   alonenobal   a client read alone carries no accountBalance (the list rows do)
+ *   alone404     clients/48904 answers HTTP 404 (the list still holds it)
+ * and round 3's (R3-3):
+ *   balkey       48904 carries no accountBalance, its balance under the key balance instead (the list and alone)
+ * and round 4's (N4-3):
+ *   nocredit     the list rows carry no accountCredit (a client read alone does)
+ *   neither      48904's balance fits neither relation and is still negative (the list and alone)
+ * Its dates stay relative to now: N-AC2, N-AC4, N-AC8 and N-AC15 compare them with the run's own clock (past due, an
+ * end date past or not, 90 days, days late), so a fixed date would age them; N-AC18 reads no uCRM date.
  */
 $log = (string)getenv('UCRM_LOG');
 $st = rtrim((string)getenv('UCRM_STATE'), '/');
@@ -30,27 +48,38 @@ $date = fn(float $daysAgo) => date('Y-m-d\TH:i:sO', (int)($now - $daysAgo * 8640
 $limit = max(1, (int)($q['limit'] ?? 100));
 $offset = max(0, (int)($q['offset'] ?? 0));
 $page = fn(array $rows) => json_encode(array_values(array_slice($rows, $offset, $limit)));
-$owes = !$is('owesnone');
+$owes = !$is('owesnone') && !$is('nobodyowes');
 // the clients: contacts, money (out = accountOutstanding, cr = accountCredit) and the rest
 $C = [
     48901 => ['contacts' => [['phone' => '+256 700 000 311', 'isBilling' => true]], 'out' => $owes ? 2235542 : 0, 'cr' => 0],
     48902 => ['contacts' => [['phone' => '+256 700 000 312', 'isBilling' => false]], 'out' => 0, 'cr' => 5017771],
-    48903 => ['contacts' => [['phone' => null, 'phones' => [['number' => '0700 000 313']]], ['phone' => '+256 700 000 323']], 'out' => 0, 'cr' => 0],
-    48904 => ['contacts' => [['phone' => '+256 700 000 314']], 'phone' => '+256 700 000 315', 'out' => 3117771, 'cr' => 0],
+    48903 => ['contacts' => [['phone' => null, 'phones' => [['number' => '0700 000 313']]], ['phone' => '+256 700 000 323']], 'out' => $is('owecent') ? 0.01 : 0, 'cr' => 0],
+    48904 => ['contacts' => [['phone' => '+256 700 000 314']], 'phone' => '+256 700 000 315', 'out' => $is('nobodyowes') ? 0 : 3117771, 'cr' => $is('signzero') ? 3117771 : 0],
     48905 => ['contacts' => [['phone' => '+256 700 000 314']], 'isLead' => true, 'out' => 0, 'cr' => 0],
     48906 => ['contacts' => [['phone' => '+256 700 000 316']], 'isArchived' => true, 'out' => 0, 'cr' => 0],
     48907 => ['contacts' => [['phone' => '+256 700 000 317']], 'org' => 2, 'cur' => 'USD', 'tags' => [['id' => 84, 'name' => 'NO_AUTO_BLOCK']], 'out' => 0, 'cr' => 0],
     48908 => ['contacts' => [['phone' => '+256 700 000 318', 'mobile' => '+256 700 000 311']], 'out' => 0, 'cr' => 0],
     48909 => ['contacts' => [['phone' => '+211 700 000 312']], 'isLead' => true, 'out' => 0, 'cr' => 0],   // 48902's nine digits, another country
 ];
-$client = function (int $id) use ($C, $is): array {
+$client = function (int $id, bool $alone = false) use ($C, $is): array {   // $alone: clients/<id>, not a list row
     $d = $C[$id];
-    return ['id' => $id, 'firstName' => 'PLANT_FIRST', 'lastName' => 'PLANT_LAST' . $id, 'companyName' => null, 'clientType' => 1,
+    $pos = $is('signpos') || ($is('signmixed') && $id === 48904) || ($alone && $is('alonediff'));
+    $r = ['id' => $id, 'firstName' => 'PLANT_FIRST', 'lastName' => 'PLANT_LAST' . $id, 'companyName' => null, 'clientType' => 1,
             'isLead' => $d['isLead'] ?? false, 'isArchived' => $d['isArchived'] ?? false, 'isActive' => true,
             'organizationId' => $d['org'] ?? 1, 'currencyCode' => $d['cur'] ?? 'UGX', 'phone' => $d['phone'] ?? null,
-            'accountBalance' => $is('signpos') ? $d['out'] - $d['cr'] : $d['cr'] - $d['out'], 'accountOutstanding' => $d['out'], 'accountCredit' => $d['cr'],
+            'accountBalance' => $pos ? $d['out'] - $d['cr'] : $d['cr'] - $d['out'], 'accountOutstanding' => $d['out'], 'accountCredit' => $d['cr'],
             'tags' => $d['tags'] ?? [], 'street1' => 'PLANT_STREET',
             'contacts' => array_map(fn(array $c) => $c + ['email' => 'PLANT_MAIL@example.com', 'name' => 'PLANT_CONTACT'], $d['contacts'])];
+    if (!$alone && $is('noout')) unset($r['accountOutstanding']);
+    if ($is('balnull') || ($is('bal1null') && $id === 48904)) $r['accountBalance'] = null;
+    if (!$alone && $is('nobal')) unset($r['accountBalance']);
+    if ($alone && $is('alonenobal')) unset($r['accountBalance']);
+    if ($is('balkey') && $id === 48904) { $r['balance'] = $r['accountBalance']; unset($r['accountBalance']); }
+    // round 4, N4-3: nocredit, the list rows carry no accountCredit (a client read alone does); neither, 48904's balance
+    // 1000000 below credit − outstanding, so it fits neither relation and still reads negative (the list and alone)
+    if (!$alone && $is('nocredit')) unset($r['accountCredit']);
+    if ($is('neither') && $id === 48904) $r['accountBalance'] -= 1000000;
+    return $r;
 };
 // the services: [id, client, code]
 $S = [[48201, 48901, 1], [48202, 48902, 1], [48203, 48903, 1], [48204, 48904, $is('susp3') ? 3 : 1], [48206, 48906, 2], [48207, 48907, 1],
@@ -90,6 +119,7 @@ $byStatus = fn(array $rows) => isset($q['statuses']) ? array_values(array_filter
 switch (true) {
     case $path === 'clients':
         if ($is('clients500')) { $fail(500); break; }
+        if ($is('clientsempty') && !isset($q['search'])) { echo '[]'; break; }
         $rows = array_map($client, array_keys($C));
         if (isset($q['search'])) {
             $sg = (string)$q['search'];
@@ -105,8 +135,8 @@ switch (true) {
         echo $page($rows);
         break;
     case (bool)preg_match('#^clients/([0-9]+)$#', $path, $mm):
-        if (!isset($C[(int)$mm[1]])) { $fail(404); break; }
-        echo json_encode($client((int)$mm[1]));
+        if (!isset($C[(int)$mm[1]]) || ($is('alone404') && (int)$mm[1] === 48904)) { $fail(404); break; }
+        echo json_encode($client((int)$mm[1], true));
         break;
     case $path === 'clients/services':
         $rows = $byStatus(array_map($svc, $S));
