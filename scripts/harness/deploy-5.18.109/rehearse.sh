@@ -8439,7 +8439,12 @@ sfback109() {   # sfback109 LABEL — S1 put back from sfkeep109's keep, from an
   local lab="$1" c dr fw g w
   [ -s "$SFK109/dig" ] || { check "nokeep" "kept" "$lab S1 put back: sfkeep109 kept it first"; return 1; }
   c="$R109/case/$(tag106 "$lab")"; mkdir -p "$c/out-superseded" "$c/sales-superseded"
-  find "$PD" -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a "$SFK109/pd/." "$PD/"
+  # <plugin>/data kept as the same folder, only emptied (F's first trial, 29 Dec): the quarantine's K3 names that folder by
+  # device, inode and birth (quarantine-stray-store.sh:195) and a deploy never replaces it (deploy-hybrid.sh excludes
+  # ./data, --no-overwrite-dir), so a put-back that made it anew read NOT CONCLUSIVE at the next --check
+  find "$PD" -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} +
+  if [ -d "$PD/data" ] && [ ! -L "$PD/data" ]; then find "$PD/data" -mindepth 1 -maxdepth 1 -exec rm -rf {} +; fi
+  cp -a "$SFK109/pd/." "$PD/"
   dr="$(drest104 sfkeep109 2>/dev/null)"
   fresh109; find "$OUT109" -mindepth 1 -maxdepth 1 -exec mv -t "$c/out-superseded/" {} + 2>/dev/null; cp -a "$SFK109/out/." "$OUT109/"
   find "$SALES104" -maxdepth 1 -type f -name 'fw-wording-kept*.json' -exec mv -t "$c/sales-superseded/" {} + 2>/dev/null
