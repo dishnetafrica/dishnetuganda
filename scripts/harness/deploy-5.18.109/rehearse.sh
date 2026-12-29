@@ -2340,10 +2340,13 @@ armpl109() { : > "$SB/.plant093touch109"; }                           # H2′: o
 armpt109() { : > "$SB/.part093touch109"; [ "${1:-}" != keep ] || : > "$SB/.part093keep109"; }   # H12 [keep]: 093 applied in part at stamp_copy's touch
 armo093() { case "${1:-comment}" in comment|shape) printf '%s\n' "${1:-comment}" > "$SB/.o093touch" ;; *) echo "armo093:${1:-}" >> "$SB/anchor-missing"; return 1 ;; esac; }   # H13 [comment|shape] (MAP-seed's): the installed 093 file changed at stamp_copy's touch
 armnoown109() { : > "$SB/.noowner109"; }                               # H14 (MAP-seed's): DB_OWNER's stat answers nothing, exit 1, for one whole run
-# H8′'s blocker: a folder where the release adds its first runtime file that cw_place does not place. cw_place (stage B)
-# puts EXPECTED_ADDED's lib/*.php classes in before deploy-hybrid's copy, so a folder at one of them cannot be made at
-# deploy-hybrid's mount read and nothing would block the copy (A1b's first trial, 28 Dec: N3a'' recorded the pin)
-DHB109="$PD/$(tr ' ' '\n' <<<"$ADDED109" | grep . | grep -v '^tests/' | grep -v '^lib/.*[.]php$' | head -1)"
+# H8′'s blocker: a folder where the release adds a file that nothing has put on disk by deploy-hybrid's mount read, so
+# that its copy (tar of everything but ./data and ./.git, scripts/deploy-hybrid.sh:120) meets it, goes on with the rest
+# and exits 2. Not a runtime file: cw_place (stage B) puts EXPECTED_ADDED's lib/*.php classes in before the copy, and N3a0
+# installs 093 as a rollback leaves it, so in N3a'' every runtime file 5.18.109 adds is already there (A1b's two trials,
+# 28-29 Dec: the first recorded the pin, the second found 093 there too). The first of tests/: no case puts one on disk
+# before the copy, and the hook refuses (notblocked, a FAIL) wherever its path is not free
+DHB109="$PD/$(tr ' ' '\n' <<<"$ADDED109" | grep . | grep '^tests/' | head -1)"
 dhunblock109() {
   if [ -f "$DHB109/.rh109-dhfail-blocker" ] && [ -d "$DHB109" ] && [ "$(ls -A "$DHB109")" = ".rh109-dhfail-blocker" ]; then rm -rf "$DHB109"; echo removed
   elif [ -e "$DHB109" ]; then echo other; else echo absent; fi
@@ -2420,7 +2423,7 @@ H8E_109="$(dhunblock109)|$( [ -e "$DHB109" ] && echo blocked || echo absent)"
 rm -f "$SB/.dhfail109"
 check "$H8A_109|$H8B_109|$H8C_109|$H8D_109|$H8E_109|$(left109)|$(( $(n103 "$(grep -c . "$SB/dhfail108.fired")") - DF0_109 ))" \
       "$MOUNT|0|absent|$MOUNT|1|unspent|absent|$MOUNT|1|unspent|$MOUNT|1|spent|blocked|removed|absent|0|0" \
-  "109-infra h H8′ in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail109 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB109#$PD/} (the release's first added runtime file that cw_place does not place) and is spent — every read answering the mount; the folder removed, none of $V109's files on disk; 108's H8 never fired"
+  "109-infra h H8′ in the stand-in docker: unarmed, deploy-hybrid's mount read makes nothing; .dhfail109 armed, the read from deploy-hybrid.sh --check and from this rehearsal passes (still armed), from deploy-hybrid's deploy it makes one folder at ${DHB109#$PD/} (the first file the release adds under tests/: nothing places one before the copy) and is spent — every read answering the mount; the folder removed, none of $V109's files on disk; 108's H8 never fired"
 : > "$SB/dhfail109.fired"; : > "$SB/dhfail109.passed"
 # H14's control: unarmed, the script's DB_OWNER reading answers the book's owner (owner104's own reading); .noowner109
 # armed, the same reading answers nothing with exit 1, twice (armed for a whole run: run109 spends it when its run ends),
