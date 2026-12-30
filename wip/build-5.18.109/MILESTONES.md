@@ -490,5 +490,8 @@ owner's steps (RD22); Part QF's switch-on reads NOT YET until the owner's uCRM s
 **The quarantine's `--check`, 17:20:27 UTC: PASSED — 9 ok, 0 failed, 2 notes** (K2, K7, as after 5.18.108); K13 the
 retry job at 17:15:06 UTC made nothing. **5.18.109 is deployed and checked.**
 
-**Next:** the owner's steps, the same day: the wording (`scripts/fw-wording.sh`), the Knowledge Base's first part, O15's
-plan ids, and the checks; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done, Part V last.
+**Step 4, the wording, 17:21:58 UTC**: Part FW's sentence with the fee's amount (read from uCRM) in all three tax texts,
+read back matching in the file and the store row; the old texts kept for `--restore`. Recorded in docs/07.
+
+**Next:** the Knowledge Base's first part (its dry run first), O15's plan ids, then the checks; then Parts E and U, Part
+QF's switch-on once the owner's uCRM step 1 is done, Part V last.

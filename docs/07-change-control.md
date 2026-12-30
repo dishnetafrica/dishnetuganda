@@ -18357,6 +18357,13 @@ applied there too, and stays empty.
     `3dceff8`, as expected; K7: `config.json` rewritten in `<plugin>/data` by its own writers, names only). K11: the
     installed retry job's gate still stops it on this server's configuration; K13: the retry job ran at 17:15:06 UTC,
     after the move, and nothing made a new database there; the kept file is unchanged. 5.18.109 is deployed and checked.
+- **The owner's steps** (root `docs/81` §R.6 RD22), each on the owner's word, in the order the `--after-only` printed:
+  - **4. The wording**, 30 Dec 17:21:58 UTC (`scripts/fw-wording.sh`, installed `3dceff8`; YES typed): the fee's price
+    read from uCRM's one product named "Regulatory Fee", never typed; the three tax texts (`ai_fact_kit_taxes`,
+    `ai_fact_prices`, `connection_quote_tax_line`) held the sentence of 19 Dec with an amount, were kept in
+    `/root/dnb-sales/fw-wording-kept.json` (mode 600), and now hold Part FW's sentence with the fee's amount, each read
+    back matching from the file the assistant reads and from the store row; Part QF's two switches off. The amount is in
+    the log on the server and is not repeated here.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
