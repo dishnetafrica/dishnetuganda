@@ -500,5 +500,9 @@ read back matching in the file and the store row; the old texts kept for `--rest
 **Step 6, the `--after-only` again (from about 18:23 UTC): PASSED — 171 ok, 0 failed, 36 notes.** LK-AO names the
 three tax texts and `ai_plan_exclude_ids`; O15-CA1 names the two ids as the owner's; Part QF's switch-on still NOT YET.
 
-**Next:** the AI check, then N-FW3; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done, Part V
-last.
+**Step 6, the AI check (18:52:49 UTC, no model call):** Part FW's sentence with the amount in all three texts, no
+withheld name in any list, plans 10 and 12 left out. QF-CK3 1 of 2 complete: record #12 lacks its kit's pivot mount.
+Two findings recorded as known limits 4 and 5 in docs/07: F-109-P1 (the price check and the fee, older than 5.18.109)
+and F-109-A1 (the AI check's wrong hint).
+
+**Next:** N-FW3; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done, Part V last.

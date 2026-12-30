@@ -18387,6 +18387,23 @@ applied there too, and stays empty.
       support product 0 of 1 hidden on the uCRM catalogue screen). QF-ON5 counts 148 out marks on 30 Dec: colleagues
       answering from the handset with media, which hold no content (`lib/WaSeenMarks.php`, unchanged by 5.18.109). The
       copy the owner sent began at BK3; the counts are the summary's.
+    - **The AI check** (`scripts/dnb-ai-check.sh`, read only, no model call; 30 Dec 18:52:49 UTC, the server's checkout
+      at `134ba44`, plugin 5.18.109). Every reading step 6 asks for holds:
+      - the kit tax note, the price fact and the quotation tax line each read Part FW's sentence with the fee's
+        amount, and the three are one sentence;
+      - no withheld name is in any list the assistant reads (uCRM still has the product);
+      - O15 leaves out plans 10 and 12, and the assistant sees six monthly plans;
+      - the Regulatory Fee is one product row, its unit agreeing with its period, listed under HARDWARE as one-time
+        while `quote_fees_enabled` is off; QF-CK1, the full layout, builds from today's rows (6 figures).
+
+      QF-CK3 reads 2 standard records in force, 2 with a kit, **1 complete**. Record #12 lacks the pivot mount the
+      shop catalogue pairs with its kit (`assets/shop/catalogue.json`), as N-QF5 found on 11 Dec for the Mini record;
+      its fee and support lines are right (FW-G1 (c)). The note printed with it, "add the Regulatory Fee, remove
+      Support Charges", is printed for every flagged record whatever its reason (F-109-A1, known limit 5), so for #12
+      it is wrong. The fix is the owner's, on the plugin's uCRM catalogue screen, before Part QF's switch-on, which
+      waits for the owner's uCRM step 1 anyway. Reading the check against the code also found F-109-P1 (known limit
+      4). Only the log's sections 1 and 2 are recorded; the copy the owner sent also held section 4, the recent
+      conversations, which is repeated nowhere.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
@@ -18416,3 +18433,25 @@ applied there too, and stays empty.
    `job_queue` does not have. SQLite accepts the view and fails on its use, and on any later `ALTER TABLE … RENAME` or
    `DROP COLUMN`. Nothing in 5.18.109 renames or drops a column, and 093's `ADD COLUMN` applies (root `docs/81` §R.6.7).
    A later migration that does must handle the view first. For a later release; the owner decides.
+4. **F-109-P1, older than this release: the price check can refuse a correct kit quotation that names the Regulatory
+   Fee.** Found by reading the AI check of 30 Dec against the installed code (`3dceff8`), and verified the same way;
+   not seen on production.
+   - **The rule.** A reply's TOTAL is permitted only as one of a fixed set of sums (`workers/AiReplyWorker.php`,
+     `permittedAmounts`): subsets of the first six priced hardware rows (with up to two accessories), subsets of a
+     ten-row pool, the access-point and router multiples, and fee sums only when the fees have their own list.
+   - **Today.** With `quote_fees_enabled` off the fee stays under HARDWARE in uCRM's order, the last of its 20 rows
+     on this server, so no permitted sum holds it. The prompt asks for the kit, the installation and "any other one-time
+     charge in your data", then a TOTAL (`lib/DishNetAiBrain.php`). A reply whose TOTAL includes the fee is refused
+     (`foreign:amount`). One that lists the fee directly above a TOTAL that leaves it out is refused too
+     (`total:mismatch`), unless the fee line says "each" or stands apart.
+   - **Fail-safe.** A refused reply is never sent: the customer gets the holding reply and the chat goes to staff.
+     The kit tax note, Part FW's sentence with the amount, is added after the guard and is never refused.
+   - **Not new.** The guard, its sums and the list's order are 5.18.108's byte for byte. Part FW only names the fee
+     more often, and the amount has been in the prompt since O-9 (19 Dec).
+   - **NOT ESTABLISHED:** whether it has fired (no reading counts the guard's refusals by reason), and, for Part QF's
+     switch-on, where the fee leaves HARDWARE and joins only the first-six sums, whether the kit and the installation
+     are among the first six priced rows. For 5.18.110's design, before the switch-on.
+5. **F-109-A1, the AI check's QF-CK3 note** (`scripts/lib/ai_check.php`, a staff tool, not part of the release). It
+   appends "on the uCRM catalogue screen: add the Regulatory Fee, remove Support Charges" to every flagged standard
+   record whatever its reason, so a record flagged only for its mount is given the wrong fix. To correct in the tool,
+   with its harness.
