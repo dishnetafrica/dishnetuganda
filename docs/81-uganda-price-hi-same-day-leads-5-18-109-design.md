@@ -514,6 +514,23 @@ values measured on it on 14 Dec. Cut 3 gave the same five:
 
 `MEASURED_ON` is now cut 3, so these five no longer need `DERIVE_ALLOW_EXPECTED`.
 
+**The release suite on cut 3, passes E3 and E4** (from 30 Dec 02:41:51 UTC, a Kampala Wednesday, alone, the tree clean
+before and after). `wip/build-5.18.109/suite/c3/` holds cut 1's resumable runner pinned to `3dceff8`, and `sched3.sh`,
+which runs E3 then E4, refuses beside the rehearsal and waits out a Kampala Sunday. No test file, rehearsal, deploy
+script or agent ran beside E3: the read-only review of §R.6.7 ended at 02:41:44, seven seconds before it started.
+Beside it ran only git and GitHub on the main checkout: this branch's commits and pushes, a merge of `main`, a pull
+request.
+- **E3 (02:41:51–06:56:00 UTC, never resumed): 318 files, 25,017 passed, 13 failed — the known 13, line for line as
+  E1 and E2** (the seven container-only checks and `test_voice_ack`'s six date-aged lines). Against E2, three files read
+  differently and nothing else: `test_balance_sign` is new, 236/0; `test_staff_jobs_south_sudan` 52/0 (was 51) and
+  `test_wa_offers` 933/0 (was 931), each by F-AC1's declared lines for the WA Inbox's balance header. Those 239 checks
+  are the whole difference. The cashbook runners ran between 02:56 and 03:30 UTC (the log's stamps on either side),
+  outside the time window: 496/0 and 49/0. `wip/build-5.18.109/suite/c3/E3-summary.txt` holds both readings.
+- **The cut reads as declared:** ZB01 exactly the 105 declared entries against `3767406`, ZB04's control (1,487 files
+  kept), YB01 the 52 against `771a3c1`, `test_log_mask` D1 the 49 (89 files).
+- **The leak, as before:** `test_customer_pwa` left its `php -S` server (started 03:30:13); it is stopped by pid after
+  E4.
+
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3
 lesson); `refs/keep/5.18.109-wip`, `wip/release-5.18.109.patch` and the build series move with it; this section lists

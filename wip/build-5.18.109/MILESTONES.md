@@ -427,5 +427,13 @@ interim build `ca28f68f…` (above).
 
 **The suite on cut 3** (`wip/build-5.18.109/suite/c3/`, copies of the scratchpad's `cut109c3/`: E1/E2's resumable
 runner, pinned to `3dceff8` in `/home/user/r109c3-suite`, and `sched3.sh`, which runs E3 then E4, refuses beside the
-rehearsal and sleeps through a Kampala Sunday): E3 started at 02:41:51 UTC on 30 Dec, then E4. **Next:** their results;
-then the docs/07 entry, and the push only on the owner's word.
+rehearsal and sleeps through a Kampala Sunday): E3 started at 02:41:51 UTC on 30 Dec, then E4.
+- **E3 complete, 06:56:00 UTC**, never resumed, the tree clean before and after: **318 files, 25,017 ok, 13 FAIL — the
+  known 13, line for line as E1 and E2.** Against E2 only `test_balance_sign` (new, 236/0),
+  `test_staff_jobs_south_sudan` (52, was 51) and `test_wa_offers` (933, was 931) differ, by F-AC1's declared lines: the
+  239 checks between the totals. ZB01 reads the 105 declared entries, YB01 the 52, `test_log_mask` D1 the 49. Cashbook
+  496/0 and 49/0, between 02:56 and 03:30 UTC. Nothing but git and GitHub ran beside it. `c3/E3-summary.txt`
+  (`classify.py`, and `c3/perfile.py` against E2); docs/81 records it after "Measured on cut 3".
+- **E4 started at 06:56:00 UTC.** `test_customer_pwa`'s `php -S` from E3 (03:30:13) is stopped by pid after E4.
+
+**Next:** E4's result; then the docs/07 entry, and the push only on the owner's word.
