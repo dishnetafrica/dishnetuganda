@@ -508,5 +508,9 @@ and F-109-A1 (the AI check's wrong hint).
 **Step 6, N-FW3 (19:26:49 UTC, exit 0):** step 5's three rows clean; TOTAL_TO_GET_CONNECTED still 5.18.108's text
 until the switch-on (B11), which also makes F-109-P1 more likely; the other readings as answered on 19 Dec. Step 6 done.
 
-**Next:** the price check's count (F-109-P1, the owner's "Build the count"); then Parts E and U, Part QF's switch-on
-once the owner's uCRM step 1 is done, Part V last.
+**The price-check count (F-109-P1), built on the owner's "Build the count":** `scripts/price-check-readings.sh`,
+read only. Its harness passes 307 of 307, twice, with 46 weakened copies each caught. Three reviews found 24, 11 and 3
+defects; all were fixed. Recorded in docs/07, known limit 4.
+
+**Next:** the owner runs the count; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done (and
+record #12's mount), Part V last.

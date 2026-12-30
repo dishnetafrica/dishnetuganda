@@ -18474,6 +18474,23 @@ applied there too, and stays empty.
    - **NOT ESTABLISHED:** whether it has fired (no reading counts the guard's refusals by reason), and, for Part QF's
      switch-on, where the fee leaves HARDWARE and joins only the first-six sums, whether the kit and the installation
      are among the first six priced rows. For 5.18.110's design, before the switch-on.
+   - **The count** (the owner's *"Build the count"*, 30 Dec): `scripts/price-check-readings.sh`, read only, on a copy of
+     the book, asking uCRM nothing; its log in `/root/dnb-sales`. It counts, in three windows (before O-9, from O-9 to
+     5.18.109's copy, since):
+     - N-PC1, the guard's verdicts by category; the AI worker's price-check verdicts include a send that failed and
+       was judged again;
+     - N-PC2, the price check's hand-overs. The worker hands over only after the reply went, so each is one refused
+       reply the customer was sent. The plugin deletes them after 30 days, so they are read from then on;
+     - N-PC3, the holding reply and the assistant's rows by kind;
+     - N-PC4, the rate over the replies the guard judged, between the hand-overs and the verdicts;
+     - N-PC5, the fee's amount in the model's own words. Where it is only inside the fee sentence it is not
+       attributable: the plugin appends the sentence, and the model may repeat the same sentence as its PRICES fact;
+     - N-PC6, Part K's floor.
+
+     Its harness (`scripts/harness/price-check-readings/`) passes 307 of 307, twice, with 34 weakened copies of the
+     reader and 12 of the wrapper, each caught. Three reviews found 24, 11 and 3 defects; all were fixed. The
+     harness is date-bound until 3 January 2027: the windows' dates are fixed, and the hand-overs' 30 days move
+     with the clock.
 5. **F-109-A1, the AI check's QF-CK3 note** (`scripts/lib/ai_check.php`, a staff tool, not part of the release). It
    appends "on the uCRM catalogue screen: add the Regulatory Fee, remove Support Charges" to every flagged standard
    record whatever its reason, so a record flagged only for its mount is given the wrong fix. To correct in the tool,
