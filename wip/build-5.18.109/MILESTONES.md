@@ -483,4 +483,9 @@ FAILED, so the installed tool's `--check list` is read first. Recorded in docs/0
 14:55–15:10 UTC window (the run began 14:49:27) and ended before 15:00; the Cashbook's code is unchanged. R19 and ME-CA1
 not yet conclusive, by design. Recorded in docs/07; stage A GO; NOTAGGED attested at 14:55:35 UTC, typed by the owner.
 
-**Next:** the `--after-only` from 15:16:13 UTC, then the quarantine's `--check`, each its own command.
+**The `--after-only`, 17:08:48 UTC: PASSED — 170 ok, 0 failed, 35 notes**: R19 the quarantine holds (the retry job at
+17:00:13, after the copy); ME-CA1 PASS; every step that is on PASS but `list`, NOT_YET as re-stamped. It printed the
+owner's steps (RD22); Part QF's switch-on reads NOT YET until the owner's uCRM step 1. Recorded in docs/07.
+
+**Next:** the quarantine's `--check`; then the owner's steps, the same day: the wording (`scripts/fw-wording.sh`), the
+Knowledge Base's first part, O15's plan ids, and the checks.

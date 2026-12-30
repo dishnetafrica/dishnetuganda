@@ -17914,7 +17914,7 @@ exactly as before (§QF.13.1).
     `3767406`, as expected; K7: `config.json` rewritten in `<plugin>/data` by its own writers, names only). K13: the
     retry job ran at 20:10:06 UTC, after the move, and nothing made a new database there; the kept file is unchanged.
 
-## 20–30 Dec — 5.18.109: on Uganda, the Regulatory Fee is one plain line on top of the kit price (its own priced line at Part QF's switch-on) and Support Charges is no longer quoted, the quotation line and the code defaults saying "inclusive of all taxes" and naming no tax office (Part FW, live at the copy, no switch); uCRM service plans named by id leave the assistant's prices (O15, `ai_plan_exclude_ids`, absent until the owner sets it); an existing customer gets one fixed reply, then staff (Part E); win-back finds the services uCRM marks ended (Part V); a customer's standing in the prompt from uCRM's own lead flag and services (Part U); and, on both tenants, uCRM's balance read the right way round in all eight readers — a negative balance is owed — and a balance that could not be read never "clear" (F-AC1, F-AC11, no switch). Parts E, V and U are each off, migration 093 is added and read by nothing, and South Sudan's code changes only by F-AC1, which South Sudan takes only after N-AC18 has read its sign there. `release/5.18.109` = `3dceff8`, one commit on 5.18.108 (`3767406`), re-cut twice: cut 1 `d8aa5ce` (20 Dec), cut 2 `d351a5b` (28 Dec, the re-cut for F-AC1 on the owner's answer to AC-O15, *"Inside 5.18.109"*), cut 3 `3dceff8` (28 Dec, the owner's answer of 28 Dec that a balance that could not be read alerts the accounts team only, with no field-engineer job). `scripts/deploy-5.18.109.sh` (`cb21d6c`; 18,535 lines, sha256 `2f1c7e04dd30d5ee…`, derived twice on cut 3, byte for byte the same) is pinned to it. The release suite on cut 3: pass E3, 318 files, 25,017 passed, 13 failed, 5.18.108's known 13 line for line; pass E4 the same, every file's record equal to E3's. The rehearsal's record (29–30 Dec): 5,362 passed, 3 failed, all 3 the chain's, 0 in 5.18.108's and 5.18.109's own sections. Pushed 30 Dec on the owner's word, and deployed the same afternoon (copy 14:56:13 UTC): PASSED, 260 ok, 0 failed. Still to come, each on the owner's word: the `--after-only` (from 15:16:13 UTC), the quarantine's `--check`, and only after a PASSED `--after-only` the owner's steps (root `docs/81` §R.6 RD22).
+## 20–30 Dec — 5.18.109: on Uganda, the Regulatory Fee is one plain line on top of the kit price (its own priced line at Part QF's switch-on) and Support Charges is no longer quoted, the quotation line and the code defaults saying "inclusive of all taxes" and naming no tax office (Part FW, live at the copy, no switch); uCRM service plans named by id leave the assistant's prices (O15, `ai_plan_exclude_ids`, absent until the owner sets it); an existing customer gets one fixed reply, then staff (Part E); win-back finds the services uCRM marks ended (Part V); a customer's standing in the prompt from uCRM's own lead flag and services (Part U); and, on both tenants, uCRM's balance read the right way round in all eight readers — a negative balance is owed — and a balance that could not be read never "clear" (F-AC1, F-AC11, no switch). Parts E, V and U are each off, migration 093 is added and read by nothing, and South Sudan's code changes only by F-AC1, which South Sudan takes only after N-AC18 has read its sign there. `release/5.18.109` = `3dceff8`, one commit on 5.18.108 (`3767406`), re-cut twice: cut 1 `d8aa5ce` (20 Dec), cut 2 `d351a5b` (28 Dec, the re-cut for F-AC1 on the owner's answer to AC-O15, *"Inside 5.18.109"*), cut 3 `3dceff8` (28 Dec, the owner's answer of 28 Dec that a balance that could not be read alerts the accounts team only, with no field-engineer job). `scripts/deploy-5.18.109.sh` (`cb21d6c`; 18,535 lines, sha256 `2f1c7e04dd30d5ee…`, derived twice on cut 3, byte for byte the same) is pinned to it. The release suite on cut 3: pass E3, 318 files, 25,017 passed, 13 failed, 5.18.108's known 13 line for line; pass E4 the same, every file's record equal to E3's. The rehearsal's record (29–30 Dec): 5,362 passed, 3 failed, all 3 the chain's, 0 in 5.18.108's and 5.18.109's own sections. Pushed 30 Dec on the owner's word, and deployed the same afternoon (copy 14:56:13 UTC): PASSED, 260 ok, 0 failed. The `--after-only` (17:08:48 UTC) PASSED, 170 ok, 0 failed. Still to come, each on the owner's word: the quarantine's `--check`, then the owner's steps (root `docs/81` §R.6 RD22).
 
 **Request.** Five requests of the owner, paraphrased with no customer data (the release's `SAFETY.md`, *Why*):
 
@@ -18336,8 +18336,24 @@ applied there too, and stays empty.
     stage A GO, the backup taken (line 364); **FW-G1 (e) attested NOTAGGED at 14:55:35 UTC**, typed by the owner — no
     client in uCRM carries the "No Auto Reply" tag (line 373; root `docs/81` §R.6.5 RD40); then DEPLOY (line 376) and
     the copy.
-- **The `--after-only` and the quarantine's `--check`:**
-  - Not yet. The `--after-only` from 15:16:13 UTC, each its own command, each on the owner's word.
+- **The `--after-only`:**
+  - 30 Dec 17:08:48 UTC: **PASSED — 170 ok, 0 failed, 35 notes**; uCRM asked 35 GETs and nothing else. R19 the
+    quarantine holds: master ran the retry job at 17:00:13 UTC, after the copy, and nothing appeared at the stray
+    store's old name. ME-CA1 PASS: `followup_close`, `followup_scan` and `followup_run` at 17:00:13 UTC and
+    `followup_send` at 17:10:08 UTC, each in a cycle begun after the copy. ME-CA2: `ai_reply` and `inbound_mail`, which
+    load changed code, started after the copy and returned (38 ms, 170 ms); `customer_reminders` runs at 06:00 UTC. The
+    steps that are on: QF-ON0 ack, QF-ON1 tracking, QF-ON3 the ledger's claims (744 judged), QF-ON4 chase, VA-ON1,
+    VN-ON1 voice-measure and VN-ON2 voice-dry-run PASS; QF-ON2 list NOT_YET too_soon, as re-stamped, a note. LK-AO every
+    ladder key as the deploy left it; EVU-CA1 Parts E, V and U off; O15-CA1 nothing left out; R13 the event queue 5,572,
+    the same 9 `ai.reply` dead; cash in hand the same under both codes (R23, BA2, CA2); Z1 and Z2 hold.
+  - The owner's steps it printed (root `docs/81` §R.6 RD22): the same day, Part FW's steps 4–6 and O15 — the wording
+    (`scripts/fw-wording.sh`), the Knowledge Base's first part (its dry run first), `ai_plan_exclude_ids`, then the
+    checks; next Parts E and U (H0, H0b), from a staff member's phone and a staff-only test client; then Part QF's
+    switch-on, **NOT YET**: FW-G1 (b) still reads the support product Part FW withholds not kept off the forms, so the
+    owner's uCRM step 1 comes first and no command is printed; last Part V (H0c). The copy the owner sent began at R4;
+    the counts are the summary's.
+- **The quarantine's `--check`:**
+  - Not yet. Its own command, on the owner's word.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
