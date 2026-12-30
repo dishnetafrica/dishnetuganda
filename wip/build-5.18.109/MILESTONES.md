@@ -495,5 +495,7 @@ read back matching in the file and the store row; the old texts kept for `--rest
 
 **Step 5, the Knowledge Base's first part**: the dry run 1 to add, 2 to correct; the write 1 added, 2 corrected.
 
-**Next:** O15's plan ids, then the checks; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done,
-Part V last.
+**O15**: `ai_plan_exclude_ids = 10,12` saved (the owner's two plans of 20 Dec).
+
+**Next:** step 6, the checks — the `--after-only` again, the AI check, N-FW3; then Parts E and U, Part QF's switch-on once
+the owner's uCRM step 1 is done, Part V last.

@@ -18370,6 +18370,10 @@ applied there too, and stays empty.
     already present, 2 corrected**. The release's texts: `FEE_REGULATORY` says the fee is a one-time registration fee
     for each kit, paid on top of the kit price; the rule quotes, never computes, a tax, and says listed prices are
     inclusive of all taxes; `TBC_REGULATORY`'s title no longer says regulatory. None names a tax office or a figure.
+  - **O15** (`tools/set_config.php --key ai_plan_exclude_ids --value 10,12`, as the book's owner): saved — its line
+    `ai_plan_exclude_ids = 10,12`, the two plans the owner confirmed on 20 Dec (*"Yes, hide 10 and 12"*; root `docs/81`
+    §R.6.5 RD38), with the usual in-memory *[ConfigVault] restored after re-install* line. The assistant leaves them out
+    from its next reply, the public price feed within its 10-minute cache.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
