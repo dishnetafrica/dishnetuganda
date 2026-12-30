@@ -1,0 +1,40 @@
+  ok   109-N5c* put back: k and the store row as kept (since=moved: the repair wrote them after the plant), migration.log as at S0, the key absent again, nothing kept
+  ok   109-N5s EVU-G1 refuses existing_customer_enabled on in s alone (an integer 1, a FIXTURE), nothing changed
+  ok   109-N5s' no p/d note; EC_REPAIR_CMD printed alone
+  ok   109-N5s* put back: the store row's text byte for byte
+  ok   109-N5d EVU-G1 refuses winback_ended_enabled on in d ('true', a FIXTURE), nothing changed
+  ok   109-N5d' the p/d note (WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair writes k and s only); WB_REPAIR_CMD printed alone
+  ok   109-N5d* put back: the file byte for byte, nothing kept
+  ok   109-N5k EVU-G1 refuses customer_standing_enabled on in k ('yes', a FIXTURE), nothing changed
+  ok   109-N5k' no p/d note (k is the repair's own place); CS_REPAIR_CMD printed alone
+  ok   109-N5k* put back: the file byte for byte, nothing kept
+  ok   109-N5p EVU-G1 refuses existing_customer_enabled on in p ('1', a FIXTURE), nothing changed
+  ok   109-N5p' the p/d note (SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair writes k and s only), EC_REPAIR_CMD printed alone, as assigned
+  ok   109-N5p'' the repair run as printed writes k and s ('0') and nothing of p, which still reads on
+  ok   109-N5p''' after the repair a --check still refuses on p — the repair writes k and s only, and this script writes neither (RVC-4)
+  ok   109-N5p* the p/d note again; p put back by the fixture, nothing kept
+  ok   109-N5p-reset q the quarantine's own --check: PASSED
+  ok   109-N5p-reset S0 the reset: 3767406 installed as Git has it (its record), 092 on disk at the pin's sha256 and no 093 file (none of 5.18.109's added files), 109-pre's snapshot back — the book, the files, the stand-in uCRM's state, the fw-wording kept copy absent — no trigger, nothing kept; a 5.18.109 --check reads MG-G1 093 absent (a first deploy), NS-G1 and EVU-G1 ok, EVU-N1 noted, SA's notes as the snapshot's plans give them (archived exactly true: 1081), the "No Auto Reply" question named as one the deploy will ask and not asked, GO with nothing changed
+  ok   109-N5p-reset fw S0's follow-up window empty (rh109q.py fuwin, under the clock as the case left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)
+  ok   109-N5p** S0 by reset109: the repair's '0' gone with the snapshot's k and store row
+  ok   109-N5o off values left present — k and s '0', 'false', 'off' (setk109), p 'no', d '' (fx_file), each a FIXTURE: EVU-G1 reads all three off in all four places (an off value present is off), GO, nothing changed
+  ok   109-N5o* put back, each place byte for byte
+  ok   109-N5b1 EVU-B1: existing_customer_enabled on in k after stage A (a FIXTURE at Type DEPLOY): refused after DEPLOY — 'it was turned on during this run, after stage A. Nothing was copied' — 'Nothing further was done', exit 1
+  ok   109-N5b1' the plant made at the hold, every answer typed at its prompt; NS-B1 ok first, then EVU-B1's capitals note and EC_REPAIR_CMD printed alone; no LK-B1 line, no 6 s pause
+  ok   109-N5b1* put back: the data as before the run; the refused deploy's records in its case folder
+  ok   109-N5b1-w a weakened copy with EVU-B1 made a no-op: NS-B1, which runs before it (I109:8799), reads Part QF's two off — its ok line — and the same plant is then refused by LK-B1's words (existing_customer_enabled@k: the eight new keys are in the LK reading, RD10), the next floor — caught (the script refuses it as EVU-B1); nothing copied
+  ok   109-N5b1-w* put back
+  ok   109-N5n EVU-N1 reports Part E's four settings and ai_plan_exclude_ids by key and place (existing_customer_scope in k, s; existing_customer_reply_text in k, s; existing_customer_reply_hours in k, s; existing_customer_alert_cooldown_hours in k, s; ai_plan_exclude_ids in k, s) and O15's id count (2: a count, never an id), never judged — EVU-G1 ok, GO, nothing changed; the reply text printed nowhere
+  ok   109-N5n* put back
+  ok   109-N5w0 the script over existing_customer_enabled '1' in k and s (setk109, a FIXTURE): EVU-G1 refuses, nothing changed
+  ok   109-N5w a weakened copy with the rule's in-memory '1' read as off and evuctl forced ok reads GO over the plant in k and s — caught (the script refuses it)
+  ok   109-N5w2 the '1'-as-off part alone: EVU-G1 refuses NOT ESTABLISHED — the switch rule's controls did not hold (evuctl=bad) — so the refusal and the GO alike rest on the control
+  ok   109-N5w* put back, nothing kept; every anchor so far the script's own text, found once, its replacement different
+  ok   109-A2-end q the quarantine's own --check: PASSED
+  ok   109-A2-end S0 the reset: 3767406 installed as Git has it (its record), 092 on disk at the pin's sha256 and no 093 file (none of 5.18.109's added files), 109-pre's snapshot back — the book, the files, the stand-in uCRM's state, the fw-wording kept copy absent — no trigger, nothing kept; a 5.18.109 --check reads MG-G1 093 absent (a first deploy), NS-G1 and EVU-G1 ok, EVU-N1 noted, SA's notes as the snapshot's plans give them (archived exactly true: 1081), the "No Auto Reply" question named as one the deploy will ask and not asked, GO with nothing changed
+  ok   109-A2-end fw S0's follow-up window empty (rh109q.py fuwin, under the clock as the case left it): no conversation in it, no candidate by the scan's own SQL, no open follow-up live or due, no approved draft on a live conversation (F16)
+  ok   109-A2z the step's end: S0 by reset109 — every file 5.18.108's, nothing kept in any keep folder, no trigger, the book, migration.log and every LK key as at S0
+  ok   STEP109 A2 /root/dnb-5.18.109 absent at the step's end — no tool of the release wrote outside the sandbox (repair-093.sh's default folder; every run here gives DNB_REPAIR_LOG_DIR); where present, read what wrote it before anything
+  ok   STEP109 A2 /tmp at the boundary (decided, round 4): no entry made during the step but by the step's own processes (owner the harness's or the book's, made since the step began, a name the step's processes use, held by none) — any other is named here, never carried by the snapshot and never removed
+  note  STEP109 A2 boundary: PASS=4377 FAILN=3 — this step 98 passed, 0 failed; the snapshot next
+devsnap109: step A2 — PASS=4377 FAILN=3 FAIL_PRE109=3; 4 server(s); files.tar 3.4G; /tmp entries carried 1, the step's own 0 (removed at EXIT), other 0 (each a FAIL above); pending record /home/user/rh109/record/rec/step-A2.pending (seq109.sh makes it the .done once this process has exited)

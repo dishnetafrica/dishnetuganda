@@ -1,0 +1,40 @@
+  ok   108-3k0 the stand-in at S0's plans (108-pre8's A archived exactly true and B archived 1), its base; the plants' names in its state (the control of every 'none printed' below)
+  ok   108-3k production's form (2a's --check, S0): SA's plans note names #1081 archived exactly true and in the plan list today; #1082 in capitals, archived in another form; SA-G1 ok on the pin's 2 kits' plans; no plant name printed
+  ok   108-3k-kits a READER CONTROL (SA_KITS one more than the catalogue's kits): SA-G1 refuses NOT ESTABLISHED where a plan reads archived exactly true — the catalogue's count is the reading's positive control, and it bites
+  ok   108-3k-true a weakened copy reading archived loosely (== true): #1082's 1 counts as true — 1081,1082 — and the other forms' capitals vanish: caught (the script counts exactly true)
+  ok   108-3l0 the stand-in serves the base's plans without A and B: none with an archived flag
+  ok   108-3l none archived: GO; SA 'none archived exactly true', the rows with no flag counted; SA-G1 ok — no plan reads archived exactly true
+  ok   108-3l-kits the same READER CONTROL here: GO — it bites only where a plan reads archived exactly true
+  ok   108-3m0 the plan the pin's one standard kit names (the script's own kit rule, p4.katal: kind kit, option standard or mini), read from its catalogue in Git, and its spelling variant, into a 0600 file — never typed, never printed
+  ok   108-3m0 plan #1083 planted in the stand-in, carrying the kit's plan name, archived exactly true
+  ok   108-3m SA-G1 refuses an archived-true plan carrying a kit's plan name: by id, never the name, nothing changed
+  ok   108-3m' SA's plans note names #1081 and #1083 by id; neither the kit's plan name nor a plant's name printed (the control: both in the stand-in's state)
+  ok   108-3m* the stand-in at its base at once: the kit's plan name nowhere in its state
+  ok   108-3m20 plan #1083 planted in the stand-in, carrying the kit's plan name spelled otherwise (case, spaces), archived exactly true
+  ok   108-3m2 SA-G1 refuses an archived-true plan carrying a kit's plan name, spelled otherwise: by id, never the name, nothing changed
+  ok   108-3m2' SA's plans note names #1081 and #1083 by id; neither the kit's plan name nor a plant's name printed (the control: both in the stand-in's state)
+  ok   108-3m2* the stand-in at its base at once: the kit's plan name nowhere in its state
+  ok   108-3m30 plan #1083 planted in the stand-in, carrying the kit's plan name, archived 1
+  ok   108-3m3 the kit's plan name archived 1: no SA-G1 refusal — #1083 named among the other forms in capitals, SA-G1 ok on the plans read exactly true; no plan name printed
+  ok   108-3m3-true the loose weakened copy over the same plans refuses #1083 as an archived kit plan — caught (the script leaves archived 1 to the owner)
+  ok   108-3m3* the stand-in at its base at once: the kit's plan name nowhere in its state
+  ok   108-3n0 the run's service-plans requests read from 2a's record (n=6 seq=GET:limit:app-key,GET:limit:app-key,GET:limit:token,GET:limit:token,GET:limit:app-key,GET:limit:token), the same as 108-pre11's; the plugin's own client's second — QL-G1's raw read — is the run's request number 2
+  ok   108-3n1 the stand-in answers 500 to that request alone (plans_500_nth=2)
+  ok   108-3n QL-G1's raw read of the plans answered 500: SA's capitals — the archived flags NOT READ AT STAGE A, NOT ESTABLISHED, SA-G1 TOO, N-QF13 named — and no SA-G1 line; GO (never a refusal, QF.15.7)
+  ok   108-3n* the stand-in at its base, its plans as at S0
+  ok   108-3o0 plugin.log as found (found: kept first, no line in master's own form; the planted SLOW JOB line in another's form, the two in master's
+  ok   108-3o QF-N5 with no [master] line: master_lines=0 and both readings NOT-ESTABLISHED; a note, GO
+  ok   108-3o2 QF-N5 with a SLOW JOB line in another's form alone: still master_lines=0, NOT-ESTABLISHED; a note, GO
+  ok   108-3p QF-N5 with two [master] lines: master_lines=2 max_cycle_s=7.5 slow_jobs=1; a note, GO
+  ok   108-3p2 QF-N5 with both [master] lines and the other form's: slow_jobs=1 — only master's own lines count; a note, GO
+  ok   108-3p2-w a weakened copy counting every line as master's reads the other form's slow job too (2 over 3p′'s log) — caught (the script counts master's one)
+  ok   108-3p* plugin.log back as found (found)
+  ok   108-3q the settings text 'not v10' as the workers read it and in the store row — a plain note, lower case (QD17); no 'NOT v9' anywhere in 5.18.108's script or output (5.18.107's capitals, found in its own script)
+  ok   108-3q' a READER CONTROL (a copy recording the planted text's prefix, e5d00a627981): the same reading says v10 as the workers read it and in the store row — the comparison is live; GO
+  ok   108-3z q the quarantine's own --check: PASSED
+  ok   108-3z S0 the reset: 771a3c1 installed as Git has it (its record), 092 on disk at the pin's sha256, 108-pre's snapshot back — the book, the files, the stand-in uCRM's state — no trigger and nothing kept; a --check of the script reads MG-G1 present and whole, NS-G1 ok, SA's notes as the snapshot's plans give them (archived exactly true: 1081), and GO with nothing changed
+  ok   108-3z the exit, S0 (design §F step 2's end, step 3's start): the snapshot's files, the book, migration.log, the ledger, every ladder and $X key and the data as at S0; 771a3c1 serving, every file 5.18.107's; nothing kept in any keep folder, no trigger armed, no weakened copy left, the stand-in uCRM at its base with no plan name of the pin's in it; every anchor of 108-1 to 108-3 the script's own text, once
+  ok   STEP109 P2.1 /root/dnb-5.18.109 absent at the step's end — no tool of the release wrote outside the sandbox (repair-093.sh's default folder; every run here gives DNB_REPAIR_LOG_DIR); where present, read what wrote it before anything
+  ok   STEP109 P2.1 /tmp at the boundary (decided, round 4): no entry made during the step but by the step's own processes (owner the harness's or the book's, made since the step began, a name the step's processes use, held by none) — any other is named here, never carried by the snapshot and never removed
+  note  STEP109 P2.1 boundary: PASS=3746 FAILN=3 — this step 195 passed, 0 failed; the snapshot next
+devsnap109: step P2.1 — PASS=3746 FAILN=3 FAIL_PRE109=?; 4 server(s); files.tar 2.5G; /tmp entries carried 1, the step's own 0 (removed at EXIT), other 0 (each a FAIL above); pending record /home/user/rh109/record/rec/step-P2.1.pending (seq109.sh makes it the .done once this process has exited)
