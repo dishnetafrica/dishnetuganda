@@ -1,0 +1,428 @@
+{
+ "part": "Part L — leads and uCRM (wip/design-5.18.107/77-uganda-price-hi-same-day-leads-5-18-108-draft.md §H, lines 632-900, with its parts of §K, §L, §M, §N, §O, §P), re-mapped from 771a3c1 to 3767406 for 5.18.109",
+ "summary": "Nothing Part L wants exists at 3767406. No number_only, alertable_at, created_at_utc, crm_created_by_plugin, leadSource, lead_contact_enabled, ai_identified_lead, LEADSYNC, ai_crm_lead_sync_since or captureContact appears anywhere in the plugin. 5.18.108 left almost every file Part L builds on byte for byte: UcrmLeadSync, AiLeadService, CrmApiClient, SqliteStore, KycService, NotificationService, QuoteTracker, sales_followup(_report), the two lead crons, tabs/sales/leads.php, post_leads, post_sync, LeadMatcher, DishNetTools, QuotationService, CustomerEmails, ConversationService, InboundMailWorker, and every lead test. Their citations hold line for line.\n\nThe files 5.18.108 did change, and where Part L's lines moved:\n- workers/AiReplyWorker.php: W:452→474, W:520→551, W:538-544→569-575, askBrain W:328→335, the contract build :706→737.\n- webhook.php, +56 lines before client.add: :863-987→:919-1043, :650-664→:706-720, :2440-2446→:2496-2502, the 5.18.105 marker :954→:1010.\n- lib/BrainContext.php :168-169→:172-173.\n- lib/DishNetAiBrain.php :1634→:1676 and :417→:424.\n- lib/FollowUpPolicy.php :41→:85 and :146-160→:190-204.\n- cron/followup_run.php :170→:174.\n- tools/set_config.php :642-670→:700-728 and :673→:731.\n- tests/test_quote_summary.php M control :511-524→:671-695.\n\nConflicts with Part QF:\n- **The YES/payment turn (major).** 5.18.108 put quotationYesTurn() directly before askBrain (W:334-335). \"After Part E's check, before askBrain\" no longer says whether a YES or payment turn creates a number-only lead and queues its uCRM sync. This needs an order decision, and the owner should answer whether such a turn files a lead.\n- **The release layer (blocker).** The draft's \"5.18.108 release layer\" (r108_revert.php, R108_DECLARED, the marker \"5.18.108 (root docs/77 §…)\") now exists as Part QF's, and its marker pattern R108_MARK would claim Part L's hunks. Part L needs a 5.18.109 layer against 3767406 and its own root docs number.\n- **The M control (major).** test_quote_summary's M control already reads the planted copy through the r108 layer, but only after r105_planted_outside (:678). Item 11's skip near the 5.18.105 marker at :1010 needs the r109 layer before :678.\n\nWrong statements and gaps:\n- **The empty-name change in BrainContext::build() (major).** The draft says no other context changes. That is false: InboundMailWorker can pass an empty name, on South Sudan too.\n- **The readings (major).** The N-HL readings for L were written on 5 Dec, but no result is recorded anywhere: N-HL4, N-HL10, N-HL11 and identity_enabled. NL-Z4 depends on them.\n- **The rollback (major).** Part L has no rollback statement. Part FW's deploy rule requires one: say what comes back on 5.18.108, and switch the sync off first.\n\nWhere Part L meets the other 5.18.109 parts:\n- Part XT: in client.add and client.edit, its retry list, and migration 094.\n- Part FW: set_config, the deploy's owner steps and rollback, and A10/R16, which needs no Part L replacement.\n\nQF features with no effect on Part L: FeeProducts, the archived-plan rule, own_len/threadText, escalateYes's key, and the full layout's reply metadata. The one exception is escalateYes's hand-over text, which meets item 12's \"Customer\" client: a minor note to staff.",
+ "items": [
+  {
+   "id": "L109-C1",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§H item 1 'Where: after Part E's check and before askBrain (§G.2)'; §G.2 'One order (NL-R8)'; §H item 1 'Its sync (NL-R10)'",
+   "code_771": "workers/AiReplyWorker.php:323-328 (voice re-check, then $ai = $this->askBrain($context))",
+   "code_3767406": "workers/AiReplyWorker.php:326-335 — 5.18.108 marker :331-333, $ai = $this->quotationYesTurn(...) :334, if ($ai === null) $ai = $this->askBrain($context) :335; quotationYesTurn :2633-2679 (fixed reply, cq_yes, escalate false, no 'lead'); hand-over after the send :489-496",
+   "finding": "5.18.108 put Part QF's payment and YES check directly before askBrain. On Uganda with connection_quote_full_enabled on, a typed turn that answers the assistant's quotation (QuoteYes) or claims a payment (PaymentClaim) never reaches the model. It sends a fixed reply and hands the chat to a person on its own key (escalateYes). 'After Part E's check, before askBrain' therefore no longer decides whether captureContact() runs on such a turn. If it runs before quotationYesTurn, a YES or payment turn whose count is reached creates a number-only lead and queues crm.lead.sync. The sync then makes a uCRM lead client named 'Customer' (item 12) at the very moment staff are told to 'make the uCRM quotation'. Part N's strict item-3 rebuild would also run on a turn that never asks the model. §G.2's one order (Part E → Part U → captureContact → strict item 3 → askBrain) has no place for the QF check.",
+   "resolution": "State the order explicitly. Recommended, by N-3's own principle that a fixed-reply turn creates no lead: Part E's check → Part U's recompute → quotationYesTurn() → only when it returns null: captureContact(), its sync emit, strict item 3 → askBrain. That turns line :335 into a block. Keep line :334 byte for byte, because MQF15 (tests/quote_followup/mutants_QF.php:46) anchors on it. Give the new hunk its own 5.18.109 marker in its added lines: it sits within 30 lines below the 5.18.108 marker at :331. Add a worker case with both QF switches on: a YES and a payment claim on a number-only prospect whose count is reached gives no lead and no crm.lead.sync event, and a weakened copy that runs captureContact first is caught. If the owner prefers that such a turn files the lead (open question), the order becomes captureContact before quotationYesTurn, and the case flips."
+  },
+  {
+   "id": "L109-C2",
+   "kind": "conflict",
+   "severity": "blocker",
+   "design_ref": "§L 'the 5.18.108 release layer (review 4, R4-HS1)' and 'an r108_outside check (R5-HS1)'; §L test_quote_summary bullet ('an R108_DECLARED entry', 'a 5.18.108 (root docs/77 §…) marker on every new hunk'); §M 'Throughout'",
+   "code_771": "none (the layer was to be created by 5.18.108)",
+   "code_3767406": "tests/fixtures/r108_revert.php (new in 5.18.108: R108_BASE 771a3c1, R108_MARK '#5\\.18\\.108[^\\n]{0,40}root docs/77 §#u' :31, R108_DECLARED :36-97, R108_SETTINGS :100-105, R108_HELD :108-111); tests/fixtures/r107_revert.php:352-357 (r107_less_build reads r108_less); tests/quote_followup/YB_boundary.php (5.18.108's own boundary, judging $ctx->root directly, :12-14); tests/quote_followup/_lib.php:277-283 (r108_outside); root docs/77 is Part QF's design",
+   "finding": "The draft tells every Part L hunk to carry 'a 5.18.108 (root docs/77 §…) marker', and to create tests/fixtures/r108_revert.php with R108_DECLARED, R108_HELD and R108_SETTINGS. All of these now exist and belong to Part QF. Built as written:\n- Part L's hunks would match R108_MARK, so the r108 layer would revert them against 771a3c1 as if they were Part QF's;\n- Part L's entries would go into QF's R108_DECLARED;\n- YB01–YB05, which judge the raw root, would fail on every 5.18.109 file.",
+   "resolution": "Rename the layer for 5.18.109. Add tests/fixtures/r109_revert.php against 3767406, with R109_DECLARED, R109_HELD, R109_SETTINGS and R109_MARK. Use a marker '5.18.109 (root docs/NN §…)', where NN is this draft's own root number once it is published: not 77 (Part QF), 78 (Part XT), 79 (Part QP) or 80 (Part FW). Build r108_less on r109_less, as r107_less_build reads r108_less today. Re-point YB01–YB05 to r109_less of the root, and add r109_outside to _lib.php. Declare Part L's files (the list under files) in R109_DECLARED. This is shared by every 5.18.109 part, so build it with the first one (§M 'Throughout')."
+  },
+  {
+   "id": "L109-C3",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§L 'tests/test_quote_summary.php's M control (:511-524) (review 8, NL-8-1; review 9, NL-9-5)'",
+   "code_771": "tests/test_quote_summary.php:511 ($offM), :518 r105_planted_outside, :520 r105_revert_file, :523 the assertion; the 5.18.105 marker webhook.php:954",
+   "code_3767406": "tests/test_quote_summary.php:671 ($offM), :678 r105_planted_outside, :680-689 the 5.18.108 layer (r108_base, r108_planted_outside, r108_revert_file against 771a3c1, left === 1), :692 r105_revert_file, :695 the assertion; the 5.18.105 LN-16 marker is webhook.php:1010; the planted anchor 'Quotation email sent to' is webhook.php:316",
+   "finding": "5.18.108 already re-pointed the M control for its own layer. It placed that layer after r105_planted_outside (:678), which reads the raw planted copy. Item 11's skip belongs in client.add's welcome block (:972-1017) and its mailbox branch (:1024-1040), within 31 lines of the 5.18.105 marker at :1010. r105_planted_outside would therefore refuse the copy, as NL-9-5 predicted. r108_revert_file would also leave two unmarked hunks, not one: the planted character plus 5.18.109's. NL-9-5's remedy ('5.18.108's revert against 771a3c1 before :518', 'the r108-less webhook.php', 'an R108_DECLARED entry') names the wrong release and the wrong line.",
+   "resolution": "Re-point the M control on purpose, never weakened. Read the planted copy through the 5.18.109 layer first: r109_planted_outside, then r109_revert_file against 3767406, which must leave exactly one unmarked hunk. Do this before r105_planted_outside (:678); the existing r108 step (:680-689) and the r105 step (:692) follow unchanged. Add an R109_DECLARED entry for tests/test_quote_summary.php. Part XT's client.add hunk (L109-I1) is taken out by the same r109 step."
+  },
+  {
+   "id": "L109-S1",
+   "kind": "stale-claim",
+   "severity": "major",
+   "design_ref": "§H item 12 'What the assistant is told' — 'So build() leaves name out when it is empty … displayName never returns an empty name …, so no other context changes (review 6, NL-6-2)'; §L 'a case where build() gets an empty name'",
+   "code_771": "lib/BrainContext.php:169; lib/InboundMailWorker.php:268-272, :294",
+   "code_3767406": "lib/BrainContext.php:172-173 (customer.name, always set); BrainContext::build callers: workers/AiReplyWorker.php:737, lib/InboundMailWorker.php:294, web_chat.php:411 (anonymous); lib/InboundMailWorker.php:268-272 (name = companyName ?: first+last ?: mail from_name — can be ''); lib/DishNetAiBrain.php:1676 ('- Name: ' . ($cust['name'] ?? 'unknown'))",
+   "finding": "'No other context changes' is not true, at 3767406 or at 771a3c1. The e-mail drafter (InboundMailWorker) also builds its context through BrainContext::build. For an identified client with no company, first or last name, on a mail with no from_name, it passes an empty name. Today that prints 'Name: ' (blank); with build() dropping the empty name it would print 'Name: unknown'. BrainContext has no tenant gate, so South Sudan's e-mail drafts would change too, which breaks the draft's 'South Sudan byte for byte unchanged'.",
+   "resolution": "Either drop the empty name in the worker before it calls build() (AiReplyWorker:737 and Part U's recompute), on Uganda only, and leave BrainContext::build unchanged; or keep the change in build() and state the e-mail drafter's change on both tenants as accepted. Recommended: the worker-side drop. Add a case: an e-mail draft with an empty name gives the same prompt as at 3767406, on both tenants, and a weakened copy that puts the drop back in build() is caught."
+  },
+  {
+   "id": "L109-G1",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§N 'How they are read (5 Dec) … sections N-HL1–N-HL13'; §N uCRM (organizations, leadSource id), 'Added by review 9' (ai_crm_lead_sync ever on, clients named by their phone), 'Added by review 3' (client.add posts, welcomes, identity_enabled); §H item 11 'The mailbox (NL-Z4) … If §N shows identity_enabled on, the reservation on conversion … is designed before §K H2'",
+   "code_771": "scripts/part-e-readings.php N-HL4 :581, N-HL10 :796, N-HL11 :875 (commits e603c05, 14e779d, 5 Dec)",
+   "code_3767406": "same reader (root scripts/, not in the plugin); 5.18.108 deployed 18 Dec",
+   "finding": "The readings for Part L were written and handed over on 5 Dec. No result for N-HL1–N-HL13 is recorded in this draft, docs/07 or wip/; only N-E and N-V/N-U results are (§Y.9, §Z). So the following are unknown: the leadSource attribute's id, whether ai_crm_lead_sync is or was ever on, how many uCRM clients the sync named by their phone (NL-9-6), whether uCRM posts client.add, how many welcomes went out, and identity_enabled. NL-Z4's conditional design (the mailbox reserved on conversion) cannot be settled. The values would in any case be read again on the deployed 5.18.108.",
+   "resolution": "Before the 5.18.109 build, the owner runs the N-HL sections on the installed 3767406 and records the values in §N. If identity_enabled is on, design NL-Z4's reservation on conversion (client.edit, see L109-I2) before §K H2. Check that the reader still runs on 5.18.108 (read only), as Part FW's readings did."
+  },
+  {
+   "id": "L109-G2",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§H (no rollback statement for Part L); §K; docs/80 §FW.3.9 'The rollback to 5.18.108 … It says what comes back'",
+   "code_771": "n/a",
+   "code_3767406": "5.18.108's readers ignore every Part L field: cron_leads.php:76/:374 and cron_lead_alerts.php:54/:195 (no O4 skip); lib/QuoteTracker.php:785-795 (clientOf accepts TRUSTED_LINKS only); webhook.php:972-1040 (welcome and mailbox for every non-KYC client); lib/UcrmLeadSync.php:93-104 (no cutoff), :378-386 (names a nameless client by its phone)",
+   "finding": "5.18.109's deploy must say what a rollback to 5.18.108 brings back (Part FW's rule), and Part L says nothing. On a rollback while ai_crm_lead_sync is on:\n- **O8 is broken:** 5.18.108 has no cutoff, so leads from before the switch-on sync at their next crm.lead.sync event.\n- **The welcome returns:** the plugin's own lead clients get the client.add welcome and a mailbox again.\n- **Leads named by their phone:** new nameless clients are named by their phone again.\n- **Number-only leads enter the drip, the alerts and the rota:** the O4 skip is gone.\n- **The quote chase may not stop on payment:** conversations linked ai_identified_lead are no longer accepted by QuoteTracker::clientOf.",
+   "resolution": "Add a rollback paragraph to §H and to the 5.18.109 deploy's rollback text. Switch ai_crm_lead_sync and lead_contact_enabled off first, alongside Part FW's 'both QF switches off first'. Then list what comes back: the five points above. The stored lead fields, LEADSYNC marks and ai_crm_lead_sync_since are left in place and are inert on 5.18.108."
+  },
+  {
+   "id": "L109-A1",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§L 'the 5.18.108 release layer (R4-HS1)': r107_less on r108_less, FX XB01–XB05 re-pointed, an r108_outside check (R5-HS1); NL-9-5's M-control read through the 5.18.108 layer",
+   "code_771": "tests/fixtures/r107_revert.php:186-193, :245-265; tests/quote_followup/FX_defects.php:413-533; tests/quote_followup/_lib.php:271-276",
+   "code_3767406": "tests/fixtures/r108_revert.php (new); tests/fixtures/r107_revert.php:189-195 (R107_HELD), :250 (r107_hunks), :352-357 (r107_less_build on r108_less); tests/quote_followup/FX_defects.php:419 (XB judges r108_less), XB01 :432, XB05 :497; tests/quote_followup/_lib.php:271-276 (r107_outside), :277-283 (r108_outside); tests/test_quote_summary.php:680-689",
+   "finding": "5.18.108 built for Part QF every release-layer mechanism this bullet asked for: the r108 layer, r107_less on r108_less, XB01–XB05 on r108_less, r108_outside, and the M control read through the r108 layer. None of it carries Part L.",
+   "resolution": "Reuse the pattern one release on (L109-C2): r109_revert.php, r108_less on r109_less, YB01–YB05 on r109_less, r109_outside, and the M control's r109 step (L109-C3). Re-cite the moved lines above."
+  },
+  {
+   "id": "L109-M1",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 1 'Its sync (NL-R10): The post-send emit (W:452) sits inside if (!empty($ai['lead']))'; §H item 10 'Only AiReplyWorker queues the sync (W:452)'",
+   "code_771": "workers/AiReplyWorker.php:415 (if), :437 (capture), :452 (emit)",
+   "code_3767406": "workers/AiReplyWorker.php:437 (if), :459 (capture), :474 (emit); consumer workers/UcrmLeadWorker.php:23, :50 (unchanged); cron/event_processor.php:64",
+   "finding": "Moved +22. Both claims still hold: the emit is inside the LEAD block, and the only emitter of crm.lead.sync is AiReplyWorker:474. The post-send block now also carries 5.18.108's cq_yes hand-over (:489-496) after quotedAlertAfterSend (:487).",
+   "resolution": "Re-cite W:474. If the number-only emit is added near the LEAD block, any hunk at :437-439 sits within 30 lines of the 5.18.108 marker at :409 and must carry its own 5.18.109 marker. The recommended emit site is at captureContact (L109-C1), not here."
+  },
+  {
+   "id": "L109-M2",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 12 'where the identity enters it (W:520)'; §H item 4 'links the conversation with ai_identified (W:538-544)'; §G.2 exit (b) 'the contract path (W:263, :570)', cited by item 4",
+   "code_771": "workers/AiReplyWorker.php:520, :538-544 (LINK_AI :543), :263, :570, :706 (BrainContext::build)",
+   "code_3767406": "workers/AiReplyWorker.php:551 ($ctx['customer'] = $id['data']['customer']), :569-575 (linkToCrm, LINK_AI :574), :266 (replyRoleOrRefuse), :601 (case CHANNEL_SALES), :737 (return \\BrainContext::build)",
+   "finding": "Moved +3 before :325 and +31 between :464 and :867. The code is unchanged byte for byte. Item 12's name rule (at :551), O14's ai_identified_lead link (at :569-575) and exit (b)'s customer drop (the sales contract at :737) apply exactly as written. None of these lines is within 30 lines of a 5.18.108 marker.",
+   "resolution": "Re-cite."
+  },
+  {
+   "id": "L109-M3",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 12 'BrainContext::build, which always sets name (lib/BrainContext.php:168-169)'; 'The CUSTOMER block (lib/DishNetAiBrain.php:1634, which :417 says to use)'; 'the account name … (cron/followup_run.php:170, crm_client_name)'",
+   "code_771": "lib/BrainContext.php:168-169; lib/DishNetAiBrain.php:1634, :417; cron/followup_run.php:170",
+   "code_3767406": "lib/BrainContext.php:172-173; lib/DishNetAiBrain.php:1676, :424; cron/followup_run.php:174",
+   "finding": "Moved. BrainContext gained the fees leaves (:73-76, :232-245), DishNetAiBrain gained the QF FEES and QUOTATION text, and followup_run gained $qfOwnOnly (:40-42) and threadText (:130-131). None of these touches the name lines. Part L's hunk at followup_run.php:174 is 44 lines below the 5.18.108 marker at :130, outside its window. BrainContext :172-173 has no 5.18.108 marker in the 30 lines above.",
+   "resolution": "Re-cite. For BrainContext, see L109-S1."
+  },
+  {
+   "id": "L109-M4",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 4 '(lib/FollowUpPolicy.php:41, 146-160)'",
+   "code_771": "lib/FollowUpPolicy.php:41 (TRUSTED_LINKS), :146-160 (contentLevel)",
+   "code_3767406": "lib/FollowUpPolicy.php:85 (TRUSTED_LINKS, unchanged value), :190-204 (contentLevel, unchanged)",
+   "finding": "Moved +44: 5.18.108 added threadText() at :35-77. TRUSTED_LINKS and contentLevel are unchanged, so an ai_identified_lead link still gives CONTENT_ENQUIRY as O14 wants. threadText (own_len) only decides which text gate 6 scans. It does not touch the link-method rule, so it does not interact with O14.",
+   "resolution": "Re-cite. Part L still does not change FollowUpPolicy."
+  },
+  {
+   "id": "L109-M5",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 10 'A hook there, beside the InstallAuth one (tools/set_config.php:642-670), writes ai_crm_lead_sync_since … in the same saveOverrides call (:673)'",
+   "code_771": "tools/set_config.php:642-670, :673; FLAGS ai_crm_lead_sync :51",
+   "code_3767406": "tools/set_config.php:700-728 (InstallAuth hook), :731 (PluginConfig::saveOverrides($dataDir, [$key => $new])), :51 (ai_crm_lead_sync); 5.18.108's checks :572-601 (QF switch order, yes hours, yes replies) and :604-609 (digit warning)",
+   "finding": "Moved +58. 5.18.108 added Part QF's ordered-switch refusals before $warn. They read the current values with PluginConfig::read ('read on the read-only path: a refusal changes nothing on disk'), whereas the InstallAuth hook uses PluginConfig::load. They do not collide with the stamp hook: different keys, and no 5.18.108 marker within 30 lines above :700. The saveOverrides call still writes one key, so the hook must widen that call's array.",
+   "resolution": "Re-cite :700-728 and :731. Decide 'off to on' from PluginConfig::read, as QF's checks do, so a refusal changes nothing. Write the stamp in the :731 call alongside $key."
+  },
+  {
+   "id": "L109-M6",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H item 11: webhook.php:863-987, :944-952, :968-984, :869, :916-931, :650-664 (whEventOnce), :977 (reserveForClient), :2440-2446 (client.edit); §L test_quote_summary bullet 'the 5.18.105 marker at :954'",
+   "code_771": "webhook.php:863-987, :869, :916-931, :944-952, :968-984, :977, :650-664, :2440-2446, :954",
+   "code_3767406": "webhook.php:919-1043 (client.add, byte-identical), :925 (client read), :972-987 ($kycClient), :1000-1008 (welcome text and send), :1024-1040 (identity_enabled reservation), :1033 (reserveForClient, still the only caller), :706-720 (whEventOnce), :2496-2502 (client.edit early return, still reserves nothing), :1010 (5.18.105 LN-16 marker)",
+   "finding": "Every citation moved +56: whQuoteFees() was added at :380-433. The client.add handler and whEventOnce are byte for byte 771a3c1's. 5.18.108's only other webhook hunks are in the quote.add summary (:3024-3159), away from item 11.",
+   "resolution": "Re-cite. Item 11's skip and the mailbox branch (:1024-1040) lie 14-30 lines below the 5.18.105 marker at :1010. Each Part L hunk there must carry its own 5.18.109 marker in its added lines, so that r109_hunks claims it and r105_hunks never does, as the draft already asks for Part H's return under 5.18.107's marker."
+  },
+  {
+   "id": "L109-M7",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§H items 1–12, §L and §P citations in files 5.18.108 left unchanged",
+   "code_771": "lib/UcrmLeadSync.php:105-111, :167, :176-188, :180, :211-260, :264, :318-345, :322-332, :378-386, :518, :525, :533-545; lib/AiLeadService.php:149-152, :163, :301, :326-334, :365-387; lib/CrmApiClient.php:463, :481-483; lib/SqliteStore.php:423-440, :806; lib/KycService.php:69-80, :77-79, :774-776; lib/NotificationService.php:1573, :2346-2354, :3278-3290, :3297-3309; tools/sales_followup.php:770-826; lib/QuoteTracker.php:169, :394-435, :650-658, :785-795; tools/sales_followup_report.php:51, :262-268; tests/test_sales_followup_report.php:244-246; tabs/sales/leads.php:8, :62-85, :84; includes/post/post_leads.php:68-129, :286-328, :527-678; includes/post/post_sync.php:1412-1439; cron_leads.php:76, :374; cron_lead_alerts.php:54, :195; lib/LeadMatcher.php:24, :27-31, :40-46; lib/DishNetTools.php:129-135, :585-590; lib/QuotationService.php:157-158, :221-231, :237-249, :514; lib/CustomerEmails.php:80-88; tests/test_ai_lead_capture.php:46-61; tests/test_ucrm_lead_sync.php:74; tests/test_quote_company.php:1239; tests/fixtures/quote_company_journey.php:598; tests/test_bank_store.php:289-290",
+   "code_3767406": "identical lines: git diff 771a3c1 3767406 is empty for every one of these files; tests/test_multi_number_routing.php check 20 is :614",
+   "finding": "Unchanged at 3767406, same file:line. Spot-checked, and each still points at what the draft describes: the create branch under withLock, writeBack clearing the flag, flag() overwriting it, findByPhone on the last 9 digits, splitName falling back to the phone, newLead storing the phone as the name, merge filling only empty fields, dedupCheck answering 'not marked' on an error, dedupMark's INSERT OR IGNORE, sendVia checking only the opt-out and dry-run, the two crons' whole-table load and save, the rota, the instant drip and smart-distribute, save_lead, clientOf in both files, K08, and the 'Valued Customer' fallback. The set of tests that switch ai_crm_lead_sync on is the same seven files, so the cutoff's re-point list is complete.",
+   "resolution": "No change. The I5 version pin in test_quote_company.php moves to 5.18.109 with the release, not with Part L."
+  },
+  {
+   "id": "L109-S2",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "Header 'Before 5.18.108 is built … 5.18.108 is cut from 5.18.107'; §H item 3 'A lead whose crm_client_id came from before 5.18.108'; §H item 10 'Such leads predate the deploy'; §K 'H2 — N and L' (the 5.18.108 deploy); §M M2",
+   "code_771": "n/a",
+   "code_3767406": "5.18.108 = 3767406, deployed 18 Dec",
+   "finding": "Several sentences still name the wrong release: they should say 5.18.109, which is cut from 5.18.108 (3767406). In item 3, provenance is absent for any client linked before 5.18.109, not 5.18.108. The meaning is unchanged.",
+   "resolution": "Replace the version names in Part L's text: 5.18.108 → 5.18.109 where the draft means the release that ships Part L, and 5.18.107 → 5.18.108 where it means the deployed baseline."
+  },
+  {
+   "id": "L109-S3",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§L deliberate re-points 'tests/test_bank_store.php:289-290: 093 becomes the last migration (T-A)'",
+   "code_771": "tests/test_bank_store.php:289-290 (092 last)",
+   "code_3767406": "tests/test_bank_store.php:289-290 (still pins 092_wa_no_ai.sql; 5.18.108 added no migration); docs/78 §XT.4.1 (Part XT takes 094 'if Part H's wa_price_hi is 093')",
+   "finding": "With Part XT in 5.18.109, 094 will be the last migration, not 093. Part L itself adds no migration: its fields live in the leads JSON, and its mark lives in notification_dedup, which ensureDedupTable creates.",
+   "resolution": "Re-point the pin once, to the 5.18.109 release's last migration (094 if Part XT ships, else 093), with Part H, N and XT. Nothing for Part L."
+  },
+  {
+   "id": "L109-S4",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§H item 4 'The read-only sales report keeps its own copy of the rule (tools/sales_followup_report.php:51, 262-268)'",
+   "code_771": "tools/sales_followup_report.php:50 (comment citing lib/FollowUpPolicy.php:41)",
+   "code_3767406": "tools/sales_followup_report.php:50 still cites lib/FollowUpPolicy.php:41; the constant is now at :85",
+   "finding": "Part L edits this file (clientOf accepts ai_identified_lead). The comment two lines above its TRUSTED_LINKS now cites the wrong line.",
+   "resolution": "When Part L touches the file, correct the comment to :85, or cite the constant by name only."
+  },
+  {
+   "id": "L109-G3",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K H2 ('Note whether Part Q is on, for item 8's check'; the check from a number uCRM does not hold); §K preamble ('Turn them on one at a time, in this order')",
+   "code_771": "n/a",
+   "code_3767406": "tools/set_config.php:577-584 (quote_fees_enabled before connection_quote_full_enabled); docs/80 §FW.3.10 steps 4-9 (replace docs/77 §QF.16); docs/78 §XT.4.14",
+   "finding": "5.18.109's switch-on now also contains Part FW's steps (the wording, the KB, then quote_fees_enabled and connection_quote_full_enabled) and Part XT's. H2's place among them is not stated. Under the full layout, a YES or payment answer to the assistant's quotation bypasses the model (L109-C1), so H2's test chat must not answer YES to a quotation the assistant sent. H2 notes only Part Q's state.",
+   "resolution": "Place H2 relative to §FW.3.10 and §XT.4.14 in the 5.18.109 step list that the deploy prints after a PASSED --after-only (docs/80 §FW.3.9). At H2, also note quote_fees_enabled and connection_quote_full_enabled. Name the expected outcome if the test number answers YES, per the decision on L109-C1."
+  },
+  {
+   "id": "L109-G4",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§H item 12 (O17 'Customer'); §K H2 'Staff find it there by the number'",
+   "code_771": "n/a",
+   "code_3767406": "workers/AiReplyWorker.php:2763-2783 (yesReason: '… make the uCRM quotation with the Regulatory Fee and Support Charges'); webhook.php:937-972 (client.add duplicate-phone alert to the admin)",
+   "finding": "Part QF's YES and payment hand-over tells the salesperson to make the uCRM quotation. With Part L's sync on, the prospect may already exist in uCRM as a lead client named 'Customer' (item 12). A salesperson who creates a new client for the quotation makes a duplicate, which client.add then reports to the admin as a 'Possible Duplicate Client'. Part FW is expected to reword yesReason (it drops Support Charges).",
+   "resolution": "Add to §K H2's staff note: before making a uCRM quotation from a hand-over, find the client by the phone, since a number-only lead appears as 'Customer'. Optionally, add to yesReason (Part FW's rewording) the phrase 'the client may already exist in uCRM as a lead; find it by the number'. Recorded as a known limit in §P."
+  },
+  {
+   "id": "L109-G5",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§L release layer (YB05-style settings check); §H Settings",
+   "code_771": "n/a",
+   "code_3767406": "tests/fixtures/r108_revert.php:100-105 (R108_SETTINGS); tests/quote_followup/YB_boundary.php:89-126 (YB05: no setting beyond the declared ones)",
+   "finding": "Part L's added lines read new settings: lead_contact_enabled, lead_source_value and ai_crm_lead_sync_since. They also read existing settings in new files: identity_enabled and ai_crm_lead_sync in webhook.php's skip, and lead_ask_enabled for the closed-lead rule. The 5.18.109 boundary's settings check needs them declared.",
+   "resolution": "Declare in R109_SETTINGS: lead_contact_enabled, lead_source_value, ai_crm_lead_sync_since. Add any existing key that the YB05-style check reports as newly read by an added line."
+  },
+  {
+   "id": "L109-G6",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§H item 4 (O14 'ai_identified_lead'); §H item 12 (O17 'Customer')",
+   "code_771": "tabs/engage/followups.php:43-50, :134-137",
+   "code_3767406": "tabs/engage/followups.php:43-50 ($provenance has no 'ai_identified_lead'), :134-137 (unknown method shown grey under its raw name; the card's name is crm_client_name, else the phone)",
+   "finding": "This gap exists at 771a3c1 too; it is not caused by 5.18.108. A conversation linked ai_identified_lead shows on the Follow-ups screen with a grey raw label, 'ai_identified_lead'. Its card's name is its uCRM name, which for a number-only lead's client is 'Customer' (O17), so the phone that tells staff who it is never shows. Nothing in Part L mentions the screen.",
+   "resolution": "Add 'ai_identified_lead' => ['warn', 'uCRM lead (not an account)'] to $provenance. Show the phone when crm_client_name is 'Customer' or equals the phone, the same rule item 12 applies to the prompt. Uganda wording only; add one case."
+  },
+  {
+   "id": "L109-G7",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§H item 3b ('ExistingCustomer::LIVE_STATUSES (read through DishNetTools::strictServiceRows)'); §M 'M0 — E', 'M2 — N and L'",
+   "code_771": "not present",
+   "code_3767406": "not present: lib/DishNetTools.php has no strictServiceRows, and there is no lib/ExistingCustomer.php; DishNetTools is in R108_HELD (tests/fixtures/r108_revert.php:109)",
+   "finding": "Item 3b depends on Part E's not-yet-built strictServiceRows() and LIVE_STATUSES (§Y.3 C5). 5.18.108 left DishNetTools byte for byte, so these still do not exist. The dependency stands: item 3b can be built only after M0 in 5.18.109.",
+   "resolution": "Keep M2 after M0 in 5.18.109. If Part E is dropped or deferred, item 3b must name another strict services read before it can be built."
+  },
+  {
+   "id": "L109-I1",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H item 11 ('The skip … for a client whose own uCRM record (fetched at :869) …'); §L 'no welcome for the plugin's own lead'",
+   "code_771": "webhook.php:869, :872",
+   "code_3767406": "webhook.php:925 (client read), :928-929 (index upsert); docs/78 §XT.4.3: Part XT wraps :925 with NoAiTagSync::noteRead(…) and runs NoAiTagSync::onWebhook after :928-929",
+   "finding": "Part XT changes the same client.add handler. It wraps the read that item 11's skip uses, and adds a step before the welcome. noteRead returns the read unchanged and onWebhook never changes the answer, so the skip sees the same $client. Both are 5.18.109 hunks in one handler. Part L's client.add tests (the handler on its own connection, uuid, identity_enabled) run with XT's code present.",
+   "resolution": "Re-anchor item 11 on the text, not lines, after XT lands. Run Part L's client.add cases with no_ai_tag_enabled off and on, to show that XT's step leaves the skip, the welcome key claim and the reservation unchanged. The M control's r109 step (L109-C3) takes both hunks out."
+  },
+  {
+   "id": "L109-I2",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H item 11 'The mailbox (NL-Z4) … the reservation on conversion (client.edit with isLead now false …)'",
+   "code_771": "webhook.php:2440-2446",
+   "code_3767406": "webhook.php:2466 (read), :2467-2489 (cache refresh), :2491-2502 (KYC lookup and the early return for a client with no application); docs/78 §XT.4.3: Part XT's onWebhook runs after :2489 and before :2491",
+   "finding": "A plugin lead client has no KYC application, so a reservation on conversion (if §N shows identity_enabled on) must run before the early return at :2500-2502. That is the slot Part XT's onWebhook takes.",
+   "resolution": "If NL-Z4 is designed (L109-G1), place it after XT's onWebhook and before :2491. Write the order down, so neither part's anchor moves the other, and test both with XT's switch off and on."
+  },
+  {
+   "id": "L109-I3",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H items 5, 11 (every sync create fires client.add); §P",
+   "code_771": "n/a",
+   "code_3767406": "docs/78 §XT.4.2 step 2(b)-(c) (a read is UNKNOWN if the tag field or contacts is absent; N-XT2b to read), §XT.4.10 (2-hour alert)",
+   "finding": "Every client Part L's sync creates raises client.add, and Part XT reads that client's tags. If N-XT2b shows that uCRM omits an empty tags or contacts field, every plugin lead client becomes UNKNOWN. It then joins XT's retry list and the 2-hour alert. Part L would multiply that noise by the number of leads synced.",
+   "resolution": "No change to Part L. Record it in §P, and in Part XT's design if N-XT2b shows the omission: the retry list will then grow with each lead the sync creates."
+  },
+  {
+   "id": "L109-I4",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H item 1 'When'",
+   "code_771": "workers/AiReplyWorker.php:244 (noAiHolds)",
+   "code_3767406": "workers/AiReplyWorker.php:247 (noAiHolds, before buildContext); docs/78 §XT.4.7 (Part XT's held() at :247)",
+   "finding": "Part X's hold, and Part XT's tag hold at the same place, settle the turn before buildContext. A listed or tagged number therefore never reaches captureContact and never gets a number-only lead. Part L needs no extra gate.",
+   "resolution": "None. One sentence in §H item 1, plus one case: a tagged number whose count is reached gives no lead."
+  },
+  {
+   "id": "L109-I5",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H Settings; §H item 12 (prompt); §L 'The plugin's lead quotation … To: Valued Customer'",
+   "code_771": "n/a",
+   "code_3767406": "tools/set_config.php :155-205 (Part FW rewords help texts here); lib/QuotationService.php:543 (prints QuoteTaxLine::TEXT, which Part FW changes); root scripts/deploy-5.18.108.sh:2360-2390 (A10/R16: twelve promptPreview cases, customer 'Test Customer' or null)",
+   "finding": "Part FW and Part L both change tools/set_config.php, in different places: FW the tax keys' help, L the new flags near :49-56 and the stamp hook at :700-731. A10/R16 needs no declared replacement for Part L, for two reasons:\n- its twelve cases call promptPreview() directly with names that are not phones, so neither the worker's rule nor BrainContext::build is on that path;\n- Part L changes no prompt sentence.\nPart L's lead-quotation case must not compare the whole quotation, because Part FW changes the tax line printed at :543.",
+   "resolution": "Re-anchor on text. In Part L's QuotationService cases, assert only the 'To:' line. State in §L that Part L adds no A10/R16 replacement."
+  },
+  {
+   "id": "L109-I6",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§H item 1 (captureContact before askBrain, whatever the reply turns out to be)",
+   "code_771": "workers/AiReplyWorker.php (connectionQuoteOffer, no fee path)",
+   "code_3767406": "workers/AiReplyWorker.php:2504-2514 (a FEE refusal keeps the offer, feeRefusalAlert, then the colleague line and a hand-over at reply time); docs/80 §FW.3.10 (connection_quote_full_enabled off alone: every connection quotation refused and handed to staff)",
+   "finding": "Under 5.18.108's fee refusal, a price turn that ends with the colleague line and a hand-over still created its number-only lead before askBrain, as 5.18.107's escalated turns did. That includes Part FW's 'full layout off alone' state, where every connection quotation is refused. Nothing breaks, but it is not stated.",
+   "resolution": "State it in §H item 1 or §P. An escalated turn, a fee-refused one included, creates the number-only lead, and Part N asks nothing on it (item 9)."
+  }
+ ],
+ "files": [
+  {
+   "path": "dishnet-hybrid-sudan/workers/AiReplyWorker.php",
+   "change": "Between the voice re-check and the model (:326-335): after quotationYesTurn (:334, kept byte for byte for MQF15), only when it returns null, call captureContact() and emit crm.lead.sync for the new lead; then Part N's strict item 3. The order is per L109-C1, and the hunk carries its own 5.18.109 marker. At :551, on Uganda, leave the name out of customer when LeadMatcher::key equals the phone's (item 12). At :569-575, link with ai_identified_lead for a plugin-provenance client still a lead (O14). On the sales lines (:601, :737), exit (b) drops customer (with Part N/U). If L109-S1 is taken, drop an empty name before the BrainContext::build call at :737."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/AiLeadService.php",
+   "change": "Add captureContact(): source whatsapp_online, the phone as the name, an empty requirement, number_only = 1, withOrigin and withOwner, and the enabled() gate. In merge() (:326-334), clear the marker and write alertable_at (UtcClock::stamp) when a real name or a requirement arrives. On Uganda, a name equal to the phone counts as empty (L-5). newLead (:297-318) and captureContact write created_at_utc. The closed-lead rule goes in linkedIndex (:380-387) under lead_ask_enabled or lead_contact_enabled."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/UcrmLeadSync.php",
+   "change": "syncLead (:93-104): the cutoff (stamp and created_at_utc, fail closed, Uganda via TenantProfile::current). Write the LEADSYNC mark before withLock (:166), and record crm_create_attempted_at and crm_create_attempted_name before the POST (:264). Write crm_created_by_plugin in the create branch (:176-188) and on a lost-create match. Run CustomerIdentity::same before writeBack (:131-136), with existing_customer and phone_mismatch flags set after writeBack. Lead source: a PATCH after GET custom-attributes (cached per pass). The late name (item 6) and the late email (item 7, O5). Validate an explicit ucrm_lead_organization_id in defaults() (:397+). Name a nameless or phone-named lead 'Customer' in payload()/splitName (:318-386), Uganda only. Prune marks older than 24 hours."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/QuoteTracker.php",
+   "change": "clientOf (:785-795) also accepts ai_identified_lead (attribution only)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/sales_followup_report.php",
+   "change": "clientOf (:262-268) accepts ai_identified_lead beside TRUSTED_LINKS. TRUSTED_LINKS (:51) is unchanged, so K08 holds. Correct the stale comment at :50 (FollowUpPolicy.php:41 → :85)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/BrainContext.php",
+   "change": "Leave name out when it is empty (:172-173), or, per L109-S1, no change here and the drop happens in the worker."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron/followup_run.php",
+   "change": ":174 — on Uganda, no account name when crm_client_name's key equals the phone's (item 12). The line is outside 5.18.108's marker window."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/QuotationService.php",
+   "change": ":157-158 — on Uganda, 'Valued Customer' when the lead's name is its phone (non-empty key); :514 prints it."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/webhook.php",
+   "change": "In client.add (:919-1043), on Uganda, skip the welcome and the mailbox (:972-1040) for an isLead, non-KYC client with no username and a fresh LEADSYNC mark. Read the mark with its own query; claim the 'welcome' key (whEventOnce :706-720); log one line with no number. Each hunk carries its own 5.18.109 marker, because the 5.18.105 marker is at :1010. Optionally, per NL-Z4 and §N, add the reservation on conversion in client.edit before :2491, after Part XT's onWebhook."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron_leads.php",
+   "change": "The O4 skip of number_only leads; on Uganda, writes under withLock with a re-read and per-id changes instead of the :76 load and :374 save (L-3). South Sudan keeps save()."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/cron_lead_alerts.php",
+   "change": "The O4 skip; the alert clock from the later of alertable_at and assigned_at (UtcClock::parse); on Uganda, the :54 load and :195 save move into withLock."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tabs/sales/leads.php",
+   "change": "The rota (:62-85) skips number_only leads; on Uganda, the :8 load and :84 save move into withLock. The lead card shows crm_sync_flag and crm_sync_error read-only (item 9), and 'WhatsApp (online), number only'."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/includes/post/post_leads.php",
+   "change": "The instant drip (:286-328) and smart-distribute (:527-678) skip number_only leads."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/set_config.php",
+   "change": "FLAGS lead_contact_enabled and lead_source_value, near :49-56. The ai_crm_lead_sync off→on stamp hook beside InstallAuth (:700-728): read the current value with PluginConfig::read, and write ai_crm_lead_sync_since in the :731 saveOverrides call. Make the stamp refused by --key."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/sales_followup.php",
+   "change": "sf_erase (:770-826) deletes the erased phone's LEADSYNC mark."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/ConversationService.php",
+   "change": "Optional: a LINK_AI_LEAD = 'ai_identified_lead' constant beside LINK_AI (:382). linkToCrm already takes any method string."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tabs/engage/followups.php",
+   "change": "Per L109-G6: a provenance label for ai_identified_lead (:43-50), and the phone shown when the name is 'Customer' or the phone (:134-137)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_lead_contact.php",
+   "change": "New. All Part L cases of §L ('N and L', 'Re-map cases for L', 'Leads and uCRM', the number-only fields, the alert clock, L switched off, the sync cutoff, which switch), plus the new cases of L109-C1, S1, I1, I4 and G6."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_quote_company.php",
+   "change": "§D Uganda cases (qc_book('uganda')): a stamp, and a created_at_utc on the seeded lead (:1239)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/quote_company_journey.php",
+   "change": "J8 ug_off and ug_off_word: a stamp and created_at_utc (:598), on both compared trees."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_multi_number_routing.php",
+   "change": "Check 20 (:614): a stamp from before the run."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_quote_summary.php",
+   "change": "The M control (:671-695): the r109 layer's read before r105_planted_outside (:678), per L109-C3."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/test_sales_followup_report.php",
+   "change": "A new case: clientOf accepts ai_identified_lead. K08 (:244-246) is unchanged."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r109_revert.php",
+   "change": "New (shared by every 5.18.109 part): R109_DECLARED with Part L's files, R109_HELD, R109_SETTINGS (L109-G5), R109_MARK; against 3767406."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r108_revert.php",
+   "change": "r108_less_build reads r109_less first (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/YB_boundary.php",
+   "change": "YB01–YB05 judge r109_less of the root (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/_lib.php",
+   "change": "r109_outside, beside r108_outside (:277-283) (shared)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/manifest.json and SAFETY.md",
+   "change": "The 5.18.109 version line and VERSION LOG section, including Part L's rollback statement (L109-G2) (shared)."
+  }
+ ],
+ "migrations": [
+  "None for Part L. Its marker, alertable_at, created_at_utc, crm_created_by_plugin and crm_create_attempted_at/_name are lead JSON fields, and the LEADSYNC mark lives in notification_dedup, which NotificationService::ensureDedupTable creates at runtime.",
+  "For reference: 093 carries Part H's wa_price_hi and Part N's wa_conversations.lead_ask_at, and Part XT takes 094 (docs/78 §XT.4.1). The test_bank_store pin moves to the release's last migration once, with those parts (L109-S3)."
+ ],
+ "settings": [
+  "lead_contact_enabled — bool, absent means off, Uganda only. Needs ai_lead_capture. Decide whether set_config refuses it while ai_lead_capture is off, as Part QF's ordered switches do (tools/set_config.php:572-584).",
+  "lead_source_value — text, default 'WhatsApp (online)'.",
+  "ai_crm_lead_sync_since — a UTC stamp written only by tools/set_config.php when ai_crm_lead_sync goes from off to on (the hook at :700-728, in the :731 saveOverrides call). --key refuses it.",
+  "Existing settings Part L reads: ai_crm_lead_sync (the cutoff, item 11, the sync), ai_lead_capture, ai_qualification, ucrm_lead_organization_id (item 8), identity_enabled (item 11, in webhook.php), lead_ask_enabled (the closed-lead rule). Declare in R109_SETTINGS whatever an added line newly reads (L109-G5).",
+  "5.18.108's quote_fees_enabled and connection_quote_full_enabled: Part L reads neither. They decide whether the YES and payment turn exists (L109-C1) and must be noted at §K H2 (L109-G3)."
+ ],
+ "tests": [
+  "tests/test_lead_contact.php (new): every Part L case of §L, unchanged in substance. Cite the code at its 3767406 lines (W:474, :551, :569-575, :737; webhook :919-1043; set_config :700-731; followup_run :174; BrainContext :172-173).",
+  "New (L109-C1): both QF switches on, a number-only prospect whose count is reached answers YES, and separately claims a payment, to the assistant's quotation. Per the decision: no lead and no crm.lead.sync (recommended), with a weakened copy that runs captureContact before quotationYesTurn caught. MQF15 (tests/quote_followup/mutants_QF.php:46) keeps its anchor on W:334 and is still caught by QY QF41.",
+  "New (L109-S1): an e-mail draft (InboundMailWorker) for an identified client with an empty name gives 3767406's prompt on both tenants; a weakened copy with the drop inside BrainContext::build is caught.",
+  "New (L109-I1, I4): the client.add skip, the welcome key and the reservation with Part XT's step present, its switch off and on; a no_ai-tagged or listed number whose count is reached creates no lead.",
+  "New (L109-G6, if taken): the follow-ups card for ai_identified_lead and a 'Customer'-named client.",
+  "Re-points: test_quote_company.php §D Uganda cases (stamp; seeded lead :1239 gets created_at_utc); quote_company_journey.php J8 ug_off/ug_off_word (:598, both trees); test_multi_number_routing.php check 20 (:614). test_ucrm_lead_sync.php: no re-point (South Sudan, unchanged).",
+  "test_quote_summary.php M control (:671-695): the r109 step before r105_planted_outside (:678) (L109-C3).",
+  "test_sales_followup_report.php: a new clientOf case; K08 (:244-246) unchanged.",
+  "test_brain_context.php: an empty-name case only if build() changes (L109-S1); :139 ('exactly two leaves', non-empty name) is unchanged.",
+  "Release layer (shared): r109_revert.php; r108_less on r109_less; YB01–YB05 on r109_less; r109_outside; version pins (I5 in test_quote_company.php and the others 5.18.108 moved)."
+ ],
+ "open_questions": [
+  "Owner (new, from 5.18.108's Part QF): with the full quotation on, a prospect who gave only their number may answer YES, or say they have paid, to the assistant's quotation. The chat already goes to a salesperson. Should the plugin also file them as a lead on that turn ('WhatsApp (online), number only'), and, with the uCRM lead sync on, create their uCRM lead client 'Customer' at that moment? Recommended: no. The YES or payment turn creates no lead, as a Part E fixed reply does not, and the salesperson the chat goes to records them. The alternative files the lead first, so the hottest prospects are always in Sales → Leads and uCRM.",
+  "Owner action, not a choice: run the §N readings for Parts H, S, N and L (scripts/part-e-readings.sh, sections N-HL1–N-HL13) on the installed 5.18.108 and send the log. No result has been recorded since they were handed over on 5 Dec. The leadSource attribute id, the sync's history, client.add and the welcomes, and identity_enabled decide NL-Z4, and Part L's §K H2 waits on them.",
+  "Designer (not owner): the root docs number for this draft's 5.18.109 marker, which must not be 77 (Part QF's R108_MARK), 78, 79 or 80 (L109-C2)."
+ ]
+}

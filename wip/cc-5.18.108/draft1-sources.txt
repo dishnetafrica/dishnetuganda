@@ -1,0 +1,47 @@
+- Heading:
+  - `git -C …/b108 log -3` (`f8881d4` on `771a3c1`) and `git branch -v` (`release/5.18.108` "ahead 1", local).
+  - `git log -1 --format=%ad/%cd ba8f787 f8881d4`: cut 1 authored and committed 11 Dec; cut 2 committed 13 Dec.
+  - docs/77-uganda-quotation-fields-5-18-108-design.md:3, 2129–2133, 2146, 2161–2165, 2190.
+  - `git log -1 4a95858`.
+- Request paragraph: docs/77:34–40 (*Asked for*), 44–51 (D1–D4), 53–60 (QF-O1–O3, O9), 21–27 (reviews, QF-O4–O8/O10 defaults), 110–115 (pre-existing defects), 1883–1901 (N-QF1, N-QF11, QF-O12–O16), 1905 (QF alone first), 3–15 (status; §QF.12–§QF.16 roles).
+- Release notes intro: docs/77:1970–1972 (no migration; South Sudan behind TenantProfile's Uganda test or a Uganda switch); the release's SAFETY.md:558 (`git show f8881d4:dishnet-hybrid-sudan/SAFETY.md`).
+- Fee products: SAFETY.md:559–563; docs/77:1931–1944 (runtime files), 1196 (`quote_fees_enabled` gates), 1885 (N-QF1).
+- Full layout: SAFETY.md:564–569; docs/77:1197, 1203–1209 (switch order), 70–83 (what changes for the customer).
+- YES and payment: SAFETY.md:570–575; docs/77:1198–1200 (YES settings, 72), 78–83 (payment claim, "a question about paying is never a claim", no code matches a payment), 84–86 (staff alert, Needs Reply).
+- Staff summary: SAFETY.md:576; docs/77:85–87 (R4, inactive twin).
+- Follow-up scan: SAFETY.md:577–578; docs/77:88–91, 1891 (N-QF11: 314 of 321).
+- Archived plans: SAFETY.md:580–582; docs/77:1915–1917 (§QF.12 additions), 2217 (QD18), 2352–2359 (§QF.16 before the deploy, step 1).
+- No migration / both off: docs/77:1970–1971; SAFETY.md:593 (rule 4).
+- Not in this release:
+  - docs/77:3–5 and 1905 (H, S, N, L, E, V/U → 5.18.109);
+  - docs/77:1901, 2346–2348 (uCRM acts are the owner's; no script writes uCRM);
+  - docs/77:2224 (QD25: the wording scripts, 34 passed, 0 failed, 15 weakened copies), and `git log -- scripts/qf-wording-*` (`3302c88`);
+  - docs/77:1974–1976 and 2091–2092 (ai_check, part-e-readings run from the development branch);
+  - SAFETY.md:612–613 (website chat, external brain).
+- Files:
+  - `git -C …/b108 diff --name-status 771a3c1 f8881d4`: 41 M, 11 A; runtime 20 M + 3 A; tests 19 M + 8 A; SAFETY.md and manifest.json M.
+  - `git diff --stat 771a3c1 f8881d4`: 52 files, 3,666 insertions, 67 deletions.
+  - scripts/deploy-5.18.108.sh:377, 1451 (`PREV_KEPT_N=492`); docs/77:2140 (495 → 492).
+  - `sha256sum wip/release-5.18.108.patch` = `git diff 771a3c1 f8881d4 | sha256sum` (`7d12f23fdc66b50b…`, both); docs/77:2120.
+- Every switch off / owner's steps: docs/77:2350–2431 (§QF.16 steps 0–7), 2432–2436 (fault: full switch alone), 2236 (QD32); SAFETY.md:584.
+- Release's sections and weakened copies: docs/77:1980–2003 (§QF.13.2, M02 at 2000), 2007 (73: QB 14, QG 8, QY 39, QV 1, QT 2, summary 9).
+- Build reviews: docs/77:2025–2037 (R-1, R-2, one refuted); docs/77:2052–2054 (23 findings: 21 confirmed, 2 refuted).
+- The two cuts: docs/77:2129–2142; `git -C …/b108 diff --name-status ba8f787 f8881d4` (the three test files only).
+- Suite pass E3:
+  - docs/77:2146–2165 (times, 317 / 24,240 / 30, the classification table, known limit 6, the lone re-runs 12:05–12:40, two readers, "None is a runtime defect", passes from 13 Dec 21:00 UTC);
+  - wip/suite-5.18.108/E3-rerun7-summary.txt:1–14 (29/0 for `test_quote_tax_line` on `771a3c1`; 73/0 for `test_pdf_link_token`; `771a3c1` voice_ack 336 ok, 6 failed);
+  - wip/suite-5.18.108/E3-classification.json (the readers' verdicts).
+- E4/E5 line: docs/77:2163–2165; wip/rehearsal-5.18.108/dev/seq108.sh:10, 67–73.
+- Deploy script:
+  - `sha256sum` / `wc -l scripts/deploy-5.18.108.sh` (`3aeea3a7dee0b6e6…`, 16,463);
+  - `git show --stat 4a95858` and its message;
+  - docs/77:2171 (`abf0a25`, 16,306 lines), 2181–2185 (the map: six readers, 14 parts, ~170 changes, 75 questions), 2196–2238 (QD1–QD34), 2255–2267 (design review: 22 / 13 / 9 / none refuted), 2291–2305 (derivation review: 9, none refuted, 4 + 5), 2306–2316 (fix check: 8 new defects), 2317–2318 (two more), 2319–2323 (cut 2: the driver's refusal, 349 edits), 2324–2334 (PERSONA: 52 ok, 0 FAIL, the signatures, PHP 8.3.6, 8.1.34, persona108.py, derived twice, interim bytes), 2335–2339 (Z1–Z24 / 56; K1–K7 / 135 / 19; bash -n), 2242–2244 (never does), 2214 (QD15).
+  - NOTE: the task text says "derived three times byte-identical", but no source says three. docs/77:2319–2323 and 2331–2334 and commit `4a95858`'s message say twice on cut 2 for the interim build, then twice for the final build, with the same bytes. The draft says what the sources say.
+- Rehearsal, chaining and model: wip/rehearsal-5.18.108/design.md:11–21 (where; how chained; names; DEPLOY108); docs/77:2230 (QD31).
+- Built in parts: design.md:115–127 (order of work); build-notes.md:1–5, 7–112 (parts 1–8, questions settled); `git log` f848658 (callcheck108).
+- Review 1: build-notes.md:113–124 (20 findings; 2 blockers, 3 majors, 13 minors confirmed; 1 partly, 1 refuted; 59 anchored edits; 4,785 lines; 450 texts); wip/rehearsal-5.18.108/review1.json (20 verdicts: 18 confirmed, 1 partly, 1 refuted).
+- Reviews 2 and 3: build-notes.md:131–132; review2-measure.json (9 findings, verdicts 5 confirmed / 4 partly); review3-fixdiff.json (5 findings, 3 confirmed / 2 partly); `git log` 47f5ecb, b627140.
+- chain1: wip/rehearsal-5.18.108/dev/chain1-failures.md:11 (started beside E3, known limit 6), 14–16 (ended by a container restart about 16:30 UTC, 19 FAIL lines, no snapshot).
+- chain2: build-notes.md:128–130; chain1-failures.md:18–23.
+- Two fixes of 14 Dec: build-notes.md:133–140; `git log` f156e4d (2026-12-14T05:37 UTC); seq108.sh:11–12.
+- Measuring run (52 ok, 0 FAIL): docs/77:2324–2328; seq108.sh:8–9.

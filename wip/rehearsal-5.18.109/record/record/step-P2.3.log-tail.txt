@@ -1,0 +1,40 @@
+  ok   108-7b* nothing kept by the poll cases; master_budget_seconds as before 108-7
+  ok   108-7c master_schedule's row unreadable (a FIXTURE): ME-CA1 NOT ESTABLISHED — MASTER'S OWN RECORD COULD NOT BE READ, never a PASS; ME-CA2 NOT ESTABLISHED for ai_reply and for inbound_mail, each a note; no FAIL of either — notes that hold back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7c* the row back byte for byte, nothing kept
+  ok   108-7d COPY_AT taken out of the deploy's state file (kept first): ME-CA1 NOT ESTABLISHED — THE COPY'S TIME IS NOT KNOWN (unset), ME-CA2 likewise (no ME-CA2 line), never a PASS; LM-ON: the copy's time is not known — notes that hold back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7d* the state file back byte for byte, its COPY_AT as before
+  ok   108-7e1k-ai_reply the plant took: ai_reply at (now−30, −1) and event_processor at (now, 5), a later cycle (the row kept first; read back before it answers)
+  ok   108-7e1-ai_reply ME-CA2 FAIL — ai_reply (run_worker.php, which loads workers/AiReplyWorker.php and through it lib/DishNetAiBrain.php, both changed by 5.18.108) started after the copy and never returned to master, and a later cycle has begun: its own line, the only FAIL (exit 1); inbound_mail not failed; ME-CA1 still PASS
+  ok   108-7e1-ai_reply* master_schedule's row back byte for byte
+  ok   108-7e1k-inbound_mail the plant took: inbound_mail at (now−30, −1) and event_processor at (now, 5), a later cycle (the row kept first; read back before it answers)
+  ok   108-7e1-inbound_mail ME-CA2 FAIL — inbound_mail (cron/inbound_mail.php, which loads lib/DishNetAiBrain.php, changed by 5.18.108) started after the copy and never returned to master, and a later cycle has begun: its own line, the only FAIL (exit 1); ai_reply not failed; ME-CA1 still PASS
+  ok   108-7e1-inbound_mail* master_schedule's row back byte for byte
+  ok   108-7e2k the plant on ai_reply took (running since the clock's now, nothing later; the row kept first)
+  ok   108-7e2 ME-CA2 on ai_reply, running since the clock's now, nothing later: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7e2* master_schedule's row back byte for byte
+  ok   108-7e3k the plant on inbound_mail took (returned at the clock's now; the row kept first)
+  ok   108-7e3 ME-CA2 on inbound_mail, returned at the clock's now: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7e3* master_schedule's row back byte for byte
+  ok   108-7e4k the plant on ai_reply took (last run 60 s before the copy; the row kept first)
+  ok   108-7e4 ME-CA2 on ai_reply, last run 60 s before the copy: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7e4* master_schedule's row back byte for byte
+  ok   108-7e5k the plant on inbound_mail took (its entry dropped; the row kept first)
+  ok   108-7e5 ME-CA2 on inbound_mail, its entry dropped: its own note, as the script words it — FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS — the note holds back nothing, so PASSED (exit 0, 0 FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)
+  ok   108-7e5* master_schedule's row back byte for byte
+  ok   108-7e6k the plant took: quote_chase and notify_retry at (now−30, −1), event_processor at (now, 5)
+  ok   108-7e6 5.18.108's --after-only under the clock (2027-01-29): PASSED (exit status 0) — each pair as the step stands (ack=judged voice-measure=judged tracking=judged list=judged ledger=pass|empty chase=judged), the rest OFF — Evolution not called
+  ok   108-7e6 quote_chase and notify_retry never returned while a later cycle began: no ME-CA2 FAIL — ME-CA2 judges ai_reply inbound_mail alone (QD20; 107-7d1 read FAIL on quote_chase) — PASSED
+  ok   108-7e6* master_schedule's row back byte for byte, nothing kept
+  ok   108-7w1k 7e1's plant on inbound_mail again
+  ok   108-7w1 a weakened copy whose ME2_JOBS holds ai_reply alone: inbound_mail's FAIL is missed — no line of it, PASSED (exit 0) — caught by 108-7e1-inbound_mail
+  ok   108-7w1* master_schedule's row back byte for byte
+  ok   108-7w2k 7e1's plant on ai_reply again
+  ok   108-7w2 a weakened copy whose ME-CA2 FAIL branch is never taken: ai_reply at (L, −1) under a later cycle reads 'running since …, no later cycle yet', a note, PASSED — caught by 108-7e1-ai_reply
+  ok   108-7w* master_schedule's row back byte for byte, nothing kept, no weakened copy left
+  ok   108-7z0 a close pass (2027-01-29 19:20 Kampala, the clock 601 s on): master ran followup_close (RUN in its output), its entry started within the pass on the clock and ended — a real pass, never a plant
+  ok   108-7z 5.18.108's --after-only under the clock (2027-01-29): PASSED (exit status 0) — each pair as the step stands (ack=judged voice-measure=judged tracking=judged list=judged ledger=pass|empty chase=judged), the rest OFF — Evolution not called
+  ok   108-7zz the exit: master_budget_seconds as before 108-7, nothing kept by either seed, nothing of step 6's own kept, the deploy's state file as step 5 left it, 3767406 serving, a PASSED --after-only
+  ok   STEP109 P2.3 /root/dnb-5.18.109 absent at the step's end — no tool of the release wrote outside the sandbox (repair-093.sh's default folder; every run here gives DNB_REPAIR_LOG_DIR); where present, read what wrote it before anything
+  ok   STEP109 P2.3 /tmp at the boundary (decided, round 4): no entry made during the step but by the step's own processes (owner the harness's or the book's, made since the step began, a name the step's processes use, held by none) — any other is named here, never carried by the snapshot and never removed
+  note  STEP109 P2.3 boundary: PASS=3893 FAILN=3 — this step 76 passed, 0 failed; the snapshot next
+devsnap109: step P2.3 — PASS=3893 FAILN=3 FAIL_PRE109=?; 4 server(s); files.tar 3.0G; /tmp entries carried 1, the step's own 0 (removed at EXIT), other 0 (each a FAIL above); pending record /home/user/rh109/record/rec/step-P2.3.pending (seq109.sh makes it the .done once this process has exited)

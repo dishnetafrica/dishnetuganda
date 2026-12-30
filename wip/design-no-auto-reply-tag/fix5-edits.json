@@ -1,0 +1,729 @@
+{
+ "a": {
+  "edits": [
+   {
+    "old": "Draft 5 also takes review 4 (\u00a7XT.8).",
+    "new": "Draft 5 also takes review 4, and this revision takes review 5 (\u00a7XT.8).",
+    "why": "record of review 5 (#1-#14)"
+   },
+   {
+    "old": "- a tagged client gets exactly Part X's effect.",
+    "new": "- a tagged client gets exactly Part X's effect on the customer. Which staff member is told is narrower than Part X's rule on purpose, and is put to the owner as a refinement of XT-D4 (XT-O3, \u00a7XT.4.8).",
+    "why": "#3 / XT-D4 partly"
+   },
+   {
+    "old": "Its id is 19 by the owner's URL, and N-XT1 confirms it.",
+    "new": "Its id is 19 by the owner's URL, and N-XT1 is to confirm it (N-XT1 has not run, and its path is UNVERIFIED: \u00a7XT.6.1).",
+    "why": "#12"
+   },
+   {
+    "old": "  - every contact carries a `phone` key.",
+    "new": "  - every contact is an object, and every phone key \u00a7XT.4.2 reads holds null or a string when present. An absent phone key is no number, not UNKNOWN.",
+    "why": "#1"
+   },
+   {
+    "old": "- For a number on its list, Part X already does what the owner asks (`R/tabs/engage/wa_ai_setup.php:1158-1161`):",
+    "new": "- For a number on its list, Part X already does what the owner asks. AI setup's note names the reply, the follow-up, the offer and the win-back (`R/tabs/engage/wa_ai_setup.php:1158-1161`). The voice acknowledgement and the quote chase are D76 \u00a7X.3's (D76:894, :904), held at \u00a7XT.4.7's sites:",
+    "why": "#10"
+   },
+   {
+    "old": "**The design.** A second list, `wa_no_ai_tag`, holds every number on a tagged client's own uCRM contacts that the converter accepts. Every place that reads Part X's list reads this one too, with Part X's effect (XT-D4).",
+    "new": "**The design.** A second list, `wa_no_ai_tag`, holds every phone on a tagged client's own uCRM record that the converter accepts. It reads the keys the plugin's own `CustomerIdentity::phonesOf` reads (\"Every phone a client record carries, wherever uCRM happens to put it\"): top-level `phone`, `mobile` and `telephone`, and each contact's `phone` and `mobile` (`R/lib/CustomerIdentity.php:197-212`). Every place that reads Part X's list reads this one too, with Part X's effect on the customer (XT-D4).",
+    "why": "#1 (and #3: 'effect on the customer')"
+   },
+   {
+    "old": "- Staff rows on Part X's list are never touched.",
+    "new": "- Staff rows on Part X's list are never touched. One thing changes for a number a tag row also holds: its alert goes to the line owner, else central, never to the lead's salesperson (\u00a7XT.4.8; XT-O3, put to the owner).",
+    "why": "#3"
+   },
+   {
+    "old": "- **XT-D2's accepted risk, stated once.** A contact phone typed without its country code is read as the converter reads it:\n  - national form becomes a Uganda number (`R/lib/PhoneNumber.php:57-58`);\n  - 11 or more digits are read as if they already carried a country code (`:53-55`).",
+    "new": "- **XT-D2's accepted risk.** A phone in national form, typed without its country code, becomes a Uganda number, as the converter reads it (`R/lib/PhoneNumber.php:57-58`).",
+    "why": "#4 / review-4 item 2 partly (the 11-digit case is taken out of XT-D2; the next edit states it as a converter limit)"
+   },
+   {
+    "old": "  If such a phone really belongs to another country, the number held is someone else's. That number gets no AI reply, and staff are told when it writes in. The tagged client writes from their real number and is answered, just as they would be if the phone were not read at all.",
+    "new": "  If such a phone really belongs to another country, the number held is someone else's. That number gets no AI reply, and staff are told when it writes in. The tagged client writes from their real number and is answered, just as they would be if the phone were not read at all.\n- **A limit of the converter, not an owner's decision: 11 or more digits with no `+` or `00` are read as already carrying a country code, and kept as typed** (`R/lib/PhoneNumber.php:53-55`), as they are for Part X's staff entries. XT-D2 asked only about national form, and this case is read the same under either answer. If such a phone is a foreign national number, the number held is someone else's, with the outcome above. The remedy is the phone corrected in uCRM, with its country code, then Check. N-XT4 counts the form.\n- **A limit of the converter: a foreign number written with its trunk 0 after the country code (`+254 0\u2026`, for example) is stored with the 0 and never matches.** The converter drops that 0 only after the install's own dial code (`R/lib/NoAiList.php:62-69`) and keeps another country's number as typed (`:70`). The sender's digits are compared exactly (\u00a7XT.4.5; `R/evo_webhook.php:244-246`), so the tagged client is answered, and nothing is refused or listed. Part X's staff entries follow the same rule, but there staff see the stored form after saving (D76:850); a tag row is written with nobody watching. So the screen flags every tag row that is not a Uganda number (\u00a7XT.4.8), and N-XT4 counts the form. The remedy is the phone corrected in uCRM, then Check; or, once the client writes in, the Inbox toggle on that chat, which adds the number the client writes from (`R/includes/api/api_whatsapp.php:83`).",
+    "why": "#4 and #2"
+   },
+   {
+    "old": "- **Not held: a number that is not on the client's uCRM contacts, or a phone the converter refuses.**",
+    "new": "- **Not held: a number that is not on the client's uCRM record under a key \u00a7XT.4.2 reads, or a phone the converter refuses.** Which keys this uCRM fills is UNVERIFIED (N-XT2, N-XT4). A client whose WhatsApp number sits only under another key, such as `contacts[].phones[]` (which `ClientSearchIndex` falls back to: `R/lib/ClientSearchIndex.php:74-82`), is answered from it, and is listed only when no phone was read at all.",
+    "why": "#1"
+   },
+   {
+    "old": "It knows no client and no tag (D76:854, :888).",
+    "new": "It has no client or tag column (`R/migrations/092_wa_no_ai.sql:13-28`).",
+    "why": "#11"
+   },
+   {
+    "old": "- A Uganda job behind a switch is one line in the job table (`:336-342`).",
+    "new": "- A Uganda job behind a switch is one line in the job table (`:308-311`; for example `quote_chase` at `:308`). The dispatch loop reads its `uganda` and `flag` keys at `:336-342`.",
+    "why": "#13"
+   },
+   {
+    "old": "Three readers take tags from `$client['attributes'] ?? $client['tags'] ?? $client['clientTags']`:",
+    "new": "Three readers take tags from `attributes` first. Two read `$client['attributes'] ?? $client['tags'] ?? $client['clientTags']`, and one reads `attributes ?? clientTags ?? tags`:",
+    "why": "#9"
+   },
+   {
+    "old": "- `R/tabs/admin/starlink_suspensions.php:252`.",
+    "new": "- `R/tabs/admin/starlink_suspensions.php:252`, the second order.",
+    "why": "#9"
+   },
+   {
+    "old": "   - a contact without `phone`.",
+    "new": "   - a contact that is not an object, or a phone key that holds neither null nor a string. An absent phone key is no number, not UNKNOWN.",
+    "why": "#1"
+   },
+   {
+    "old": "   - an empty tag object (`R/lib/CrmApiClient.php:487`).",
+    "new": "   - an empty tag object on a record that carries a contact (`R/lib/CrmApiClient.php:487`; \u00a7XT.4.2 step 6).",
+    "why": "#6"
+   },
+   {
+    "old": "   - **(b)** The tag field N-XT2 names (expected: `tags`) is present and is a list (keys 0\u2026n\u22121, `[]` included). Each element is an object with an integer `id`. `attributes` is never read.",
+    "new": "   - **(b)** The tag field N-XT2 names (expected: `tags`) is present and is a list (keys 0\u2026n\u22121, `[]` included). Each element is an object with an integer `id`. `attributes` is never read. Whether this uCRM sends the tag field and `contacts` when they are empty is UNVERIFIED. N-XT2 reads a tagged client, whose tag field is present by construction, so N-XT2b reads a client with no tag and no contact. **If either field is omitted when empty**, this rule makes every notice of such a client UNKNOWN: it joins the retry list, is named in the 2-hour alert, and buries a tagged client's real failure among clients that carry no tag. Step 2 then changes before the build, and the change goes back to the owner.",
+    "why": "#7"
+   },
+   {
+    "old": "   - **(c)** `contacts` is present and is a list. Each contact is an object with a `phone` key whose value is null or a string. Other keys are read only if N-XT2 shows uCRM uses them (XT-O6).",
+    "new": "   - **(c)** `contacts` is present and is a list, and each contact is an object. The phone keys are the five `CustomerIdentity::phonesOf` reads (`R/lib/CustomerIdentity.php:197-212`): top-level `phone`, `mobile` and `telephone`, and each contact's `phone` and `mobile`. Each is optional: an absent key gives no number, and the read stays complete, because requiring a key would make every record UNKNOWN for a key this uCRM never sends. A key that is present must hold null or a string, or the read is UNKNOWN (`incomplete`). `contacts[].phones[]`, which `ClientSearchIndex` falls back to (`R/lib/ClientSearchIndex.php:74-82`), is not read. If N-XT2 or N-XT4 shows that this uCRM uses it, the build reads it too (XT-O6).",
+    "why": "#1"
+   },
+   {
+    "old": "   - Every other phone goes through the converter with the install's tenant. So national form becomes a Uganda number (XT-D2), exactly as a staff entry on AI setup does.",
+    "new": "   - Every other phone, under every key step 2(c) reads, goes through the converter with the install's tenant. So national form becomes a Uganda number (XT-D2), exactly as a staff entry on AI setup does. The same phone under two keys is one number.",
+    "why": "#1"
+   },
+   {
+    "old": "**So one answer can never mark every row of a client.**",
+    "new": "**So one TAGGED answer can never mark every row of a client.** An UNTAGGED one can (step 6).",
+    "why": "#6"
+   },
+   {
+    "old": "6. **UNTAGGED.** Every active row of the client is marked `tag_removed`, and its unheld row is deleted.",
+    "new": "6. **UNTAGGED.** Every active row of the client is marked `tag_removed`, and its unheld row is deleted. **One exception: when the tag field is empty, the rows are marked only if `contacts` holds at least one contact.** An empty tag field may be a real `[]` or a `{}`, which the decoder cannot tell apart (`R/lib/CrmApiClient.php:487`), and the contact is the positive control that the record is a real client's. With an empty tag field and no contact, the answer is UNKNOWN for marking: nothing is marked; the read is otherwise complete, so the client leaves the retry list; and Check's result says \"untagged, nothing marked: no tag and no contact\". The rows still hold. The ambiguity is accepted here, and not for `contacts` (step 5), because a real untag of a client whose only tag was this one answers an empty tag field, and it must be able to mark. A tag field that lists other tags is its own control.",
+    "why": "#6"
+   },
+   {
+    "old": "1. **The alert checks** (\u00a7XT.4.10). Their conditions are local reads. A send happens at most once a day per key, and it is not counted in B.\n2. **The budget**, with `JobBudget` as the code defines it (`R/lib/JobBudget.php:14-20`):",
+    "new": "1. **The budget, before anything else**, with `JobBudget` as the code defines it (`R/lib/JobBudget.php:14-20`). A job in this block asks before any work that waits on the network, and never carries a cycle past `master_budget_seconds` (`R/lib/JobBudget.php:5-9`; `R/cron/master.php:304-305`). An alert is a WhatsApp send, so it is counted in B, as `quote_daily_list` bounds its own sends (`R/cron/quote_daily_list.php:9-10`, `:44`):",
+    "why": "#8"
+   },
+   {
+    "old": "   The job reads the retry list, least recently tried first. Then, **immediately before the first GET**, it takes `start = time()`, `B = JobBudget::seconds(60, $_m_deadline, start)` and `until = start + B`.",
+    "new": "   At the start of the run it takes `start = time()`, `B = JobBudget::seconds(60, $_m_deadline, start)` and `until = start + B`.",
+    "why": "#8"
+   },
+   {
+    "old": "   - **B < 20: the run is deferred.** It makes no GET and writes one log line.",
+    "new": "   - **B < 20: the run is deferred.** It sends no alert, makes no GET and writes one log line.",
+    "why": "#8"
+   },
+   {
+    "old": "   - **The first GET is checked with `mayStart(until, 20, start)`.** That is true for every B \u2265 20, so a clock that has moved past `start` cannot refuse it.",
+    "new": "2. **The alert checks** (\u00a7XT.4.10). Their conditions are local reads. Each send starts only while `mayStart(until, 20)` holds, read from `time()`. 20 s is what `QuoteDailyList::SEND_S` counts for one AlertService send (`R/lib/QuoteDailyList.php:65-66`, `:447`). It is a count, not a bound: `sendText` can retry a connection that never completed (`R/lib/EvolutionApiService.php:871-879`), as in the daily list. A send not started is not recorded, so its key's cooldown does not begin, and a later run with budget sends it. A send happens at most once a day per key.\n3. **The GETs.** The job reads the retry list, least recently tried first.\n   - **The first GET is checked with `mayStart(until, 20, start)` when the run started no alert send.** That is true for every B \u2265 20, so a clock that has moved past `start` cannot refuse it. After a send, the first GET is checked from `time()`, as the later ones are.",
+    "why": "#8"
+   },
+   {
+    "old": "3. **One `GET clients/{id}` per client, and each client at most once per run.**",
+    "new": "4. **One `GET clients/{id}` per client, and each client at most once per run.**",
+    "why": "#8 (renumbered)"
+   },
+   {
+    "old": "4. **One log line** (\u00a7XT.4.11).",
+    "new": "5. **One log line** (\u00a7XT.4.11).",
+    "why": "#8 (renumbered)"
+   },
+   {
+    "old": "- The first GET starts before `start + 1`, so it ends before start + 21, which is at most until + 1.",
+    "new": "- With no alert sent, the first GET starts before `start + 1`, so it ends before start + 21, which is at most until + 1. After a send, the first GET is checked from `time()`, as in the line above.",
+    "why": "#8"
+   },
+   {
+    "old": "That is at most three if each takes the full 20 s, and more if they return sooner.",
+    "new": "That is at most three if each takes the full 20 s and no alert was sent, and more if they return sooner.",
+    "why": "#8"
+   },
+   {
+    "old": "| The tag is removed | At the next complete read, every row of the client is marked \"uCRM no longer shows the tag\". **The rows still hold** |",
+    "new": "| The tag is removed | At the next complete read, every row of the client is marked \"uCRM no longer shows the tag\", unless the tag field is empty and the record carries no contact (\u00a7XT.4.2 step 6). **The rows still hold** |",
+    "why": "#6"
+   },
+   {
+    "old": "| Both hold it, and releasing either row leaves the other. The alert follows the tag's rule (\u00a7XT.4.7) |",
+    "new": "| Both hold it, and releasing either row leaves the other. The alert follows the tag's rule: the line owner, else central, without Part X's salesperson step (\u00a7XT.4.7, \u00a7XT.4.8; XT-O3) |",
+    "why": "#3"
+   },
+   {
+    "old": "| The client writes from a number not on its contacts, or its phone is refused |",
+    "new": "| The client writes from a number not on its uCRM record under a key read, its phone is refused, or its foreign phone carries a trunk 0 after the country code |",
+    "why": "#1, #2"
+   },
+   {
+    "old": "Part XT does nothing on `client.delete` or `client.archive`, so only Check reads the client again.",
+    "new": "Part XT does nothing on `client.delete` or `client.archive` (`R/webhook.php:3896-3930`), so nothing in Part XT reads the client again because of the archive or delete. A later `client.edit` for it re-reads it through \u00a7XT.4.3, and so does Check; whether uCRM sends an `edit` when it archives a client is UNVERIFIED.",
+    "why": "#14"
+   },
+   {
+    "old": "### XT.4.7 The holding sites: exactly Part X's effect (XT-D4)",
+    "new": "### XT.4.7 The holding sites: exactly Part X's effect on the customer (XT-D4)",
+    "why": "#3"
+   },
+   {
+    "old": "So no number that a tag row holds reaches the stored lead link or `LeadMatcher`.",
+    "new": "So no number that a tag row holds reaches the stored lead link or `LeadMatcher`. **This is where Part XT differs from Part X**, whose alert also tries the lead's salesperson (\u00a7XT.4.8, XT-O3).",
+    "why": "#3"
+   },
+   {
+    "old": "- **The recipient is the line owner, else the central `alert_whatsapp`.** From `onDead`, it is central.",
+    "new": "- **The recipient is the line owner, else the central `alert_whatsapp`.** From `onDead`, it is central.\n- **This differs from Part X's alert, on purpose.** Part X tells the line owner, else the lead's assigned salesperson (the stored link, else `LeadMatcher`), else central (`R/lib/NoAiAlert.php:78-113`; D76:938-943). The customer-facing effect is exactly Part X's; only the staff alert's recipient is narrower, because both lead sources can match on the last nine digits (\u00a7XT.2.2; CLAUDE.md: never match a phone loosely). It also covers a staff row whose number a tag row holds: that number's alert loses the salesperson step it has today. **The owner did not decide this.** XT-D4 as recorded says only that staff are told, so this is a refinement of XT-D4, put to the owner as XT-O3 (\u00a7XT.5).",
+    "why": "#3 / XT-D4 partly"
+   },
+   {
+    "old": "- Part X's rows that no tag row shares keep their rule (D76:942; XT-O14).",
+    "new": "- Part X's rows that no tag row shares keep their rule (D76:942; XT-O14).\n- **Part X's note on AI setup gains one sentence.** It says \"the customer's salesperson is told when the number writes in\" (`R/tabs/engage/wa_ai_setup.php:1159-1161`), which is untrue for a number a tag row also holds. It adds: \"For a number the uCRM tag also holds, the line owner, else the central number, is told instead.\" Nothing else on Part X's part of the screen changes.",
+    "why": "#3"
+   },
+   {
+    "old": "- **The state.** The switch, the tag id and its name, and who is told when a held number writes in: the line owner, else the central number.",
+    "new": "- **The state.** The switch, the tag id and its name, and who is told when a held number writes in: the line owner, else the central number, never the customer's salesperson.",
+    "why": "#3"
+   },
+   {
+    "old": "  - \"uCRM shows no phone for this client \u2014 nothing was marked; check uCRM\".",
+    "new": "  - \"No phone was read for this client (top-level phone, mobile or telephone, or a contact's phone or mobile) \u2014 nothing was marked; check uCRM\".",
+    "why": "#1"
+   },
+   {
+    "old": "- **The active rows:** +number, client #, added by and since when, each with **Release**.",
+    "new": "- **The active rows:** +number, client #, added by and since when, each with **Release**. A row whose number does not start with the install's dial code is flagged: \"Not a Uganda number; kept as uCRM has it. If a 0 follows its country code, it never matches a sender: correct the phone in uCRM and press Check, or press the Inbox toggle on the chat the client writes from.\"",
+    "why": "#2"
+   },
+   {
+    "old": "- The job raises both alerts, so a master that does not run raises none.",
+    "new": "- The job raises both alerts, inside its budget (\u00a7XT.4.4). So a master that does not run raises none, and a deferred run sends none until a later run has budget.",
+    "why": "#8"
+   },
+   {
+    "old": "  - `+254\u2026` is kept as typed.",
+    "new": "  - `+254\u2026` is kept as typed. `+254`, then 0, then nine digits is stored with the 0, never equals a sender's digits, is neither refused nor listed, and is flagged on the screen (\u00a7XT.1).",
+    "why": "#2"
+   },
+   {
+    "old": "  - An 11-digit string with no `+` is stored as typed. This is the accepted risk, asserted so that it stays visible.",
+    "new": "  - An 11-digit string with no `+` is stored as typed. This is a limit of the converter, not XT-D2's risk (\u00a7XT.1), asserted so that it stays visible.",
+    "why": "#4"
+   },
+   {
+    "old": "  - a contact without `phone`;",
+    "new": "  - a contact that is not an object, or a phone key holding neither null nor a string;",
+    "why": "#1"
+   },
+   {
+    "old": "  Also, a record with both `attributes` and `tags` is read from `tags` only.",
+    "new": "  Also, a record with both `attributes` and `tags` is read from `tags` only. **Not UNKNOWN:** a contact with no phone key, and a record with no top-level phone key; each gives no number from that key. **Every key read:** a phone under each of the five keys of `CustomerIdentity::phonesOf` is held, and the same phone under two keys is one row.",
+    "why": "#1"
+   },
+   {
+    "old": "  - `tag_removed`;",
+    "new": "  - `tag_removed`. An empty tag field (`[]` or `{}`) with no contact marks nothing, and the client leaves the retry list. **Positive control:** the same answer with one contact marks;",
+    "why": "#6"
+   },
+   {
+    "old": "  - B = 19 makes no GET;",
+    "new": "  - B = 19 makes no GET and sends no alert, even with one due;",
+    "why": "#8"
+   },
+   {
+    "old": "  - B = 20 starts the first GET, even when the clock reads start + 1;",
+    "new": "  - B = 20 starts the first GET, even when the clock reads start + 1, when no alert was due;\n  - an alert send starts only while `mayStart(until, 20)` holds; a send not started goes at a later run; after a send, the first GET is checked from `time()`;",
+    "why": "#8"
+   },
+   {
+    "old": "  - **Positive control:** the same number on the staff list alone reaches the linked lead's salesperson through `listed()`.",
+    "new": "  - **Positive control:** the same number on the staff list alone reaches the linked lead's salesperson through `listed()`.\n  - Part X's note on AI setup carries the added sentence for numbers the tag also holds.",
+    "why": "#3"
+   },
+   {
+    "old": "- **No test number appears in any output.** Every log line, alert and table row is searched for the planted digits.",
+    "new": "- **No test number appears where none belongs.** Every log line, and every row of `wa_no_ai_tag_pending`, `wa_no_ai_tag_stops` and `wa_no_ai_tag_unheld`, is searched for the planted digits. A refused phone is searched for everywhere, the alerts and `wa_no_ai_tag` included. The tag alert carries \"(+number)\" by design (\u00a7XT.4.8, as `NoAiAlert::who` does: `R/lib/NoAiAlert.php:116-128`), and `wa_no_ai_tag.phone` stores the held number (\u00a7XT.4.1); both are asserted to carry it. **Positive control:** the search finds the planted digits in `wa_no_ai_tag.phone`.",
+    "why": "#5"
+   },
+   {
+    "old": "- each UNKNOWN read as a change: an absent tag field, absent contacts, no `phone`, `['raw' => \u2026]`, another id, an empty answer;",
+    "new": "- each UNKNOWN read as a change: an absent tag field, absent contacts, a contact that is not an object, a phone key holding neither null nor a string, `['raw' => \u2026]`, another id, an empty answer;",
+    "why": "#1"
+   },
+   {
+    "old": "- a refused phone stored;",
+    "new": "- a refused phone stored;\n- one key of `phonesOf` not read (one copy per key), or an absent phone key read as UNKNOWN;\n- a tag row that is not a Uganda number shown without its flag;",
+    "why": "#1, #2"
+   },
+   {
+    "old": "- `number_removed` without the refused exception, or without the empty-S exception;",
+    "new": "- `number_removed` without the refused exception, or without the empty-S exception;\n- an UNTAGGED answer with an empty tag field that marks with no contact, or that does not mark with one;",
+    "why": "#6"
+   },
+   {
+    "old": "- the job ignoring `JobBudget`, deferring only at 0, or checking the first GET with `time()`;",
+    "new": "- the job ignoring `JobBudget`, deferring only at 0, or checking the first GET with `time()` when no alert was sent;\n- an alert sent before the budget is taken, while B < 20, or when `mayStart` refuses it;",
+    "why": "#8"
+   },
+   {
+    "old": "   - one row per accepted contact phone;",
+    "new": "   - one row per accepted phone, and each row flagged as not a Uganda number checked against uCRM;",
+    "why": "#1, #2"
+   },
+   {
+    "old": "| **Exactly Part X's effect**, at every site (\u00a7XT.4.7) |",
+    "new": "| **Exactly Part X's effect**, at every site (\u00a7XT.4.7). Which staff member is told is narrower than Part X's rule: a refinement the owner has not decided (XT-O3) |",
+    "why": "#3 / XT-D4 partly"
+   },
+   {
+    "old": "| **XT-O1** | Which release? | **5.18.109**, beside H, S, N, L, E and V/U. 5.18.108 stays QF alone |",
+    "new": "| **XT-O1** | Which release? | **5.18.109**, beside H, S, N, L, E and V/U. 5.18.108 stays QF alone |\n| **XT-O3** | Who is told when a number a tag row holds writes in? (a refinement of XT-D4, reopened by review 5) | **The line owner, else the central number, never the lead's salesperson**, for every such number, a staff row's included (\u00a7XT.4.8). Part X's alert also tries the lead's salesperson, by the stored link, else `LeadMatcher` (`R/lib/NoAiAlert.php:88-111`), and both can match on the last nine digits. Alternative: Part X's recipient exactly, loose matching included |",
+    "why": "#3 / XT-D4 partly"
+   },
+   {
+    "old": "| **XT-O6** | Which contact field? | **Each contact's `phone` field.** Other keys only if N-XT2 shows uCRM uses them |",
+    "new": "| **XT-O6** | Which phone keys? | **The five `CustomerIdentity::phonesOf` reads** (`R/lib/CustomerIdentity.php:197-212`): top-level `phone`, `mobile` and `telephone`, and each contact's `phone` and `mobile`, each optional. `contacts[].phones[]` only if N-XT2 or N-XT4 shows this uCRM uses it. Alternative: each contact's `phone` alone, which misses a WhatsApp number kept under another key |",
+    "why": "#1"
+   },
+   {
+    "old": "- XT-O3, by XT-D4 together with the rule never to match a phone loosely (CLAUDE.md): every number a tag row holds alerts the line owner, else central;",
+    "new": "- not XT-O3, which draft 5 listed here: XT-D4 does not choose the staff alert's recipient, so XT-O3 is open again (above; review 5);",
+    "why": "#3"
+   },
+   {
+    "old": "For `contacts`: its type, its contacts' keys, whether each carries `phone`, and any other phone keys.",
+    "new": "For `contacts`: its type, its contacts' keys, and which of `phone`, `mobile` and `phones` each carries. For top-level `phone`, `mobile` and `telephone`: present or not. One client only; N-XT4 counts the keys over the cache.",
+    "why": "#1"
+   },
+   {
+    "old": "| A complete read's field names (\u00a7XT.4.2); the `attributes` defect; the seconds per GET |",
+    "new": "| A complete read's field names (\u00a7XT.4.2); the `attributes` defect; the seconds per GET |\n| **N-XT2b** | `GET clients/<id>` for a client that carries no tag and no contact, picked by the owner in uCRM (only with `--untagged-client <id>`). N-XT2 cannot settle this: its client carries the tag, so the tag field is present by construction | Only, for the tag field (`tags`, `clientTags`, `attributes`), `contacts`, and top-level `phone`, `mobile` and `telephone`: present or absent, and its type (a list, an object, empty, a string, a number or null; `[]` and `{}` decode alike, `R/lib/CrmApiClient.php:487`). Nothing else. With no such client, one with no tag but some contacts settles the tag field alone, and `contacts` is printed INCONCLUSIVE | Whether this uCRM sends an empty tag field and an empty `contacts`, or omits them. If it omits either, \u00a7XT.4.2 step 2 changes before the build, and the change goes back to the owner (\u00a7XT.4.2 step 2(b)) |",
+    "why": "#7"
+   },
+   {
+    "old": "Counts per form: `+\u2026` or `00\u2026`; national form; 11 or more digits with no `+` or `00`; refused by the converter. Contacts without `phone`.",
+    "new": "Counts per key: how many records fill each of the five keys \u00a7XT.4.2 reads, and `contacts[].phones[]`. Counts per form: `+\u2026` or `00\u2026` with the install's dial code; `+\u2026` or `00\u2026` with another, and among those, how many have a 0 as their second, third or fourth digit (a possible trunk 0 after a one-, two- or three-digit country code); national form; 11 or more digits with no `+` or `00`; refused by the converter. Contacts without `phone`.",
+    "why": "#1, #2"
+   },
+   {
+    "old": "Records without `contacts`, counted apart.",
+    "new": "Records without `contacts`, and records without the tag field or with it empty, each counted apart.",
+    "why": "#7"
+   },
+   {
+    "old": "| The size of XT-D2's accepted risk and of the refused list; XT-O5 and XT-O6 |",
+    "new": "| The size of XT-D2's accepted risk, of the converter's 11-digit limit, of the foreign trunk-0 form and of the refused list; XT-O5; XT-O6 (which keys this uCRM fills); with N-XT2b, whether an empty tag field is omitted |",
+    "why": "#2, #4, #7"
+   },
+   {
+    "old": "- It does not change Part X's table, triggers, the meaning of its screens, or staff entries. Nothing in Part XT lifts a staff row.",
+    "new": "- It does not change Part X's table, triggers, the meaning of its screens, or staff entries, with one exception: a number a staff row and a tag row both hold alerts the line owner, else central, without Part X's salesperson step, and Part X's note on AI setup says so (\u00a7XT.4.8; XT-O3, put to the owner). Nothing in Part XT lifts a staff row.",
+    "why": "#3"
+   },
+   {
+    "old": "- It does not hold a number that is not on the client's contacts, or a phone the converter refuses. Those clients are listed by id. A phone typed without its country code is read as the converter reads it, with the risk stated in \u00a7XT.1.",
+    "new": "- It does not hold a number that is not on the client's uCRM record under a key it reads, or a phone the converter refuses; refused phones are listed by client id. A foreign number written with a trunk 0 after its country code is stored and never matches; it is flagged on the screen, not listed. A phone typed without its country code is read as the converter reads it: XT-D2's accepted risk for national form, and a limit of the converter for 11 or more digits (\u00a7XT.1).",
+    "why": "#1, #2, #4"
+   },
+   {
+    "old": "- **Partly 3 \u2014 11 or more digits read as international:** within XT-D2's accepted risk. It is stated (\u00a7XT.1), tested (\u00a7XT.4.12), and counted by N-XT4.",
+    "new": "- **Partly 3 \u2014 11 or more digits read as international:** stated (\u00a7XT.1), tested (\u00a7XT.4.12), and counted by N-XT4. Draft 5 filed it under XT-D2's accepted risk; review 5 withdraws that (item 4).",
+    "why": "#4 / review-4 item 2 partly"
+   },
+   {
+    "old": "2. **unsafe \u2014 an 11-digit foreign national number stored as someone else's number:** accepted under XT-D2, and stated (\u00a7XT.1).",
+    "new": "2. **unsafe \u2014 an 11-digit foreign national number stored as someone else's number:** stated (\u00a7XT.1). Draft 5 called it accepted under XT-D2; review 5 withdraws that (item 4).",
+    "why": "#4 / review-4 item 2 partly"
+   },
+   {
+    "old": "13. **wording \u2014 the web_chat citation:** now `R/web_chat.php:23` (no phone number) and `:430-433`. Line `:431` is the brain call itself, inside the `try` at `:430`, whose catch is at `:432`.",
+    "new": "13. **wording \u2014 the web_chat citation:** now `R/web_chat.php:23` (no phone number) and `:430-433`. Line `:431` is the brain call itself, inside the `try` at `:430`, whose catch is at `:432`.\n\n### Review 5 (draft 5 \u2192 this revision): 160 claims checked; XT-D4 and review 4's item 2 partly resolved; 14 new problems\n\n**The owner's decisions:** XT-D1, XT-D2 and XT-D3 are implemented. XT-D4 is implemented for the customer. The staff alert's recipient departs from Part X's and is put to the owner (XT-O3).\n\n**Partly resolved:**\n- **XT-D4 \u2014 the alert recipient:** stated as a departure from Part X's alert. Part X's note gains a sentence for numbers a tag row holds, and XT-O3 is open again as a refinement of XT-D4 (\u00a7XT.4.8, \u00a7XT.5, \u00a7XT.7).\n- **Review 4's item 2 \u2014 11 or more digits:** a limit of the converter, no longer attributed to XT-D2 (\u00a7XT.1, \u00a7XT.4.12, review 4 above).\n\n**Review 5's new problems:**\n1. **unsafe \u2014 only `contacts[].phone` was read:** the five keys `CustomerIdentity::phonesOf` reads are read, each optional. `contacts[].phones[]` waits on N-XT2 and N-XT4, N-XT4 counts every key, and the no-phone line names the keys read (\u00a7XT.4.2, \u00a7XT.4.8, XT-O6, \u00a7XT.6.1).\n2. **unsafe \u2014 a foreign number with its trunk 0 after the country code:** the converter is unchanged, so it is stored with the 0 and never matches. It is named as a limit, flagged on the screen and counted by N-XT4. The remedy is uCRM corrected and Check, or the Inbox toggle (\u00a7XT.1, \u00a7XT.4.8, \u00a7XT.7).\n3. **contradiction \u2014 the tag alert's recipient is not Part X's:** stated as a departure, narrower on purpose, and put to the owner as a refinement of XT-D4 (XT-O3; \u00a7XT.4.7, \u00a7XT.4.8, \u00a7XT.5, \u00a7XT.7).\n4. **unverified-as-known \u2014 11 or more digits filed under XT-D2:** a limit of the converter, as for Part X's staff entries (\u00a7XT.1).\n5. **contradiction \u2014 \"no test number in any output\":** scoped to the log lines, the pending, stops and unheld tables, and refused phones everywhere. The alert and `wa_no_ai_tag.phone` carry the held number by design, with a positive control (\u00a7XT.4.12).\n6. **contradiction \u2014 \"one answer can never mark every row\":** true of a TAGGED answer only. An UNTAGGED answer with an empty tag field marks only when the record carries a contact (\u00a7XT.4.2 steps 5-6).\n7. **unverified-as-known \u2014 whether uCRM omits an empty tag field or `contacts`:** reading N-XT2b; N-XT4 counts records without the tag field; an omitted field sends step 2 back to the owner before the build (\u00a7XT.4.2, \u00a7XT.6.1).\n8. **contradiction \u2014 alert sends outside `JobBudget`:** the budget is taken first, and each send starts only while `mayStart(until, 20)` holds (\u00a7XT.4.4).\n9. **wrong-fact \u2014 the three readers' order:** two read `attributes ?? tags ?? clientTags`, and one reads `attributes ?? clientTags ?? tags` (\u00a7XT.2.4).\n10. **wording \u2014 the AI setup note's citation:** the voice acknowledgement and the quote chase are cited to D76:894 and :904 (\u00a7XT.1).\n11. **wording \u2014 \"knows no client and no tag\":** cited to `R/migrations/092_wa_no_ai.sql:13-28` (\u00a7XT.2.1).\n12. **unverified-as-known \u2014 tag id 19:** N-XT1 is to confirm it (Names).\n13. **wording \u2014 the job table's lines:** `R/cron/master.php:308-311`; `:336-342` is the dispatch loop (\u00a7XT.2.3).\n14. **wording \u2014 the archived client:** nothing in Part XT reads it again because of the archive or delete. A later `client.edit` would, and whether uCRM sends one is UNVERIFIED (\u00a7XT.4.6).",
+    "why": "review 5 record (#1-#14, both partly items), anchored on \u00a7XT.8's last line"
+   }
+  ],
+  "notes": "I checked every anchor with `grep -oF \u2026 | wc -l`. Each `old` occurs exactly once in /home/user/dishnetuganda/wip/design-no-auto-reply-tag/design-draft5.md. The two multi-line anchors cover consecutive lines (67-69 and 369-370). No `new` text contains another edit's `old`, so the edits can be applied in any order. Nothing was written, run or deleted.\n\n**Sources I checked myself, under R = \u2026/scratchpad/b108/dishnet-hybrid-sudan:**\n- **#1:** `CustomerIdentity::phonesOf` (lib/CustomerIdentity.php:197-212) reads top-level phone, mobile and telephone, and contacts[].phone and contacts[].mobile, each with `?? ''`. ClientSearchIndex.php:74-82 falls back to contacts[].phones[0].number. map-ucrm.md:34 and :68 agree.\n- **#2:** NoAiList.php:62-70 drops the trunk 0 only after the install's own dial code. PhoneNumber.php:53-55 keeps a `+254 0\u2026` form as typed. The 092 CHECK at :23 accepts it. evo_webhook.php:244-246 compares the sender's digits exactly. D76:850 says the stored form is shown back after saving. api_whatsapp.php:83 adds the number the client writes from.\n- **#3:** NoAiAlert.php:78-113, with the lead block at :88-111 and `who()` at :116-128. wa_ai_setup.php:1159-1161 promises \"the customer's salesperson is told\". D76:938-943.\n- **#8:** JobBudget.php:5-9 and :14-20. master.php:304-305, :308-311 and :327-342. quote_daily_list.php:9-10 and :44. QuoteDailyList.php:65-66 (SEND_S = 20) and :447. EvolutionApiService.php:871-879 retries a connection that never completed, so the 20 s per send is stated as a count, not a bound.\n- **#9:** StarlinkBlockBridge.php:304 and api_crm_misc.php:2412 read attributes, then tags, then clientTags. starlink_suspensions.php:252 reads attributes, then clientTags, then tags.\n- **#11:** 092_wa_no_ai.sql:13-28.\n- **#14:** webhook.php:2456-2467 (client.edit) and :3896-3899 (client.delete and client.archive).\n- **#6, #7:** CrmApiClient.php:486-489.\n- **#10:** D76:894 is the voice acknowledgement and D76:904 the quote chase.\n\n**Choices I made:**\n- **#1:** I followed `phonesOf`. Every phone key is optional. A key that is present must hold null or a string, or the read is UNKNOWN (`incomplete`). `contacts` must be present. `contacts[].phones[]` is not read, and is read too if N-XT2 or N-XT4 shows this uCRM uses it (XT-O6 rewritten).\n  - **Trade-off:** a tagged client whose phones sit only under unread keys is now listed `no_phone` on the screen. Before, a contact without `phone` made the read UNKNOWN, which put the client on the retry list and triggered the 2-hour alert. Now there is no alert.\n- **#2:** the converter is unchanged. Such a row is stored with the 0 and never matches, and this is stated as a limit with its remedy. The screen flags every tag row that does not start with the install's dial code, an exact rule. N-XT4 counts a \"possible trunk 0\", meaning a 0 as the second, third or fourth digit.\n- **#6:** I took option A. An UNTAGGED answer with an empty tag field marks only when `contacts` holds at least one contact. Option B would stop a real untag from ever marking a client whose only tag was this one, and \u00a7XT.4.14's test would fail.\n- **#8:** the budget is taken first, and B < 20 defers both the alerts and the GETs. Each send starts only while `mayStart(until, 20)` holds. After a send, the first GET is checked from `time()`. The alerts stay ahead of the GETs, so that a uCRM that hangs cannot starve the unread alert.\n- **#3:** XT-O3 is moved from \"Settled\" back to \"Still open\" as a refinement of XT-D4 put to the owner, not decided by them. Part X's AI setup note gains one sentence, and \u00a7XT.7's exception says so.\n\n**For the summary to the owner:** XT-O3 (who is told: line owner else central, never the lead's salesperson, a staff row included) and the new XT-O6 default. The 11-or-more-digit case is now a named limit of the converter, not attributed to the owner.\n\n**Outside the edits:** the title still says \"draft 5\". The review 5 heading says \"draft 5 \u2192 this revision\", so the orchestrator can rename the file. The reading script will need a new `--untagged-client <id>` option for N-XT2b."
+ },
+ "c": {
+  "verdicts": [
+   {
+    "edit": "E0",
+    "verdict": "ok",
+    "reason": "The anchor at line 9 is unique. It records the revision without claiming a new draft number, and the title is left for the orchestrator to rename."
+   },
+   {
+    "edit": "E1",
+    "verdict": "ok",
+    "reason": "The anchor at line 7 is unique. It matches XT-D4 as the owner decided it: staff are told, but the recipient is not chosen. It also matches NoAiAlert.php:78-113 and the XT-O3 row that E56 adds."
+   },
+   {
+    "edit": "E2",
+    "verdict": "ok",
+    "reason": "The anchor at line 22 is unique. \u00a7XT.6.1 line 796 does mark N-XT1's path UNVERIFIED and gives the 404 fallback. This resolves #12."
+   },
+   {
+    "edit": "E3",
+    "verdict": "ok",
+    "reason": "The anchor at line 27 is unique. It agrees with E17's step 2(c) and E14. phonesOf skips a contact that is not an array and treats a missing key as empty (CustomerIdentity.php:205-210)."
+   },
+   {
+    "edit": "E4",
+    "verdict": "fix-needed",
+    "old": "- For a number on its list, Part X already does what the owner asks (`R/tabs/engage/wa_ai_setup.php:1158-1161`):",
+    "new": "- For a number on its list, Part X already does what the owner asks. AI setup's note names the reply, the follow-up, the offer and the win-back, what still goes, and who is told (`R/tabs/engage/wa_ai_setup.php:1158-1161`). The voice acknowledgement and the quote chase are in D76 \u00a7X.3's list (D76:894, :904), and \u00a7XT.4.7 lists every site. In all:",
+    "reason": "The sources are right: wa_ai_setup.php:1159-1161, and D76:894 and :904 are the voice acknowledgement and the quote chase. The structure is the problem. The proposed text ends 'held at \u00a7XT.4.7's sites:', so the existing sub-list reads as things held at the sites, including 'invoices, receipts and reminders still go' and 'staff are told'. It also cites the note only for four items, when the note also says what still goes and who is told (1160-1161). The fix keeps the citations and introduces the list neutrally."
+   },
+   {
+    "edit": "E5",
+    "verdict": "fix-needed",
+    "old": "**The design.** A second list, `wa_no_ai_tag`, holds every number on a tagged client's own uCRM contacts that the converter accepts. Every place that reads Part X's list reads this one too, with Part X's effect (XT-D4).",
+    "new": "**The design.** A second list, `wa_no_ai_tag`, holds the phones on a tagged client's own uCRM record that the converter accepts, under the keys the plugin's own `CustomerIdentity::phonesOf` reads (\"Every phone a client record carries, wherever uCRM happens to put it\"): top-level `phone`, `mobile` and `telephone`, and each contact's `phone` and `mobile` (`R/lib/CustomerIdentity.php:197-212`). Every place that reads Part X's list reads this one too, with Part X's effect on the customer (XT-D4).",
+    "reason": "The keys and the quote are verified (CustomerIdentity.php:197-212). But 'holds every phone on a tagged client's own uCRM record' overclaims: `contacts[].phones[]` is deliberately not read (E9, E17). The fix scopes the claim to the keys read in the same sentence."
+   },
+   {
+    "edit": "E6",
+    "verdict": "ok",
+    "reason": "The anchor at line 57 is unique. It agrees with \u00a7XT.4.7's alert rule (line 427) and with XT-O3 as reopened by E56."
+   },
+   {
+    "edit": "E7",
+    "verdict": "ok",
+    "reason": "The two-line anchor at lines 67-69 is unique and overlaps no other edit. PhoneNumber.php:57-58 is the national rule. With E8, the 11-digit case leaves XT-D2, which resolves #4 and review 4's partly item 2. The continuation paragraph at line 71 still refers correctly to 'such a phone'."
+   },
+   {
+    "edit": "E8",
+    "verdict": "ok",
+    "reason": "Verified: PhoneNumber.php:53-55 keeps 11 or more digits as typed. NoAiList.php:62-69 drops the trunk 0 only after the install's dial code, and :70 keeps other numbers as typed. A '+254 0\u2026' form gives 13 digits, which 092:23 accepts. evo_webhook.php:244-246 compares the sender exactly. D76:850 shows staff the stored form. api_whatsapp.php:83 adds the sender's own digits. No loose match is introduced. The screen flag is an exact prefix rule, and its remedy matches \u00a7XT.1. This resolves #2 and #4."
+   },
+   {
+    "edit": "E9",
+    "verdict": "ok",
+    "reason": "The anchor at line 72 is unique. ClientSearchIndex.php:74-82 falls back to contacts[].phones[0].number, as stated. Which keys this uCRM fills is correctly marked UNVERIFIED. Trade-off, noted: a contact whose number sits only under an unread key now gives no number instead of UNKNOWN. Such a client is no longer retried or alerted, only listed no_phone when nothing else was read. The text states this limit, and N-XT2/N-XT4 bound it before the build."
+   },
+   {
+    "edit": "E10",
+    "verdict": "ok",
+    "reason": "Verified: 092_wa_no_ai.sql:13-28 has no client or tag column. This resolves #11."
+   },
+   {
+    "edit": "E11",
+    "verdict": "fix-needed",
+    "old": "- A Uganda job behind a switch is one line in the job table (`:336-342`).",
+    "new": "- A Uganda job behind a switch is one line in the job table (`R/cron/master.php:308-311`; for example `quote_chase` at `:308`). The dispatch loop reads its `uganda` and `flag` keys at `:336-342`.",
+    "reason": "The lines are right: the job table is at master.php:308-311, quote_chase is at :308, and :336-342 handle 'uganda' and 'flag'. But the bullet before this one ends with `R/lib/JobBudget.php:5-9`, so a bare `:308-311` reads as JobBudget.php lines. Since #13 is about exactly this citation, name the file."
+   },
+   {
+    "edit": "E12",
+    "verdict": "fix-needed",
+    "old": "Three readers take tags from `$client['attributes'] ?? $client['tags'] ?? $client['clientTags']`:",
+    "new": "Three readers take tags from `attributes` first. Two read `attributes ?? tags ?? clientTags`, and one reads `attributes ?? clientTags ?? tags`:",
+    "reason": "The orders are right: StarlinkBlockBridge.php:304 and api_crm_misc.php:2412 read attributes, tags, clientTags, and starlink_suspensions.php:252 reads attributes, clientTags, tags. But the quoted code is not literal for one of the two: StarlinkBlockBridge.php:304 reads `$freshClient[...]`, not `$client[...]`. The fix drops the variable name and keeps the orders, as the review record's item 9 already does."
+   },
+   {
+    "edit": "E13",
+    "verdict": "ok",
+    "reason": "starlink_suspensions.php:252 reads attributes ?? clientTags ?? tags, as stated."
+   },
+   {
+    "edit": "E14",
+    "verdict": "ok",
+    "reason": "The anchor at line 232 is unique, and it does not overlap E43 (three spaces and a period, against E43's two spaces and a semicolon). It is consistent with E3 and E17."
+   },
+   {
+    "edit": "E15",
+    "verdict": "ok",
+    "reason": "CrmApiClient.php:487 decodes {} and [] alike. It is consistent with E20's contact control and resolves part of #6."
+   },
+   {
+    "edit": "E16",
+    "verdict": "ok",
+    "reason": "It correctly marks as UNVERIFIED whether this uCRM omits empty fields. It states the consequence (the retry list, the 2-hour alert, burial of a real failure) and sends step 2 back to the owner if a field is omitted, with N-XT2b (E59) and N-XT4 (E62) as the readings. This resolves #7."
+   },
+   {
+    "edit": "E17",
+    "verdict": "ok",
+    "reason": "The five keys match phonesOf (CustomerIdentity.php:197-212), and the phones[] fallback matches ClientSearchIndex.php:74-82. Optional keys with type checks keep `contacts` required, and an empty S still marks nothing, so no new marking or lifting path opens. Matching stays exact. This resolves #1. It does withdraw review 2's item 4 requirement (line 889). That needs recording; see E68."
+   },
+   {
+    "edit": "E18",
+    "verdict": "ok",
+    "reason": "It is consistent with E17. The unique index (crm_client_id, phone) and the set S make the same phone under two keys one row."
+   },
+   {
+    "edit": "E19",
+    "verdict": "ok",
+    "reason": "It is accurate once E20 lands, and it resolves #6's wording."
+   },
+   {
+    "edit": "E20",
+    "verdict": "ok",
+    "reason": "The cause is right (CrmApiClient.php:487). The rule is sound: the contact is the positive control, an untag of a client whose only tag was this one still marks, and a marked row still holds, so XT-D1 is kept. No lift path is added. E29, E45 and E52 are consistent with it."
+   },
+   {
+    "edit": "E21",
+    "verdict": "fix-needed",
+    "old": "1. **The alert checks** (\u00a7XT.4.10). Their conditions are local reads. A send happens at most once a day per key, and it is not counted in B.\n2. **The budget**, with `JobBudget` as the code defines it (`R/lib/JobBudget.php:14-20`):",
+    "new": "1. **The budget, before anything else.** A job in this block is to ask before any work that waits on the network, so that it does not carry a cycle past `master_budget_seconds` (`R/lib/JobBudget.php:5-9`; `R/cron/master.php:304-305`). An alert is a WhatsApp send, so it is counted in B, as `quote_daily_list` counts its own send (`R/cron/quote_daily_list.php:9-10`, `:44`; `R/lib/QuoteDailyList.php:447`). `JobBudget`, as the code defines it (`R/lib/JobBudget.php:14-20`):",
+    "reason": "The sources are verified: JobBudget.php:5-9, master.php:304-305, quote_daily_list.php:9-10 and :44, QuoteDailyList.php:447. There are two problems. (1) The proposed text ends '...(`:44`):', so the two JobBudget formulas that follow read as how quote_daily_list bounds its sends. (2) It states as fact that a job here 'never carries a cycle past master_budget_seconds'. E24 itself says the 20 s send is 'a count, not a bound', because sendText retries an unsent connection (EvolutionApiService.php:871-879), so an alert can overrun. The fix states the intent and puts the formulas after their own lead-in."
+   },
+   {
+    "edit": "E22",
+    "verdict": "ok",
+    "reason": "The anchor at line 374 is unique, and the rest of the line (withTimeouts, CrmApiClient.php:98, :463) is kept. Reading the retry list moves to item 3 (E24)."
+   },
+   {
+    "edit": "E23",
+    "verdict": "ok",
+    "reason": "Consistent with E21 and E24. B < 20 now defers alerts too."
+   },
+   {
+    "edit": "E24",
+    "verdict": "ok",
+    "reason": "Verified: QuoteDailyList.php:65-66 (SEND_S = 20, 'started only with this many seconds left') and :447 (mayStart with SEND_S). The daily list sends through AlertService (:476-480), and EvolutionApiService.php:871-879 retries an unsent connection, so 'a count, not a bound' is honest. The unsent-key behaviour follows from the design: notify is never called. One nit: if notify is called and returns 'cooldown' at once, it is unclear whether that 'started' a send. It only matters at B = 20 with the clock at start + 1. The build should define a send as a call to notify."
+   },
+   {
+    "edit": "E25",
+    "verdict": "ok",
+    "reason": "A renumbering only. Unique, and no anchor conflict with E24 or E26."
+   },
+   {
+    "edit": "E26",
+    "verdict": "ok",
+    "reason": "A renumbering only, and unique."
+   },
+   {
+    "edit": "E27",
+    "verdict": "ok",
+    "reason": "The arithmetic holds. With no send, mayStart(until, 20, start) is true for B >= 20 (JobBudget.php:19-20). After a send, the time()-based rule in the line above bounds the GET."
+   },
+   {
+    "edit": "E28",
+    "verdict": "ok",
+    "reason": "Correct: with B = 60, GETs start while time() <= start + 40, so three of 20 s each, and fewer when an alert used budget."
+   },
+   {
+    "edit": "E29",
+    "verdict": "ok",
+    "reason": "Consistent with E20. The table cell has no pipe."
+   },
+   {
+    "edit": "E30",
+    "verdict": "ok",
+    "reason": "Consistent with \u00a7XT.4.7 line 427, NoAiAlert.php:78-113 and XT-O3 (E56)."
+   },
+   {
+    "edit": "E31",
+    "verdict": "ok",
+    "reason": "Covers #1 and #2, consistent with E8 and E9."
+   },
+   {
+    "edit": "E32",
+    "verdict": "ok",
+    "reason": "Verified: webhook.php:3896-3899 (delete and archive) and the client.edit re-read at :2456-2466. The uCRM behaviour is marked UNVERIFIED. The rest of the cell ('If uCRM answers that Check\u2026') still reads correctly. This resolves #14."
+   },
+   {
+    "edit": "E33",
+    "verdict": "ok",
+    "reason": "The heading change is unique. No other text cites the heading by its words."
+   },
+   {
+    "edit": "E34",
+    "verdict": "ok",
+    "reason": "Consistent with NoAiAlert.php:88-111, E35 and XT-O3."
+   },
+   {
+    "edit": "E35",
+    "verdict": "ok",
+    "reason": "Verified: NoAiAlert.php:78-113 (recipient), the lead block at :88-111, and D76:938-943. The departure is stated, its reason is the rule against loose matching, and it is put to the owner as XT-O3, not presented as decided. This resolves #3 and XT-D4's partly item."
+   },
+   {
+    "edit": "E36",
+    "verdict": "fix-needed",
+    "old": "- Part X's rows that no tag row shares keep their rule (D76:942; XT-O14).",
+    "new": "- Part X's rows that no tag row shares keep their rule (D76:942; XT-O14).\n- **Part X's note on AI setup gains one sentence.** It says \"the customer's salesperson is told when the number writes in\" (`R/tabs/engage/wa_ai_setup.php:1159-1161`), which is untrue for a number a tag row also holds. It adds: \"For a number the uCRM tag also holds, the line owner, else the central number, is told instead.\" With the removal message above (`R/tabs/engage/wa_ai_setup.php:334`), that is all that changes on Part X's part of the screen.",
+    "reason": "The quote is verified at wa_ai_setup.php:1161, and the section is Uganda-gated (:1149), so South Sudan is unchanged. But the closing sentence, 'Nothing else on Part X's part of the screen changes', contradicts \u00a7XT.4.8 line 483. That line changes AI setup's Part X removal message, 'Removed from the list. The assistant answers this number again.' (wa_ai_setup.php:334), through held(). The fix names that change."
+   },
+   {
+    "edit": "E37",
+    "verdict": "ok",
+    "reason": "Consistent with \u00a7XT.4.8 and XT-O3's default."
+   },
+   {
+    "edit": "E38",
+    "verdict": "ok",
+    "reason": "It names the keys read, so the label is no longer untrue (#1)."
+   },
+   {
+    "edit": "E39",
+    "verdict": "ok",
+    "reason": "An exact prefix rule on the install's dial code. It catches the trunk-0 form and the 11-digit form, and makes no phone-identity match. Its remedy matches \u00a7XT.1 and api_whatsapp.php:83. This resolves #2's 'flag such rows'."
+   },
+   {
+    "edit": "E40",
+    "verdict": "ok",
+    "reason": "Consistent with \u00a7XT.4.4 as revised by E21 to E24."
+   },
+   {
+    "edit": "E41",
+    "verdict": "ok",
+    "reason": "Verified with PhoneNumber.php:53-55 and NoAiList.php:62-70: a '2540' form plus nine digits is stored as 13 digits, which 092:23 accepts. It never equals a WhatsApp sender's digits and is never refused or listed."
+   },
+   {
+    "edit": "E42",
+    "verdict": "ok",
+    "reason": "Consistent with E8 and #4."
+   },
+   {
+    "edit": "E43",
+    "verdict": "ok",
+    "reason": "Consistent with E17. The anchor at line 604 is unique."
+   },
+   {
+    "edit": "E44",
+    "verdict": "ok",
+    "reason": "Tests the optional-key rule with its negative case, and every key with the same phone under two keys as one row. Consistent with E17 and E18."
+   },
+   {
+    "edit": "E45",
+    "verdict": "ok",
+    "reason": "It tests E20 with a positive control. The new text keeps the list's trailing ';'."
+   },
+   {
+    "edit": "E46",
+    "verdict": "ok",
+    "reason": "Consistent with E23."
+   },
+   {
+    "edit": "E47",
+    "verdict": "ok",
+    "reason": "Consistent with E24. See E24 on defining a 'send' for a cooldown-only notify call."
+   },
+   {
+    "edit": "E48",
+    "verdict": "ok",
+    "reason": "Adds a test for E36's sentence."
+   },
+   {
+    "edit": "E49",
+    "verdict": "ok",
+    "reason": "Scoped as #5 asks. NoAiAlert::who (NoAiAlert.php:116-128) puts '(+number)' in the alert, and wa_no_ai_tag.phone holds the number, so both are asserted to carry it, with a positive control. The pending, stops and unheld tables hold no phone (\u00a7XT.4.1). A refused phone is never stored or logged (line 595)."
+   },
+   {
+    "edit": "E50",
+    "verdict": "ok",
+    "reason": "Consistent with E17 and E43."
+   },
+   {
+    "edit": "E51",
+    "verdict": "ok",
+    "reason": "Adds weakened copies for #1 and #2."
+   },
+   {
+    "edit": "E52",
+    "verdict": "ok",
+    "reason": "Adds a weakened copy for E20, in both directions."
+   },
+   {
+    "edit": "E53",
+    "verdict": "ok",
+    "reason": "Adds weakened copies for #8, consistent with E21 to E24."
+   },
+   {
+    "edit": "E54",
+    "verdict": "ok",
+    "reason": "Consistent with E5 and E39."
+   },
+   {
+    "edit": "E55",
+    "verdict": "ok",
+    "reason": "Keeps the owner's recorded decision and adds that the recipient is not decided (XT-O3). The table cell has no pipe."
+   },
+   {
+    "edit": "E56",
+    "verdict": "ok",
+    "reason": "The new XT-O3 row has three columns and cites NoAiAlert.php:88-111 correctly. It offers Part X's exact recipient as the alternative, so the owner gets a real choice."
+   },
+   {
+    "edit": "E57",
+    "verdict": "ok",
+    "reason": "Consistent with E17. The alternative states what it misses."
+   },
+   {
+    "edit": "E58",
+    "verdict": "ok",
+    "reason": "Withdraws the claim that XT-D4 settled XT-O3. A 'not' bullet in a 'Settled' list reads oddly but is accurate. Deleting the line instead would split the Markdown list."
+   },
+   {
+    "edit": "E59",
+    "verdict": "ok",
+    "reason": "The N-XT2b row has four columns and prints no value, only presence and type (CrmApiClient.php:487 is right on {} and []). It has a fallback with INCONCLUSIVE, consistent with 'never as zero', and it settles #7. The script needs the new `--untagged-client` option, as the notes say."
+   },
+   {
+    "edit": "E60",
+    "verdict": "fix-needed",
+    "old": "For `contacts`: its type, its contacts' keys, whether each carries `phone`, and any other phone keys.",
+    "new": "For `contacts`: its type, its contacts' keys, and which of `phone`, `mobile` and `phones` each carries, with the type of each (null, a string, a number, a list or an object; never the value). For top-level `phone`, `mobile` and `telephone`: present or not, and the type. One client only; N-XT4 counts the keys over the cache.",
+    "reason": "E17 makes a present phone key that holds neither null nor a string UNKNOWN for every record. The reading that 'settles a complete read's field names' must therefore show the key's type, not only that it is present. Otherwise a numeric phone in this uCRM is found only after the build, when every read is UNKNOWN and every client fills the retry list. The type reveals no personal data."
+   },
+   {
+    "edit": "E61",
+    "verdict": "fix-needed",
+    "old": "Counts per form: `+\u2026` or `00\u2026`; national form; 11 or more digits with no `+` or `00`; refused by the converter. Contacts without `phone`.",
+    "new": "Counts per key: how many records fill each of the five keys \u00a7XT.4.2 reads, and `contacts[].phones[]`. Counts per form, over the phones under those keys: `+\u2026` or `00\u2026` with the install's dial code; `+\u2026` or `00\u2026` with another; 11 or more digits with no `+` or `00`; national form; refused by the converter. For the second and third forms, how many have a 0 as their second, third or fourth digit, each count printed beside the one to three digits before that 0 and nothing else: a possible trunk 0 after a country code. A code such as 250 or 20 has a 0 of its own, so the prefix is what tells the two apart. Contacts without `phone`.",
+    "reason": "As proposed, the count of a 0 in the second, third or fourth digit counts every number whose country code contains a 0. That includes +250 (a neighbouring country), +260 and +20. So the 'size of the foreign trunk-0 form' that E63 says N-XT4 settles would be inflated and uninterpretable, which breaks the credible-evidence rule. It also misses the trunk-0 form typed with 11 or more digits and no '+', which the converter keeps as typed (PhoneNumber.php:53-55). Printing the one to three digits before the 0 discloses no number (the script masks runs of 9 or more digits) and makes the count readable."
+   },
+   {
+    "edit": "E62",
+    "verdict": "ok",
+    "reason": "Supports #7. The cache holds raw uCRM records (webhook.php:2469-2479; cron_sync.php:195-206), so counting keys there is meaningful."
+   },
+   {
+    "edit": "E63",
+    "verdict": "ok",
+    "reason": "Consistent with E61 (with its fix), E59 and E57."
+   },
+   {
+    "edit": "E64",
+    "verdict": "fix-needed",
+    "old": "- It does not change Part X's table, triggers, the meaning of its screens, or staff entries. Nothing in Part XT lifts a staff row.",
+    "new": "- It does not change Part X's table, triggers, the meaning of its screens, or staff entries, except for a number that a staff row and a tag row both hold: its alert goes to the line owner, else central, without Part X's salesperson step, and Part X's note on AI setup says so; its removal message there and the Inbox toggle's answer say that the tag still holds the number (\u00a7XT.4.8; XT-O3, put to the owner). Nothing in Part XT lifts a staff row.",
+    "reason": "'with one exception' claims the list is complete. \u00a7XT.4.8 also changes Part X's removal answers for a number held by both lists: the Inbox toggle at api_whatsapp.php:92 (line 482) and AI setup's message at wa_ai_setup.php:334 (line 483). The fix names every change for that case."
+   },
+   {
+    "edit": "E65",
+    "verdict": "ok",
+    "reason": "Consistent with E8, E9 and E39, and keeps XT-D2 to national form (#4)."
+   },
+   {
+    "edit": "E66",
+    "verdict": "ok",
+    "reason": "Corrects the attribution without rewriting the record, in the document's own annotation style."
+   },
+   {
+    "edit": "E67",
+    "verdict": "ok",
+    "reason": "Corrects the attribution without rewriting the record."
+   },
+   {
+    "edit": "E68",
+    "verdict": "fix-needed",
+    "old": "13. **wording \u2014 the web_chat citation:** now `R/web_chat.php:23` (no phone number) and `:430-433`. Line `:431` is the brain call itself, inside the `try` at `:430`, whose catch is at `:432`.",
+    "new": "13. **wording \u2014 the web_chat citation:** now `R/web_chat.php:23` (no phone number) and `:430-433`. Line `:431` is the brain call itself, inside the `try` at `:430`, whose catch is at `:432`.\n\n### Review 5 (draft 5 \u2192 this revision): 160 claims checked; XT-D4 and review 4's item 2 partly resolved; 14 new problems\n\n**The owner's decisions:** XT-D1, XT-D2 and XT-D3 are implemented. XT-D4 is implemented for the customer. The staff alert's recipient departs from Part X's and is put to the owner (XT-O3).\n\n**Partly resolved:**\n- **XT-D4 \u2014 the alert recipient:** stated as a departure from Part X's alert. Part X's note gains a sentence for numbers a tag row holds, and XT-O3 is open again as a refinement of XT-D4 (\u00a7XT.4.8, \u00a7XT.5, \u00a7XT.7).\n- **Review 4's item 2 \u2014 11 or more digits:** a limit of the converter, no longer attributed to XT-D2 (\u00a7XT.1, \u00a7XT.4.12, review 4 above).\n\n**Review 5's new problems:**\n1. **unsafe \u2014 only `contacts[].phone` was read:** the five keys `CustomerIdentity::phonesOf` reads are read, each optional. `contacts[].phones[]` waits on N-XT2 and N-XT4, N-XT4 counts every key, and the no-phone line names the keys read (\u00a7XT.4.2, \u00a7XT.4.8, XT-O6, \u00a7XT.6.1). Review 2's item 4 required every contact to carry `phone`; that is withdrawn: an absent key gives no number, `contacts` itself is still required, and an empty S still marks nothing (\u00a7XT.4.2 step 5).\n2. **unsafe \u2014 a foreign number with its trunk 0 after the country code:** the converter is unchanged, so it is stored with the 0 and never matches. It is named as a limit, flagged on the screen and counted by N-XT4. The remedy is uCRM corrected and Check, or the Inbox toggle (\u00a7XT.1, \u00a7XT.4.8, \u00a7XT.7).\n3. **contradiction \u2014 the tag alert's recipient is not Part X's:** stated as a departure, narrower on purpose, and put to the owner as a refinement of XT-D4 (XT-O3; \u00a7XT.4.7, \u00a7XT.4.8, \u00a7XT.5, \u00a7XT.7).\n4. **unverified-as-known \u2014 11 or more digits filed under XT-D2:** a limit of the converter, as for Part X's staff entries (\u00a7XT.1).\n5. **contradiction \u2014 \"no test number in any output\":** scoped to the log lines, the pending, stops and unheld tables, and refused phones everywhere. The alert and `wa_no_ai_tag.phone` carry the held number by design, with a positive control (\u00a7XT.4.12).\n6. **contradiction \u2014 \"one answer can never mark every row\":** true of a TAGGED answer only. An UNTAGGED answer with an empty tag field marks only when the record carries a contact (\u00a7XT.4.2 steps 5-6).\n7. **unverified-as-known \u2014 whether uCRM omits an empty tag field or `contacts`:** reading N-XT2b; N-XT4 counts records without the tag field; an omitted field sends step 2 back to the owner before the build (\u00a7XT.4.2, \u00a7XT.6.1).\n8. **contradiction \u2014 alert sends outside `JobBudget`:** the budget is taken first, and each send starts only while `mayStart(until, 20)` holds (\u00a7XT.4.4).\n9. **wrong-fact \u2014 the three readers' order:** two read `attributes ?? tags ?? clientTags`, and one reads `attributes ?? clientTags ?? tags` (\u00a7XT.2.4).\n10. **wording \u2014 the AI setup note's citation:** the voice acknowledgement and the quote chase are cited to D76:894 and :904 (\u00a7XT.1).\n11. **wording \u2014 \"knows no client and no tag\":** cited to `R/migrations/092_wa_no_ai.sql:13-28` (\u00a7XT.2.1).\n12. **unverified-as-known \u2014 tag id 19:** N-XT1 is to confirm it (Names).\n13. **wording \u2014 the job table's lines:** `R/cron/master.php:308-311`; `:336-342` is the dispatch loop (\u00a7XT.2.3).\n14. **wording \u2014 the archived client:** nothing in Part XT reads it again because of the archive or delete. A later `client.edit` would, and whether uCRM sends one is UNVERIFIED (\u00a7XT.4.6).",
+    "reason": "The proposed record is accurate: 160 claims, 14 problems in verify5's order and kinds, and both partly items. But E17 withdraws the per-contact `phone` requirement that review 2's item 4 states at line 889 ('`contacts` and each `phone` key are required (\u00a7XT.4.2)'), and no edit records that. Line 889 would then contradict \u00a7XT.4.2. The fix adds one sentence to item 1 and changes nothing else."
+   }
+  ],
+  "unresolved": [
+   "Not a verify5 problem left open: all 14 problems and both partly items (XT-D4, review 4's item 2) are addressed once the fixes above are applied.",
+   "Leftover from #1, touched by no edit: \u00a7XT.4.6 line 400 still reads '| The tag is put on a client | A row for each contact number the converter accepts:'. Suggested replacement: '| The tag is put on a client | A row for each phone \u00a7XT.4.2 reads that the converter accepts:'. The anchor is unique.",
+   "Leftover from #6, touched by no edit: the Release confirmation at \u00a7XT.4.8 line 515 says 'A tag deleted or renumbered in uCRM marks every tagged client it is noticed on.' Under E20's exception, a client whose answer shows no tag and no contact is not marked. Suggested: '\u2026marks every tagged client it is noticed on that carries a contact or another tag.'",
+   "Leftover from #6, touched by no edit: \u00a7XT.4.2 step 6 (E20) does not say whether the unheld row is still deleted when the exception marks nothing. State one way or the other.",
+   "Ambiguity in #8's fix (E24, E27, E47): when notify is called but returns 'cooldown' without any network call, it is unclear whether that counts as an alert 'send'. It decides whether the first GET is checked from `start` or from `time()` at B = 20. Define a send as a call to `AlertService::notify` so that the test is deterministic.",
+   "Housekeeping: the title (line 1) and the Status line (line 3) still say 'draft 5'. E68's heading says 'this revision', so the orchestrator should rename the draft. The reading script needs the `--untagged-client <id>` option (N-XT2b), and the prefix-printing count if E61's fix is taken."
+  ]
+ }
+}

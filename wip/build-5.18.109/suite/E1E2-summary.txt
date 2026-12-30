@@ -1,0 +1,44 @@
+# By each file's last record (classify.py E1 E2, 28 Dec 07:2x UTC, commit d8aa5ce)
+== E1: files 317  ok 24732  FAIL 16
+  test_cashbook_physical_list.php rc=1 ok=495 FAIL=1
+        FAIL control: the readers were run, and both the maintenance and the daily-report reads hold cash and not-cash rows (no key, both trees)
+  test_cashbook_physical_list_mutants.php rc=1 ok=4 FAIL=2
+        FAIL the physical-list test passes on this checkout: 495 passed, 0 failed, no skip
+        FAIL the unchanged copy passes every section with the same tally (495 passed, 0 failed), no skip
+  test_install_authorisation.php rc=1 ok=379 FAIL=2
+        FAIL one e-mail to the customer with the brief's subject, verbatim
+        FAIL one e-mail to the customer, subject with the reference
+  test_mail_quote.php rc=1 ok=91 FAIL=1
+        FAIL subject decodes back to exactly what was asked for
+  test_migration_integrity.php rc=1 ok=27 FAIL=1
+        FAIL while the run that trimmed it is still recorded
+  test_secure_file.php rc=1 ok=22 FAIL=3
+        FAIL 0600 is flagged as unreadable by other processes
+        FAIL and the reason names the mode
+        FAIL and explains it in terms of who can read it, not just the octal
+  test_voice_ack.php rc=1 ok=336 FAIL=6
+        FAIL L05 control: two acknowledgements; the live prune deleted the old one's events
+        FAIL L05 PASS, outside_event_window 1
+        FAIL O05 control: the live prune deleted the old row's events
+        FAIL O05 PASS, outside_event_window 1
+        FAIL P04 control: the live prune deleted the old turn's events
+        FAIL P04 PASS, outside_event_window 1, answered 1
+== E2: files 317  ok 24778  FAIL 13
+  test_install_authorisation.php rc=1 ok=379 FAIL=2
+        FAIL one e-mail to the customer with the brief's subject, verbatim
+        FAIL one e-mail to the customer, subject with the reference
+  test_mail_quote.php rc=1 ok=91 FAIL=1
+        FAIL subject decodes back to exactly what was asked for
+  test_migration_integrity.php rc=1 ok=27 FAIL=1
+        FAIL while the run that trimmed it is still recorded
+  test_secure_file.php rc=1 ok=22 FAIL=3
+        FAIL 0600 is flagged as unreadable by other processes
+        FAIL and the reason names the mode
+        FAIL and explains it in terms of who can read it, not just the octal
+  test_voice_ack.php rc=1 ok=336 FAIL=6
+        FAIL L05 control: two acknowledgements; the live prune deleted the old one's events
+        FAIL L05 PASS, outside_event_window 1
+        FAIL O05 control: the live prune deleted the old row's events
+        FAIL O05 PASS, outside_event_window 1
+        FAIL P04 control: the live prune deleted the old turn's events
+        FAIL P04 PASS, outside_event_window 1, answered 1

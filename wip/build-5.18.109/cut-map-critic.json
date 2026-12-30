@@ -1,0 +1,210 @@
+{
+ "missing": [
+  {
+   "item": "A durable copy of the cut maps (CUT, DEPLOY, SUITE, QUESTIONS)",
+   "detail": "docs/81 §R.6.1 (:407) names the deploy section of the cut map, `cut109/map_deploy.json`, as \"the map\" the derivation follows. That file, with map_cut/map_suite/map_questions.json, exists only in the session scratchpad (cut109/, written 04:33–04:44 UTC). Nothing on the development branch holds it, and the scratchpad can be cleared. 5.18.108's precedent kept its map in the repository (wip/derive-5.18.108/MAP.md, docs/77 §QF.15.1), and the build maps sit at wip/build-5.18.109/map-*.json. No map lists committing the cut maps.",
+   "source": "docs/81-…-design.md:407-408; ls scratchpad/cut109 (map_cut.json, map_deploy.json, map_suite.json, map_questions.json); ls wip/ (no cut map); docs/77:2229-2232"
+  },
+  {
+   "item": "The derivation map wip/derive-5.18.109/MAP.md, before any derivation",
+   "detail": "§QF.15.1 (5.18.108) and now §R.6.1 (:408) and RD26 require a part-by-part map of wip/derive-5.18.108/ against cut 1 before the derivation. DEPLOY's 'How scripts/deploy-5.18.109.sh should be derived' lists the parts (A, B, MG, NS, SA, ME, L, R, DV, T, H, Z, plus FW and EVU) and the reviews, but not this map step. Neither wip/derive-5.18.109/ nor the MAP.md exists yet.",
+   "source": "docs/81:408, RD26 (:453); docs/77:2229-2232; ls wip/derive-5.18.109 (absent)"
+  },
+  {
+   "item": "Record the cut-1 layer check (cut109/layer.sh), as §QF.14 recorded cut 3's",
+   "detail": "5.18.108 recorded 'Cut 3's check' (every runner that reads a revert layer, alone) in §QF.14.1 with counts and classified failures. For 5.18.109, layer.sh runs exactly the 16 runners whose code loads an r10x layer. That was checked here by grepping tests/ for r10[4-9]_revert/_less/_outside: bank_boundaries, cashbook_physical_list(+_mutants), catalogue_direct, log_mask, quote_agent_copy, quote_company(+_mutants), quote_followup, quote_from_ucrm, quote_summary, sales_followup_tool, sales_numbers, voice_ack, voice_switches, wa_offers.\n\nCUT's §R.5 template lists only the suite passes. No map lists:\n- recording this check in §R.5 and MILESTONES;\n- classifying its expected clock failure. sales_followup_tool runs 12th, after a ~2 h 20 min quote_from_ucrm, during today's Kampala Sunday, so CK12 should fail on the clock;\n- that it runs from a 0700 path.\nProgress at 04:50 UTC: bank_boundaries 159/0, cashbook_physical_list 496/0, _mutants 49/0 in 1,407 s.",
+   "source": "scratchpad/cut109/layer.sh, layer_summary.txt; grep -rlE 'r10[4-9]_revert|r10[4-9]_less\\(|r10[4-9]_outside' tests/; docs/77:2181-2190 (cut 3's check); git show -s a835f20 ('The layer check on cut 1 … is running')"
+  },
+  {
+   "item": "A re-cut checklist (cut 2), in case the layer check or the suite finds a stale test",
+   "detail": "5.18.108 needed two re-cuts. Its cut-1 suite found stale tests (cut 2), and cut 2 left three changed tests undeclared (cut 3). RD26 says only that the derivation re-runs on a new cut.\n\nNo map lists what else moves at a re-cut:\n- R109_DECLARED gains any newly changed file;\n- wip/release-5.18.109.patch and cut-wip.mbox are regenerated;\n- refs/keep/5.18.109-wip moves;\n- §R.5's cut list gains the new hash;\n- the fw-wording harness pin moves;\n- the re-cut keeps cut 1's author date and message, as f8881d4 and 3767406 kept ba8f787's.",
+   "source": "docs/77:2128-2155; git show -s --format='%ad %cd' ba8f787 f8881d4 3767406; docs/81 RD26 (:453)"
+  },
+  {
+   "item": "Propagate the owner's 20 Dec answers beyond owner-decisions.md",
+   "detail": "d9aafef (04:46:31 UTC) records O-4, O-5, O-TAG and O-IDS (each as recommended), and O-KB1, O-PAUSE and O-8E at their defaults, in owner-decisions.md only.\n\nStill open or stale:\n- docs/81 §R.0's 'Still for the owner' (:97-103) still lists O-4, O-5, O-6, O-9, O-10, O-8 and O-11 as open.\n- PLAN.md:1 and §6.3 (:761-835) still describe the eight-part release and its O-4 order, with XT, H1–H3 and a 094 self-row.\n- PLAN §3.3 (:527) still says O-4 is 'As proposed in §6.3'.\nCUT lists docs/81's status line, §R.0 'The release' and :28, but not the 'Still for the owner' list or PLAN.md.",
+   "source": "git show d9aafef; docs/81:97-103; wip/build-5.18.109/PLAN.md:1, :527, :761-835"
+  },
+  {
+   "item": "The push record and the stepwise docs/07 updates (5.18.108's sequence)",
+   "detail": "5.18.108's sequence after the cut:\n1. docs/07 entry before the push (546c746, 08:57 UTC);\n2. the push on the owner's word, recorded with the remote's full hash read back (0235a33, 10:37:49 UTC);\n3. N-QF13 (3d13cf8);\n4. --check (20f38f9);\n5. the deploy (30277f1);\n6. --after-only (6665cba, 397424f);\n7. the quarantine's --check (f28c1ce).\nThe maps name the push 'on the owner's word' and one docs/07 entry. None lists reading back that origin's release/5.18.109 equals d8aa5ce9e64b6d1de3d2ee340587b5efd8b61c38 (git ls-remote today shows only 5.18.107 and 5.18.108), or the per-step docs/07 records.",
+   "source": "git log --format='%h %ci %s' --since=2026-12-18 --until=2026-12-19 -- docs/07-change-control.md; docs/07:17838-17840; git ls-remote --heads origin"
+  }
+ ],
+ "contradictions": [
+  {
+   "item": "CUT says docs/81 §R.5, the keep ref and the regenerated patch do not exist; SUITE, QUESTIONS and the repository say they do",
+   "detail": "CUT was mapped with the development branch at 24850f8. a835f20 (04:22:59 UTC) and 14f576c (04:23:15) then wrote:\n- docs/81 §R.5 (:357-390);\n- wip/release-5.18.109.patch as git diff 3767406 d8aa5ce (sha256 90d7107d…, 89 files);\n- cut-wip.mbox (fa59fd5).\nrefs/keep/5.18.109-wip → fa59fd5 also exists. Since then 27901fe (04:51:20) added §R.6 (:392-461). SUITE and QUESTIONS cite §R.5 correctly. CUT's open points 'docs/81 §R.5 is cited but does not exist' and 'refs/keep … does not exist' are already closed.",
+   "source": "git log -4 (27901fe, d9aafef, 14f576c, a835f20); grep -n '^### R\\.' docs/81 (R.5 :357, R.6 :392); git for-each-ref refs/keep; sha256sum wip/release-5.18.109.patch"
+  },
+  {
+   "item": "DEPLOY says the cut does not exist; CUT and SUITE say it is d8aa5ce",
+   "detail": "Three DEPLOY items are stale:\n- 'pins': 'EXPECTED_PLUGIN_COMMIT … does not exist yet: f77eac4 is the tip';\n- 'structure': 'R109_DECLARED declares none of them yet';\n- 'risks': 'The release layer at the cut: R109_DECLARED does not yet declare manifest.json, SAFETY.md or the eight version-pin tests'.\nIn fact release/5.18.109 = d8aa5ce: one commit, parent 3767406, tree c5283989… equal to fa59fd5's. Its R109_DECLARED holds 89 entries equal to the delta, including the release block at r109_revert.php:127-136.",
+   "source": "git for-each-ref refs/heads/release/5.18.109; git rev-parse d8aa5ce^{tree} fa59fd5^{tree}; php count of R109_DECLARED at d8aa5ce = 89, diff against git diff --name-only 3767406 d8aa5ce empty"
+  },
+  {
+   "item": "The O-4 order: DEPLOY puts H0c before Part QF's switch-on; QUESTIONS, the owner's answer and §R.6 put it last",
+   "detail": "DEPLOY's order (owner_question_points O-4 and after_only_steps 5–8) is FW 4–6 with O15, H0, H0b, H0c, then FW 7–9.\n\nQUESTIONS O-4 option 1, owner-decisions.md (d9aafef, 'Fees first, then rest') and docs/81 RD22 (:449) all give: same-day FW 4–6 with O15, then H0 and H0b, then the QF switch-on with KB part 2, then H0c last. RD22 adds one exception: H0c comes first if RD13 reads win-back sending.\n\nThe root is inside PLAN.md. A-8 (:118) says 'H0c follows H0b' when XT does not ship. §6.3 (:792-800) puts FW 7–9 before H0c. §R.6.1 says its own text wins over the maps.",
+   "source": "wip/build-5.18.109/PLAN.md:118, :792-800; owner-decisions.md (d9aafef); docs/81:449 (RD22)"
+  },
+  {
+   "item": "SUITE runs pass 1 on the Kampala Sunday; docs/81 §R.5 and CUT forbid it",
+   "detail": "SUITE's P3 runs B1–B9b of pass 1 on Sun 20 Dec, arguing that no Sunday-sensitive runner is among them. docs/81 §R.5 (:376-379), published for this release, says each pass of the release suite runs 'alone and outside the Kampala Sunday (Sat 21:00 – Sun 21:00 UTC)'. CUT's open point puts the clean window at Monday 21 Dec, about 05:00 UTC. Either SUITE's batches move, or §R.5 is amended with SUITE's per-runner argument, before pass 1 starts.",
+   "source": "docs/81:376-379; SUITE plan P3; CUT open_points 'When the release suite can run'"
+  },
+  {
+   "item": "E, V and U across a rollback and a --redeploy: DEPLOY leaves the question open; §R.6 settles it differently",
+   "detail": "DEPLOY's position:\n- the rollback item says 'Nothing else is switched off. E, V and U are inert under 5.18.108';\n- stage A calls --redeploy 'an open point';\n- 5.18.108's set_config 'presumably' refuses the keys.\n\n§R.6 measured that refusal (RD8: 'not one of the settings this tool manages') and decides otherwise:\n- RD8: any E, V or U switch on is NO-GO, also on --redeploy;\n- RD19: rb_pre109 prints E, V and U off through 5.18.109's set_config before a rollback;\n- RD25: the rehearsal runs a rollback with an E switch left on, where DEPLOY's sequence item 11 has a QF switch left on.\n§R.6 governs.",
+   "source": "docs/81:435 (RD8), :446 (RD19), :452 (RD25), :407-408 (the section wins)"
+  },
+  {
+   "item": "CUT's reason to re-point the fw-wording harness applies equally to its proposed target",
+   "detail": "CUT says FW_COMMIT=259b24b (scripts/harness/fw-wording/run.sh:30) must move to d8aa5ce because no pushed ref reaches 259b24b. d8aa5ce is also local-only until the owner's push: git ls-remote shows no release/5.18.109. refs/keep/5.18.109-wip, created since, now reaches 259b24b locally too. The re-point helps other clones only once release/5.18.109 is pushed, so it should follow the push or be done together with it.",
+   "source": "scripts/harness/fw-wording/run.sh:30, :37; git for-each-ref --contains 259b24b (wip/5.18.109-next, wip/5.18.109-y12, refs/keep/5.18.109-wip); git ls-remote --heads origin"
+  },
+  {
+   "item": "The cut's time: docs/81 §R.5 says 04:21 UTC, Git says 04:22:16",
+   "detail": "docs/81 §R.5 (:385) gives 'Cut 1, d8aa5ce (20 Dec 04:21 UTC)', and SUITE copies it. d8aa5ce's author and committer dates are both 2026-12-20 04:22:16 UTC, which is what CUT gives. A small fix for the next §R.5 edit.",
+   "source": "git show -s --format='%ad %cd' d8aa5ce; docs/81:385"
+  },
+  {
+   "item": "docs/80 §FW.3.9 still says the deploy computes and stops on tagged clients; R1-16 and O-TAG make it an attestation",
+   "detail": "docs/80 §FW.3.9 FW-G1 (:418-424) says 'the number of clients carrying the \"No Auto Reply\" tag; above zero, the deploy stops'. Under docs/81 R1-16 (:351-356) and the owner's O-TAG answer (d9aafef), FW-G1's tag line is a typed owner attestation, NO-GO on any other answer, because XT's readings never came back.\n\ndocs/80 §FW.9.1 records only A-19, O-9 and O-10, so docs/80 is unamended here. CUT names only §FW.3.9's heading as stale.",
+   "source": "docs/80-…:418-424, :806-812; docs/81:351-356; owner-decisions.md (d9aafef, O-TAG)"
+  },
+  {
+   "item": "test_cli_data_dir: CUT leaves it to classify; SUITE has classified it",
+   "detail": "CUT's open point asks whether test_cli_data_dir's 9 failures at M5 are a container-only check or an environment change. SUITE answers: the test drops to `nobody` (test_cli_data_dir.php:47-57); /tmp/claude-0 is drwx------; E5 read 19/0 from the world-readable /home/user/r108-suite. That was verified here. The open point is closed provided the suite runs from a world-readable worktree, as SUITE's P0 requires.",
+   "source": "tests/test_cli_data_dir.php:40-57; ls -ld /tmp/claude-0 /home/user/r108-suite; qfb/release_E5.log (cli_data_dir 19 ok)"
+  }
+ ],
+ "wrong_claims": [
+  {
+   "item": "CUT: 'docs/81 has §R.0–§R.4 only … grep for R.5 finds nothing; the development branch is still at 24850f8'",
+   "detail": "False now. The development branch is at 27901fe, with origin at 14f576c or later. §R.5 is at docs/81:357-390 and §R.6 at :392-461.",
+   "source": "git log -4; grep -n '^### R\\.' docs/81"
+  },
+  {
+   "item": "CUT: 'no refs/keep/5.18.109-wip exists'",
+   "detail": "False: refs/keep/5.18.109-wip → fa59fd5. It holds all 22 work commits (21 on 3767406..f77eac4, plus fa59fd5).",
+   "source": "git for-each-ref refs/keep"
+  },
+  {
+   "item": "CUT: 'wip/release-5.18.109.patch today is git diff 3767406 f77eac4: 80 files, cf77cde4…'",
+   "detail": "False now. The committed patch has 89 diffs and sha256 90d7107d429fc484…, equal to `git diff 3767406 d8aa5ce | sha256sum` (regenerated in a835f20).",
+   "source": "sha256sum wip/release-5.18.109.patch; git diff 3767406 d8aa5ce | sha256sum"
+  },
+  {
+   "item": "CUT: 'M0–M3 (10 commits) … and fa59fd5 are in no mbox'",
+   "detail": "Half false. fa59fd5 is in wip/build-5.18.109/cut-wip.mbox (1 commit). M0–M3 (8dea443…162f47f, 10 commits) are indeed in no mbox.",
+   "source": "grep '^From [0-9a-f]{40} ' wip/build-5.18.109/*.mbox; git log --reverse 3767406..f77eac4"
+  },
+  {
+   "item": "CUT: 5.18.108's docs/07 entry was 'written on 18 Dec after the deploy (546c746)'; open choice 'after the deploy, as 5.18.108 did in 546c746'",
+   "detail": "False. 546c746 was committed 18 Dec 08:57:37 UTC, before the push (0235a33, 10:37:49 UTC) and before the copy (19:33:49 UTC). Its message says 'release/5.18.108 = 3767406 (local, not pushed)'. The entry was then extended at each step. The precedent therefore agrees with PLAN §6.4: write the entry before the push.",
+   "source": "git log --format='%h %ci %s' -- docs/07-change-control.md (546c746, 0235a33, 30277f1)"
+  },
+  {
+   "item": "CUT: test_quote_company_mutants 'reaching the 900-second limit' is listed with what MILESTONES reports 'as failing identically on 3767406'",
+   "detail": "False. MILESTONES says it 'reached 900 s in its copies with no failure, as at M2 and M3'. That is a sweep time limit, not a failure to classify; SUITE treats it correctly.",
+   "source": "wip/build-5.18.109/MILESTONES.md:66, :98"
+  },
+  {
+   "item": "CUT: the only grep match for a docs/78 marker is 'that docstring line', r109_revert.php:12-13",
+   "detail": "The only match for '5\\.18\\.109.{0,40}root docs/78 §' at d8aa5ce is r109_revert.php:17, the R109_MARK description. Lines :12-13 read 'Part XT (root docs/78)', with no '§', and do not match. The conclusion stands (no hunk uses a docs/78 marker); only the line is wrong.",
+   "source": "git grep -nE '5\\.18\\.109.{0,40}root docs/78 §' d8aa5ce -- dishnet-hybrid-sudan"
+  },
+  {
+   "item": "DEPLOY: 'N-V1–N-V3 and N-U1 re-read … (VU-20)'; 'VU-20 requires a re-read'",
+   "detail": "Wrong id. VU-20 (docs/81:1992) is the release-layer stale claim about r108_revert.php. The re-read of N-V1–N-V3 and N-U1 is VU-22 (:2009-2014), which QUESTIONS cites correctly.",
+   "source": "docs/81-…:1992-1998, :2009-2014"
+  },
+  {
+   "item": "DEPLOY: its docs/81 line citations from §K, VU and E onward",
+   "detail": "They use 24850f8's numbering: H0 was at :4411 then. a835f20 inserted §R.5 (+34 lines, +1 in 14f576c) and 27901fe inserted §R.6 (+70), so every citation past :356 is now about 105 lines early. For example, H0c is now at :4538, not :4433-4436.",
+   "source": "git show 24850f8:docs/81… | grep -n 'H0 — E' (4411); grep -n 'H0c — V' docs/81 (4538)"
+  },
+  {
+   "item": "DEPLOY, QUESTIONS O-5 and docs/81 §R.6.2: 5.18.108's win-back 'reads statuses 3 and 5 every day'",
+   "detail": "Imprecise. 3767406's WinBack::run reads clients/services with statuses[]=3, and reads statuses[]=5 only when the status-3 answer is empty (lib/WinBack.php:39-40). The point that 5.18.109's switch-off stops a sending win-back still holds; the status claim should say '3, else 5'.",
+   "source": "git show 3767406:dishnet-hybrid-sudan/lib/WinBack.php:39-40; docs/81 §R.6.2"
+  },
+  {
+   "item": "DEPLOY risk: 093's header 'fix it before the cut or never'",
+   "detail": "Overtaken. The cut is made: d8aa5ce carries 093 with the header naming cron/price_hi.php (absent) and tools/sales_followup.php's phone erase. Only a re-cut can change it now, which is CUT's correct reading. 093's sha256 0f5f6675… and md5 10e44115… are what the deploy pins.",
+   "source": "b109 migrations/093_price_hi_lead_ask.sql:1-3, :19; ls cron/price_hi.php (absent)"
+  },
+  {
+   "item": "SUITE: quote_company_mutants split, 'B4a + B4b equals E5's 84 plus one extra control'",
+   "detail": "The control repeats in full in each part (test_quote_company_mutants.php:36-39, :490-495). E5's 84 ok lines in that runner include 16 that are not copy verdicts. The two parts should therefore sum to about 84 + 16, not 84 + 1.",
+   "source": "qfb/release_E5.log (test_quote_company_mutants: 84 ok, 16 non-copy ok lines); test_quote_company_mutants.php:490-495"
+  },
+  {
+   "item": "SUITE: 'PLAN §6.4 and this task say to run every runner on its own on the cut once'",
+   "detail": "PLAN.md:839 says 'Run every runner on its own on the cut' and does not say once. docs/81 §R.5 (:376) says twice, which SUITE then schedules.",
+   "source": "wip/build-5.18.109/PLAN.md:837-842; docs/81:376-379"
+  },
+  {
+   "item": "QUESTIONS O-IDS / other_owner_inputs: N-QF13 'prints id | name'",
+   "detail": "Incomplete. N-QF13 prints 'id | name | isActive | archived | organizationId | public | 1-month price' (part-e-readings.php:1497). The log the owner sends therefore carries every plan's price as well as its id.",
+   "source": "scripts/part-e-readings.php:1497"
+  }
+ ],
+ "verified": [
+  {
+   "item": "The cut commit",
+   "detail": "release/5.18.109 = d8aa5ce. It is:\n- one commit, parent 37674067…, touching only dishnet-hybrid-sudan/;\n- tree c52839892e66… equal to fa59fd5's;\n- author and committer 2026-12-20 04:22:16 UTC;\n- 89 files, 72 M and 17 A, 5,309 insertions and 307 deletions;\n- non-test files 27 M and 3 A (lib/ExistingCustomer.php, lib/CustomerStanding.php, 093), apart from SAFETY.md and manifest.json.\nIts message follows 3767406's shape, with the same two trailers.",
+   "source": "git rev-list --parents -n1 d8aa5ce; git diff --shortstat/--name-status 3767406 d8aa5ce; git show -s d8aa5ce 3767406"
+  },
+  {
+   "item": "The manifest and the eight pins at d8aa5ce",
+   "detail": "Each was checked at the cited line:\n- manifest.json:8 reads \"5.18.109\";\n- test_distributor_apply:130, link_ucrm:146, notify:218, registry:153 and territory:124 test '5.18.109' with '// 5.18.109 (root docs/81 §R.5; was 5.18.108, …)';\n- test_bank_boundaries:271-274 and :572 (src() at :131 reads the root);\n- test_cashbook_physical_list:1964-1965;\n- test_quote_company:2014-2015.\nNo other quoted '5.18.108' is left except the layer and boundary base references, r108_revert:228, r109_revert:201/:271, YB:60 and ZB:69.",
+   "source": "b109 files at those lines; git grep \"['\\\"]5\\.18\\.108['\\\"]\" d8aa5ce"
+  },
+  {
+   "item": "R109_DECLARED before and after the cut",
+   "detail": "At f77eac4:\n- 80 entries, 17 new and 63 changed, equal to git diff 3767406 f77eac4 (17 A, 63 M);\n- R109_MARK at :35, DECLARED :40-127, SETTINGS :130-138, HELD :141-145;\n- r109_revert_tree at :243 skips undeclared files at :256.\nAt d8aa5ce: 89 entries, identical to the delta, with the release block at :127-136.",
+   "source": "php eval of the const array at both commits; git diff --name-only"
+  },
+  {
+   "item": "Migration 093",
+   "detail": "sha256 0f5f6675a481bd81…, md5 10e44115ee40fc28…:\n- 8 statements: CREATE TABLE, 3 indexes, the trigger, ALTER, the _schema_checks CREATE and the INSERT;\n- a self-check of 6: five objects plus lead_ask_at;\n- no runtime reader of wa_price_hi or lead_ask_at;\n- cron/price_hi.php does not exist.\nMigrationRunner swallows 'no such column' on CREATE and 'duplicate column', and does not swallow a CHECK failure.",
+   "source": "sha256sum/md5sum; b109 migrations/093…:1-60; lib/MigrationRunner.php:220-235; grep -rn wa_price_hi|lead_ask_at outside tests/"
+  },
+  {
+   "item": "Root tools",
+   "detail": "Each was checked at the cited line:\n- fw-wording harness run.sh:30 FW_COMMIT 259b24b, :31 OLD_COMMIT 3767406, :37 the refusal; 259b24b and f77eac4 differ in 9 files (AlertService, AiReplyWorker and 7 tests).\n- fee-amount-now.sh: :44 WANT_COMMIT 3767406; :51-55 RETIRED at version ≥ 5.18.109 by sort -V.\n- fee-amount-restore.sh: the same version gate at :38-44, and no commit gate.\n- fee-amount harness: COMMIT=3767406 at :27.\n- fw-wording.php: FW_PLAIN at :42 (sha f2c14af15851), the content gate at :145-150.\n- fw-wording.sh: :71, :73 (refuses while a deploy script runs), :87, :128 (DEFAULTS fw).\n- scripts/lib/ai_check.php in d8aa5ce is 3767406's blob bdc4ba9; HEAD's is df31d4c.",
+   "source": "the cited files; git diff --name-only 259b24b f77eac4; git ls-tree"
+  },
+  {
+   "item": "The 5.18.108 deploy script facts",
+   "detail": "Each was checked:\n- deploy-5.18.108.sh: 16,463 lines, sha256 e0851a10aeb3714d…, last committed 309111b;\n- deploy-5.18.107.sh: 16,306 lines;\n- pins at :833-846; COPY_MARK at :1798;\n- functions ns_check :7690, sa_stage :8252, sa_arch :8273, mg_after :8529, owner_cmds :8995, rb_pre108 :9018, rb108 :9112;\n- LK $X at :6527 already holds the QF pair and the tax keys;\n- QD13's copy keep list at :6619-6621;\n- 107's neg092 and mgledger modes at :6755 and :6678.\nderive108 partA.py:57-67 HELD includes exactly the four files 5.18.109 changes. Of 5.18.108's 492 kept files, 19 are in 5.18.109's delta.",
+   "source": "wc -l; sha256sum; git log -- scripts/deploy-5.18.108.sh; sed at the cited lines; comm of PREV_KEPT_SHA256S against the delta"
+  },
+  {
+   "item": "Runtime behaviour cited by the maps",
+   "detail": "Each was checked:\n- ExistingCustomer::LIVE_STATUSES = [1, 3] at :26;\n- WinBack.php:46-49: off means no uCRM request;\n- set_config ai_plan_exclude_ids (:659-667) goes through FeeProducts::planExcludeIds, whose whole-string regex (:166) refuses '12,x';\n- AlertService::existingCustomer (:152-175) has no YES or payment clause;\n- webhook.php, QuotationService, main.php and cron/master.php are not in the delta, and lib/QuoteTaxLine.php is;\n- fw_prompt.php :11-18 declares the two replacements.",
+   "source": "b109 files at those lines; git diff --name-status 3767406 d8aa5ce"
+  },
+  {
+   "item": "SAFETY.md",
+   "detail": "At d8aa5ce, the 5.18.109 entry is at :545 (+74 lines) and 5.18.108's is at :619. At f77eac4, 5.18.108's was at :545 (3767406 added it as +71). Outside SAFETY.md, f77eac4 had 259 lines naming 5.18.108, 164 of them matching the 5.18.108 marker pattern.",
+   "source": "grep -n '^## 5.18.10' at both commits; git diff --stat; git grep counts"
+  },
+  {
+   "item": "The suite reference and counts",
+   "detail": "Each was checked:\n- E5 and E6: 317 files, 24,282 ok and 13 FAIL each; the 13 lines are exactly the listed container and date-aged ones; cli_data_dir read 19 ok in E5.\n- 317 runners, the same list on d8aa5ce and /home/user/r108-suite.\n- quote_from_ucrm: 368 copies (67/123/24/37/25/16/76). SUITE's three regexes split them 74/123/171, disjoint and covering all 368.\n- quote_company_mutants: 66 labels, split 34/32.\n- quote_followup: 768 copies, besides wa_send_budget's 68 (655 at 3767406).\n- voice_ack K02 uses '2026-12-31' (K_steps.php:29).\n- /tmp/claude-0 is 0700; /home/user/r108-suite is world-readable at 3767406.",
+   "source": "qfb/release_E5.log, release_E6.log (anchored counts); php load of the mutant arrays; grep of labels; ls -ld"
+  },
+  {
+   "item": "The 5.18.108 precedent in docs/77",
+   "detail": "§QF.14: three cuts, ba8f787 → f8881d4 → 3767406, each keeping the author date 2026-12-11 10:43:12; cut 3 declared three tests that cut 2 had left undeclared. §QF.14.1: E5 and E6 equal, 13 known failures. §QF.15.1: the derivation driver's pin rules, which d8aa5ce satisfies (one non-merge commit on 3767406, manifest 5.18.109, plugin paths only).",
+   "source": "docs/77:2110-2212, :2216-2233; git show -s ba8f787 f8881d4 3767406; git rev-list --count 3767406..d8aa5ce"
+  },
+  {
+   "item": "State during this check: the questions are answered and §R.6 is written",
+   "detail": "d9aafef (04:46:31 UTC) records QUESTIONS' O-4, O-5, O-TAG and O-IDS as recommended, and O-KB1, O-PAUSE and O-8E at their defaults. 27901fe (04:51:20 UTC) adds docs/81 §R.6 (RD1–RD26). §R.6 takes up most of DEPLOY's items and settles its open points: RD8 and RD19 on E, V and U; RD10 on the copy keep list; RD26 on a re-cut. The layer job (pid 11085) was still running at 04:52 UTC, inside catalogue_direct.",
+   "source": "git log -4; docs/81:392-461; ps; scratchpad/cut109/layer_summary.txt"
+  }
+ ]
+}

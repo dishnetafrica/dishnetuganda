@@ -1,0 +1,285 @@
+{
+ "part": "Part E — an existing customer writes: one fixed reply, then staff (draft §Y, lines 901-1835; with its mentions in §K H0/H2/H3, §L H-04/S-02/N-3 and the release layer, §M M0/M0b, §N, §P)",
+ "summary": "Part E is not built at 3767406. None of these exist: lib/ExistingCustomer.php, ExistingCustomerSendFailed, DishNetTools::liveServices or strictServiceRows, AlertService::existingCustomer, or any existing_customer_* key. Most of what §Y relies on is in files that 5.18.108 did not touch, so those citations keep their lines: DishNetTools, ConversationService, HumanTakeover, VoiceAck, MediaWorker, evo_webhook, EvoWebhookGuard, WaSendBudget, NoAiAlert, LineOwner, ChannelContext, OfferAudience, QuoteTracker, BurstMerge, WorkerBase, CrmApiClient, wa_watchdog, followup_scan, EmailReplyPolicy, WaSeenMarks, QuotedAlert and the others. Several citations moved: the worker's lines, mostly by +3 before the send and +20 to +88 after it, plus AlertService, Handover, FollowUpPolicy, followup_run, DishNetAiBrain and QuoteInPlay.\n\nThree things change what the design must say:\n\n1. **The check's position (conflict).** 5.18.108 placed Part QF's YES/payment check at W:331-335, exactly where Part E's check goes. Part QF's own design already settled the order: Part E runs first, and QF58 moved to 5.18.109 (root docs/77 :700-708, :962, :1910). So Part E's check goes after W:330 and before W:331. §Y.3's statement that nothing between the check and askBrain makes a reply must be corrected.\n\n2. **A new \"a colleague will…\" promise (major gap).** The YES/payment fixed reply, followed by its hand-over, is invisible to Part E's arming forms 2 and 3. Without a fix, a second automated promise can follow it.\n\n3. **The release layer (blocker).** The layer §L/§M asks Part E to build — the 5.18.108 layer (r108_revert.php, with \"5.18.108 (root docs/77 §…)\" markers) — now exists and belongs to Part QF. Built as written, Part E's hunks would be taken as 5.18.108's. Part E must join the shared 5.18.109 layer (r109_revert.php, which docs/80 also names) under the number this draft is published as.\n\nSmaller points:\n- **already-built:** AlertService::handover's keyed routing (`<key>`, `<key>:owner`), and set_config's escalation-word and 1–168-hour refusal blocks, are ready patterns for Part E.\n- **own_len and threadText:** Part E's stored row must carry no own_len, so QF treats it as operator text: it is not a model reply, and the follow-up gate reads it whole.\n- **Part XT:** wa_no_ai_tag sits ahead of Part E exactly as wa_no_ai does, but it changes NoAiAlert and re-anchors mutants_X. So \"Part X's tests run unmodified\" now holds for Part E only.\n- **Part FW:** its both-modes strip and its A10/R16 prompt check need nothing from Part E. The 5.18.109 deploy script must print H0.\n- **Readings:** N-E1 is read and LIVE_STATUSES [1, 3] stands, because 5.18.108 changed nothing N-E1–N-E4 read.\n- **Migrations:** none (093 is Part H/N's, 094 Part XT's).",
+ "items": [
+  {
+   "id": "E-01",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§Y.3 'Where' (draft 1051-1069); §Y.4 rows Part Q / Part K (1223-1225); root docs/77 §QF.6.2 (:700-708), :962, §QF.12 (:1910)",
+   "finding": "At 3767406, handle() calls Part QF's payment/YES check `$ai = $this->quotationYesTurn($convId, $channel, $phone, $message, $voiceTurn);` (W:331-334) between the voice turn's re-check (W:326-330) and `if ($ai === null) $ai = $this->askBrain($context);` (W:335). That is exactly where §Y.3 puts Part E's check.\n\n§Y.3 says that nothing between the check and askBrain makes a model call or a lead write, apart from Part U's recompute and captureContact. At 3767406 the YES check also sits there. It sends a fixed reply (QF_YES_REPLY, QF_YES_UNSURE or QF_PAID_REPLY, W:2603-2607) and hands over after the send through escalateYes (W:489-496, W:2785). escalateYes calls Handover::escalate, which writes needs_human, a wa.escalation event and an alert on `escalate:conv:<id>:yes|paid:<row>`.\n\nPart QF's design already fixed the order for 5.18.109. Part E's check comes first, then Part U's recompute, then Part L's captureContact, then the YES check, then the strict item-3 re-check, then askBrain. Its words: \"Part E… Its check runs first. An existing customer gets Part E's reply, never this one\" (docs/77 :962). QF58 was moved to 5.18.109 (docs/77 :1910).\n\nThe six inherited hand-over paths are still exactly six before the check. escalateYes, and the fee refusal inside connectionQuoteStep (W:2505-2513), both run after it.",
+   "resolution": "1. Insert Part E's check after W:330 and before Part QF's comment at W:331. That hunk sits directly above a 5.18.108-marked hunk, so it must carry its own 5.18.109 marker.\n2. Amend §Y.3: no model call, no lead write and no Part QF YES/payment reply happens between the check and askBrain, except Part U's recompute and captureContact. Name the YES check (W:334) among the steps that follow.\n3. Add a §Y.4 row: \"Part QF, a YES or a payment claim to a live assistant quotation (full layout on) → Part E's fixed reply and alert; never the YES reply, no escalate:conv:<id>:yes|paid alert, no wa.escalation (QF58)\".\n4. Add to the 'What Part E's own code never does' list: no YES/payment reply, and no escalateYes.",
+   "code_771": "W:323-327 voice re-check; W:328 $ai = $this->askBrain($context);",
+   "code_3767406": "W:326-330 voice re-check; W:331-334 QF comment and quotationYesTurn(); W:335 askBrain fallback"
+  },
+  {
+   "id": "E-02",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§Y.5 form 3 (draft 1270-1276); §Y.11 (1538-1553); review 1 R1-A12",
+   "finding": "5.18.108 added a new automated 'a person will reply' message: the YES/payment fixed reply (W:2603-2607).\n- It is stored as role assistant, with metadata {channel, own_len:0, cq_yes:{of,kind,option}} (replyMeta, W:2815).\n- It is followed by Handover::escalate with alreadyAnswered=true, so no holding line is sent and none is stored with \"handover\":true.\n\nPart E's forms do not see it:\n- Form 3 reads only `\"handover\":true` rows and wa_voice_acks.\n- Form 2 excludes `escalated`, and HumanTakeover::judge returns `escalated` only after team_message, inbox_reply and handset_media (HumanTakeover.php:121-166).\n\nThis matters when Part E did not recognise the customer on the YES turn: Part E was off or out of scope, an E4 read failed, the index missed, or the claim write threw. If that customer writes again inside existing_customer_reply_hours, Part E sends its fixed reply as a second automated promise. That is the R1-A12 case form 3 was built to stop for holding lines.",
+   "resolution": "1. Form 3 also counts an outbound assistant row whose metadata matches `VoiceAck::metaHas('metadata', '\"cq_yes\":')` inside the window. Compare created_at with UtcClock::stamp, as for the holding line.\n2. The typing guard stays on form 1 only.\n3. Add an EX case: a YES reply row inside the window, then a typed message → no fixed reply, the in-window alert, the mark.\n4. Add a weakened copy: the cq_yes arming removed.\n5. §K H0's check number must also have had no YES/payment reply in the window."
+  },
+  {
+   "id": "E-03",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Y.3 A3, storeMessage metadata (draft 1166-1172)",
+   "finding": "At 3767406 the worker's own reply row takes its metadata from replyMeta() (W:414-416, defined at W:2815).\n- With the full layout off, it is the old string.\n- On Uganda with connection_quote_full_enabled on, it is an array with own_len, and with cq or cq_yes where they apply.\n\nTwo Part QF readers key on own_len:\n- yesModelAsked (W:2716-2732) treats every assistant row carrying own_len as a 'model reply'.\n- FollowUpPolicy::threadText (FollowUpPolicy.php:45-77) reads an own_len row as its prefix only, with operator texts stripped.\n\nPart E's row is {channel, source: existing_customer}, an array encoded once, with no own_len. So Part QF reads it as operator text: never 'the newest model reply', and always scanned whole by the follow-up gate. That is the right outcome, but §Y does not say it.",
+   "resolution": "State that Part E's row never carries own_len, cq or cq_yes. Like the holding line, it is fixed operator text. Two consequences follow:\n- QF's condition 7 never reads it.\n- The gate scans it whole in both threadText modes, so the escalation-word refusal on existing_customer_reply_text stays load-bearing.\n\nPin the exact metadata keys in an EX case, run once with connection_quote_full_enabled on and once off."
+  },
+  {
+   "id": "E-04",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Y.11 known limits (draft 1521-1561); E4",
+   "finding": "When Part E fails open, the turn goes 'to the assistant'. The fail-open cases are a failed C5 read, a claim write that throws, conversation 0, an out-of-scope number, or the switch off. At 3767406 such a turn continues into quotationYesTurn (W:334).\n\nPart QF's conditions 5 and 6 cannot see Part E's earlier fixed reply or its mark:\n- condition 5 is HumanTakeover::since, and Part E's row is no person;\n- condition 6 is yesEscalatedSince, and Part E writes no wa.escalation.\n\nSo inside Part E's window, an E4 turn that is a YES or a payment claim to a live full-layout quotation gets QF's reply and hand-over after Part E's fixed reply.",
+   "resolution": "Add it to §Y.11 as a stated limit: it is E4 applied to Part QF's fixed path, and needs no code change. Add one EX case that pins it."
+  },
+  {
+   "id": "E-05",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§Y.7 (draft 1312-1317, 1328-1345); §Y.2 Alerts (1009-1025)",
+   "finding": "AlertService::handover() now takes `string $key = ''` (AlertService.php:96). Its keyed branch (:99-117) repeats the routing exactly:\n- the owner's copy goes on `<key>:owner` through notifyTo;\n- the central copy goes on `<key>` unless wa_handover_copy_central is off, and always when there is no owner or the owner has no phone.\n\nThat is the key-suffix convention §Y.7 specifies, and wa_handover_copy_central is already read by an added 5.18.108 line (R108_SETTINGS).\n\nIts texts ('🔴 … the AI needs a human') and its fixed 30-minute cooldown are the hand-over's, not Part E's. The unkeyed branch is now at :118-136.",
+   "resolution": "1. Write existingCustomer() as a mirror of the keyed branch (:102-117), with Part E's own texts and keys and a cooldown of existing_customer_alert_cooldown_hours×60. The keys are existing:conv:<id>[:doubt|:failed][:try<n>], plus :owner and :quote.\n2. Do not route it through handover(). mutants_K V34a/V34b and mutants_F V34w-b anchor handover() and escalate() lines.\n3. Place existingCustomer() so that its 5.18.109 hunk does not merge with handover()'s 5.18.108 hunk.\n4. Re-cite 'routes exactly as handover()' as AlertService.php:96-137."
+  },
+  {
+   "id": "E-06",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§Y.6 settings and validation (draft 1290-1308)",
+   "finding": "tools/set_config.php at 3767406 already holds, in Part QF's block (:572-601, just before `$warn = [];` at :603), the two refusal kinds Part E needs:\n- an escalation-word refusal for a reply text (connection_quote_yes_reply and _unsure, :593-601, EmailReplyPolicy::scanForEscalation);\n- a whole-hours 1–168 refusal (connection_quote_yes_hours, :586-592).\n\nThe same block also holds the switch-order refusals (:574-585). tenant_profile's enum refusal is at :481-489 and the placeholder refusal at :471-476.\n\n§Y.6 gives the two hours keys as 'a whole number 1–168, else 12/3' but does not say whether set_config refuses an out-of-range value. Part QF both refuses and falls back at read time.",
+   "resolution": "1. Add Part E's blocks after :601, with 5.18.109 markers: existing_customer_reply_text refused for an escalation word or more than 300 characters; existing_customer_scope refused unless sales or all.\n2. State whether _reply_hours and _alert_cooldown_hours are refused at set_config. Recommended: refuse, as connection_quote_yes_hours does, and keep the read-time fallback.\n3. Add the five $FLAGS entries after Part QF's (:158-173).\n4. Part E needs no order check against quote_fees_enabled or connection_quote_full_enabled."
+  },
+  {
+   "id": "E-07",
+   "kind": "stale-claim",
+   "severity": "blocker",
+   "design_ref": "§L 'the 5.18.108 release layer' (draft 2713-2740), §M 'Throughout' (2746-2747), §Y.13",
+   "finding": "§L/§M tell every part, Part E included, to build the 5.18.108 layer:\n- tests/fixtures/r108_revert.php, with R108_DECLARED, R108_HELD and R108_SETTINGS;\n- a `5.18.108 (root docs/77 §…)` marker on every hunk;\n- r107_less built on r108_less;\n- FX XB01–XB05 re-pointed.\n\nPart QF built all of that in 5.18.108:\n- r108_revert.php:27-112, with R108_MARK `5\\.18\\.108[^\\n]{0,40}root docs/77 §` at :30;\n- r107_revert.php now reads r108_less first;\n- FX_defects.php:419 makes XB01–XB05 judge r108_less;\n- YB_boundary.php adds YB01–YB05.\n\nroot docs/77 is now Part QF's design. If Part E's hunks carry the marker as written, r108_less takes them out as 5.18.108's, and the YB checks fail:\n- YB01: ExistingCustomer.php and the other new files are undeclared;\n- YB03: lib/DishNetTools.php is in R108_HELD (r108_revert.php:107-110);\n- YB04: the tree cannot be reduced to 771a3c1's.\n\nThe §L citations are also stale. R107_HELD is at r107_revert.php:189-195 (was 186-193), and FX XB01–XB05 at FX_defects.php:413-536.",
+   "resolution": "Build into the shared 5.18.109 layer that Part FW names (docs/80:393, tests/fixtures/r109_revert.php):\n1. R109_DECLARED entries for each Part E file.\n2. R109_SETTINGS with the five existing_customer_* keys.\n3. The marker `5.18.109 (root docs/NN §Y…)`, where NN is the number this draft gets when published. It is not 77, which is Part QF's.\n4. r108_less_build reads r109_less first, as r107_less_build now reads r108_less.\n5. YB01–YB05 judge r109_less(root).\n6. An r109_outside check for every copy a layered boundary judges: XBM7 in lib/QuotedAlert.php, U24 in cron/followup_send.php, QN8 in tests/test_quote_company.php. None of them is in a file Part E changes.\n\nRewrite §L/§M's paragraph accordingly."
+  },
+  {
+   "id": "E-08",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Y.7 'NoAiAlert is therefore not touched, and Part X's tests run unmodified: NA00–NA20, XW00–XW10 and NM1–NM39' (draft 1319-1321); §Y.12 'Part X's suites run unmodified' (1684)",
+   "finding": "The statement is true of Part E alone at 3767406: NoAiAlert.php, X_noai.php, XW_noai_web.php and mutants_X.php are all unchanged by 5.18.108.\n\nBut 5.18.109 also carries Part XT. Part XT gives the private NoAiAlert::recipient() a trailing `bool $byLead = true`, adds `tagged()`, and re-anchors Part X's weakened copies (docs/78 :461, :487-492).",
+   "resolution": "Reword the statement: Part E touches none of NoAiAlert, X_noai.php, XW_noai_web.php or mutants_X.php; Part XT changes NoAiAlert and re-anchors mutants_X (docs/78 §XT.4.7–§XT.4.8). Run Part E's suite after Part XT's re-anchoring."
+  },
+  {
+   "id": "E-09",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§Y.2 (1000-1001), §Y.4 Part X row (1218), §Y.12 Precedence (1666), §K H0 (2307-2311), A5 (1192)",
+   "finding": "Part XT's held() covers both lists. It replaces Part X's read at W:247 (noAiHolds, W:2060-2072) and in onDead's noAiDead (call at W:1751, defined at W:2092-2109), and it also changes the watchdog (wa_watchdog.php:80-97) and the other sites (docs/78 :433-444).\n\nPart E's own-claim look-up, typing guard and check all run after W:247, and A5 runs after noAiDead. So a tag-held number never reaches Part E, exactly as a wa_no_ai number never does.\n\n§Y and §K H0 name only wa_no_ai.",
+   "resolution": "1. §Y.2: 'Part E writes no wa_no_ai or wa_no_ai_tag row'.\n2. §Y.4: add a row 'Part XT (tag-held) → no reply; XT's alert (NoAiAlert::tagged)'.\n3. §Y.12: add a precedence case with a tag-held number.\n4. §K H0: the check number carries no 'No Auto Reply' tag.\n5. Merge note: Part E's A5 branch goes after the noAiDead line that Part XT edits."
+  },
+  {
+   "id": "E-10",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§Y.2 Follow-ups, §Y.6 (built-in text), §K, the 5.18.109 release",
+   "finding": "Part FW touches three things Part E meets:\n1. FollowUpPolicy::threadText gains a second strip, in both modes, of the plugin's fixed sentences on outbound rows (docs/80 §FW.3.5, :254-264). Part E's built-in text is not on its legacy list and need not be: EmailReplyPolicy::scanForEscalation at 3767406 matches neither the built-in text nor the E1 example (both 'escalate' => false).\n2. FW's A10/R16 prompt check applies every part's declared prompt replacements (§FW.3.9, :398-405). Part E changes no prompt.\n3. FW's 5.18.109 deploy script prints each part's owner steps after a PASSED --after-only (:439-441).",
+   "resolution": "1. Part E declares no prompt replacement to A10/R16 and no strip entry.\n2. Part E gives the 5.18.109 deploy script and its rehearsal (scripts/harness/deploy-5.18.109/) its owner step H0 and its after-copy checks: the five keys absent, and ExistingCustomer::LIVE_STATUSES === [1, 3] in the installed copy."
+  },
+  {
+   "id": "E-11",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Y.12 test id (draft 1565-1566)",
+   "finding": "The list of existing prefixes is stale. At 3767406 tests/quote_followup also holds QB, QG, QT, QV, QY and YB from 5.18.108, with mutants_QF.php, and Part XT claims XT_tag.php and mutants_XT.php (docs/78 :591). EX is still unused, and sections are loaded by glob (tests/test_quote_followup.php:35, :44).",
+   "resolution": "Update the list. Keep EX_existing.php and mutants_EX.php."
+  },
+  {
+   "id": "E-12",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§M M0 'it needs N-E1 read first' (2748); §N 'N-E1 blocks M0' (2763); §Y.13 last line (1743)",
+   "finding": "N-E1 was read on 3 Dec and 5 Dec (§Y.9), and LIVE_STATUSES is pinned at [1, 3]. 5.18.108 changed nothing that N-E1–N-E4 read: DishNetTools, ConversationService and the registry are unchanged, and the worker's log line 'identified customer, %d live service(s)' only moved, from W:586 to W:617.",
+   "resolution": "Say that N-E1 is read and M0 is no longer blocked. An optional re-run of scripts/part-e-readings.sh on the deployed 3767406 would only refresh the counts from 5 Dec."
+  },
+  {
+   "id": "E-13",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K H0 (2302-2318), the switch order (2299-2300); §K H2 (2343)",
+   "finding": "§K orders H0–H3 only. 5.18.109 also carries:\n- Part FW's owner steps (docs/80 §FW.3.10 steps 4–9), which include Part QF's switch-on: quote_fees_enabled, then connection_quote_full_enabled;\n- Part XT's steps (docs/78 §XT.4.14).\n\nH0's check stays valid with QF's switches on, because Part E wins on a YES (E-01). Its number conditions need the additions from E-02 and E-09. H2's 'Part E (on since H0) … intercepts it' still holds; the YES check now follows captureContact, per docs/77 §QF.6.2.",
+   "resolution": "In the cross-part §K, keep H0 with no switch prerequisites, and state that Part E may go on before or after QF's switch-on. Add the two H0 conditions: no tag-held number, and no YES/payment reply in the window."
+  },
+  {
+   "id": "E-14",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Y.12 tests and weakened copies (1563-1728); root docs/77 QF58 (:1547), §QF.12 (:1910)",
+   "finding": "QF58 ('Part E's existing customer → Part E's reply, never the YES one') was moved by Part QF to 5.18.109 and is now Part E's to carry. §Y.12 has a weakened copy for 'the check moved before Part X', but none for the check moved after Part QF's YES check. Its E3 equality cases were written for a single follow-up scan mode, but at 3767406 threadText has two (own_len on and off).",
+   "resolution": "1. Add QF58 to EX, or to QY with Part E on. Set both QF switches on and give the customer a live cq row inside connection_quote_yes_hours. 'YES 1' and a payment claim then each give Part E's reply and alert, no escalate:conv:<id>:yes|paid key, no wa.escalation and no cq_yes row. Control: Part E off → QF's reply.\n2. Add a weakened copy that places Part E's check after quotationYesTurn, caught by QF58.\n3. Run the E3 cases with connection_quote_full_enabled on and off."
+  },
+  {
+   "id": "E-15",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§Y.2 Follow-ups (draft 1033-1040); §Y.8 gate row (1361)",
+   "finding": "At 3767406 the follow-up gate reads FollowUpPolicy::threadText($thread, $qfOwnOnly, $config). The call is at cron/followup_run.php:129-131 (getMessages, then threadText), $qfOwnOnly = FeeProducts::fullOn() is set at :40-42, and threadText is at FollowUpPolicy.php:45-77. Gate 6 moved to FollowUpPolicy.php:377-386.\n\nUnder the full layout, model rows are read as their own_len prefix with operator texts removed. Rows without own_len, Part E's included, are read whole. Part FW adds the both-modes outbound strip.",
+   "resolution": "Re-cite the lines and say Part E's row is read whole in every mode. The conclusion stands: a text with an escalation word would close follow-ups as escalated, and the built-in text matches none."
+  },
+  {
+   "id": "E-16",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.3 order list (1051-1061), own-claim look-up (1071-1089), typing guard (1091-1098)",
+   "finding": "Only the lines moved; the order of the steps is unchanged. New lines in handle():\n- burst-carried W:234;\n- J8 W:238;\n- Part X W:247;\n- DishNet-number check W:253-259;\n- reply route and policy W:266-274;\n- lineOwner reset W:213, set W:269-271;\n- Part K reset W:215, set in buildContext W:726;\n- human pause W:281, answeredMeanwhile W:286 (block W:280-290);\n- step-aside W:294;\n- voice gates W:299-305;\n- Part X's indicator skip W:243-247;\n- typing W:313;\n- gather W:318;\n- buildContext W:321 (defined W:519), beginTurn W:565, linkToCrm W:573;\n- voice re-check W:326-330;\n- askBrain W:335.\nThe one new step before askBrain is Part QF's YES check at W:334 (E-01).",
+   "resolution": "Re-cite the lines. The own-claim look-up goes before W:266 and the typing guard before W:313.",
+   "code_771": "W:231, 235, 244, 251-258, 263-271, 211/266-268, 213, 278, 283, 277-287, 291, 296-302, 240-244, 310, 315, 318, 534, 542, 323-327, 328",
+   "code_3767406": "W:234, 238, 247, 253-259, 266-274, 213/269-271, 215(+726), 281, 286, 280-290, 294, 299-305, 243-247, 313, 318, 321, 565, 573, 326-330, 335"
+  },
+  {
+   "id": "E-17",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.2 six inherited hand-over paths (988-999); §Y.4; §Y.11",
+   "finding": "The six paths at their new lines:\n1. Reply route W:266-274; replyRoleOrRefuse's escalate W:1781-1783; refusedByPolicy W:1795-1817. refusedByPolicy now has `?array $yes = null`, but the reply-route call (W:273) passes none, so this path is unchanged.\n2. Voice out of order: W:299-305 and W:2190-2218. Any assistant row still counts, Part E's included.\n3. Voice mode switched off: W:326-329.\n4–5. MediaWorker.php:156-172, 258, 320, 484: file unchanged.\n6. onDead: W:1736-1760.\n5.18.108 adds no path before the check.",
+   "resolution": "Re-cite the lines and keep 'six'.",
+   "code_771": "W:263-271, 1701-1703, 1715-1729, 296-302, 2102-2130, 323-326, 1656-1680",
+   "code_3767406": "W:266-274, 1781-1783, 1795-1817, 299-305, 2190-2218, 326-329, 1736-1760"
+  },
+  {
+   "id": "E-18",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.3 A2–A5 (1156-1204); §Y.2 conversation 0 (980-981); §Y.3 re-run (1077-1081); §Y.5 time zones (1277-1278)",
+   "finding": "New lines:\n- bookkeeping never throws: W:389-391;\n- claimOwnEcho first: W:392-401;\n- store only above 0: W:403;\n- wa_message_id: W:408-413 (the metadata line is now replyMeta at W:414-416);\n- claimOwnEcho's silent failure: W:1719-1722;\n- the registry_unreadable throw: W:1804-1806;\n- onDead: W:1736, with the noAiDead call at W:1751;\n- conversation 0: W:1885-1886;\n- parked event dropped: W:1660-1671;\n- the two process zones: W:1614-1620;\n- post-send QuotedAlert: W:487, followed now by QF's escalateYes block at W:489-496.",
+   "resolution": "Re-cite the lines. Part E's A2–A4 branch stays its own and returns before W:342. Its A5 branch goes after W:1751.",
+   "code_771": "W:369-371, 372-381, 383, 388-393, 1639-1642, 1720-1723, 1656, 1797-1798, 1580-1591, 1534-1540, 465",
+   "code_3767406": "W:389-391, 392-401, 403, 408-413(+414-416), 1719-1722, 1804-1806, 1736(+1751), 1885-1886, 1660-1671, 1614-1620, 487(+489-496)"
+  },
+  {
+   "id": "E-19",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.2 identity and services (921-953), alerts (1010-1013), §Y.4 (1223-1228), C5 (1115-1118)",
+   "finding": "New lines:\n- identity: W:543;\n- the sales services read and has_service: W:607-620, with the log line at W:617;\n- support's raw list: W:623-627;\n- the accounts number's getAccount: W:644-649;\n- handoverOwner: W:2237-2242;\n- Part K's quotedOn and quotedLookup: W:2250-2272;\n- quotedRecipient: W:2295;\n- Part K's substitution: W:2343-2356;\n- asksForHuman and the office line: W:1039;\n- the step-aside's asksForHuman: W:1922;\n- the voice acknowledgement: handle() W:205, its dispatch W:208, handleVoiceAck W:2129-2139;\n- Part Q's rows: W:913, now after FeeProducts::split (W:901-910).",
+   "resolution": "Re-cite the lines.",
+   "code_771": "W:512, 576-589, 592-595, 613-617, 2149-2154, 2162-2184, 2255-2268, 989, 1834, 203, 2041-2051, 872",
+   "code_3767406": "W:543, 607-620, 623-627, 644-649, 2237-2242, 2250-2272, 2343-2356, 1039, 1922, 205/208, 2129-2139, 913"
+  },
+  {
+   "id": "E-20",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.2, §Y.7, §Y.8, F-D (941-943), E8 (1323-1326)",
+   "finding": "New lines in the other files 5.18.108 changed:\n- AlertService.php: handover :96-137 (was :96-125); the ledger row :161-172 (was :142-153); check-then-set :143-150 and :224-258 (was :124-131, :205-239); a key kept after a doubtful send :143-166 (was :124-147).\n- Handover.php: escalate :20-84 (was :20-83); it gained `$alertKey`, and needs_human plus wa.escalation are unchanged.\n- FollowUpPolicy.php: mayAutoSend's level check :156-158 (was :112-114); its state check :177-180 (was :133-136); the staff category :441-443 (was :396-398); gate 6 :377-386 (was :333-340).\n- cron/followup_run.php: the scan text :129-131 (was :126-127); the draft for approval :209-221 (was :205-217).\n- DishNetAiBrain.php: F-D's 'Prospect, not yet a customer' line :1677-1678 (was :1635-1636), still printed from is_lead.\n- QuoteInPlay.php: recipient() :280 (was :254).",
+   "resolution": "Re-cite the lines. F-D and F-C stay outside Part E."
+  },
+  {
+   "id": "E-21",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§Y.2, §Y.5, §Y.8, §Y.9 citations to files 5.18.108 did not change",
+   "finding": "These files are byte-identical at 3767406, so every §Y line citation in them holds:\n- lib: DishNetTools.php (67-137, 131-136, 158/163-172, 592/594), ConversationService.php (86, 155, 402-411, 600-608, 740-747, 846/857-861, 962), HumanTakeover.php (29, 30, 38, 121-168, 161-166, 195-199), VoiceAck.php (48, 171-172, ackedWithin 364, metaHas 429), LineOwner.php:47, ChannelContext.php:57, NoAiAlert.php:78-113, WaSendBudget.php (278-288, 427-431, 737-758), EvoWebhookGuard.php:175-182, OfferAudience.php (46, 215-216), QuoteTracker.php:336, BurstMerge.php:129-160, CrmApiClient.php (94, 463, 477, 486-488, 491, 114-123), QuoteChase.php:246, EmailReplyPolicy.php (111-117, 122-133), WaSeenMarks.php:69-75, QuotedAlert.php, StaffJobsGate.php, UtcClock.php, SqliteStore.php, KycService, FtthCrmService, CustomerAccountService, WinBack.php:39-40, CustomerIdentity, WaAutoReplyService:667, UcrmCustomerDataGateway:204-205;\n- workers: WorkerBase.php (62-64, 96-99, 141, 212-219), MediaWorker.php (156-172, 258, 320, 353-365, 484);\n- other: evo_webhook.php (191-194, 212-233, 494-497), cron/wa_watchdog.php (47-53, 79-95, 99-111), cron/followup_scan.php (57, 85, 112, 149), migrations/046:14, cron_maintenance.php:1215, includes/api/api_crm_misc.php, includes/api/api_whatsapp.php, tools/sales_followup.php, run_worker.php.\n\nSpot-checked: DishNetTools :67, :131-136, :163-172, :594; HumanTakeover :29-38, :121-166, :195-199; VoiceAck :48, :171; LineOwner :47; ChannelContext :57; MediaWorker :156-172, :353-365.",
+   "resolution": "No change to these citations."
+  },
+  {
+   "id": "E-22",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§Y.3 C5 'the raw list is kept beside the context' (1115-1118); §Y.13 build steps",
+   "finding": "Integration details the design does not yet give:\n- The per-turn reset now ends with `$this->qfOpts = null;` (W:218).\n- The services lists to keep are read at W:609 (sales) and W:625 (support).\n- The 5.18.109 layer's YB05-like check will judge Part E's added runtime lines against QFU_I_RULES (PHP 7.4) and its settings list.\n- wa_handover_copy_central is already read by an added 5.18.108 line, so it is not new to R109_SETTINGS.\n- The design does not say where ExistingCustomerSendFailed lives.",
+   "resolution": "1. Reset Part E's own per-turn state (the kept services list and the claim result) in the W:213-218 block.\n2. Keep the list at W:609 and W:625.\n3. Name the file for ExistingCustomerSendFailed, for example lib/ExistingCustomerSendFailed.php or a class inside lib/ExistingCustomer.php.\n4. Keep the added code PHP 7.4-clean.\n5. Declare the five keys in R109_SETTINGS."
+  },
+  {
+   "id": "E-23",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§Y.3 C4/C5; §Y.4 Part Q row; 'What Part E's own code never does'",
+   "finding": "These 5.18.108 changes are neither read nor bypassed in any way that matters to Part E:\n- FeeProducts::split (archived plans out, fees out of hardware; W:901-910, wrapped in try/catch);\n- the full layout (ConnectionQuote::renderFull);\n- guardReply's fee sums and the own_text/cq record (W:996-1007, W:1267-1299);\n- BrainContext's fee leaves;\n- the prompt's FEES and QUOTATION rules;\n- set_config's switch order.\n\nC5 reads only the status of service rows, and Part E makes no model call. Archiving plans under QF-O15 does not change a service's status, so customers on an archived '– existing customers' plan still count. On Part E's fail-open path the turn is 3767406's, with QF's prompt, guard and YES check.",
+   "resolution": "Nothing to change. Optionally say in §Y.4 that the switches quote_fees_enabled and connection_quote_full_enabled have no effect on Part E's turn."
+  },
+  {
+   "id": "E-24",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§L H-04 (2425), S-02 (2463), N-3 (2500-2503); §P (2866-2868, 2883, 2905-2906)",
+   "finding": "The other parts' cases and limits that mention Part E still hold at 3767406:\n- Part E's needs_human mark and its unchanged mayAutoSend refusals (FollowUpPolicy.php:156-158, :177-180) keep S-02 and §P's approval-only draft true.\n- N-3's order gains Part QF's YES check after captureContact (docs/77 §QF.6.2), which leaves N-3's expectations unchanged.\n- §P's 'Hi' limit and 'only flagged, not routed to Part E' are unchanged.",
+   "resolution": "No change beyond the E-01 order wording, and re-citing FollowUpPolicy's lines."
+  }
+ ],
+ "files": [
+  {
+   "path": "dishnet-hybrid-sudan/workers/AiReplyWorker.php",
+   "change": "Part E's state, reset in the per-turn block (W:213-218). The raw services list, kept from buildContext (W:609 sales, W:625 support). The own-claim look-up before the reply route (before W:266): it resolves LineOwner and quotedLookup itself and goes to A1. The typing guard before W:313. The check (C1–C5, A1–A4, its own sendText, claimOwnEcho, the claim update, storeMessage with event_key wa_existing_customer and metadata {channel, source} with no own_len) inserted after W:330 and before Part QF's YES check at W:331-335. The A5 branch in onDead after the noAiDead line (W:1751), which Part XT also edits. Every hunk carries a 5.18.109 marker; one sits directly above a 5.18.108 hunk."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/ExistingCustomer.php",
+   "change": "New. C1–C5, with LIVE_STATUSES = [1, 3] and the warn line for an unexpected status code. The scope and settings readers, with their fallbacks. The claim in existing_customer_locks.json through SqliteStore::withLock, pruned after 8 days. Arming forms 1–3, with form 3 also counting cq_yes rows (E-02). The Inbox mark."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/ExistingCustomerSendFailed.php (or a class inside ExistingCustomer.php; the design must name it)",
+   "change": "New exception class thrown on a certain send failure (A4), and recognised in onDead (A5)."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/DishNetTools.php",
+   "change": "Add liveServices($clientId, bool $short = true), using CrmApiClient::withTimeouts(3, 5) when short, and the static strictServiceRows(?array). The file is in R108_HELD (r108_revert.php:107-110), so it needs a 5.18.109 marker and a declaration."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/lib/AlertService.php",
+   "change": "Add existingCustomer(), mirroring handover()'s keyed branch (:102-117) with Part E's texts, keys (existing:conv:<id>[:doubt|:failed][:try<n>], plus :owner and :quote) and cooldown. The quotation owner comes through QuoteInPlay::recipient (:280) and is de-duplicated with QuotedAlert::handoverDigits. handover() itself is left as it is. The file is in R107_HELD and was changed by 5.18.108."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/set_config.php",
+   "change": "Five $FLAGS entries, after Part QF's at :158-173. Refusal blocks after :601: the reply text refused for an escalation word or more than 300 characters, the scope enum, and the hours ranges if refusal is chosen (E-06). The file is in QF_HELD 'F' and CD_I_KEPT."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tools/sales_followup.php",
+   "change": "show reports existing_customer_enabled and existing_customer_scope beside the other switches."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/EX_existing.php",
+   "change": "New section EX (§Y.12), plus QF58 and the cases from E-02, E-03, E-04, E-09 and E-14."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/quote_followup/mutants_EX.php",
+   "change": "New: §Y.12's weakened copies, plus 'check after quotationYesTurn' and 'cq_yes arming removed'."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/tests/fixtures/r109_revert.php (shared with Parts FW, XT, H, S, N, L and V/U)",
+   "change": "R109_DECLARED entries for every Part E file, and R109_SETTINGS with the five keys. r108_revert.php's r108_less_build reads r109_less first. YB_boundary.php and the other layered checks judge r109_less(root). Add r109_outside."
+  },
+  {
+   "path": "dishnet-hybrid-sudan/SAFETY.md, dishnet-hybrid-sudan/manifest.json (shared)",
+   "change": "Part E's lines in the 5.18.109 VERSION LOG; the version line (one change, made by the release)."
+  },
+  {
+   "path": "scripts/deploy-5.18.109.sh and scripts/harness/deploy-5.18.109/ (repository root, shared)",
+   "change": "Part E's after-copy checks (keys absent, LIVE_STATUSES [1, 3]) and its owner step H0, printed after a PASSED --after-only."
+  }
+ ],
+ "migrations": [
+  "None for Part E. The claim lives in the plugin's store (existing_customer_locks.json), as AlertService's locks do. 5.18.108 added no migration. 093 is Part H/N's (wa_price_hi, wa_conversations.lead_ask_at) and 094 is Part XT's (docs/78:251)."
+ ],
+ "settings": [
+  "existing_customer_enabled — bool; absent means off; Uganda only; no prerequisite switch (independent of quote_fees_enabled and connection_quote_full_enabled)",
+  "existing_customer_scope — text, sales or all; default all (E6); refused otherwise at set_config; an unreadable stored value reads as all",
+  "existing_customer_reply_text — text; blank means the built-in 'Thank you for contacting DishNet. Our customer care team will get back to you shortly.'; refused for an escalation word (as connection_quote_yes_reply is, set_config.php:593-601) or more than 300 characters; a matching value stored some other way falls back to the built-in text with a warn line",
+  "existing_customer_reply_hours — whole number 1–168, default 12; decide whether set_config also refuses an out-of-range value, as it does connection_quote_yes_hours (:586-592)",
+  "existing_customer_alert_cooldown_hours — whole number 1–168, default 3; same decision",
+  "All five are declared in R109_SETTINGS. wa_handover_copy_central is already read by 5.18.108's keyed handover branch, so it is not new."
+ ],
+ "tests": [
+  "tests/quote_followup/EX_existing.php: EX00 onward, as in §Y.12. Fictitious numbers; fake uCRM, Evolution and clock; the real SqliteStore; uCRM requests counted; conversations starting in new, and the mark's cases also in bot_active.",
+  "QF58, moved from 5.18.108 (docs/77 :1547, :1910): both QF switches on, a live cq row within connection_quote_yes_hours. 'YES 1' and a payment claim each give Part E's reply and alert, with no escalate:conv:<id>:yes|paid key, no wa.escalation and no cq_yes row. Control: Part E off → QF's YES reply.",
+  "Form 3 counts a cq_yes reply row inside the window: no second promise, the in-window alert, the mark (E-02).",
+  "Part E's stored row metadata is exactly {channel, source: existing_customer}, with no own_len, cq or cq_yes. The follow-up gate's text contains it whole with connection_quote_full_enabled on and off (E-03, E-15).",
+  "An E4 turn inside the window that is a YES to a live full-layout quotation → QF's reply (the stated limit, E-04).",
+  "Precedence: a Part XT tag-held number → no reply and no Part E alert, as for wa_no_ai (E-09).",
+  "E3 equality cases run in both threadText modes (own_len on and off), and with Part FW's both-modes strip (E-14).",
+  "set_config refusals: an escalation word in the text, more than 300 characters, a scope other than the two, and out-of-range hours if refusal is chosen. The built-in text matches no escalation word (re-checked at 3767406: no match).",
+  "tests/quote_followup/mutants_EX.php: §Y.12's list, plus 'Part E's check placed after quotationYesTurn' (caught by QF58) and 'the cq_yes arming removed'.",
+  "Part X's and Part XT's suites (X_noai, XW_noai_web, mutants_X as XT re-anchors them, XT_tag, mutants_XT) and Part QF's QY, QT, YB and mutants_QF run green with Part E built and its switch off and on.",
+  "The 5.18.109 boundary (r109_revert.php): every Part E hunk is 5.18.109-marked and declared; YB01–YB05 judged on r109_less(root); the layered copies (XBM7, U24, QN8) planted outside the 5.18.109 windows."
+ ],
+ "open_questions": [
+  "Owner: with Part QF's full layout on, an existing customer's 'YES 1' or 'I have paid' to the assistant's quotation gets Part E's fixed reply and Part E's alert. This follows docs/77 :962, Part E first. That alert says only that an existing customer wrote and asks staff to answer. It does not carry the YES hand-over's instruction to make the uCRM quotation with the Regulatory Fee, or to check the payment first. Should Part E's alert add one fixed clause in that case, for example 'they replied YES to the assistant's quotation' or 'they say they have paid'? Recommended: no change. Part E's alerts never quote message content, and staff read the chat."
+ ]
+}

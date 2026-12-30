@@ -1,0 +1,40 @@
+  ok   108-8m2 the switches off as 108-8f0 printed them, the wording NOT restored: the switch-on texts stay, the kept copy with them
+  ok   108-8m the rollback, ROLLBACK typed, under the clock: PASSED (exit 0) — 771a3c1 serving, every file 5.18.108 changes 5.18.107's again, every ladder key and every key of the script's LK list as before it (this rehearsal's reading: one lk reading at each end, its digest 16 characters and no place unread — a place lk cannot read drops out of the digest — its control, an undecodable stand-in for kyc_config.json, read unread=k; review 4, S-4), its record written
+  ok   108-8m' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it
+  ok   108-8m'' the quarantine's own --check: PASSED
+  ok   108-8m the rollback typed with the wording not restored: before the question rb_pre108's capitals and QD25's restore; after the put-back, Part QF off, THE THREE TAX TEXTS ARE NOT ALL QF-O12'S INTERIM SENTENCE AFTER THE ROLLBACK (other, other, interim) — once this run has ended, QD25's restore, its own command, alone
+  ok   108-8m' QD25's restore as printed after the put-back, RESTORE typed, run under 5.18.107 ('installed 5.18.107': on 5.18.107's tree alike): restored, the copy renamed (mode 600), the texts the interim sentence in k and s
+  ok   108-8m" --rollback with 5.18.107 serving (RB_NOTHING): nothing to roll back, LK-RB1 not judged, no question, no record; RB108 reads the texts the interim sentence — nothing to restore — and Part QF off; PASSED
+  ok   108-8m-RD the --redeploy, DEPLOY typed, under the clock: PASSED, 3767406 serving, every file installed as the pin has it, its state file's REDEPLOY 1
+  ok   108-8m-RD' MG-G1 092 present and whole; MG-CA1 whole on one fresh copy; NS-G1 Part QF's two switches off in all four places, K's, Q's and W.1's reported; NS-B1 the same after DEPLOY; R7 the ledger's last row the same; LK-CA2 every _schema_checks row unchanged
+
+== 108-8 (step 10). 8k: both on as printed, ROLLBACK typed anyway; 5g: the --redeploy refused while on; 8k1–8k5: the repairs as printed, the refused order first, nothing left behind; 8l: p planted; 8k6 ==
+  ok   108-8k0 both on as 6b printed them: '1' in k and s
+  ok   108-8k the rollback, ROLLBACK typed, under the clock: PASSED (exit 0) — 771a3c1 serving, every file 5.18.108 changes 5.18.107's again, every ladder key and every key of the script's LK list as before it (this rehearsal's reading: one lk reading at each end, its digest 16 characters and no place unread — a place lk cannot read drops out of the digest — its control, an undecodable stand-in for kyc_config.json, read unread=k; review 4, S-4), its record written
+  ok   108-8k' rb_pre108 read the ladder and Part QF before ROLLBACK; LK-RB1 every ladder key, in every place, as before it
+  ok   108-8k'' the quarantine's own --check: PASSED
+  ok   108-8k' before the question, as 8b: both READS ON IN k+s in capitals, the off commands each alone in QD14's order; the question says on, on — ROLLBACK typed anyway
+  ok   108-8k after the put-back: both READ ON IN k+s AFTER THE ROLLBACK in capitals — 5.18.107's set_config cannot turn them off, a redeploy refuses; the repair, 5.18.108's own set_config from the release commit against the data folder, connection_quote_full_enabled's first, each alone with its note, the 'then' line between; then the quarantine's --check before the --redeploy; the 'deploy again' paragraph; no p/d note (k and s only)
+  ok   108-8k" the repairs and the off command 8k printed are the script's own assignments (QF_FULL_REPAIR_CMD, QF_FEES_REPAIR_CMD, QF_FULL_OFF_CMD)
+  ok   108-5g
+  ok   108-5g' NS-G1 names quote_fees_enabled in k, s and connection_quote_full_enabled in k, s — no p/d capitals (k and s only); the keys unchanged
+  ok   108-8k1-0 the two tools' own words, counted in each from Git: 5.18.107's set_config's refusal of a key it does not manage (and it names connection_quote_full_enabled nowhere), 5.18.108's order rule
+  ok   108-8k1 QF_FULL_OFF_CMD as printed before the question, run now that 5.18.107's set_config is installed: '"connection_quote_full_enabled" is not one of the settings this tool manages', nothing saved — no LK key moved in k, s, p or d (the line's exit status is its tee's)
+  ok   108-8k5-0 8k5's reading and its control: a folder made by mktemp -d as the book's owner through the stand-in's own exec path is seen (one more, the list moved), and after its removal the reading is as before; the live vault, the data folder's names and the ledger each read
+  ok   108-8k2 QF_FEES_REPAIR_CMD first (the refused order): 'Not yet: connection_quote_full_enabled is on …', nothing saved — no LK key moved in k, s, p or d, both readings read (review 1, P7-5: two readings that failed alike would move nothing); k and s '1'; 8k5: no tmp folder or vault left, the live vault, the data folder's names and the ledger as before
+  ok   108-8k3 QF_FULL_REPAIR_CMD as printed: '  connection_quote_full_enabled = 0' — the LK reading moves at that key alone, in k and s; 8k5: nothing left behind
+  ok   108-8k4 QF_FEES_REPAIR_CMD as printed, now in its order: '  quote_fees_enabled = 0' — that key alone moves, in k and s; both '0'; 8k5: nothing left behind
+  ok   108-8l0 the plant (a FIXTURE): quote_fees_enabled '1' in <plugin>/data/config.json (p), after both repairs, kept first — its record, and its bytes where it was there (review 1, P7-2)
+  ok   108-8l --rollback with 5.18.107 serving (RB_NOTHING) and p planted: quote_fees_enabled READS ON IN p AFTER THE ROLLBACK, and RB108 THE REPAIR WRITES k AND s ONLY — where a switch reads on in p or d as well, send the log file first; quote_fees_enabled's repair alone; PASSED, no record
+  ok   108-8l' a weakened copy whose p/d pattern matches nothing: the capitals and the repair still printed, the p/d note gone — caught
+  ok   108-8l"
+  ok   108-8l"' after both repairs a --check still refuses on p, with 3a's capitals sentence: the repair writes k and s only, and this script writes neither (design §B.13)
+  ok   108-8l* p put back by the fixture, nothing kept; k and s '0'
+  ok   108-8k6 --rollback (RB_NOTHING) after the repairs: Part QF read off in every place after the rollback — a later --redeploy is not refused for them; LK-RB1 not judged; the texts interim; PASSED, no question, no record
+  ok   108-8k6' a 5.18.108 --check with '0' present in k and s: NS-G1 ok, K's, Q's and W.1's switches reported as found — GO, nothing changed: what the --redeploy of step 11 needs
+  ok   108-8i every rb_pre108 of this section (14: declined, typed and not verified) holds QD30's note once — after §QF.16 step 2, take the exact names off the new plans first, then rename the old ones back and un-archive them, never archiving alone — and none waits for a drain
+  ok   108-8zz the exit (step 11's entry): 771a3c1 (5.18.107) serving, every file 5.18.108 changes 5.18.107's; Part QF's two switches '0' in kyc_config.json and the store row (the repairs, as printed); K, Q and W.1 '1'; the interim tax sentences in both places; 092 in the ledger; nothing kept, no trigger armed, no kept wording copy
+  ok   STEP109 P2.5 /root/dnb-5.18.109 absent at the step's end — no tool of the release wrote outside the sandbox (repair-093.sh's default folder; every run here gives DNB_REPAIR_LOG_DIR); where present, read what wrote it before anything
+  ok   STEP109 P2.5 /tmp at the boundary (decided, round 4): no entry made during the step but by the step's own processes (owner the harness's or the book's, made since the step began, a name the step's processes use, held by none) — any other is named here, never carried by the snapshot and never removed
+  note  STEP109 P2.5 boundary: PASS=4037 FAILN=3 — this step 55 passed, 0 failed; the snapshot next
+devsnap109: step P2.5 — PASS=4037 FAILN=3 FAIL_PRE109=?; 4 server(s); files.tar 3.1G; /tmp entries carried 1, the step's own 0 (removed at EXIT), other 0 (each a FAIL above); pending record /home/user/rh109/record/rec/step-P2.5.pending (seq109.sh makes it the .done once this process has exited)

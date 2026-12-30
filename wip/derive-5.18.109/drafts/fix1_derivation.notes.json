@@ -1,0 +1,493 @@
+{
+ "edits": [
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "partMG's own header: the old 'Open, recorded' note is out of date (the tool no longer runs only under 5.18.109). It is replaced by review 1's decisions.",
+   "old": "# Open, recorded (not decided here): scripts/repair-093.sh (27c10cd) refuses unless 5.18.109 is installed, so MG-G1's\n# refusal on a redeploy over a partial 093 names it as an engineer's step and asks for the log first (task #46's review).\n",
+   "new": "# Review 1 (21 Dec): scripts/repair-093.sh (2a59ae0) runs under 5.18.109 or 5.18.108 and repairs one shape alone, so\n# MG-G1's and MG-CA1's refusals, and MG-CA2's PARTIAL FAIL, name it for that shape only (mg093_fix) and otherwise say\n# that no tool of this release repairs the book (R1, S7); MG-CA2's PARTIAL line is judged only where MG-CA1 did not read\n# 093 whole in the same run (S1, R2); MG093_BROKEN, set where a recorded 093 not whole is established, keys partH's\n# closing line (C1, R7); the wait names its own ending, wait or unread (X2).\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "C1/R7 and R1/S7: mg_after resets MG093_BROKEN and declares rp, which holds MG-CA1's shape for MG-CA2 to read.",
+   "old": "  local inst=\"$1\" mg o sub v at au=\"\" cu seen=\"\" wk=\"\" ok1=\"\" ok2=\"\" ok3=\"\" r1 r9 log l1 mk mkt okl pl wl w9 i\n  NA_P1=\"\"; MG093_SAY=\"\"   # set only by this run's NA-CA1 probe; 093's first failure, for the summary's lead (partH)\n",
+   "new": "  local inst=\"$1\" mg o sub v at au=\"\" cu seen=\"\" wk=\"\" ok1=\"\" ok2=\"\" ok3=\"\" rp=\"\" r1 r9 log l1 mk mkt okl pl wl w9 i\n  # MG093_BROKEN: 1 where this run establishes a recorded 093 that is not whole — MG-CA1's not-whole reading or\n  # MG-CA2's judged PARTIAL line — for the summary's closing line (partH; review C1, R7). rp: MG-CA1's reading has\n  # the one shape scripts/repair-093.sh repairs (fix), another (other), or was not taken (empty) (review R1, S7)\n  NA_P1=\"\"; MG093_SAY=\"\"; MG093_BROKEN=\"\"   # set only by this run's NA-CA1 probe; 093's first failure, for the summary's lead (partH)\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "X2: the wait sets MG093_SAY=wait only where it ended with the ledger read and 093 absent. This makes two literal assignments; partH's regex is unaffected.",
+   "old": "    MG_CA1_R=bad; MG093_SAY=\"${MG093_SAY:-wait}\"\n    if [ \"$MG_WAIT\" = \"absent\" ]; then bad093 \"MG-CA1 093 is not in the live",
+   "new": "    MG_CA1_R=bad   # MG093_SAY by the wait's own ending (review X2): absent says wait, a ledger that did not answer unread\n    if [ \"$MG_WAIT\" = \"absent\" ]; then MG093_SAY=\"${MG093_SAY:-wait}\"; bad093 \"MG-CA1 093 is not in the live"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "X2: a wait that ended on a ledger that did not answer sets MG093_SAY=unread, so the summary uses its unread lead and reason.",
+   "old": "    else bad093 \"MG-CA1 $( [ -n \"$wk\" ] && echo \"the live migration ledger answered",
+   "new": "    else MG093_SAY=\"${MG093_SAY:-unread}\"; bad093 \"MG-CA1 $( [ -n \"$wk\" ] && echo \"the live migration ledger answered"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7 and C1/R7: MG-CA1's not-whole arm sets MG093_BROKEN. It names scripts/repair-093.sh only for the one shape that tool repairs (mg093_fix); otherwise it says no tool of this release repairs the book.",
+   "old": "        *) MG_CA1_R=bad; MG093_SAY=\"${MG093_SAY:-whole}\"; bad093 \"MG-CA1 093 on a fresh copy after the copy is not whole ($o; the reviewed checksum ${MIG109_LAST_MD5:0:16}…, ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column): the runner never re-runs a file it has recorded, and every later deploy refuses until it is whole — its repair is scripts/repair-093.sh (an engineer's step: send the log file first). Nothing 5.18.109 ships reads 093, so no reply is affected\" ;;",
+   "new": "        *) MG_CA1_R=bad; MG093_SAY=\"${MG093_SAY:-whole}\"; MG093_BROKEN=1; mg093_fix \"$o\" && rp=fix || rp=other; bad093 \"MG-CA1 093 on a fresh copy after the copy is not whole ($o; the reviewed checksum ${MIG109_LAST_MD5:0:16}…, ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column): the runner never re-runs a file it has recorded, and every later deploy refuses until it is whole — $( [ \"$rp\" = \"fix\" ] && echo \"its repair is scripts/repair-093.sh (an engineer's step: send the log file first)\" || echo \"no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape — send the log file\" ). Nothing 5.18.109 ships reads 093, so no reply is affected\" ;;"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "S1/R2: MG-CA2's comment states the new rule.",
+   "old": "  # MG-CA2 — migration.log: its OK and PARTIAL lines for 093 are judged; its checksum WARNING never is a FAIL of MG-CA2's",
+   "new": "  # MG-CA2 — migration.log: its OK line for 093 is judged, and its PARTIAL line where MG-CA1 did not read 093 whole in\n  # this run (review S1, R2); its checksum WARNING never is a FAIL of MG-CA2's"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "S1/R2: a PARTIAL line is judged only where MG-CA1 did not read 093 whole in this run; otherwise it is a note. C1/R7: MG093_BROKEN is set. R1/S7: the repair is named by MG-CA1's shape (fix, other, or not established).",
+   "old": "  [ \"$pl\" = \"0\" ] || { MG_CA2_R=bad; MG093_SAY=\"${MG093_SAY:-partial}\"; bad093 \"MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; its repair is scripts/repair-093.sh (an engineer's step: send the log file first). Nothing 5.18.109 ships reads 093, so no reply is affected\"; }\n",
+   "new": "  # under MG-CA1's whole reading a PARTIAL line is history: the runner never rewrites it, and the engineer's repair\n  # writes no log, so it stays until halving drops it — RD35: a PARTIAL 093, its repair, then --after-only PASSED\n  # (review S1, R2)\n  if [ \"$pl\" != \"0\" ] && [ -z \"$ok3\" ]; then MG_CA2_R=bad; MG093_SAY=\"${MG093_SAY:-partial}\"; MG093_BROKEN=1; bad093 \"MG-CA2 migration.log holds a PARTIAL line for 093 ($pl): a statement of 093 was refused when a boot ran it — the runner never runs it again, and every later deploy refuses until it is whole; $( case \"$rp\" in fix) echo \"its repair is scripts/repair-093.sh (an engineer's step: send the log file first)\" ;; other) echo \"no tool of this release repairs this book (MG-CA1 above) — send the log file\" ;; *) echo \"whether scripts/repair-093.sh repairs it is not established, MG-CA1 not having read 093 on a copy (above) — send the log file first\" ;; esac ). Nothing 5.18.109 ships reads 093, so no reply is affected\"\n  elif [ \"$pl\" != \"0\" ]; then note \"MG-CA2 migration.log holds a PARTIAL line for 093 ($pl) from a boot that ran it in part: the runner never rewrites the line, and MG-CA1 reads 093 whole now (its checksum ${MIG109_LAST_MD5:0:16}…, its _schema_checks row ${MIG109_SC##*:} of ${MIG109_SC##*:}, its five objects and its column, no row after it), so it was put whole since, by hand (scripts/repair-093.sh) — history, not judged\"; fi\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "S1: in the deploy run, the 'no OK line' note is keyed on the PARTIAL count. A file logs either OK or PARTIAL, so a PARTIAL line explains the missing OK line.",
+   "old": "    else note \"MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093 IN migration.log, THOUGH THE LEDGER HOLDS IT:",
+   "new": "    elif [ \"$pl\" != \"0\" ]; then note \"MG-CA2 no OK line for 093 in migration.log: the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file\"\n    else note \"MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093 IN migration.log, THOUGH THE LEDGER HOLDS IT:"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "S1: the --after-only note for MG_CA2_SEEN=0 is keyed on the PARTIAL count too.",
+   "old": "      0) note \"MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093, AND STAGE R OF THE DEPLOY READ NONE EITHER (MG_CA2_SEEN=0), AFTER ITS WAIT SAW 093 IN THE LEDGER: the runner writes the ledger row and the OK line microseconds apart, so neither halving nor a later trim explains it\" ;;",
+   "new": "      0) if [ \"$pl\" != \"0\" ]; then note \"MG-CA2 no OK line for 093, and stage R of the deploy read none either (MG_CA2_SEEN=0): the boot that ran it logged a PARTIAL line for it instead ($pl, above) — the runner writes one or the other for a file\"\n         else note \"MG-CA2 NOT ESTABLISHED — NO OK LINE FOR 093, AND STAGE R OF THE DEPLOY READ NONE EITHER (MG_CA2_SEEN=0), AFTER ITS WAIT SAW 093 IN THE LEDGER: the runner writes the ledger row and the OK line microseconds apart, so neither halving nor a later trim explains it\"; fi ;;"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "C1/R7: mg_after's closing comment now names MG093_BROKEN.",
+   "old": "  # it (RD6, RD35): they are MG093_FAIL's, and MG093_SAY names the first (wait, unread, whole, partial) for partH",
+   "new": "  # it (RD6, RD35): they are MG093_FAIL's; MG093_SAY names the first (wait, unread, whole, partial) and MG093_BROKEN\n  # a recorded 093 not whole (review C1, R7), for partH"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7: mg093 reads objsql=part where every present object is as 093 makes it but some are absent, so 'nothing in another shape' can be decided. The values same and none are unchanged.",
+   "old": "        $objs = $got === [] ? 'none' : ((count($want) === 5 && $got == $want) ? 'same' : 'differs');\n",
+   "new": "        // objsql: none; same; part — every object present as 093 makes it, some absent (scripts/repair-093.sh's\n        // REPAIRABLE: review R1, S7); differs — one present in another shape, or the reference not built whole\n        $objs = $got === [] ? 'none' : (count($want) !== 5 ? 'differs' : ($got == $want ? 'same'\n            : (array_intersect_key($want, $got) == $got ? 'part' : 'differs')));\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7: adds MG093_FIX, the shell function mg093_fix. It is true only for the one shape scripts/repair-093.sh repairs (its REPAIRABLE).",
+   "old": "  case \"$NA_CA1_R|$NA_P1\" in \"bad|?\"*) MG_SAY=na ;; esac\n}'''\n",
+   "new": "  case \"$NA_CA1_R|$NA_P1\" in \"bad|?\"*) MG_SAY=na ;; esac\n}'''\nMG093_FIX = r\"\"\"# mg093_fix READING — 5.18.109 (root docs/81 §R.6.5 RD35; review R1, S7): true where an mg093 reading has the one\n# shape scripts/repair-093.sh repairs, its REPAIRABLE — 093 recorded once with the reviewed checksum as the ledger's\n# last row, no row after it, nothing of it in another shape (objects none, part or same; its column none or same; its\n# _schema_checks row missing or 6 of 6), and not whole. That script never changes the ledger and never alters what\n# exists, so no tool of this release repairs another shape: MG-G1's and MG-CA1's refusals name it for this one alone.\nmg093_fix() {\n  case \"$1\" in \"mig093=1 cks=${MIG109_LAST_MD5:0:16} sc=\"*\" last=$MIG109_LAST after=0 at=\"*) ;; *) return 1 ;; esac\n  case \"$1\" in *\" objsql=differs \"*|*\" colsql=differs \"*) return 1 ;; esac\n  case \"$1\" in *\" sc=${MIG109_SC##*:}/${MIG109_SC##*:} objects=5/5 objsql=same col=1 colsql=same \"*) return 1 ;; esac\n  case \"$1\" in *\" sc=missing \"*|*\" sc=${MIG109_SC##*:}/${MIG109_SC##*:} \"*) return 0 ;; esac\n  return 1\n}\n\"\"\"\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7: inserts mg093_fix right after bad093, as an asserted edit, so MG-G1 (stage A) and mg_after can both call it.",
+   "old": "                     why=\"bad093\")\n",
+   "new": "                     why=\"bad093\")\n    b93 = [l for l in doc.t.split(\"\\n\") if l.startswith(\"bad093() { MG093_FAIL=\")]\n    if len(b93) != 1:\n        raise SystemExit(\"PART MG: bad093 is not defined once\")\n    doc.insert_after(b93[0] + \"\\n\", MG093_FIX, why=\"mg093_fix: the one shape scripts/repair-093.sh repairs (review R1, S7)\")\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7 (Git facts first): asserts that repair-093.php and .sh at HEAD hold what mg093_fix mirrors, including that its WHOLE is the deploy's whole, and that they hold the 5.18.108 next step (--check with --redeploy).",
+   "old": "    # the runner: the same at 3767406 and the pin, holding what the modes and the notes read\n",
+   "new": "    # the engineer's repair, scripts/repair-093.sh at the development HEAD (review R1, S7): its WHOLE is the deploy's\n    # mg093 whole, and it repairs one shape alone — 093 recorded once from the installed file as the ledger's last row,\n    # nothing after it, nothing of it in another shape, something missing — so mg093_fix names it for that shape alone\n    rpp = git(ctx[\"dev\"], \"show\", \"HEAD:scripts/repair-093.php\").decode()\n    rps = git(ctx[\"dev\"], \"show\", \"HEAD:scripts/repair-093.sh\").decode()\n    for s in (\"if ($rows < 2)\", \"if ($ck === $ref['md5'])\", \"if ($last === MIG)\", \"if ($after === 0)\", \"if ($ledger > 0) {\",\n              \"if ($rows === 0) return ['NOT_RUN', $lines];\", \"if ($other > 0) return ['UNREPAIRABLE', $lines];\",\n              \"return [$missing === 0 ? 'WHOLE' : 'REPAIRABLE', $lines];\", \"if ($r === $ref['objs'][$n])\",\n              \"elseif ($c === $ref['col'])\", \"elseif ((int)$sc[0] === 6 && (int)$sc[1] === 6)\"):\n        if rpp.count(s) != 1:\n            raise SystemExit(f\"PART MG: scripts/repair-093.php at HEAD does not hold, once, what mg093_fix mirrors: {s!r}\")\n    for s in ('case \"$VER\" in 5.18.109|5.18.108) ;;', \"bash scripts/deploy-5.18.109.sh --check --redeploy\",\n              \"It never changes the runner's ledger (_migrations)\"):\n        if s not in rps:\n            raise SystemExit(f\"PART MG: scripts/repair-093.sh at HEAD does not hold {s!r} (review R1, R3, S7)\")\n    # the runner: the same at 3767406 and the pin, holding what the modes and the notes read\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "C1/R7: MG093_BROKEN is reset with the other stage variables.",
+   "old": "MG093_SAY=\"\"; MG_WAIT=\"\"",
+   "new": "MG093_SAY=\"\"; MG093_BROKEN=\"\"; MG_WAIT=\"\""
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "S1/R2: mg_after's head comment, rewrapped by _w.",
+   "old": "MG-CA2 judges 093's OK and PARTIAL lines in migration.log.",
+   "new": "MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 did not read 093 whole in this run."
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7: MG-G1's comment about 093, rewrapped by _w.",
+   "old": "reads 093; its repair is an engineer's step (scripts/repair-093.sh), never this script's.",
+   "new": "reads 093; its repair, for the one shape scripts/repair-093.sh repairs (mg093_fix), is an engineer's step, never this script's."
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "R1/S7: MG-G1's refusal names scripts/repair-093.sh only for the REPAIRABLE shape. Otherwise it says no tool of this release repairs the book and asks for the log file.",
+   "old": "so no reply is affected; its repair is an engineer\\'s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first. Nothing was changed\" ;;\\n'",
+   "new": "so no reply is affected; $( mg093_fix \"$o\" && echo \"its repair is an engineer\\'s step (scripts/repair-093.sh, root docs/81 §R.6.5 RD35) — send the log file first\" || echo \"no tool of this release repairs this book: its ledger records 093 otherwise than the reviewed file, or a migration after it, or something of 093 stands in another shape or without its ledger row — send the log file\" ). Nothing was changed\" ;;\\n'"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "partMG's result checks: mg093_fix defined once and called twice, MG093_BROKEN set twice, and MG-CA2's guarded PARTIAL present once.",
+   "old": "(\"$MIG109_LAST:ok:OK:$MIG109_STMTS\", 1)):",
+   "new": "(\"$MIG109_LAST:ok:OK:$MIG109_STMTS\", 1),\n                 (\"mg093_fix() {\", 1), ('mg093_fix \"$o\"', 2), (\"MG093_BROKEN=1\", 2),\n                 ('  if [ \"$pl\" != \"0\" ] && [ -z \"$ok3\" ]; then MG_CA2_R=bad;', 1)):"
+  },
+  {
+   "file": "wip/derive-5.18.109/partMG.py",
+   "count": 1,
+   "why": "Hand-over: ctx['mg109'] gains the new names and fix (MG093_FIX), for partZ's Z31 and its copies.",
+   "old": "\"MG093_SAY\", \"db_mig109\", \"MIG109_\"))",
+   "new": "\"MG093_SAY\", \"MG093_BROKEN\", \"mg093_fix\", \"db_mig109\", \"MIG109_\"),\n                        fix=MG093_FIX)"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C1/R7 and S2: adds RD35_HEAD, the keyed RD35_CLOSE and RD35_WHY's three reasons. Adds WHY93, the one keyed block (MG093_BROKEN first, then MG093_SAY unread, else the next boot), and RVS11_DOC.",
+   "old": "RD35_CLOSE = (\"DO NOT ROLL BACK FOR THIS — nothing reads 093; a rollback cannot repair it and would block every \"\n              \"redeploy; send the log\")\n",
+   "new": "RD35_HEAD = \"DO NOT ROLL BACK FOR THIS — nothing reads 093\"\nRD35_CLOSE = RD35_HEAD + \"; $MG093_WHY; send the log\"   # its reason keyed once, before the verdicts (WHY93)\n# RD35's three reasons, each verbatim in root docs/81 §R.6.5 as the derivation's review 1 amends RD35 (C1, R7): a\n# recorded 093 not whole established by this run (MG093_BROKEN, partMG's); 093 not read (MG093_SAY unread); 093 only not\n# yet applied (MG-CA1's wait, or R7's case alone)\nRD35_WHY = (\"a rollback cannot repair it and would block every redeploy until its repair\",\n            \"whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy \"\n            \"refuses until its repair; --after-only reads it again\",\n            \"the runner applies it at the next boot under either release; --after-only reads it again\")\nWHY93 = (\"# 5.18.109 (root docs/81 §R.6.5 RD35, keyed by the derivation's review 1, C1 and R7): the closing line's reason —\\n\"\n         \"# a recorded 093 not whole established in this run (MG093_BROKEN, partMG's), 093 not read (MG093_SAY unread), or\\n\"\n         \"# 093 only not yet applied (MG-CA1's wait, or R7's case alone), which the runner applies at the next boot\\n\"\n         'if [ \"${MG093_BROKEN:-}\" = \"1\" ]; then MG093_WHY=\"' + RD35_WHY[0] + '\"\\n'\n         'elif [ \"${MG093_SAY:-}\" = \"unread\" ]; then MG093_WHY=\"' + RD35_WHY[1] + '\"\\n'\n         'else MG093_WHY=\"' + RD35_WHY[2] + '\"; fi\\n')\nRVS11_DOC = \"the AI check's log holds every plan and product the assistant sees\"   # RVS-11, narrowed by the review (S2)\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "partH's docs/81 check: each of RD35's three reasons, its head and RVS-11's narrowed sentence must stand in docs/81 at HEAD. This replaces the old full closing line.",
+   "old": "    for s in (RD35_CLOSE, RVC14, \"a staff member's own phone, held only by a staff-only test client\", \"7–10 days earlier\",",
+   "new": "    for s in RD35_WHY + (RD35_HEAD, RVS11_DOC, RVC14, \"a staff member's own phone, held only by a staff-only test client\",\n                         \"7–10 days earlier\","
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C1/R7 and R1/S7: the VERDICT comment says how the reason is keyed, and that the repair is named for its one shape only.",
+   "old": "# never re-runs a recorded file, and every redeploy is refused until it is repaired by hand, an engineer's step that\n# partMG's FAIL lines name (scripts/repair-093.sh: named there, never printed here as a command). The checks line\n# counts 093's apart.\n",
+   "new": "# never re-runs a recorded file, and every redeploy is refused until it is whole — partMG's FAIL lines name the\n# engineer's repair (scripts/repair-093.sh: named there, never printed here as a command) for the one shape it repairs.\n# The closing line's reason is keyed once, before the leads (WHY93; review C1, R7): a rollback would block every\n# redeploy where partMG established a recorded 093 not whole (MG093_BROKEN); not established where 093 could not be\n# read; the runner applies it at the next boot where it was only not yet applied (a wait, R7's case). The checks line\n# counts 093's apart.\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C1/R7: one placeholder for WHY93, after the NA lead and before 093's lead, so all three closing sites read the same MG093_WHY.",
+   "old": "  echo \"  A STAFF ALERT AND NO HAND-OVER.\"\nfi\nif [ \"${MG093_FAIL:-0}\" != \"0\" ]; then\n",
+   "new": "  echo \"  A STAFF ALERT AND NO HAND-OVER.\"\nfi\n__WHY93__\nif [ \"${MG093_FAIL:-0}\" != \"0\" ]; then\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "R1/S7: the lead for whole and partial no longer promises a repair by hand for every shape. It defers to the FAIL line, which names a repair only where one of this release applies.",
+   "old": "  echo \"  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS REPAIRED BY HAND — AN ENGINEER'S\"\n  echo \"  STEP, NAMED IN THAT FAIL LINE; SEND THE LOG FILE FIRST.\" ;;",
+   "new": "  echo \"  NEVER RE-RUNS A FILE IT HAS RECORDED, AND EVERY LATER DEPLOY IS REFUSED UNTIL 093 IS WHOLE — THAT FAIL LINE NAMES\"\n  echo \"  THE ENGINEER'S REPAIR WHERE ONE OF THIS RELEASE CAN MAKE IT SO; SEND THE LOG FILE FIRST.\" ;;"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 3,
+   "why": "C1/R7: at all three sites (the verdict, NOT YET's 093 line, FAILED's 093 branch) the closing line's reason becomes $MG093_WHY. 'DO NOT ROLL BACK FOR THIS — nothing reads 093' and 'send the log' stay.",
+   "old": "nothing reads 093; a rollback cannot repair it and would block every redeploy; send the log",
+   "new": "nothing reads 093; $MG093_WHY; send the log"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C1/R7: the placeholder is replaced by WHY93, and asserted to occur once.",
+   "old": "    doc.between(CHECKS_OLD, END_16385, w(CHECKS_NEW) + w(VERDICT) + w(owner) + END_16385, keep_ends=False,",
+   "new": "    if VERDICT.count(\"__WHY93__\\n\") != 1:\n        raise SystemExit(\"PART H: the verdicts hold no one place for RD35's keyed reason (WHY93)\")\n    doc.between(CHECKS_OLD, END_16385, w(CHECKS_NEW) + w(VERDICT.replace(\"__WHY93__\\n\", WHY93)) + w(owner) + END_16385,\n                keep_ends=False,"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "Hand-over: h_verdict gains WHY93 as its third element, for partZ's Z31 and its copies.",
+   "old": "h_verdict=(RD35_V, RD35_CLOSE)",
+   "new": "h_verdict=(RD35_V, RD35_CLOSE, WHY93)"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "partH's result check: WHY93 occurs once, before 093's lead, and there are exactly three MG093_WHY= assignments.",
+   "old": "    if vo.count(RD35_CLOSE) != 3:\n        _fail(\"RD35's closing is not in the 093 verdict, NOT YET's 093 line and FAILED's 093 branch\")\n",
+   "new": "    if vo.count(RD35_CLOSE) != 3:\n        _fail(\"RD35's closing is not in the 093 verdict, NOT YET's 093 line and FAILED's 093 branch\")\n    if vo.count(WHY93) != 1 or t.count(\"MG093_WHY=\") != 3 \\\n            or not 0 <= vo.find(WHY93) < vo.find('if [ \"${MG093_FAIL:-0}\" != \"0\" ]; then\\n  echo\\n'):\n        _fail(\"RD35's closing reason is not keyed once, before 093's lead, on MG093_BROKEN and MG093_SAY (review C1, R7)\")\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "S2: only fw-wording.sh's log carries the fee's amount and never a name or a number. The sentence no longer describes the AI check's log.",
+   "old": "  echo \"                    deploy-5.18.N.sh runs. It asks you to type YES. Its log, in /root/dnb-sales, and the AI check's\"\n  echo \"                    (step 6) carry the fee's amount, a price from uCRM, never a name or a number:\"",
+   "new": "  echo \"                    deploy-5.18.N.sh runs. It asks you to type YES. Its log, in /root/dnb-sales — not the AI check's\"\n  echo \"                    (step 6) — carries the fee's amount, a price from uCRM, never a name or a number:\""
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "S2: the AI check's log is described truthfully: every plan and product with its price, and recent messages with replies (masked). It is read on the server and sent only as its own header says.",
+   "old": "  echo \"                    the plans the assistant offers — its log carries the fee's amount, a price from uCRM, never a name\"\n  echo \"                    or a number; and N-FW3 (scripts/fee-wording-readings.sh, read-only, its own command, its log in\"\n  echo \"                    /root/dnb-sales) — no UCC, URA or withheld product in the Knowledge Base rows.\" ;;",
+   "new": "  echo \"                    the plans the assistant offers — its log holds every plan and product the assistant sees, by name\"\n  echo \"                    with its price, and recent customer messages with their replies (phone numbers, e-mails and kit\"\n  echo \"                    numbers masked): read it on the server, and send it only as its own header says; and N-FW3\"\n  echo \"                    (scripts/fee-wording-readings.sh, read-only, its own command, its log in /root/dnb-sales) — no\"\n  echo \"                    UCC, URA or withheld product in the Knowledge Base rows.\" ;;"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "S4: partH's own paragraph says the refusal describes the remedy (5.18.108's off pair) and prints no command.",
+   "old": "        \"off values, with its positive control in the same reading: NO-GO while either reads on, naming the places; the \"\n        \"remedy printed is 5.18.108's own off pair, connection_quote_full_enabled first (its set_config manages both). \"",
+   "new": "        \"off values, with its positive control in the same reading: NO-GO while either reads on, naming the places; the \"\n        \"refusal describes the remedy, 5.18.108's own off pair, connection_quote_full_enabled first (its set_config \"\n        \"manages both), and prints no command. \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "S4: the same sentence in the header text (H7).",
+   "old": "             \"read them: NS-G1 refuses otherwise, and NS-B1 again after DEPLOY is typed; the remedy printed is 5.18.108's \"\n             \"own off pair, connection_quote_full_enabled first (its set_config manages both). existing_customer_enabled, \"",
+   "new": "             \"read them: NS-G1 refuses otherwise, and NS-B1 again after DEPLOY is typed; the refusal describes the remedy, \"\n             \"5.18.108's own off pair, connection_quote_full_enabled first (its set_config manages both), and prints no \"\n             \"command. existing_customer_enabled, \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C2: the --after-only list marks FW-CA1 as a note (the deploy run judged it) and names FW-G1 (b)–(d), which is read again.",
+   "old": "EVU-CA1, EVU-ON, SC-CA1, FW-CA1 and \"\n             \"O15-CA1; QF-CA1",
+   "new": "EVU-CA1, EVU-ON, SC-CA1, O15-CA1, FW-CA1 \"\n             \"(a note: the deploy run judged it) and FW-G1 (b)–(d) again; QF-CA1"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "C2: the same mark in the description of the --after-only option.",
+   "old": "SC-CA1, FW-CA1, O15-CA1 and FW-G1 \"",
+   "new": "SC-CA1, FW-CA1 (a note: the deploy run judged it), O15-CA1 and FW-G1 \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "R1/S7: the header's MG-G1 sentence names the repair for its one shape, and otherwise says no tool of this release repairs the book.",
+   "old": "        \"refuses 094, a partial 093 or anything else, nothing changed, naming the engineer's repair \"\n        \"(scripts/repair-093.sh). QF-G2's one trial",
+   "new": "        \"refuses 094, a partial 093 or anything else, nothing changed — naming the engineer's repair \"\n        \"(scripts/repair-093.sh) for the one shape it repairs, and otherwise that no tool of this release repairs the \"\n        \"book. QF-G2's one trial"
+  },
+  {
+   "file": "wip/derive-5.18.109/partH.py",
+   "count": 1,
+   "why": "S1/R2: the header's MG-CA2 sentence: the PARTIAL line is judged only where MG-CA1 did not read 093 whole in the same run.",
+   "old": "\"its controls on a throwaway copy; MG-CA2 judges 093's OK and PARTIAL lines in migration.log; R7 (db_mig109) \"",
+   "new": "\"its controls on a throwaway copy; MG-CA2 judges 093's OK line in migration.log, and its PARTIAL line where MG-CA1 \"\n        \"did not read 093 whole in the same run; R7 (db_mig109) \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: header comment: no copy holds the live install's scope, which is one of LK-CA1's keys.",
+   "old": "#         line (its scope) equal to stage A's through the pin's tool; the five other keys are LK-CA1's equality (a\n",
+   "new": "#         line equal to stage A's through the pin's tool (no copy holds the live install's scope: review X3); the five\n#         other keys, the scope among them, are LK-CA1's equality (a\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: C_AO drops the [SCOPE] argument.",
+   "old": "\"evu_ao PART KEY LIVE COPY SHOW [SCOPE] —",
+   "new": "\"evu_ao PART KEY LIVE COPY SHOW —"
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X1: C_AO says a live reading that was not taken never agrees.",
+   "old": "\"off) — they must agree; on, it is EVU-ON\",",
+   "new": "\"off) — they must agree, and a live reading not taken never does (review X1); on, it is EVU-ON\","
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: C_AFTER says no copy holds the live install's scope, which is LK-CA1's key.",
+   "old": "\"— its scope with it — the same as stage A's; the five other keys are LK-CA1's (a note). --after-only: \"",
+   "new": "\"the same as stage A's — no copy holds the live install's scope, one of the five other keys, which are LK-CA1's \"\n               \"(a note; review X3). --after-only: \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: evu_stage's note no longer claims a scope comparison.",
+   "old": "JUDGES THE THREE SWITCHES WITHOUT PART E'S SCOPE\"",
+   "new": "JUDGES THE THREE SWITCHES WITHOUT COMPARING PART E'S LINE WITH STAGE A'S\""
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X1: in evu_ao, a live reading that is empty or ?<class> never agrees, so it falls to the FAIL arm.",
+   "old": "  case \"$3\" in 1) [ \"$w\" = \"on\" ] || w=\"\" ;; 0) [ \"$w\" = \"off\" ] || w=\"\" ;; esac\n",
+   "new": "  case \"$3\" in 1) [ \"$w\" = \"on\" ] || w=\"\" ;; 0) [ \"$w\" = \"off\" ] || w=\"\" ;; *) w=\"\" ;; esac   # a live reading not taken never agrees (review X1)\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 2,
+   "why": "X3: removes the scope suffix from evu_ao's ok and bad lines.",
+   "old": "$( [ -z \"${6:-}\" ] || echo \" ($6)\")",
+   "new": ""
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: removes the sixth argument (Part E's scope taken from the show line) from the Part E call.",
+   "old": " \"$(sed -n 's/^.*(existing_customer_enabled): [a-z]*; //p' <<<\"$s\")\"",
+   "new": ""
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: the ok line's claim is narrowed to Part E's line.",
+   "old": ", Part E's line, its scope with it, the same as stage A's through the pin's tool",
+   "new": ", Part E's line the same as stage A's through the pin's tool"
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: the bad line no longer mentions changing Part E's scope.",
+   "old": "and nothing in it was to turn one on or change Part E's scope (root docs/81 §R.6.5 RD30)",
+   "new": "and nothing in it was to turn one on (root docs/81 §R.6.5 RD30)"
+  },
+  {
+   "file": "wip/derive-5.18.109/partEVU.py",
+   "count": 1,
+   "why": "X3: the note says Part E's line was not compared with stage A's.",
+   "old": "note \"EVU-CA1 Part E's scope was not compared: stage A's show was not read",
+   "new": "note \"EVU-CA1 Part E's line was not compared with stage A's: stage A's show was not read"
+  },
+  {
+   "file": "wip/derive-5.18.109/partR.py",
+   "count": 1,
+   "why": "S6: the PRE comment records the case where none reads on and one or more could not be read.",
+   "old": "\"alternative is to answer anything but ROLLBACK, run the command alone, then run the rollback again — each \"",
+   "new": "\"alternative is to answer anything but ROLLBACK, run the command alone, then run the rollback again; where none \"\n           \"reads on and one cannot be read, a reading its command does not change, the text adds that ROLLBACK is typed \"\n           \"once each command has been run and has printed its line (review S6) — each \""
+  },
+  {
+   "file": "wip/derive-5.18.109/partR.py",
+   "count": 1,
+   "why": "S6: rb_pre109 declares on1 and un.",
+   "old": "  local o sub=\"\" k q qf=\"\" evu=\"\" ex w yh yhs",
+   "new": "  local o sub=\"\" k q qf=\"\" evu=\"\" on1=\"\" un=\"\" ex w yh yhs"
+  },
+  {
+   "file": "wip/derive-5.18.109/partR.py",
+   "count": 1,
+   "why": "S6: records whether a switch that is not off read on or could not be read.",
+   "old": "    RB_PRE_SAY=\"$RB_PRE_SAY $k $q,\"\n    [ \"$q\" = \"off\" ] && continue\n",
+   "new": "    RB_PRE_SAY=\"$RB_PRE_SAY $k $q,\"\n    [ \"$q\" = \"off\" ] && continue\n    [ \"$q\" = \"on\" ] && on1=1 || un=1\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partR.py",
+   "count": 1,
+   "why": "S6: where none of the five reads on but one or more could not be read, a note says this reading will not change on its own. It says when to type ROLLBACK, and to send the log first where p or d could not be read.",
+   "old": "      [ \"$(rb_kq \"${LK_RB0:-}\" \"$k\")\" = \"off\" ] || rb_show \"$k\" off\n    done\n",
+   "new": "      [ \"$(rb_kq \"${LK_RB0:-}\" \"$k\")\" = \"off\" ] || rb_show \"$k\" off\n    done\n    [ -z \"$un\" ] || [ -n \"$on1\" ] || note \"RB109 NONE OF THE FIVE READS ON, BUT ONE OR MORE COULD NOT BE READ: THIS READING WILL NOT CHANGE ON ITS OWN, WHATEVER THE COMMANDS ABOVE DO. WHERE EACH OF THEM HAS ALREADY BEEN RUN, ON AN EARLIER ATTEMPT, AND HAS PRINTED THE LINE ITS NOTE NAMES, TYPE ROLLBACK BELOW AND SEND THE LOG FILE$( case \",$(kv \"${LK_RB0:-}\" unread),\" in *,p,*|*,d,*) echo \" — BUT HERE p OR d (<plugin>/data/config.json, <data>/config.json) COULD NOT BE READ, AND THE COMMANDS WRITE k AND s ONLY: SEND THE LOG FILE BEFORE TYPING ROLLBACK\" ;; esac) (root docs/81 §R.6 RD19)\"\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partR.py",
+   "count": 1,
+   "why": "S5: names --check with --redeploy as the read-only reading (it stops before the backup and asks nothing), and drops the advice to decline at the first question.",
+   "old": "the --redeploy printed there reads NS-G1 and EVU-G1 at its stage A before it asks you to type NOTAGGED or LISTED (FW-G1 e) and then DEPLOY — answer anything else at the first if you only want that reading (by then it has taken its backup and begun its state file) —",
+   "new": "the deploy's --check, with --redeploy, reads NS-G1 and EVU-G1 at its stage A and changes nothing — it stops before the backup and asks no question; the --redeploy printed there deploys, and only once the cause of the rollback is understood —"
+  },
+  {
+   "file": "wip/derive-5.18.109/partFW.py",
+   "count": 1,
+   "why": "C2: the stage R heading depends on the mode. In --after-only it says FW-CA1 was judged in the deploy run and FW-G1 (b)–(d) is read again; FW-CA1 itself stays deploy-run only.",
+   "old": "+ 'hdr \"R. Part FW, installed (5.18.109, FW-CA1; read-only — stage A\\'s rows and planted rows through the installed '\n          'code on a fresh copy, no uCRM request)\"\\n'\n",
+   "new": "+ 'hdr \"R. Part FW, installed (5.18.109, $( [ \"$MODE\" = \"after\" ] && echo \"FW-CA1 judged in the deploy run; '\n          '--after-only: FW-G1 (b)–(d) again on a fresh copy through the installed code\" || echo \"FW-CA1; read-only — '\n          'stage A\\'s rows and planted rows through the installed code on a fresh copy, no uCRM request\"))\"\\n'\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partFW.py",
+   "count": 1,
+   "why": "C2: the comment says the heading states which of the two applies.",
+   "old": "\"--after-only: one note, and FW-G1 (b)–(d) read again for the switch-on. Reports; never stops.\")",
+   "new": "\"--after-only: one note, and FW-G1 (b)–(d) read again for the switch-on, the heading saying which (review C2). \"\n             \"Reports; never stops.\")"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "The Z30 and Z31 header comments describe the new rules (X1; C1, R7; S1, R2; X2; R1, S7).",
+   "old": "#   Z30 EVU-CA1 (RD15, RD30): never a stop; the three switches judged off, never \"absent\", through the installed code\n#       too, its controls first; LIVE_STATUSES [1, 3]; --after-only: each switch's three readings agree, EVU-ON.\n#   Z31 the fourth verdict (RD35): bad093 apart from FAIL; the closing line thrice (the verdict, NOT YET's 093 line,\n#       FAILED's 093 branch); exit 0 as PASSED; the checks line counting 093 apart; no 093 line says the reply stops;\n#       MG-G1's refusal names scripts/repair-093.sh, never printed as a command.\n",
+   "new": "#   Z30 EVU-CA1 (RD15, RD30): never a stop; the three switches judged off, never \"absent\", through the installed code\n#       too, its controls first; LIVE_STATUSES [1, 3]; --after-only: each switch's three readings agree, EVU-ON, and a\n#       live reading not taken never agrees (review X1).\n#   Z31 the fourth verdict (RD35): bad093 apart from FAIL; the closing line thrice (the verdict, NOT YET's 093 line,\n#       FAILED's 093 branch), its reason keyed once (partH's WHY93: MG093_BROKEN, then MG093_SAY unread, else the next\n#       boot; review C1, R7), MG093_BROKEN set by MG-CA1's not-whole reading and MG-CA2's judged PARTIAL alone; exit 0 as\n#       PASSED; the checks line counting 093 apart; no 093 line says the reply stops; MG-CA2's PARTIAL judged only where\n#       MG-CA1 did not read 093 whole (S1, R2); MG-CA1's wait says wait or unread by its own ending (X2); MG-G1's refusal\n#       names scripts/repair-093.sh, never printed as a command, and it and MG-CA1's only for the one shape that script\n#       repairs (partMG's mg093_fix; R1, S7).\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "S2: BESIDE 'fw' follows partH's new wording ('carries the fee's amount').",
+   "old": "\"It asks you to type YES\", \"carry the fee's amount\",",
+   "new": "\"It asks you to type YES\", \"carries the fee's amount\","
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "X1: Z30 refuses an evu_ao that lets a live reading that was not taken agree.",
+   "old": "        F(\"Z30\", \"evu_ao does not pass EVU-ON on agreement and FAIL a disagreement\")\n",
+   "new": "        F(\"Z30\", \"evu_ao does not pass EVU-ON on agreement and FAIL a disagreement\")\n    if 'case \"$3\" in 1) [ \"$w\" = \"on\" ] || w=\"\" ;; 0) [ \"$w\" = \"off\" ] || w=\"\" ;; *) w=\"\" ;; esac' not in ao:\n        F(\"Z30\", \"evu_ao lets a live reading that was not taken agree (review X1): empty or ?<class> must be a FAIL\")\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "Z31 gains five checks: the reason keyed once (C1/R7); MG093_BROKEN set at exactly its two places; MG-CA2's guarded PARTIAL and its note (S1/R2); the wait's two endings (X2); mg093_fix once, with the conditional repair naming in MG-CA1 and MG-G1 (R1/S7).",
+   "old": "        F(\"Z31\", \"MG-G1's refusal of a 093 not whole does not name scripts/repair-093.sh, or it is printed as a command\")\n",
+   "new": "        F(\"Z31\", \"MG-G1's refusal of a 093 not whole does not name scripts/repair-093.sh, or it is printed as a command\")\n    if t.count(B[\"h_verdict\"][2]) != 1 or t.count(\"MG093_WHY=\") != 3:\n        F(\"Z31\", \"the closing line's reason is not keyed once, on MG093_BROKEN and MG093_SAY (review C1, R7)\")\n    br = [l for _, l in CL if \"MG093_BROKEN=1\" in l]\n    if len(br) != 2 or [sum(1 for l in br if s in l) for s in ('MG093_SAY=\"${MG093_SAY:-whole}\"',\n                                                              'MG093_SAY=\"${MG093_SAY:-partial}\"')] != [1, 1]:\n        F(\"Z31\", \"MG093_BROKEN is not set by MG-CA1's not-whole reading and MG-CA2's judged PARTIAL alone (review C1, R7)\")\n    ma = _body(t, \"mg_after\")\n    if ma.count('  if [ \"$pl\" != \"0\" ] && [ -z \"$ok3\" ]; then MG_CA2_R=bad;') != 1 \\\n            or ma.count('  elif [ \"$pl\" != \"0\" ]; then note \"MG-CA2 migration.log holds a PARTIAL line for 093') != 1:\n        F(\"Z31\", \"MG-CA2 judges a PARTIAL line where MG-CA1 read 093 whole in the same run (review S1, R2)\")\n    if ma.count('MG093_SAY=\"${MG093_SAY:-wait}\"') != 1 \\\n            or ma.count('    if [ \"$MG_WAIT\" = \"absent\" ]; then MG093_SAY=\"${MG093_SAY:-wait}\"; bad093 ') != 1 \\\n            or ma.count('    else MG093_SAY=\"${MG093_SAY:-unread}\"; bad093 \"MG-CA1 $(') != 1:\n        F(\"Z31\", \"MG-CA1's wait does not say wait or unread by its own ending (review X2)\")\n    if t.count(B[\"mg_fix\"]) != 1 or ma.count('mg093_fix \"$o\" && rp=fix || rp=other;') != 1 or len(mg) != 1 \\\n            or '$( mg093_fix \"$o\" && echo \"its repair is an engineer\\'s step (scripts/repair-093.sh' not in mg[0]:\n        F(\"Z31\", \"MG-G1's or MG-CA1's refusal names scripts/repair-093.sh for a shape it does not repair (review R1, S7)\")\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "_controls: takes why93 and its three reasons from partH for the copies, and stops if partH's block does not hold exactly three.",
+   "old": "    answer = '[ \"$ANSWER\" = \"DEPLOY\" ] || stop \"not confirmed\"\\n'\n",
+   "new": "    answer = '[ \"$ANSWER\" = \"DEPLOY\" ] || stop \"not confirmed\"\\n'\n    why93 = B[\"h_verdict\"][2]   # partH's keyed closing reason (review C1, R7): broken, unread, then the next boot\n    whys = re.findall(r'MG093_WHY=\"([^\"]*)\"', why93)\n    if len(whys) != 3:\n        raise SystemExit(\"PART Z: partH's keyed closing reason does not hold its three reasons\")\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "X1: the weakened copy 'an unread live reading let agree' removes evu_ao's '*) w=\"\"' arm. Z30 alone should refuse it, with 'was not taken agree'.",
+   "old": "         lambda t: _rep(t, '    *) bad \"EVU-CA1 $1 ($2) reads', '    *) note \"EVU-CA1 $1 ($2) reads')),\n",
+   "new": "         lambda t: _rep(t, '    *) bad \"EVU-CA1 $1 ($2) reads', '    *) note \"EVU-CA1 $1 ($2) reads')),\n        (\"Z30\", \"an unread live reading let agree\", \"was not taken agree\",\n         lambda t: _rep(t, ' 0) [ \"$w\" = \"off\" ] || w=\"\" ;; *) w=\"\" ;; esac', ' 0) [ \"$w\" = \"off\" ] || w=\"\" ;; esac')),\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "Six weakened copies for Z31: MG-CA2's PARTIAL with the ok3 condition removed (S1/R2); the closing line in its broken form for a wait, and a wait marked broken (C1/R7); the wait's MG093_SAY set before its ending (X2); MG-G1 naming the repair for every shape, and mg093_fix accepting a row after 093 (R1/S7).",
+   "old": "         lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [l.replace(\"scripts/repair-093.sh\", \"an engineer's script\")])),\n",
+   "new": "         lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [l.replace(\"scripts/repair-093.sh\", \"an engineer's script\")])),\n        (\"Z31\", \"MG-CA2's PARTIAL judged with the ok3 condition removed\", \"MG-CA2 judges a PARTIAL line\",\n         lambda t: _rep(t, '  if [ \"$pl\" != \"0\" ] && [ -z \"$ok3\" ]; then MG_CA2_R=bad;', '  if [ \"$pl\" != \"0\" ]; then MG_CA2_R=bad;')),\n        (\"Z31\", \"the closing line in its broken form for a wait\", \"reason is not keyed once\",\n         lambda t: _rep(t, why93, why93.replace(f'else MG093_WHY=\"{whys[2]}\"', f'else MG093_WHY=\"{whys[0]}\"'))),\n        (\"Z31\", \"a wait marked broken\", \"MG093_BROKEN is not set\",\n         lambda t: _rep(t, 'then MG093_SAY=\"${MG093_SAY:-wait}\"; bad093 ', 'then MG093_SAY=\"${MG093_SAY:-wait}\"; MG093_BROKEN=1; bad093 ')),\n        (\"Z31\", \"the wait's MG093_SAY set before its ending\", \"by its own ending\",\n         lambda t: _rep(t, \"    MG_CA1_R=bad   # MG093_SAY by the wait\", '    MG_CA1_R=bad; MG093_SAY=\"${MG093_SAY:-wait}\"   # MG093_SAY by the wait')),\n        (\"Z31\", \"MG-G1 naming the repair for every shape\", \"for a shape it does not repair\",\n         lambda t: _at(t, lambda l: MG93_STOP in l, lambda l: [re.sub(r'\\$\\( mg093_fix \"\\$o\" && echo \"([^\"]*)\" \\|\\| echo \"[^\"]*\" \\)',\n                                                                       lambda m: m.group(1), l)])),\n        (\"Z31\", \"mg093_fix accepting a row after 093\", \"for a shape it does not repair\",\n         lambda t: _rep(t, B[\"mg_fix\"], B[\"mg_fix\"].replace(' after=0 at=\"*) ;;', ' after=\"*\" at=\"*) ;;'))),\n"
+  },
+  {
+   "file": "wip/derive-5.18.109/partZ.py",
+   "count": 1,
+   "why": "_base: B gains mg_fix from ctx['mg109']['fix'], which the new Z31 check and copies use.",
+   "old": "            \"h_title\": ctx[\"h_title\"], \"h_names\": ctx[\"h_names\"], \"h_verdict\": tuple(ctx[\"h_verdict\"]),\n",
+   "new": "            \"h_title\": ctx[\"h_title\"], \"h_names\": ctx[\"h_names\"], \"h_verdict\": tuple(ctx[\"h_verdict\"]),\n            \"mg_fix\": ctx[\"mg109\"][\"fix\"],\n"
+  }
+ ],
+ "docs_amendments": [
+  "docs/81 §R.6.5, the RVS-1 row (RD35). Keep the head 'DO NOT ROLL BACK FOR THIS — nothing reads 093' and the words 'send the log'. Replace the single reason with a keyed one (derivation review 1, C1 and R7, 21 Dec). Suggested text: \"The closing line's reason is keyed. Where the run established a recorded 093 that is not whole (MG-CA1 read it not whole, or MG-CA2 judged a PARTIAL line): *a rollback cannot repair it and would block every redeploy until its repair*. Where 093 could not be read: *whether it is whole is not established — if it is not, a rollback cannot repair it and every redeploy refuses until its repair; --after-only reads it again*. Where 093 was only not yet applied (MG-CA1's wait ended with the ledger read and 093 absent, or R7's case alone): *the runner applies it at the next boot under either release; --after-only reads it again*. The same keyed line closes PASSED — 093 NOT WHOLE, NOT YET's 093 line and FAILED's 093 branch.\" Each of the three italic reasons must appear verbatim, each on a single line of the file, because partH's docs/81 check (edit 22) tests each as a substring of docs/81 at HEAD. The head is already present.",
+  "docs/81 §R.6.5, RD35, how the repair is named (review R1 and S7, deploy side). Suggested text: \"MG-G1's refusal, MG-CA1's not-whole FAIL and MG-CA2's PARTIAL FAIL name scripts/repair-093.sh only for the one shape it repairs: 093 recorded once with the reviewed checksum as the ledger's last row, no row after it, nothing of it in another shape, and something missing. That is repair-093.php's REPAIRABLE (the deploy's mg093_fix; mg093 now reads objsql=part where every present object is as 093 makes it and some are absent). In any other shape they say that no tool of this release repairs the book, and ask for the log file. Where MG-CA1 did not read 093 on a copy, MG-CA2's PARTIAL FAIL says it is not established whether the repair applies.\"",
+  "docs/81 §R.6.5, RD5 and RD25, the PARTIAL rule (review S1 and R2). Suggested text: \"MG-CA2 judges a PARTIAL line for 093 only where MG-CA1 did not read 093 whole in the same run. Under MG-CA1's whole reading the line is history: the runner never rewrites it and the repair writes no log. It is then reported as a note, and the two 'no OK line' notes say a PARTIAL line explains the missing OK line. This keeps RD25's chain reachable: a PARTIAL 093 after the copy → its summary → the repair → --after-only PASSED.\"",
+  "docs/81 §R.6.5, the RVS-11 row. Narrow it. Suggested text: \"Corrected 21 Dec (derivation review 1, S2): the sentence about the fee's amount describes fw-wording.sh's log alone; the AI check's log holds every plan and product the assistant sees, by name with its price, and recent customer messages with their replies (phone numbers, e-mails and kit numbers masked); the text says to read it on the server and send it only as its own header says.\" The phrase \"the AI check's log holds every plan and product the assistant sees\" must appear verbatim on one line, because partH checks it (RVS11_DOC).",
+  "Order: these docs/81 amendments must be committed at the development HEAD before derive109.py runs. partH reads 'git show HEAD:docs/81-uganda-price-hi-same-day-leads-5-18-109-design.md', and without the three RD35 reasons and the RVS-11 phrase it stops with 'PART H: … docs/81'. My test runs added this text in memory only.",
+  "Optional, for docs/81 §R.6 (RD19, rollback), reviews S5 and S6: \"The read-only reading of NS-G1 and EVU-G1 after a rollback is the deploy's --check with --redeploy (it changes nothing, stops before the backup and asks nothing). Where none of the five switches reads on but one or more could not be read, the rollback text says that reading will not change on its own, that ROLLBACK is typed once each printed command has been run and has printed its line, and to send the log first where p or d could not be read.\"",
+  "HANDOFF.md (wip/derive-5.18.109) should record: h_verdict now has three elements (RD35_V, RD35_CLOSE, WHY93); ctx['mg109'] has a new key 'fix' (MG093_FIX); partMG now makes 45 edits (362 in all); and mg093 can now read objsql=part."
+ ],
+ "test_report": "No file was written anywhere. All 63 edits were applied in memory to the HEAD texts, each with its occurrence count asserted.\n\nEdited files (sha256 prefix): partMG 60dd0b769bbc, partH 1aa2b14d9b33, partEVU b31b2ea38e29, partR 5e505216550e, partFW 00aa5eacea47, partZ f684fe928977. keepcheck109.py is unchanged. These prefixes were re-checked when the edit list was emitted.\n\nChain runs: 4 of the 6 allowed. Runs 3 and 4 used the final edits. Each run loaded the parts from their edited text, with ctx as derive109.py builds it (repo …/scratchpad/b109, pin d8aa5ce9…, base 37674067…, o15_ids [10, 12], src_text S108, report_pin 7835906a…, dev, plugin dishnet-hybrid-sudan) and with the docs/81 amendment in memory.\n\nResult, the same in both runs:\n- sha256 e078fd2dee36f172df70674f19a11c5b962db9e4b172f350df4a4b4e65d9e708, 18,376 lines (interim d0392d21…c267 had 18,329).\n- 362 asserted edits: MG 45 (was 44), EVU 9, R 26, FW 10, H 73.\n- bash -n returns 0. php -l on QF_PHP (with <?php prepended) finds no syntax errors.\n\nAgainst the interim:\n- 154 added lines.\n- No new capitalised word and no new number (Z23's patterns).\n- HIST identical: H74, C133, T19, P10, V1.\n- No new comment line over 120 characters.\n- No STOPS or CLAIM match in the added lines.\n- The widest added printed line in the owner's steps is 117 characters.\n\npartZ: my own evaluation, not a partZ run.\n- The new Z30 and Z31 checks were evaluated with partZ's _code, _body and MG93_STOP. They find nothing on the result.\n- The existing Z31 closing-line check holds: the close occurs 3 times — under the verdict, in NOT YET's 093 line and in FAILED's 093 branch.\n- The Z30 _seq holds, and BESIDE 'fw' holds with the new wording.\n- All 7 new weakened copies are refused by their own rule with their reason in the message, checked against the new checks only. 'A wait marked broken' also trips the X2 check, which is the same rule (Z31).\n\nLiteral counts, interim versus result. These are the literals of partZ.py and keepcheck109.py (HEAD) whose count changed:\n- partZ: '  echo \"  ' 469→471; 'echo \"      ' 323→325; 'repair-093', 'repair-093.sh' and 'scripts/repair-093.sh' each 6→11; 'MIG109_LAST' 30→33; \"owner's steps\" 23→22; \"carry the fee's amount\" 1→0. That last one is changed to \"carries…\" by edit 57.\n- keepcheck: 'note \"RB109 ' 23→24; '  else note ' 45→46; '$MIG109_LAST' 16→17; '_schema_checks' 101→103. K4b counts _schema_checks only inside lk_rows_judge, which is unchanged.\n- None of these appears to pin a changed text.\n\nShell, run under bash -s on functions extracted from the result:\n- mg_after plus the summary, with stubbed readings. Each line gives the case, then MG093_SAY / MG093_BROKEN, then what the closing line printed:\n  - wait ended absent: wait / unset, the next-boot reason;\n  - wait ended unread: unread / unset, 'not established';\n  - wait ended unread with a PARTIAL line: unread / 1, the broken reason. MG-CA2 says it is not established whether the repair applies;\n  - ledger seen, copy unread: unread / unset, 'not established';\n  - not whole, REPAIRABLE, with a PARTIAL line: whole / 1, the broken reason. MG-CA1 and MG-CA2 both name scripts/repair-093.sh;\n  - other bytes with a PARTIAL line: whole / 1, the broken reason. Both say 'no tool of this release repairs this book';\n  - whole with a PARTIAL line, deploy run: the PARTIAL line is a note, the 'no OK line' note is keyed on it, and the verdict is PASSED;\n  - --after-only with MG_CA2_SEEN=0 and a PARTIAL line: PASSED (the RD25 chain);\n  - redeploy record with a PARTIAL line: PASSED;\n  - OK-line control: PASSED;\n  - FAILED with a wait: the FAILED line carries the next-boot reason;\n  - NOT YET with a broken 093: the broken reason;\n  - R7 alone: the next-boot reason.\n- The weakened copies, executed:\n  - with ok3 removed, the result becomes '093 NOT WHOLE' with the broken reason;\n  - the broken form for a wait prints the broken reason for a wait.\n- mg093_fix is true for:\n  - objects 4/5 with objsql=part;\n  - sc=6/6 with the column missing;\n  - nothing of 093 present.\n- mg093_fix is false for: whole, a checksum that differs, after=1, last=094, mig093=2, objsql=differs, colsql=differs, sc=5/6, and stray objects without a ledger row.\n- MG-G1's refusal names the repair for the REPAIRABLE shape and says 'no tool…' otherwise.\n- evu_ao:\n  - LIVE 1/1/on gives EVU-ON ok, and 0/0/off gives ok;\n  - LIVE empty, LIVE ?Error, 1/0/off and empty/1/on each give FAIL;\n  - the weakened copy lets empty and ?Error through as ok.\n- rb_pre109:\n  - reading not made: the five commands plus the new sentence, without the p/d clause;\n  - unread=p: the sentence plus the p/d clause;\n  - one on and three unread: no new sentence;\n  - all off: 'read off'.\n- The Part FW heading prints correctly in both modes.\n\nNot run, as instructed: partZ.apply, keepcheck109.run, derive109.py, tests/*.php and the suite.",
+ "per_finding": [
+  "C1: CLOSED in the derivation. The closing line is keyed at all three sites (the verdict, NOT YET's 093 line, FAILED's 093 branch). MG093_BROKEN (a recorded 093 not whole, established by MG-CA1 or MG-CA2) gives 'a rollback cannot repair it and would block every redeploy until its repair'; an unread 093 gives 'not established …'; otherwise 'the runner applies it at the next boot …'. Every form keeps 'DO NOT ROLL BACK FOR THIS — nothing reads 093' and 'send the log'. Edits: partH 21–29; partMG 2, 5, 7, 15; partZ 59, 60 and 62 (copies). Executed for every case.",
+  "C2: CLOSED. FW-CA1 stays deploy-run only. The header marks it as a note in --after-only and names FW-G1 (b)–(d) (partH 34, 35). The stage R heading depends on the mode (partFW 54, 55); both modes were executed.",
+  "R1: tool side fixed in 2a59ae0 (repair-093 runs under 5.18.109 and 5.18.108). Deploy side CLOSED: MG-G1 and MG-CA1 name scripts/repair-093.sh only for the REPAIRABLE shape (mg093_fix mirrors repair-093.php's standing(); partMG asserts the needed lines at HEAD). Otherwise they say no tool of this release repairs the book. mg093 gains objsql=part. Edits: partMG 5, 11–14, 18; partH 25, 36. Executed.",
+  "R2: CLOSED with S1. Under MG-CA1's whole reading a PARTIAL line is a note, so RD25's chain (PARTIAL → repair → --after-only PASSED) is reachable; executed. partMG 6–9; partH 37.",
+  "R3: the tool's finding, fixed in 2a59ae0. partMG's new Git-facts block asserts that repair-093.sh at HEAD names 'bash scripts/deploy-5.18.109.sh --check --redeploy' as the 5.18.108 next step. No other derivation edit.",
+  "R4: the tool harness's finding (repair-093), fixed in 2a59ae0. No derivation edit.",
+  "R5: the tool's finding (its failure texts and log path), fixed in 2a59ae0. No derivation edit.",
+  "R6: the tool's finding (where its guards sit), fixed in 2a59ae0. No derivation edit.",
+  "R7: CLOSED with C1. R7 alone (093 not yet applied) now closes with the next-boot reason, not 'would block every redeploy'; executed.",
+  "S1: CLOSED. MG-CA2 judges a PARTIAL line only where ok3 is empty (MG-CA1 did not read 093 whole in this run); otherwise it writes a note. Both 'no OK line' notes are keyed on the PARTIAL count. partMG 6–9; partZ 59 and the ok3 copy in 62.",
+  "S2: CLOSED. Only fw-wording.sh's log is said to carry the fee's amount and never a name or a number. The AI check's log is described truthfully (masked, read on the server, sent only as its header says). partH 21, 22, 30, 31; partZ 57; docs/81 RVS-11 narrowed.",
+  "S3: the tool's finding (its closing text for the 5.18.108 case), fixed in 2a59ae0. No derivation edit.",
+  "S4: CLOSED. partH's header sentences now say the refusal describes the off pair and prints no command (partH 32, 33).",
+  "S5: CLOSED. partR names --check with --redeploy as the read-only reading and drops the advice to decline at the first question (partR 53).",
+  "S6: CLOSED. rb_pre109 adds a sentence where none of the five reads on but one or more could not be read, with an extra clause when p or d is unread (partR 49–52). Four cases executed.",
+  "S7: CLOSED with R1 (deploy side): a refusal names scripts/repair-093.sh only for the REPAIRABLE shape (partMG 5, 7, 11–14, 18; partH 36).",
+  "X1: CLOSED. In evu_ao a live reading that was not taken (empty or ?<class>) never agrees (partEVU 40, 43). Z30 check and copy: partZ 58, 61. Executed.",
+  "X2: CLOSED. Two literal MG093_SAY assignments, keyed on MG_WAIT: absent says wait, a ledger that did not answer says unread (partMG 3, 4). Z31 check and copy: partZ 59, 62.",
+  "X3: CLOSED. The scope is dropped from the comparison's claims, from evu_ao's sixth argument and from the stage note (partEVU 38, 39, 41, 42, 44–48)."
+ ],
+ "untested": [
+  "partZ.apply on the new result: every rule Z1–Z34 should pass. In particular: Z30's new check; Z31's five new checks; Z23 (no new capitalised word or number, checked in memory); Z14 HIST (identical in memory); Z31's closing-line check (close ×3); and BESIDE 'fw' with 'carries the fee's amount'.",
+  "partZ, the 117 existing copies: each should still find its anchor once (_rep asserts this) and be refused by its own rule alone. Watch any copy whose anchor sat in text these edits changed: partH's VERDICT lead and three closing sites, MG-CA1's wait and not-whole lines, MG-CA2's PARTIAL line, MG-G1's stop, evu_ao, the Part FW heading, and the fw/ck arms of the owner's steps. The literal-count comparison found no changed literal except usage-insensitive ones, plus \"owner's steps\" (23→22 in the result). I believe partZ uses that one only as a copy's 'why'; please confirm.",
+  "partZ, the new copies, and what each should do. Each should be refused by its own rule alone; this was evaluated only against the new checks, not the whole rules():\n- Z30 'an unread live reading let agree': removes evu_ao's '*) w=\"\"' arm. Expected F 'evu_ao lets a live reading that was not taken agree'.\n- Z31 'MG-CA2's PARTIAL judged with the ok3 condition removed': expected 'MG-CA2 judges a PARTIAL line …'.\n- Z31 'the closing line in its broken form for a wait': WHY93 no longer occurs. Expected 'the closing line's reason is not keyed once'.\n- Z31 'a wait marked broken': expected 'MG093_BROKEN is not set …'. It also trips the X2 check, which is the same rule.\n- Z31 'the wait's MG093_SAY set before its ending': expected '… by its own ending (review X2)'.\n- Z31 'MG-G1 naming the repair for every shape': expected '… for a shape it does not repair'.\n- Z31 'mg093_fix accepting a row after 093': expected '… for a shape it does not repair'.\nAlso confirm that none of the seven trips another rule (Z23, Z14 HIST, the existing Z31 lines93/STOPS checks), and that the 3 pass controls still pass.",
+  "keepcheck109.run: K1–K7 and its 201 copies and controls. keepcheck109.py is unchanged and pins none of the changed literals (its counts moved only for 'note \"RB109 ', '  else note ', '$MIG109_LAST' and '_schema_checks', outside lk_rows_judge). Its tokenizer of printed strings must cope with the new $( case \"$rp\" in … esac ) inside MG-CA2's bad093, the $( [ … ] && echo … || echo … ) inside MG-CA1's bad093, the $( mg093_fix \"$o\" && echo … || echo … ) inside MG-G1's stop, the $( case … esac ) in the new RB109 note, and the $( [ \"$MODE\" = \"after\" ] … ) in the Part FW hdr.",
+  "derive109.py end to end, twice, byte-identical. This needs the docs/81 amendment committed at HEAD first; otherwise partH stops at its docs/81 check. Expect sha256 e078fd2d…e708 and 18,376 lines if docs/81 holds the reasons exactly as partH needs them. The result does not depend on the doc's other text.",
+  "partMG's Git-facts block asserts eleven lines of scripts/repair-093.php and three of repair-093.sh at HEAD. My runs read them from /home/user/dishnetuganda HEAD (2a59ae0 or later). Any later edit to the tool that rewords one of them will stop the derivation, by design.",
+  "The rehearsal (scripts/harness/deploy-5.18.109) has not been run. It is the only place where mg093's new objsql=part and mg093_fix meet a real book: a partially repaired 093, stray objects, and a ledger row after 093."
+ ],
+ "open_questions": [
+  "MG093_SAY=unread together with MG093_BROKEN=1. This happens when the wait ended unread, or MG-CA1's copy was unread, and a PARTIAL line was then judged. The lead says NOT ESTABLISHED while the closing line gives the broken reason. Both are true, but they read oddly together. Keying the lead too would change LEAD093, which partH's _check and Z31 pin. Should the lead follow MG093_BROKEN?",
+  "When the wait ends on a ledger that did not answer, the unread reason ('whether it is whole is not established …') is given even where 093 had only not yet been applied. Is that acceptable as the cautious reading, or should the wait's ending carry a fourth reason?",
+  "In --after-only, a PARTIAL line that has since been trimmed away, with MG_CA2_SEEN=0, still falls back to the old 'neither halving nor a later trim explains it' note. This is unchanged by this review. Should it be revisited?",
+  "Under a redeploy, the PARTIAL note can sit beside the 'halving may have dropped the line since' wording. Check the joint reading in the rehearsal.",
+  "mg093 now reads objsql=part. Does any harness or rehearsal fixture (scripts/harness/deploy-5.18.109, the repair-093 harness) compare mg093 lines and expect 'differs' for a partial set of objects?",
+  "HANDOFF.md needs updating: the third element of h_verdict (WHY93), mg109's 'fix' key, partMG's 45 edits (362 in all), and objsql=part."
+ ]
+}

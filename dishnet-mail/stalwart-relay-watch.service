@@ -1,0 +1,14 @@
+# Installed as /etc/systemd/system/stalwart-relay-watch.service by scripts/mail-relay-watch-install.sh.
+# Restarts stalwart-relay-a/-b when the stalwart container restarts (dishnet-mail/stalwart-relay-watch.sh).
+[Unit]
+Description=Keep the Stalwart web relays pointed at the running stalwart container
+After=docker.service stalwart-relay-b.service
+Wants=docker.service
+
+[Service]
+ExecStart=/usr/local/sbin/stalwart-relay-watch
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

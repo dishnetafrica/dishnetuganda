@@ -1,0 +1,397 @@
+[
+ {
+  "label": "map:ucrm",
+  "result": {
+   "facts": [
+    {
+     "topic": "1 CrmApiClient.get",
+     "fact": "get(string $path): ?array is a one-liner delegating to private request('GET', $path). No other public read method applies (getRawContent is a separate cURL path for binaries).",
+     "cite": "dishnet-hybrid-sudan/lib/CrmApiClient.php:87, :136",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient path prefixing",
+     "fact": "URL = $this->baseUrl . '/' . ltrim($path, '/'); request() adds no prefix. Auto mode base = ucrm.json ucrmLocalUrl (else ucrmPublicUrl) + '/api/v2.1' (NOT v1.0), header X-Auth-App-Key. Manual override (crm_base_url + crm_auth_token both set) uses crm_base_url VERBATIM with header x-auth-token. So a reader passes 'client-tags' or 'clients/19' (no leading slash needed). getSource() tells 'auto'|'manual'|'none' without the URL.",
+     "cite": "CrmApiClient.php:459, :53-60, :62-79, :339-351",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient.isConfigured",
+     "fact": "isConfigured(): bool = baseUrl !== '' && appKey !== ''. fromUcrm returns new self('', '') when neither override nor ucrm.json key exists.",
+     "cite": "CrmApiClient.php:334, :82",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient.withTimeouts",
+     "fact": "withTimeouts(int $connectSeconds, int $totalSeconds): self returns a CLONE with connectTimeout/totalTimeout = max(1, …) and lastError reset to []; the original is untouched. request() uses CURLOPT_TIMEOUT = totalTimeout ?? 30 and sets CURLOPT_CONNECTTIMEOUT only when connectTimeout is set.",
+     "cite": "CrmApiClient.php:94-101, :463, :477",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient transport failure",
+     "fact": "Any non-empty curl_error (timeout, DNS, TLS, too many redirects) -> lastError = ['curl_error' => <message>], returns null.",
+     "cite": "CrmApiClient.php:481-486",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient HTTP >= 400 (404 included)",
+     "fact": "lastError = ['http_code' => $code, 'response' => json_decode($raw, true) ?? $raw], returns null. 404 and transport failure both return null; only getLastError() keys distinguish them (http_code vs curl_error). 'response' carries uCRM's body and must never be printed.",
+     "cite": "CrmApiClient.php:487-488",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient JSON decode",
+     "fact": "$d = json_decode($raw, true) (assoc arrays). Any status < 400 with a JSON array or object returns that PHP array; JSON [] and {} both decode to [] and are indistinguishable after return.",
+     "cite": "CrmApiClient.php:487, :489",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient empty / non-JSON body",
+     "fact": "Status < 400 with an empty body, non-JSON text, or JSON scalar/null -> returns ['raw' => $raw] (e.g. ['raw' => ''] for an empty 200); lastError is NOT set on this path.",
+     "cite": "CrmApiClient.php:487-489",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient.getLastError staleness",
+     "fact": "getLastError(): array returns $this->lastError, which is only ever assigned on failure and never cleared on success (only withTimeouts clears it, on the clone). It is meaningful only immediately after get() returned null.",
+     "cite": "CrmApiClient.php:34, :99, :333, :486, :488",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 CrmApiClient retries/redirects",
+     "fact": "request() makes exactly one cURL call: no retry, no sleep. FOLLOWLOCATION true, MAXREDIRS 5, HTTP/1.1, Accept/Content-Type application/json; TLS verified unless env UCRM_SKIP_SSL_VERIFY=1, CA from env UCRM_CA_CERT. The only extra call anywhere is post('payments'), which first GETs and may PATCH the client.",
+     "cite": "CrmApiClient.php:455-490, :462-465, :469-476, :573-582, :114-127",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1 client-tags endpoint",
+     "fact": "No code in 771a3c1 GETs 'client-tags'. Its only occurrence is a comment naming the uCRM web UI page (/crm/system/other/client-tags/84), not an API path. Tags are written by PATCH clients/{id}/add-tag/{tagId}, which takes an integer tag id. Whether GET client-tags exists under /api/v2.1 cannot be established from code.",
+     "cite": "StarlinkBlockService.php:1036; KycService.php:1133; cron_sync.php:119; includes/post/post_admin.php:846",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "2 tag readers: StarlinkBlockService::isVipClient",
+     "fact": "Reads $freshClient['tags'] only when (int)$freshClient['id'] === $clientId. Otherwise it reads the cached record's 'tags'. Per element: if it is an array, (int)['id'] === starlink_block_vip_tag_id (default 84), then strcasecmp on ['name'] against starlink_block_vip_tag_name (default 'NO_AUTO_BLOCK'). A non-array element is compared as a legacy name string. It never reads 'attributes'.",
+     "cite": "StarlinkBlockService.php:1037-1071",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2 tag readers: fallbacks with attributes first",
+     "fact": "StarlinkBlockBridge local fallback: attributes ?? tags ?? clientTags; elements compared by (int)['id'], then ['name'] exact. It is reached only when StarlinkBlockService cannot be used. api_crm_misc checkVip: attributes ?? tags ?? clientTags; elements by id ?? tagId, then name ?? tagName exact. starlink_suspensions isVip: attributes ?? clientTags ?? tags (a different order); elements by id ?? tagId, then name ?? tagName case-insensitive. customer_lookup: the cache 'tags' only, an element's ['name'], or the element as a string.",
+     "cite": "StarlinkBlockBridge.php:287-291, :304-309; includes/api/api_crm_misc.php:2412-2418; tabs/admin/starlink_suspensions.php:252-258; tabs/support/customer_lookup.php:30",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2 'attributes' meaning elsewhere",
+     "fact": "Elsewhere the code treats a uCRM client's 'attributes' as custom attributes, with elements key/name/value and customAttributeId on write. PHP's ?? skips only null, so `attributes ?? tags` takes the custom-attribute list whenever the key is present, even when it is empty. That is the latent 'attributes' defect. Whether GET clients/<id> carries 'attributes' is for N-XT2.",
+     "cite": "EfrisInvoiceMapper.php:324-329; PluginQuotePdf.php:111-112; CrmKitAttribute.php:120",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2 where client records come from",
+     "fact": "ucrm_clients_cache holds BOTH list records (GET clients?direction=DESC&limit=100, delta sync) and single records (GET clients/<id> from the client.edit webhook and ClientInvoiceCacheRefresher::refreshClientRecord). Whether the list and single endpoints return the same keys (tags, contacts) is not established by code.",
+     "cite": "cron_sync.php:195-206; webhook.php:2410-2423 (771a3c1); lib/ClientInvoiceCacheRefresher.php:140-154",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "2 cache storage",
+     "fact": "The store is SqliteStore: each *.json key is a TABLE in plugin.sqlite3 named after the file without '.json' (ucrm_clients_cache, kyc_applications), with rows (id INTEGER PRIMARY KEY, data TEXT JSON). webhook.php uses SqliteStore::create. The client.edit handler matches a KYC application on (string)crm_client_id === (string)$clientId and stops when none is found. webhook_log.json is a real file in the data dir.",
+     "cite": "SqliteStore.php:26-29, :1100-1103; webhook.php:88, :95, :2435-2447, :143 (771a3c1)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3 CustomerIdentity::phonesOf",
+     "fact": "public static phonesOf(array $client): array. It reads, in order, top-level 'phone', 'mobile', 'telephone', then for each element of (array)($client['contacts'] ?? []) that is an array, its 'phone' and 'mobile'. Each value is trim((string)…), kept if non-empty, and the list is returned as array_values(array_unique(...)). It does NOT read contacts[].phones[].",
+     "cite": "CustomerIdentity.php:197-213",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3 phonesOf type handling",
+     "fact": "phonesOf validates no types: values are cast with (string), so an int becomes digits and an array becomes 'Array' with a PHP notice. contacts is cast with (array), so a scalar contacts becomes a one-element array whose element is skipped by is_array. A '{}' contacts decodes to [] and yields nothing. The design's §XT.4.2 2(c) type test is therefore new and stricter than phonesOf.",
+     "cite": "CustomerIdentity.php:202, :205-206, :208",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3 contacts[].phones[] elsewhere",
+     "fact": "Where code reads phones[], it reads only [0]['number'], as a fallback when the contact's 'phone' is empty, or alone in some sites.",
+     "cite": "ClientSearchIndex.php:75-79; cron_sync.php:472; InvoiceReminders.php:136; InstallAuth.php:935; includes/api/api_crm_misc.php:2724; includes/api/api_retailer.php:650; includes/api_handlers.php:40; cron_maintenance.php:653, :939",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 PhoneNumber API",
+     "fact": "final class PhoneNumber has const MIN_INTERNATIONAL = 10, public static international(string $raw, TenantProfile $tenant): ?string, which is withDialCode($raw, $tenant->dialCode(), $tenant->nsnLength()), and public static withDialCode(string $raw, string $dialCode, int $nsnLength = 9): ?string. The returned string carries a leading '+'.",
+     "cite": "PhoneNumber.php:29-38, :44",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 PhoneNumber rules",
+     "fact": "dialCode reduces to digits; empty, or nsnLength < 6, gives null for every input. Digits are the input with non-digits removed; empty gives null. A '00' prefix on those digits counts as international and the 00 is dropped. A leading '+' or 11 or more digits is international: null if the first digit is 0 or there are fewer than 10 digits, else '+'.digits kept as typed, with no trunk-0 removal and never re-prefixed. Otherwise one leading national '0' is dropped, and exactly nsnLength digits gives '+'.dial.digits, else null. So a 10-digit number with no '0' and no '+' is refused at nsn 9.",
+     "cite": "PhoneNumber.php:46-58",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 the list's converter (what a staff entry uses)",
+     "fact": "NoAiList::convert(string $raw, TenantProfile $tenant): array returns ['phone' => international digits WITHOUT '+' or null, 'error' => string|null]. A blank entry is refused ('Type the phone number.'), and so is a null from PhoneNumber::international. When the result starts with the dial code, a single 0 is dropped when the rest is nsn+1 digits starting with 0; the rest must then be exactly nsn digits not starting with 0, else refused. Another country's number is kept as typed. convertRaw(string) builds TenantProfile::current($config, $dataDir) and refuses when that throws.",
+     "cite": "NoAiList.php:51-71, :74-83",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 dial code source",
+     "fact": "TenantProfile::dialCode() takes config 'portal_dial_code', then config 'contact_country_code', each non-empty and reduced to digits, then the profile's country.dial_code: '256' in profiles/uganda.json and '211' in profiles/south-sudan.json. nsnLength() is the profile's country.nsn_length, default 9 and 9 when below 6; both profiles hold 9. The profile is config 'tenant_profile' if valid, else currency_code/cashbook_base_currency 'UGX' for uganda, else 'south-sudan' (DEFAULT_ID). No dial-code key is defined in PluginConfig.php itself; the keys arrive in the config array PluginConfig::read returns.",
+     "cite": "TenantProfile.php:27-31, :73-81, :131-144; profiles/uganda.json:7-8; profiles/south-sudan.json:7-8",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 tenant read is read-only",
+     "fact": "TenantProfile::current($config, $dataDir) calls ConfigVault::fill for the selector keys only. fill reads the vault file and writes nothing; apply() is the writer and is not called. PluginConfig::read also uses fill and 'changes nothing on disk'.",
+     "cite": "TenantProfile.php:50-70; ConfigVault.php:168-189, :191-235; PluginConfig.php:70-79",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4 a different country-code default",
+     "fact": "CustomerContact::DEFAULTS sets contact_country_code '211', but only CustomerContact::v/countryCode read it. TenantProfile::dialCode reads $config directly and never sees that default.",
+     "cite": "CustomerContact.php:34, :119-123; TenantProfile.php:110-116, :131-138",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings GetOnlyCrm (working tree)",
+     "fact": "PATHS = '#^(clients/services/[0-9]+/service-surcharges|clients/services|clients|organizations|custom-attributes|webhooks/endpoints|products|service-plans|invoices|quotes|surcharges)(\\?|$)#'. 'clients' passes only before '?' or the end, so 'clients/19' and 'client-tags' are refused today. A refused get() increments $refused and returns null WITHOUT setting lastError; otherwise it increments $gets and delegates. withTimeouts swaps the inner client for its clone and returns $this. __call (any other method) increments $refused and throws LogicException. The end prints '%d GET, %d refused (refused must be 0)'.",
+     "cite": "scripts/part-e-readings.php:56-69, :1554",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings timeouts and error labels",
+     "fact": "After isConfigured() the client is set once to withTimeouts(5, 60). Failure label: isset(http_code) gives 'HTTP n', isset(curl_error) gives 'no connection', else 'no answer' or 'no list'.",
+     "cite": "scripts/part-e-readings.php:96-103, :81-82, :795-796, :815-816, :1519",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings: empty answers",
+     "fact": "The word INCONCLUSIVE does not occur in the script. The conventions are: 'NOT READ' with a miss counter, which sets rc 3; 'NOTE: …' with $partial = true; and 'UNKNOWN, not zero' for log coverage. The single-GET sections accept [] as a valid empty list through `$x !== [] && array_keys($x) !== range(...)`, so an empty answer prints as a count of 0 there.",
+     "cite": "scripts/part-e-readings.php:100, :106, :109, :293, :794, :814, :897, :995, :1517",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings pages()",
+     "fact": "pages(GetOnlyCrm, path, size=500, maxPages=400) returns [rows|null, note]. A null page gives NOT READ on page 1, or partial rows with a note on later pages. Line 85's list test `array_keys($rows) !== range(0, count($rows) - 1)` runs BEFORE line 86's `$rows === []`.",
+     "cite": "scripts/part-e-readings.php:74-93",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings timing",
+     "fact": "The script never times a GET: microtime and hrtime do not occur in scripts/part-e-readings.php. A new reader has to add its own timing.",
+     "cite": "scripts/part-e-readings.php (grep: no microtime/hrtime)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 part-e-readings exit codes",
+     "fact": "PHP exits 2 when run outside the CLI or with bad arguments. rc = 3 when uCRM is not configured or not read, and at the end when partial, bookMissed, extraMissed or qfMissed is set. The 'done' lines follow, then exit($rc). The wrapper exits 1 on its own refusals (refuse()). Otherwise it exits with the reader's rc, via the group's `exit \"$rc\"` and PIPESTATUS[0]; the cron scan does not change rc.",
+     "cite": "scripts/part-e-readings.php:38-44, :101, :107, :1557-1564; scripts/part-e-readings.sh:40, :70, :111-116",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 the 9-digit mask",
+     "fact": "mask() is sed -u -E 's/[0-9]{9,}/<digits>/g', with a non-unbuffered fallback. It is applied to the whole block, the reader's stderr included (2>&1), before tee into the log. The reader prints hashes in groups of four and epochs as Kampala dates so that the mask never hides them.",
+     "cite": "scripts/part-e-readings.sh:41, :69, :113; scripts/part-e-readings.php:395-396, :510",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 wrapper conventions",
+     "fact": "It takes NO arguments ('[ $# -eq 0 ] || refuse'). It finds the data dir from ucrm.json pluginDataDir, else ../.<plugin>-data. It refuses a root-owned book. The reader runs from stdin: docker exec -i -u $OWNER -e DN_DATA_DIR=$PDD $CONTAINER php -d display_errors=stderr -- $IN_CONTAINER $PDD < $READER, so further arguments would go after $PDD. The log is /root/dnb-sales/part-e-readings-<UTC>.log, folder mode 700, file mode 600 (DNB_SALES_LOG_DIR overrides it). The header prints the installed commit and the reader's sha256 prefix.",
+     "cite": "scripts/part-e-readings.sh:43, :49-58, :60-62, :65-69",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 read-only book and files",
+     "fact": "The book is opened with PDO::SQLITE_OPEN_READONLY when defined, PRAGMA query_only = 1 and busy_timeout 5000. section() catches anything thrown, increments bookMissed and prints 'NOT READ — <class>: <message ≤160>'. A data-dir JSON file such as webhook_log.json is read only after is_file, is_readable and json_decode checks. Settings come from PluginConfig::read.",
+     "cite": "scripts/part-e-readings.php:268-294, :54, :868-871",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5 N-HL12 (master cadence)",
+     "fact": "From the book table master_schedule, row id = 0, JSON: per job, last_run within the last hour as distinct start times and their gaps, and duration_ms = -1 counted as running; plus event_processor.last_run and wa_sync.last_run ages in seconds. Then $root/data/plugin.log, at most its last 32 MB: lines matching '[master] Cycle complete in Ns. Jobs run: …' over the last 24 h give cycles, gaps, the wa_sync and crm_sync counts, the longest cycle and 'BUDGET EXCEEDED'. Then heartbeat.log. The host and container crontab scan is N-HL13, in the wrapper.",
+     "cite": "scripts/part-e-readings.php:950-968, :969-998, :999; scripts/part-e-readings.sh:93-110",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "N-XT5b uCRM half: isLead",
+     "fact": "The client.edit handler uses `$client['isLead'] ?? true`, so an absent key counts as a lead, and converts only when the application was a lead and !$isNowLead. ClientSearchIndex reads isLead only when the key exists, mapping a bool to 1/0, a numeric to 1/0, and anything else to null. CrmApiClient::post treats clientType === 1 as a lead.",
+     "cite": "webhook.php:2475-2477 (771a3c1); ClientSearchIndex.php:85, :93; CrmApiClient.php:120",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "N-XT2 whVerified",
+     "fact": "whVerified(label, id, ?array row) skips the event only when row === null, so ['raw' => …] passes. client.edit then refreshes the cache only when (int)$client['id'] === $clientId.",
+     "cite": "webhook.php:641-647, :2410-2411 (771a3c1)",
+     "status": "MEASURED"
+    }
+   ],
+   "risks": [
+    "Citation drift. The design's webhook.php line numbers (:2467 id test, :2531-2533 isLead, :904 entity_id log) match 3767406 (5.18.108 cut 3), not the installed 771a3c1. In 771a3c1 they are :2411, :2475-2477 and :848, with client.edit at :2400 and the no-application stop at :2444. The whLog citations (:141-160, 300 entries at :158) match 771a3c1. The CrmApiClient :463/:487, CustomerIdentity :197-212 and ClientSearchIndex :74-82 citations also match 771a3c1.",
+    "The task text's 'api/v1.0' is wrong for this install. In auto mode the base is ucrmLocalUrl + '/api/v2.1' (CrmApiClient.php:77). Under a manual override crm_base_url is used verbatim (:59), so the API version depends on config. The reader should print getSource() ('auto'|'manual'|'none'), never the URL.",
+    "GET client-tags is used by no code; its path and answer shape are UNVERIFIED. A 404 comes back as null with getLastError()['http_code'] = 404, which the reader must report as such and not as 'no tags'.",
+    "getLastError() goes stale. GetOnlyCrm's refusal returns null without touching lastError (part-e-readings.php:66), and a ['raw' => …] answer sets none (CrmApiClient.php:489). In both cases the 'HTTP n' or 'no connection' label can describe an EARLIER request. A refusal must be labelled from the wrapper's own counter, and ['raw'] as 'not JSON' or 'empty body', never from getLastError().",
+    "[] and {} are indistinguishable after json_decode(…, true) (CrmApiClient.php:487), so N-XT2b can print 'empty' but never 'empty object' vs 'empty list'. By PHP's json_decode semantics, a JSON object whose keys are \"0\"…\"n-1\" also decodes to something indistinguishable from a list. This was not executed here.",
+    "pages() runs its list test before its empty test (part-e-readings.php:85-86). By PHP's documented range() semantics, range(0, -1) is [0, -1], so an EMPTY first page reads 'not a list' (NOT READ), and an empty page after a full page of 500 adds a spurious partial NOTE and rc 3. Not executed here (php was not run). The single-GET sections guard with `$x !== []` and print an empty answer as 0, which is the opposite of §XT.6.1's 'empty answer INCONCLUSIVE'. Neither guard should be copied as-is.",
+    "The wrapper refuses any argument (part-e-readings.sh:43). The XT script needs <client id>, --untagged-client, --test-client and --since, passed after \"$PDD\" to the stdin-fed reader (:69), with each validated as an integer before use.",
+    "The mask catches only unbroken runs of 9 or more digits (part-e-readings.sh:41). A phone with spaces or dashes passes through, so the reader itself must never print a phone. A seconds value printed with 9 or more digits, or an epoch, is masked: round GET timings, for example to 2 decimals, and print dates through kdate().",
+    "lastError['response'] for any HTTP error holds uCRM's decoded body (CrmApiClient.php:488) and can hold record data, so it must never be printed.",
+    "phonesOf casts with (string) and does no type check (CustomerIdentity.php:202, :208), so the §XT.4.2 2(c) type test is new. N-XT2 must report each phone key's JSON type: null, string, number, list or object.",
+    "ucrm_clients_cache mixes list-endpoint and single-endpoint records (cron_sync.php:195-206; webhook.php:2410-2423; ClientInvoiceCacheRefresher.php:140-154). Key-presence counts in N-XT4 may therefore differ by origin, and whether the list endpoint returns tags and contacts is UNVERIFIED. The cache and kyc_applications are SqliteStore tables in plugin.sqlite3 (SqliteStore.php:26-29, :1100-1103), not .json files as §XT.6.1 words it. webhook_log.json is a real file.",
+    "Four VIP readers put 'attributes' before 'tags' (StarlinkBlockBridge.php:304; api_crm_misc.php:2412; starlink_suspensions.php:252 with a different order), while StarlinkBlockService.php:1043 reads 'tags' only. If N-XT2 shows that clients/<id> carries 'attributes', those three readers never reach 'tags'. Whether an attribute element's 'id' can collide with a tag id is UNVERIFIED.",
+    "Dial code: TenantProfile::dialCode() lets config portal_dial_code or contact_country_code override the profile's '256' (TenantProfile.php:131-138). N-XT4's 'the install's dial code' should come from TenantProfile::current($config, $dataDir), as NoAiList::convertRaw does, and the reader should print which source answered, not assume 256."
+   ]
+  }
+ },
+ {
+  "label": "map:local",
+  "result": {
+   "facts": [
+    {
+     "topic": "0. Line map 3767406 (the design's cites) -> 771a3c1",
+     "fact": "The design's webhook.php line numbers are from 5.18.108 cut 3 (3767406), not 771a3c1. whLog :141-160 and array_slice :158 are the same in both. The equivalents in 771a3c1: the 'Received UCRM webhook' dispatch log :904 -> :848; the client.edit cache refresh :2466-2489 -> :2410-2433, with its id test :2467 -> :2411; the 'no application' stop :2500-2503 -> :2444-2447; the lead-conversion block :2531-2572 -> :2475-2516 (it ends at :2520). In this region the offset is 56 lines.",
+     "cite": "3767406:R/webhook.php:904,2500-2503,2531,2572 vs 771a3c1:R/webhook.php:848,2444-2447,2475,2516",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: where it lives",
+     "fact": "On the live install this is NOT a file. Every production entry point uses SqliteStore: public.php:505, webhook.php:95, cron_sync.php:37 and cron/master.php:60. 'ucrm_clients_cache' is in SqliteStore::$BLOB_TABLES, and tableFor() strips '.json'. save() writes the whole array as ONE row, id=0 (FLAT_ID), column `data` holding the JSON (json_encode with JSON_UNESCAPED_UNICODE), in table [ucrm_clients_cache] of <dataDir>/plugin.sqlite3, the book. load() reads `SELECT data FROM [ucrm_clients_cache] WHERE id = 0 LIMIT 1`. Any ucrm_clients_cache.json on disk is only a first-boot backup renamed to *.json.migrated. So the reader must read the book's table, not a file, and §XT.6.1's wording 'opens … ucrm_clients_cache.json' needs correcting.",
+     "cite": "R/lib/SqliteStore.php:120-124,127,145,366-374,445-449,1100-1104,1031,1077; R/public.php:505; R/webhook.php:95; R/cron_sync.php:37",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: first-boot shape caveat",
+     "fact": "firstBootMigration imports a *.json file one row per record (id = record id). It does not write the blob row id=0. Until the next save(), load() of a blob table finds no id=0 row and returns []. The cache is saved on every crm_sync run, so this matters only right after a first boot. The reader can tell the two shapes apart by counting rows with id <> 0, which should be 0.",
+     "cite": "R/lib/SqliteStore.php:1036-1074,366-371",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: shape",
+     "fact": "The top level is a JSON LIST, not a map keyed by id. cron_sync and the pull screens merge into an id-keyed map, then array_values(). The webhook and refreshClientRecord replace the matching element or append to the list. Each element is the RAW uCRM client object exactly as CrmApiClient decoded it (json_decode assoc=true), so tags and contacts are as uCRM sent them, not a projection. Exception: an empty JSON object {} decodes to PHP [] and is re-encoded as [], so the cache cannot tell {} from [] (it cannot settle N-XT2b). Records come from two endpoints: list items from `clients?direction=DESC&limit=100`, `clients?limit=100&offset=` and `clients?limit=1000`, and single objects from `clients/{id}`.",
+     "cite": "R/cron_sync.php:195-206; R/includes/api/api_crm_sync.php:44-56; R/includes/api/api_crm_misc.php:215-224; R/webhook.php:2411-2423; R/lib/ClientInvoiceCacheRefresher.php:140-154; R/lib/ReportingService.php:441-446; R/lib/CrmApiClient.php:487-489",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: missing contacts/tags",
+     "fact": "Whether a cached record can lack `contacts` or `tags` depends on what uCRM sends, and is UNVERIFIED. Whether list-endpoint items carry the same keys as GET clients/{id} is also UNVERIFIED. Code readers always default: `$c['tags'] ?? []`, `(array)($c['contacts'] ?? [])`. Old cache records may hold plain STRING tags ('Legacy string tag (older cache format)'), so the reader must accept both string and object tag elements. Other code also looks under `attributes` and `clientTags`.",
+     "cite": "R/lib/StarlinkBlockService.php:1043-1049,1060-1071; R/lib/CustomerIdentity.php:197-212; R/lib/ClientSearchIndex.php:74-82; R/includes/api/api_crm_misc.php:2412; R/lib/StarlinkBlockBridge.php:304",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: writers",
+     "fact": "There are six writers:\n- cron_sync.php's delta sync, run as master's crm_sync (interval 60). It merges uCRM's first 100 of `clients?direction=DESC&limit=100`.\n- POST-less api action client_delta_sync (api_crm_sync.php), the same 100.\n- The admin full pull, api_crm_misc.php ucrm_pull_sync entity=clients, paged by 100.\n- webhook client.edit, one client.\n- ClientInvoiceCacheRefresher::refreshClientRecord, one client. It is called from webhook invoice.add :1169, payment.add :1576, another event at :3776, api_customer_app.php:1060 and CustomerAccountService.php:600.\n- ReportingService, only when the cache is empty.\nclient.add does NOT write the cache; it only upserts the search index at :872. Nothing ever removes a record, so deleted or archived clients stay. No record carries a cached-at time.",
+     "cite": "R/cron/master.php:167; R/cron_sync.php:185-216; R/includes/api/api_crm_sync.php:30-62; R/includes/api/api_crm_misc.php:201-228; R/webhook.php:2410-2433,872,1169,1576,3776; R/lib/ClientInvoiceCacheRefresher.php:134-154; R/lib/ReportingService.php:441-446",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: refresh via client.edit",
+     "fact": "The client.edit handler (case 'client.edit' / 'CLIENT_EDIT') re-reads `clients/{id}` through whVerified. When the read is null, whLog('entity_unverified') runs and whResp 200 returns at once. Only if the answer is non-empty and its id equals the event's client id does it replace or append the record, save the cache, whLog 'ucrm_clients_cache refreshed for CRM #<id>' and upsert ClientSearchIndex. A thrown error is logged as 'cache refresh failed: …' and is non-fatal.",
+     "cite": "R/webhook.php:2400-2433,641-647",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "1. ucrm_clients_cache: freshness marker (side finding)",
+     "fact": "cron_sync saves client_delta_sync_meta.json as {last_run_ts, last_run, count}. That table is not in $FLAT_TABLES. save() therefore stores it as a flat row id=0 and logs a warning, while load() takes the normal-records path and returns a LIST. So `$deltaMeta['last_run_ts']` reads 0, and the '>= 120 s' throttle never holds: the delta merge runs on every crm_sync run. The same pattern sits in api_crm_sync.php:31-37. Row id=0 of table client_delta_sync_meta still holds the last delta time and count, which the reader can print as an age. That this throttle is defeated on the server is UNVERIFIED.",
+     "cite": "R/cron_sync.php:186-192,216; R/includes/api/api_crm_sync.php:30-37,61; R/lib/SqliteStore.php:92-118,450-468,388-396",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. webhook_log.json: location and writer",
+     "fact": "It is a REAL FILE, `$dataDir . '/webhook_log.json'`, not part of the book. whLog is its only writer: read the file, json_decode, then array_unshift a new entry (newest FIRST), array_slice to 300, then file_put_contents with JSON_PRETTY_PRINT. There is no lock. $dataDir comes from public.php or getDataDir: ucrm.json pluginDataDir, else <plugins>/.<plugin>-data. Every other reference only reads it.",
+     "cite": "R/webhook.php:141-160,81-84; R/lib/bootstrap_data.php:38-47,64-69; readers R/includes/api/api_cron_debug.php:313,1006; R/tabs/admin/settings.php:1512",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. webhook_log.json: entry shape",
+     "fact": "Each entry is {id: int (max id + 1), event: string, message: string, data: object (the caller's array), received_at: 'Y-m-d H:i:s', ip: REMOTE_ADDR}. received_at comes from date() in the process zone. The uCRM webhook is reached only through public.php?page=crm_webhook, and public.php:30 calls dn_tz_apply(), so it is the install's local time (dn_tz), with no zone marker. The existing reader parses it the same way.",
+     "cite": "R/webhook.php:149-157; R/public.php:30,835-838; R/lib/timezone.php:92-95; scripts/part-e-readings.php:874-882 (working tree)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. webhook_log.json: what gets an entry",
+     "fact": "Every whLog CALL writes one entry, not one per event. One uCRM webhook writes at least three before its handler runs: 'passthrough' (:806) or 'normalize' (:819), then '_debug' 'Services initialized' (:840), then the dispatch entry (:848). Handler lines follow; for client.edit that is 'ucrm_clients_cache refreshed…' (:2424) plus one KYC-branch line (:2445 or :2546). So 300 entries cover far fewer than 300 events (about 60-75 webhooks). Requests refused before :848 leave no entry: non-POST (:666), empty body (:736), invalid JSON (:777), missing changeType (:832). An authentication failure leaves only an 'auth_failed' entry (:749, :770). Splynx (:721) and e-mail (:189) entries share the file. Concurrent webhooks can overwrite each other's entry, so a missing entry is not proof that no notice arrived.",
+     "cite": "R/webhook.php:666,736,749,770,777,806,819,832,840,848,2424,2445,2546,144-159",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. webhook_log.json: event and entity_id at dispatch",
+     "fact": "$changeType = payload changeType ?? eventType (:779), $entityType = payload entity (:780), and $entityId = (int) payload entityId (:782). The dispatch entry is whLog($changeType, \"Received UCRM webhook: {$changeType}\", ['entity_id' => $entityId, 'uuid' => $uuid]) at :848. Its event is the normalized type, and data.entity_id is the client id for client.* events. The existing N-HL11 already matches this pattern for client.add, using e['data']['entity_id'] and e['data']['uuid'].",
+     "cite": "R/webhook.php:779-783,848; scripts/part-e-readings.php:884-888 (working tree)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "2. webhook_log.json: how a client edit appears",
+     "fact": "Two input forms reach the same event. A dotted 'client.edit' is in $skipNormalize and is used as-is, with a 'passthrough' entry. changeType 'edit' plus entity 'client' is normalized to 'client.edit', with a 'normalize' entry whose data holds original_changeType 'edit', entity_type 'client' and normalized 'client.edit'. Either way the dispatch entry's event is 'client.edit'. An uppercase 'CLIENT_EDIT' is not normalized, but it is handled by its own case label and logged as 'CLIENT_EDIT'. Recorded uCRM evidence: the Request log showed `insert`, `invitation` and `edit` event types for a client created in uCRM, i.e. the changeType+entity form. Which form a TAG change sends is UNVERIFIED (that is N-XT5). The reader should accept event ∈ {client.edit, CLIENT_EDIT}, require message ^Received UCRM webhook: (client\\.edit|CLIENT_EDIT)$ and data.entity_id = <id>, and may count the adjacent normalize/passthrough entries to report the form. If the re-read fails, the next entry is event 'entity_unverified'.",
+     "cite": "R/webhook.php:788-806,807-826,2400-2401,642-644; root docs/07-change-control.md:958 (working tree)",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "3. kyc_applications: storage and shape",
+     "fact": "It is table [kyc_applications] in the book (no migration makes it a column table), not a file. Each application is one row: id INTEGER PRIMARY KEY = the application id, data TEXT = the JSON record. save() writes per record, and load() reads ORDER BY id ASC. An index exists on json_extract(data,'$.crm_client_id'). Writers: KycService::saveApplication (withLock), KycCrmSync updateOne, the webhook updateOne, and others.",
+     "cite": "R/lib/SqliteStore.php:388-396,469-474,1171,947-958; R/lib/KycService.php:2739-2758; R/lib/KycCrmSync.php:221; R/webhook.php:2543; R/migrations (no kyc_applications DDL; only comments at 002_job_queue.sql:35, 003_tickets_table.sql:24)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. kyc_applications: link field and is_lead",
+     "fact": "The link to uCRM is `crm_client_id`, and its JSON type is MIXED. It is null when the CRM step failed (KycService:1164), a STRING after KycCrmSync, and other writers set it from variables of other types. The webhook matches with a PHP string compare, (string)crm_client_id === (string)clientId, and takes the FIRST match in id order. `is_lead` is a boolean: true for an additional-service application (:374), `!$isCash || $checkAmount <= 0` for a new one (:776, :1199), and set to false or true by the webhook. The webhook reads it as !empty($app['is_lead']); the uCRM side is `$client['isLead'] ?? true`, so an absent isLead counts as a lead.",
+     "cite": "R/lib/KycService.php:351,374,776,1164,1199; R/lib/KycCrmSync.php:220-222; R/webhook.php:2436-2441,2475-2476,2480,2523",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. kyc_applications: client.edit KYC branch in 771a3c1",
+     "fact": "Order: cache refresh plus index upsert (:2410-2433), then load kyc_applications and find a match (:2435-2442). With no match: whLog 'No local application…' and whResp 200, stop (:2444-2447). With a match, the application is ALWAYS written (updateOne :2543, plus history appended :2536-2541), because every branch of :2479-2529 sets $updates and the empty check at :2531-2534 can never fire. The branches:\n- Lead conversion (was lead, and isLead now falsy): sets is_lead false (:2479-2486). Sends WhatsApp 'Lead Converted!' to the agent if the agent has a phone (:2496-2505) and 'Welcome to DishNet!' to the customer if a phone exists (:2508-2519).\n- Not a lead, and isLead truthy or absent: sets is_lead true, no message (:2521-2525).\n- Otherwise: only crm_client_type changes (:2526-2528).",
+     "cite": "R/webhook.php:2410-2447,2474-2547",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "3. kyc_applications: latent type mismatch (side finding)",
+     "fact": "The webhook finds the application with a PHP string compare (:2439) but WRITES it through updateOne('kyc_applications.json','crm_client_id',(string)id). That goes through findOne's `json_extract(data,:path) = :val` with a bound string. By SQLite comparison rules, a crm_client_id stored as a JSON number does not equal a TEXT value. So for such a record the write may silently miss, after the conversion messages have already been sent. Whether any stored crm_client_id is a number on the server is UNVERIFIED. The reader must compare as the webhook does (in PHP, as strings) and may print the JSON type of the matched record's crm_client_id.",
+     "cite": "R/webhook.php:2439,2543; R/lib/SqliteStore.php:558,632-677",
+     "status": "UNVERIFIED"
+    },
+    {
+     "topic": "4. part-e-readings.php: arguments and the book",
+     "fact": "The reader takes the plugin root as argv[1] and the data dir as argv[2], and does not itself read DN_DATA_DIR. It opens <data>/plugin.sqlite3 with raw PDO: PDO::SQLITE_ATTR_OPEN_FLAGS = SQLITE_OPEN_READONLY when defined, then PRAGMA query_only = 1 and busy_timeout 5000. It never uses SqliteStore. A $has(table) check reads sqlite_master. Each section is wrapped in section(), which counts failures in $bookMissed, giving exit 3. Blob tables are read directly, e.g. `SELECT data FROM [ucrm_catalogue]` at :1130, and master_schedule WHERE id = 0 at :950. Settings come from PluginConfig::read($root,$data) (:55).",
+     "cite": "scripts/part-e-readings.php:38-44,55,269-287,290-294,950,1130,1557-1564 (working tree)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. part-e-readings.php: which of the three it already reads",
+     "fact": "webhook_log.json: YES. N-HL11 reads $data.'/webhook_log.json' with is_file, is_readable and file_get_contents/json_decode. It uses received_at, event, message, data.uuid and data.entity_id, and prints the span (oldest and newest) and a 'keeps the newest 300' note. It also handles a missing, unreadable or non-JSON file. ucrm_clients_cache: NO. kyc_applications: NO. Other JSON files it reads directly: data/config.json and kyc_config.json (:514-520). uCRM goes through GetOnlyCrm, whose PATHS regex allows `clients` only when followed by ? or the end of the path (:59).",
+     "cite": "scripts/part-e-readings.php:866-901,514-520,57-68 (working tree)",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "4. part-e-readings.sh: data dir, owner, logging",
+     "fact": "The container defaults to 'ucrm', and the plugin is at /data/ucrm/data/plugins/dishnet-hybrid-sudan (:33-34). The data dir is read inside the container as ucrm.json pluginDataDir via php -r (:51), else <plugins>/.dishnet-hybrid-sudan-data if plugin.sqlite3 exists there (:52-54). It refuses <plugin>/data (:55) and a missing book (:56). OWNER is the book's stat uid:gid, and a root owner is refused (:57-58). The reader runs as `docker exec -i -u \"$OWNER\" -e \"DN_DATA_DIR=$PDD\" \"$CONTAINER\" php -d display_errors=stderr -- \"$IN_CONTAINER\" \"$PDD\" < \"$READER\"`, with the script on stdin (:69). The plugin's CLI resolver honours DN_DATA_DIR. All output goes through mask(), which replaces any run of 9+ digits, then tee into /root/dnb-sales/<name>-<UTC>.log (folder 700, file 600, umask 077). The wrapper refuses ANY argument (:43), so the new script needs its own validated argument parsing.",
+     "cite": "scripts/part-e-readings.sh:30,33-34,41,43,51-58,60-62,69,113 (working tree); R/lib/bootstrap_data.php:133-139",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5. Privacy: what each source holds in clear",
+     "fact": "ucrm_clients_cache holds raw uCRM client objects: names, companyName, username, addresses, contacts[] with phone, email and name, attribute values and tag names, all in clear. kyc_applications holds firstname, lastname, mobile, email, contacts, address_1/2, latitude/longitude, username, retailer_name and sales_person; crm_sync_payload (the uCRM payload JSON); and detail_update_history[].changes text containing 'Phone → …' and 'Email → …'. webhook_log.json messages and data carry names, phones and e-mails in clear: 'Customer email sent: … → <address>' (:189), 'Welcome sent to <name>' (:955), 'Churn recovery sent to <name>' (:2393), the client.edit change list with phone and e-mail (:2470-2471, :2546, both message and data.changes), 'LEAD CONVERTED … (<first> <last>)' (:2486), and agent and customer names (:2505, :2519). Only three phone fields are tail-masked (:1106, :1157, :1712). auth_failed data holds an 8-character key prefix (:770), and ip is the sender's address. The 9-digit mask is only a backstop: a phone written with separators passes it. The reader must therefore never print a value.",
+     "cite": "R/lib/KycService.php:352-368,1169-1175; R/lib/KycCrmSync.php:224; R/webhook.php:189,955,2393,2470-2471,2486,2505,2519,2538-2546,770,1106,1157,1712",
+     "status": "MEASURED"
+    },
+    {
+     "topic": "5. Privacy: safe to print",
+     "fact": "Safe to print:\n- Cache: client id, key names, the value TYPE of each key, tag ids, whether tag id 19 is present, counts per phone form produced by the converter (NoAiList::convert returns fixed error text and international digits, so print only the form category), isLead/clientType flags.\n- webhook_log: entry id, event, received_at, data.entity_id, data.uuid (uCRM's event id), counts, and whether a message matches a fixed pattern (never the message itself), the oldest and newest times.\n- kyc_applications: application id, crm_client_id, the JSON type of crm_client_id, is_lead as yes/no, crm_client_type, status, counts.\n- Book table row counts, and the client_delta_sync_meta age.",
+     "cite": "R/lib/NoAiList.php:51-71; R/webhook.php:149-157,848; R/lib/SqliteStore.php:388-396",
+     "status": "MEASURED"
+    }
+   ],
+   "risks": [
+    "§XT.6.1 says the script 'opens … kyc_applications.json and ucrm_clients_cache.json read-only'. Both are TABLES in plugin.sqlite3 (R/lib/SqliteStore.php:120-124; :388-396). A reader that looks for those files finds nothing, or a stale *.json.migrated backup, and would print a false zero. Read [ucrm_clients_cache] WHERE id=0 and [kyc_applications] through the existing read-only PDO. Only webhook_log.json is a file.",
+    "Never call SqliteStore::create() in the reader to load these tables. It writes: PRAGMA journal_mode=WAL, ensureIndexes/CREATE INDEX, ensureTable/CREATE TABLE, MigrationRunner, and firstBootMigration when the book is missing (R/lib/SqliteStore.php:139-245,1106-1128,1025-1090). Use raw PDO with SQLITE_OPEN_READONLY and query_only, as part-e-readings.php:269-277 does.",
+    "The cache cannot distinguish {} from [], because it is re-encoded from PHP arrays (R/lib/CrmApiClient.php:487; R/lib/SqliteStore.php:445-449). So N-XT4 cannot stand in for N-XT2b; print that as INCONCLUSIVE, not as evidence that the field is present.",
+    "The cache is partial and never pruned. Deleted or archived clients persist, list-endpoint records may differ in shape from GET clients/{id} (UNVERIFIED), and old records may hold string tags (R/lib/StarlinkBlockService.php:1069-1070). Counts must say 'records in the cache', not 'clients'.",
+    "ReportingService can save whatever `clients?limit=1000` returned when the cache was empty, including CrmApiClient's ['raw'=>…] for a non-JSON 2xx (R/lib/ReportingService.php:444-445; R/lib/CrmApiClient.php:489). The reader must check that the top level is a list, and that it has no row with id <> 0, before counting.",
+    "webhook_log.json keeps 300 entries and writes at least 3 per webhook (R/webhook.php:806/819,840,848), with no lock (:144-159). It may not reach back to the tagging moment, and lost entries are undetectable. 'No client.edit entry' means INCONCLUSIVE unless the log's oldest entry predates the tag time.",
+    "A client.edit for a client with a KYC application always rewrites that application and appends history (R/webhook.php:2479-2543; the empty check at :2531-2534 is dead). On a lead-to-client mismatch it sends two WhatsApps (:2496-2519). N-XT5b must reproduce the webhook's match exactly: PHP string compare, first by id (:2438-2441), is_lead via !empty, isLead ?? true. Otherwise the test client could be judged safe when it is not.",
+    "A crm_client_id stored as a number may defeat updateOne's json_extract string match (R/lib/SqliteStore.php:558; R/webhook.php:2543). This is a latent defect, UNVERIFIED on the server. A reader that does an SQL equality on crm_client_id would also miss such rows.",
+    "part-e-readings.sh refuses any argument (:43). The new script must parse <client id>, --untagged-client, --test-client and --since with digit-only validation before any docker exec, or a crafted argument could reach php or sed.",
+    "The 9-digit mask (scripts/part-e-readings.sh:41) does not catch phones written with spaces or dashes, or e-mails and names. The reader must never print a message, data value, contact field or record value from any of the three sources."
+   ]
+  }
+ }
+]

@@ -1,0 +1,274 @@
+{
+ "version_sites": [
+  {
+   "item": "STATE FIRST: the cut has already been made by another run while this map was being taken",
+   "detail": "release/5.18.109 now points at d8aa5ce (20 Dec 04:22:16 UTC). It is one commit whose only parent is 3767406, and its tree (c5283989…) is identical to fa59fd5's. fa59fd5 is on wip/5.18.109-next (04:15:13 UTC): '5.18.109 (cut edits): the version 5.18.108 → 5.18.109, its eight pins, SAFETY.md's entry; the layer declares them'. Every pin below was checked against f77eac4 (before the cut) and against fa59fd5/d8aa5ce (after it). After the cut, grepping the b109w worktree finds only the non-pin hits listed in the last two items. Edits are at the same line numbers in both, because each pin was replaced in place.",
+   "source": "git for-each-ref refs/heads/release/5.18.109 → d8aa5ce; git show -s d8aa5ce (parents 3767406); rev-parse d8aa5ce^{tree} == fa59fd5^{tree}; git show --stat fa59fd5"
+  },
+  {
+   "item": "manifest.json:8 — PIN",
+   "detail": "Current: `    \"version\": \"5.18.108\",` → `    \"version\": \"5.18.109\",`. This is the only line that changes, as 3767406 changed only `5.18.107` → `5.18.108` here. ZB02 asserts exactly that one hunk, `5.18.108 → 5.18.109`, once manifest.json is declared. The root scripts fee-amount-now.sh and fee-amount-restore.sh read this value to decide whether they are RETIRED (see harness_and_tool_pins), so the bump does real work.",
+   "source": "b109 manifest.json:8; git show 3767406 -- manifest.json; ZB_boundary.php:67-70"
+  },
+  {
+   "item": "tests/test_distributor_apply.php:130 — PIN",
+   "detail": "Current: `is_(($mani['information']['version'] ?? '') === '5.18.108', 'manifest version is 5.18.71');   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)`. Replacement in 3767406's style: `=== '5.18.109', 'manifest version is 5.18.71');   // 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104, 5.18.103, 5.18.102)`. The stale message text '5.18.71' is left alone, as 3767406 left it. fa59fd5 uses exactly this text.",
+   "source": "b109 tests/test_distributor_apply.php:130; git show 3767406 (same line); git show fa59fd5"
+  },
+  {
+   "item": "tests/test_distributor_link_ucrm.php:146, test_distributor_notify.php:218, test_distributor_registry.php:153, test_distributor_territory.php:124 — PINS",
+   "detail": "Each line has the same text as test_distributor_apply.php:130, and takes the same replacement: '5.18.108' → '5.18.109', and the comment becomes `// 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, …, 5.18.102)`.",
+   "source": "b109 grep; git show 3767406 for the four files"
+  },
+  {
+   "item": "tests/test_bank_boundaries.php:271-274 — PIN (three changed lines in one block)",
+   "detail": "Three lines change:\n- :271 `$mw = str_replace('    \"version\": \"5.18.97\",', '    \"version\": \"5.18.108\",', $mb, $mn);   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)` → `\"5.18.109\"` with `// 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104)`.\n- :272 the message `5.18.97 → 5.18.108` → `5.18.97 → 5.18.109`.\n- :274 `[1, true, '5.18.108']);` → `[1, true, '5.18.109']);`.\n:273 is unchanged, so diff -U0 makes :274 a hunk of its own. That hunk is marked by :271's comment, three lines above it.\nsrc() (:131) reads the root itself, not a layer, which is why this test pins the live version.",
+   "source": "b109 test_bank_boundaries.php:131, :271-274; git show 3767406 -- tests/test_bank_boundaries.php"
+  },
+  {
+   "item": "tests/test_bank_boundaries.php:572 — PIN (the anchor of a weakened copy)",
+   "detail": "Current: `['manifest.json left at 5.18.97', ['manifest.json', '    \"version\": \"5.18.108\",', '    \"version\": \"5.18.97\",']],   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)` → anchor `\"5.18.109\"`, comment `// 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104)`. Without this change the copy's anchor is found 0 times.",
+   "source": "b109 test_bank_boundaries.php:511 ($withMutants), :572; git show 3767406"
+  },
+  {
+   "item": "tests/test_cashbook_physical_list.php:1964-1965 — PIN",
+   "detail": "Two lines change:\n- :1964 `$mt = str_replace('    \"version\": \"5.18.98\",', '    \"version\": \"5.18.108\",', $mr, $mtn);   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)` → `\"5.18.109\"` with `// 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104)`.\n- :1965 the message `5.18.98 → 5.18.108` → `5.18.98 → 5.18.109`.",
+   "source": "b109 test_cashbook_physical_list.php:1964-1965; git show 3767406"
+  },
+  {
+   "item": "tests/test_quote_company.php:2014-2015 — PIN (I5)",
+   "detail": "Two lines change:\n- :2014 `str_replace('    \"version\": \"5.18.99\",', '    \"version\": \"5.18.108\",', …)   // 5.18.108 (root docs/77 §QF.14; was 5.18.107, 5.18.106, 5.18.105, 5.18.104)` → `\"5.18.109\"` with `// 5.18.109 (root docs/81 §R.5; was 5.18.108, 5.18.107, 5.18.106, 5.18.105, 5.18.104)`.\n- :2015 the message `moved to 5.18.108 (a later release moves this pin on; was 5.18.107, …, 5.18.101)` → `moved to 5.18.109 (a later release moves this pin on; was 5.18.108, 5.18.107, …, 5.18.101)`.\n$T is a copy of the root (:163), so this pins the live version.",
+   "source": "b109 test_quote_company.php:163, :2014-2015; git show 3767406"
+  },
+  {
+   "item": "The count: one manifest line plus eight pin files, the same set as 3767406",
+   "detail": "docs/77 §QF.14 lists 'the eight version pins': the five distributor tests, test_bank_boundaries, test_cashbook_physical_list and test_quote_company. History: 5.18.108's first cut moved only the five distributor pins (2bbc63e). Its release suite then found the other three (e0d2069, 'three more version pins found by the release suite'). The grep for a quoted '5.18.108' finds no other live-version pin in the b109 plugin.",
+   "source": "docs/77:2115-2119; git show -s e0d2069 2bbc63e; grep \"['\\\"]5\\.18\\.108['\\\"]\" in b109"
+  },
+  {
+   "item": "NOT pins: references to the layers' bases (they stay at the cut)",
+   "detail": "These name an earlier release's version on purpose:\n- r109_revert.php:191 at f77eac4 (:201 at d8aa5ce) `$ver === '5.18.108'`: R109_BASE's manifest must read 5.18.108.\n- r109_revert.php:261 (:271) puts the manifest's version back from 5.18.109 to 5.18.108.\n- r108_revert.php:228 puts it back from 5.18.108 to 5.18.107.\n- YB_boundary.php:60 expects 5.18.107→5.18.108 on r109_less.\n- ZB_boundary.php:69 already expects 5.18.108→5.18.109. It runs only once manifest.json is declared (:67).\n- FX_defects.php:466 and U_unjam.php:671 check older releases' manifest hunks.\n- These str_replace lines pin an older base, never the live tree: test_quote_summary.php:660, test_sales_numbers.php:1497, N_boundary.php:134/:200, log_mask/D_boundary.php:181, catalogue_direct/I_boundary.php:120, quote_from_ucrm/I_boundary.php:165, test_quote_company.php:2011, test_cashbook_physical_list.php:1947, test_cashbook_physical_list_mutants.php:317, test_quote_company_mutants.php:513, test_d1_bank_balance_readers.php:417.",
+   "source": "grep of b109 for the version and manifest reads"
+  },
+  {
+   "item": "NOT pins: history markers and prose (must not be rewritten)",
+   "detail": "Outside SAFETY.md, 259 lines in the b109 plugin name 5.18.108:\n- 164 are 'root docs/77' history markers ('5.18.108 (root docs/77 §…)'). They are history. A-11 says a line that carries one may only be rewritten by dropping or rewording its marker, so the cut leaves them alone.\n- The rest are prose, for example ai_tools.php:96, lib/BrainContext.php:109, lib/QuoteInPlay.php:19, lib/ConnectionQuote.php:18, the trailing markers at web_chat.php:398/443, the catalogue.json:296 `_note`, and the docblocks of YB, ZB and QY.\nNo runtime code compares the plugin version. tabs/sales/kyc_form.php:974 and lib/UcrmQuoteLines.php:81 carry '5.18.102' as a form marker, not as the version. tools/wa_webhook_doctor.php:57, test_portal_handoff.php:36/132 and scripts/lib/ai_check.php:129-130 read the version at run time.",
+   "source": "grep -rn '5\\.18\\.108' b109 (259 lines; 164 match the docs/77 marker pattern); PLAN.md A-11"
+  }
+ ],
+ "layer_changes": [
+  {
+   "item": "R109_DECLARED before the cut: exactly Git's delta",
+   "detail": "At f77eac4, R109_DECLARED (r109_revert.php:40-127) holds 80 entries, 17 'new' and 63 'changed'. That is exactly `git diff --name-only 3767406 f77eac4`: the two sorted lists were diffed and found equal. SAFETY.md, manifest.json, the five distributor tests, test_bank_boundaries and test_cashbook_physical_list are all absent from the delta. test_quote_company.php is already declared, for Part FW (:111).",
+   "source": "php -r require r109_revert.php (count 80, 17 new) vs git diff --name-only 3767406 f77eac4 (17 A, 63 M)"
+  },
+  {
+   "item": "What the cut adds to R109_DECLARED (ZB01)",
+   "detail": "Nine entries, as R108_DECLARED did at 3767406 (r108_revert.php:74-83):\n- 'manifest.json' => changed, the version line 5.18.108 → 5.18.109;\n- 'SAFETY.md' => changed, the 5.18.109 section of the VERSION LOG;\n- each of test_distributor_{apply,link_ucrm,notify,registry,territory}.php => the version pin;\n- test_bank_boundaries.php => the pin and its weakened copy;\n- test_cashbook_physical_list.php => the pin.\nThe reason for test_quote_company.php gains 'I5's version pin'.\nResult: 89 entries, equal to the delta. fa59fd5/d8aa5ce did exactly this, in a block at :127-136 headed '── The release (§R.5)', with :111 extended; checked, its declared list equals `git diff 3767406 fa59fd5`.\nWhy each entry is needed: r109_revert_tree skips any file that is not declared (`if ($entry === null) continue;`, :256 at f77eac4). An undeclared manifest or pin file would keep its 5.18.109 text in r109_less. ZB01 would fail, YB02 would fail (it expects manifest 5.18.108), and so would every older boundary that walks tests/. That is 5.18.108's cut-2 defect: E4 found it, and cut 3 fixed it (docs/77 §QF.14, cut 3).",
+   "source": "3767406:tests/fixtures/r108_revert.php:74-83; b109 r109_revert.php:243-267; docs/77:2140-2154; git show fa59fd5 -- tests/fixtures/r109_revert.php"
+  },
+  {
+   "item": "How the layer treats manifest.json and the pin files (5.18.108's precedent)",
+   "detail": "manifest.json is special-cased:\n- r109_revert_tree puts the version line back from 5.18.109 to 5.18.108, and only where that line occurs exactly once. This is :259-263 at f77eac4, :269-273 at d8aa5ce, the same rule as r108_revert.php:226-228.\n- No marker is needed in manifest.json; JSON cannot carry one.\n- ZB02 leaves manifest.json out of the marker rule (ZB_boundary.php:55) and asserts one hunk, the version line (:67-70).\nThe pin files and SAFETY.md are ordinary 'changed' entries. Each hunk must be marked:\n- the pin comment carries `5.18.109 (root docs/81 §…`, which matches R109_MARK (:35);\n- a hunk is also marked if a marker stands in the 30 lines above it (r109_hunks, :200-222), which is how test_bank_boundaries :274 is marked by :271;\n- SAFETY.md's new entry is marked by its heading `## 5.18.109 (root docs/81 §…`.\n5.18.108 did the same with `5.18.108 (root docs/77 §QF.14; was …)` comments, and declared all ten files at its cut.",
+   "source": "b109 r109_revert.php:35, :200-222, :259-263; r108_revert.php:226-228; ZB_boundary.php:55, :67-70"
+  },
+  {
+   "item": "ZB02 forbids old markers in added lines (A-11)",
+   "detail": "The added lines of every hunk must not match R108_MARK ('5.18.108' followed within 40 characters by 'root docs/77 §') or R107_MARK.\n- So the old comment `// 5.18.108 (root docs/77 §QF.14; …` has to be replaced, never kept beside the new one.\n- The tail 'was 5.18.108, 5.18.107, …' is safe: no 'root docs/77 §' follows it within 40 characters.\n- SAFETY.md's new entry must never write '5.18.108 … root docs/77 §' or '5.18.107 … root docs/76 §'.\nChecked on the added lines of fa59fd5's SAFETY.md: R109_MARK 1, R108_MARK 0, R107_MARK 0. fa59fd5's commit message reports ZB 22 passed, 0 failed over 89 entries; that was not re-run here.",
+   "source": "ZB_boundary.php:60-65; php preg_match_all over `git show fa59fd5 -- SAFETY.md` added lines; git show -s fa59fd5"
+  },
+  {
+   "item": "Weakened copies that now plant inside a newly declared file (A-5: measure again at each step)",
+   "detail": "Each copy is listed with its status:\n- MI11 and MI11b (quote_from_ucrm/mutants_I.php:80-87) plant in SAFETY.md, at 5.18.102's entry, far below the new 5.18.109 entry.\n- MI3 (mutants_I.php:19) and QN6 (quote_followup/mutants_N.php:18) plant in manifest.json, beyond its version line. The layer reverts only that line, so the plant survives.\n- QN8 (mutants_N.php:32-35) plants in test_quote_company.php at :1783 and already carries r109_outside. The cut's new marker at :2014 stands below the plant, so it cannot mark it.\nNone needs r109_outside by this analysis. 5.18.108 gave MI11 and MI11b no r108_outside when it declared SAFETY.md, and E5 and E6 caught them. This is shown only by the full weakened-copy runs of quote_from_ucrm and quote_followup at the release suite (A-18).",
+   "source": "mutants_I.php:19, :80-87; mutants_N.php:18, :32-35; test_quote_company.php:1783, :2014; docs/77 §QF.14.1"
+  },
+  {
+   "item": "Moved parts (A-19): no declaration, setting or held entry to remove",
+   "detail": "- R109_DECLARED: the only entries that belong to H, S, N, L or XT are M1's four (:51-55): migrations/093_price_hi_lead_ask.sql, PH_price_hi.php, mutants_PH.php and test_bank_store.php. A-19 keeps them in the release. mutants_N.php's entry is the older Part N's QN8 and QN9 (A-20), not the moved Part N.\n- R109_SETTINGS (:130-138) holds only Part E's five keys, winback_ended_enabled, customer_standing_enabled and ai_plan_exclude_ids. There is no price_hi_*, lead_* or no_ai_tag_* key.\n- R109_HELD (:141-145) names no file of a moved part.\n- cron/master.php is neither declared nor held, and is unchanged. R1-14's 'declared, never held' applied only while H and XT were in the release.",
+   "source": "b109 r109_revert.php:40-145; PLAN.md A-19 (:226-238), A-17 R1-14"
+  },
+  {
+   "item": "Leftover mentions of moved parts in the layer (not declarations; fa59fd5 left them)",
+   "detail": "- The docstring at r109_revert.php:12-13 still says '5.18.109 carries … Part XT (root docs/78), Part FW (root docs/80) and Parts H, S, N, L, E, V and U (root docs/81)'.\n- R109_MARK (:35) still accepts 'root docs/78 §'. No hunk in the tree uses a docs/78 marker: only that docstring line matches the grep.\n- docs/81 §R.0 D-1 records the marker with 78, and the SAFETY.md draft's rule 6 repeats '78|80|81'.\nRewording the docstring is cosmetic. Narrowing the marker is a decision about D-1 and the next release's layer.",
+   "source": "b109 r109_revert.php:12-13, :35; grep '5\\.18\\.109.{0,40}root docs/78 §'; docs/81:58 (D-1)"
+  },
+  {
+   "item": "Tests that might assume a moved part: none does",
+   "detail": "- test_master_104.php: only D03's clock mask changed (:169-177). D01 is untouched, and cron/master.php is not in the delta, so no job named price_hi or no_ai_tag_retry is assumed. D-18's re-pointing at M6 and M10 did not happen, because those milestones moved.\n- test_bank_store.php:289-291 pins '093_price_hi_lead_ask.sql' as the last migration. It stays, because 093 ships.\n- Section PH (PH01–PH03) tests only migration 093's record. PH03's claim, 'nothing in 5.18.108's code writes it', still holds: no runtime file names wa_price_hi or lead_ask_at. Its docblock, 'Later milestones add the worker, the pass and the settings' (PH_price_hi.php:4-6), now points to a later release.",
+   "source": "git diff 3767406 f77eac4 -- tests/test_master_104.php tests/test_bank_store.php; grep wa_price_hi|lead_ask_at (only 093, r109_revert, PH, mutants_PH, test_bank_store)"
+  },
+  {
+   "item": "Migration 093: ships, unused",
+   "detail": "- It is declared new (r109_revert.php:52), and migrations/ is held (:144).\n- It creates the wa_price_hi table and the wa_conversations.lead_ask_at column. Both are additive and dark.\n- No runtime code reads or writes either.\n- Its header comment (093:1-3) names writers this release does not have: the reply worker, cron/price_hi.php, and the phone erase in tools/sales_followup.php.\n- The draft SAFETY.md entry records it as 'read by nothing in this release' and as a known limit.",
+   "source": "b109 migrations/093_price_hi_lead_ask.sql:1-12; PLAN.md A-19; fa59fd5 SAFETY.md entry"
+  },
+  {
+   "item": "The chain and its readers: nothing to change at the cut",
+   "detail": "These readers were set up at M0:\n- r108_revert.php loads r109_revert.php at :3-4, and r108_less_build reads r109_less first (:273-275);\n- section YB judges r109_less of the root (YB_boundary.php:13-15);\n- the r109_outside readers are test_quote_from_ucrm.php:95-99, test_catalogue_direct.php:88-92 and log_mask/_lib.php:379-384;\n- voice_ack H06 reads r107_less (H_static.php:121-124), and r107 → r108 → r109 is the chain.\nAll of them pick up the new entries through R109_DECLARED and r109_less_key (:272-300). Section ZB (:9-216) needs no edit: ZB02's manifest check switches on once manifest.json is declared, and ZB05 counts only .php files outside tests/, so manifest.json and SAFETY.md do not change its control.",
+   "source": "b109 r108_revert.php:3-4, :273-275; YB_boundary.php:13-15; ZB_boundary.php:55-70, :116-152; test_quote_from_ucrm.php:95-99; test_catalogue_direct.php:88-92; log_mask/_lib.php:379-384"
+  }
+ ],
+ "harness_and_tool_pins": [
+  {
+   "item": "scripts/harness/fw-wording/run.sh:30 — FW_COMMIT=\"${FW_COMMIT:-259b24b}\": the only build-commit pin in scripts/",
+   "detail": "What the harness checks: it runs `git archive` on FW_COMMIT into a sandbox and installs that tree as 'the installed 5.18.109' (:7, :37, :60, :83). It writes .deployed-commit, then runs scenarios S1–S13 of fw-wording.sh and .php with weakened copies (73/0 at M5).\n\nWhy it must move: 259b24b is an M5 work commit. After the squash, only the local branches wip/5.18.109-next and wip/5.18.109-y12 reach it. No pushed ref does, so on any other clone the harness stops at once with 'this checkout lacks 259b24b' (:37).\n\nWhat must change: the default becomes the release commit, d8aa5ce now, and the comment at :7 is updated. Then re-run the harness alone. The re-pin should not change any result: the files that differ between 259b24b and f77eac4 are only AlertService, AiReplyWorker and seven tests, and the wording files the harness exercises (KitTaxNote, ConnectionQuote, set_config) do not differ. OLD_COMMIT=3767406 (:31, for S7) stays.",
+   "source": "scripts/harness/fw-wording/run.sh:7, :30-31, :37, :60, :83; git diff --name-only 259b24b f77eac4 (9 files); git for-each-ref --contains 8dea443 → only wip/5.18.109-next, wip/5.18.109-y12"
+  },
+  {
+   "item": "scripts/fee-amount-now.sh:51-57 and fee-amount-restore.sh:38-44 — they detect 5.18.109 by VERSION",
+   "detail": "How they detect it: both read the installed manifest's information.version. If `sort -V` places it at 5.18.109 or later, they print 'RETIRED on 5.18.109 … fw-wording.sh' and exit 1. This is a version test, not a content test. (A-20's content gate applies to fw-wording's apply, not to these two.)\n\nfee-amount-now.sh also has a commit gate: WANT_COMMIT=\"3767406\" (:44, :65). fee-amount-restore.sh has no commit gate.\n\nWhat must change: nothing. But the cut's manifest bump is what makes RETIRED fire. On a FW tree whose manifest still read 5.18.108 (f77eac4), fee-amount-restore would go on to its content checks.\n\nIts harness (scripts/harness/fee-amount/run.sh:27, COMMIT=3767406) imitates 5.18.109 in S8 by rewriting the 3767406 manifest's version (:189-205). It needs no re-point. A control on the real d8aa5ce tree would be an optional addition.",
+   "source": "scripts/fee-amount-now.sh:44, :51-57, :65; scripts/fee-amount-restore.sh:38-44; scripts/harness/fee-amount/run.sh:27, :189-205; PLAN.md A-20"
+  },
+  {
+   "item": "scripts/fw-wording.sh and .php — content gate, no pin",
+   "detail": "- apply requires that KitTaxNote::DEFAULT_NOTE and ConnectionQuote::DEFAULT_TAX_LINE both equal FW_PLAIN, Part FW's sentence without an amount (fw-wording.php:42, :147-150).\n- fw-wording.sh refuses 'run this after 5.18.109 is deployed' unless DEFAULTS is fw (:128).\n- .deployed-commit is only printed (:71, :87).\nNo change at the cut.",
+   "source": "scripts/fw-wording.php:14-15, :42, :147-150; scripts/fw-wording.sh:71, :87, :128"
+  },
+  {
+   "item": "scripts/lib/ai_check.php — no pin",
+   "detail": "- The version is read from the installed manifest and printed (:129-130, :189).\n- Tax texts are labelled by sha256 prefix and amount pattern with a round trip (:47-56).\n- Part FW and Part QF are detected by class and method (:118, :213-224, :374-413).\nThe four plugin tests that read it (e.g. test_quote_tax_line) pass on both 5.18.108 and 5.18.109 (MILESTONES M5). No change.",
+   "source": "scripts/lib/ai_check.php:47-56, :118, :129-130, :189, :213-224; MILESTONES.md M5 'root tools'"
+  },
+  {
+   "item": "scripts/part-e-readings.php, fee-wording-readings.php and their harnesses — no pin",
+   "detail": "- part-e-readings.php detects 5.18.109 with method_exists('ShopCatalogue', 'withheldNameKeys') (:1077, :1161) and its known texts by sha prefix (:1187).\n- fee-wording-readings.php uses amount patterns (:73).\n- scripts/harness/fee-wording-readings/run.sh:46 pins COMMIT=3767406 (5.18.108 installed). S30 covers O-9's and FW's amount sentences by pattern.\n- MILESTONES records a manual comparison on the 5.18.109 tree: only four Knowledge Base lines differ.\n- scripts/harness/part-e-pages/test.php pins nothing.\nNo change.",
+   "source": "scripts/part-e-readings.php:1077, :1161, :1187; scripts/fee-wording-readings.php:73; scripts/harness/fee-wording-readings/run.sh:46, :525-546"
+  },
+  {
+   "item": "scripts/harness/qf-wording/run.sh and scripts/harness/deploy-5.18.108/rehearse.sh — record commits, not 5.18.109",
+   "detail": "- qf-wording takes PIN as an argument, a 5.18.108 release commit.\n- It also uses B107=771a3c1 and, by default, the retired wrappers from record commit 3302c88 (:10-19).\n- deploy-5.18.108's rehearsal reads the same record commit at :955.\n- The four retired wording scripts (tax-wording-now.sh:36-37, tax-wording-restore.sh:16-17, qf-wording-switch-on.sh:32-33, qf-wording-restore.sh:27-28) refuse without condition.\nNo change.",
+   "source": "scripts/harness/qf-wording/run.sh:10-19; scripts/harness/deploy-5.18.108/rehearse.sh:955; the four wrappers"
+  },
+  {
+   "item": "scripts/harness/quotation-template/rehearse.sh — baseline 2bfad82, template from the checkout",
+   "detail": "TPL defaults to the checkout's dishnet-hybrid-sudan/ucrm_pdf_templates/quotation_uganda/template.html.twig (:22).\n- On the development branch that file is the v3 template (16c3c35).\n- In the release it is 3767406's template plus FW's clause 2 and header changes.\n- With Twig comments removed, clause 2's rendered text is the same in both.\nThe harness pins no 5.18.109 build. v3 is the owner's separate upload in uCRM. No change at the cut.",
+   "source": "scripts/harness/quotation-template/rehearse.sh:5-12, :22, :30; git log -- …/template.html.twig (16c3c35); clause-2 comparison of HEAD vs b109"
+  },
+  {
+   "item": "Search for other pins to 5.18.109 work commits: none outside fw-wording",
+   "detail": "Every 7–40-character hex token in scripts/, wip/build-5.18.109/*.md, docs/80 and docs/81 was checked to see whether it is an ancestor of wip/5.18.109-next but not of 3767406.\n- In scripts/: only scripts/harness/fw-wording/run.sh:30 (259b24b).\n- In docs: only docs/81:3835-3837 (e13b216, f77eac4), as history.\n- MILESTONES.md cites work commits, also as history.\nscripts/no-ai-tag-readings.sh:3 says 'Part XT (5.18.109: …' — a stale label, not a pin.\nscripts/deploy-5.18.109.sh and its rehearsal do not exist yet and are outside this map.",
+   "source": "hex-token scan (cutmap_hex.txt) with git merge-base --is-ancestor; grep of the hits"
+  }
+ ],
+ "records": [
+  {
+   "item": "SAFETY.md VERSION LOG: the 5.18.109 entry",
+   "detail": "5.18.108's entry, the model:\n- SAFETY.md:545-615 at b109, 71 lines; 3767406's diff stat gives +71.\n- A heading line: `## 5.18.108 (root docs/77 §QF.13, §QF.14; built 2026-12-11, not deployed) — <one-line summary>`.\n- ### Why, with the owner's request and decisions, then the design paragraph.\n- ### What (Uganda only: …), one bullet per part with its switch, and the manifest bullet 'the version line, … Nothing else in it changes'.\n- ### Rules for whoever edits next (5), the last one naming the layer.\n- ### Tests (sections, weakened copies, boundaries re-pointed, 'The version pins move').\n- ### Known limits.\nThe new entry goes straight under '# 🔖 VERSION LOG' (:543), above 5.18.108's entry, and its heading carries the R109 marker.\nfa59fd5/d8aa5ce wrote it as SAFETY.md:545-618, 74 lines with the same six parts. 5.18.108's entry moves to :619. Its heading cites 'root docs/81 §R.5', and so does its owner-steps line, which says the steps are printed by --after-only.",
+   "source": "b109 SAFETY.md:543-615; d8aa5ce SAFETY.md:545, :619; git show fa59fd5 -- SAFETY.md"
+  },
+  {
+   "item": "docs/81 has no release section yet, though the cut cites §R.5",
+   "detail": "The cut's markers in the eight pin files, R109_DECLARED's nine new reasons and the SAFETY.md heading all cite 'root docs/81 §R.5'. docs/81 has §R.0–§R.4 only, with §R.4 placed before §R.3; a grep for 'R.5' finds nothing on the development branch, which is still at 24850f8.\n\nA §R.5 is owed. Model it on docs/77 §QF.14/§QF.14.1:\n- release/5.18.109 is one commit on 3767406, pushed only on the owner's word;\n- the release files: the manifest line, SAFETY.md, the eight pins, and the nine layer entries;\n- the work record;\n- the release suite, twice, alone;\n- what the message names;\n- each cut's hash; the results of the suite passes.\n\nAlso stale in docs/81:\n- the status line (:3-4) says nothing in Parts H, S, N, L, E, V or U is built;\n- §R.0 'The release' (:39-44) still carries H, S, N, L and XT and migration 094;\n- 'How to read it' (:28) cites PLAN's A-1 to A-16.\nA-19 is recorded in PLAN.md and in docs/80 §FW.9.1, not in docs/81.",
+   "source": "docs/81:3-4, :28, :34-44; grep 'R\\.5' docs/81 (0); docs/77:2110-2214"
+  },
+  {
+   "item": "docs/07-change-control.md: the 5.18.109 entry",
+   "detail": "How 5.18.108 was recorded:\n- one entry, '## 11–18 Dec — 5.18.108: …', at docs/07:17521-17915, written on 18 Dec after the deploy (546c746);\n- **Request**, the design and the owner's decisions;\n- '### Release notes (Uganda only; …)': each part with its switch; 'No migration'; 'Not in this release'; **Files**, counted with `git diff --name-status/--stat` (runtime, tests, SAFETY.md and manifest.json), the deploy's kept count, and the work record patch with its sha256;\n- '### Tests, the script, the rehearsal': sections and copies, the reviews, the three cuts with hashes and reasons, each suite pass classified, then the deploy script, the rehearsal and the deploy.\n\nPLAN.md §6.4 says to record the cut in docs/07. For 5.18.109 the figures are:\n- 89 files: 72 changed, 17 added; 5,309 lines added, 307 removed;\n- runtime: 27 changed, 2 added, plus migration 093;\n- tests: 43 changed, 14 added;\n- SAFETY.md and manifest.json.\nThe entry should also state A-19's move, with H, S, N, L and XT going to a later release.",
+   "source": "docs/07:17521-17710; git log -S on docs/07 (546c746); PLAN.md:837-842; git diff --shortstat / --name-status 3767406 d8aa5ce"
+  },
+  {
+   "item": "docs/80 §FW.9: status lines",
+   "detail": "- The status at docs/80:3 reads 'BUILT in the 5.18.109 build (milestone M5, §FW.9), not deployed'. It gains the release commit.\n- §FW.9.2's heading (:814) says '(build branch `wip/5.18.109-next`)'. It gains the release commit.\n- §FW.9.1 (:806-812) already records A-19, O-9 and O-10.\n- §FW.3.9's heading still names H, S, N, L and XT. §FW.9.1 already says those rules apply only when those parts ship.",
+   "source": "docs/80:3-6, :408, :804-830"
+  },
+  {
+   "item": "docs/78 and scripts/no-ai-tag-readings.sh still say 5.18.109",
+   "detail": "- docs/78:10 says 'Proposed for **5.18.109**', and its file name carries 5-18-109.\n- scripts/no-ai-tag-readings.sh:3 says 'Part XT (5.18.109: …'.\nUnder A-19, Part XT moves to a later release. A-10 already asks for docs/78's header and §XT.5 to be made to agree.",
+   "source": "docs/78:1-12; scripts/no-ai-tag-readings.sh:3; PLAN.md A-10, A-19"
+  },
+  {
+   "item": "wip/build-5.18.109/MILESTONES.md",
+   "detail": "It ends with '**Next:** the release cut of E, V, U and FW.' (:149). Each entry so far, M0 to #39, has a results table, the commits, and where release/5.18.109 stands.\n\nA cut entry is owed:\n- d8aa5ce, one commit on 3767406, its tree equal to fa59fd5's;\n- section ZB's result on 89 declared entries;\n- the release suite's two passes, with their failures classified against 3767406.\n\nIn 5.18.108 the suite record lived in docs/77 §QF.14.1.",
+   "source": "wip/build-5.18.109/MILESTONES.md:1-149; docs/77:2156-2212"
+  },
+  {
+   "item": "wip/release-5.18.109.patch and wip/README.md",
+   "detail": "- The patch today is `git diff 3767406 f77eac4`: 80 files, sha256 prefix cf77cde49d7bf282, checked.\n- At the cut it is regenerated as `git diff 3767406 d8aa5ce`: 89 files, sha256 prefix 90d7107d429fc484.\n- Its full sha256 is recorded, as 5.18.108 recorded `5617cec7a8fe3d02…` for `git diff 771a3c1 3767406` (checked equal to the committed file).\n- wip/README.md:3-7 still calls the patch the eight-part build (H, S, N, L, E, V/U, FW and XT). That text is updated.",
+   "source": "sha256sum wip/release-5.18.109.patch vs git diff 3767406 f77eac4 | sha256sum; same for 5.18.108; wip/README.md:3-9; docs/07:17618"
+  },
+  {
+   "item": "The release suite record (PLAN.md §6.4, A-18)",
+   "detail": "Every runner runs alone on the cut, with all its weakened copies, twice.\n\nExpected failures:\n- 5.18.108's 13, as in E5 and E6 (docs/77 §QF.14.1): seven container-only checks (test_install_authorisation ×2, test_mail_quote, test_migration_integrity, test_secure_file ×3) and six date-aged voice_ack lines (L05, O05, P04, two each).\n\nAlso reported by MILESTONES as failing identically on 3767406:\n- test_cli_data_dir (9), seen at M5;\n- test_wa_send_budget HK11 (3) on Kampala's clock;\n- test_quote_company_mutants reaching the 900-second limit.\nThese need classifying in the record. A failure on 3767406 as well is named with its reason; any other failure stops the release.",
+   "source": "PLAN.md:837-842, A-18; docs/77:2122-2125, :2187-2212; MILESTONES.md M5 and #39"
+  }
+ ],
+ "squash": [
+  {
+   "item": "Precedent: how 3767406 and the earlier releases were made",
+   "detail": "- 3767406 is one commit whose only parent is 771a3c1, 'built from the local work commits of release/5.18.108 squashed into one'. It is pushed only on the owner's word (docs/77 §QF.14).\n- Cut 1, ba8f787: its tree equals refs/keep/5.18.108-wip (ef26def, the 13 work commits on 771a3c1).\n- Re-cuts f8881d4 and 3767406 kept cut 1's author date (2026-12-11 10:43:12) and message. Their committer dates are 13 and 14 Dec.\n- 5.18.104 was 'squashed from 23 working commits … kept locally under refs/keep/wip/5.18.104, never pushed; its tree is identical to 1845009's'.\n- 5.18.107's re-cut kept its first cut as refs/keep/5.18.107-cut1 (771a3c1's message).",
+   "source": "git show -s ba8f787 f8881d4 3767406 (dates, parents); git diff ef26def ba8f787 (empty); docs/77:2112-2114; docs/07:15808-15812"
+  },
+  {
+   "item": "The 5.18.109 squash: already done (release/5.18.109 = d8aa5ce)",
+   "detail": "Before the cut, release/5.18.109 was f77eac4: 21 work commits on 3767406, from 8dea443 (M0) to f77eac4 (#39). The cut edits were one more commit, fa59fd5 on wip/5.18.109-next.\n\nd8aa5ce is:\n- one commit with parent 3767406;\n- tree c5283989…, identical to fa59fd5's;\n- authored 2026-12-20 04:22:16 UTC by Claude <noreply@anthropic.com>.\nThis is the shape the precedent asks for: one commit on the previous release, whose tree is the last work commit's.\n\nNot yet done: no refs/keep/5.18.109-wip exists. Only the local branches wip/5.18.109-next (fa59fd5) and wip/5.18.109-y12 (f77eac4) hold the work commits now.",
+   "source": "git log 3767406..f77eac4 (21); git for-each-ref (release/5.18.109 d8aa5ce; refs/keep has only 5.18.108-wip); git show -s d8aa5ce"
+  },
+  {
+   "item": "The message shape",
+   "detail": "3767406's message is one long subject line and no body:\n'5.18.108 (release): on Uganda (root docs/77, Part QF alone), <what is live and what is built>; <each switch, 'off'>; <what is live from the copy, 'no switch'>; <reviews taken>; no migration; South Sudan unchanged; cut on 5.18.107'.\nThen a blank line and two trailers: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>' and 'Claude-Session: https://claude.ai/code/session_01NLLxemD2KphmijUXwa8jRp'.\n(771a3c1 adds a 'Re-cut …' body only because it was a re-cut.)\n\nd8aa5ce follows the shape. Its subject begins '5.18.109 (release): on Uganda (root docs/80, docs/81; owner's A-19: Part FW first with what is built), …'. It names:\n- Part FW (no switch);\n- O15 (ai_plan_exclude_ids, absent);\n- Part E (existing_customer_enabled, off);\n- Part V (winback_ended_enabled, off);\n- Part U (customer_standing_enabled, off);\n- 'migration 093 added and unused (Parts H and N move to a later release with S, L and XT)';\n- 'South Sudan unchanged; cut on 5.18.108'.\nIt carries the same two trailers.",
+   "source": "git show -s --format=%B 3767406 771a3c1 d8aa5ce"
+  },
+  {
+   "item": "File count of the cut commit",
+   "detail": "89 files: 17 added and 72 modified; 5,309 lines added and 307 removed. That is the 80 build files plus 9 release files: manifest.json, SAFETY.md, the five distributor tests, test_bank_boundaries and test_cashbook_physical_list. test_quote_company.php was already among the 80.\n\nThe split:\n- runtime: 27 changed, 2 added (lib/ExistingCustomer.php, lib/CustomerStanding.php);\n- migration: 1 added (093);\n- tests: 43 changed, 14 added;\n- release files: 2 changed.\n\nR109_DECLARED at d8aa5ce has the same 89 entries.",
+   "source": "git diff --shortstat/--name-status 3767406 d8aa5ce; awk classification; php count(R109_DECLARED) in b109w = 89, equal to the delta"
+  },
+  {
+   "item": "How the build history is kept",
+   "detail": "5.18.108 kept:\n- refs/keep/5.18.108-wip (ef26def), local only;\n- wip/release-5.18.108.patch on the development branch;\n- no mbox.\nIts earlier cuts, ba8f787 and f8881d4, are no longer reachable from any ref.\n\n5.18.109 has, today:\n- local branches wip/5.18.109-next (to fa59fd5) and wip/5.18.109-y12 (to f77eac4);\n- two restart-safe mboxes on the development branch: wip/build-5.18.109/m5-wip.mbox (7 commits, 2ccb198…8730577) and y12-wip.mbox (4, be1dcda…f77eac4);\n- wip/release-5.18.109.patch, still f77eac4's diff.\nM0–M3 (10 commits, 8dea443…162f47f) and fa59fd5 are in no mbox.\n\nOwed, by the precedent:\n- a refs/keep/5.18.109-wip at fa59fd5, before any work branch is deleted;\n- the patch regenerated against d8aa5ce;\n- optionally, an mbox of all 22 commits.",
+   "source": "git for-each-ref refs/keep; grep '^From ' of the two mboxes; git log 3767406..f77eac4; docs/07:15809-15812"
+  }
+ ],
+ "open_points": [
+  {
+   "item": "Another run made the cut edits and the squash during this mapping",
+   "detail": "Two commits appeared while this map was being taken:\n- fa59fd5 (cut edits, 04:15:13 UTC) on wip/5.18.109-next;\n- d8aa5ce (the squash, 04:22:16 UTC) on release/5.18.109.\nThe b109 worktree now holds d8aa5ce, and the b109w worktree holds fa59fd5. This map agrees with them: the same nine files, the same nine declarations, the same version line, and no 5.18.108 pin left.\nNot verified here, because runners are not allowed: fa59fd5's claim 'Section ZB: 22 passed, 0 failed … 89 declared entries', and every other runner on d8aa5ce.",
+   "source": "git log/for-each-ref timestamps; git show -s fa59fd5 d8aa5ce"
+  },
+  {
+   "item": "docs/81 §R.5 is cited but does not exist",
+   "detail": "The cut's markers in eight test files, R109_DECLARED (:127-136 at d8aa5ce) and SAFETY.md:545 all cite 'root docs/81 §R.5', and docs/81 stops at §R.4. Either §R.5 is written as the release section, or the citations change. Changing them would alter d8aa5ce, so writing §R.5 is the cheaper path. The layer only needs 'root docs/81 §'.",
+   "source": "grep 'R\\.5' docs/81 (0 hits); d8aa5ce r109_revert.php:111, :127-136"
+  },
+  {
+   "item": "When the release suite can run (today is Sunday, 20 Dec)",
+   "detail": "E3 in 5.18.108 shows that a Sunday pass fails the time-class lines:\n- test_pilot_safety refuses on Sunday between 07:00 and 19:00 UTC;\n- CK12 and HK11 need Kampala's send window (08:00–20:00 Kampala, Monday to Saturday, which is 05:00–17:00 UTC), and that window is shut from Saturday 21:00 to Sunday 21:00 UTC.\nMILESTONES #39 says HK11 must run inside the send window. Two passes alone take about 6 hours each (E5 and E6). So the clean window starts on Monday 21 Dec, about 05:00 UTC.",
+   "source": "docs/77:2163-2170 (E3); MILESTONES.md #39 HK11 paragraph; date: 2026-12-20 is a Sunday"
+  },
+  {
+   "item": "The expected failures differ from 5.18.108's 13",
+   "detail": "PLAN §6.4 expects 'the 13 failures 5.18.108 already had … and no other'. MILESTONES M5, however, records test_cli_data_dir (9 failures) and test_mail_quote (1) failing identically on 3767406, and M1 records test_migration_integrity failing identically on 3767406. test_mail_quote and test_migration_integrity are among the 13, but test_cli_data_dir is not. It needs classifying before the cut is accepted: is it a container-only check, or an environment change since 15 Dec?",
+   "source": "PLAN.md:839-840; MILESTONES.md M1 and M5 rows; docs/77 §QF.14.1 E5"
+  },
+  {
+   "item": "Weakened copies newly inside declared files",
+   "detail": "MI11 and MI11b plant in SAFETY.md, and MI3 and QN6 plant in manifest.json. By the analysis above, none needs r109_outside, and 5.18.108 did not give them r108_outside. A-5 still requires measuring this: only the full weakened-copy runs of quote_from_ucrm and quote_followup N, as part of the release suite, settle it.",
+   "source": "quote_from_ucrm/mutants_I.php:19, :80-87; quote_followup/mutants_N.php:18; PLAN.md A-5, A-18"
+  },
+  {
+   "item": "What the layer still says about moved parts",
+   "detail": "r109_revert.php:12-13 still describes Part XT and Parts H, S, N and L as part of 5.18.109. R109_MARK (:35) still accepts 'root docs/78 §', though no hunk uses it. Section PH's docblock (PH_price_hi.php:4-6) and 093's header (:1-3) describe Part H's writers as coming next, when they are now a later release. Rewording these would change d8aa5ce's tree, so they wait for a re-cut or for the next release. Narrowing the marker is a decision about D-1 (docs/81 §R.0).",
+   "source": "r109_revert.php:12-13, :35; PH_price_hi.php:4-6; 093_price_hi_lead_ask.sql:1-3"
+  },
+  {
+   "item": "The fw-wording harness depends on a work commit",
+   "detail": "FW_COMMIT defaults to 259b24b (run.sh:30). Only the local branches wip/5.18.109-next and wip/5.18.109-y12 reach that commit, and no refs/keep exists yet. It needs re-pointing to d8aa5ce and re-running alone (73/0 expected). Until then, the harness cannot run on any clone that lacks those local branches.",
+   "source": "scripts/harness/fw-wording/run.sh:30, :37; git for-each-ref --contains 259b24b"
+  },
+  {
+   "item": "Records not yet updated",
+   "detail": "As of the development branch at 24850f8:\n- wip/release-5.18.109.patch is still f77eac4's diff (80 files, cf77cde4…);\n- MILESTONES.md has no cut entry;\n- docs/07 has no 5.18.109 entry;\n- the status lines in docs/81 (:3-4, :39-44) and docs/78:10 still describe the eight-part release;\n- docs/80:3 and §FW.9.2 (:814) do not name the release commit;\n- refs/keep/5.18.109-wip does not exist.\nOne choice is open: whether docs/07 is written now, as PLAN §6.4 asks, or after the deploy, as 5.18.108 did in 546c746.",
+   "source": "git log -3 on the development branch; sha256 of the patch; grep docs/81, docs/78; git for-each-ref refs/keep"
+  },
+  {
+   "item": "SAFETY.md headings say 'not deployed' for releases that are deployed",
+   "detail": "5.18.108 is deployed, yet its heading (SAFETY.md:619 at d8aa5ce) still says 'not deployed', and 5.18.107's does the same. The precedent leaves old headings as they are. Changing one would rewrite a line carrying a 5.18.108 marker, so A-11 would require rewording that marker. The recommendation is to leave the headings and say nothing.",
+   "source": "d8aa5ce SAFETY.md:619; b109 SAFETY.md:616 (5.18.107); PLAN.md A-11"
+  },
+  {
+   "item": "The v3 quotation template is not the release's template",
+   "detail": "The development branch's plugin path holds v3 (16c3c35). The release ships 3767406's template with FW's clause 2 and header changes, which R109_DECLARED declares. With Twig comments removed, clause 2's rendered text is the same in both, so pdf_template_doctor's clause-2 check should accept a v3 PDF. This was compared by text only, not by rendering. Per the task, v3 is the owner's separate upload in uCRM and not part of the cut.",
+   "source": "git log -- ucrm_pdf_templates/quotation_uganda/template.html.twig; git diff 3767406 f77eac4 -- that file; clause-2 comparison"
+  }
+ ]
+}

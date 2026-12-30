@@ -1,5 +1,15 @@
 # wip/ — work in progress, kept here only so a container restart cannot lose it
 
+`release-5.18.109.patch` is `git diff 3767406..<the local release/5.18.109 tip>`: the 5.18.109 release being built
+(Parts H, S, N, L, E, V/U, FW and XT; the plan is `build-5.18.109/PLAN.md`), not yet a release. Apply with `git apply` on a
+checkout of `3767406` (`release/5.18.108`). It is replaced at each milestone. Nothing here is deployed or deployable.
+From M1 on it is the diff to the local `wip/5.18.109-next` tip, the milestone being built while the previous one's
+suites run on `release/5.18.109`; the release branch is fast-forwarded to it once those suites pass.
+
+`release-5.18.108.patch` is `git diff 771a3c1..<the local release/5.18.108 tip>`: the 5.18.108 release being built (Part QF
+alone; wip/design-5.18.107/78-…, §QF.12), not yet a release. Apply with `git apply` on a checkout of `origin/release/5.18.107`
+(`771a3c1`). It is replaced at each milestone. Nothing here is deployed or deployable.
+
 `release-5.18.103.patch` is `git diff 1a0ea5f..<the local release/5.18.103 tip>`: the 5.18.103 release being built
 (root `docs/72` §G), not yet a release. Apply with `git apply` on a checkout of `origin/release/5.18.102` (`1a0ea5f`).
 It is replaced at each milestone and the folder is removed when the release branch is pushed on the operator's word.

@@ -1,0 +1,74 @@
+qt108 p6.skip 'the container already serves $EXPECTED_PLUGIN_COMMIT — skipping the deploy, running the checks' 1
+qt108 p6.chk '--check is stage A before a deploy, and the container already serves $EXPECTED_PLUGIN_COMMIT ($EXPECTED_VERSION) — run --after-only instead, its own command, alone:' 1
+qt108 p6.ownhd '  the owner'\''s steps root docs/77 §QF.16 — $EXPECTED_VERSION serves, this --after-only PASSED and LK-AO reads both of' 1
+qt108 p6.ownp '  the owner'\''s steps root docs/77 §QF.16 — ' 3
+qt108 p6.step0 '                    0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in' 1
+qt108 p6.step0w '  echo "                    0. First N-QF13 (scripts/part-e-readings.sh, read-only, its own command, its log in"' 1
+qt108 p6.s1 '                    1. The surcharge: the one uCRM surcharge §QF.16 step 1 gives, created on uCRM'\''s screen.' 1
+qt108 p6.s2 '                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new' 1
+qt108 p6.s3 '                    3. The monthly billing check (QF-O3): N-QF13 says the surcharge'\''s price is ' 1
+qt108 p6.s4 '                    4. The standard quotation records (QF-CK3): every one in force that carries a kit names both fee' 1
+qt108 p6.s5 '                    5. Switch on (root docs/77 §QF.8.1): quote_fees_enabled, then connection_quote_full_enabled —' 1
+qt108 p6.s6 '                    6. The wording, once both switches read on: QD25'\''s save, scripts/qf-wording-switch-on.sh, its own' 1
+qt108 p6.s7 '                    7. The checks: --after-only again (check it, above) — LK-AO then names the switch-on and the' 1
+qt108 p6.dnbai '                    scripts/dnb-ai-check.sh (read-only, its log in /root/dnb-ai), after the 60-second catalogue' 1
+qt108 p6.then2 '                    Then, only once that line has printed, the second — Part Q'\''s switch, connection_quote_enabled,' 1
+qt108 p6.qon 'if [ "$QF_AO_Q" = "on" ]; then' 1
+qt108 p6.full2no '                    The second, connection_quote_full_enabled, is not printed: Part Q'\''s switch does not read on.' 1
+qt108 p6.bothoff '  both read off in every place by the run'\''s latest reading of the keys — nothing to switch off now.' 1
+qt108 p6.redepcap 'THIS INSTALL WAS ROLLED BACK AND REDEPLOYED: IF THE SWITCH-ON SESSION RAN BEFORE THE ROLLBACK,' 1
+qt108 p6.onlyif '  Only if it is ever needed. A fault in Part QF after the switch-on — the quotation block, the fees or the YES' 1
+qt108 p6.feespromise '                    It prints the line \"  quote_fees_enabled = 1\" once it has saved; without that line take' 1
+qt108 p6.fullpromise '                    It prints the line \"  connection_quote_full_enabled = 1\" once it has saved.' 1
+qt108 p6.cmd.feeson 'QF_FEES_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-quote_fees_enabled)"' 1
+qt108 p6.cmd.fullon 'QF_FULL_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-connection_quote_full_enabled)"' 1
+qt108 p6.cmd.fulloff 'QF_FULL_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-connection_quote_full_enabled)"' 1
+qt108 p6.cmd.feesoff 'QF_FEES_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-quote_fees_enabled)"' 1
+qt108 p6.container 'CONTAINER="${UCRM_CONTAINER:-ucrm}"' 1
+qt108 p6.qnot '                    PART Q'\''S SWITCH, connection_quote_enabled, DOES NOT READ ON (LK-AO: $QF_AO_Q), AND Q MUST BE ON' 1
+qt108 p6.dnr '                    both commands while both of Part QF'\''s switches read off. DO NOT RUN THE LINE BELOW FROM THIS LOG:' 1
+qt108 p6.nonepr '  the owner'\''s steps root docs/77 §QF.16 — none printed: LK-AO reads quote_fees_enabled $QF_AO_FEES and' 1
+qt108 p6.nonepr2 '                    connection_quote_full_enabled $QF_AO_FULL.' 1
+qt108 p6.notread '                    Not read (LK-AO'\''s reading: unread=$(kv "${LK_AO_LINE:-}" unread) nsctl=$(kv "${LK_AO_LINE:-}" nsctl)): no uCRM step and no' 1
+qt108 p6.notread2 '                    command is printed. Run --after-only again' 1
+qt108 p6.lkunr ''\'' unread='\'', $unread === [] ? '\''-'\'' : implode('\'','\'', $unread),' 1
+qt108 p6.kqoff '[ "$(kv "$1" unread)" = "-" ] && printf '\''off'\'' || printf '\''unread'\''' 1
+qt108 p6.offon '                    connection_quote_full_enabled on with quote_fees_enabled off is not a state set_config makes (it' 1
+qt108 p6.lkao 'LK-AO the ladder'\''s keys changed since the deploy (${at:-?}): $(lk_diff "$m" "$(lk_map "$o")") — the operator'\''s steps; now: ' 1
+qt108 p6.done '  the owner'\''s steps root docs/77 §QF.16 — the switch-on is done (LK-AO): quote_fees_enabled and' 1
+qt108 p6.rbq '  connection_quote_full_enabled $rbq1, quote_fees_enabled $rbq2 by the run'\''s latest reading of the keys (a switch' 1
+qt108 p6.then '  then quote_fees_enabled, refused, with nothing saved, until that line has been printed:' 1
+qt108 p6.pbtail 's tools are installed none can turn it off. Its own command, alone, with its own log — it ' 1
+qt108 p6.pbruns 'pin) ws="runs" ;;' 1
+qt108 p6.pbkq 'echo "reads on" || echo "cannot be read"' 1
+qt108 p6.ac2 'AC-CA2 on a copy of the book, through the installed code and $BASELINE_VERSION'\''s, uCRM the pin'\''s recording fake and the pin'\''s fake relay on 127.0.0.1 — the copy first made unable to reach a live system (' 1
+qt108 p6.r16 'R16 D3 the installed assistant builds exactly $BASELINE_VERSION'\''s prompt on this server'\''s own configuration for all twelve conversations and for the control, an owner named — which the comparison sees differ from a department'\''s conversation — prompts hashed and compared, never printed or sent' 1
+qt108 p6.wchg '; Part QF'\''s two switches as LK-AO reads them: quote_fees_enabled $(rb_kq "${LK_AO_LINE:-}" quote_fees_enabled), connection_quote_full_enabled $(rb_kq "${LK_AO_LINE:-}" connection_quote_full_enabled)' 1
+qt108 p7.me1 'ME-CA1' 37
+qt108 p7.me2 'ME-CA2' 24
+qt108 p7.pass 'ME-CA1 PASS — each follow-up job started in a cycle that began after the copy and returned to master: ' 1
+qt108 p7.clause 'errors master caught are not judged — master records duration_ms 0 or more for a job that threw, so a caught throw reads PASS here; no log of master'\''s is read (root docs/77 §QF.15.3 QD20)' 1
+qt108 p7.cj107 'caught errors judged from plugin.log' 0
+qt108 p7.fail1 'ME-CA1 FAIL —${v#fail} started after the copy and never returned to master (duration_ms -1), and a later cycle has begun (an entry at ' 1
+qt108 p7.missed ' ran again between two reads of the poll (a newer last_run): the poll missed the window' 1
+qt108 p7.ny 'ME-CA1 NOT YET — ' 2
+qt108 p7.waitp '  wait  ' 1
+qt108 p7.nocyc 'master did not start a new cycle within the poll'\''s bound:${v#nocycle} still read duration_ms -1' 1
+qt108 p7.again '; run it again after ' 2
+qt108 p7.nyowner 'The owner'\''s steps (root docs/77 §QF.16) wait for a PASSED --after-only.' 1
+qt108 p7.nythen 'Then --after-only again, its own command, alone, with its own log:' 1
+qt108 p7.unread 'ME-CA1 NOT ESTABLISHED — MASTER'\''S OWN RECORD COULD NOT BE READ FROM THE LIVE STORE (' 1
+qt108 p7.me2unread 'ME-CA2 $j NOT ESTABLISHED — master'\''s own record could not be read (ME-CA1'\''s read: ' 1
+qt108 p7.nocopy 'ME-CA1 NOT ESTABLISHED — THE COPY'\''S TIME IS NOT KNOWN (${cu:-unset}), SO MASTER'\''S OWN RECORD IS NOT READ AGAINST IT; ME-CA2 likewise; a note, which holds back nothing' 1
+qt108 p7.lmnocopy '$c the copy'\''s time is not known (${cu:-unset}) — the logs since the copy are not counted' 1
+qt108 p7.lmon 'c="$( [ "$MODE" = "after" ] && echo LM-ON || echo LM-CA2)"' 1
+qt108 p7.me2fail 'ME-CA2 FAIL — $j ($why) started after the copy and never returned to master (duration_ms -1), and a later cycle has begun (an entry at ' 1
+qt108 p7.whyai 'run_worker.php, which loads workers/AiReplyWorker.php and through it lib/DishNetAiBrain.php, both changed by $EXPECTED_VERSION' 1
+qt108 p7.whyim 'cron/inbound_mail.php, which loads lib/DishNetAiBrain.php, changed by $EXPECTED_VERSION' 1
+qt108 p7.me2run 'ME-CA2 $j ($why): running since ' 1
+qt108 p7.me2runt ', no later cycle yet — FAIL-only, a note' 1
+qt108 p7.me2ret 'ME-CA2 $j ($why): started after the copy and returned to master — ' 1
+qt108 p7.me2before 'ME-CA2 $j ($why): not started since the copy — ' 1
+qt108 p7.me2noent 'ME-CA2 $j ($why): no entry in master'\''s own record — not judged; a note' 1
+qt108 p7.me2jobs 'ME2_JOBS="ai_reply inbound_mail"' 1
+qt108 p7.me2elif 'elif [ "$n" -gt "$l" ]; then bad "ME-CA2 FAIL' 1

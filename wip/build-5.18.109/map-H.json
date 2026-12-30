@@ -1,0 +1,365 @@
+{
+ "part": "H — one \"Hi\" after a reply that gave prices (wip/design-5.18.107/77-uganda-price-hi-same-day-leads-5-18-108-draft.md §C lines 63-345, with its entries in §K, §L, §M, §N, §O and §P), re-mapped from 771a3c1 to 3767406",
+ "summary": "I re-mapped Part H from 771a3c1 to 3767406 by reading the code at both commits (git show, git diff 771a3c1 3767406). I also read root docs/77 (Part QF), docs/80 (Part FW) and docs/78 (Part XT) where they mention this part.\n\n**Unchanged citations.** Most of what Part H builds on sits in files 5.18.108 left byte for byte, so those citations hold as written:\n- runtime: cron/master.php, run_worker.php, evo_webhook.php, WaSendBudget, HumanTakeover, ConversationService, OfferSender/OfferSwitch, followup_send/scan/close, api_whatsapp, sales_followup, NoAiList, migrations;\n- tests: test_plan_fence, test_wa_send_budget HK07, test_master_104, mutants_KR, mutants_N.\n\n**Changed and moved.** The changes sit in workers/AiReplyWorker.php:\n- guardReply's final return W:1004 is now :1054;\n- the post-send block W:371-478 is now :391-509;\n- the moved price lines W:1147-1219 are now :1197-1269, followed by QF's fee-sum block at :1270-1299;\n- line shifts elsewhere: FollowUpPolicy, DishNetAiBrain's FLYER rule, r107_revert.php.\n\n**Conflicts with Part QF.**\n1. The permittedPrices() split must now also move QF's fee-sum block. That block uses the hardware section's locals ($n, $hw, $accSums), carries a 5.18.108 marker, and is the anchor of two QF weakened copies (MQF at mutants_QF.php:52 and :199).\n2. QF asks that permittedPrices() also hold the bare fee prices and Mf × 1–12 (QF34). permittedAmounts() calls the helper, so this would widen the guard's allowlist. That breaks Part H's own rule that the allowlist stays unchanged.\n3. The post-send try now also holds QF's YES/payment hand-over (escalateYes, :489-496). The design's \"its own try\" paragraph and its tests do not list it.\n\n**Gaps.**\n- The YES/payment fixed reply never passes guardReply, so it is never priced. The design must say so, and the write must not rely on `escalate` alone: a YES turn hands over with `escalate` false. QF57 and QF34 moved here from 5.18.108.\n- The \"Hi\" row must never carry own_len, cq or cq_yes. QF's condition 7 and threadText rely on that, and QF64/QF64b already test a planted row of that shape.\n- Part XT turns gate 9 into NoAiList::held(), which also covers tag rows. XT's migration 094 follows Part H's 093.\n- Part FW builds its guard change after Part H's split. FW's both-modes strip does not cover price_hi_text, so H-08's refusal of escalation words still stands.\n\n**Release layer: stale, and a blocker as written.** tests/fixtures/r108_revert.php, R108_MARK (`5.18.108 … root docs/77 §`) and root docs/77 now belong to Part QF. Part H needs a 5.18.109 layer:\n- r109_revert.php, with R109_DECLARED, R109_HELD and R109_SETTINGS;\n- r108_less built on r109_less;\n- section YB, which today judges the root directly, re-pointed to the r109-less tree;\n- r109_outside;\n- the version pins, manifest and SAFETY.md.\n\nr107_less built on r108_less, r108_outside and the XB re-point already exist.\n\n**Owner and design questions.** The open questions are:\n- the root docs number and marker for these parts;\n- whether the guard's allowlist may widen;\n- what happens to QF's 5.18.108 comment when its block moves;\n- the order of the owner steps after the deploy;\n- whether the 5 Dec N-HL readings were ever recorded.",
+ "items": [
+  {
+   "id": "H109-01",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.1 'When it is computed' / 'Where it is written' (R3-H1); §L last paragraph",
+   "code_771": "workers/AiReplyWorker.php:926 guardReply; :960-962 Part Q block; :971 PlanFenceGuard::apply; :982 KitTaxNote::apply; :994-1000 W.3 office line; :1001 5.18.107 marker; :1004 return $this->quotedTurn($ai, $ctx, $prompt);",
+   "code_3767406": "workers/AiReplyWorker.php:967 guardReply; :1010-1012 Part Q block; :1021 fence; :1032 kit note; :1044-1050 office line; :1051 5.18.107 marker; :1054 the final return (unique, with '        }' at :1055)",
+   "finding": "Only the lines moved, +41 for the function and +50 inside its safe branch. QF inserted its own block at the start of the safe branch (:999-1007): own_text, and `cq` where a full-layout block other than COLLEAGUE_LINE is placed. That is 47 lines above the final return, so nothing collides. The rewrite still sits 3 lines below 5.18.107's marker, and the nearest 5.18.108 marker (:999) is 55 lines above it, outside any 30-line window.",
+   "resolution": "Re-cite :1054, :1051, :1010-1012, :1021, :1032 and :1044-1050. Keep the R3-H1 rewrite: `$ai = $this->quotedTurn(…);`, then the flag, then `return $ai;`. Its marker must be 5.18.109's (see H109-18)."
+  },
+  {
+   "id": "H109-02",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§C.1 'The test' and 'The move is verbatim' (R4-H4); 'What permittedPrices() holds'",
+   "code_771": "workers/AiReplyWorker.php:1135 permittedAmounts(); the lines to move :1147 ($hwRows = []) – :1219 (plan price × 1-12); $said at :1221",
+   "code_3767406": "workers/AiReplyWorker.php:1185 permittedAmounts(); hardware through plan × 1-12 at :1197-1269; QF's fee-sum block at :1270-1299, marker '5.18.108 (root docs/77 §QF.7.1)' at :1270-1274; $said at :1301",
+   "finding": "QF appended its F-sum and (plan + Mf) × m sums right after the lines Part H moves. Its loops read the hardware section's locals $n, $hw and $accSums (:1285-1289), so the block cannot stay in permittedAmounts() once those lines leave: it must move with them.\n\nThe block carries a 5.18.108 marker comment. Moved verbatim, that comment lands in 5.18.109's added lines. A 5.18.109 boundary built like YB02 (YB_boundary.php:46-63) flags any hunk carrying an older release's marker.\n\nTwo QF weakened copies anchor inside the block, on 20-space-indented lines: mutants_QF.php:52 (MQF on `if ($mask > 0) $values[] = self::money($sum + $qfF);`) and :199 (`foreach ($accSums as $extra) … + $qfF);`). Each must stay unique.\n\nR4-H4's own anchors still occur exactly once at 3767406 (measured): test_ai_indoor_routers.php:345-351 and test_ai_unlimited_and_network.php:533-538.",
+   "resolution": "The moved span becomes :1197-1299. Move it verbatim, at the same indentation, so every anchor named above stays unique.\n\nDecide what happens to QF's 5.18.108 comment, and write the decision down:\n- either keep it and give the 5.18.109 boundary an explicit exemption for that one moved comment;\n- or reword it under a 5.18.109 marker, which no anchor depends on.\n\nAdd a test that permittedAmounts() returns the same list before and after the split, with QG's QF32 fixture."
+  },
+  {
+   "id": "H109-03",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§C.1 'permittedPrices() … so the guard's allowlist is unchanged'; root docs/77 §QF.7.1 (docs/77:1089-1091) and QF34 (:1516), moved to 5.18.109 (:1909)",
+   "code_3767406": "workers/AiReplyWorker.php:1187-1195 (the walk over every scalar of $ctx['products'], fee prices included); :1270-1299 (F and plan + Mf sums)",
+   "finding": "QF's design asks that permittedPrices() also hold every bare fee price and Mf × 1 to 12, so that a reply stating only a fee counts as priced (QF34). permittedAmounts() reuses the helper, so anything added there also reaches the guard:\n- the bare fee prices are already permitted, through the walk;\n- Mf × 2–12 are new to the guard, and so is Mf × 1 whenever there is more than one monthly fee.\n\nThat breaks Part H's invariant that the guard's allowlist is unchanged, and FW §FW.3.4, which keeps the guard's sums as they are. Under FW no monthly fee exists in production, but the month code is kept and tested with a test-only monthly fee (docs/80 §FW.3.4).",
+   "resolution": "Keep permittedAmounts() byte-identical in output. Put the fee-only values (each confirmed fee price, Mf × 1-12) in a list read by the priced test alone, for example a separate feePrices(), or a flag that permittedAmounts() never sets.\n\nTests:\n- QF34: a reply stating only the Regulatory Fee, with quote_fees_enabled on, is priced;\n- the allowlist-equality control from H109-02.\n\nOtherwise, if the widening is accepted, say so explicitly and pin it in QG."
+  },
+  {
+   "id": "H109-04",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§C.1 'What permittedPrices() holds' (plan prices ×1–12; hardware and accessory sums)",
+   "code_3767406": "workers/AiReplyWorker.php:897-911 loadCatalogue() runs FeeProducts::split before $ctx['products'] is set; lib/FeeProducts.php:58-99 split(): Uganda's archived plans out (:62-76, from the copy, no switch), fees out of hardware into `fees` under quote_fees_enabled (:78-97)",
+   "finding": "At 3767406 the catalogue that permittedPrices() would read is already split:\n- plan prices ×1–12 cover only plans uCRM has not archived (QF's archived-plan rule, QF-O15);\n- under quote_fees_enabled, the Regulatory Fee and Support Charges are no longer hardware rows, so they are in no hardware sum;\n- FW (5.18.109) adds FeeProducts::withhold() at the start of split(), removing Support Charges from hardware and accessories from the copy (docs/80 §FW.3.3).\n\nBrainContext's three new fee leaves (QF §QF.4.5) are never read by Part H: the guard reads the worker's raw $ctx.",
+   "resolution": "Restate §C.1: permittedPrices() reads the split data, so it sees non-archived plans, fees outside hardware when quote_fees_enabled is on, and nothing withheld. The fee extras come from H109-03.\n\nAdd a case: a reply naming only an archived plan's price is not priced, while the same plan non-archived is."
+  },
+  {
+   "id": "H109-05",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.1 H-02 / H-02a and 'A turn with a live quotation is never priced'",
+   "code_771": "workers/AiReplyWorker.php:604, :619 (loadCatalogue on support and accounts under sales-on-all); :2317 (Part K floor's abs()); :2256-2265 (refusal and floor); :2201 quotedLive(); :2238 quotedTurn()",
+   "code_3767406": "workers/AiReplyWorker.php:635, :650; :2405; :2344-2353; :2289 quotedLive(); :2326 quotedTurn(). lib/DishNetTools.php:255-266 unchanged",
+   "finding": "Only the line numbers moved. The behaviour is unchanged.",
+   "resolution": "Re-cite."
+  },
+  {
+   "id": "H109-06",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§C.1 'Quotation' clause (W:2463, :2473)",
+   "code_771": "workers/AiReplyWorker.php:2463 (ok branch), :2473 (return COLLEAGUE_LINE), connectionQuoteMarker :2441",
+   "code_3767406": "workers/AiReplyWorker.php:2561 (ok branch; now also records qfOpts for the full layout, :2562-2568), :2578 (COLLEAGUE_LINE), connectionQuoteMarker :2539; connectionQuoteOffer :2490, fee refusal :2511-2516; QF's own predicate :1004; lib/ConnectionQuote.php:287-312 renderFull (payment lines, YES_CLOSING :57)",
+   "finding": "QF changed what a placed block is:\n- under connection_quote_full_enabled it is renderFull(): every line, the payment lead-in and lines, and 'Reply YES';\n- figures() now depends on the layout (ConnectionQuote.php:264-280);\n- a FEE refusal keeps the offer flag at offer time (:2511-2516), then ends at reply time in COLLEAGUE_LINE, escalate and the daily alert.\n\nNone of this contradicts §C.1, which counts only a placed block and never COLLEAGUE_LINE. But the design never names the full layout or the fee refusal. QF already judges a placed block with exactly this predicate at :1004.",
+   "resolution": "Define the Quotation clause by the same predicate as :1004 (`$quoteBlock !== null && $quoteBlock !== \\ConnectionQuote::COLLEAGUE_LINE`).\n\nAdd tests for:\n- a full-layout quotation: priced, anchored on its text row, which carries cq;\n- a fee refusal: no row;\n- the H cases run with QF's two switches off (production since 18 Dec) and on (after FW's switch-on)."
+  },
+  {
+   "id": "H109-07",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§C.1 'Not priced' list; §C.2 'Any later reply settles a pending row'; root docs/77 §QF.12 table (:1912 'QF57 moves to 5.18.109'), :946-950",
+   "code_3767406": "workers/AiReplyWorker.php:335 quotationYesTurn() before askBrain; :2633-2678 quotationYesTurn ($base escalate false, own_len 0, :2660); :867/:873 the only guardReply callers; :489-496 escalateYes after the send; lib/PaymentClaim.php, lib/QuoteYes.php (new)",
+   "finding": "5.18.108 added a fixed reply to a YES or a payment claim after the assistant's quotation. It never passes guardReply, so `$ai['priced']` is never set, as QF intended (docs/77:950).\n\nThe turn does hand over (escalateYes, which sets needs_human through Handover::escalate), but its `escalate` key is false. A write predicate that excluded escalated turns by `$ai['escalate']` alone would therefore not see it as a hand-over.\n\nThe design's 'Not priced' list does not name it, and QF57 ('Part H's \"Hi\" is not scheduled after the YES reply') was deferred to this part.\n\nThe YES reply row is still an AI reply. So Part H's settle must end a pending row on it as superseded, and gates 3, 4 and 6b end it too.",
+   "resolution": "Add 'a YES or payment turn's fixed reply (QF §QF.6)' to the Not priced list. Make the write predicate exclude `is_array($ai['cq_yes'] ?? null)` explicitly.\n\nTests:\n- QF57: no row after a YES or payment reply;\n- a YES turn with a pending row settles it `skipped: superseded`."
+  },
+  {
+   "id": "H109-08",
+   "kind": "conflict",
+   "severity": "major",
+   "design_ref": "§C.2 'Its own try' (RV9-H1) and 'Where it is written'; §L 'The post-send block survives a failure here'",
+   "code_771": "workers/AiReplyWorker.php:371 try … :476 catch; Part K alert :465; hand-over :467-475",
+   "code_3767406": "workers/AiReplyWorker.php:391 try … :507 catch; Part K alert :487; QF's YES/payment hand-over :489-496 (escalateYes on key escalate:conv:<id>:yes|paid:<row>); hand-over :498-506",
+   "finding": "5.18.108 put a new step inside the same never-throw try, between Part K's alert and the hand-over: QF's YES/payment hand-over. A throw from Part H's write or settle with no inner try would now also skip escalateYes, so the customer who said YES would get the fixed 'a colleague will…' reply and nobody would be told.\n\nThe design's list of what the inner try protects, and its RV9-H1 tests, name the lead capture, the crm.lead.sync emit, Part K's alert and the hand-over, but not this step.",
+   "resolution": "Add QF's YES/payment hand-over to §C.2's list.\n\nAdd a test through the seam: a YES turn with a pending row, the settle made to throw → escalateYes still runs on its own key.\n\nThe weakened copy without the inner try must also be caught by this case."
+  },
+  {
+   "id": "H109-09",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.2 'Where it is written' (after W:411, before W:412), 'What it must have', W:343",
+   "code_771": "workers/AiReplyWorker.php:343 sendText; :384-396 text row storeMessage; :399-411 photo, document, flyer; :412 'The sales record' / :415 lead if; :415-460 lead capture and emit (:452 emit)",
+   "code_3767406": "workers/AiReplyWorker.php:350 sendText; :404-415 text row storeMessage (metadata now $this->replyMeta(...), :2815-2833); :419-433 photo, document, flyer; :434 'The sales record' / :437 lead if; :437-482 lead capture and emit (:474 emit). New early returns before the block: YES opt-out :359-363, YES uncertain :378-381",
+   "finding": "The insertion point is unchanged: after the flyer step (:433), before the lead block (:434).\n\nThe text-row call whose id Part H keeps now passes QF's replyMeta(). That is an array under the full layout and a string otherwise; storeMessage still returns ?int (lib/ConversationService.php:740, unchanged).\n\nThe new early returns send nothing that is stored, so no settle is needed: the turn's inbound row ends any pending row through gate 4.",
+   "resolution": "Re-cite these lines.\n\nCapture `storeMessage`'s return at :404 without touching QF's metadata argument at :413-415. Place Part H's block (its own try) between :433 and :434."
+  },
+  {
+   "id": "H109-10",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§C.5 'Then store it' (metadata {source: price_hi, price_hi_id}); root docs/77 §QF.6.3 condition 7 (:774-790), §QF.12 (:1912)",
+   "code_3767406": "workers/AiReplyWorker.php:2681-2709 yesNewestCq (metaHas '\"cq\":'), :2716-2738 yesModelAsked (a model reply = an assistant row with own_len); lib/FollowUpPolicy.php:45-77 threadText (own_len prefix only); tests/quote_followup/QY_yes.php:265-284 QF64/QF64b (planted row ['channel' => 'sales', 'source' => 'price_hi'], agent 'DishNet AI')",
+   "finding": "QF already counts on the 'Hi' row's shape:\n- it must carry no own_len, or a 'Hi, any questions?' would close the YES window and threadText would read only a prefix of it;\n- it must carry no cq or cq_yes;\n- QF64/QF64b test a planted row that has `channel` and `source`, but no `price_hi_id`.\n\nThe design's metadata has no `channel`, and it never says the row carries none of own_len, cq or cq_yes. HumanTakeover treats 'DishNet AI' as automation (lib/HumanTakeover.php:30), so a stored 'Hi' does not end the window through condition 5.",
+   "resolution": "State the rule: the 'Hi' row carries `{channel, source: price_hi, price_hi_id}` and never own_len, cq or cq_yes. Pin it with a test on the real row written by cron/price_hi.php.\n\nRe-point QF64, or add a case to it, so that quotation → real 'Hi' row → 'YES 1' is handled on the cq row's key."
+  },
+  {
+   "id": "H109-11",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§P 'An uncertain \"Hi\"'; §C.6 price_hi_text",
+   "code_3767406": "workers/AiReplyWorker.php:2665 (QF condition 5, HumanTakeover::since since the cq row); root docs/77:790 (QF64b, R3)",
+   "finding": "Two consequences of QF are not in §P or §C.6:\n- An uncertain 'Hi' that was delivered is stored by its echo as 'Team' (no message id, no ledger exclusion). Under QF that also counts as a person from our side, so a later YES goes to the model instead of the fixed hand-over.\n- A price_hi_text that asks a yes/no question ('Hi, any questions?') turns a customer's 'yes' into a YES to the quotation, option not stated, by QF's R3.",
+   "resolution": "Add both to §P, and the second to §C.6's note on price_hi_text, recommending a text that asks nothing."
+  },
+  {
+   "id": "H109-12",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§C.6 price_hi_text (H-08: 'the stored \"Hi\" is in the 60-message thread the follow-up gate scans')",
+   "code_3767406": "cron/followup_run.php:41-42, :130-131 (thread text through FollowUpPolicy::threadText); lib/FollowUpPolicy.php:45-77; tools/followup_doctor.php:34-35, :159-160",
+   "finding": "H-08 is still true at 3767406. threadText keeps a row with no own_len whole (FollowUpPolicy.php:69), and the 'Hi' row has none.\n\nFW's both-modes strip (docs/80 §FW.3.5) removes only the three tax constants and their legacy forms from outbound rows, never price_hi_text. So the stored 'Hi' is still scanned, and the escalation-word refusal is still needed.",
+   "resolution": "No code change. Cite threadText instead of the old implode(), and note FW's strip."
+  },
+  {
+   "id": "H109-13",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§C.6 'Where they are set … tools/set_config.php (declared in $FLAGS)'; the refusals of price_hi_enabled and price_hi_text",
+   "code_3767406": "tools/set_config.php:46-306 $FLAGS (QF's five keys at :158-173); :572-601 QF's checks (switch order on the read-only path PluginConfig::read :575; YES replies refused for an escalation word :593-600); :603-609 a digit in a YES reply only warned; workers/AiReplyWorker.php:2743-2755 yesReplyText (runtime fallback on a digit or escalation word)",
+   "finding": "5.18.108 added the pattern Part H needs, in two places:\n- set_config refuses a text with an escalation word on the read-only path, and checks one switch against another before saving;\n- the worker falls back to built-in text, with a warn line, on a stored digit or escalation word.\n\nQF only warns on a digit and saves the text. Part H refuses a digit outright. The two rules differ, and the design does not say whether on purpose.",
+   "resolution": "Add Part H's $FLAGS entries next to QF's. Add its checks in the same block after :601, read through PluginConfig::read, with a 5.18.109 marker:\n- price_hi_enabled refused while wa_send_ledger is not on;\n- price_hi_text: at most 160 characters, no digit, no escalation word;\n- the two ranges.\n\nKeep the refusal of a digit and say why it differs from QF's warning. Mirror yesReplyText's fallback for the runtime 'Hi'."
+  },
+  {
+   "id": "H109-14",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§C.4 gate 9 (NoAiList::listedId, H-07); §C.7 'Part X'; §L gate 9 cases",
+   "code_3767406": "lib/NoAiList.php listedId :89-98 (unchanged); docs/78 §XT.4.7 table, last row (docs/78:444): \"Part H's 'Hi' gate 9 (5.18.109, if built) → held()\"; docs/78:251 (migration 094 after Part H's 093)",
+   "finding": "Part XT, also in 5.18.109, replaces listedId with NoAiList::held($phone). It reads both Part X's staff list and the new tag table wa_no_ai_tag, and throws when either cannot be read. XT names Part H's gate 9 as one of its holding sites.\n\nThe design still names listedId, and its gate 9 tests cover the staff list only.",
+   "resolution": "Gate 9 reads `NoAiList::held($phone) !== null`, giving `no_ai`. A throw from either table releases the claim, as H-07 rules. Whichever of H and XT is built second re-points the other.\n\nAdd tests: a tag row gives `no_ai`, and an unreadable tag table releases the claim.\n\n§C.7 and §K H1: the number must be neither on Part X's list nor tagged 'No Auto Reply'."
+  },
+  {
+   "id": "H109-15",
+   "kind": "interaction",
+   "severity": "minor",
+   "design_ref": "§M M1; §C.1 split; Part FW",
+   "code_3767406": "docs/80:241-243 (§FW.3.4: 'Part FW's change is made after Part H's, where the fee sums then live'), docs/80 §FW.7 step 3; docs/80 §FW.3.3 (FeeProducts::withhold inside split); docs/80 §FW.3.9 (A10/R16 by each part's declared prompt replacements)",
+   "finding": "FW makes three assumptions about Part H:\n- its guard change is built on top of Part H's split;\n- its withhold changes what permittedPrices() reads (no Support Charges in hardware);\n- its A10/R16 prompt check needs every 5.18.109 part to declare its prompt sentence replacements.\n\nPart H changes no prompt text, but the design never says so.",
+   "resolution": "§M M1: the split comes before FW's guard change.\n\nState in §L that Part H declares no prompt replacement, so A10/R16 needs nothing from it.\n\nRun §L's priced cases with FW's withhold in place."
+  },
+  {
+   "id": "H109-16",
+   "kind": "stale-claim",
+   "severity": "blocker",
+   "design_ref": "§L 'the 5.18.108 release layer' (R4-HS1): 'tests/fixtures/r108_revert.php with R108_DECLARED, R108_HELD and R108_SETTINGS, and a 5.18.108 (root docs/77 §…) marker on every new hunk'; §L last paragraph ('Its own 5.18.108 marker'); §M 'Throughout'",
+   "code_3767406": "tests/fixtures/r108_revert.php (Part QF's layer): R108_MARK = '#5\\.18\\.108[^\\n]{0,40}root docs/77 §#u' (:31), R108_DECLARED :34-96, R108_SETTINGS :99-105, R108_HELD :107-110; root docs/77 is docs/77-uganda-quotation-fields-5-18-108-design.md",
+   "finding": "The file this item asks Part H to create already exists, as Part QF's layer. Its marker pattern matches exactly the marker the draft prescribes ('5.18.108 (root docs/77 §…)').\n\nBuilt as written, every Part H hunk would be taken for 5.18.108's: r108_less would revert it, and YB would judge it as QF's. Root docs/77 is also QF's design, so a 'root docs/77 §C' marker points at a document that has no §C.",
+   "resolution": "Part H's hunks carry a 5.18.109 marker that names this design's own root doc. This needs a new tests/fixtures/r109_revert.php, with R109_BASE 3767406, R109_MARK matching every 5.18.109 doc (78, 80 and this part's), R109_DECLARED, R109_HELD and R109_SETTINGS.\n\nReplace every '5.18.108 release layer' and '5.18.108 marker' in §L and §M with 5.18.109's."
+  },
+  {
+   "id": "H109-17",
+   "kind": "gap",
+   "severity": "major",
+   "design_ref": "§L release layer: 'FX XB01–XB05, and every other check that judges the root directly, re-pointed'; R108_HELD; 'r107_less() built on r108_less()'",
+   "code_3767406": "tests/quote_followup/YB_boundary.php:7-13 (YB judges $ctx->root directly against 771a3c1); tests/fixtures/r108_revert.php:107-110 R108_HELD ('cron/master.php', 'migrations/'); r108_less_build reads the root directly (r108_revert.php:~200-282); tests/fixtures/r107_revert.php:355-357 (r107_less_build reads r108_less — the model); tests/quote_followup/_lib.php:277-283 (r108_outside)",
+   "finding": "5.18.108's own boundary, section YB, compares the working tree with 771a3c1 and asserts R108_HELD byte for byte. Part H changes two files R108_HELD holds: cron/master.php (the price_hi job) and migrations/ (093). Part H also changes:\n- tools/set_config.php and workers/AiReplyWorker.php, both in R108_DECLARED, with hunks that YB02 would find unmarked;\n- the version pins QF moved to 5.18.108 (R108_DECLARED :74-83).",
+   "resolution": "Build the 5.18.109 layer the way 5.18.108 built its own:\n- r108_less_build() reads r109_less() of the root first, as r107_less_build reads r108_less;\n- YB judges r109_less(root);\n- _lib.php gains r109_outside;\n- 5.18.109's own boundary section;\n- manifest 5.18.109, a SAFETY.md 5.18.109 section, and the eight version pins (test_distributor_apply/link_ucrm/notify/registry/territory, test_bank_boundaries, test_cashbook_physical_list, test_quote_company I5) moved to 5.18.109."
+  },
+  {
+   "id": "H109-18",
+   "kind": "already-built",
+   "severity": "minor",
+   "design_ref": "§L release layer: 'r107_less() built on r108_less()'; 'an r108_outside check (R5-HS1)'; 'FX XB01–XB05 … re-pointed'",
+   "code_3767406": "tests/fixtures/r107_revert.php:3-4 (require r108_revert), :355-357 (r107_less_build reads r108_less); tests/quote_followup/_lib.php:277-283 + tests/fixtures/r108_revert.php:303-323 (r108_planted_outside); tests/quote_followup/FX_defects.php:419-421 (XB judges r108_less)",
+   "finding": "These three items exist at 3767406, built by Part QF for 5.18.108.",
+   "resolution": "Drop them from Part H's list. What 5.18.109 needs instead is in H109-16 and H109-17."
+  },
+  {
+   "id": "H109-19",
+   "kind": "stale-claim",
+   "severity": "minor",
+   "design_ref": "§L test_plan_fence re-point (R6-1): 'QN10 … judged through r105_less, which sits on r107_less and so on r108_less … r108_less would put the deleted lines back'",
+   "code_3767406": "tests/test_plan_fence.php:116 $ledger = [ … :147 ]; :148-150 comment; :151 $found = []; (unchanged); tests/quote_followup/mutants_N.php:42-60 QN10 (unchanged)",
+   "finding": "The placement is still right: `$ledger['price_hi.php'] = 'fixed';` goes after :147-150 and before :151. But the layer that would put the deleted lines back is now r109_less, under the chain r105_less → r107_less → r108_less → r109_less.",
+   "resolution": "Change r108_less to r109_less in the reason, and keep the placement."
+  },
+  {
+   "id": "H109-20",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§L KRM6 re-point (R3-H1, R4-H3); §L last paragraph",
+   "code_771": "tests/quote_followup/mutants_KR.php:27-31; anchors W:971 (fence) and W:1004-1005 (final return)",
+   "code_3767406": "tests/quote_followup/mutants_KR.php:27-31 (unchanged); anchors at workers/AiReplyWorker.php:1021 and :1054-1055, each unique (measured)",
+   "finding": "The re-anchoring plan still applies as designed: edit 2 spans the new `$ai = $this->quotedTurn(…);` line and the flag line. The 5.18.107 marker is now at :1051, 3 lines above the rewrite. Part H's hunk still needs its own marker, now 5.18.109's.",
+   "resolution": "Re-cite :1051 and :1054. The marker is 5.18.109's (H109-16)."
+  },
+  {
+   "id": "H109-21",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§C.2 header 'migration 093'; §L 'tests/test_bank_store.php:289-290: 093 becomes the last migration'",
+   "code_3767406": "migrations/ ends at 092_wa_no_ai.sql (5.18.108 added none); tests/test_bank_store.php:288-290 still pins '092_wa_no_ai.sql' last; docs/78:251 (XT takes 094 if Part H takes 093)",
+   "finding": "093 is still free at 3767406. Part XT plans 094 in the same release, so whichever migration ships last must be the one the re-point names.",
+   "resolution": "Make the re-point name the release's last migration (094 if XT ships, otherwise 093), and make it once for 5.18.109.\n\n093 holds wa_price_hi and Part N's wa_conversations.lead_ask_at."
+  },
+  {
+   "id": "H109-22",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.1 Flyer clause and anchor (H-01); §C.2 'One seam' (RV9-H2)",
+   "code_771": "lib/DishNetAiBrain.php:626-633 FLYER rule; workers/AiReplyWorker.php:1328 maybeSendPhoto, :1383 maybeSendDocument, :1454 maybeSendFlyer; :1787-1795 burst()",
+   "code_3767406": "lib/DishNetAiBrain.php:633-640; workers/AiReplyWorker.php:1408 / :1463 / :1534 (still `: void`; their rows stored at :1442, :1495, :1562 with no metadata); :1876-1882 burst() (memo :1873); lib/BurstMerge.php:178 and tests/quote_followup/wb_worker.php unchanged",
+   "finding": "Only the line numbers moved.\n\nThe tests that call the three senders by reflection ignore the return value, so a `?array` return breaks none of them:\n- test_wa_flyer.php:88-93;\n- test_bot_stays_awake.php:209-211;\n- FX_defects.php:315-316;\n- HK07's `$classes` entries at test_wa_send_budget.php:836.\n\nWeakened copies anchor on the send lines inside maybeSendPhoto and maybeSendDocument (test_sales_pilot.php:1101-1108; mutants_FX.php XM8 :35). QF relies on these rows having no metadata (docs/77:787).",
+   "resolution": "Re-cite these lines. Change only the return statements and the capture of the stored row, leave the send lines verbatim, and add no metadata to these rows."
+  },
+  {
+   "id": "H109-23",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.4 gates 6b and 13",
+   "code_771": "lib/FollowUpPolicy.php:133-136 (mayAutoSend's needs_human rule), :182 withinSendingWindow",
+   "code_3767406": "lib/FollowUpPolicy.php:177-180, :226 (threadText was inserted at :35-77)",
+   "finding": "Only the line numbers moved, by +44.",
+   "resolution": "Re-cite."
+  },
+  {
+   "id": "H109-24",
+   "kind": "moved",
+   "severity": "minor",
+   "design_ref": "§C.2–§C.5, §C.7 and §L citations into files 5.18.108 did not change",
+   "code_771": "cron/master.php:194, :229, :303-307; evo_webhook.php:296-302, :486-491, :517-555 (@exec :550); run_worker.php; lib/OfferSender.php:261-272; lib/OfferSwitch.php:512-527; lib/WaSendBudget.php:40, :275-317, :299-306, :308-316, :319-326; lib/HumanTakeover.php:174-190; cron/followup_send.php:338-349, :358-365; migrations/089 (:86-100, :147); lib/ConversationService.php:228-244, :784-785, :1163-1199; includes/api/api_whatsapp.php:437-443; cron/followup_scan.php:111-112; cron/followup_close.php:53-58; cron_wa_bot.php:46-52; lib/MediaLibrary.php:274-312; lib/WaSeenMarks.php:25-37; lib/DishNetTools.php:255-266; tools/sales_followup.php:770-826; lib/NoAiList.php, ContactOptOut, OwnedNumberHold, AutomationPolicy, ColleagueNumbers, StaffDirectory, EvoWebhookGuard, EmailReplyPolicy, VoiceAck, StaffJobsGate, ReplyPrivacyGuard, PlanFenceGuard; tests test_plan_fence.php, test_wa_send_budget.php HK07 :824-851, test_master_104.php (B04 :111, D01 :143-153), test_cron_keepalive_order.php:100-102, wa_offers/I_job.php:79-85, mutants_N.php QN10, WB_burst.php WB25 :780-789, declared.php QF_HELD :165-190, voice_ack/H_static.php H06 :117-124, test_quote_company.php I3 :1812-1816",
+   "code_3767406": "same lines: every file listed is byte-identical between 771a3c1 and 3767406 (cmp/git diff empty); tests/fixtures/r107_revert.php moved: R107_HELD :186-193 → :189-195, r107_hunks :245-265 → :250-270; FX XB section :413-533 → :413-536",
+   "finding": "These citations hold as written. The only shifts are in r107_revert.php (two lines added at its head) and FX_defects.php (QF's re-point to r108_less).",
+   "resolution": "Keep these citations. Re-cite the r107_revert.php and FX_defects.php ranges."
+  },
+  {
+   "id": "H109-25",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§K H1 (K-1a)",
+   "code_3767406": "docs/80 §FW.3.10 (replaces root docs/77 §QF.16); root docs/77:1422 (QF.16's optional 'second chat: wait for Part H's \"Hi\" after the quotation, then reply \"YES 2\" → still handled'); docs/78 §XT.4.14",
+   "finding": "Three things are missing from H1's check:\n- It does not exclude a number on Part X's list or one tagged 'No Auto Reply' (gate 9 under XT).\n- QF's switch-on check for the 'Hi' then a YES lived in §QF.16, which FW replaced without carrying it, so it has no home now.\n- Its place among the owner steps that the 5.18.109 deploy prints after a PASSED --after-only (docs/80 §FW.3.9) is not set relative to FW's switch-on and XT's steps.",
+   "resolution": "Add the exclusions to H1.\n\nAdd the optional 'Hi' → 'YES 2' check to H1, once FW's switch-on has run.\n\nAsk the owner for the order (open questions)."
+  },
+  {
+   "id": "H109-26",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§M M1 (no deploy step); §L (no deploy-script items)",
+   "code_3767406": "scripts/deploy-5.18.108.sh (the pattern); docs/80 §FW.3.9 (the shared 5.18.109 deploy script and scripts/harness/deploy-5.18.109/ rehearsal)",
+   "finding": "The draft does not say what Part H adds to the shared 5.18.109 deploy, after-check, rollback or rehearsal.",
+   "resolution": "Add Part H's items to the shared 5.18.109 deploy:\n- after-check: 093's _schema_checks row; the price_hi job listed OFF (switch) by master and tools/cron_status.php; set_config refusing price_hi_enabled with the ledger off, on a copy;\n- rollback: price_hi_enabled off first; a sleeper alive across the rollback sends nothing because each pass re-reads the switch at gate 1; pending rows are harmless;\n- H1 printed among each part's owner steps."
+  },
+  {
+   "id": "H109-27",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§N (Part H's values); §C.6 O1c (a)",
+   "code_3767406": "scripts/part-e-readings.php:420 (N-HL1 does not read quote_fees_enabled or connection_quote_full_enabled), :684 (N-HL7); no N-HL result is recorded in the draft or in docs/07-change-control.md",
+   "finding": "§N still says 'read again when 5.18.108 is designed'. Only the 3 Dec values are recorded (the ledger on, cooldown 5, gap absent). The 5 Dec run is said to have read 'every section', but none of Part H's N-HL values are written down. Values the build and H1 depend on are therefore unrecorded:\n- wa_send_daily_cap, the O1c limit;\n- wa_send_hourly_cap;\n- whether a per-minute crontab runs master;\n- the closed-chat counts;\n- whether cron_wa_bot.php is in the crontab;\n- the priced volume by line.\n\nThe two QF switches (both off since 18 Dec) are not among the values listed.",
+   "resolution": "Change §N's '5.18.108' to 5.18.109. Add quote_fees_enabled and connection_quote_full_enabled, and the plan for FW's switch-on.\n\nRecord N-HL1–N-HL13 for Part H from the owner's log, or re-read them on 3767406 before the build."
+  },
+  {
+   "id": "H109-28",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§L release layer (R108_SETTINGS analogue)",
+   "code_3767406": "tests/fixtures/r108_revert.php:99-105 R108_SETTINGS (lists an existing setting read anew on an added line: wa_handover_copy_central); FX XB05 / YB05 rule 'every setting an added line reads, the base already reads or *_SETTINGS declares'",
+   "finding": "Part H's added lines will name new settings: price_hi_enabled, price_hi_text, price_hi_minutes and price_hi_max_late_minutes. They will also likely name existing ones by name in new code: wa_send_ledger, ai_enabled, wa_human_cooldown_minutes, wa_send_daily_cap and wa_send_gap_min_s.",
+   "resolution": "Declare each one in R109_SETTINGS. Include an existing setting only if an added line reads it where 3767406's code did not."
+  },
+  {
+   "id": "H109-29",
+   "kind": "gap",
+   "severity": "minor",
+   "design_ref": "§L 'What counts as priced' (H-02, H-02a); §L 'Under production's settings' (HS-14)",
+   "code_3767406": "lib/FeeProducts.php:62-76 (archived plans out, from the copy)",
+   "finding": "The H-02a case, a support reply quoting the customer's own service price, is vacuous if that service's plan is archived: the split already removed the plan from what permittedPrices() reads.\n\nThe production-settings rule names burst merge and Part K, but not QF's two switches or FW's withhold.",
+   "resolution": "Run H-02a on a non-archived plan, so that H-02's account and services exclusion is what is tested, plus a control.\n\nRun the H cases with QF's switches off and on, and with FW's withhold."
+  }
+ ],
+ "files": [
+  {
+   "path": "migrations/093_*.sql (new; shared with Part N)",
+   "change": "Adds wa_price_hi (§C.2) with anchor_message_id UNIQUE, the claim and outcome columns, and an erase-only trigger on phone as 089 does. Also Part N's wa_conversations.lead_ask_at. Self-checked into _schema_checks. XT's 094 follows."
+  },
+  {
+   "path": "workers/AiReplyWorker.php",
+   "change": "Five changes:\n- guardReply final return :1054 → `$ai = $this->quotedTurn(…)`, then the priced flag (Quotation clause by :1004's predicate; never a cq_yes turn), then `return $ai;`;\n- permittedPrices() split verbatim from permittedAmounts(): the hardware sums through plan × 1-12 (:1197-1269) plus QF's fee block (:1270-1299); the fee-only extras kept out of the guard (H109-03);\n- handle(): keep storeMessage's id at :404; Part H's write and settle in their own try between :433 and :434, through a protected factory seam as burst() is (:1876-1882); record 15-second due_at buckets;\n- maybeSendPhoto/Document/Flyer (:1408/:1463/:1534) return the stored row;\n- a 5.18.109 marker on every hunk."
+  },
+  {
+   "path": "lib/<the 'Hi' seam class> (new, e.g. lib/PriceHi.php)",
+   "change": "The write, the settle and the pass's statements through one method: the stale sweep, the claim, gates 1–15 (gate 9 by NoAiList::held() under XT), the release, the stamp, the send's outcomes."
+  },
+  {
+   "path": "cron/price_hi.php (new)",
+   "change": "The `--wake <due_at>` sleeper (refuses more than 30 minutes ahead, one per 15-second bucket by lock file) and master's pass. Holds the send site: sendText CLASS_PROACTIVE, then EvoWebhookGuard::claim, storeMessage as assistant/'DishNet AI' with {channel, source: price_hi, price_hi_id} and no own_len, cq or cq_yes, then WaSendBudget::record('other', 'price_hi:<id>', with wa_message_id)."
+  },
+  {
+   "path": "run_worker.php",
+   "change": "Uganda only, after AiReplyWorker::run() returns: one `php cron/price_hi.php --wake` per recorded bucket, through @exec, with every descriptor above 2 closed."
+  },
+  {
+   "path": "cron/master.php",
+   "change": "The 'price_hi' job (interval 60, Uganda), before notify_retry, next to ai_reply (:194). The file is in R107_HELD and R108_HELD, so it needs the 5.18.109 layer."
+  },
+  {
+   "path": "tools/set_config.php",
+   "change": "$FLAGS entries next to QF's (:158-173). Checks after QF's block (:572-601), read through PluginConfig::read:\n- price_hi_enabled refused while wa_send_ledger is not on;\n- price_hi_text at most 160 characters, no digit, no escalation word;\n- price_hi_minutes 2–30, price_hi_max_late_minutes 1–60."
+  },
+  {
+   "path": "tabs/engage/wa_ai_setup.php",
+   "change": "The 'Hi' settings on Engage → WhatsApp → AI setup."
+  },
+  {
+   "path": "tools/sales_followup.php",
+   "change": "sf_erase (:770-826) blanks wa_price_hi.phone with its own count line, and settles every unsettled row of that phone `skipped: erased`."
+  },
+  {
+   "path": "tools/cron_status.php",
+   "change": "Shows the new job."
+  },
+  {
+   "path": "tests/test_price_hi.php (new)",
+   "change": "§L 'H — the \"Hi\"' cases, plus the additions in the items (H109-03/06/07/08/10/14/29), QF57 and QF34."
+  },
+  {
+   "path": "tests/quote_followup/QY_yes.php",
+   "change": "QF57 (no 'Hi' after a YES or payment reply), and QF64 on a real 'Hi' row (or kept planted, with the real row's shape pinned in test_price_hi.php)."
+  },
+  {
+   "path": "tests/fixtures/r109_revert.php (new), tests/fixtures/r108_revert.php, tests/quote_followup/YB_boundary.php, tests/quote_followup/_lib.php, 5.18.109's own boundary section",
+   "change": "The 5.18.109 layer:\n- R109_BASE 3767406, R109_MARK, R109_DECLARED, R109_HELD, R109_SETTINGS;\n- r108_less_build reads r109_less first;\n- YB judges r109_less(root);\n- r109_outside."
+  },
+  {
+   "path": "tests/test_bank_store.php:288-290; tests/test_wa_send_budget.php HK07 (:824-851); tests/test_plan_fence.php (after :147-150, before :151); tests/test_master_104.php D01 (:143-153) and B; tests/quote_followup/mutants_KR.php KRM6 (:27-31)",
+   "change": "The deliberate re-points:\n- the last migration;\n- cron/price_hi.php added to HK07's $classes, with the variable $evo;\n- `$ledger['price_hi.php'] = 'fixed';` in test_plan_fence;\n- the new job in test_master_104;\n- KRM6 re-anchored on the new final lines."
+  },
+  {
+   "path": "manifest.json, SAFETY.md, tests/test_distributor_{apply,link_ucrm,notify,registry,territory}.php, tests/test_bank_boundaries.php, tests/test_cashbook_physical_list.php, tests/test_quote_company.php (I5)",
+   "change": "Release-wide: version 5.18.108 → 5.18.109, and SAFETY.md's 5.18.109 section, with Part H's lines."
+  }
+ ],
+ "migrations": [
+  "093 (5.18.109; 5.18.108 added none and 092_wa_no_ai.sql is still last at 3767406): wa_price_hi, with the erase-only phone trigger and the _schema_checks self-row. The same file carries Part N's wa_conversations.lead_ask_at. Part XT's migration takes 094 after it (docs/78:251)."
+ ],
+ "settings": [
+  "price_hi_enabled — off; refused while wa_send_ledger is not 'on' (gate 1); new, goes in R109_SETTINGS",
+  "price_hi_text — 'Hi'; at most 160 characters; refused with a digit or an EmailReplyPolicy escalation word; a stored bad value falls back to 'Hi' with a warn line (as yesReplyText does at AiReplyWorker.php:2743-2755); should ask nothing (H109-11)",
+  "price_hi_minutes — 4 (2–30)",
+  "price_hi_max_late_minutes — 10 (1–60)",
+  "price_hi_daily_cap — not built: O1c was answered (a) on 3 Dec",
+  "read, not written: wa_send_ledger, wa_send_daily_cap (O1c a), wa_send_hourly_cap, wa_send_gap_min_s, wa_human_cooldown_minutes, ai_enabled, wa_followups_on_owned_numbers (through OwnedNumberHold)",
+  "interplay only, not written by Part H: quote_fees_enabled and connection_quote_full_enabled (5.18.108; both off since 18 Dec; FW's switch-on), connection_quote_enabled, ai_hardware_expert, wa_flyer_cooldown_hours, ai_burst_merge_enabled, quoted_no_prices_enabled (Part K)"
+ ],
+ "tests": [
+  "tests/test_price_hi.php (new): every §L H case, plus:\n- a full-layout quotation is priced and a fee refusal writes no row (H109-06);\n- a YES or payment turn writes no row and settles a pending one (QF57, H109-07);\n- QF34: a reply stating only a fee is priced, with an allowlist-equality control that permittedAmounts() is unchanged (H109-02/03);\n- through the seam, the settle made to throw on a YES turn still runs escalateYes (H109-08);\n- the real 'Hi' row carries {channel, source, price_hi_id} and no own_len, cq or cq_yes (H109-10);\n- gate 9 with an XT tag row gives no_ai, and an unreadable tag table releases the claim (H109-14);\n- H-02a on a non-archived plan, and an archived-plan control (H109-04/29);\n- the H cases with the QF switches off and on, and with FW's withhold.",
+  "tests/quote_followup/QY_yes.php: QF57; QF64/QF64b on, or matched to, the real 'Hi' row.",
+  "Weakened copies: each one §L lists, plus one without the inner try caught by the YES-turn settle case.",
+  "Re-points: test_bank_store.php:288-290 (the release's last migration); test_wa_send_budget.php HK07; test_plan_fence.php ledger entry; test_master_104.php D01 and B; mutants_KR.php KRM6.",
+  "The 5.18.109 layer: r109_revert.php; r108_less on r109_less; YB re-pointed; r109_outside in _lib.php; 5.18.109's own boundary section; the version pins.",
+  "Unchanged and must still pass: test_ai_indoor_routers.php:345-351 and test_ai_unlimited_and_network.php:533-538 (anchors unique at 3767406); mutants_QF.php MQF at :52 and :199 (QF's fee-block anchors, after the move); QG QF32; WB25; test_wa_flyer.php, test_bot_stays_awake.php and FX_defects.php:315-316 (reflection callers)."
+ ],
+ "open_questions": [
+  "Owner: after the 5.18.109 deploy, in what order do the owner steps run? That is Part H's H1 against FW's switch-on of quote_fees_enabled and connection_quote_full_enabled (docs/80 §FW.3.10) and XT's steps (docs/78 §XT.4.14). And should H1 include the optional check QF.16 had and FW dropped: the 'Hi' after a quotation, then 'YES 2', handled?",
+  "Owner: were the 5 Dec readings N-HL1–N-HL13 kept (wa_send_daily_cap, wa_send_hourly_cap, a per-minute crontab, closed-chat counts, cron_wa_bot.php in the crontab, the priced volume)? If not, may they be read again on 3767406 before the build?",
+  "Owner, then design: QF asks that a reply stating only a fee count as priced (QF34, bare fee prices and Mf × 1–12). Allow those values into the reply guard too, a small widening? Or keep the guard exactly as it is and use them only to decide 'priced' (recommended)?",
+  "Design, not the owner: which root docs number holds Parts H/S/N/L/E/V/U for 5.18.109, so the 5.18.109 marker and R109_MARK can name it? Root docs/77 is Part QF's. And does QF's 5.18.108 comment on the fee-sum block move verbatim with an exemption, or is it reworded under a 5.18.109 marker?"
+ ]
+}

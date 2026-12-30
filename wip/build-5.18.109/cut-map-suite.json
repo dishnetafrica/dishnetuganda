@@ -1,0 +1,299 @@
+{
+ "runners": [
+  {
+   "item": "Inventory: 317 runners, the same list on the cut and on 3767406",
+   "detail": "b109's dishnet-hybrid-sudan/tests holds 317 test_*.php. A diff against the listing of /home/user/r108-suite (3767406) is empty, so 5.18.109 adds no runner file. Its new cases are sections inside existing runners: quote_followup EX, FW, PH, US, VB and ZB, plus the files it changed. Ordinals follow tests/run.sh's glob order; ordinal 166 is test_log_mask, which matches E4's 'file 166 of 317'. Some ordinals used below: 35/36 cashbook_physical_list(+_mutants), 39 catalogue_direct, 41 cli_data_dir, 68 customer_pwa, 132 install_authorisation, 166 log_mask, 169 mail_quote, 172 master_104, 178 migration_integrity, 179 multi_number_routing, 183 notify_evo_retry, 200 pdf_link_token, 203 pilot_safety, 224 quote_agent_copy, 226 quote_company, 227 quote_company_mutants, 229 quote_followup, 230 quote_from_ucrm, 232 quote_summary, 240 sales_followup_tool, 244 sales_pilot, 247 secure_file, 286 tick_auto_pull_log, 295 voice_ack, 305 wa_offers, 307 wa_send_budget.",
+   "source": "ls tests/test_*.php in both trees; docs/77 §QF.14.1 (E4); git diff --name-status 3767406 d8aa5ce"
+  },
+  {
+   "item": "How tests/run.sh runs each runner (the environment the suite must copy)",
+   "detail": "It does `cd tests`, creates one vault directory per run, and sets DN_VAULT_FILE=$VAULTS/<runner>.json for each runner. It then runs `php test_x.php` with NO arguments, so every runner runs all its sections AND all its weakened copies by default. The M3, M5 and #39 sweeps (m3runs, m5runs and y12sweep driver.sh) did not do this: they ran `php tests/test_x.php` from the plugin root with no DN_VAULT_FILE. cut109/layer.sh does copy run.sh.",
+   "source": "tests/run.sh:21-29; scratchpad m5runs/driver.sh, y12sweep/driver.sh, cut109/layer.sh"
+  },
+  {
+   "item": "Group A: sectioned runners with their own weakened copies and flags (20)",
+   "detail": "Each runner, its flags and its copies:\n- test_quote_followup: --root, --sections=A,F,OH (a comma list), --cases=REGEX, --no-mutants, --mutants=REGEX (matched on the label). --root also turns copies off. 768 copies in quote_followup/mutants_[A-Z]{1,2}.php (655 at 3767406); mutants_wa_send_budget.php (68) belongs to test_wa_send_budget.\n- test_quote_from_ucrm: --root, --sections=REGEX (matched on the section letter), --no-mutants, --mutants=REGEX (matched on the label). 368 copies: mutants.php 67 (judged by A/B/C/D/E), mutants_C 123, _F 24, _G 37, _H 25, _I 16, _L 76. The sections loop is independent of the copies, so --sections='^$' runs the copies only.\n- test_catalogue_direct: --root, --sections=REGEX, --no-mutants, --mutants=REGEX (MI and others).\n- test_log_mask: --sections=A,D, --cases, --no-mutants, --mutants (copies D… and E-w…).\n- test_voice_ack, test_voice_media, test_voice_switches (--sections=VK), test_wa_offers (--mutants='^CC$' runs the control on the controls alone), test_wa_send_budget (--sections=LG,HK), test_sales_followup_tool (--sections=TL,CK) and test_quote_agent_copy: --root, --sections, --cases, --no-mutants, --mutants.\n- test_master_104, test_media_foundation, test_migration_090, test_openai_transcriber, test_voice_duration, test_voice_key_never_printed and test_voice_south_sudan: --root, --sections, --no-mutants only.\n- test_sales_followup_report: --root, --cases, --no-mutants, --mutants.\n- test_quote_company: --root, --base, --sections=REGEX, --no-mutants, --delta-rel.",
+   "source": "test_quote_followup.php:20-21,44-49; quote_followup/_lib.php:196-206; test_quote_from_ucrm.php:23-24,29-32,47-58,61-70,104-105; usage lines test_catalogue_direct.php:16-17, test_log_mask.php:24-25, test_voice_ack.php:17-18, test_wa_offers.php:20-21, test_wa_send_budget.php:19-20, test_sales_followup_tool.php:19-20, test_master_104.php:25, test_quote_company.php:54-55"
+  },
+  {
+   "item": "Group B: separate weakened-copy harnesses (5)",
+   "detail": "- test_quote_company_mutants: 66 copies (W1–W61, W11b, W36b, ML18a/b, ML62). Labels read 'Wn: …'. --mutants=REGEX ('#'-delimited, on the label) and --base=DIR. The control (the full test on the checkout and on an unchanged copy, then each section alone) ALWAYS runs first. Its header says --mutants exists 'so the table can be run in parts within a time limit'. E5 whole: 84 ok.\n- test_cashbook_physical_list_mutants: --mutants, --base, --no-mutants (E5 49 ok).\n- test_sales_numbers_mutants: --mutants (E5 21 ok).\n- test_bank_screen: --root, --base, --no-compare, --no-mutants, --mutants (E5 341 ok).\n- test_cash_in_hand_p3b_mutants: no flag.",
+   "source": "test_quote_company_mutants.php:4-6,36-39,492-493,503-504,551-552; test_cashbook_physical_list_mutants.php:32; test_sales_numbers_mutants.php:27; test_bank_screen.php:69; qfb/release_E5.log counts"
+  },
+  {
+   "item": "Group C: single runners with built-in weakened copies and --no-mutants, mostly with --root (43)",
+   "detail": "ai_indoor_routers and ai_unlimited_and_network (also --only=), alert_maybe_sent, bank_boundaries, cash_in_hand_p3b_screens, cash_in_hand_p3b_south_sudan, d1_bank_balance_readers (the deploy runs it with --no-mutants), draft_approved_claim, efris_pdf_link and emergency_repair_key (also --no-control), install_authorisation, install_quote_prefill, install_scheduled_whatsapp, job_access, job_notifications_day, job_notifier, job_photos, job_records_race (also --no-baseline), job_status_truth, job_time, kit_tax_note, notify_customer_fixes, notify_event_once, notify_evo_retry, notify_kyc_quote_send, notify_kyc_race, notify_ladder_record, notify_quote_once, notify_retries, notify_schedule_health, notify_staff_side, notify_tenant_text, notify_watchdog, price_check_plain, price_check_totals, quote_cron_log, quote_tax_line, sl_block_retry_scope, staff_jobs_gate, staff_jobs_south_sudan, staff_whatsapp, starlink_notice_number, ucrm_link. None takes --sections, so each runs whole.",
+   "source": "grep -l no-mutants tests/test_*.php (66 files) minus Groups A and B; docs/07-change-control.md:13442 (d1 --no-mutants in the deploy)"
+  },
+  {
+   "item": "Group D: runners with copies or controls inside but no flag; Group E: the rest",
+   "detail": "Group D (28) mentions weakened copies but takes no copy flag: accounts_dashboard_cash, bank_reader (--cases-only/--memory-child are internal), bank_store (*-child internal), cash_in_hand_p3b_mutants, cashbook_physical_list (--base/--full-tree), channel_registry, distributor_notify, event_processor_protected, field_cash_in_currency, inbox_reply_route, lead_path_batch0, lead_switches, master_lock_release, multi_number_routing, notify_staff_controls, payment_webhook_flow, phone_number, pilot_safety, portal_handoff, quote_summary, receipts_once, reminders_one_path, sales_numbers, sales_numbers_mutants, sales_pilot, staff_cash_chain, staff_cashbook_wording and staff_manual_entry_currency. Flags such as --driver, --key, --value and --clear in pilot_safety, sales_pilot, lead_* and multi_number_routing are child or tool invocations, not suite options. Group E is the other ~220 runners: plain, no flags, run whole.",
+   "source": "grep 'mutant|weakened' and argv flags over tests/test_*.php; test_pilot_safety.php:1205-1206"
+  },
+  {
+   "item": "Which runners must be split to stay under 2 h",
+   "detail": "Only test_quote_from_ucrm is MEASURED over the limit. Its whole run took ~2 h 20 min in E5, and M0's did not finish in 7,000 s.\n\ntest_quote_company_mutants has never been timed whole on b109; it passed 900 s at M2, M3 and M5. Split it in two with --mutants, as its header allows.\n\nEverything else runs whole.",
+   "source": "docs/77 §QF.14.1 (E5); wip/build-5.18.109/PLAN.md:174-181 (A-18); MILESTONES.md M0, M2, M3, M5"
+  }
+ ],
+ "known_failures_108": [
+  {
+   "item": "5.18.108's release suite: passes E5 and E6 on cut 3 (3767406)",
+   "detail": "Both passes ran alone in /home/user/r108-suite. The tree was clean before and after each.\n- E5: 14 Dec 20:12:02 – 15 Dec 02:09:53 UTC.\n- E6: 02:10:53 – 08:28:04 UTC.\n\nEach read 317 files, 24,282 ok and 13 FAIL. Counts are anchored `ok`/`FAIL` lines.\n\nA diff of the two FAIL lists, re-done here from the logs, is empty. Nothing in the time class failed, and neither cut-1 failure recurred: the four stale lines and pdf_link_token. The logs are scratchpad qfb/release_E5.log and release_E6.log, and they serve as the 3767406 reference.",
+   "source": "docs/77 §QF.14.1 (lines 2196-2212); docs/07-change-control.md:17698-17707; scratchpad qfb/release_E5.log, qfb/release_E6.log"
+  },
+  {
+   "item": "Known FAIL 1-2: test_install_authorisation ×2 (container-only)",
+   "detail": "The two FAIL lines are 'one e-mail to the customer with the brief's subject, verbatim' and 'one e-mail to the customer, subject with the reference'. E5 counted 379 ok and 2 FAIL.\n\nThe cause is one of the seven container-only checks (5.18.104's known limit 11): an e-mail subject wraps under this container's PHP. MILESTONES M2 says 'an e-mail subject wrapped'.",
+   "source": "tests/test_install_authorisation.php:314, :407; docs/77 §QF.14.1 table row 'container'; MILESTONES.md:44"
+  },
+  {
+   "item": "Known FAIL 3: test_mail_quote ×1 (container-only)",
+   "detail": "FAIL 'subject decodes back to exactly what was asked for' (91 ok, 1 FAIL). The decoded e-mail subject keeps the whitespace between encoded words under this container's PHP 8.3.6; the server runs 8.1.34.",
+   "source": "tests/test_mail_quote.php:222; docs/07-change-control.md:15450-15452"
+  },
+  {
+   "item": "Known FAIL 4: test_migration_integrity ×1 (container-only)",
+   "detail": "FAIL 'while the run that trimmed it is still recorded' (27 ok, 1 FAIL).",
+   "source": "tests/test_migration_integrity.php:167; docs/07-change-control.md:15452; MILESTONES.md:29 (M1)"
+  },
+  {
+   "item": "Known FAIL 5-7: test_secure_file ×3 (container-only)",
+   "detail": "The three are the 0600 checks: '0600 is flagged as unreadable by other processes', 'and the reason names the mode' and 'and explains it in terms of who can read it, not just the octal' (22 ok, 3 FAIL). The records say container-only. That this is because the suite runs as root is my inference; the records do not say so.",
+   "source": "tests/test_secure_file.php:40, :41, :43; docs/07-change-control.md:15452-15453"
+  },
+  {
+   "item": "Known FAIL 8-13: test_voice_ack L05, O05, P04, ×2 each (date-aged)",
+   "detail": "FAIL lines:\n- 'L05 control: two acknowledgements; the live prune deleted the old one's events' and 'L05 PASS, outside_event_window 1';\n- 'O05 control: the live prune deleted the old row's events' and 'O05 PASS, outside_event_window 1';\n- 'P04 control: the live prune deleted the old turn's events' and 'P04 PASS, outside_event_window 1, answered 1'.\n\nE5 counted 336 ok and 6 FAIL. Fixed fixture dates (5 Nov) meet a prune that runs on the real clock, so they pass only from about 31 Oct to 3 Dec 2026 and fail on every run since. 771a3c1 failed the same six. They are 5.18.107's tests; the fix was left for a separate test-maintenance task.",
+   "source": "tests/voice_ack/L_va_on1.php:169-179; O_vn_on3.php:93-102; P_vn_on4.php:92-100; docs/77 §QF.14.1 table row 'date-aged'"
+  },
+  {
+   "item": "Not in E5/E6, but seen in 5.18.108's E3 (Sunday, cut 1)",
+   "detail": "E3 recorded 30 FAIL. Beyond the 13 above:\n- clock: test_pilot_safety ×8 ('NOT RUN: it is Sunday between 07:00 and 19:00 UTC'), sales_followup_tool CK12 ×1 and wa_send_budget HK11 ×3, each the same on 771a3c1;\n- load: test_pdf_link_token ×1, which passed alone (73/0);\n- four stale 5.18.108 tests (quote_tax_line, voice_media V34a/V34b, voice_ack V34w-b), corrected in cut 2.\n\nE4 on cut 2 also failed log_mask D1/D4, because three tests were undeclared; cut 3 fixed it.",
+   "source": "docs/77 §QF.14.1 (E3 table, E4 paragraph); wip/suite-5.18.108/E3-rerun7-summary.txt"
+  },
+  {
+   "item": "M0 (8dea443): non-zero exit",
+   "detail": "test_voice_ack failed 6 lines (L05, O05, P04, the dated prune), identical on 3767406 line for line. test_quote_from_ucrm was stopped by the 7,000 s timeout (rc=124) with 1,701 ok, 0 failed and 340 of 368 copies caught.",
+   "source": "MILESTONES.md:7-18; scratchpad m0-suite/summary.txt, m0-suite2/summary.txt"
+  },
+  {
+   "item": "M1 (91e6143): non-zero exit",
+   "detail": "test_migration_integrity had 27 passed and 1 failed ('while the run that trimmed it is still recorded'). The same failure occurs on 3767406.",
+   "source": "MILESTONES.md:29"
+  },
+  {
+   "item": "M2 (91fa7bd): non-zero exits",
+   "detail": "- test_install_authorisation (2, an e-mail subject wrapped) and test_voice_ack (6, the dated prune) fail identically on 3767406.\n- Three failures were Part E's and were fixed and re-pointed: test_bot_stays_awake (a fifth echo claim), test_wa_send_budget HK07 (a new send site) and test_pilot_safety (a copy's anchor no longer unique). After the fixes they read 59/0, 244/0 and 185/0.\n- test_catalogue_direct and test_quote_company_mutants hit the 900 s timeout (rc=124) with no failure.",
+   "source": "MILESTONES.md:41-44; scratchpad m2-suite/each_new.txt, base_each.txt"
+  },
+  {
+   "item": "M3 (162f47f): non-zero exits",
+   "detail": "- test_install_authorisation (2) is identical on 3767406.\n- test_quote_followup failed 1 line (MEX6's copy anchor); it was re-anchored on purpose (162f47f).\n- test_quote_company_mutants hit 900 s with no failure.",
+   "source": "MILESTONES.md:66-68"
+  },
+  {
+   "item": "M5 (8730577): non-zero exits",
+   "detail": "Three runners failed, each identically on 3767406 when run beside it: test_install_authorisation (2), test_cli_data_dir (9) and test_mail_quote (1, an e-mail subject wrapped). The m5runs logs test_cli_data_dir.log and test_cli_data_dir.108.log are byte-identical.\n\ntest_quote_company_mutants hit 900 s with no failure.\n\ntest_bot_stays_awake (4) and test_wa_send_budget (1) print the word FAIL inside passing lines. The m5 driver counted 'FAIL' unanchored, so its fail_lines column overstates; both had rc=0.",
+   "source": "MILESTONES.md:98; scratchpad m5runs/summary.txt, m5runs/test_cli_data_dir.108.log, m5runs/test_mail_quote.108.log"
+  },
+  {
+   "item": "test_cli_data_dir ×9 at M5: environment (path permissions), not the clock and not the release",
+   "detail": "The test drops to `nobody` (su -s /bin/sh nobody) to reach the refusal path, and it needs `nobody` to read lib/bootstrap_data.php. The b109 and b108 worktrees sit under /tmp/claude-0, which is mode drwx------, so `nobody` cannot read them and the refusal cases fail on both trees.\n\nIn 5.18.108's world-readable /home/user/r108-suite it passed: E5 read 19/0. 5.18.104's record says it passes 'because the worktree is world-readable'. It is expected to pass on the cut if the suite runs from a world-readable worktree.",
+   "source": "tests/test_cli_data_dir.php:40-57; ls -ld /tmp/claude-0 (drwx------); docs/07-change-control.md:15900; qfb/release_E5.log (19 ok)"
+  },
+  {
+   "item": "#39 (dfcaea8 … f77eac4): non-zero exits",
+   "detail": "- test_quote_followup L05 (1). D03 masked only the header's '(Ns ago,', so a row's last-run column ticking between the two runs flipped it. Fixed, test only, in e13b216 (D03 now masks each row's last-run column too) and declared in f77eac4. Present since 5.18.104 (994d660). After the fix: test_master_104 60/0 with 13 copies, L05 3/0.\n- test_wa_send_budget HK11 (3 lines). The sweep ran at 00:11 Sunday Kampala, and the daily list's claim answered 'window'. Identical on 3767406 and on 8730577, run beside it at the same hour; passed in M5's daytime sweep.",
+   "source": "MILESTONES.md:120-145; scratchpad y12sweep/summary.txt, y12runs/quote_followup.log (1836 passed, 1 failed)"
+  },
+  {
+   "item": "Expected on the cut",
+   "detail": "Exactly E5's 13 FAIL lines and no other, as PLAN §6.4 sets it. That holds only if the suite runs:\n- from a world-readable worktree, which takes care of cli_data_dir;\n- outside the Kampala Sunday and outside Sunday 07:00–19:00 UTC (CK12, HK11, pilot_safety);\n- outside 21:00–24:00 UTC for the cashbook pair;\n- before 31 Dec (voice_ack K02).\n\nAny other FAIL must be re-run beside 3767406 and classified. A FAIL that 3767406 does not share stops the release.",
+   "source": "wip/build-5.18.109/PLAN.md:837-842; docs/81 §R.5 (lines 376-379)"
+  }
+ ],
+ "clock_or_date_dependent": [
+  {
+   "item": "Kampala Sunday (Sat 21:00 – Sun 21:00 UTC): test_sales_followup_tool CK12 (1 FAIL) and test_wa_send_budget HK11 (3 FAIL)",
+   "detail": "Both claim a send on today's Kampala date at an injected 10:00. WaSendBudget::inWindow refuses Sunday ('N' === 7), so the claim answers 'window'.\n\nThe code makes this a Sunday-only failure. My inference: E5 reached wa_send_budget (file 307 of 317) shortly before its 02:09 UTC Tuesday end, about 05:00 Kampala, and it passed (244/0). MILESTONES words it more strictly as '08:00–20:00 Kampala, never Sunday'; running these two Monday–Saturday 05:00–17:00 UTC satisfies both readings.\n\nTODAY, Sun 20 Dec, is a Kampala Sunday until 21:00 UTC. The CK12 'valid_until' expiry noted in docs/74 is gone: it is now time()+30 days.",
+   "source": "tests/test_wa_send_budget.php:942-954; lib/WaSendBudget.php:153, 254-260, 649-655; tests/sales_followup_tool/CK_checks.php:180, 198; docs/74 §S.3 (lines 1694-1700); MILESTONES.md:140-145; docs/81 §R.5"
+  },
+  {
+   "item": "Sunday 07:00–19:00 UTC: test_pilot_safety (8 FAIL)",
+   "detail": "ps_open_zone() looks for a zone where it is 09:00–18:59 on a non-Sunday. On Sundays from 07:00 to 18:59 UTC none exists. The test then FAILS on purpose: 'NOT RUN: it is Sunday between 07:00 and 19:00 UTC' (8 lines in E3).",
+   "source": "tests/test_pilot_safety.php:105-122, 1216-1218; docs/77 §QF.14.1 E3 table"
+  },
+  {
+   "item": "Sunday ~06:00–19:00 UTC: counts drop, no FAIL",
+   "detail": "test_sales_pilot skips section G ('no time zone is inside the follow-up sending window'); 5.18.102's pass B read 119/0 against 125/0. test_notify_evo_retry and test_multi_number_routing skip their follow-up cases. A count compare against E5 (125, 23, 84) would show a difference that is the clock, not the release.",
+   "source": "tests/test_sales_pilot.php:92-104, 942-943; docs/74 §S.3 (line 1701-1702); docs/07-change-control.md:15113-15114"
+  },
+  {
+   "item": "Daily 21:00–24:00 UTC (00:00–03:00 Kampala): test_cashbook_physical_list (495/1) and test_cashbook_physical_list_mutants (4/2)",
+   "detail": "This is 5.18.102's known limit 12. The fixtures are dated with date('Y-m-d') in Africa/Kampala and compared with the UTC day. Run files 35–36 outside 21:00–24:00 UTC; they read 496/0 and 49 ok otherwise.",
+   "source": "docs/07-change-control.md:15112, 15453-15454, 15896, 16909; tests/test_cashbook_physical_list.php:117, 657-658; docs/74 §S.3 line 1708"
+  },
+  {
+   "item": "Date-aged, every run since ~3 Dec 2026: test_voice_ack L05, O05, P04 (6 FAIL)",
+   "detail": "They fail on both trees. Expect them; do not treat them as new.",
+   "source": "docs/77 §QF.14.1 table; voice_ack/L_va_on1.php:169, O_vn_on3.php:93, P_vn_on4.php:92"
+  },
+  {
+   "item": "From 31 Dec 2026: test_voice_ack K02 will fail",
+   "detail": "K02 uses 'ai_media_voice_privacy_line' => '2026-12-31' as 'a future date'. Both passes, and any base re-run, must finish before 31 Dec 2026, or K02 becomes a new date-aged failure on both trees.",
+   "source": "tests/voice_ack/K_steps.php:29-31; docs/74 §S.3 ('voice_ack K02 will fail from 31 Dec 2026'); docs/07-change-control.md:16908"
+  },
+  {
+   "item": "hh:59:5x UTC: test_tick_auto_pull_log can flake",
+   "detail": "File 286 of 317. If it fails, re-run it alone; that is the documented treatment.",
+   "source": "docs/74 §S.3 (line 1705); docs/07-change-control.md:16909"
+  },
+  {
+   "item": "D03 / quote_followup L05: fixed on the cut, still flaky on 3767406",
+   "detail": "On 3767406, test_master_104 D03 '--all' fails in about 7.2% of runs (38 of 530), and through quote_followup L05 as well. The cause is the unmasked last-run column. e13b216 (in d8aa5ce) masks it. A base re-run of test_master_104 or test_quote_followup on /home/user/r108-suite may therefore show D03/L05 with nothing wrong on the cut.",
+   "source": "docs/74 §S.3 (lines 1722-1737); docs/07-change-control.md:16909-16913; MILESTONES.md:133-138"
+  },
+  {
+   "item": "Near Kampala midnight: test_wa_send_budget waits",
+   "detail": "wsb_clear_of_midnight() sleeps up to about 3 minutes when fewer than 180 s remain in the Kampala day. This affects timing only.",
+   "source": "tests/test_wa_send_budget.php:144-149"
+  },
+  {
+   "item": "Load-sensitive: test_pdf_link_token",
+   "detail": "The server deletes the temporary PDF after sending, and the test looks the moment the body arrives. It failed once beside a rehearsal in E3 and passed alone (73/0). This is load, not the clock, but it is why nothing may run beside the suite.",
+   "source": "docs/77 §QF.14.1 E3 table row 'load'"
+  },
+  {
+   "item": "Environment, not the clock: worktree permissions and container-only checks",
+   "detail": "- test_cli_data_dir needs a world-readable worktree; the scratchpad trees are 0700.\n- test_sl_block_retry_scope also drops privileges (setpriv to 65534), but read 86/0 from the scratch tree.\n- The seven container-only checks fail in every slot.",
+   "source": "tests/test_cli_data_dir.php:46-57; tests/test_sl_block_retry_scope.php:161, 390; docs/07-change-control.md:15900"
+  }
+ ],
+ "timing": [
+  {
+   "item": "5.18.108 / 5.18.107 whole-suite durations (317 files, run.sh, alone)",
+   "detail": "- 5.18.108: E5 5 h 58 min; E6 6 h 17 min; E3 5 h 23 min (beside a rehearsal).\n- 5.18.107: E1 6 h 34 min; E2 6 h 22 min.\n- E4 on cut 2 ran 14:51:46–16:14 UTC and reached file 166 (log_mask), so files 1–165 took about 83 min.\n- E2 on cut 1 started 10:52:43 and its log stops (mtime 13:41) inside file 229 (quote_followup), so files 1–228 took under 2 h 49 min. My inference from the two: files 166–228 took under ~85 min.",
+   "source": "docs/77 §QF.14.1; docs/07-change-control.md:17232-17236; scratchpad qfb/release_E4.log and release_E2.cutoff.log headers and last '===' lines"
+  },
+  {
+   "item": "test_quote_from_ucrm: OVER the limit",
+   "detail": "- E5: its full copy set took 'about 2 h 20 min'; 1,729 ok.\n- M0 on b109: timeout 7,000 s, rc=124, 1,701 ok, 0 failed, 340 of 368 copies caught. All 28 copies left were mutants_L's, the last file in the order.\n- Implied sections-only count: 1,361 (1,701 − 340), so the expected whole count on the cut is 1,361 + 368 = 1,729.\n\nThe sections' own run time is not recorded anywhere I found.",
+   "source": "docs/77 §QF.14.1 (line 2203); MILESTONES.md:12; scratchpad m0-suite/summary.txt, m0-suite/test_quote_from_ucrm.log (last copies ML43/ML9/ML15/ML40 '(L)')"
+  },
+  {
+   "item": "test_quote_company_mutants: unmeasured whole, over 900 s",
+   "detail": "It hit 900 s at M2 (21 ok), M3 and M5. At M5 it had 24 ok, 9 copies caught, after the control.\n\nIts whole run in E5 gave 84 ok: the control and 66 copies. My estimate is 40–80 min from the 900 s data, and E2's under-85-minute bound on files 166–228 supports it. It is unproven against 2 h, so split it.",
+   "source": "MILESTONES.md:44, 66, 98; scratchpad m2-suite/each_new.txt, m3runs/summary.txt, m5runs/summary.txt, m5runs/test_quote_company_mutants.log (grep -c CAUGHT = 9)"
+  },
+  {
+   "item": "test_catalogue_direct: over 900 s",
+   "detail": "Timings:\n- M2: 900 s timeout at 514 of about 526 ok.\n- M0: --mutants=^MI (sections plus MI copies) took 115 s, 437 ok.\n- 5.18.108 cut-3 check: whole, 526/0.\n\nEstimated 16–20 min whole.",
+   "source": "scratchpad m2-suite/each_new.txt; m0-suite2/summary.txt; qfb/cut3_batch.log"
+  },
+  {
+   "item": "test_cashbook_physical_list(_mutants): measured now",
+   "detail": "In the cut-1 layer job now running, test_cashbook_physical_list took 30 s (496/0). _mutants had run 621 s at 19 of 49 ok at 04:36 UTC, so the whole run is roughly 25 min.",
+   "source": "scratchpad cut109/layer_summary.txt; ps etimes of pid 17783; cut109/layer_cashbook_physical_list_mutants.log"
+  },
+  {
+   "item": "test_quote_followup: whole run not measured on b109",
+   "detail": "Partial runs:\n- M0: QN|UB|XBM|ZBM, 32 copies, 385 s (1,437 ok).\n- M2: MEX|ZBM|QN|UB|XBM, 456 s.\n- #39: 145 copies, about 9 min (qf.sh 20:43:19 to log mtime 20:52:32; 1,836 passed).\n\nThe whole run has 768 copies (655 in 5.18.108, whose whole run read 2,040/0). Estimated 20–45 min.",
+   "source": "scratchpad m0-suite2/summary.txt, m2-suite/summary.txt, y12runs/ (ls --time-style=full-iso), qfb/cut3_batch.log; copy count from quote_followup/mutants_*.php"
+  },
+  {
+   "item": "Other measured runners (900 s sweeps, cut layer, M0)",
+   "detail": "- quote_summary 332–345 s; pilot_safety 240–264 s; sales_followup_tool 297 s; quote_company 214–223 s.\n- bank_boundaries 178–202 s; voice_ack 185 s whole (44 s for VA/VS only); wa_send_budget 159–162 s; install_scheduled_whatsapp 137–142 s.\n- log_mask with D/E copies 85 s; notify_evo_retry 79 s; kyc_crm_messages 57 s; sales_pilot 43–48 s; sales_numbers 41 s; install_authorisation 37–40 s.\n- ai_unlimited_and_network 31–36 s; staff_whatsapp / notify_staff_side about 35 s; price_check_totals 30–36 s; voice_switches 29 s; portal_handoff 26 s; sales_followup_report 25 s.\n- Almost all other swept runners took under 25 s.\n\n5.18.108's cut-3 batch b ran quote_company, quote_summary, voice_ack, voice_switches, wa_offers, quote_tax_line and voice_media in 23 min 18 s together (19:12:06–19:35:24), so wa_offers plus voice_media took about 10 min.",
+   "source": "scratchpad m5runs/summary.txt, m3runs/summary.txt, y12sweep/summary.txt, m2-suite/each_new.txt, m0-suite2/summary.txt, cut109/layer_summary.txt, qfb/cut3_batch_b.log"
+  },
+  {
+   "item": "Unknown individually",
+   "detail": "Roughly 200 runners were never timed alone; they were never in a 5.18.109 sweep. They include bank_screen, bank_store, cash_in_hand_p3b*, the job_* and most notify_* runners, master_104, quote_agent_copy, sales_numbers_mutants, wa_offers and voice_media. Their totals are bounded only by E4's 83 min for files 1–165 and by the whole-pass length. The driver must log secs per runner, so that the second pass can be batched on measured times.",
+   "source": "comparison of 317 files against the sweep summaries; docs/77 §QF.14.1"
+  },
+  {
+   "item": "Over 7,000 s / 2 h",
+   "detail": "- test_quote_from_ucrm whole: MEASURED over.\n- test_quote_company_mutants whole: unproven; treat as at risk.\n- The cut-1 layer job now running (cut109/layer.sh, pid 11085, started 04:22:41 UTC): 16 runners, each with timeout 10800, including the whole quote_from_ucrm and quote_company_mutants. Its total is about 4–5 h, which exceeds a 2-hour background job.\n- Note: a Bash run_in_background job defaults to a 1,800,000 ms (30 min) limit. It must be given timeout 7,200,000 ms explicitly.",
+   "source": "MILESTONES.md:12; docs/77 §QF.14.1; scratchpad cut109/layer.sh (timeout 10800 per runner); Bash tool description (run_in_background timeout default 1800000, max 7200000)"
+  },
+  {
+   "item": "How 5.18.108 handled the long ones: NOT split",
+   "detail": "E5 and E6 each ran tests/run.sh whole through qfb/suite_pass.sh ('the release suite once, in the frozen world-readable worktree, detached from any tool time limit'), refusing to start if another run was going. test_quote_from_ucrm ran its full set (~2 h 20 min) inside E5. The cut-3 check also ran runners whole (batch_cut3.sh).\n\nEarlier releases met the 2-hour limit and resumed instead:\n- 5.18.96: run 2 was cut at 2 h after 249 of 288 files;\n- 5.18.99: each pass was resumed once at the 2-hour mark, and the cut file (quote_company_mutants, job_notifier) was rerun from scratch;\n- 5.18.105: resumed by run.sh's loop from the cut file, recorded as 'one pass in pieces'.\n\nwip/tests-5.18.103/remaining_qfu.php prints, as one anchored --mutants regex, the quote_from_ucrm copies a log does not show caught. That is a ready resume tool.\n\n5.18.109's A-18 sets the 2-hour rule for this release.",
+   "source": "scratchpad qfb/suite_pass.sh, qfb/batch_cut3.sh; docs/07-change-control.md:11938-11941, 13428-13433; docs/74 §S.3 (lines 1659-1668); wip/tests-5.18.103/remaining_qfu.php; PLAN.md:174-181"
+  }
+ ],
+ "plan": [
+  {
+   "item": "P0: preconditions (the parent's actions; this agent changed nothing)",
+   "detail": "1. Wait for the cut-1 layer job (cut109/layer.sh, pid 11085, started 04:22:41 UTC) to end or be stopped; the machine runs one at a time.\n2. Make a FROZEN, WORLD-READABLE worktree of d8aa5ce outside /tmp/claude-0, e.g. a detached /home/user/r109-suite, as 5.18.108 used /home/user/r108-suite. Without it test_cli_data_dir fails 9 lines.\n3. The base /home/user/r108-suite exists: clean, at 3767406, world-readable.\n4. Each job records `git rev-parse HEAD` and `git status --porcelain | wc -l` before and after (expect d8aa5ce, 0).\n5. Each job refuses to start if `pgrep -f 'php tes[t]_'` or `tests/run[.]sh` finds anything.\n6. Snapshot `ls /tmp` before and after each job, as 5.18.108's tmp.before-cut3 / tmp.after-cut3b did.",
+   "source": "scratchpad qfb/suite_pass.sh, qfb/batch_cut3.sh, qfb/tmp.before-cut3; docs/07-change-control.md:15900; ls -ld checks"
+  },
+  {
+   "item": "P1: one driver for every batch, copying tests/run.sh",
+   "detail": "- `cd <worktree>/dishnet-hybrid-sudan/tests`, with one mktemp vault directory per job.\n- For each runner: `DN_VAULT_FILE=$V/<runner>.json timeout 6900 php test_x.php [args] > log`.\n- After each runner, write a summary line with rc, ok and FAIL counts, secs and the end time (UTC), as cut109/layer.sh does. Count with the ANCHORED patterns `^[[:space:]]*ok[[:space:]]` and `^[[:space:]]*FAIL[[:space:]]`, as E3/E5 counted. Unanchored 'FAIL' over-counts bot_stays_awake and wa_send_budget.\n- Keep `ulimit -v 6000000`, as every sweep had.\n- Launch each job in the background with an explicit limit of 7,200,000 ms, and plan each at 100 min or less.",
+   "source": "tests/run.sh:21-29; scratchpad cut109/layer.sh; docs/77 §QF.14.1 (E5 counting); MILESTONES.md:98"
+  },
+  {
+   "item": "P2: the batches (run.sh ordinals; deferred clock runners removed)",
+   "detail": "- B1 (~45–60 min): files 1–40, account_doctor … channel_registry, with bank_*, cash_in_hand_p3b*, cashbook_physical_list (+_mutants, ~25 min) and catalogue_direct (~16–20 min). Must END before 21:00 UTC.\n- B2 (~30–40 min): files 41–165, cli_data_dir … location_pin. customer_pwa (68) leaks a `php -S`; kill it by pid afterwards.\n- B3 (~30–40 min): files 166–226, log_mask … quote_company, without 179 multi_number_routing, 183 notify_evo_retry and 203 pilot_safety.\n- B4a / B4b (each ≤ ~50 min): test_quote_company_mutants --mutants='^W([1-9]|[12][0-9]|3[0-3])[a-z]?:' (34 copies), then --mutants='^(W(3[4-9]|[4-9][0-9])[a-z]?|ML[0-9]+[a-z]?):' (32 copies). The control repeats in each part.\n- B5 (~25–50 min): quote_cron_log (228), then quote_followup (229) WHOLE with all 768 copies. If B5 ever nears the limit, split by --mutants label prefix.\n- B6 (~45–60 min): quote_from_ucrm --no-mutants (sections), then quote_from_ucrm --sections='^$' --mutants='^ML.*\\(L\\)' (74 copies).\n- B7 (~35–50 min): quote_from_ucrm --sections='^$' --mutants='^(?!ML)' (123 copies).\n- B8 (~50–65 min): quote_from_ucrm --sections='^$' --mutants='^ML(?!.*\\(L\\))' (171 copies).\n- The three regexes split all 368 copies with none shared and none left, checked against the label arrays. Fallback: a whole run with timeout 6900, then the copies `php wip/tests-5.18.103/remaining_qfu.php <plugin> <log>` names.\n- B9a: files 231–279, quote_pdf_token … starlink_session_page, without 240 sales_followup_tool and 244 sales_pilot.\n- B9b: files 280–317, starlink_usage … whatsapp_admin_only, without 307 wa_send_budget. If tick_auto_pull_log (286) fails, re-run it alone.\n- B10, the clock batch (~15 min): multi_number_routing, notify_evo_retry, pilot_safety, sales_followup_tool, sales_pilot, wa_send_budget.",
+   "source": "ordinals from ls tests/test_*.php; timings in the timing list; test_quote_company_mutants.php:36-39, 492-493; test_quote_from_ucrm.php:47-70; partition checked with php -r over quote_from_ucrm/mutants*.php"
+  },
+  {
+   "item": "P3: schedule (now Sun 20 Dec 04:3x UTC, a Kampala Sunday)",
+   "detail": "Pass 1:\n- After the layer job, Sunday: B1 first, finished before 21:00 UTC, then B2, B3, B4a, B4b, B5, B6, B7, B8, B9a and B9b in that order. None holds a Sunday-sensitive runner, so Sunday daytime is safe for them.\n- Mon 21 Dec, 05:00–17:00 UTC (08:00–20:00 Kampala, not Sunday, outside Sunday 07–19 UTC): B10.\n\nPass 2 (docs/81 §R.5 requires the suite twice):\n- Mon 21 Dec after B10: B2–B9b.\n- B1 either finished before 21:00 UTC Monday or started after 00:00 UTC Tuesday.\n- B10 again on Tue 22 Dec, 05:00–17:00 UTC.\n\nEverything, including base re-runs, must finish before 31 Dec 2026 (voice_ack K02).",
+   "source": "docs/81 §R.5 (lines 376-379); docs/74 §S.3; docs/07-change-control.md:16906-16913; tests/voice_ack/K_steps.php:29"
+  },
+  {
+   "item": "P4: comparing with 3767406",
+   "detail": "(a) Use E5 and E6 (scratchpad qfb/release_E5.log and release_E6.log) as 3767406's whole-runner reference. Extract per-runner counts with awk keyed on the '=== test_x.php ===' headers.\n\n(b) Diff the cut's FAIL lines against E5's 13. Expect an empty diff.\n\n(c) Compare per-runner ok counts with E5. Differences are allowed only for runners the 89-file delta touches. Milestone numbers to expect (E5 → b109):\n- quote_tax_line 29 → 36; kit_tax_note 68 → 89; knowledge_seed 31 → 45; total_to_get_connected 44 → 73;\n- quote_summary 99 → 102; sales_numbers 163 → 164;\n- quote_followup 2,040 → larger (768 copies against 655);\n- unchanged: bank_boundaries 159, bank_store 255, cashbook_physical_list 496, airtel_money 58, quote_company 300, master_104 60, pilot_safety 185, wa_send_budget 244, reminders_one_path 94, bot_stays_awake 59;\n- quote_from_ucrm: the sum of B6–B8 must be 1,729;\n- quote_company_mutants: B4a + B4b equals E5's 84 plus one extra control (the control is counted twice);\n- section ZB must read 89 declared entries and YB 3767406's 52.\n\n(d) For any FAIL not in the 13, re-run THAT runner with the same arguments, alone, in the same hour, on /home/user/r108-suite, with its own vault (MILESTONES' 'run beside it').\n- If it fails identically there, classify it as container, clock, date-aged or load, with its reason.\n- Otherwise it is 5.18.109's, and it stops the release.\n\n(e) On base re-runs, remember 3767406 still has the D03 flake. Record the results in docs/81 §R.5 and docs/07, then run the review workflow (two lenses) on the release diff.",
+   "source": "docs/81 §R.5 (lines 376-388); PLAN.md:837-842; MILESTONES.md (all tables); qfb/release_E5.log counts; git diff --name-status 3767406 d8aa5ce"
+  },
+  {
+   "item": "P5: split-run accounting rules",
+   "detail": "- quote_from_ucrm: every copy must print 'ok <label> is caught by …'. A 'the copy was made' FAIL is a failure, never a skip; and no label may be missing. Check this with remaining_qfu.php over the concatenated B6–B8 logs; it should print an empty set.\n- quote_company_mutants: count each part's control separately. The verdict lines are 'W.. failed: … CAUGHT'.\n- Record each split in the pass record as 'one runner in parts', as docs/74 §S.3 records a pass in pieces.",
+   "source": "test_quote_from_ucrm.php:72-114; wip/tests-5.18.103/remaining_qfu.php; docs/74 §S.3 lines 1659-1663"
+  }
+ ],
+ "notes": [
+  {
+   "item": "The cut is d8aa5ce, not f77eac4",
+   "detail": "release/5.18.109 now points at d8aa5ce, cut 1, 20 Dec 04:21 UTC. It is one commit on 3767406, its tree byte for byte fa59fd5's: f77eac4 plus the cut edits. f77eac4 is the tip of wip/5.18.109-y12 (b109y).\n\nThe cut edits copy 3767406's:\n- the manifest version line;\n- SAFETY.md's VERSION LOG;\n- the eight pins: five distributor tests, bank_boundaries and its weakened copy, cashbook_physical_list, and quote_company I5;\n- R109_DECLARED declaring them all.\n\nZB on the cut edits: 22/0 over exactly 89 declared entries. The seven pin runners: 921/0.",
+   "source": "git log/reflog in b109; git show --stat fa59fd5; docs/81 §R.5 (lines 382-390); docs/77 §QF.14"
+  },
+  {
+   "item": "A job is running now: the cut-1 layer check",
+   "detail": "cut109/layer.sh started 04:22:41 UTC on b109 (a 0700 path) and runs 16 layer and pin runners whole, with timeout 10800 each. By 04:26:33: bank_boundaries 159/0 (202 s), cashbook_physical_list 496/0 (30 s).\n\n- Its list includes test_sales_followup_tool, so it will likely fail CK12 today, a Kampala Sunday: clock, not 5.18.109.\n- As a 2-hour background job it will be cut short. Its whole quote_from_ucrm alone takes about 2 h 20 min.\n\nNothing may run beside it.",
+   "source": "scratchpad cut109/layer.sh, cut109/layer_summary.txt; ps output"
+  },
+  {
+   "item": "One pass or two",
+   "detail": "PLAN §6.4 and this task say to run every runner on its own on the cut once. docs/81 §R.5, published for this release, says the release suite runs TWICE, each pass alone and outside the Kampala Sunday, as 5.18.108's E5 and E6 did. P3 schedules both.",
+   "source": "PLAN.md:837-842; docs/81 §R.5"
+  },
+  {
+   "item": "Release-tree copy of scripts/lib/ai_check.php is 3767406's",
+   "detail": "In d8aa5ce the root file scripts/lib/ai_check.php is blob bdc4ba9, the same as 3767406's; the development branch has df31d4c. Four runners read it: kit_tax_note, price_check_plain, price_check_totals and quote_tax_line. test_kit_tax_note prints a '--' line when the copy predates the split, so a count difference against a development-branch run is expected; against E5 it is the same blob.",
+   "source": "git ls-tree d8aa5ce/14f576c/3767406 scripts/lib/ai_check.php; tests/test_kit_tax_note.php:239, 268; tests/test_quote_tax_line.php:182"
+  },
+  {
+   "item": "Test leaks to clean between jobs",
+   "detail": "- test_customer_pwa leaves its `php -S` server running after it ends; it starts through `sh -c`, so proc_terminate hits only the shell. It happened in E4, E5 and E6; stop it by pid.\n- test_quote_company's stand-in Evolution server leaves a state file in /tmp keyed by port; remove it by name.\n- Seventeen or more tests clean /tmp with wildcard globs, which is one reason nothing may run beside the suite.",
+   "source": "docs/77 §QF.14.1 (E4, cut-3 check, E5, E6); docs/07-change-control.md:11942-11946"
+  },
+  {
+   "item": "No new runner; count changes come from the delta",
+   "detail": "5.18.109 changes 89 files: 72 changed and 17 added. The test files it touches:\n- airtel_money, bank_boundaries, bank_store, bot_stays_awake, cashbook_physical_list, catalogue_direct;\n- the five distributor tests, kit_tax_note, knowledge_seed, master_104, pilot_safety;\n- quote_company, quote_from_ucrm (+F_send_quote.php), quote_summary, quote_tax_line, reminders_one_path;\n- sales_numbers, shop_part1, total_to_get_connected, wa_send_budget;\n- log_mask/_lib.php, catalogue_direct/E_send_quote.php;\n- quote_followup's sections and copies;\n- fixtures r108_revert, r109_revert (new), fw_prompt (new) and notify_reminders_side.\n\nOther runners should read E5's counts exactly.",
+   "source": "git diff --name-status 3767406 d8aa5ce; docs/81 §R.5"
+  },
+  {
+   "item": "Root tool harnesses are outside tests/run.sh",
+   "detail": "These were run at M5:\n- fw-wording 73/0;\n- fee-amount 74/0;\n- qf-wording 34/0;\n- fee-wording-readings 304/0;\n- ai_check against the four readers;\n- the part-e-readings rehearsal.\n\nThey are not plugin runners and not part of this suite. Re-running them at the cut is the parent's choice; per this task's rules none was run here.",
+   "source": "MILESTONES.md:102-106; docs/80 §FW.9.3"
+  },
+  {
+   "item": "Nothing was run or changed by this agent",
+   "detail": "Reads only:\n- git show, log, diff, ls-tree and reflog;\n- grep, ls and ps;\n- one `php -r` that loaded the quote_from_ucrm copy arrays to count and partition labels, writing nothing.\n\nNo test runner, harness or deploy script was started, and no file or branch was touched.",
+   "source": "this session"
+  }
+ ]
+}

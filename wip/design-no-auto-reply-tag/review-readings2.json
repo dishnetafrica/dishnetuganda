@@ -1,0 +1,136 @@
+[
+ {
+  "lens": "book-and-safety",
+  "findings": [
+   {
+    "id": "BR-1",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 445,
+    "severity": "minor",
+    "summary": "Regression from moving the application read into its own section. The closure sets `$app = false` (:445) before any query. If the query then throws, section() catches it and `$app` stays false. N-XT5b's printer (:537-543) only tests `=== null`, `isset(['none-table'])` and `isset(['none'])`, so false falls into the else branch: the branch for a found application. The old code (913bd77) printed NOT READ inside N-XT5b and never claimed a match.",
+    "scenario": "Run with --test-client <id>. The book opens, but the kyc_applications scan throws. On the live book this is a PDOException such as SQLITE_CORRUPT: the connection is immutable and takes no lock, and the plugin checkpoints into the file mid-scan. In the harness it can be forced with a kyc_applications table that has no `data` column. Output: `NOT READ — PDOException at line 447` appears in N-XT4's block, before the N-XT5 heading. N-XT5b then prints four PHP warnings ('array offset on bool', placed by the handler). It also prints `applications read:  (in id order…)`, then `a KYC application for client <id>: YES, application 0 · crm_client_id stored as  · is_lead no`, then `REWRITES the application … not a test client`. That is a definite false fact (an application 0 that does not exist), though in the safe direction, from a reading that was not made. Exit 3.",
+    "fix": "Assign `$app` only on success: keep false or null inside the closure until a result exists, and set it back to null in a failure path. In N-XT5b, print YES only when `is_array($app) && isset($app['id'])`; treat anything else that is not none/none-table as NOT READ, inside N-XT5b. Add a harness scenario that makes the application query throw (a kyc_applications table without `data`), expecting N-XT5b NOT READ and no 'YES'. Add a weakened copy that restores the current initialisation, which that scenario must catch."
+   },
+   {
+    "id": "BR-2",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 461,
+    "severity": "minor",
+    "summary": "The before/after check is the reader's only guard against a torn immutable reading (:456-463). Its verdict is printed once, at the end of N-XT4's block, and says the book's 'counts above may be torn'. N-XT5b's application verdict is computed from the same connection and the same reading, inside the same window (:443-455). It is printed below, at :537-543, with no qualification, and no flag carries the check's result to it. That verdict is the one that tells the owner whether a client is safe to tag in XT-S1.",
+    "scenario": "Run with --test-client <id>. While the reader works, the plugin opens the book (a -wal appears) or writes and checkpoints it (mtime or size moves). The log shows `NOT READ — the plugin opened or rewrote the book during the reading … counts above may be torn` under N-XT4, then `== done: 1 reading(s) NOT READ`. Further down, N-XT5b still says `a KYC application for client <id>: NONE — a client.edit stops after refreshing the cache` (or YES), as a settled fact. An immutable connection keeps its cached interior pages, so if the checkpoint split or rewrote a kyc_applications leaf mid-scan, the scan can skip the client's row without any error. A false NONE would license tagging a client whose application a client.edit then rewrites, possibly sending the conversion messages.",
+    "fix": "Record the check's result in a flag, e.g. `$bookMoved`. In N-XT5b, when it is set, print NOT READ, or 'may be torn, run again', instead of the application verdict, and count it. Alternatively, word the N-XT4 warning to name N-XT5b's application line too. Better: do the after-check before printing anything derived from the book."
+   },
+   {
+    "id": "BR-3",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 460,
+    "severity": "minor",
+    "summary": "The reader reads the book once and trusts the result if `fileId()` (ino|size|mtime|ctime, :325) is unchanged and no side file is present. PHP's stat() gives whole seconds. The precedent does not rely on that alone: bank-recon-r0 reads the book twice on two connections and requires identical lines and an identical row digest as well (bank-recon-r0.php:1308-1326; docs/68:515-519). Dropping the second reading leaves a same-second rewrite undetected.",
+    "scenario": "The book was busy, so the reader waited. It proceeds within 250 ms of the plugin's close at second S, so the book's mtime is S. N-XT4 runs, and with a small cache it runs in milliseconds. Within the same second, a client.edit webhook opens the book, rewrites a kyc_applications row and the cache, and closes; its checkpoint overlaps the reader's kyc_applications scan. The pages are reused, so the size is unchanged; inode, mtime and ctime are all still S, and the -wal is already gone at :460. `$after === $bookId`, no warning is printed, and a row skipped by the torn scan becomes a silent N-XT5b `NONE` with exit 0. This is narrow; with a large production cache, N-XT4's processing usually pushes the scan into a later second, where the check does catch it. It is the case the precedent's second reading exists for.",
+    "fix": "Read what is needed twice, as bank-recon-r0 does. Fetch the cache row and the kyc_applications rows into memory and hash them, read them again on a second immutable connection, and count the reading only if both digests are equal, the file did not move and no side file appeared. Process in memory afterwards: this also shortens the window that triggers spurious 'run again'."
+   },
+   {
+    "id": "BR-4",
+    "file": "scripts/harness/no-ai-tag-readings/run.sh",
+    "line": 160,
+    "severity": "minor",
+    "summary": "Nothing in the harness exercises the reader's after-read check (no-ai-tag-readings.php:456-463), the replacement for the precedent's double read. Its only appearance is S1's negative check `hasnt … 'the plugin opened or rewrote the book during the reading'`. S11 holds the book for the whole wait, so the book is never opened; S11b releases it before the open. No scenario opens, writes or touches the book between the reader's open and its check, and no R-copy weakens the check.",
+    "scenario": "A copy of the reader with lines 459-463 deleted, or with `$after !== $bookId` changed to compare `$bookId` with itself, passes every check in run.sh, including S1, S11 and S11b. So does a copy whose message no longer increments `$missed` (exit 0 on a moved book). The torn-read guard the review-1 fix rests on is therefore unproven by the rehearsal.",
+    "fix": "Add a scenario that changes the book during the reading. One option is a hook in a copy of the reader, such as a `touch($book, time() + 5)` or a hold() started right after BEGIN; another is a large cache, so the harness can start hold() once the log shows 'the book: read immutable'. Expect NOT READ, the moved-book line and exit 3 (and, after BR-2, N-XT5b withheld). Add weakened copies R14 (the check removed) and R15 (the comparison made always equal), each of which that scenario must catch."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "BR-1",
+    "verdict": "CONFIRMED",
+    "reason": "scripts/no-ai-tag-readings.php:445 sets `$app = false` by reference before `hasTable()` (:446) or the SELECT (:447) runs. section() (:353-357) catches the throw, prints `NOT READ — <class> at line 447` and leaves `$app === false`. This happens at :443-455, before the N-XT5 heading, so the message lands in N-XT4's block. In N-XT5b, `$app === null` (:537) is false, and `isset(false['none-table'])` and `isset(false['none'])` are both silently false, so the found-application branch runs. `$app['n']` (:541) and `$app['id']`, `$app['type']`, `$app['lead']` (:542) are four reads of an offset on a bool. Each is a warning the handler counts and places (:56-61). They render as '' / 0 / '' / 'no', which gives `applications read:  (in id order…)`, `YES, application 0 · crm_client_id stored as  · is_lead no`, then the REWRITES line. :550 is skipped because `is_array(false)` is false. Exit is 3 (missed and notices). A kyc_applications table without a `data` column does make :447 throw, so the harness case holds. 913bd77 ran the read inside N-XT5b's own section and never printed a match after a throw (913bd77 :459-476), so this is a regression. It errs on the safe side, as the finding says, but it states as fact something that was never read.",
+    "corrected_fix": "Keep `$app = null` until the scan completes; do not let section() own this read. Catch inside the closure and store `$app = ['error' => get_class($e), 'line' => $e->getLine()]` without calling notRead there. Assign `['none' => true, 'n' => $n]` or the match only at the end. In N-XT5b: if `isset($app['error'])`, notRead(...) once, there. Print YES only when `isset($app['id'])`. Any other shape that is not none or none-table is NOT READ. Gate :550 on `isset($app['id'])` as well. This also avoids a second NOT READ count, which putting notRead in both places would cause. Add the harness scenario (kyc_applications with no `data` column → N-XT5b NOT READ, no 'YES', exit 3). Add a weakened copy that restores `$app = false;` before the query; the scenario must catch it, and the copy must reach its last line."
+   },
+   {
+    "id": "BR-2",
+    "verdict": "CONFIRMED",
+    "reason": "The after-check (:456-464) only calls notRead(), which increments `$missed` and prints one line ending 'the book's counts above may be torn'. No variable records its result. N-XT5b (:537-543) prints NONE or YES from `$app`, which was computed on the same immutable connection inside the same window (:443-455), with nothing qualifying it. The agree/DISAGREE line and the lead-conversion WARNING (:550-553) also read `$app['lead']` from that reading. An immutable connection takes no lock and does not re-validate cached pages. A checkpoint by the plugin's last connection closing (WAL mode with a shutdown checkpoint, 771a3c1 lib/SqliteStore.php:157-219) rewrites main-file pages in place, so a scan can return a torn result with no error. The only place the reader says so is above N-XT5b and is worded as being about 'counts'. Exit 3 and the '== done' line do flag the run, but the N-XT5b verdict line on its own reads as settled.",
+    "corrected_fix": "When the after-check fails, set a flag and also set `$app = null` with a reason (e.g. `$appNote = 'the book moved during the reading; run again'`). N-XT5b then prints NOT READ with that reason, and lines :550-553 are skipped automatically because they test `is_array($app)`. Rewording the N-XT4 warning alone is not enough: the agree/DISAGREE and WARNING lines would still come from the torn reading. The S11 precedent counts both N-XT4 and N-XT5b as NOT READ, which makes a double count here consistent. Assert it in BR-4's scenario: no YES/NONE line and no agree/DISAGREE line."
+   },
+   {
+    "id": "BR-3",
+    "verdict": "CONFIRMED",
+    "reason": "Narrow, as the finding itself says, but real. fileId() (:325) is ino|size|mtime|ctime from PHP stat(), in whole seconds. The reader reads once (:336-455) and compares only fileId and sides() afterwards (:459-460). bank-recon-r0.php:1308-1326 reads twice on two connections and also requires identical lines and an identical digest, and docs/68:515-519 records all four conditions. The method review 1 adopted came from review-readings1.json:80, which said 'Read twice and compare if a mid-read rewrite matters'; the second reading was dropped. docs/78 §XT.6.3 nonetheless says the book 'is now read as scripts/bank-recon-r0.php reads it'. The undetected case needs all of these at once: the book's previous mtime is in the same second as the reader's open (likely right after a wait, since the reader proceeds within 250 ms of a close that checkpointed), another plugin process opens, writes, checkpoints and closes within that second while the scan runs, and the size stays the same. The plugin deletes its -wal/-shm on the last close, so sides() is false by :460. The result is a silent torn NONE or YES with exit 0.",
+    "corrected_fix": "As proposed, made concrete: read into memory twice on two fresh immutable read-only connections. Take fileId before the first read and after the second, and check sides() after. Each read returns the cache row 0 raw text, client_delta_sync_meta row 0, and kyc_applications (id, data) in id order, plus a sha256 over them. Count the book only if both digests are equal, fileId did not move and no side file appeared. Otherwise mark both N-XT4 and N-XT5b NOT READ ('run again'). A PDOException on either read gets the same treatment. Then do all of N-XT4's and N-XT5b's processing from the in-memory copy, which also shortens the window."
+   },
+   {
+    "id": "BR-4",
+    "verdict": "CONFIRMED",
+    "reason": "run.sh never changes the book while the reader is inside its window. S11 (:247-254) holds the book through the whole wait, so the reader never opens it. S11b (:255-261) releases it before the open, and hold() only reads, so the close changes no mtime. S1 (:160) is a `hasnt` that also passes if the check is deleted. R3 (:309-312) is judged by snap(), not by the after-check message. No R-copy touches :456-464. A copy with the check deleted, or compared with itself, or not counted in `$missed`, therefore passes every scenario. The harness cache is 7 records, so the read window is milliseconds: a scenario that races hold() against the log line would be flaky without a pause.",
+    "corrected_fix": "Make the window deterministic with a timing-only hooked copy: insert `usleep(3000000);` immediately after `$pdo->exec('BEGIN');`. Run two sub-scenarios against it. (a) hold() during the pause, still held at the check: expect 'a -wal or -shm appeared', NOT READ, exit 3. (b) During the pause a uid-1000 writer writes and closes (checkpoint, no side file left), or `touch -d '+5 seconds'` on the book: expect 'the file moved', NOT READ, exit 3. After BR-2, also expect N-XT5b NOT READ with no YES/NONE line. Sub-scenario (b) is required, because the R15 weakening ('$after !== $bookId' compared with itself) is still caught by sides() in (a). Weakened copies, each layered on the hooked copy (mkcopy needs a second replacement): R14, :459-463 removed, caught by (a) and (b). R15, the comparison always equal, caught by (b). R16, notRead → line, so the run is not counted, caught by exit 0. Each must reach its last line."
+   }
+  ]
+ },
+ {
+  "lens": "readings-and-harness",
+  "findings": [
+   {
+    "id": "B1",
+    "file": "scripts/harness/no-ai-tag-readings/build.php",
+    "line": 56,
+    "severity": "blocker",
+    "summary": "The `$put` closure (build.php:26) captures `$pdo` by value (`use ($pdo)`), so `$pdo = null` at :56 does not close the WAL-mode connection. The closure still holds the PDO, so the plugin.sqlite3-wal and -shm stay on disk. The check at :58 then always finds them and exits 1. As a result the harness cannot run any scenario.",
+    "scenario": "run.sh:60 calls `build` for the first time. build.php sets journal_mode=WAL, creates the tables and inserts the rows through $put, then runs `$pdo = null`. The PDO's refcount drops only from 2 to 1, because $put's bound variable still holds it, so sqlite3_close never runs. At :58, `is_file(plugin.sqlite3-wal)` is true, so the script writes \"build.php: plugin.sqlite3-wal left behind\" and exits 1. run.sh:57 then prints \"build.php failed\" and exits 2, before S1. No reading is checked and no weakened copy is staged. The rehearsal that after108 has queued would fail at once. The same happens on every later `build` call (S7, R3, R4).",
+    "fix": "Release the closure's hold before the check. Either put `unset($put);` (or `$put = null;`) before `$pdo = null;`, or bind it by reference with `use (&$pdo)`. Once the last read-write connection really closes, SQLite checkpoints and removes both files. The check at :58 then holds, and R3's \"not immutable adds -wal/-shm\" check means something."
+   },
+   {
+    "id": "M1",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 540,
+    "severity": "major",
+    "summary": "The N-XT5b application closure sets `$app = false` as its first statement (:445). If anything after that throws, section() catches it, and `$app` stays false. N-XT5b only tests for `=== null`, `isset(['none-table'])` and `isset(['none'])`, so a false `$app` falls into the 'found' branch (:540-543). It then prints a positive verdict for a reading that was never made.",
+    "scenario": "Run with --test-client 103. The kyc_applications query at :447 throws inside the closure. One way is a PDOException: an immutable read that races a plugin checkpoint can fail with \"database disk image is malformed\". Another is any error from hasTable(). section() prints \"NOT READ — PDOException at line 447\" under the N-XT4 heading, and `$app` is still false. N-XT5b then prints \"applications read:  (in id order, …)\", then \"a KYC application for client 103: YES, application 0 · crm_client_id stored as  · is_lead no\", then \"a client.edit on this client REWRITES the application …: not a test client\". These come with four warnings that `$app` is a boolean, not an array. The application read failed, yet the log tells the owner one exists.",
+    "fix": "Treat only a complete result as a verdict. Set `$app = false` only after the loop finishes, or keep `$app = null` until then. Alternatively, guard the else-branch with `is_array($app) && isset($app['id'])` and send anything else to `notRead('the applications could not be read')`."
+   },
+   {
+    "id": "m1",
+    "file": "scripts/no-ai-tag-readings.php",
+    "line": 517,
+    "severity": "minor",
+    "summary": "The outcome scan of N-XT5 recognises the line \"ucrm_clients_cache refreshed for CRM #N\" but not the handler's failure line, `whLog($changeType, 'cache refresh failed: ' . $e->getMessage())` at webhook.php:2429 in 771a3c1. When the refresh fails, the outcome says nothing about the cache. Yet the cache is the place a tag change has to reach.",
+    "scenario": "A client.edit arrives while `$store->save('ucrm_clients_cache.json')` or `ClientSearchIndex::upsertClient` throws, for example because the database is locked under a cron. The log holds the dispatch line, \"cache refresh failed: …\" and \"No local application for CRM #101 — …\". The reader prints \"· sent as \"edit\" on entity \"client\" · no KYC application\". It cannot be told apart from a refresh whose log line was lost, so the owner cannot see that this notice failed to put the tag into the cache.",
+    "fix": "Add a fixed-text match: `strpos($m, 'cache refresh failed: ') === 0` gives 'the cache refresh FAILED'. As elsewhere, the exception text is never printed."
+   },
+   {
+    "id": "m2",
+    "file": "scripts/harness/no-ai-tag-readings/build.php",
+    "line": 17,
+    "severity": "minor",
+    "summary": "The sandbox's ucrm.json carries `pluginDataDir`. The server's ucrm.json has no such key (docs/07-change-control.md:8389, observed). Because of this, no scenario runs the wrapper's production branch at no-ai-tag-readings.sh:72-75: an empty PDD falling back to `$PLUGINS_IN/.$PLUGIN-data`. The webhook itself derives its zone from that same sibling folder (timezone.php dn_tz_fromDisk, with DN_DATA_DIR unset). The rehearsal therefore never exercises the path the owner's run will take.",
+    "scenario": "Suppose a later edit breaks lines 73-75, for example a wrong fallback path or a test against the plugin's own `data/`. All of S1–S15 and R1–R13/X1–X4 still pass, because every run takes PDD from the planted pluginDataDir. On the server the wrapper would then refuse with \"the plugin's data directory could not be found\", or read another folder. No harness check can fail on it.",
+    "fix": "Build the sandbox the way the server is: no `pluginDataDir` in ucrm.json, with the data folder at `$SB/plugins/.dishnet-hybrid-sudan-data`, which is already D. Optionally keep one scenario that plants the key, so both branches are rehearsed."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "B1",
+    "verdict": "CONFIRMED",
+    "reason": "build.php:26 binds `$put = function (...) use ($pdo)`. The closure copies the object handle, so it holds its own reference to the PDO. `$pdo = null` at :56 only drops the outer variable. `$put` is still in scope, so the PDO's refcount stays at 1 and sqlite3_close never runs. No other variable holds the PDO: `$tag` and `$rec` are arrow functions that use no outer variable, `$w` binds nothing, and `$e` binds `$L`, `$id` and `$tz`. The book is in WAL mode (:24) and has been written (:25, :50-55), so plugin.sqlite3-wal and -shm exist while the connection is open. The check at :58 therefore always finds -wal and exits 1. In run.sh, `build` (:57) catches that, prints \"build.php failed\" and runs `exit 2`, and the first `build` at :60 is before S1. No scenario, weakened copy or privacy check ever runs. The harness's own hold()/unhold() expectation (run.sh:62-64, :253, :261) depends on the same rule: the side files go only when the last connection really closes.",
+    "corrected_fix": "Release the closure's hold first: `unset($put); $pdo = null;`. Alternatively bind by reference, `use (&$pdo)`, so that `$pdo = null` drops the only reference. Either way the PDO is destroyed, SQLite checkpoints, and unix VFS deletes both -wal and -shm, so :58 can hold. The rehearsal has not run since this commit, so the fix must be followed by a run that shows S1's \"the book is closed before the run\" check passing."
+   },
+   {
+    "id": "M1",
+    "verdict": "PARTLY",
+    "reason": "The mechanism is exactly as stated. At :445 `$app = false` is set first. Every successful path then overwrites it with an array (:446 none-table, :451 match, :453 none), so false survives only when hasTable() or the query at :447 throws. section() (:353-357) catches the throw, prints NOT READ and leaves `$app === false`. In N-XT5b, `isset()` on false is false at :538-539, so the else-branch at :540-543 runs. It prints \"applications read:  (in id order…)\", then \"YES, application 0 · crm_client_id stored as  · is_lead no\", then \"REWRITES the application… not a test client\", with four array-offset-on-bool notices or warnings at :541-542. The consequence is narrower than 'major', in three ways. (1) It needs a PDOException on a second query against a book that N-XT4 has just read through the same immutable connection, such as SQLITE_CORRUPT or IOERR from a concurrent plugin write. (2) The false verdict errs in the cautious direction. It says 'not a test client', so the owner would pick another client. It can never mark a client that has an application as safe to tag. The lead-conversion WARNING is also suppressed, because :550 requires is_array. (3) The run is not presented as complete. missed++ comes from section(), notices+=4, and the exit is 3. Four '(a PHP notice or warning at line 541/542…)' lines are printed directly above the false lines. Still a real false line in the log, so minor rather than major. One small misplacement: the NOT READ appears at the end of the N-XT4 output, not under N-XT5b.",
+    "corrected_fix": "Delete `$app = false;` at :445. No success path relies on it, since each assigns an array. A throw then leaves `$app === null`, and N-XT5b prints NOT READ 'the applications could not be read' (:537; `$bookNote` is '' once the book opened). Also drop 'false: none' from the comment at :442. A belt-and-braces guard is also possible: make the else-branch `elseif (is_array($app) && isset($app['id']))`, with a final `else notRead(...)`."
+   },
+   {
+    "id": "m1",
+    "verdict": "CONFIRMED",
+    "reason": "In 771a3c1 webhook.php:2410-2431, the client.edit handler wraps the cache save and ClientSearchIndex::upsertClient in one try. On a throw it logs `whLog($changeType, 'cache refresh failed: ' . $e->getMessage())` (:2429), with the event client.edit. It then goes on to the application lookup (:2445 'No local application…' or :2546 'synced to plugin'). The reader's scan (:513-523) does not break on that line, because its event is client.edit and not a dispatch. It does not match it either: only the exact success text at :517 is recognised. When the save throws, the outcome reads '… · no KYC application' with no cache entry. That is indistinguishable from a lost 'refreshed' line or from a verified record whose id did not match (:2409, where neither line is written). The cache is where Part XT's tag has to land, so the failure is worth surfacing. Impact is informational: N-XT5's verdict (whether a notice came) is unaffected.",
+    "corrected_fix": "Add a fixed-prefix match that never prints the exception text: `if (strpos($m, 'cache refresh failed: ') === 0) $then[] = ...;`. Word it by what came before. The save is followed by its success line (:2424) before upsertClient runs, so a failure line after 'the cache was refreshed' means the customer-index update failed, and the cache was in fact saved. Use `$then[] = in_array('the cache was refreshed', $then, true) ? 'the customer index refresh FAILED (the cache was saved)' : 'the cache refresh FAILED';`. Otherwise the proposed single label would print 'the cache was refreshed; the cache refresh FAILED' for that case."
+   },
+   {
+    "id": "m2",
+    "verdict": "CONFIRMED",
+    "reason": "build.php:17 writes `pluginDataDir => $D` into the sandbox ucrm.json. The server's ucrm.json names no pluginDataDir: docs/07-change-control.md:8389 (observed 09 Oct), and again :8329 and :9186. So every harness run takes the wrapper's first branch (no-ai-tag-readings.sh:72), which yields $D directly. The production branch never runs: :73-75, an empty PDD falling back to `$PLUGINS_IN/.$PLUGIN-data` after `test -f`. No scenario or X-copy touches it, so a regression there (wrong sibling path, a test on <plugin>/data) passes S1–S15, R1–R13 and X1–X4. The precedents shape the sandbox like the server. The deploy-5.18.108 rehearsal (:2100, :2179) asserts the data folder as derived 'with no pluginDataDir in ucrm.json'. The bank-recon-r0 harness plants pluginDataDir only in specific scenarios (rehearse.sh:374, :418). Nothing else in the reader's path reads pluginDataDir. CrmApiClient::fromUcrm reads only ucrmLocalUrl, ucrmPublicUrl and pluginAppKey. PluginConfig::read gets $data explicitly. dn_tz_fromDisk reads DN_DATA_DIR or the sibling folder. Removing the key therefore changes nothing else, and $D (run.sh:51) is already the sibling folder the fallback finds.",
+    "corrected_fix": "Drop 'pluginDataDir' from build.php:17 so that the default sandbox runs the server's branch. To prove the branch is exercised rather than merely reached, add a weakened wrapper copy, for example X5 replacing `PDD=\"$PLUGINS_IN/.$PLUGIN-data\"` with `PDD=\"$IN_CONTAINER/data\"` or with an empty value, and require it to be caught (refusal or a NOT READ book). Optionally keep one scenario that plants pluginDataDir, pointing at the sibling or another folder, so the first branch stays rehearsed too."
+   }
+  ]
+ }
+]

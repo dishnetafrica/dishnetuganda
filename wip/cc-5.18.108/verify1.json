@@ -1,0 +1,59 @@
+{
+ "checked": 178,
+ "problems": [
+  {
+   "wrong": "**4, 5.18.108's stale tests:** the three files above, corrected in cut 2. Each file passes alone afterwards (29/0 and 255/0).",
+   "correct": "**4, 5.18.108's stale tests:** the three files above, corrected in cut 2. Afterwards `test_quote_tax_line` and `test_voice_media` each pass alone (29/0, 255/0). In `test_voice_ack`, V34w-b passes; its only failures are the six date-aged lines below (336 ok, 6 failed).",
+   "source": "docs/77 \u00a7QF.14.1 table, row '4': \"after the correction each file passes alone (29/0, 255/0; voice_ack's other lines below)\". The lone runs of the corrected files are scratchpad/qfb/fix_quote_tax_line.log (29 passed, 0 failed), fix_test_voice_media.log (255/0) and fix_test_voice_ack.log (336 passed, 6 failed: L05, O05, P04). Three files have only two figures, and voice_ack does not pass. Also, the 29/0 and 255/0 lines in wip/suite-5.18.108/E3-rerun7-summary.txt (the source the draft cites) are 771a3c1's runs, not the corrected files'.",
+   "kind": "unsupported"
+  },
+  {
+   "wrong": "A container restart ended it at about 16:30 UTC, with 19 FAIL lines, every one known limit 6.",
+   "correct": "A container restart ended it at about 16:30 UTC, with 19 FAIL lines. Three are known limit 10's (98-0, 99-0, 100-0); every other one is known limit 6.",
+   "source": "wip/rehearsal-5.18.108/dev/chain1-failures.md lists chain1's own 98-0, 99-0 and 100-0 failures as known limit 10 (lines 3 and 6). Its closing line, 'every one of them under known limit 6', contradicts that. chain2, run alone, still failed exactly those three (build-notes.md; seq108.status: 3551 ok, 3 FAIL).",
+   "kind": "unsupported"
+  },
+  {
+   "wrong": "1. N-QF13 again.\n      2. The monthly surcharge in uCRM.\n      3. The old plans renamed and archived, and the new ones created.\n      4. The billing check, on a test client holding only staff contacts. Its service is ended and deleted before uCRM's next invoicing run.\n      5. The standard quotation records checked for both fees.\n      6. `quote_fees_enabled`, then `connection_quote_full_enabled`.\n      7. The wording.\n      8. The checks.",
+   "correct": "Numbered as \u00a7QF.16 numbers them, 0\u20137: 0. N-QF13 again; 1. the monthly surcharge; 2. the plans; 3. the billing check; 4. the standard quotation records; 5. `quote_fees_enabled`, then `connection_quote_full_enabled`; 6. the wording; 7. the checks.",
+   "source": "docs/77 \u00a7QF.16 numbers the steps 0\u20137, and the deploy prints them 'by step number' (QD24). Other texts cite those numbers: QD25 places the wording at '\u00a7QF.16 step 6', and SAFETY.md and \u00a7QF.13.5 place the billing check at 'step 3'. Numbered 1\u20138, the list contradicts all of these.",
+   "kind": "wording"
+  },
+  {
+   "wrong": "The old plans renamed and archived, and the new ones created.",
+   "correct": "The old plans renamed, the new ones created at once under the exact names, and only then the old ones archived (a, b, c, kept to minutes).",
+   "source": "docs/77 \u00a7QF.16 step 2: a. rename; b. 'At once, create the two new plans'; c. 'Archive the two renamed plans'. 'Keep a, b and c to minutes.'",
+   "kind": "wording"
+  },
+  {
+   "wrong": "- **The two passes on cut 2**, each run alone and outside the Kampala Sunday (from 13 Dec 21:00 UTC):",
+   "correct": "- **The two passes on cut 2**, each to run alone and outside the Kampala Sunday (from 13 Dec 21:00 UTC). Not begun yet: they follow the harness's trial 1.",
+   "source": "docs/77 \u00a7QF.14.1, last sentence, states a requirement: 'The two passes this section requires run on cut 2, each alone\u2026'. scratchpad/b108rh/seq108.status: 'trial 1 start' at 2026-12-14T06:04:48Z; E4 and E5 are queued after it and not started (seq108.sh step 4). 'Each run alone' reads as a result that does not exist yet.",
+   "kind": "wording"
+  },
+  {
+   "wrong": "Still to come: the two passes on `f8881d4`, the rehearsal's record run, the push and the deploy",
+   "correct": "Still to come: the two passes on `f8881d4`, the harness's development trials and its design review, the rehearsal's record run, the push, the `--check` and the deploy.",
+   "source": "The draft's own placeholders include {{TRIALS}}, {{REVIEW}} and {{CHECK}}, which this list leaves out. wip/rehearsal-5.18.108/design.md \u00a7D.3\u2013\u00a7D.5 puts trials, then the design review of the built harness, then the record run; docs/77 \u00a7QF.15.5 step 6 puts the `--check` before the deploy. The heading also has no closing full stop.",
+   "kind": "missing-placeholder"
+  },
+  {
+   "wrong": "These are cut 2's interim build's bytes, which were also derived twice, because the measured value equals the carried one.",
+   "correct": "They are the same bytes as cut 2's interim build (also derived twice), because the measured value equals the carried one and the script's comment already called it measured; only the driver's status moved from expected to measured.",
+   "source": "docs/77 \u00a7QF.15.7, 'PERSONA measured, and the committed script (14 Dec)': \"the interim build's bytes, because the measured value equals the carried one and the script's comment already says it is measured; only the driver's status moved from expected to measured\". Commit 4a95858's message says the same. As written, 'because' attaches to 'derived twice'.",
+   "kind": "wording"
+  },
+  {
+   "wrong": "They covered the trial's checkout, head and untracked harness, devres108's PID remap, and seq108 v2.",
+   "correct": "They covered the measuring path's checkout, head and untracked harness, devres108's PID remap, and seq108 v2.",
+   "source": "wip/rehearsal-5.18.108/build-notes.md, development runs: \"the measuring path's checkout, head and untracked harness (seq108 v2, devres108's PID remap)\"; the file is review2-measure.json; seq108.status 19:00:51Z: 'seq108 v1 stopped by hand (review 2: wrong checkout, detached, untracked harness)'. The draft's own label is 'Review 2 (the measuring path)'.",
+   "kind": "wording"
+  },
+  {
+   "wrong": "With both off, 5.18.108 is 5.18.107 byte for byte, except the archived-plan skip (`SAFETY.md`, rule 4).",
+   "correct": "With both off, 5.18.108 behaves as 5.18.107 byte for byte, except the archived-plan skip (`SAFETY.md`, rule 4).",
+   "source": "SAFETY.md at f8881d4, rule 4: 'Both switches off is 5.18.107, byte for byte, except the archived-plan skip' \u2014 a statement about behaviour. The files are not identical: the same draft reports 52 files differing from 771a3c1 (git diff --stat 771a3c1 f8881d4).",
+   "kind": "wording"
+  }
+ ]
+}

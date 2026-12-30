@@ -1,0 +1,70 @@
+qt108 inf108.okp '  ok    ' 1
+qt108 inf108.notep '  note  ' 1
+qt108 inf108.failp '  FAIL  ' 2
+qt108 inf108.stopp '  STOP: ' 1
+qt108 inf108.goev '  GO — evidence recorded, backup in ' 1
+qt108 inf108.typedeploy '  Type DEPLOY to deploy ' 1
+qt108 inf108.typerb '  Type ROLLBACK to put ' 1
+qt108 inf108.mewait '  ME-CA1 waiting up to ' 1
+qt108 inf108.nochg '  Nothing was changed. Send the log file.' 1
+qt108 inf108.checkgo ' (check): GO — stage A holds. Send this LOG FILE back (not a copy of the terminal, and never the cash sheet).' 1
+qt108 inf108.passed '): PASSED. Send this LOG FILE back (not a copy of the terminal, and never the cash sheet).' 2
+qt108 inf108.notyet ' (after-only): NOT YET — ' 1
+qt108 inf108.failedw ' FAILED' 17
+qt108 inf108.modeafter '--after-only) MODE="after";' 1
+qt108 inf108.moderb '--rollback) MODE="rollback";' 1
+qt108 inf108.modedeploy 'MODE="deploy";' 1
+qt108 inf108.notconfw 'not confirmed' 2
+qt108 inf108.unkopt 'unknown option: ' 1
+qt108 inf108.mgg1ok 'MG-G1 the copy'\''s migration ledger holds 092 whole — its checksum ' 1
+qt108 inf108.mgca1ok 'MG-CA1 092 on a fresh copy after the copy, still whole: in the migration ledger with its checksum ' 1
+qt108 inf108.nsg1 'NS-G1' 50
+qt108 inf108.nsb1 'NS-B1' 25
+qt108 inf108.nsok ' quote_fees_enabled and connection_quote_full_enabled read off in all four places their readers read — <plugin>/data/config.json, <data>/config.json, <data>/kyc_config.json and the store row — each place'\''s own value against the off values, the rule'\''s controls holding (an in-memory '\''1'\'' reads on in each place, off values read off)' 1
+qt108 inf108.nsb1tail ', read again after DEPLOY, before the copy' 1
+qt108 inf108.nsfnote ' K'\''s, Q'\''s and W.1'\''s switches as found — reported, never judged (root docs/77 §QF.15.3 QD10; LK-B1 and LK-CA1 keep them as found): ' 1
+qt108 inf108.r7id 'R7' 41
+qt108 inf108.dbthe ' the database ' 19
+qt108 inf108.r7when 'since this run'\''s stage A' 1
+qt108 inf108.dbjok ': the migration ledger its last row the same (' 1
+qt108 inf108.r7call 'db_judge R7 "${DBS_A:-}" "$DBS_R" "since this run'\''s stage A" strict' 1
+qt108 inf108.lkca2 'LK-CA2' 21
+qt108 inf108.scunch ' every _schema_checks row unchanged ' 1
+qt108 inf108.acrosscopy 'across the copy' 4
+qt108 inf108.lkca2call 'lk_rows_judge LK-CA2 "$LK_ROWS_B" "$o" "across the copy"' 1
+qt108 inf108.v1fail 'V1 the sign-in page on the public address → ' 1
+qt108 inf108.rollhd '  ROLLING BACK — the public address must never redirect. Every switch kept — K, Q and W.1 as found, ' 1
+qt108 inf108.rolltail ''\''s own; quote_fees_enabled and connection_quote_full_enabled read off from stage A to the copy (NS-G1, NS-B1): this run placed no Part QF quotation' 1
+qt108 inf108.v1stop 'rolled back (serves ' 1
+qt108 inf108.v1stop2 '); RB108 above reads the put-back — every switch of the sales follow-up kept as it was, nothing written, 5.18.105'\''s masked lines still masked under ' 1
+qt108 inf108.rbhdr 'B. Before ROLLBACK: the ladder, Part QF'\''s switches and texts as they stand (LK-RB0, RB108; read-only — the rollback writes nothing and keeps every switch; root docs/77 §QF.15.3 QD14)' 1
+qt108 inf108.lkrb1ok 'LK-RB1 every ladder key, in every place, reads after the rollback exactly as before it' 1
+qt108 inf108.lkrb1v1 ' (V1'\''s automatic rollback: against the deploy'\''s LK-B1)' 1
+qt108 inf108.rb125 'RB107 waiting 125 s' 0
+qt108 inf108.saplans 'SA the uCRM service plans, as QL-G1 read them once through the plugin'\''s own client (service-plans?limit=500; no request of SA'\''s own): ' 2
+qt108 inf108.satrue ' archived exactly true (ids ' 1
+qt108 inf108.sag1none 'SA-G1 none of the ' 1
+qt108 inf108.sag1zero 'SA-G1 no uCRM service plan reads archived exactly true' 1
+qt108 inf108.a13line '  retry job       live ' 1
+qt108 inf108.a13ok 'A13 the pin'\''s retry job — the live ' 1
+qt108 inf108.a13no 'NO-GO: the pin'\''s retry job does not stop on Uganda, does not keep South Sudan exactly as it is, or costs master its lock on the live database — or the check could not be made:' 1
+qt108 inf108.locksdrop 'locks=dropped' 2
+qt108 inf108.r18sp 'R18 ' 6
+qt108 inf108.r18ok 'R18 the installed retry job, on throwaway layouts: on Uganda it leaves ' 1
+qt108 inf108.logw 'LOGW() { printf '\''2>&1 | ( umask 077; exec tee %s/%s-$(date -u +%%Y%%m%%dT%%H%%M%%SZ).log )'\'' "$OUT" "$1"; }' 1
+qt108 inf108.aftercmd 'AFTER_CMD="cd $REPO && bash scripts/deploy-$EXPECTED_VERSION.sh --after-only $(LOGW after)"' 1
+qt108 inf108.rbcmd 'ROLLBACK_CMD="cd $REPO && bash scripts/deploy-$EXPECTED_VERSION.sh --rollback $(LOGW rollback)"' 1
+qt108 inf108.rdcmd 'REDEPLOY_CMD="cd $REPO && bash scripts/deploy-$EXPECTED_VERSION.sh --redeploy $(LOGW redeploy)"' 1
+qt108 inf108.acon1 'note "AC-ON1 OFF — not judged (agent-cc is off)"' 1
+qt108 inf108.xlist '        $X = [' 1
+qt108 inf108.nslist '        $NS = ['\''quote_fees_enabled'\'', '\''connection_quote_full_enabled'\''];' 1
+qt108 inf108.nsflist '        $NSF = ['\''quoted_no_prices_enabled'\'', '\''connection_quote_enabled'\'', '\''ai_burst_merge_enabled'\''];' 1
+qt108 inf108.dhcall 'bash "$REPO/scripts/deploy-hybrid.sh" 2>&1 | sed '\''s/^/     /'\''; RC=${PIPESTATUS[0]}' 1
+qt108 inf108.dhcheck 'bash "$REPO/scripts/deploy-hybrid.sh" --check' 1
+qt108 inf108.livecommit 'live_commit() { docker exec "$CONTAINER" cat "$IN_CONTAINER/.deployed-commit"' 1
+qt108 inf108.v1get 'http GET "$PLUGIN_BASE?page=customer_login" -L' 1
+qt108 inf108.stamptouch '[ -f "$DEST/$rel" ] && touch -c "$DEST/$rel"' 1
+qt108 inf108.redeploystate 'REDEPLOY=%s' 1
+qt108 inf108.mig107sha 'MIG107_SHA="' 1
+qt108 inf108.mig107md5 'MIG107_LAST_MD5="' 1
+qt108 inf108.mig107sc 'MIG107_SC="' 1

@@ -1,0 +1,687 @@
+F-AC1 and F-AC11 (root docs/82 §AC.16): v4 of the edits — v3 re-pointed for the re-cut of 5.18.109 (owner's AC-O15, 28 Dec:
+"Inside 5.18.109"): every hunk's marker 5.18.109's instead of 5.18.110's, and one comment line, round 2 (28 Dec): the "4" branch's
+moved updateConvState line is a pure deletion, so it carries the marker where it was (section ZB's rule, ZB02); every BASE is v3's, at the tree of
+d8aa5ce (cut 1, release/5.18.109; refs/keep/5.18.109-wip fa59fd5); every RESULT filled again by apply_edits.py. The two new
+files, lib/BalanceSign.php and tests/test_balance_sign.php, are v3's with the same re-pointing (the test's mentions of the
+release before the fix read 5.18.108, whose ShadowCompare and get_my_balance cut 1 left byte for byte).
+
+What follows is v3's header, kept for the record (its "5.18.110" is v3's marker):
+
+F-AC1 and F-AC11 (root docs/82 §AC.16): v3 of the edits to existing plugin files, for the tree at d8aa5ce (release/5.18.109).
+It supersedes v2 (sha256 6b177221…) whole, and through it v1 (wip/f-ac1/edits-d8aa5ce.txt, sha256 902ba12f…). The two
+new files, lib/BalanceSign.php (sha256 479e5a99b784…, as in v2) and tests/test_balance_sign.php (sha256 00ab89a78327…), are
+returned whole beside this. The three tests v1 amended get v1's RESULT exactly.
+
+v3 against v2: api_whatsapp loads BalanceSign once, at the top of the file beside its other requires, instead of in its
+two handlers; the older WhatsApp path no longer tells a customer whose balance could not be read to "send 4" — it hands
+the conversation to the accounts team the way "4" does from the accounts menu (handToAccounts(), now shared by both) and
+says that a member of the accounts team will reply here; the collect-payment screen gives an LTE row, whose 'bal' 0 is a
+placeholder, the state unknown, and its credit-note search words the balance from the row's state instead of printing
+the raw signed figure. The other thirteen files' RESULTs are v2's.
+
+How to apply, all or nothing: for each FILE, its sha256 must first equal BASE; apply its edits in order, where each OLD
+must occur exactly once in the text as it stands at that point and is replaced by NEW; the result's sha256 must then
+equal RESULT. Write nothing unless every file passes. A file whose sha256 is not BASE is not this base: stop.
+
+Format: a line beginning "##### " opens a part. FILE, BASE and RESULT carry their value on that line. OLD n and NEW n
+carry text: every line after the marker up to the next "##### " line, joined with newlines (so a text that ends with a
+newline shows an empty line before the next marker). END closes a file. Paths are from the repository root.
+
+What changes, by reader (root docs/82 §AC.16): 1 getAccount (DishNetTools); 2 the ACCOUNT block (DishNetAiBrain);
+3 get_my_balance (CustomerDataTools, and UcrmCustomerDataGateway, which carries a missing balance as null); 4 the older
+WhatsApp answer (WaAutoReplyService, with its hand-over to the accounts team); 5 the Inbox header (api_whatsapp
+wa_crm_client_info, wa_inbox); 6 the collect-payment screen (collect_payment: its rows, search list, chosen card and
+credit-note search; and api_crm_sync's client_search_index, which the screen hot-reloads); 7 the support app's CRM bar
+and 8 its 360 sheet (api_whatsapp wa_crm_client_info and wa_customer_360, pwa/support.html); ShadowCompare's own copy of
+the thresholds; the three tests that pinned the old direction; and two byte-identity tests, J06 and
+test_staff_jobs_south_sudan, which now declare the Inbox header's change on both tenants. Every hunk carries
+"5.18.110 (root docs/82 §AC.16, F-AC1)".
+
+##### FILE dishnet-hybrid-sudan/lib/DishNetTools.php
+##### BASE 95bf8cdea99ad12102295b10b70ecf4d323d33b18ce920843c7bd9842537b0d7
+##### RESULT TBD
+##### OLD 1
+            $balance = isset($client['accountBalance'])
+                ? (float)$client['accountBalance']
+                : (float)($client['balance'] ?? 0);
+
+            return $this->ok([
+                'client_id'    => $clientId,
+                'name'         => $this->displayName($client),
+                'balance'      => $balance,
+                'owes'         => $balance > 0.01,
+                'in_credit'    => $balance < -0.01,
+
+##### NEW 1
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's, never compared here — on this uCRM a
+            // NEGATIVE balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I).
+            // F-AC11: an answer that carries no balance (a 2xx body that is not a client record) is null here, so the flags
+            // are both false and balance_state is UNKNOWN, never clear; 'balance' stays 0.0 then, as it always was
+            $raw     = $client['accountBalance'] ?? $client['balance'] ?? null;
+            $live    = is_numeric($raw) ? (float)$raw : null;
+            $balance = $live ?? 0.0;
+            if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+            $state   = BalanceSign::stateOf($live);
+
+            return $this->ok([
+                'client_id'    => $clientId,
+                'name'         => $this->displayName($client),
+                'balance'      => $balance,
+                'owes'         => $state === BalanceSign::OWES,
+                'in_credit'    => $state === BalanceSign::IN_CREDIT,
+                'balance_state' => $state,   // 5.18.109 (root docs/82 §AC.16, F-AC1): owes, in_credit, clear or unknown
+
+##### END
+##### FILE dishnet-hybrid-sudan/lib/DishNetAiBrain.php
+##### BASE d006f3c72338979c9bc78dc9d3ba83c424ae38616600ddb3fc2944c9d6eb901e
+##### RESULT TBD
+##### OLD 1
+                $bal = (float)$acct['balance'];
+                $d .= '- Balance: ' . number_format(abs($bal), 2)
+                    . ($bal > 0.01 ? ' OWED by the customer' : ($bal < -0.01 ? ' in CREDIT' : ' — nothing owed'))
+                    . "\n";
+
+##### NEW 1
+                $bal = (float)$acct['balance'];
+                // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's — on this uCRM a NEGATIVE
+                // balance is what the customer owes and a positive one a credit in their favour (root docs/37 §B, §I).
+                // F-AC11: a balance getAccount() could not read (balance_state unknown) is said to be not available —
+                // never "nothing owed", and no figure
+                if (!class_exists('BalanceSign')) require_once __DIR__ . '/BalanceSign.php';
+                if (($acct['balance_state'] ?? '') === BalanceSign::UNKNOWN) {
+                    $d .= "- Balance: not available — it could not be read, so state no balance\n";
+                } else {
+                    $d .= '- Balance: ' . number_format(abs($bal), 2)
+                        . (BalanceSign::owes($bal) ? ' OWED by the customer' : (BalanceSign::inCredit($bal) ? ' in CREDIT' : ' — nothing owed'))
+                        . "\n";
+                }
+
+##### END
+##### FILE dishnet-hybrid-sudan/lib/CustomerDataTools.php
+##### BASE 990618e638c9c59d67091b8a0632612d5e2152ab5379d269db15a5804dd67ce6
+##### RESULT TBD
+##### OLD 1
+require_once __DIR__ . '/CustomerIdentity.php';
+
+##### NEW 1
+require_once __DIR__ . '/CustomerIdentity.php';
+require_once __DIR__ . '/BalanceSign.php';   // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is
+
+##### OLD 2
+     * legacy prompt already used, not new ones.
+     */
+    private function get_my_balance(): ?array
+
+##### NEW 2
+     * legacy prompt already used, not new ones.
+     *
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): which way round is BalanceSign's.
+     * 'amount' is uCRM's own signed balance: on this uCRM a NEGATIVE amount is
+     * 'owed' and a positive one 'credit' (root docs/37 §B and §I). F-AC11: a
+     * client row that carries no balance — the read gave none — is 'unknown',
+     * with a null amount, and never 'clear'.
+     */
+    private function get_my_balance(): ?array
+
+##### OLD 3
+        $amount = (float)($c['balance'] ?? 0);
+        return ['amount'   => $amount,
+                'currency' => (string)($c['currency'] ?? ''),
+                'state'    => $amount > 0.01 ? 'owed' : ($amount < -0.01 ? 'credit' : 'clear')];
+##### NEW 3
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): the state by BalanceSign; no balance on the row is 'unknown' (F-AC11)
+        $raw    = $c['balance'] ?? null;
+        $amount = is_numeric($raw) ? (float)$raw : null;
+        $words  = [BalanceSign::OWES => 'owed', BalanceSign::IN_CREDIT => 'credit',
+                   BalanceSign::CLEAR => 'clear', BalanceSign::UNKNOWN => 'unknown'];
+        return ['amount'   => $amount,
+                'currency' => (string)($c['currency'] ?? ''),
+                'state'    => $words[BalanceSign::stateOf($amount)]];
+##### END
+##### FILE dishnet-hybrid-sudan/lib/UcrmCustomerDataGateway.php
+##### BASE ffda9ef723029c3641a95f95885212f7c21930c28146c912f5244fecfa485111
+##### RESULT TBD
+##### OLD 1
+            if (!is_array($c) || $c === []) return null;
+            return [
+                'status'   => !empty($c['isLead']) ? 'Lead'
+                            : (($c['isActive'] ?? true) ? 'Active' : 'Suspended'),
+                'balance'  => (float)($c['accountBalance'] ?? $c['balance'] ?? 0),
+##### NEW 1
+            if (!is_array($c) || $c === []) return null;
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — null when the answer carries no balance, so get_my_balance()
+            // says 'unknown' and never 'clear'; which way round a balance is, is read there, by BalanceSign
+            $bal = $c['accountBalance'] ?? $c['balance'] ?? null;
+            return [
+                'status'   => !empty($c['isLead']) ? 'Lead'
+                            : (($c['isActive'] ?? true) ? 'Active' : 'Suspended'),
+                'balance'  => is_numeric($bal) ? (float)$bal : null,
+##### END
+##### FILE dishnet-hybrid-sudan/lib/WaAutoReplyService.php
+##### BASE 264d798989aad541cdfb2374e7ce71ad6ab9c2392ba09e93f3c5db1c3070a740
+##### RESULT TBD
+##### OLD 1
+require_once __DIR__ . '/CustomerDataTools.php';
+
+##### NEW 1
+require_once __DIR__ . '/CustomerDataTools.php';
+require_once __DIR__ . '/BalanceSign.php';        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is
+
+##### OLD 2
+            if ($textLower === '4') {
+                $this->updateConvState($conv['id'], 'needs_human');
+                $escMsg = $this->getEscalationMessage();
+                $reply  = "Sure, let me connect you with our accounts team. {$escMsg}";
+                $this->sendReply($phone, $reply, 'accounts', $conv['id']);
+                $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $text);
+                return ['replied' => true, 'reply' => $reply, 'action' => 'escalated'];
+            }
+##### NEW 2
+            if ($textLower === '4') {
+                // 5.18.109 (root docs/82 §AC.16, F-AC1): needs_human, the reply and the accounts alert are handToAccounts()'s now
+                $escMsg = $this->getEscalationMessage();
+                $reply  = "Sure, let me connect you with our accounts team. {$escMsg}";
+                $this->handToAccounts($conv, $phone, $displayName, $reply, $text);   // 5.18.109 (root docs/82 §AC.16, F-AC1): the one hand-over, shared with a balance that could not be read
+                return ['replied' => true, 'reply' => $reply, 'action' => 'escalated'];
+            }
+##### OLD 3
+        $balance  = (float)($client['accountBalance'] ?? $client['balance'] ?? 0);
+        $balStr   = dn_cur($this->config) . number_format(abs($balance), 2);
+
+##### NEW 3
+        $cur      = dn_cur($this->config);   // 5.18.109 (root docs/82 §AC.16, F-AC1): the balance is read and worded in balanceAnswer()
+
+##### OLD 4
+        if ($balance > 0.01) {
+            $reply = "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm.";
+        } elseif ($balance < -0.01) {
+            $reply = "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!";
+        } else {
+            $reply = "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!";
+        }
+
+##### NEW 4
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): the words by BalanceSign's rule — on this uCRM a NEGATIVE balance is owed —
+        // and a balance the live read did not give (F-AC11: the index row kept) is said to be unread, never "all clear"
+        $answer = self::balanceAnswer($name, $client, $cur, $svcLine);
+        $reply  = $answer['reply'];
+
+##### OLD 5
+        $this->sendReply($phone, $reply, 'accounts', $conv['id']);
+        return ['replied' => true, 'reply' => $reply, 'action' => 'balance_lookup'];
+    }
+
+##### NEW 5
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — a balance that could not be read is not answered: the conversation
+        // is handed to the accounts team the way "4" hands it from the menu (handToAccounts(): needs_human, the reply, one
+        // staff alert), and the customer is told that a member of that team will reply here
+        if ($answer['action'] === 'balance_unavailable') {
+            $reply .= ' ' . $this->getEscalationMessage();
+            $this->handToAccounts($conv, $phone, $displayName, $reply,
+                'Asked for their balance, but uCRM could not be read, so no balance was given. Please check it and reply.');
+            return ['replied' => true, 'reply' => $reply, 'action' => $answer['action']];
+        }
+
+        $this->sendReply($phone, $reply, 'accounts', $conv['id']);
+        return ['replied' => true, 'reply' => $reply, 'action' => $answer['action']];   // 5.18.109 (root docs/82 §AC.16, F-AC1): balanceAnswer()'s action
+    }
+
+    /**
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): the fixed balance answer and its action, which way round by BalanceSign — on
+     * this uCRM a NEGATIVE accountBalance is what the customer owes (root docs/37 §B, §I). $client is what lookupCrmClient()
+     * returned: the live uCRM record, or, when that read failed, the index row it kept, whose 'bal' is never read here.
+     * F-AC11: a balance that was not read is said to be unread, and accountsBalance() hands the conversation to the
+     * accounts team — never "all clear", never a figure, and never "send 4", which only the accounts menu understands.
+     * The other words are the ones accountsBalance() always sent; until now an owing customer was told of a credit, a
+     * customer in credit was asked to pay, and a failed read was told "all clear". $cur is dn_cur()'s prefix. Static and
+     * pure, so tests/test_balance_sign.php reads it each way round.
+     *
+     * @return array{reply:string, action:string}
+     */
+    private static function balanceAnswer(string $name, array $client, string $cur, string $svcLine): array
+    {
+        $raw     = $client['accountBalance'] ?? $client['balance'] ?? null;
+        $balance = is_numeric($raw) ? (float)$raw : null;
+        $state   = \BalanceSign::stateOf($balance);
+        if ($state === \BalanceSign::OWES) {
+            $balStr = $cur . number_format(\BalanceSign::owedAmount((float)$balance), 2);
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, your current balance is {$balStr}.{$svcLine}\n\nYou can pay via Mobile Money, bank transfer (Equity/Stanbic), or cash to a DishNet agent.\n\nOnce paid, send 2 here to confirm."];
+        }
+        if ($state === \BalanceSign::IN_CREDIT) {
+            $balStr = $cur . number_format(\BalanceSign::creditAmount((float)$balance), 2);
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, you actually have a credit of {$balStr} on your account.{$svcLine}\n\nThat'll be applied to your next invoice automatically. You're all good!"];
+        }
+        if ($state === \BalanceSign::CLEAR) {
+            return ['action' => 'balance_lookup',
+                    'reply'  => "Hi {$name}, your account is all clear — \$0 balance.{$svcLine}\n\nNothing to worry about!"];
+        }
+        return ['action' => 'balance_unavailable',
+                'reply'  => "Hi {$name}, I can't read your balance right now, so I've passed your message to our accounts team.\n\nA member of the accounts team will reply to you here."];
+    }
+
+    /**
+     * 5.18.109 (root docs/82 §AC.16, F-AC1): hand the conversation to the accounts team — what "4" has always done from
+     * the accounts menu, now shared with a balance that could not be read (F-AC11): the state needs_human, so the bot
+     * stays out of the conversation; the reply; and one staff alert on the accounts channel.
+     */
+    private function handToAccounts(array $conv, string $phone, ?string $displayName, string $reply, string $alert): void
+    {
+        $this->updateConvState($conv['id'], 'needs_human');
+        $this->sendReply($phone, $reply, 'accounts', $conv['id']);
+        $this->alertStaff('accounts', $phone, $displayName ?? 'Customer', $alert);
+    }
+
+##### END
+##### FILE dishnet-hybrid-sudan/includes/api/api_whatsapp.php
+##### BASE 8aa744187740bb7712a9632682918a8843c71ffaadc69f9fc4637c963c64caf6
+##### RESULT TBD
+##### OLD 1
+require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs/65 §A): which number an Inbox reply leaves on
+
+##### NEW 1
+require_once dirname(__DIR__, 2) . '/lib/InboxReplyRoute.php';  // 5.18.86 (docs/65 §A): which number an Inbox reply leaves on
+require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';      // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round a balance is (wa_crm_client_info, wa_customer_360)
+
+##### OLD 2
+        $info = ['balance' => 0, 'services' => '', 'status' => ''];
+        try {
+            $cl = svc('crm')->get("clients/{$clientId}");
+            if ($cl) {
+                $info['balance'] = (float)($cl['accountBalance'] ?? 0);
+##### NEW 2
+        $info = ['balance' => 0, 'services' => '', 'status' => ''];
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — uCRM's balance as this read gave it, or null when the read failed
+        // or its answer carried none; the 0 above stays for compatibility and is never read as "clear"
+        $_balLive = null;
+        try {
+            $cl = svc('crm')->get("clients/{$clientId}");
+            if ($cl) {
+                $info['balance'] = (float)($cl['accountBalance'] ?? 0);
+                if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];   // 5.18.109 (root docs/82 §AC.16, F-AC1)
+##### OLD 3
+        } catch (Throwable $e) {}
+        $ok2($info);
+    }
+
+    // ── wa_link_client:
+##### NEW 3
+        } catch (Throwable $e) {}
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round, decided here by BalanceSign — on this uCRM a NEGATIVE
+        // balance is owed — and UNKNOWN when the read failed or carried no balance (F-AC11), never "clear". The Inbox header
+        // and the support app's CRM bar draw balance_state and compare no number themselves. BalanceSign is loaded at the top
+        // of this file
+        $info['balance_state'] = BalanceSign::stateOf($_balLive);
+        $ok2($info);
+    }
+
+    // ── wa_link_client:
+##### OLD 4
+            'tickets'   => [],
+        ];
+        try {
+            // Client info
+            $cl = svc('crm')->get("clients/{$clientId}");
+##### NEW 4
+            'tickets'   => [],
+        ];
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11 — uCRM's balance as this read gave it, or null when the read failed
+        // or its answer carried none; 'balance' above stays 0 for compatibility and is never read as "clear"
+        $_balLive = null;
+        try {
+            // Client info
+            $cl = svc('crm')->get("clients/{$clientId}");
+##### OLD 5
+                $result['balance'] = (float)($cl['accountBalance'] ?? 0);
+##### NEW 5
+                $result['balance'] = (float)($cl['accountBalance'] ?? 0);
+                if (is_numeric($cl['accountBalance'] ?? null)) $_balLive = (float)$cl['accountBalance'];   // 5.18.109 (root docs/82 §AC.16, F-AC1)
+##### OLD 6
+        $ok2($result);
+    }
+
+    // ── wa_upload_media:
+##### NEW 6
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): which way round, decided here by BalanceSign — on this uCRM a NEGATIVE
+        // balance is owed — and UNKNOWN when the read failed or carried no balance (F-AC11), never "clear". The support app's
+        // 360 sheet draws balance_state and compares no number itself. BalanceSign is loaded at the top of this file
+        $result['balance_state'] = BalanceSign::stateOf($_balLive);
+        $ok2($result);
+    }
+
+    // ── wa_upload_media:
+##### END
+##### FILE dishnet-hybrid-sudan/tabs/engage/wa_inbox.php
+##### BASE e366a6dddd3955630b9153473b626d686bc7a221f99ec51c5ea649a5a13b814d
+##### RESULT TBD
+##### OLD 1
+            var bal=parseFloat(info.balance||0);
+            var parts=[];
+            if(bal>0.01) parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +bal.toFixed(2)+'</span>');
+            else if(bal<-0.01) parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +Math.abs(bal).toFixed(2)+'</span>');
+            else parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+
+##### NEW 1
+            // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the state the API decided by BalanceSign (on this uCRM a
+            // NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear. No balance is
+            // compared here; the amount is shown as a positive figure, the word says which way round
+            var st=String(info.balance_state||'unknown');
+            var amt=Math.abs(parseFloat(info.balance||0)).toFixed(2);
+            var parts=[];
+            if(st==='owes') parts.push('<span style="color:#dc2626;font-weight:700;">Owes ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='in_credit') parts.push('<span style="color:#16a34a;">Credit ' + <?= json_encode(dn_cur($config)) ?> +amt+'</span>');
+            else if(st==='clear') parts.push('<span style="color:#16a34a;">$0 — clear</span>');
+            else parts.push('<span style="color:#94a3b8;">balance not available</span>');
+
+##### END
+##### FILE dishnet-hybrid-sudan/pwa/support.html
+##### BASE 4d1036f84770fcbd91767862150f73d9d4ddbb6909a809a527c5927d2be0970f
+##### RESULT TBD
+##### OLD 1
+.crm-chip.green{background:#f0fdf4;color:#16a34a}
+
+##### NEW 1
+.crm-chip.green{background:#f0fdf4;color:#16a34a}
+.crm-chip.grey{background:var(--gray1);color:var(--gray4)} /* 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11, a balance not read */
+
+##### OLD 2
+.c360-bal.red{color:#fca5a5}.c360-bal.green{color:#86efac}
+
+##### NEW 2
+.c360-bal.red{color:#fca5a5}.c360-bal.green{color:#86efac}
+.c360-bal.grey{color:var(--gray3);font-size:16px} /* 5.18.109 (root docs/82 §AC.16, F-AC1): F-AC11, a balance not read */
+
+##### OLD 3
+    const bal = parseFloat(d.balance||0);
+    document.getElementById('crm-name').textContent = S.conv?.crm_client_name || ('Client #'+cid);
+##### NEW 3
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from balance_state, which the server decided by BalanceSign (on this
+    // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear. No balance is
+    // compared here; the amount is shown as a positive figure, the words say which way round
+    const bst = String(d.balance_state||'unknown');
+    const amt = Math.abs(parseFloat(d.balance||0)).toFixed(2);
+    document.getElementById('crm-name').textContent = S.conv?.crm_client_name || ('Client #'+cid);
+##### OLD 4
+    chips.push(`<span class="crm-chip ${bal>0?'red':'green'}">${bal>0?'⚠️ '+CUR+Math.abs(bal).toFixed(2)+' owing':'✅ Clear'}</span>`);
+##### NEW 4
+    let balChip = '<span class="crm-chip grey">Balance not available</span>';   // 5.18.109 (root docs/82 §AC.16, F-AC1)
+    if (bst==='owes')           balChip = `<span class="crm-chip red">⚠️ ${CUR}${amt} owing</span>`;
+    else if (bst==='in_credit') balChip = `<span class="crm-chip green">${CUR}${amt} credit</span>`;
+    else if (bst==='clear')     balChip = '<span class="crm-chip green">✅ Clear</span>';
+    chips.push(balChip);
+##### OLD 5
+    const bal = parseFloat(d.balance||0);
+    const balEl = document.getElementById('c360-bal');
+    if (balEl) { balEl.textContent = bal>0?'-'+CUR+Math.abs(bal).toFixed(2):CUR+'0.00'; balEl.className='c360-bal '+(bal>0?'red':'green'); }
+##### NEW 5
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from balance_state, which the server decided by BalanceSign (on this
+    // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: uCRM could not be read) is never shown as clear or as 0.00. No
+    // balance is compared here; the amount is shown as a positive figure, the words say which way round
+    const bst = String(d.balance_state||'unknown');
+    const amt = Math.abs(parseFloat(d.balance||0)).toFixed(2);
+    const balEl = document.getElementById('c360-bal');
+    if (balEl) {
+      let txt = 'Balance not available', cls = 'grey';
+      if (bst==='owes')           { txt = CUR+amt+' owing';  cls = 'red'; }
+      else if (bst==='in_credit') { txt = CUR+amt+' credit'; cls = 'green'; }
+      else if (bst==='clear')     { txt = CUR+'0.00';        cls = 'green'; }
+      balEl.textContent = txt; balEl.className = 'c360-bal '+cls;
+    }
+##### END
+##### FILE dishnet-hybrid-sudan/tabs/sales/collect_payment.php
+##### BASE e3a220bc8bec3d9f9c9fe5eac041307177fc1d68ee57133ffed34abe467c3f45
+##### RESULT TBD
+##### OLD 1
+        div.innerHTML = '<strong>' + c.name + '</strong> <span style="color:#94a3b8;font-size:11px;">CRM #' + c.id + (c.bal ? ' · ' + <?= json_encode(dn_cur($config)) ?> + c.bal : '') + '</span>';
+##### NEW 1
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): words from the row's bal_state (BalanceSign's, on the server: on this uCRM a
+        // NEGATIVE balance is owed), never the raw signed figure; 'unknown' (F-AC11: no balance read, or an LTE row) is
+        // never shown as clear, and a clear row shows none, as before. No balance is compared here
+        var cnSt = String(c.bal_state||'unknown');
+        var cnAmt = Math.abs(parseFloat(c.bal||0)).toFixed(2);
+        var cnBal = ' · balance not available';
+        if (cnSt === 'owes')           cnBal = ' · ' + <?= json_encode(dn_cur($config)) ?> + cnAmt + ' owes';
+        else if (cnSt === 'in_credit') cnBal = ' · ' + <?= json_encode(dn_cur($config)) ?> + cnAmt + ' credit';
+        else if (cnSt === 'clear')     cnBal = '';
+        div.innerHTML = '<strong>' + c.name + '</strong> <span style="color:#94a3b8;font-size:11px;">CRM #' + c.id + cnBal + '</span>';
+##### OLD 2
+            'search' => strtolower("$_lName $_lPhone $_lId lte"),
+        ];
+    }
+}
+?>
+##### NEW 2
+            'search' => strtolower("$_lName $_lPhone $_lId lte"),
+        ];
+    }
+}
+// 5.18.109 (root docs/82 §AC.16, F-AC1): each row's balance state, decided here by BalanceSign — on this uCRM a NEGATIVE
+// balance is owed — and UNKNOWN where no balance was read (F-AC11): a row that carries none (the structured
+// client_search_index has none), and an LTE subscriber, who has no uCRM balance at all — the 0 given above is a
+// placeholder, never "clear". The scripts on this page draw bal_state and compare no balance themselves; 'bal' is kept
+if (!class_exists('BalanceSign')) require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';
+foreach ($_compactIdx as $_k => $_r) {
+    if (is_array($_r)) $_compactIdx[$_k]['bal_state'] = ($_r['_src'] ?? '') === 'lte' ? BalanceSign::UNKNOWN
+        : BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);
+}
+?>
+##### OLD 3
+        var balColor = c.bal > 0 ? '#DC2626' : '#16A34A';
+        var balLabel = c.bal > 0 ? '-' + <?= json_encode(dn_cur($config)) ?> +Math.abs(c.bal).toFixed(2)+' owes' : c.bal < 0 ? '+' + <?= json_encode(dn_cur($config)) ?> +Math.abs(c.bal).toFixed(2)+' credit' : <?= json_encode(dn_cur($config)) ?> + '0.00';
+##### NEW 3
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the row's bal_state, decided on the server by BalanceSign (on this
+        // uCRM a NEGATIVE balance is owed); 'unknown' (F-AC11: the row carries no balance) is never shown as clear. No
+        // balance is compared here; the amount is shown as a positive figure, the word says which way round
+        var balSt = String(c.bal_state||'unknown');
+        var balAmt = Math.abs(parseFloat(c.bal||0)).toFixed(2);
+        var balColor = '#94A3B8', balLabel = 'balance not available';
+        if (balSt === 'owes')           { balColor = '#DC2626'; balLabel = <?= json_encode(dn_cur($config)) ?> + balAmt + ' owes'; }
+        else if (balSt === 'in_credit') { balColor = '#16A34A'; balLabel = <?= json_encode(dn_cur($config)) ?> + balAmt + ' credit'; }
+        else if (balSt === 'clear')     { balColor = '#16A34A'; balLabel = <?= json_encode(dn_cur($config)) ?> + '0.00'; }
+##### OLD 4
+            + ' onmousedown="crmPickResult(\''+cId+'\',\''+c.name.replace(/'/g,"\'")+'\','+c.bal+')"'
+##### NEW 4
+            + ' onmousedown="crmPickResult(\''+cId+'\',\''+c.name.replace(/'/g,"\'")+'\','+c.bal+',\''+balSt.replace(/[^a-z_]/g,'')+'\')"'   // 5.18.109 (root docs/82 §AC.16, F-AC1): the row's state travels with it
+##### OLD 5
+function crmPickResult(id, name, bal) {
+    document.getElementById('crmSearchInput').value = name;
+    document.getElementById('crmSearchResults').style.display = 'none';
+    cpSelectCustomer(id, name, bal);
+}
+##### NEW 5
+function crmPickResult(id, name, bal, bst) {   // 5.18.109 (root docs/82 §AC.16, F-AC1): bst, the row's bal_state
+    document.getElementById('crmSearchInput').value = name;
+    document.getElementById('crmSearchResults').style.display = 'none';
+    cpSelectCustomer(id, name, bal, bst);
+}
+##### OLD 6
+function cpSelectCustomer(id, name, balance) {
+##### NEW 6
+function cpSelectCustomer(id, name, balance, bst) {   // 5.18.109 (root docs/82 §AC.16, F-AC1): bst, the row's bal_state
+##### OLD 7
+    const balColor = balance > 0 ? '#dc3545' : '#28a745';
+    document.getElementById('cpCustBalDisplay').innerHTML = 'Account Balance: <span style="color:'+balColor+';font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balance.toFixed(2) + '</span>' + (balance > 0 ? ' <span style="color:#dc3545;font-size:11px;">(owes)</span>' : '');
+##### NEW 7
+    // 5.18.109 (root docs/82 §AC.16, F-AC1): drawn from the row's bal_state (BalanceSign's, on the server: on this uCRM a
+    // NEGATIVE balance is owed); none, or 'unknown' (F-AC11), is never shown as clear. No balance is compared here; the
+    // amount is shown as a positive figure, the words say which way round
+    var balSt = String(bst||'unknown');
+    var balAmt = Math.abs(parseFloat(balance||0)).toFixed(2);
+    var balHtml = '<span style="color:#6c757d;font-weight:800;">balance not available</span>';
+    if (balSt === 'owes')           balHtml = '<span style="color:#dc3545;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balAmt + '</span> <span style="color:#dc3545;font-size:11px;">(owes)</span>';
+    else if (balSt === 'in_credit') balHtml = '<span style="color:#28a745;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + balAmt + '</span> <span style="color:#28a745;font-size:11px;">(credit)</span>';
+    else if (balSt === 'clear')     balHtml = '<span style="color:#28a745;font-weight:800;">' + <?= json_encode(dn_cur($config)) ?> + '0.00</span>';
+    document.getElementById('cpCustBalDisplay').innerHTML = 'Account Balance: ' + balHtml;
+##### END
+##### FILE dishnet-hybrid-sudan/includes/api/api_crm_sync.php
+##### BASE 083172cd88bf83824d1be51d50b6de9e08c660cdef3848fd1de60f7e2278c42e
+##### RESULT TBD
+##### OLD 1
+            $idx = _buildClientSearchIndex($store, $full);
+        }
+        header('Cache-Control: private, max-age=60'); // browser can cache 60s
+##### NEW 1
+            $idx = _buildClientSearchIndex($store, $full);
+        }
+        // 5.18.109 (root docs/82 §AC.16, F-AC1): each row's balance state, decided here by BalanceSign — on this uCRM a
+        // NEGATIVE balance is owed — and UNKNOWN where the row carries no balance (F-AC11: the structured index has none),
+        // never "clear". The collect-payment screen hot-reloads these rows and draws bal_state; 'bal' is kept as it was
+        if (!class_exists('BalanceSign')) require_once dirname(__DIR__, 2) . '/lib/BalanceSign.php';
+        foreach ($idx as $_k => $_r) {
+            if (is_array($_r)) $idx[$_k]['bal_state'] = BalanceSign::stateOf(is_numeric($_r['bal'] ?? null) ? (float)$_r['bal'] : null);
+        }
+        header('Cache-Control: private, max-age=60'); // browser can cache 60s
+##### END
+##### FILE dishnet-hybrid-sudan/lib/ShadowCompare.php
+##### BASE cead58a9f0747acf4b8572320a007769c6acae402c56e7b7c9c935575d73c828
+##### RESULT TBD
+##### OLD 1
+require_once __DIR__ . '/CustomerDataTools.php';
+
+##### NEW 1
+require_once __DIR__ . '/CustomerDataTools.php';
+require_once __DIR__ . '/BalanceSign.php';   // 5.18.109 (root docs/82 §AC.16, F-AC1): the one sign rule, for state()
+
+##### OLD 2
+    /** The same three buckets get_my_balance() derives, on the same thresholds. */
+    private static function state(float $a): string
+    {
+        return $a > 0.01 ? 'owed' : ($a < -0.01 ? 'credit' : 'clear');
+    }
+##### NEW 2
+    /**
+     * Which bucket a balance falls in — owes, in credit or clear — by BalanceSign::state(), the one rule
+     * get_my_balance() also reads. 5.18.109 (root docs/82 §AC.16, F-AC1): this was a copy of the old
+     * thresholds with the old labels, positive read as owed. The buckets are only ever compared with one
+     * another for equality and no label leaves this class, so every verdict is what it was: only the copy
+     * is gone. A balance that was not read reaches here as 0.0 — why() reads a missing amount as 0, as it
+     * always did — so the shadow's verdicts on a failed read are unchanged too (F-AC11).
+     */
+    private static function state(float $a): string
+    {
+        return \BalanceSign::state($a);
+    }
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_ai_brain.php
+##### BASE db0e159c00ed0465fb680b9aba1fd7d550d4db64cfe42628b2ef3f3ec785ce1e
+##### RESULT TBD
+##### OLD 1
+    'account'=>['balance'=>45.0,
+##### NEW 1
+    'account'=>['balance'=>-45.0,
+##### OLD 2
+has('balance stated as owed', $d, '45.00 OWED by the customer');
+##### NEW 2
+// 5.18.109 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
+has('balance stated as owed', $d, '45.00 OWED by the customer');
+##### OLD 3
+'account'=>['balance'=>-20.0]]]);
+##### NEW 3
+'account'=>['balance'=>20.0]]]);
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_brain_customer_tools.php
+##### BASE 2be955cd1c71820dd453a4a5967143c632b7bd6346aa9e69de63d38d9f46851e
+##### RESULT TBD
+##### OLD 1
+echo "\nBalance: the state is derived, not left to the model\n";
+
+##### NEW 1
+echo "\nBalance: the state is derived, not left to the model\n";
+// 5.18.109 (root docs/82 §AC.16, F-AC1): on this uCRM a NEGATIVE balance is owed and a positive one a credit
+
+##### OLD 2
+, 'owed'], [-5000.0, 'credit']] as [$bal, $want]) {
+##### NEW 2
+, 'credit'], [-5000.0, 'owed']] as [$bal, $want]) {
+##### OLD 3
+// The boundaries, on the legacy thresholds exactly.
+
+##### NEW 3
+// The boundaries, on the legacy thresholds exactly.
+// 5.18.109 (root docs/82 §AC.16, F-AC1): turned round — below zero by more than a cent is owed
+
+##### OLD 4
+foreach ([[0.02, 'owed'], [0.011, 'owed'], [0.01, 'clear'], [0.0, 'clear'],
+          [-0.01, 'clear'], [-0.011, 'credit'], [-0.02, 'credit']] as [$b, $want]) {
+##### NEW 4
+foreach ([[0.02, 'credit'], [0.011, 'credit'], [0.01, 'clear'], [0.0, 'clear'],
+          [-0.01, 'clear'], [-0.011, 'owed'], [-0.02, 'owed']] as [$b, $want]) {
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_customer_data_tools.php
+##### BASE 9127819b3ce0c2124e14532d8a3136fdc1fa192a7bc6eb3b13e606a04129452d
+##### RESULT TBD
+##### OLD 1
+t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'owed');
+##### NEW 1
+// 5.18.109 (root docs/82 §AC.16, F-AC1): customer 7's balance is positive, which on this uCRM is a credit
+t('and which way round it is', $T->call('get_my_balance')['data']['state'], 'credit');
+##### END
+##### FILE dishnet-hybrid-sudan/tests/wa_offers/J_south_sudan.php
+##### BASE 72e020157033491e79cb0d481bacf6f9148858489bec24cbbd95a43ff57aa15f
+##### RESULT TBD
+##### OLD 1
+                } finally { $sb->stop(); }
+            }
+            $vSeen = [substr_count($pages['old']['inbox'], $vLine), substr_count($pages['new']['inbox'], $vLine)];
+##### NEW 1
+                } finally { $sb->stop(); }
+            }
+            // 5.18.109 (root docs/82 §AC.16, F-AC1), re-pointed on purpose, never weakened: F-AC1's fix changes the Inbox's
+            // balance header on both tenants (it draws the server's balance_state, never the sign of the raw number), so
+            // South Sudan's Inbox is no longer 221c9dc's there. Declared, not ignored: on each page the header — the lines
+            // between "var info=d.data;" and the services line — is found exactly once; 221c9dc's draws the raw number; the
+            // judged tree's draws balance_state (on South Sudan, rendered from the judged tree itself, always; on Uganda,
+            // whichever r107_less() leaves, F-AC1's or 221c9dc's own); then it is set aside on both pages, and every other
+            // byte of the three pages is compared as before
+            $acCut = function (string $x): array {
+                $a = "            var info=d.data;\n";
+                $b = '            if(info.services) parts.push(esc(info.services));';
+                $i = strpos($x, $a);
+                $j = $i === false ? false : strpos($x, $b, $i);
+                if ($i === false || $j === false || substr_count($x, $a) !== 1 || substr_count($x, $b) !== 1) return [$x, null];
+                $i += strlen($a);
+                return [substr($x, 0, $i) . "<F-AC1: the balance header>\n" . substr($x, $j), substr($x, $i, $j - $i)];
+            };
+            $acSeen = [];
+            foreach (['old', 'new'] as $which) [$pages[$which]['inbox'], $acSeen[$which]] = $acCut($pages[$which]['inbox']);
+            $acOld = $acSeen['old'] !== null && strpos($acSeen['old'], 'bal>0.01') !== false && strpos($acSeen['old'], 'balance_state') === false;
+            $acNew = $acSeen['new'] !== null && strpos($acSeen['new'], 'info.balance_state') !== false
+                  && strpos($acSeen['new'], 'root docs/82 §AC.16, F-AC1') !== false && strpos($acSeen['new'], 'bal>0.01') === false;
+            $ctx->t($acOld && ($acNew || ($tenant === 'uganda' && $acSeen['new'] === $acSeen['old'])),
+                    "J06 {$tenant}: the Inbox's balance header, once on each page — 221c9dc's draws the raw number, the judged tree's balance_state (F-AC1, declared)",
+                    json_encode([$acSeen['old'], $acSeen['new']]));
+            $vSeen = [substr_count($pages['old']['inbox'], $vLine), substr_count($pages['new']['inbox'], $vLine)];
+##### END
+##### FILE dishnet-hybrid-sudan/tests/test_staff_jobs_south_sudan.php
+##### BASE e8a433d0748961e8e8941757dcd70a94901e0aa28cc058d6e54e4228e3a90ce1
+##### RESULT TBD
+##### OLD 1
+echo "\n2. Pages, API answers and forms\n";
+foreach ($old['extra'] as $k => $a) {
+##### NEW 1
+echo "\n2. Pages, API answers and forms\n";
+// 5.18.109 (root docs/82 §AC.16, F-AC1), re-pointed on purpose, never weakened: F-AC1's fix changes the WA Inbox's balance
+// header on both tenants (it draws the server's balance_state, never the sign of the raw number), so South Sudan's Inbox is
+// no longer 5.18.49's there. Declared, not ignored: on each tree's page the header — the lines between "var info=d.data;"
+// and the services line — is found exactly once, 5.18.49's drawing the raw number and this tree's balance_state; it is then
+// set aside on both, and every other byte of the page is compared as before. Like every case here, it prints no page text.
+$acKey = 'page the WA Inbox, as admin';
+$acCut = function (string $x): array {
+    $a = "            var info=d.data;\n";
+    $b = '            if(info.services) parts.push(esc(info.services));';
+    $i = strpos($x, $a);
+    $j = $i === false ? false : strpos($x, $b, $i);
+    if ($i === false || $j === false || substr_count($x, $a) !== 1 || substr_count($x, $b) !== 1) return [$x, null];
+    $i += strlen($a);
+    return [substr($x, 0, $i) . "<F-AC1: the balance header>\n" . substr($x, $j), substr($x, $i, $j - $i)];
+};
+[$acOldPage, $acOld] = $acCut((string)($old['extra'][$acKey] ?? ''));
+[$acNewPage, $acNew] = $acCut((string)($new['extra'][$acKey] ?? ''));
+is_($acOld !== null && strpos($acOld, 'bal>0.01') !== false && strpos($acOld, 'balance_state') === false
+    && $acNew !== null && strpos($acNew, 'info.balance_state') !== false && strpos($acNew, 'root docs/82 §AC.16, F-AC1') !== false
+    && strpos($acNew, 'bal>0.01') === false,
+    'the WA Inbox\'s balance header, once on each page: 5.18.49\'s draws the raw number, this tree\'s balance_state (F-AC1, declared)');
+if ($acOld !== null && $acNew !== null) { $old['extra'][$acKey] = $acOldPage; $new['extra'][$acKey] = $acNewPage; }
+foreach ($old['extra'] as $k => $a) {
+##### END

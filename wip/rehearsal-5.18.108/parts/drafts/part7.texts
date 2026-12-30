@@ -1,0 +1,70 @@
+qt108 rb8.offpre 'RB108 connection_quote_full_enabled and quote_fees_enabled read off in every place (NS-G1'\''s rule, on LK-RB0; its control held): nothing of Part QF'\''s to turn off before the rollback' 1
+qt108 rb8.capson '$k READS ON IN $(rb_qf_at "$1" "$k")' 1
+qt108 rb8.capsun '$k COULD NOT BE READ' 1
+qt108 rb8.capstail ' (NS-G1'\''S RULE, ON LK-RB0): ONCE $BASELINE_VERSION'\''S TOOLS ARE INSTALLED NONE CAN TURN IT OFF, AND A REDEPLOY REFUSES WHILE IT READS ON. ANSWER ANYTHING BUT ROLLBACK BELOW — NOTHING HAS BEEN CHANGED — TURN PART QF OFF NOW WITH $EXPECTED_VERSION'\''S OWN set_config, connection_quote_full_enabled FIRST, EACH ITS OWN COMMAND, ALONE, EACH WITH ITS OWN LOG IN $OUT, THEN RUN THE ROLLBACK AGAIN (root docs/77 §QF.15.3 QD14):' 1
+qt108 rb8.pdpre 'RB108 THE COMMANDS BELOW WRITE k AND s ONLY: WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE — RUNNING THE ROLLBACK AGAIN WILL READ IT ON AGAIN (root docs/77 §QF.15.3 QD14)' 1
+qt108 rb8.pdprew '*[+]p[+]*|*[+]d[+]*) note "RB108 THE COMMANDS BELOW WRITE k AND s ONLY' 1
+qt108 rb8.saved0 'RB108 it prints the line \"  connection_quote_full_enabled = 0\" once it has saved; without that line take nothing as saved' 2
+qt108 rb8.saved1 'RB108 it prints the line \"  quote_fees_enabled = 0\" once it has saved; without that line take nothing as saved' 2
+qt108 rb8.then '  then quote_fees_enabled, its own command, alone — refused, with nothing saved, until the line above has been printed:' 2
+qt108 rb8.say 'Part QF as LK-RB0 read it: connection_quote_full_enabled $q1, quote_fees_enabled $q2; K, Q and W.1 kept as they are' 1
+qt108 rb8.prompt '  Type ROLLBACK to put %s (%s) back over live %s — %s; nothing written, every switch of the sales follow-up kept as it is — anything else to stop: ' 1
+qt108 rb8.qwsay 'ai_fact_kit_taxes %s, ai_fact_prices %s, connection_quote_tax_line %s' 1
+qt108 rb8.qwint 'RB108 the three tax texts read QF-O12'\''s interim sentence as the workers read them ($(rb_qw_say "$w"); its sha256 prefix $QF_INTERIM_SHA): nothing to restore' 1
+qt108 rb8.qwcaps 'THE THREE TAX TEXTS ARE NOT ALL QF-O12'\''S INTERIM SENTENCE AS THE WORKERS READ THEM ($(rb_qw_say "$w")): UNDER $BASELINE_VERSION THE SWITCH-ON WORDING NAMES FEES ITS QUOTATION LEAVES OUT (root docs/77 §QF.8.2). ANSWER ANYTHING BUT ROLLBACK BELOW — NOTHING HAS BEEN CHANGED — THEN, ONCE PART QF'\''S TWO SWITCHES READ OFF, PUT THE KEPT TEXTS BACK WITH root docs/77 §QF.15.3 QD25'\''S RESTORE, ITS OWN COMMAND, ALONE, THEN RUN THE ROLLBACK AGAIN:' 1
+qt108 rb8.rstnote 'RB108 it shows the texts now and the kept copy, lengths and sha256 only, and asks you to type RESTORE; it refuses, changing nothing, while a deploy script runs — so answer this question first — and where there is no kept copy (the switch-on wording was never saved). It logs in $OUT and in its own /root/dnb-sales/qf-wording-restore-<UTC>.log. Then put the two Knowledge Base rows back on the AI Knowledge Base screen, from the kept file it names (root docs/77 §QF.16)' 1
+qt108 rb8.txtother 'RB108 the settings text does not read v10 as the workers read it (${RB_PRE_TXT:-not read}): a note — v10 is $BASELINE_VERSION'\''s own, and the rollback changes nothing of it; this script prints no command that writes bot_custom_instructions' 1
+qt108 rb8.txtv10 'RB108 the settings text reads v10 as the workers read it (its sha256 prefix the recorded $SA_TXT_V10): v10 is $BASELINE_VERSION'\''s own — nothing to restore' 1
+qt108 rb8.yesn 'RB108 the open YES windows: $(kv "$o" nyes) of the assistant'\''s $(kv "$o" ctl) replies in the last $yh hours (connection_quote_yes_hours: $yhs) carry a quotation record (cq), in $(kv "$o" convs) conversation(s)$( [ "$(kv "$o" unparsed)" = "0" ] || echo "; $(kv "$o" unparsed) whose time does not parse, not counted") — under $BASELINE_VERSION, as under $EXPECTED_VERSION with connection_quote_full_enabled off, a YES or a payment claim to these is answered by the model and handed to no one. A note: counts only' 1
+qt108 rb8.yesind 'RB108 the open YES windows are INDETERMINATE: no reply of the assistant'\''s at all in the last $yh hours (connection_quote_yes_hours: $yhs), so a count of $(kv "$o" nyes) says nothing' 1
+qt108 rb8.yesctl 'nyes=*" ctl=0 "*)' 1
+qt108 rb8.yescq 'if ((int)$r['\''cq'\''] === 1) { $n++; $cv[(int)$r['\''conversation_id'\'']] = 1; }' 1
+qt108 rb8.plans 'RB108 if root docs/77 §QF.16 step 2 was done: $BASELINE_VERSION reads a plan'\''s isActive only, never archived, so after the rollback the renamed, archived old plans are listed again beside the new ones — in the assistant'\''s plan list and, up to 10 minutes later (public_prices_cache.json), the public price feed. The remedy is step 2'\''s undo, in uCRM, by the owner, in its order: first take the exact names off the new plans — deleted where no service uses them, otherwise renamed and archived — and only then rename the old ones back and un-archive them; never archiving alone, which $BASELINE_VERSION and the staff summary ignore (QD30). This script reads and changes nothing in uCRM; a note, never a refusal' 1
+qt108 rb8.unread '[ "$(kv "$1" unread)" = "-" ] && printf '\''off'\'' || printf '\''unread'\''' 1
+qt108 rb8.qwcall '"$PDD_IN" "$QF_INTERIM_SHA" 2>/dev/null </dev/null)"' 1
+qt108 rb8.satxtcall 'RB_PRE_TXT="$(kv "$(qf_php sa "$sub/code" "$sub" "$SA_TXT_V10")" txt)"' 1
+qt108 rb8.container 'CONTAINER="${UCRM_CONTAINER:-ucrm}"' 1
+qt108 rb8.fulloff 'QF_FULL_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-connection_quote_full_enabled)"' 1
+qt108 rb8.feesoff 'QF_FEES_OFF_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 0 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW setoff-quote_fees_enabled)"' 1
+qt108 rb8.feeson 'QF_FEES_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key quote_fees_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-quote_fees_enabled)"' 1
+qt108 rb8.fullon 'QF_FULL_ON_CMD="docker exec -u $DB_OWNER -e DN_DATA_DIR=$PDD_IN $CONTAINER php $IN_CONTAINER/tools/set_config.php --key connection_quote_full_enabled --value 1 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW seton-connection_quote_full_enabled)"' 1
+qt108 rb8.fullrep 'QF_FULL_REPAIR_CMD="git -C $REPO archive $EXPECTED_PLUGIN_COMMIT $PLUGIN/lib $PLUGIN/profiles $PLUGIN/tools | docker exec -i -u $DB_OWNER $CONTAINER sh -c '\''d=\$(mktemp -d) && tar -xf - -C \"\$d\" && DN_DATA_DIR=\"\$1\" DN_VAULT_FILE=\"\$d/vault.json\" php \"\$d/\$2/tools/set_config.php\" --key \"\$3\" --value 0; r=\$?; [ -z \"\$d\" ] || rm -rf -- \"\$d\"; exit \$r'\'' _ $PDD_IN $PLUGIN connection_quote_full_enabled 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW repair-connection_quote_full_enabled)"' 1
+qt108 rb8.feesrep 'QF_FEES_REPAIR_CMD="git -C $REPO archive $EXPECTED_PLUGIN_COMMIT $PLUGIN/lib $PLUGIN/profiles $PLUGIN/tools | docker exec -i -u $DB_OWNER $CONTAINER sh -c '\''d=\$(mktemp -d) && tar -xf - -C \"\$d\" && DN_DATA_DIR=\"\$1\" DN_VAULT_FILE=\"\$d/vault.json\" php \"\$d/\$2/tools/set_config.php\" --key \"\$3\" --value 0; r=\$?; [ -z \"\$d\" ] || rm -rf -- \"\$d\"; exit \$r'\'' _ $PDD_IN $PLUGIN quote_fees_enabled 2>&1 | sed '\''/^  AI SETTINGS\$/,\$d'\'' $(LOGW repair-quote_fees_enabled)"' 1
+qt108 rb8.restore 'QF_RESTORE_CMD="cd $REPO && bash scripts/qf-wording-restore.sh $(LOGW qf-wording-restore)"' 1
+qt108 rb8.putback 'PUTBACK_CMD="( cd $REPO && git checkout $BASELINE_COMMIT && { bash scripts/deploy-hybrid.sh; git checkout -; } ) $(LOGW putback)"' 1
+qt108 rb8.nonepr 'echo "  the owner'\''s steps root docs/77 §QF.16 — none printed: LK-AO reads quote_fees_enabled $QF_AO_FEES and"' 1
+qt108 rb8.nonepr2 'echo "                    connection_quote_full_enabled $QF_AO_FULL."' 1
+qt108 rb8.half0 'echo "                    The switch-on is half done (root docs/77 §QF.16 step 5), or a fault was remedied by switching"' 1
+qt108 rb8.half1 'echo "                    connection_quote_full_enabled off alone (QD32): no uCRM step and no command is printed here."' 1
+qt108 rb8.rbblk 'echo "  connection_quote_full_enabled $rbq1, quote_fees_enabled $rbq2 by the run'\''s latest reading of the keys (a switch"' 1
+qt108 rb8.redep1 'echo "                    THIS INSTALL WAS ROLLED BACK AND REDEPLOYED: IF THE SWITCH-ON SESSION RAN BEFORE THE ROLLBACK,"' 1
+qt108 rb8.redep2 'echo "                    STEPS 1–4 MAY ALREADY BE DONE — READ N-QF13 FIRST (STEP 0)."' 1
+qt108 rb8.redepw '"$(sed -n '\''s/^REDEPLOY=//p'\'' "$STATE" 2>/dev/null | tail -n1)" = "1"' 1
+qt108 rb8.ownhdr 'echo "  the owner'\''s steps root docs/77 §QF.16 — $EXPECTED_VERSION serves, this --after-only PASSED and LK-AO reads both of"' 1
+qt108 rb8.deployagain 'echo "  deploy again      only once the cause of the rollback is understood, with Part QF'\''s two switches off —"' 1
+qt108 rb8.offpost 'RB108 connection_quote_full_enabled and quote_fees_enabled read off in every place after the rollback (NS-G1'\''s rule, its control held): Part QF leaves nothing on, and a later --redeploy is not refused for them' 1
+qt108 rb8.capspost ' AFTER THE ROLLBACK (NS-G1'\''S RULE; p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s THE STORE ROW): $BASELINE_VERSION'\''S set_config CANNOT TURN IT OFF — IT IS NOT ONE OF THE SETTINGS THAT TOOL MANAGES — AND A REDEPLOY OF $EXPECTED_VERSION REFUSES WHILE IT READS ON. THE REPAIR IS $EXPECTED_VERSION'\''S OWN set_config, FROM THE RELEASE COMMIT, AGAINST THE DATA FOLDER: IT WRITES THE KYC FILE AND THE STORE ROW TOGETHER. NEVER A HAND EDIT OF ONE FILE — THE STORE ROW WOULD STAY ON. connection_quote_full_enabled FIRST, EACH ITS OWN COMMAND, ALONE, EACH WITH ITS OWN LOG IN $OUT (root docs/77 §QF.15.3 QD14):' 1
+qt108 rb8.pdpost 'RB108 THE REPAIR WRITES k AND s ONLY: WHERE A SWITCH READS ON IN p OR d AS WELL, SEND THE LOG FILE BEFORE ANYTHING ELSE — THIS SCRIPT NEVER WRITES EITHER' 1
+qt108 rb8.pdpostw '*[+]p[+]*|*[+]d[+]*) note "RB108 THE REPAIR WRITES k AND s ONLY' 1
+qt108 rb8.rbthen 'RB108 then ' 1
+qt108 rb8.thenrb 'after the quarantine'\''s own --check (next, at the end of this log), the --redeploy printed there reads NS-G1 at its stage A before it asks you to type DEPLOY — answer anything but DEPLOY there if you only want that reading (by then it has taken its backup and begun its state file) —' 1
+qt108 rb8.qwintpost 'RB108 the three tax texts read QF-O12'\''s interim sentence after the rollback ($(rb_qw_say "$w")): nothing to restore' 1
+qt108 rb8.qwcapspost 'THE THREE TAX TEXTS ARE NOT ALL QF-O12'\''S INTERIM SENTENCE AFTER THE ROLLBACK ($(rb_qw_say "$w")): UNDER $BASELINE_VERSION THE SWITCH-ON WORDING NAMES FEES ITS QUOTATION LEAVES OUT (root docs/77 §QF.8.2) — ONCE THIS RUN HAS ENDED AND BEFORE ANY --redeploy, PUT THE KEPT TEXTS BACK WITH QD25'\''S RESTORE, ITS OWN COMMAND, ALONE:' 1
+qt108 rb8.master 'RB108 the installed $MASTER is $BASELINE_VERSION'\''s byte for byte (sha256 ' 1
+qt108 rb8.lmrb1 'LM-RB1 the installed files hold each of the ' 1
+qt108 rb8.rbps 'RB the assistant'\''s prompt is $BASELINE_VERSION'\''s, byte for byte, on this server'\''s own configuration — every conversation and the control ($PS_RB)' 1
+qt108 rb8.rbacross 'across the rollback' 10
+qt108 rb8.rbcall 'db_judge RB "${DBS_A:-}" "$DBS_RB" "across the rollback" strict' 1
+qt108 rb8.rbnoth 'the container already serves $BASELINE_COMMIT ($BASELINE_VERSION) — nothing to roll back; running the rollback checks' 1
+qt108 rb8.lkrb1nj 'LK-RB1 not judged: this run rolled nothing back — the container already served $BASELINE_COMMIT ($BASELINE_VERSION) when it began' 1
+qt108 rb8.notver 'the rollback did not verify (live=$(live_commit)). ' 1
+qt108 rb8.notverstop 'stop "the rollback did not verify (live=$(live_commit)). $PUTBACK_HAZARD$(pb_para rb) Put $BASELINE_VERSION back by hand, with its own command:$PUTBACK_SHOW"' 1
+qt108 rb8.hazard 'The put-back below copies 5.18.107'\''s files and counts nothing.' 1
+qt108 rb8.nfd '  Nothing further was done. Send the log file.' 1
+qt108 rb8.pbhead '  BEFORE ANY PUT-BACK BY HAND (IT WRITES NOTHING): Part QF' 1
+qt108 rb8.pbtoolline 'tools/set_config.php installed now, by sha256 on the host against the pin'\''"'\''"'\''s and %s'\''"'\''"'\''s: %s.' 1
+qt108 rb8.pbint '  The three tax texts read QF-O12'\''"'\''"'\''s interim sentence (rb_pre108): nothing to restore.' 1
+qt108 rb8.pbrb ' rb_pre108 printed the off commands and the wording before ROLLBACK; if a switch was left on and %s'\''"'\''"'\''s tools are now installed, the repair — %s'\''"'\''"'\''s own set_config from the release commit, printed above beside a command that does not run — is the route that remains.' 1
+qt108 rb8.nsnogo 'NO-GO ($c): $(ns_say "$n") reads on (p <plugin>/data/config.json, d <data>/config.json, k <data>/kyc_config.json, s the store row; no value is read out). ' 1
+qt108 rb8.nspd 'WHERE A SWITCH READS ON IN p OR d, SEND THE LOG FILE BEFORE ANYTHING ELSE: the repair below writes k and s only, and this script writes neither (root docs/77 §QF.15.3 QD14). ' 1
+qt108 rb8.applied '092 already in the copy'\''s ledger, applied by an earlier deploy' 0

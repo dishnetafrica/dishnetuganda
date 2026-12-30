@@ -1,0 +1,33 @@
+5.18.109's rehearsal (record), from its records — 2026-12-30T02:29:40Z
+step     passed   failed     PASS    FAILN  started-from
+part 1     3551        3     3551        3  chain2 (snap2)
+P2.1        195        0     3746        3  snap2
+P2.2         71        0     3817        3  P2.1
+P2.3         76        0     3893        3  P2.2
+P2.4         89        0     3982        3  P2.3
+P2.5         55        0     4037        3  P2.4
+P2.6         32        0     4069        3  P2.5
+109.0        85        0     4154        3  P2.6
+A1           68        0     4222        3  109.0
+A1b          57        0     4279        3  A1
+A2           98        0     4377        3  A1b
+A3          111        0     4488        3  A2
+B1           66        0     4554        3  A3
+B2           54        0     4608        3  B1
+B2b          66        0     4674        3  B2
+B3           30        0     4704        3  B2b
+B4           38        0     4742        3  B3
+C            34        0     4776        3  B4
+C2           68        0     4844        3  C
+D            36        0     4880        3  C2
+E            68        0     4948        3  D
+F            45        0     4993        3  E
+F2           78        0     5071        3  F
+G            96        0     5167        3  F2
+H1           58        0     5225        3  G
+H2           43        0     5268        3  H1
+H2b          43        0     5311        3  H2
+I            26        0     5337        3  H2b
+Z            25        0     5362        3  I
+the two readings of the total: agree
+RESULT: 5362 passed, 3 failed — of them 3 before 5.18.109's own sections (the chain's and 5.18.108's own), 0 since

@@ -1,0 +1,145 @@
+{
+ "checked": 182,
+ "resolution": [
+  {
+   "problem": "Review 2 P7 (partly in verify3): the remedy for a refused number was wrong",
+   "status": "resolved",
+   "reason": "\u00a7XT.1 now says a refused uCRM phone cannot be added to Part X's list as typed, because add() runs the same converter (NoAiList.php:130-131, verified). The remedy is now to retype the phone in uCRM, or to add the number the client writes from. The Inbox toggle passes '+digits' to add() (api_whatsapp.php:83). \u00a7XT.4.6, \u00a7XT.4.9 and \u00a7XT.7 say the same. The win-back's check of the record it already fetched is restored (WinBack.php:59)."
+  },
+  {
+   "problem": "1 (unsafe): an empty answer completed a pass and set reads_ok",
+   "status": "partly",
+   "reason": "Fixed: {} and [] are UNKNOWN (CrmApiClient.php:487 verified). reads_ok needs a row with a positive id, or the record asked for. A pass completes only with a row and the control client, else it is INDETERMINATE and alerted. N-XT4b has its control. The tests and the rehearsal cover {} and []. Remaining: the control proves only that the pass reached the control client, not that it reached the end of the list. A short page from a capped limit, a cut that recurs every pass, and every client created after the control client in id order all escape it (new problem 1)."
+  },
+  {
+   "problem": "2 (rule-breach): a number on both lists alerted through listed()",
+   "status": "resolved",
+   "reason": "held() reports the tag row. tagged() is used whenever a tag row holds the number: on the 8b1 event (no_ai_tag_id), in handleNoAiAlert, and in noAiDead with the central flag (AiReplyWorker.php:2048-2109 verified). XT-O3 is corrected. recipient() with $byLead=false skips the whole lead block (NoAiAlert.php:88-111), which holds both the wa_conversations.lead_id read and LeadMatcher::find. The test plants both leads and has a staff-only positive control."
+  },
+  {
+   "problem": "3 (unsafe): a national-form phone was read as a Ugandan number",
+   "status": "partly",
+   "reason": "Fixed: national-form phones are no longer stored. That covers a leading 0, or 9 bare digits (PhoneNumber.php:57-58). They are counted and listed by client id, with the number_removed exception, and XT-O19 decides. Remaining: PhoneNumber reads every string of 11 or more digits as international (:53-55). A foreign national number of 11 digits is still stored as a wrong number, and it is not listed (new problem 2)."
+  },
+  {
+   "problem": "4 (unverified-as-known): whether the client list is complete",
+   "status": "resolved",
+   "reason": "This is now UNVERIFIED in \u00a7XT.1, \u00a7XT.2.4 and \u00a7XT.4.4. No list call passes a lead or archived parameter (cron_sync.php:195; api_crm_misc.php:215, :1944; ReportingService.php:444, all verified). N-XT3 counts rows by isLead and isArchived, with a lead control drawn from KYC applications, and compares a list row with its by-id record. XT-O20 decides what follows."
+  },
+  {
+   "problem": "5 (contradiction): the budget arithmetic",
+   "status": "partly",
+   "reason": "Fixed: a run below one GET is deferred and recorded, and the retry share is max(20, intdiv(B,2)). The arithmetic for B=60 and B=30 matches JobBudget.php:14-20. Remaining: mayStart counts whole seconds, so 'the first retry GET always starts' fails whenever R=20 and a second boundary passes before the first GET. The alert text has no count for runs that had time for the retry GET but none for the reconcile, although \u00a7XT.4.4 says they are counted apart (new problem 6)."
+  },
+  {
+   "problem": "6 (wrong-fact): the refused-phone remedy and the win-back",
+   "status": "resolved",
+   "reason": "The remedy is corrected as in item 0. noAiHold($phone, $clientId, $client) holds in four ways: held(), heldClient by the exact id (:46), the record already fetched (:59) under the switch, and the unchanged anyActive() rule (:109). All the anchors were verified."
+  },
+  {
+   "problem": "7 (wording): 'UNKNOWN never changes anything'",
+   "status": "resolved",
+   "reason": "Names and \u00a7XT.3.1 item 2 now both say that UNKNOWN never adds, marks or lifts a hold, and never clears a mark. They also say it may put a client on the retry list and is counted."
+  },
+  {
+   "problem": "8 (wording): the Inbox toggle for a number on both lists",
+   "status": "resolved",
+   "reason": "\u00a7XT.4.9 replaces the answer 'The assistant is on for this number again.' (api_whatsapp.php:92) when a tag row still holds the number. It does the same, through held(), for the AI setup message 'Removed from the list. The assistant answers this number again.' (wa_ai_setup.php:334). Both strings were verified."
+  },
+  {
+   "problem": "9 (wording): marks were stated as facts, with no alert for mass marking",
+   "status": "partly",
+   "reason": "Fixed: the marks are worded 'uCRM no longer shows\u2026 check uCRM before releasing', Release asks for a confirmation, and there is a banner and an alert. Remaining: the alert counts only tag_removed, and only within one job run. Marks made by the webhook path, which is the exact scenario the design names, and marks spread across a multi-run pass never raise it. A mass number_removed caused by empty contacts fields is never counted (new problems 3 and 4)."
+  },
+  {
+   "problem": "10 (wording): lead conversion",
+   "status": "partly",
+   "reason": "\u00a7XT.2.4 is now right: $converted = $wasLead && !$isNowLead, an absent isLead counts as a lead (webhook.php:2531-2533), each message is sent only with a phone (:2552, :2566), and regular to lead sends nothing (:2577-2581). But \u00a7XT.6.2 and review 3 item 10 now say 'isLead is false or absent', which the code and \u00a7XT.2.4 contradict (new problem 5)."
+  },
+  {
+   "problem": "11 (unverified-as-known): 'Stop retrying' was recorded only in a log line",
+   "status": "resolved",
+   "reason": "The act is now kept as stopped_by='staff #N' and stopped_at on the retry row. Two triggers refuse UPDATE and DELETE, and the upsert uses DO UPDATE \u2026 WHERE stopped_by IS NULL. SQLite UPSERT is already used in the code (WaSendBudget.php:788). The self-check count of 10 is consistent with the objects listed. Residual note: there is no un-stop. After a stop, a later failed re-read, from the webhook or from Check, leaves the row as it is, so the client is never retried or alerted again, and only the reconcile reads it. XT-O16 should say so."
+  }
+ ],
+ "problems": [
+  {
+   "wrong": "\u00a7XT.4.4 step 3: 'A pass is complete only when it read at least one row with a positive id and saw the control client'. 'The residue. A pass cut short by an empty answer after the control client is not caught. If N-XT3 shows the list is ordered by id, a control client with a high id narrows that.' \u00a7XT.4.4 (a): 'A short page, or an empty one ([] or {}), ends the pass.'",
+   "correct": "The control shows that the pass reached the control client, not that it reached the end of the list. Three early endings after the control client still read as complete. (1) An empty answer, which the draft names. (2) A short page: if uCRM or a proxy caps limit below 100, every page is short and the pass ends after page 1. The reader the job copies has the same rule (scripts/part-e-readings.php:90). (3) In id order, every client created after the control client sorts after it. A fixed 'high id' control therefore drifts toward the middle of the list, and new clients, the ones most likely to be newly tagged, always fall in the uncovered tail. If the cut recurs on every pass (a cap or a proxy), those clients are never read. A tagged one whose webhook was lost is then answered indefinitely, and no alert fires. \u00a7XT.1 and \u00a7XT.7 do not name this. Needed: a tail control. For example, the pass must reach the highest client id known locally (client.add upserts the index at webhook.php:928, so new clients are there), or its row count must fall within a margin of the last complete pass's. Otherwise the pass is INDETERMINATE. Or name the gap as a limit.",
+   "source": "design \u00a7XT.4.4 steps 2(a), 2(c), 3; scripts/part-e-readings.php:86-90; R/webhook.php:928; CLAUDE.md 'Credible evidence' (a negative result needs a positive control)",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "Names: '\"Written with a country code\" means a phone that PhoneNumber reads as international: it has a leading +, a 00 prefix, or 11 or more digits'. \u00a7XT.3 table, option C: 'Wrong customer: None for phones written with a country code'. \u00a7XT.2.5: 'So the sync stores only phones written with a country code'.",
+   "correct": "PhoneNumber reads any string of 11 or more digits as already international (PhoneNumber.php:53-55), whether or not it starts with a country code. Take a foreign mobile written nationally in 11 digits with no leading 0, such as an 11-digit mainland Chinese mobile or a Brazilian mobile with its area code. It becomes '+1\u2026', and NoAiList::convert keeps a non-256 number as typed (NoAiList.php:62-70). The sync then stores a number that belongs to someone else, and the tagged client, who writes from their real number, is answered. The phone is neither in national form nor refused, so the screen never lists the client, and the number_removed exception does not apply. This is review 3 problem 3's misread in another form. 'Wrong customer: None' is wrong for it, and \u00a7XT.1 and \u00a7XT.7 do not name it. Also, 'national form has a leading 0' holds only below 11 digits: a longer string with a leading 0 is refused at :54. Needed: name this as a limit, and either treat a phone of 11 or more digits with no '+' and no '00' as ambiguous (counted and listed like national form), or have N-XT4 count that form separately before XT-O19 is decided.",
+   "source": "R/lib/PhoneNumber.php:49-58; R/lib/NoAiList.php:59-70; design Names, \u00a7XT.2.5, \u00a7XT.3 table, \u00a7XT.4.2 step 4, \u00a7XT.6.1 N-XT4",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.4.2: 'A tag deleted in uCRM may fire one client.edit per tagged client (UNVERIFIED). If it does: every row is marked; nothing is released; the many-marked alert goes (\u00a7XT.4.12).' \u00a7XT.4.6: 'The tag is deleted \u2026 the many-marked alert goes'. \u00a7XT.3.1 item 6: 'A run that marks two or more clients raises an alert'.",
+   "correct": "\u00a7XT.4.12 and \u00a7XT.4.9 define the alert and the banner as 'One run marks two or more clients tag_removed'. That count is wa_no_ai_tag_runs.tag_removed_clients, which belongs to a job run. Marks made on the webhook path belong to no run. If uCRM fires client.edit for each client, the webhooks mark every row, the next runs find them already marked, and the alert never goes, in exactly the case the design names. Without webhooks, a deleted tag is seen over one pass, and in list or sweep mode a pass spans many runs. A handful of tagged clients spread across many pages gives 0 or 1 marks per run, so again no alert. \u00a7XT.3.1 item 6 also says 'marks' where \u00a7XT.4.12 counts only tag_removed. Needed: count marks over a time window across both paths (for example marked_at in the last 24 h, read from wa_no_ai_tag), and count both kinds.",
+   "source": "design \u00a7XT.3.1 item 6, \u00a7XT.4.1 (runs table), \u00a7XT.4.2, \u00a7XT.4.3, \u00a7XT.4.6, \u00a7XT.4.9, \u00a7XT.4.12; R/webhook.php:2456-2489",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.2 step 2 note: 'An empty tag or contacts field passes (b) or (c). That includes a {} that decodes to [] (R/lib/CrmApiClient.php:487).' Step 5: 'each active row whose number is not in S is marked number_removed, unless the client has a national-form or refused phone'.",
+   "correct": "An empty contacts field gives an empty S with no national-form or refused phone. That field may be a real client with no contacts, or a {} the decoder cannot tell from []. Every active row of a TAGGED client is then marked number_removed, so an empty read marks. If uCRM or a proxy started returning contacts as {} for every client, every tagged client's rows would read 'uCRM no longer shows this number \u2014 check uCRM before releasing'. No alert or banner covers number_removed, because the many-marked signal counts only tag_removed. The rows still hold, so nothing is released, but each staff member's check is the only guard left. Needed: treat an empty contacts field on a TAGGED client that has active rows as UNKNOWN for marking (count it and list it, mark nothing), or at least count number_removed in the mass-mark alert.",
+   "source": "R/lib/CrmApiClient.php:487; design \u00a7XT.4.2 steps 2(c), 4, 5; \u00a7XT.4.9; \u00a7XT.4.12",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.4.7 table: 'R/lib/OfferAudience.php:175 | A second $col('no_ai', 'SELECT phone FROM wa_no_ai_tag WHERE active = 1'), under the same code'. \u00a7XT.7: 'never matches on the last 9 digits. That holds for the hold.' \u00a7XT.4.5: 'no last-9 rule'.",
+   "correct": "Under 'the same code', each list phone goes through OfferAudience's $add (OfferAudience.php:147-158). When OfferAudience::digits cannot parse a value, it falls back to the value's last nine digits in a 'loose' set, and the audience check excludes any candidate whose last nine digits match (:284, :295). digits() runs PhoneNumber::international on the stored digits without a '+' (:58-63). A stored international number of exactly 10 digits is neither 11 or more digits nor 9, so digits() returns null and the number is matched on its last nine digits. The new table's CHECK and the converter both accept such numbers (10\u201315 digits, MIN_INTERNATIONAL 10, a non-256 number kept as typed). A tag row would then withhold offers from an untagged customer whose number shares those nine digits. That direction withholds rather than sends, and Part X behaves the same today, but it is last-9 matching at a holding site, which contradicts \u00a7XT.7. Needed: read wa_no_ai_tag into an exact set that bypasses the loose fallback, or state the exception.",
+   "source": "R/lib/OfferAudience.php:58-70, :147-158, :175, :284, :295; R/lib/PhoneNumber.php:32, :53-58; R/migrations/092_wa_no_ai.sql:23; CLAUDE.md (never match a phone loosely)",
+   "kind": "rule-breach"
+  },
+  {
+   "wrong": "\u00a7XT.6.2: 'If that application is a lead and uCRM's isLead is false or absent, it may send \"Lead Converted!\" to the agent and \"Welcome to DishNet!\" to the customer'. \u00a7XT.8, review 3 item 10: 'messages go only for a lead application whose uCRM isLead is false or absent'.",
+   "correct": "An absent isLead counts as a lead. $isNowLead = $client['isLead'] ?? true (webhook.php:2532), so $converted = $wasLead && !$isNowLead is false and nothing is sent. Only an isLead that is present and false sends (:2531-2533; agent at :2552/:2558; customer at :2566/:2572). \u00a7XT.2.4 itself says 'An absent isLead counts as a lead', so the draft contradicts itself. The error is conservative for XT-S1, but it is wrong.",
+   "source": "R/webhook.php:2531-2581; design \u00a7XT.2.4, \u00a7XT.6.2, \u00a7XT.8 review 3 item 10",
+   "kind": "wrong-fact"
+  },
+  {
+   "wrong": "\u00a7XT.4.4: 'Since B \u2265 20 in a run that is not deferred, the first retry GET always starts when the list holds a client.' \u00a7XT.4.14: 'B = 20 and B = 30 each start exactly one retry GET.' \u00a7XT.4.4: '20 \u2264 B < 40 \u2026 the read-failure alert counts such runs apart from uCRM failures (\u00a7XT.4.12)'.",
+   "correct": "mayStart uses time() in whole seconds (JobBudget.php:19-20), and start is taken before the job opens the store and reads the retry list. Whenever R = 20 (every B below 42), the first retry GET needs time() + 20 \u2264 start + 20, so it must still be the same second as start. If a second boundary passes in between, no retry GET starts. So 'always' does not hold, and a wall-clock test of it would be flaky. Make the first check with now = start, or give R a margin. Separately, \u00a7XT.4.12's alert text names only 'R runs, D deferred \u2026, F that could not read uCRM'. A run that had time for its retry GET but none for the reconcile fits none of these, or lands in F and blames uCRM, which is what review 3 problem 5 asked to avoid. Needed: add that count to the text, or say which count such runs fall in.",
+   "source": "R/lib/JobBudget.php:14-20; design \u00a7XT.3.1 item 4(a), \u00a7XT.4.4, \u00a7XT.4.12, \u00a7XT.4.14",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.4 (b): 'One filtered read lists the tagged clients.' N-XT4b: 'If one is named, one GET with it \u2026 A filter that answers every client (N-XT3's count) is not used.'",
+   "correct": "Whether a filtered client list is paged, or capped by a default limit, is UNVERIFIED. Every list call in the code passes its own limit (cron_sync.php:195; api_crm_misc.php:215, :1944; ReportingService.php:444). If uCRM caps an unparametrised list, one filtered read returns only the first tagged clients. The control client may still be among them, so the pass reads as complete, and the later tagged clients are added only by the webhook. Needed: page the filtered read with limit and offset, as the list is paged, and have N-XT4b compare its row count with N-XT3's 'How many rows carry id 19'.",
+   "source": "R/cron_sync.php:195; R/includes/api/api_crm_misc.php:215, :1944; R/lib/ReportingService.php:444; design \u00a7XT.4.4 (b), \u00a7XT.6.1 N-XT3, N-XT4b",
+   "kind": "unverified-as-known"
+  },
+  {
+   "wrong": "\u00a7XT.4.6: 'A client is archived or deleted in uCRM | Its rows stay. Its reads fail (404 for archived clients is UNVERIFIED), so it stays on the retry list. After no_ai_tag_unread_days it is listed by client id with a daily alert.' XT-O8: 'Keep it held and show it.'",
+   "correct": "A client reaches the retry list only through a failed by-id read: a webhook re-read, Check, the retry list itself, or filter mode's second cursor. The path does nothing on client.delete or client.archive (webhook.php:3896-3899). List and sweep modes read only the clients the list returns (\u00a7XT.4.4 (a), (c)). In those two modes a deleted client is never read again, and neither is an archived one if the list omits it (N-XT3). Its rows hold unmarked, and it is never listed as unreadable or alerted. Holding is the safe direction, but XT-O8's 'show it' is not delivered, and the \u00a7XT.4.6 row is wrong for two of the three modes. Needed: in list and sweep modes, read by id the clients with active rows that a complete pass did not return, as filter mode does.",
+   "source": "R/webhook.php:3896-3899; design \u00a7XT.4.2 step 2, \u00a7XT.4.4 (a)-(c), \u00a7XT.4.6, XT-O8",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.1: '`lifted_by` must be `staff #N` \u2026 There is no value the sync could write to lift a row.'",
+   "correct": "The CHECK constrains the form of lifted_by, not who wrote it: any code may store 'staff #1'. Check a client now even hands applyClient a 'staff #N' value (\u00a7XT.4.2, \u00a7XT.4.9). What stops an automatic lift is that no writer is coded to lift, and the weakened copy 'any automatic lift, by the webhook, the job or the check' (\u00a7XT.4.14) enforces that. Say that the schema refuses a lift without a staff-shaped actor, and that the tests guard the rest.",
+   "source": "design \u00a7XT.4.1, \u00a7XT.4.2 step 7, \u00a7XT.4.9 (Check), \u00a7XT.4.14",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.4.4: 'Dispatch is in table order (:327). So a cycle that reaches offers_send has already refreshed the holds that offers read.'",
+   "correct": "That is true only in cycles where the sync is due. Its interval is 540 s and offers_send's is 240 s (master.php:311), on a heartbeat of about 300 s, and a job runs only once its elapsed time reaches its interval (:352-367). So the sync runs about every other cycle, and offers_send runs every cycle. In the other cycles, offers read the holds from the previous sync, about five minutes old. Harmless, because the holds are local, but the sentence overstates it.",
+   "source": "R/cron/master.php:105-110, :308-311, :327, :352-367",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.4.9, Inbox, held by the tag only: the label adds '\u2014 uCRM no longer shows it; waiting for staff' when the row is marked, but 'Its title reads: \"Client #C carries the uCRM tag \"No Auto Reply\". \u2026\"'",
+   "correct": "On a row marked tag_removed or number_removed, the title states the opposite of the label. The title should depend on the mark, for example: 'Client #C carried the uCRM tag at a past read; uCRM no longer shows it. Check uCRM, then release the number on AI setup.'",
+   "source": "design \u00a7XT.4.9 (Inbox status and label)",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.7: 'the website chat, which has no number (`R/web_chat.php:431`)'",
+   "correct": ":431 is a catch. The brain is called directly at :430, and 'A web visitor has no phone number' is at :23.",
+   "source": "R/web_chat.php:23, :429-432",
+   "kind": "wording"
+  }
+ ]
+}

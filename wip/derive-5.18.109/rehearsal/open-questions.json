@@ -1,0 +1,19 @@
+{
+ "rehearse": [
+  "The 108 chain's two comparisons against HEAD's retired wording wrappers (S108H :972 and :4500) now fail since 246a725. Should the 109 cut re-point them to 3302c88 (asserted, recommended), or should 5.18.108's harness be fixed in place, or should the two be recorded as known chain failures?",
+  "Production never set Part QF's two switches, but the 108 chain leaves both at '0'. Should 109-pre clear them to absent with 5.18.108's own set_config --clear (recommended, modelling production), or keep '0', which also reads off?",
+  "H12 plants a real PARTIAL through the pin's runner: a table named as 093's last index, a boot, then the table dropped. Is that acceptable as the 'PARTIAL 093 after the copy'? It must first be shown in memory on a book made by the pin's runner that the error is non-safe, the self-check row reads 6/6, and repair-093's standing() reads REPAIRABLE.",
+  "Is the stand-in web's boot line before or after the H9 redirect point in public.php? N17a (V1 after 093's boot) and N17b (before it) need both orders. If the store boots before the redirect, N17b must combine .noboot109 with the redirect.",
+  "Part 2 (108's own sections from snap2 to snap3) must run twice: once for development, to make dev snap3 for the measuring run, and once for the record on the committed final script and harness. Is that cost of about 2 h 20 min each, split into six steps, accepted, or may the development part 2 be declared the record's?",
+  "Chain2 is reused as part 1 only if nothing the chain reads changed since 6cbd536. The plugin's working tree changed in one Twig template (16c3c35). Confirm that no stage of the 93–107 chain reads the working tree's plugin files; installs come from Git commits through install_commit.",
+  "Resuming puts the sandbox clock at the snapshot's reading plus 60 s, never at wall time. Is this deviation from 5.18.108's restores (whose clock jumped by days) accepted?",
+  "Display variables: is the derivation's set exactly the 20 named in HANDOFF (owner_cmds' 19 plus FW_WORDING_CMD), so that VB109_WANT's 20 plants follow it? VB109_WANT itself is measured on the final script, never typed."
+ ],
+ "seed": [
+  "FX-9: are Part QF's two keys absent in production, or '0'? Nothing records it. S0 makes them absent with 5.18.108's own set_config --clear, and the chain's '0'-present form is kept as a variant.",
+  "F17: with the runner's own PARTIAL (a planted BEFORE INSERT trigger on _schema_checks), 093 has no _schema_checks row. Does LK-CA2's '+093:6/6' check then count as a 093 failure (bad093, so PASSED — 093 NOT WHOLE) or as a FAIL (so FAILED)? Read it from the script's text before the case is written.",
+  "FX-1: 108's harness at HEAD compares the clone's 3302c88 wording files with HEAD's at rehearse.sh:972 and :4500. Four of the six differ, so both checks fail on any re-run. Should 108's harness be corrected at HEAD, or should only 109's cut re-point both lines?",
+  "F16: should master's pass after the copy act on the planted revivable follow-ups? It would send through the Evolution stand-in outside any run, which 108-10a's reading counts.",
+  "F7: does production hold a hardware-list row named like the withheld support product? It is unrecorded, so S0 has none."
+ ]
+}

@@ -1,0 +1,795 @@
+{
+ "a": {
+  "edits": [
+   {
+    "file": "wip/rehearsal-5.18.108/parts/part3.texts",
+    "old": "qt108 neg092108 'negative control (092)' 0",
+    "new": "qt108 neg092108 'negative control (092)' 0\nqt108 a14prev108 '; it began after $BASELINE_VERSION'\\''s copy ($(utc_of \"$PREV_COPY\"))' 1\nqt108 a14none108 'A14 no copy time of $BASELINE_VERSION'\\''s deploy is recorded in ' 1",
+    "why": "C-pre11-A14: register A14's ok-line clause (deploy :13338, grep -cF 1) and the fallback note's words up to the path (:13334, grep -cF 1)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part3.sh",
+    "old": "  \"108-pre11e SA adds no uCRM request: the --check's service-plans requests ($PLANREQ108) exactly those of a copy with SA's stage taken out, which is GO too and carries none of SA's lines (the weakening bit)\"",
+    "new": "  \"108-pre11e SA adds no uCRM request: the --check's service-plans requests ($PLANREQ108) exactly those of a copy with SA's stage taken out, which is GO too and carries none of SA's lines (the weakening bit)\"\n# \u2500\u2500 pre11f \u2014 A14 reads 5.18.107's copy time (build notes, part 3; review 4, C-pre11-A14). PC11_108 is the copy time the\n# script takes: the latest COPY_AT in $RECS/dnb-5.18.107's state file or beside it \u2014 5.18.107's own record, linked at\n# pre0d \u2014 re-read here by the script's rule (COPY_AT= lines, digits only, the largest). A14's ok line on pre11's --check\n# must name it, as utc_of renders it, as the copy the quarantine's --check began after, and A14's \"no copy time\" note must\n# be absent: the clause is that note's positive control in the same state, the two being the script's two branches. The\n# control on the control: the same --check with DNB_PREV_OUT at an empty folder of this rehearsal's own takes the other\n# branch \u2014 GO, the note naming that folder's state file, the ok line without the copy \u2014 so the absent note is a reading\n# that bites. The folder is only read, and stays empty. \u2500\u2500\nPC11_108=\"$(for pf11_108 in \"$RECS/dnb-$BV108/state-$BV108.env\" \"$RECS/dnb-$BV108/state-$BV108.env\".prev-*; do [ -f \"$pf11_108\" ] && sed -n 's/^COPY_AT=//p' \"$pf11_108\"; done 2>/dev/null | grep -xE '[0-9]+' | sort -n | tail -1)\"\nPCU11_108=\"$(date -u -d \"@${PC11_108:-none}\" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)\"   # utc_of's form (deploy :2723)\nPE11_108=\"$R108/case/108-pre11f/prev-empty\"; mkdir -p \"$PE11_108\"\nfresh108; O11F_108=\"$(run108c --env \"DNB_PREV_OUT=$PE11_108\" --check)\"; a13keep108 \"108-pre11f\" \"$O11F_108\" >/dev/null\ncheck \"$( [ \"$(n103 \"$PC11_108\")\" -ge 1 ] && [ -n \"$PCU11_108\" ] && echo read)|$(okline \"$O11_108\" A14 \"$(qtr108 a14prev108 '$BASELINE_VERSION' \"$BV108\" '$(utc_of \"$PREV_COPY\")' \"$PCU11_108\")\")|$(noteline \"$O11_108\" A14 \"$(qtr108 a14none108 '$BASELINE_VERSION' \"$BV108\")\")|$( [ -d \"$PE11_108\" ] && find \"$PE11_108\" -mindepth 1 2>/dev/null | grep -c .)|$(checkgo108 \"$O11F_108\")|$(noteline \"$O11F_108\" A14 \"$(qtr108 a14none108 '$BASELINE_VERSION' \"$BV108\")$PE11_108/state-$BV108.env\")|$(okline \"$O11F_108\" A14)|$(okline \"$O11F_108\" A14 \"$(qtr108 a14prev108 '$BASELINE_VERSION' \"$BV108\" '$(utc_of \"$PREV_COPY\")' \"$PCU11_108\")\")\" \\\n      \"read|yes|no|0|yesnono0|0|0|samekey|0|yes|yes|no\" \\\n  \"108-pre11f A14 on pre11's --check reads $BV108's copy time through pre0d's link: its ok line says the quarantine's --check began after $BV108's copy ($PCU11_108 \u2014 COPY_AT $PC11_108, the latest in $RECS/dnb-$BV108's state file or beside it), and no 'no copy time' note; the control on the control, the same --check with DNB_PREV_OUT at an empty folder (empty after it): GO, A14's note naming that folder's state file, its ok line without the copy\"",
+    "why": "C-pre11-A14 (verifier's corrected form): assert A14's reading of the copy time on pre11's --check \u2014 the ok-line clause rendered with BV108 and the UTC of the linked COPY_AT (positive), the fallback note absent (negative, same state) \u2014 and one extra --check with DNB_PREV_OUT at an empty folder under $SB that prints the note and not the clause (the reading shown to bite)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/part5.texts",
+    "old": "qt108 p5.saokkeep ' and keep every other; the planted archived true row left out by both and the planted archived 1 kept by both (the controls)' 1",
+    "new": "qt108 p5.saokkeep ' and keep every other; the planted archived true row left out by both and the planted archived 1 kept by both (the controls)' 1\nqt108 p5.sacache '. The assistant'\\''s list follows after its 60-second catalogue cache; the website up to 10 minutes after the copy (public_prices_cache.json; browsers max-age=300; root docs/77 \u00a7QF.15.3 QD18, QD34)' 1\nqt108 p5.saaftc ' The website reads the change up to 10 minutes after the copy (public_prices_cache.json; browsers max-age=300; root docs/77 \u00a7QF.15.3 QD34)' 1",
+    "why": "C-4a-QD34: register the SA-CA1 ok line's cache clause (deploy :8313, grep -cF 1) and the --after-only note's cache tail (:8300, grep -cF 1), each contiguous with p5.saokkeep / p5.saafter"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "\"$(kv108 \"$UP4D4_108\" true)\")$(qtv108 p5.saokkeep)\")",
+    "new": "\"$(kv108 \"$UP4D4_108\" true)\")$(qtv108 p5.saokkeep)$(qtv108 p5.sacache)\")",
+    "why": "C-4a-QD34 (extra coverage, corrected_fix): 4d4's SA-CA1 ok line read with its cache clause"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "SA-CA1 the installed code leaves out exactly the 0 plan(s) and keeps every other, its two controls holding \u2014 PASSED",
+    "new": "SA-CA1 the installed code leaves out exactly the 0 plan(s) and keeps every other, its two controls holding, the assistant's 60-second cache and the website's named (public_prices_cache.json, max-age=300; QD18, QD34) \u2014 PASSED",
+    "why": "C-4a-QD34: 4d4's label says what is now read"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "\"$(kv108 \"$UP4A_108\" trueids)\")$(qtv108 p5.saokkeep)\")",
+    "new": "\"$(kv108 \"$UP4A_108\" trueids)\")$(qtv108 p5.saokkeep)$(qtv108 p5.sacache)\")",
+    "why": "C-4a-QD34 (map-cases 4a, the required site): 4a''' SA-CA1 okline gains the cache clause as one more contiguous fragment"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "(#$(kv108 \"$UP4A_108\" trueids)), the controls holding; ME-CA1",
+    "new": "(#$(kv108 \"$UP4A_108\" trueids)), the controls holding, the assistant's 60-second cache and the website's named (public_prices_cache.json, max-age=300; QD18, QD34); ME-CA1",
+    "why": "C-4a-QD34: 4a''' label says what is now read"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "|$(has \"$O4A_108\" \"$(qtv108 p5.afterwait)\")\" \\",
+    "new": "|$(has \"$O4A_108\" \"$(qtv108 p5.afterwait)\")|$( [ \"$(grep -lF -- \"$(qtv108 p5.afterwait)\" \"$R107\"/run-*.txt 2>/dev/null | grep -c .)\" -ge 1 ] && echo read107)\" \\",
+    "why": "C-4h-afterwait / S-2: the count-0 absence paired with pre11a's read107 control in the same check (107-5h's deploy printed 'after a wait of', 107 rehearse.sh:1703, a run file under $R107)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "      \"yes|differ|yes|0|no|no|no\" \\",
+    "new": "      \"yes|differ|yes|0|no|no|no|read107\" \\",
+    "why": "C-4h-afterwait / S-2: expected value of the new control field"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "no MG-CA2, no 'waiting up to', no 'after a wait of' anywhere (QD5)\"",
+    "new": "no MG-CA2 and no 'waiting up to' anywhere (QD5); no 'after a wait of' \u2014 $BV108's MG-CA1 wait, retired (QD5, QD6): $V108's script holds none (108-0q), the script's static truth, never a finding about D1, and the same reading finds it in $BV108's own runs (107-5h)\"",
+    "why": "C-4h-afterwait / S-2: the label states the absence as the script's static truth, not an observation of D1"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "SA-CA1 \"$(qtv108 p5.saafter)\")",
+    "new": "SA-CA1 \"$(qtv108 p5.saafter)$(qtv108 p5.saaftc)\")",
+    "why": "C-4a-QD34 (extra coverage, corrected_fix): 4i/4d5's --after-only note read with its cache tail"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part5.sh",
+    "old": "4d5 SA-CA1 'judges the archived plans' skip in the deploy run \u2026 --after-only reads none';",
+    "new": "4d5 SA-CA1 'judges the archived plans' skip in the deploy run \u2026 --after-only reads none', the website's cache named (public_prices_cache.json, max-age=300; QD34);",
+    "why": "C-4a-QD34: 4i label says what is now read"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/part6.texts",
+    "old": "qt108 p6.s2 '                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new' 1",
+    "new": "qt108 p6.s2 '                    2. The plans (QF-O15): a. rename the two plans step 2a names; b. at once, create the two new' 1\nqt108 p6.s2c '                    public_prices_cache.json, and max-age=300 in browsers (QD34) \u2014 each showing what step 2'\\''s' 1",
+    "why": "C-4a-QD34: register step 2's cache sentence line (deploy :16306, 20-space indent, grep -cF 1)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/part6.texts",
+    "old": "qt108 p6.s7 '                    7. The checks: --after-only again (check it, above) \u2014 LK-AO then names the switch-on and the' 1",
+    "new": "qt108 p6.s7 '                    7. The checks: --after-only again (check it, above) \u2014 LK-AO then names the switch-on and the' 1\nqt108 p6.s7c '                    10 minutes after step 2c, lists no inactive or archived plan (its cache; QD34); the first chat,' 1",
+    "why": "C-4a-QD34: register step 7's cache sentence line (deploy :16352, 20-space indent, grep -cF 1)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "for k108 in p6.step0 p6.s1 p6.s2 p6.s3 p6.s4 p6.s5 p6.s6 p6.s7; do",
+    "new": "for k108 in p6.step0 p6.s1 p6.s2 p6.s2c p6.s3 p6.s4 p6.s5 p6.s6 p6.s7 p6.s7c; do",
+    "why": "C-4a-QD34: 6a counts step 2's and step 7's cache lines once each beside the step lines"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "      \"yes|1|1,1,1,1,1,1,1,1|ordered|no|no|no\" \\",
+    "new": "      \"yes|1|1,1,1,1,1,1,1,1,1,1|ordered|no|no|no\" \\",
+    "why": "C-4a-QD34: expected value with the two cache lines (ten 1s)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "the header, step 0 (N-QF13 first) and steps 1\u20137 once each, in order; no REDEPLOY capitals",
+    "new": "the header, step 0 (N-QF13 first) and steps 1\u20137 once each, in order, step 2's and step 7's sentences naming the feed's cache once each (public_prices_cache.json, max-age=300; QD34); no REDEPLOY capitals",
+    "why": "C-4a-QD34: 6a label says what is now read"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+    "old": "|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$O2A108\")|$(noteline \"$O2A108\" LK-G1 \"$(pf108 p4.lkdis -)\")\" \\",
+    "new": "|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$O2A108\")|$( [ \"$(grep -lF -- \"$(qtv108 neg092108)\" \"$R107\"/run-*.txt 2>/dev/null | grep -c .)\" -ge 1 ] && echo read107)|$(noteline \"$O2A108\" LK-G1 \"$(pf108 p4.lkdis -)\")\" \\",
+    "why": "S-2 (2a site): neg092108's count-0 absence paired with pre11a's read107 control in the same check"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+    "old": "      \"yesnono0|0|0|samekey|0|yes|ledger|yes|0|yes\" \\",
+    "new": "      \"yesnono0|0|0|samekey|0|yes|ledger|yes|0|read107|yes\" \\",
+    "why": "S-2 (2a site): expected value of the new control field"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part4.sh",
+    "old": "QF-G2 passes 092 over, no line logged; no 'negative control (092)' line (QD5); LK-G1: file and store disagree on no key\"",
+    "new": "QF-G2 passes 092 over, no line logged; no 'negative control (092)' line \u2014 $BV108's, retired (QD5): $V108's script holds none (108-0q), the script's static truth, and the same reading finds it in $BV108's own runs; LK-G1: file and store disagree on no key\"",
+    "why": "S-2 (2a site): label states the absence as the script's static truth, not an observation of the run"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+    "old": "|$(has \"$DRD108\" \"$(qtv108 rb8.applied)\")|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$DRD108\")|$(sget108 \"$STATE108\" REDEPLOY)|$(live)\" \"yes|no|0|1|$P108\" \\",
+    "new": "|$(has \"$DRD108\" \"$(qtv108 rb8.applied)\")|$( [ \"$(grep -lF -- \"$(qtv108 rb8.applied)\" \"$R107\"/run-*.txt 2>/dev/null | grep -c .)\" -ge 1 ] && echo read107)|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$DRD108\")|$( [ \"$(grep -lF -- \"$(qtv108 neg092108)\" \"$R107\"/run-*.txt 2>/dev/null | grep -c .)\" -ge 1 ] && echo read107)|$(sget108 \"$STATE108\" REDEPLOY)|$(live)\" \"yes|no|read107|0|read107|1|$P108\" \\",
+    "why": "C-5f-applied / S-2 (5f' site): rb8.applied and neg092108 each paired with read107 over $R107/run-*.txt (5.18.107's dredeploy107 asserted both present, 107 rehearse.sh:1759)"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part7.sh",
+    "old": " \u2014 $BV108's 'applied by an earlier deploy' and its negative control gone (QD5); REDEPLOY 1 in the state file;",
+    "new": "; no '092 already in the copy's ledger, applied by an earlier deploy' and no 'negative control (092)' \u2014 $BV108's, retired (QD5): $V108's script holds neither (108-0q), the script's static truth, and the same reading finds each in $BV108's own runs (its redeploys); REDEPLOY 1 in the state file;",
+    "why": "C-5f-applied / S-2: 5f' label states the absences as the script's static truth with the read107 control, not findings about the run"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "\")|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$DRD108\")|$(jv108 quote_fees_enabled)|",
+    "new": "\")|$(grep -cF -- \"$(qtv108 neg092108)\" <<<\"$DRD108\")|$( [ \"$(grep -lF -- \"$(qtv108 neg092108)\" \"$R107\"/run-*.txt 2>/dev/null | grep -c .)\" -ge 1 ] && echo read107)|$(jv108 quote_fees_enabled)|",
+    "why": "S-2 (9b'' site, rehearse.sh:4392): neg092108 paired with pre11a's read107 control in the same check"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "      \"yes|0|\\\"0\\\"|",
+    "new": "      \"yes|0|read107|\\\"0\\\"|",
+    "why": "S-2 (9b'' site): expected value of the new control field"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "never judged; no 'negative control (092)' line (QD5); the --redeploy wrote no switch",
+    "new": "never judged; no 'negative control (092)' line \u2014 $BV108's, retired (QD5): $V108's script holds none (108-0q), the script's static truth, and the same reading finds it in $BV108's own runs; the --redeploy wrote no switch",
+    "why": "S-2 (9b'' site): label states the absence as the script's static truth"
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/build-notes.md",
+    "old": "  the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.",
+    "new": "  the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.\n\n## Review 4 (the built harness, 14 Dec) \u2014 applied\n\n`review4-built.json`: nine minor findings in two lenses, coverage (C-\u2026) and soundness (S-\u2026), each with a verifier's\nverdict \u2014 six confirmed, three partly (C-pre11-A14, C-4a-QD34, S-5), those three applied in the verifier's corrected form.\nThe four C findings and S-2 are fixed in parts 3\u20138 (agent A); S-1, S-3, S-4 and S-5 in parts 2, 6 and 8 (agent B). Every\nnew registered text is counted on the script with grep -cF (1 each) for 108-0q; every new negative reading has its\npositive control in the same state.\n\n- **C-pre11-A14.** Part 3's \"pre11 then asserts A14's reading of the copy time\" was not built; it is now **108-pre11f**.\n  The latest COPY_AT in `$RECS/dnb-$BV108`'s state file or beside it (5.18.107's own record, re-read by the script's rule)\n  must be named in A14's ok line on pre11's `--check` as utc_of renders it (`a14prev108`, deploy :13338), and A14's \"no\n  copy time\" note (`a14none108`, its words up to the path, :13334) must be absent: the clause is the note's positive\n  control in the same state, the two being the script's two branches. The control on the control is one more `--check`,\n  with `DNB_PREV_OUT` at an empty folder under `$R108/case`: GO, the note naming that folder's state file, no clause. The\n  finding's \"the link may not take effect\" is dropped (pre0d reads the very path PREV_STATE resolves to); what pre11f adds\n  is the script's own reading, so an inherited `DNB_PREV_OUT` or a changed A14 reader now fails it. Left: no case makes the\n  PREV_COPY gate refuse (nor did 106-pre1d) \u2014 a further case, beyond this reading.\n- **C-4a-QD34.** QD34's cache clause is read wherever the feed is checked: `p5.sacache` (the SA-CA1 ok line from \"(the\n  controls).\" on, deploy :8313) joined to `p5.saokkeep` in 4a''' (map-cases 4a) and, as extra coverage, in 4d4;\n  `p5.saaftc` (the `--after-only` note's tail, :8300) joined to `p5.saafter` in 4i (4d5); and, in 6a, step 2's and step\n  7's cache sentences (`p6.s2c` :16306, `p6.s7c` :16352), each counted once beside the step lines (ten 1s).\n- **C-5f-applied.** 5f\u2032's `rb8.applied` (count 0) now carries pre11a's control in the same check: the same reading over\n  `$R107/run-*.txt` finds the text in 5.18.107's own redeploys (dredeploy107, 107 rehearse.sh:1759) \u2014 `read107`; its\n  `neg092108` field gets the same control. The label says the script holds neither (108-0q) instead of reporting a finding\n  about the run.\n- **C-4h-afterwait.** 4h's `p5.afterwait` (count 0) carries the same control: 5.18.107's MG-CA1 FAIL line holds the text\n  in 107-5h's deploy (107 rehearse.sh:1703), a run file under `$R107` \u2014 `read107`. The label calls the absence the\n  script's static truth, never a finding about D1; 4h's 'MG-CA2' and 'waiting up to' (counts 3 and 1) stay readings of the\n  run.\n- **S-2.** Resolved once at each site of the class, in pre11a's form (pre11a unchanged): 2a's `neg092108`, 4h's\n  `p5.afterwait`, 5f\u2032's `rb8.applied` and `neg092108`, and 9b\u2033's `neg092108` are each paired with `read107` over\n  `$R107/run-*.txt` in the same check and labelled as the script's static truth (108-0q), the reading shown to bite on\n  5.18.107's runs. 8i's rb125 stays the one count-0 reading left with a reason (Review 1).\n- **S-1** (agent B). 108-10f reads the weakened copies by name with `wleft108` (every scripts/.*.sh but .qpin.sh, its own\n  planted control), expected `0:1`, wleft108 joining part 8's function preflight; 108-infra e makes the same by-name count\n  inline (wleft108 is defined in part 5), expected 0 beside .qpin.sh; the `-newer` counts stay only as further fields. Every\n  typed run checks out f8881d4 or 771a3c1, whose trees hold neither deploy script, so Git rewrites both and `-newer` is\n  blind to any copy made before 108-9b's `--redeploy` (steps 7\u201310's mutants), as to 107-1\u2026107-8's at infra e \u2014 review 1's\n  P5-2 mechanism.\n- **S-3** (agent B). 7c, 7d and 7e2\u20137e5 assert ao7_108's verdict line, exit status and FAIL count in agreement, in 6g's\n  E6G_108 form (PASSED 0/none, NOTYET 3/none, FAILED:n 1/n), which holds whatever the verdict (P6-2's class); each verdict\n  itself is asserted once the first trial has measured it \u2014 all that \"tightened after the first trial\" still defers.\n- **S-4** (agent B). rbx108 reads lk's `unread=` before and after the rollback and requires `-` both times, and both\n  digests 16 characters: the reading's own control in its own state (8j, 8m, 8k; P7-5's flaw, as in rbkmap108). Citation\n  corrected: dg108 is rehearse.sh:1055, digest108 :1056 (part2.sh:153\u2013154).\n- **S-5** (agent B), in the verifier's corrected form. The finding's own fix would read absent and fail: the stand-in\n  server runs as uid 1000 and the clone's .git is root's, so the hook makes no index lock unless .git is writable (v1run106\n  makes it o+w while armed). Agent B takes one of the two forms: the `.redirect108lock` half removed and recorded as unused\n  in 108 (design \u00a7B.6's \"(8n)\" corrected), or a positive leg as v1run106 does it \u2014 .git's mode recorded and made o+w,\n  `arm108 lock` with 5.18.108's manifest installed and a V1-style read, both triggers spent and lock106 present, unlock106\n  and absent, the mode put back and asserted \u2014 with infra h's negative leg kept and said to be meaningful only once .git is\n  writable. lock106's 'present' reading is shown on this clone at 106-infra k either way.",
+    "why": "Review 4 section: one paragraph per finding (C-pre11-A14, C-4a-QD34, C-5f-applied, C-4h-afterwait, S-1, S-2, S-3, S-4, S-5), in the Review 1 style; S-1/S-3/S-4/S-5 describe agent B's fixes from review4-built.json's fix/corrected_fix"
+   }
+  ],
+  "notes": "All edits are against the PART files and build-notes.md (never the assembled /home/user/t108 copy). Every `old` was counted with grep -cF in its file and occurs exactly once; edits within one file use distinct, non-overlapping anchors, so they apply in any order.\n\nNew registered texts, each counted with grep -cF in scripts/deploy-5.18.108.sh (and with str.count where checked), all 1:\n- a14prev108 '; it began after $BASELINE_VERSION's copy ($(utc_of \"$PREV_COPY\"))' (:13338)\n- a14none108 'A14 no copy time of $BASELINE_VERSION's deploy is recorded in ' (:13334)\n- p5.sacache, the SA-CA1 ok tail from '. The assistant's list\u2026' (:8313)\n- p5.saaftc, the --after-only note's tail ' The website reads the change\u2026' (:8300)\n- p6.s2c and p6.s7c, the owner's-steps continuation lines with a 20-space indent (:16306, :16352)\nKeys are unique across the parts (checked by grep). `bash -n` on a here-string passed for the new pre11f block, the S-2 check lines and the texts lines.\n\nC-pre11-A14 (108-pre11f), the verifier's corrected form:\n- The positive reading is A14's ok clause on O11_108, rendered with BV108 and the UTC of the latest COPY_AT in $RECS/dnb-$BV108/state-$BV108.env and .prev-*. That is the script's own rule, and `date -u -d @N +%Y-%m-%dT%H:%M:%SZ` is utc_of's form.\n- The negative reading, in the same state, is A14's fallback note, absent.\n- The control on the control is one extra --check with DNB_PREV_OUT at an empty folder at $R108/case/108-pre11f/prev-empty. It is expected GO, with the note naming that folder's state file, and without the clause.\n- That costs one more --check before the snapshot. 10b's service-plans comparison is unaffected, because the run is a GO --check like pre11.\n- DNB_PREV_OUT is read only at deploy :1732, through PREV_STATE.\n- I used the note's words up to the path, not the full text with $PREV_STATE, so the negative reading does not depend on how the path is rendered. The control run supplies the path as a separate harness value.\n\nS-2 / C-5f-applied / C-4h-afterwait, fixed once at each site: 2a, 4h, 5f\u2032 (both fields) and 9b\u2033.\n- Each count-0 absence is paired with pre11a's own form: `grep -lF` over \"$R107\"/run-*.txt, which must find at least one file (read107).\n- Each label now states the absence as the script's static truth (108-0q).\n- read107 is what a correct run produces. 5.18.107's own harness asserted each text present in non-mutant run files under $R107:\n  - 'negative control (092)' and '092 already in the copy's ledger, applied by an earlier deploy (MG-G1)\u2026' in dredeploy107's DRD107 (107 rehearse.sh:1759);\n  - 'after a wait of 60 s' in 107-5h's DEP107 (:1703).\n\nC-4a-QD34: the required site is 4a'''. 4d4, 4i/4d5 and 6a (steps 2 and 7) are the corrected_fix's optional extra coverage. Step 7's '(its cache; QD34)' line was added beside step 2's, since step 7 also checks the feed.\n\nLeft, and recorded in build-notes: no case makes A14's PREV_COPY gate refuse. That would be a further case beyond this finding's reading.\n\nI did not touch parts 2 or 8's 10f/infra sites, part 6's 7c/7d/7e, or rbx108/arm108; those belong to agent B. The build-notes paragraph for S-5 gives both of the verifier's corrected forms, because I cannot know which one agent B applies."
+ },
+ "b": {
+  "edits": [
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "dg108() { kv105 \"$(q105 lk \"$DATA/plugin.sqlite3\" \"$1\" \"$PD/data/config.json\" \"$DATA/config.json\" \"$ALLCSV108\" \"$2\" \"$STEPMAP108\")\" digest; }   # dg108 KYC SETCSV \u2014 lk105's digest",
+    "new": "lkl108() { q105 lk \"$DATA/plugin.sqlite3\" \"$1\" \"$PD/data/config.json\" \"$DATA/config.json\" \"$ALLCSV108\" \"$2\" \"$STEPMAP108\"; }   # lkl108 KYC SETCSV \u2014 lk105's whole line: its counts, unread= and digest= (review 4, S-4)\ndg108() { kv105 \"$(lkl108 \"$1\" \"$2\")\" digest; }   # dg108 KYC SETCSV \u2014 lk105's digest",
+    "why": "S-4: dg108 split so that dgr108 and dg108 make the same lk reading with the same arguments. dg108's behaviour is unchanged, and the two argument lists cannot drift apart."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "digest108() { sqx \"PRAGMA wal_checkpoint(TRUNCATE)\" >/dev/null 2>&1; dg108 \"$DATA/kyc_config.json\" \"$SETX108\"; }   # digest108 \u2014 every ladder key and every key of the script's $X list, in the four places",
+    "new": "digest108() { sqx \"PRAGMA wal_checkpoint(TRUNCATE)\" >/dev/null 2>&1; dg108 \"$DATA/kyc_config.json\" \"$SETX108\"; }   # digest108 \u2014 every ladder key and every key of the script's $X list, in the four places\ndgr108() {   # dgr108 \u2014 digest108's reading and what makes it a reading (review 4, S-4): DIGEST:UNREAD:CONTROL from ONE lk reading.\n             # lk drops a place it cannot read out of the digest and names it only in unread=, so two equal digests say \"kept\"\n             # only where each is 16 characters and unread is - (an absent file is a reading; an undecodable one is not); the\n             # CONTROL, the same reading with an undecodable stand-in for kyc_config.json (0600 in the sandbox's v/, removed at\n             # once), must name k\n  local l f c; sqx \"PRAGMA wal_checkpoint(TRUNCATE)\" >/dev/null 2>&1; l=\"$(lkl108 \"$DATA/kyc_config.json\" \"$SETX108\")\"\n  f=\"$H108/v/dgr-ctl.json\"; ( umask 077; printf 'RH108 not json {' > \"$f\" ); c=\"$(kv105 \"$(lkl108 \"$f\" \"$SETX108\")\" unread)\"; rm -f \"$f\"\n  echo \"$(kv105 \"$l\" digest):$(kv105 \"$l\" unread):$c\"\n}",
+    "why": "S-4: a new helper. From one lk reading it gives the digest and lk's unread= field, plus that field's positive control in the same state: an undecodable stand-in for k must read unread=k."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "             # script's $X list as before it (digest108); rb_pre108 read before the question, LK-RB1 every key as before it; then",
+    "new": "             # script's $X list as before it (dgr108 at both ends: digest108's reading, 16 characters, no place unread, and its\n             # control \u2014 review 4, S-4); rb_pre108 read before the question, LK-RB1 every key as before it; then",
+    "why": "S-4: rbx108's header names the reading it now makes."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "local o k0 r0",
+    "new": "local o k0 k1 d0 d1 r0",
+    "why": "S-4: locals for the two dgr108 readings."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "k0=\"$(digest108)\"; r0=\"$(ls -1",
+    "new": "k0=\"$(dgr108)\"; r0=\"$(ls -1",
+    "why": "S-4: the reading before the rollback now carries unread= and its control."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "RBX108_REC=\"${RBX108_REC:-none}\"",
+    "new": "RBX108_REC=\"${RBX108_REC:-none}\"\n  k1=\"$(dgr108)\"; d0=\"${k0%%:*}\"; d1=\"${k1%%:*}\"",
+    "why": "S-4: the reading after the rollback, taken in the same way."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "|$( [ \"$(digest108)\" = \"$k0\" ] && echo kept)|$( [ \"$RBX108_REC\" != none ] && echo record)\" \\",
+    "new": "|$( [ \"$d1\" = \"$d0\" ] && echo kept)|${#d0}:${k0#*:}|${#d1}:${k1#*:}|$( [ \"$RBX108_REC\" != none ] && echo record)\" \\",
+    "why": "S-4: 'kept' alone is no longer enough. Each reading must also be a 16-character digest with unread=- and its control reading k, so a place unread at both readings can no longer read as kept."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "\"0yes|0|$B108|0|kept|record\"",
+    "new": "\"0yes|0|$B108|0|kept|16:-:k|16:-:k|record\"",
+    "why": "S-4: the expected value is what a correct run gives: both readings 16 characters, no place unread, and the control naming k."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "as before it (this rehearsal's reading), its record written\"",
+    "new": "as before it (this rehearsal's reading: one lk reading at each end, its digest 16 characters and no place unread \u2014 a place lk cannot read drops out of the digest \u2014 its control, an undecodable stand-in for kyc_config.json, read unread=k; review 4, S-4), its record written\"",
+    "why": "S-4: rbx108's label."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "# weakened copy of 5.18.107's script newer than it; its control a copy planted, counted (1) and removed. LEFT108 is LEFT107's",
+    "new": "# weakened copy left \u2014 by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (review 4, S-1), and none of 5.18.107's\n# script newer than it; each its control a copy planted, counted (1) and removed. LEFT108 is LEFT107's",
+    "why": "S-1: the header comment of 108-infra e."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "for f in \"$SB/web/.redirect108\" \"$SB/web/.redirect108lock\"",
+    "new": "for f in \"$SB/web/.redirect108\"",
+    "why": "S-5: .redirect108lock is no longer a trigger, because no hook reads it, so LEFT108 stops listing it."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "cp \"$DEPLOY107\" \"$REPO/scripts/.zz108ctl.sh\"; WC1_108=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' -newer \"$DEPLOY107\" 2>/dev/null | grep -c .)\"; rm -f \"$REPO/scripts/.zz108ctl.sh\"",
+    "new": "WN0_108=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)\"   # review 4, S-1: by name, as wleft108 (part 5) reads them \u2014 DEPLOY107's mtime is the 107 chain's last typed checkout (107-9a's --redeploy), so a copy 107-1\u2026107-8 left is older than it and -newer cannot see it\ncp \"$DEPLOY107\" \"$REPO/scripts/.zz108ctl.sh\"; WC1_108=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' -newer \"$DEPLOY107\" 2>/dev/null | grep -c .)\"; WN1_108=\"$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)\"; rm -f \"$REPO/scripts/.zz108ctl.sh\"",
+    "why": "S-1: 108-infra e reads the copies by name, written inline because wleft108 is defined later, in part 5. The existing planted control is also counted by name."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "check \"$(LEFT108)|$WC0_108:$WC1_108:",
+    "new": "check \"$(LEFT108)|$WN0_108:$(( WN1_108 - WN0_108 )):$(find \"$REPO/scripts\" -maxdepth 1 -name '.*.sh' ! -name '.qpin.sh' 2>/dev/null | grep -c .)|$WC0_108:$WC1_108:",
+    "why": "S-1: the by-name field (before, the control's delta, after), with the -newer counts kept as an extra field."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "echo counters)\" \"none|0:1:0|counters\" \\",
+    "new": "echo counters)\" \"none|0:1:0|0:1:0|counters\" \\",
+    "why": "S-1: expected 0 besides .qpin.sh, then the control counted once, then 0. The 4c\u2032*** reading already expects this state."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "no trigger, no index lock, no weakened copy of 5.18.107's script left in the clone \u2014 its control a copy planted and counted (1), then removed;",
+    "new": "no trigger, no index lock, no weakened copy left in the clone \u2014 by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (wleft108's reading, written here because part 5 defines it; review 4, S-1: DEPLOY107's mtime is the 107 chain's last typed checkout, so a copy 107-1\u2026107-8 left is older than it), and none newer than 5.18.107's script \u2014 each its control a copy planted and counted (1), then removed;",
+    "why": "S-1: the label of 108-infra e."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "arm108() { printf 'x\\n' > \"$SB/web/.redirect108\"; chmod 644 \"$SB/web/.redirect108\"; [ \"${1:-}\" != lock ] || { printf 'x\\n' > \"$SB/web/.redirect108lock\"; chmod 644 \"$SB/web/.redirect108lock\"; }; }   # arm108 [lock] \u2014 H9",
+    "new": "arm108() { printf 'x\\n' > \"$SB/web/.redirect108\"; chmod 644 \"$SB/web/.redirect108\"; }   # arm108 \u2014 H9 (no lock half in 108: review 4, S-5)",
+    "why": "S-5: the lock half is removed. Its only caller was the negative leg at infra h. v1run108 and arm8nb108 already call arm108 with no argument."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "# H9 \u2014 .redirect108 and .redirect108lock (M8 \u00a72.4; R7:640\u2013663's shape): a probe page, and a 302 on the sign-in page only while\n# the installed manifest says 5.18.108 and the trigger can be spent \u2014 after the deploy's copy, since V1 probes later; with\n# the lock beside it, the same spend creates the clone's .git/index.lock. Inserted after .redirect107's line, before",
+    "new": "# H9 \u2014 .redirect108 (M8 \u00a72.4; R7:640\u2013663's shape): a probe page, and a 302 on the sign-in page only while the installed\n# manifest says 5.18.108 and the trigger can be spent \u2014 after the deploy's copy, since V1 probes later. No .redirect108lock\n# half (review 4, S-5; design \u00a7B.6): 106's index lock (106-7e: the put-back's own checkout made to refuse) is needed by no\n# case of 108's \u2014 8n\u2032 and 8o arm H7 \u2014 and the stand-in, run as uid 1000, could not create it in the root-owned clone's .git\n# without 106's chmod o+w (v1run106), so its firing could never be shown; the insertion is asserted to name no index lock,\n# and lock106's 'absent' at 108-10f has its own planted control. Inserted after .redirect107's line, before",
+    "why": "S-5: H9's comment says why the lock half is not carried."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "{ if ($spend('.redirect108lock')) { @touch('\" + lk + \"'); } header(",
+    "new": "{ header(",
+    "why": "S-5: the stand-in's inserted line no longer spends .redirect108lock or touches the index lock."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "s2.count(\"'.redirect108lock'\") == 1 and",
+    "new": "s2.count(\"'.redirect108lock'\") == 0 and",
+    "why": "S-5: the insertion's assertion now requires that no lock trigger is named."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "assert s2.count(lk) == s.count(lk) + 1 and",
+    "new": "assert s2.count(lk) == s.count(lk) and",
+    "why": "S-5: the insertion adds no index-lock path; 106's and 107's paths are counted unchanged."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "LK0_108=\"$(lock106)\"; arm108 lock",
+    "new": "arm108",
+    "why": "S-5: the H9 control arms only .redirect108."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "|$( [ -e \"$SB/web/.redirect108lock\" ] && echo unspent || echo spent)|$(lock106)\"",
+    "new": "\"",
+    "why": "S-5: TR108 drops the lock's spent field and the lock106 field. The verifier showed the lock106 field could not fail, because the stand-in cannot write .git."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "rm -f \"$SB/web/.redirect108\" \"$SB/web/.redirect108lock\"\ncheck \"$PB0_108|",
+    "new": "rm -f \"$SB/web/.redirect108\"\ncheck \"$PB0_108|",
+    "why": "S-5: only .redirect108 is armed, so only it is removed."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "|$LK0_108|$TR108|$(standin_page customer_login)\" \"0|rh108-triggers-ready|not108|absent|200:0|unspent|unspent|absent|200\" \\",
+    "new": "|$TR108|$(grep -cF \"'.redirect108lock'\" \"$SB/web/public.php\"):$(grep -cF \"'.redirect107lock'\" \"$SB/web/public.php\")|$(standin_page customer_login)\" \"0|rh108-triggers-ready|not108|200:0|unspent|0:1|200\" \\",
+    "why": "S-5: a new negative reading (the stand-in names no .redirect108lock: 0). Its positive control in the same file and state is 107's lock half, which is still inserted (1)."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "\"108-infra h H9 the stand-in carries .redirect108 and .redirect108lock (its probe answers, as it did not before the edit): armed both while $(inst_ver)'s manifest is installed, the sign-in page does not redirect (200:0), neither is spent, no index lock \u2014 they fire only once $V108 is installed\"",
+    "new": "\"108-infra h H9 the stand-in carries .redirect108 (its probe answers, as it did not before the edit): armed while $(inst_ver)'s manifest is installed, the sign-in page does not redirect (200:0) and it is not spent \u2014 it fires only once $V108 is installed (8n arms it at its moment); the stand-in holds no .redirect108lock half (0), 107's half still there (1, the reading's control) \u2014 review 4, S-5; design \u00a7B.6\"",
+    "why": "S-5: the H9 label."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part2.sh",
+    "old": "rm -f \"$SB/web/.redirect108\" \"$SB/web/.redirect108lock\" \"$SB/.rbfail108\"",
+    "new": "rm -f \"$SB/web/.redirect108\" \"$SB/.rbfail108\"",
+    "why": "S-5: cleanup108 no longer names the retired trigger."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "ao7_108() { idle104; fresh108; AO7_108=\"$(run108c --after-only)\"; AOT7_108=\"$(last108)\"; AORC7_108=\"$(rc108)\"; }   # one --after-only under the clock: AO7_108, AOT7_108, AORC7_108",
+    "new": "ao7_108() { idle104; fresh108; AO7_108=\"$(run108c --after-only)\"; AOT7_108=\"$(last108)\"; AORC7_108=\"$(rc108)\"; }   # one --after-only under the clock: AO7_108, AOT7_108, AORC7_108\nao7v108() {   # ao7v108 \u2014 the latest ao7_108 read as aft108 and 6g read a run (review 1, P6-2; review 4, S-3): its verdict as read\n              # (verd108), then whether its exit status and its FAIL lines agree with it \u2014 PASSED 0 and none, NOT YET 3 and none,\n              # FAILED:<n> 1 and n, no verdict line refused (6g's E6G_108): VERDICT|agree, or VERDICT|disagree:RC:FAILS. 7c, 7d\n              # and 7e2\u20137e5 expect PASSED|agree: each of their readings is a note \"which holds back nothing\" (the script's\n              # words; map-cases 108-7: note), and the script's one notyet call is ME-CA1's wait\n  local v e g; v=\"$(verd108 \"$AO7_108\")\"; g=\"$AORC7_108:$(fails \"$AO7_108\")\"\n  case \"$v\" in PASSED) e=\"0:0\" ;; NOTYET) e=\"3:0\" ;; FAILED:[1-9]*) e=\"1:${v#FAILED:}\" ;; *) e=\"refused:$v\" ;; esac\n  if [ \"$g\" = \"$e\" ]; then echo \"$v|agree\"; else echo \"$v|disagree:$g\"; fi\n}",
+    "why": "S-3: the ao7_108 runs get 6g's agreement reading (E6G_108's case expression, verbatim) and the verdict as read."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")|$(failline \"$AO7_108\" \"$ME1ID7_108\")|$(failline \"$AO7_108\" \"$ME2ID7_108\")\" \\",
+    "new": "|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")|$(failline \"$AO7_108\" \"$ME1ID7_108\")|$(failline \"$AO7_108\" \"$ME2ID7_108\")|$(ao7v108)\" \\",
+    "why": "S-3: 7c asserts its verdict and the agreement."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "      \"1|yes|yes|yes|no|no|no\" \\",
+    "new": "      \"1|yes|yes|yes|no|no|no|PASSED|agree\" \\",
+    "why": "S-3: 7c's expected verdict. ME-CA1's NOT ESTABLISHED and ME-CA2's notes 'hold back nothing' (deploy-5.18.108.sh me_say/me_ca2), and notyet() is called only by ME-CA1's wait, so a correct run reads PASSED."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "each a note; no FAIL of either \u2014 exit status $AORC7_108 (recorded)\"",
+    "new": "each a note; no FAIL of either \u2014 notes that hold back nothing, so PASSED (exit $AORC7_108, $(fails \"$AO7_108\") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)\"",
+    "why": "S-3: 7c's label."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")|$(failline \"$AO7_108\" \"$ME1ID7_108\")\" \\",
+    "new": "|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")|$(failline \"$AO7_108\" \"$ME1ID7_108\")|$(ao7v108)\" \\",
+    "why": "S-3: 7d asserts its verdict and the agreement."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "      \"0|yes|yes|0|no|no\" \\",
+    "new": "      \"0|yes|yes|0|no|no|PASSED|agree\" \\",
+    "why": "S-3: 7d's expected verdict. With COPY_AT gone, ME-CA1, LM-ON and R19 each only note (deploy-5.18.108.sh 8193-8194, 8499, 15225), so a correct run reads PASSED."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "$LMON7_108: the copy's time is not known \u2014 exit status $AORC7_108 (recorded)\"",
+    "new": "$LMON7_108: the copy's time is not known \u2014 notes that hold back nothing, so PASSED (exit $AORC7_108, $(fails \"$AO7_108\") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)\"",
+    "why": "S-3: 7d's label."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "check \"$n7_108|$(failline \"$AO7_108\" \"$ME2ID7_108\")|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")\" \"yes|no|yes\" \\",
+    "new": "check \"$n7_108|$(failline \"$AO7_108\" \"$ME2ID7_108\")|$(okline \"$AO7_108\" \"$ME1ID7_108\" \"$(qtv108 p7.pass)\")|$(ao7v108)\" \"yes|no|yes|PASSED|agree\" \\",
+    "why": "S-3: 7e2\u20137e5 assert their verdict and the agreement. ME-CA2 is FAIL-only, these readings are notes, and ME-CA1 PASS is already asserted, so a correct run reads PASSED."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part6.sh",
+    "old": "FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS \u2014 exit status $AORC7_108 (recorded)\"",
+    "new": "FAIL-only, no ME-CA2 FAIL; ME-CA1 PASS \u2014 the note holds back nothing, so PASSED (exit $AORC7_108, $(fails \"$AO7_108\") FAIL line(s)), the verdict, its exit status and its FAIL lines agreeing (review 4, S-3)\"",
+    "why": "S-3: the label of 7e2\u20137e5."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2).",
+    "new": "# stk108, STK108 and STK7_108 are 108-10f's (review 1, P8-1); alone108 is 108-10-0's (review 1, P8-2); wleft108 is part 5's\n# (4c\u2032, 4e), read again at 108-10f (review 4, S-1).",
+    "why": "S-1: the preflight comment names wleft108."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline stk108 alone108; do",
+    "new": "sweep105 uo106 tl106 refused106 evo_calls lock106 q105 sqx u99_state_102 noteline stk108 alone108 wleft108; do",
+    "why": "S-1: wleft108 is added to part 8's function preflight, as the corrected fix asks. unlock106 is already in part 1's (b) list."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "# clone's index lock; the weakened copies \u2014 every $REPO/scripts/.NAME.sh newer than this release's script or 5.18.107's\n# (107-10f was cut; the CONTROL one planted, counted, removed); the keep folders empty (108's seed keep, its file keep STK108",
+    "new": "# clone's index lock (its CONTROL one planted, read, removed \u2014 review 4, S-5); the weakened copies \u2014 every\n# $REPO/scripts/.NAME.sh but the quarantine's .qpin.sh, by name (wleft108; review 4, S-1: every typed run's checkout writes\n# both scripts back, so a copy made before 108-9b's --redeploy is older than either), and every one newer than this\n# release's script or 5.18.107's (107-10f was cut; each reading's CONTROL one planted, counted, removed); the keep folders\n# empty (108's seed keep, its file keep STK108",
+    "why": "S-1 and S-5: the header comment of 108-10f."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "rm -f \"$REPO/scripts/.zz108ctl10.sh\"",
+    "new": "rm -f \"$REPO/scripts/.zz108ctl10.sh\"\nWL10_108=\"$(wleft108)\"   # review 4, S-1: the copies by name (part 5's reading, N:1) \u2014 the -newer counts above cannot see a copy made before 108-9b's --redeploy, whose checkout wrote both scripts back\nLK0_10_108=\"$(lock106)\"; : > \"$REPO/.git/index.lock\"; LK1_10_108=\"$(lock106):$(LEFT108)\"; LK2_10_108=\"$(unlock106)\"   # review 4, S-5: the clone's index lock as lock106 and LEFT108 (through LEFT107) read it \u2014 its control one planted, read, removed at once",
+    "why": "S-1: wleft108 runs at 10f, after the -newer control is removed and before the trigger plants. S-5: lock106's and LEFT108's index-lock readings get a positive control in 108's own state; the harness runs as root, so it can plant the lock."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "|$(LEFT107)|$(LEFT108)|$(lock106)|$WC0_10_108:",
+    "new": "|$(LEFT107)|$(LEFT108)|$LK0_10_108:$LK1_10_108:$LK2_10_108|$WL10_108|$WC0_10_108:",
+    "why": "S-1 and S-5: the by-name reading and the lock control replace the lone lock106 reading. The -newer counts stay as extra fields."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "|holds|none|none|absent|0:1:0|0:1:0|0|0|0|0|0|0|0|0\" \\",
+    "new": "|holds|none|none|absent:present:index.lock:absent|0:1|0:1:0|0:1:0|0|0|0|0|0|0|0|0\" \\",
+    "why": "S-1 and S-5: expected for a correct run: no lock, then the planted lock read by both readers (LEFT108 shows only index.lock, since the trigger plants come later), then removed; wleft108 0:1."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/parts/rehearse.part8.sh",
+    "old": "no index lock; no weakened copy left (the control planted, counted against both scripts, removed);",
+    "new": "no index lock (lock106 and LEFT108 through LEFT107 \u2014 the control: one planted, read present by both, removed by unlock106; review 4, S-5); no weakened copy left \u2014 by name, every scripts/.NAME.sh but the quarantine's .qpin.sh (wleft108, its planted control counted once; review 4, S-1: 108-9b's --redeploy checkout wrote both scripts back, so a copy steps 7\u201310 left would be older than either), and none newer than either script (the control planted, counted against both, removed);",
+    "why": "S-1 and S-5: the label of 108-10f."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/design.md",
+    "old": "6. **Hooks** (M8 \u00a72.4): `.redirect108`/`.redirect108lock` (8n), `.rbfail108` (8n', 8o), `.dhfail108` (5h, on",
+    "new": "6. **Hooks** (M8 \u00a72.4): `.redirect108` (8n), `.rbfail108` (8n', 8o), `.dhfail108` (5h, on",
+    "why": "S-5: corrects design \u00a7B.6's '(8n)': 8n arms only .redirect108 (map-cases 8n; v1run108)."
+   },
+   {
+    "file": "wip/rehearsal-5.18.108/design.md",
+    "old": "(`nofile`) inverts and is asserted in the new form.",
+    "new": "(`nofile`) inverts and is asserted in the new form. **No `.redirect108lock`** (review 4, S-5): M8 \u00a72.4 carried\n   107's lock half, but no 108 case makes the put-back's own checkout refuse (106-7e's use of it; 8n' and 8o arm\n   `.rbfail108`), and the stand-in, run as uid 1000, cannot create the root-owned clone's `.git/index.lock` without\n   106's `chmod o+w`, so its firing could never be shown. It is not inserted: 108-infra h asserts the stand-in names\n   none (107's half, still there, the control), and `lock106`'s 'absent' at 108-10f has its own planted control.",
+    "why": "S-5: the design records that 108 does not use the lock half, and why."
+   }
+  ],
+  "notes": "I am agent B. My edits change only parts 2, 6 and 8 and design.md; build-notes.md is untouched.\n\nChecks done:\n- Every `old` string occurs exactly once in its file as it is now. I counted each one with `grep -oF \u2026 | wc -l`.\n- The `old` strings within one file do not overlap. Each stays unique after the edits listed before it are applied in order.\n- No edit adds or changes a registered text, so no COUNT changes.\n- The new function and line snippets pass `bash -n` on a here-string.\n- The new names (`lkl108`, `dgr108`, `ao7v108`, `WL10_108`, `LK*_10_108`, `WN0_108`, `WN1_108`) collide with nothing in the parts.\n- All new helpers are defined as `name() {` lines, which is what callcheck108.py looks for.\n- I ran nothing heavy.\n\n**S-5: removed, not given a positive leg.** I removed the lock half because the design does not need it:\n- map-cases 8n arms only `.redirect108`.\n- No 108 case needs the put-back's checkout to refuse. That was 106-7e's use; 8n\u2032 and 8o use `.rbfail108` (H7).\n- 107 also carried `.redirect107lock` without ever arming it at its moment.\n- A positive leg would mean `chmod o+w` on the clone's `.git` (the stand-in runs as uid 1000) for a hook nothing uses.\n\nWhat remains in its place:\n- infra h asserts the stand-in names no `'.redirect108lock'` (0). 107's half in the same file is the control (1).\n- The python insertion asserts the same thing, plus no new index-lock path.\n- `LEFT108` and `cleanup108` no longer list `.redirect108lock`.\n- 108-10f's `lock106` reading now has a planted control in 108's own state: absent, then present (also `index.lock` in `LEFT108`, through `LEFT107`), then absent after `unlock106`. This answers the rest of S-5's \"no positive control\".\n- map-mechanics \u00a72.4 is a record and is not edited; design \u00a7B.6 is corrected.\n\n**S-3: expected verdict PASSED, taken from the design and the script.** map-cases 108-7 lists 7c, 7d and 7e2\u20137e5 as \"note\". In deploy-5.18.108.sh:\n- ME-CA1's unread and no-copy-time notes say \"a note, which holds back nothing\" (lines 8457 and 8499).\n- ME-CA2 is FAIL-only.\n- LM-ON (8194) and R19 (15225) only note when COPY_AT is absent. R19 also only notes when master's record is unreadable.\n- The only `notyet` call is ME-CA1's wait (8467).\n\nSo a correct run reads PASSED, exit 0, no FAIL line. `ao7v108` asserts that, and separately whether the verdict, exit status and FAIL lines agree, using 6g's `E6G_108` case expression verbatim. A trial that reads otherwise is a finding against that case.\n\n**For agent A's Review 4 section in build-notes.md**, one paragraph per finding (suggested text):\n\n- **S-1:** 108-10f and 108-infra e now read the weakened copies by name (every `scripts/.NAME.sh` but `.qpin.sh`).\n  - 10f uses `wleft108`, expected `0:1`; it is added to part 8's preflight.\n  - infra e has the same count inline, expected `0:1:0`, because part 5 defines `wleft108`.\n  - The -newer counts stay as extra fields. Every typed run's checkout writes both scripts back (PIN_CHECKOUT=1, and neither script is in f8881d4's or 771a3c1's tree). So a copy left by steps 7\u201310 is older than either script at 10f, and one left by 107-1\u2026107-8 is older than DEPLOY107 at infra e.\n- **S-3:** 7c, 7d and 7e2\u20137e5 now assert `PASSED|agree` through `ao7v108` (the 6g/E6G_108 form). This supersedes \"7c/7d/7e2\u20137e5 verdicts recorded, tightened after the first trial\" for the reason above. A trial reading otherwise is a finding against the case, never an expectation to adjust.\n- **S-4:** `rbx108` reads `dgr108` at both ends.\n  - One lk reading gives the digest and `unread=`.\n  - The control is an undecodable stand-in for kyc_config.json, which must read `unread=k`.\n  - Expected `16:-:k` at both ends, beside \"kept\".\n  - `dg108` now calls `lkl108`, with the same arguments and unchanged behaviour, so the two readings cannot drift apart.\n- **S-5:** `.redirect108lock` is removed and design \u00a7B.6 is corrected. Reasons and the new readings are as in the S-5 section above: infra h's `0:1` against 107's half, and 10f's planted lock, `absent:present:index.lock:absent`.\n\nFiles: /home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part2.sh, /home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part6.sh, /home/user/dishnetuganda/wip/rehearsal-5.18.108/parts/rehearse.part8.sh, /home/user/dishnetuganda/wip/rehearsal-5.18.108/design.md."
+ },
+ "check": {
+  "verdicts": [
+   {
+    "edit": "A0",
+    "verdict": "ok",
+    "reason": "Anchor occurs once in part3.texts. a14prev108 and a14none108 parse as 4-word qt108 lines (shlex, as assemble108 does), and their keys are new. Counted on deploy-5.18.108.sh, str.count and grep -cF are both 1, at :13338 and :13334. Rendering with qtr108 leaves no '$'."
+   },
+   {
+    "edit": "A1",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. bash -n passes on the edited part 3.\n\nHelpers are called with their real signatures:\n- run108c accepts --env (run108's option loop);\n- qtr108's placeholders occur in the texts;\n- okline and noteline are line_with forms, so a fragment can match anywhere in the line;\n- checkgo108's 5-field GO is spliced correctly into the expected value.\n\nThe A14 readings match the script:\n- PC11_108 re-implements the script's PREV_COPY rule over the same paths (PREV_STATE = $DNB_RECORDS/dnb-5.18.107/state-5.18.107.env, and run108 passes DNB_RECORDS=$RECS).\n- date -u -d @N is utc_of's form. The datebin wrapper passes -d through.\n- DNB_PREV_OUT is read only at :1732.\n- With an empty folder, PREV_COPY is empty, so the --check notes ('  note  A14 no copy time \u2026 in <dir>/state-5.18.107.env or beside it'), stays GO and prints the ok line without the clause.\n\nSo every expected value is what a correct run gives. The ok-line clause is the note's positive control in the same state.\n\nThe extra GO --check is harmless for later readings: 10b's spq108 sees the same service-plans count as pre11, and the empty dir under $R108/case matches no find in part 8."
+   },
+   {
+    "edit": "A2",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. Each new text has count 1 by str.count and grep -cF: p5.sacache at :8313 and p5.saaftc at :8300. Each is contiguous with p5.saokkeep or p5.saafter in the printed line."
+   },
+   {
+    "edit": "A3",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. In 4d4 SA_ARCH is '-', so no ' (ids \u2026)' is printed. The fragment saokn+saokkeep+sacache is therefore contiguous in the SA-CA1 ok line, and the expected value 'yes' still holds."
+   },
+   {
+    "edit": "A4",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The label states what is now read."
+   },
+   {
+    "edit": "A5",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. This is the site map-cases 4a requires. saokn+saokids+saokkeep+sacache are contiguous in the :8313 ok line, and the expected 'yes' holds."
+   },
+   {
+    "edit": "A6",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "A7",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. The control uses pre11a's form.\n\n'after a wait of' is in 107-5h's DEP107 ('MG-CA1 092 is not in the live migration ledger after a wait of 60 s', asserted at 107 rehearse.sh:1703). dep107 is a non-mutant run107c, so the output is in $R107/run-*.txt. 10b reads $R107 runs, so they persist, and read107 is what a correct run gives."
+   },
+   {
+    "edit": "A8",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The new field is read107, matching A7."
+   },
+   {
+    "edit": "A9",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The label states the absence as the script's static truth, with its 107 control."
+   },
+   {
+    "edit": "A10",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. saafter+saaftc is contiguous in the MODE=after note at :8300, so the expected 'yes' holds."
+   },
+   {
+    "edit": "A11",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "A12",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. p6.s2c, with its 20-space indent, has count 1 at :16306. It is an echo line in the off/off branch, so cntp6_108 (lines beginning with the prefix) reads 1 in 6a."
+   },
+   {
+    "edit": "A13",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. p6.s7c has count 1 at :16352, in the same branch."
+   },
+   {
+    "edit": "A14",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (part6:317), and the loop now has 10 keys."
+   },
+   {
+    "edit": "A15",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The expected value has ten 1s, matching the 10 keys in A14."
+   },
+   {
+    "edit": "A16",
+    "verdict": "fix-needed",
+    "reason": "Anchor occurs once, but the label claims more than step 7's line holds. Step 7's sentence says '(its cache; QD34)' and names neither public_prices_cache.json nor max-age=300; only step 2's does. A label must state what is read.",
+    "old": "the header, step 0 (N-QF13 first) and steps 1\u20137 once each, in order; no REDEPLOY capitals",
+    "new": "the header, step 0 (N-QF13 first) and steps 1\u20137 once each, in order; step 2's sentence naming the feed's cache (public_prices_cache.json, max-age=300) and step 7's naming 'its cache', once each (QD34); no REDEPLOY capitals"
+   },
+   {
+    "edit": "A17",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. 'negative control (092)' is in 5.18.107's runs: pre11a already expects read107 over $R107/run-*.txt, and dredeploy107 asserted it. This is the S-2 fix at 2a."
+   },
+   {
+    "edit": "A18",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. read107 is placed in the right field."
+   },
+   {
+    "edit": "A19",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label wording is fine."
+   },
+   {
+    "edit": "A20",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. The field order matches the expected 'yes|no|read107|0|read107|1|$P108'. dredeploy107, a non-mutant run, asserted both \"092 already in the copy's ledger, applied by an earlier deploy (MG-G1)\u2026\" and the negative control line in DRD107 (107 rehearse.sh:1759). Both texts are therefore in $R107/run-*.txt."
+   },
+   {
+    "edit": "A21",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the resulting label reads correctly."
+   },
+   {
+    "edit": "A22",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. This is the S-2 fix at 9b''."
+   },
+   {
+    "edit": "A23",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (part8, the 9b'' expected line). The new field is in the right position."
+   },
+   {
+    "edit": "A24",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is fine."
+   },
+   {
+    "edit": "A25",
+    "verdict": "fix-needed",
+    "reason": "The anchor (the file's last line) occurs once, but three paragraphs contradict agent B's actual edits:\n- S-3 says the verdict is still deferred to the trial, but B asserts PASSED|agree now through ao7v108.\n- S-4 omits B's control: dgr108's undecodable stand-in reading unread=k, and the lkl108 split.\n- S-5 hedges between two forms, but B removed the lock half and added a planted lock control at 10f.\n\nThe intro also names 'agent A/B' instead of the work, and omits design \u00a7B.6's correction. The C paragraphs, S-1 and S-2 are kept, with S-1's infra e expected value made exact (0:1:0).",
+    "old": "  the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.",
+    "new": "  the one excluded; the control without the pattern lists it); devsnap108 leaves such files out of a new snapshot.\n\n## Review 4 (the built harness, 14 Dec) \u2014 applied\n\n`review4-built.json`: nine minor findings in two lenses, coverage (C-\u2026) and soundness (S-\u2026), each with a verifier's\nverdict \u2014 six confirmed, three partly (C-pre11-A14, C-4a-QD34, S-5), those three applied in the verifier's corrected form.\nThe four C findings and S-2 are fixed in parts 3\u20138; S-1, S-3, S-4 and S-5 in parts 2, 6 and 8, with design \u00a7B.6\ncorrected (S-5). Every new registered text is counted on the script with grep -cF (1 each) for 108-0q; every new negative\nreading has its positive control in the same state.\n\n- **C-pre11-A14.** Part 3's \"pre11 then asserts A14's reading of the copy time\" was not built; it is now **108-pre11f**.\n  The latest COPY_AT in `$RECS/dnb-$BV108`'s state file or beside it (5.18.107's own record, re-read by the script's rule)\n  must be named in A14's ok line on pre11's `--check` as utc_of renders it (`a14prev108`, deploy :13338), and A14's \"no\n  copy time\" note (`a14none108`, its words up to the path, :13334) must be absent: the clause is the note's positive\n  control in the same state, the two being the script's two branches. The control on the control is one more `--check`,\n  with `DNB_PREV_OUT` at an empty folder under `$R108/case`: GO, the note naming that folder's state file, no clause. The\n  finding's \"the link may not take effect\" is dropped (pre0d reads the very path PREV_STATE resolves to); what pre11f adds\n  is the script's own reading, so an inherited `DNB_PREV_OUT` or a changed A14 reader now fails it. Left: no case makes the\n  PREV_COPY gate refuse (nor did 106-pre1d) \u2014 a further case, beyond this reading.\n- **C-4a-QD34.** QD34's cache clause is read wherever the feed is checked: `p5.sacache` (the SA-CA1 ok line after \"(the\n  controls)\", deploy :8313) joined to `p5.saokkeep` in 4a''' (map-cases 4a) and, as extra coverage, in 4d4; `p5.saaftc`\n  (the `--after-only` note's tail, :8300) joined to `p5.saafter` in 4i (4d5); and, in 6a, step 2's and step 7's cache\n  sentences (`p6.s2c` :16306, `p6.s7c` :16352), each counted once beside the step lines (ten 1s).\n- **C-5f-applied.** 5f\u2032's `rb8.applied` (count 0) now carries pre11a's control in the same check: the same reading over\n  `$R107/run-*.txt` finds the text in 5.18.107's own redeploys (dredeploy107, 107 rehearse.sh:1759) \u2014 `read107`; its\n  `neg092108` field gets the same control. The label says the script holds neither (108-0q) instead of reporting a finding\n  about the run.\n- **C-4h-afterwait.** 4h's `p5.afterwait` (count 0) carries the same control: 5.18.107's MG-CA1 FAIL line holds the text\n  in 107-5h's deploy (107 rehearse.sh:1703), a run file under `$R107` \u2014 `read107`. The label calls the absence the\n  script's static truth, never a finding about D1; 4h's 'MG-CA2' and 'waiting up to' (counts 3 and 1) stay readings of the\n  run.\n- **S-2.** Resolved once at each site of the class, in pre11a's form (pre11a unchanged): 2a's `neg092108`, 4h's\n  `p5.afterwait`, 5f\u2032's `rb8.applied` and `neg092108`, and 9b\u2033's `neg092108` are each paired with `read107` over\n  `$R107/run-*.txt` in the same check and labelled as the script's static truth (108-0q), the reading shown to bite on\n  5.18.107's runs. 8i's rb125 stays the one count-0 reading left with a reason (Review 1).\n- **S-1.** 108-10f reads the weakened copies by name with `wleft108` (every scripts/.*.sh but .qpin.sh, its own planted\n  control), expected `0:1`, wleft108 joining part 8's function preflight; 108-infra e makes the same by-name count inline\n  (wleft108 is defined in part 5), expected `0:1:0` (none beside .qpin.sh, its planted control counted once, none after);\n  the `-newer` counts stay only as further fields. Every typed run checks out f8881d4 or 771a3c1, whose trees hold neither\n  deploy script, so Git rewrites both and `-newer` is blind to any copy made before 108-9b's `--redeploy` (steps 7\u201310's\n  mutants), as to 107-1\u2026107-8's at infra e \u2014 review 1's P5-2 mechanism.\n- **S-3.** 7c, 7d and 7e2\u20137e5 now assert their run's verdict and its agreement through `ao7v108` (part 6): the verdict as\n  verd108 reads it, then the exit status and the FAIL lines against it in 6g's E6G_108 form (PASSED 0/none, NOTYET\n  3/none, FAILED:n 1/n), expected `PASSED|agree` in all six. PASSED is read off the script, not assumed: every reading\n  these cases plant is a note \"which holds back nothing\" (ME-CA1's unread and no-copy-time notes, deploy :8457, :8499;\n  ME-CA2 FAIL-only; LM-ON :8194 and R19 :15225 only note without COPY_AT; on an unreadable schedule slr_last_run reads 0,\n  an R19 note), notyet's one call is ME-CA1's wait (:8467), and 7a and 7e6 read PASSED on the same S1. This supersedes\n  the deferral \"verdicts recorded, tightened after the first trial\" for these cases (Parts 4\u20138, above): a trial that\n  reads otherwise is a finding against the case, never an expectation to adjust.\n- **S-4.** rbx108 reads `dgr108` at both ends (part 2): one lk reading gives the digest and lk's `unread=` field, and the\n  reading's control in the same state is the same lk reading with an undecodable stand-in for kyc_config.json (0600 in\n  `$H108/v`, removed at once), which must read `unread=k` \u2014 expected `16:-:k` before and after the rollback, beside\n  \"kept\", so a place unread at both readings no longer reads as kept (8j, 8m, 8k; P7-5's flaw, as in rbkmap108). dg108\n  now calls `lkl108`, lk's whole line with the same arguments, so digest108 is unchanged and the two readings cannot\n  drift. Citation corrected: dg108 is rehearse.sh:1055, digest108 :1056 (part2.sh:153\u2013154).\n- **S-5**, in the verifier's first corrected form: the `.redirect108lock` half is removed \u2014 arm108's `lock` argument, the\n  stand-in insertion's `$spend('.redirect108lock')` and its `@touch` of the index lock, and LEFT108's and cleanup108's\n  entries \u2014 and design \u00a7B.6's \"(8n)\" is corrected. No case of 108's needs the put-back's own checkout to refuse (106-7e's\n  use; 8n\u2032 and 8o arm `.rbfail108`, H7), and the stand-in, run as uid 1000, cannot create the root-owned clone's\n  `.git/index.lock` without 106's `chmod o+w` (v1run106), so its firing could never be shown. 108-infra h now asserts the\n  stand-in names no `'.redirect108lock'` (0), 107's half in the same file its control (1), and the insertion asserts the\n  same, with no new index-lock path. 108-10f's `lock106` reading gets a planted control in 108's own state: absent, a\n  lock planted and read present by lock106 and by LEFT108 (through LEFT107, `index.lock`), removed by unlock106 \u2014\n  `absent:present:index.lock:absent`. lock106's \"present\" is also shown on this clone at 106-infra k."
+   },
+   {
+    "edit": "B0",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. lkl108 passes the exact argument list dg108 passed, and dg108's output is unchanged. bash -n passes."
+   },
+   {
+    "edit": "B1",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. dgr108 is defined after digest108; $H108/v exists (part2:65, mode 700, writable by root).\n\nrh105q.py lk() appends 'k' to unread when kyc_config.json does not decode, so the stand-in control reads unread=k. In normal state it reads unread=- (p and d are readable or absent, s is readable). The output is DIGEST:UNREAD:CONTROL, and the file is removed at once."
+   },
+   {
+    "edit": "B2",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; this is a comment."
+   },
+   {
+    "edit": "B3",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (rbx108's local line)."
+   },
+   {
+    "edit": "B4",
+    "verdict": "ok",
+    "reason": "Anchor occurs once."
+   },
+   {
+    "edit": "B5",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. k1 is read after the run, in the same state the check reads, and d0/d1 are the digests."
+   },
+   {
+    "edit": "B6",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. ${k0#*:} gives UNREAD:CONTROL, because the digest holds no ':'. An empty or q105-failed reading fails the length field."
+   },
+   {
+    "edit": "B7",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. '16:-:k' at both ends is what a correct run gives at 8j, 8m and 8k: nothing is planted unreadable in those states, and 6g's config.json was put back."
+   },
+   {
+    "edit": "B8",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "B9",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; this is a comment."
+   },
+   {
+    "edit": "B10",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. After B15 and B17, .redirect108lock can no longer be created, so dropping it from LEFT108 loses no reading."
+   },
+   {
+    "edit": "B11",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. This is wleft108's by-name count written inline, because part 5 defines wleft108 later. The planted .zz108ctl.sh is counted by name too, so WN1 = WN0 + 1."
+   },
+   {
+    "edit": "B12",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The by-name field is before:delta:after, and the -newer field is kept."
+   },
+   {
+    "edit": "B13",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. 0:1:0 is consistent with 4c'***'s wleft108 expecting 0:1 later, since nothing between infra e and 4c' may leave a copy."
+   },
+   {
+    "edit": "B14",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "B15",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. v1run108 and arm8nb108 already call arm108 with no argument, and the only `arm108 lock` call is removed by B20."
+   },
+   {
+    "edit": "B16",
+    "verdict": "ok",
+    "reason": "Anchor (a multi-line comment) occurs once. The stated reasons match the verifier: uid 1000, .git root-owned, v1run106's chmod o+w."
+   },
+   {
+    "edit": "B17",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The inserted PHP line becomes `\u2026 && $spend('.redirect108')) { header('Location: \u2026', true, 302); exit; }` and stays well formed."
+   },
+   {
+    "edit": "B18",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The assertion now requires that the insertion names no lock trigger."
+   },
+   {
+    "edit": "B19",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. lk is still defined and used, and the count holds 106's and 107's paths unchanged."
+   },
+   {
+    "edit": "B20",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. LK0_108 has no other user, so removing it leaves nothing dangling (grep)."
+   },
+   {
+    "edit": "B21",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. TR108 becomes '200:0|unspent'. lock106's field is dropped there, and the verifier showed it could not fail in that state."
+   },
+   {
+    "edit": "B22",
+    "verdict": "ok",
+    "reason": "Anchor (rm line plus the check's opening) occurs once and does not overlap B23's anchor on the same line."
+   },
+   {
+    "edit": "B23",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. The expected value '0|rh108-triggers-ready|not108|200:0|unspent|0:1|200' matches the fields. The new negative (no '.redirect108lock' in public.php, 0) has its positive control in the same file and state: 107's inserted line holds '.redirect107lock' once (107 rehearse.sh:653), and 108's insertion asserts that 107's line is still there."
+   },
+   {
+    "edit": "B24",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "B25",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (cleanup108)."
+   },
+   {
+    "edit": "B26",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. ao7v108's case expression is E6G_108's verbatim, and verd108 and fails are defined earlier.\n\nPASSED|agree is what a correct run gives, checked against the script:\n- The summary passes iff FAIL=0 and NOT_YET=0 (:16255, :16460).\n- notyet is called only by ME-CA1's wait (:8467).\n- ME-CA1's unread and no-copy-time readings are notes 'which hold back nothing' (:8457, :8499); ME-CA2 is FAIL-only.\n- LM-ON notes without COPY_AT (:8194), and so does R19 (:15225).\n- On 7c's unreadable row, slr_last_run echoes 0, which gives an R19 note. Every other master_schedule reader in --after-only is a note: QF-N5, and LK-CA2's after-mode note. qf_php ca2 has no caller.\n- 7a and 7e6 already assert PASSED on the same S1."
+   },
+   {
+    "edit": "B27",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (7c)."
+   },
+   {
+    "edit": "B28",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. PASSED|agree, see B26."
+   },
+   {
+    "edit": "B29",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "B30",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (7d)."
+   },
+   {
+    "edit": "B31",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. With COPY_AT gone, only the notes at :8194, :8499 and :15225 change."
+   },
+   {
+    "edit": "B32",
+    "verdict": "ok",
+    "reason": "Anchor occurs once."
+   },
+   {
+    "edit": "B33",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (the 7e2\u20137e5 loop check). ME-CA1 PASS is already asserted and ME-CA2 only notes, so PASSED|agree holds."
+   },
+   {
+    "edit": "B34",
+    "verdict": "ok",
+    "reason": "Anchor occurs once."
+   },
+   {
+    "edit": "B35",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; this is a comment."
+   },
+   {
+    "edit": "B36",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. wleft108 is defined in part 5 (`wleft108() {`), so it is in the shell by part 8."
+   },
+   {
+    "edit": "B37",
+    "verdict": "ok",
+    "reason": "Anchor (2-line comment) occurs once."
+   },
+   {
+    "edit": "B38",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. wleft108 runs after the -newer control is removed and before the trigger plants, so it expects 0:1. Steps 7\u201310's mutants are removed by mutant108.\n\nThe planted .git/index.lock (the harness runs as root; nothing runs git at 10f) is read by lock106 and by LEFT108. LEFT107 adds 'index.lock' (107 rehearse.sh:420), so LK1 reads 'present:index.lock'. unlock106 removes the lock and prints absent. This gives lock106's 'absent' a positive control in 108's own state."
+   },
+   {
+    "edit": "B39",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; bash -n passes. It does not overlap A22's or A23's anchors in part 8."
+   },
+   {
+    "edit": "B40",
+    "verdict": "ok",
+    "reason": "Anchor occurs once. 'absent:present:index.lock:absent|0:1' is placed correctly, and the other fields are unchanged."
+   },
+   {
+    "edit": "B41",
+    "verdict": "ok",
+    "reason": "Anchor occurs once; the label is accurate."
+   },
+   {
+    "edit": "B42",
+    "verdict": "ok",
+    "reason": "Anchor occurs once in design.md. It corrects \u00a7B.6's '(8n)' to match map-cases 8n."
+   },
+   {
+    "edit": "B43",
+    "verdict": "ok",
+    "reason": "Anchor occurs once (the end of \u00a7B.6 item 6). The appended paragraph stays inside the item, at a 3-space indent, and records why the lock half is not carried."
+   }
+  ],
+  "unresolved": [
+   "C-pre11-A14, beyond its required reading: no case makes A14's PREV_COPY gate refuse (a --check begun before 5.18.107's copy). Nor did 106-pre1d. It is recorded as a limit in the corrected Review 4 paragraph and not built.",
+   "Checked with no failures: all 26 A and 44 B anchors occur once and none overlap, within an agent or across A and B. The parts parse under bash -n with each agent's edits applied in sequence. The six new registered texts each count 1 by str.count and grep -cF in scripts/deploy-5.18.108.sh.",
+   "Watch item, not a defect: B's PASSED|agree for 7c, 7d and 7e2\u20137e5 is derived from the script rather than measured. If the running trial 1 reads otherwise, that is a finding against the case. It supersedes build-notes' 'tightened after the first trial' wording."
+  ]
+ }
+}

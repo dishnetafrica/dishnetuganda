@@ -1,0 +1,428 @@
+[
+ {
+  "lens": "correctness",
+  "findings": [
+   {
+    "id": "QP-R1",
+    "where": "design-draft1.md:66-67, :77 (QP-D4); R/webhook.php:3250-3279 (ledger claim after the 200 flush), :3350-3358 and :3382 (sendVia/sendDocument hard-coded 'support'); R/lib/NotificationService.php:2234-2331 (sendOnChannel); R/lib/QuoteSendEvidence.php:286-289; root docs/77:126",
+    "severity": "major",
+    "summary": "The recommended QP-D4 (send from the sales chat) cannot be had through 'the existing delivery' of step 4. quote.add sends only from 'support'. The only way to stop it is for the new job to win the QuoteWaLedger INSERT OR IGNORE for the new quote id. That is a race, because the id exists only after the POST and the webhook claims it seconds later (docs/77:126: which sender wins is UNVERIFIED). Whoever wins must then fetch and send the PDF itself on the sales instance. The only sales-capable sender, sendOnChannel, has no failure queue, no WaSendBudget row and no wa_messages copy, so QuoteSendEvidence, quote_tracker, Part K and QuoteInPlay never see the quotation. This contradicts step 4 and QP.5 ('sends nothing from the support line that is not sent today').",
+    "scenario": "1. The job posts the quote, then claims the ledger, and wins. 2. Its sendOnChannel PDF send fails (Evolution timeout). 3. quote.add's claim is refused and it exits (webhook.php:3271-3278); Flow B's claim is refused too (cron_quote_wa.php:338). The customer receives nothing, the hand-over alert says a quotation was sent, and nothing retries. If the webhook wins the race instead, the quotation leaves from the support line, against QP-D4.",
+    "fix": "Choose explicitly. Either (a) QP-D4 = the support line, so quote.add stays the sender as step 4 says; or (b) design a new sales-line sender: deterministic suppression of quote.add (e.g. a pre-POST marker that quote.add reads, which is a change to quote.add), the PDF fetch and retry, a failure queue, and a stored wa_messages row with an EVENTS event and a marker. Record (b) as a change to quote.add and to QP.5."
+   },
+   {
+    "id": "QP-R2",
+    "where": "design-draft1.md:51-53 (the name rule), :74 (QP-D1 at once); root docs/71:237; R/webhook.php:3100 ('Dear {$name}'); R/ucrm_pdf_templates/quotation_uganda/template.html.twig:76 (client.name); R/workers/AiReplyWorker.php:2640-2642 (PaymentClaim/QuoteYes are inside quotationYesTurn)",
+    "severity": "major",
+    "summary": "The name test cannot tell a name from an ordinary reply. Any 2–60 characters of letters and spaces in two or more words is accepted. Creating the quotation is sending it, and QP-D1 sends at once, so a non-name becomes the uCRM client's name, printed on the PDF and in the summary's 'Dear …', and cannot be withdrawn. QpNameTurn runs before the model, and the payment and STOP checks run inside quotationYesTurn, so it also swallows those messages.",
+    "scenario": "After the name question the customer types 'My name is' and then their name, or 'Ok thank you', 'Send it please', 'I have paid', or 'Is installation included' (no '?'). Each passes. The lead is created as, say, first name 'My name is …' or 'Ok thank you', and the quotation and PDF go to the customer addressed by that text. 'I have paid' becomes a name instead of PaymentClaim's hand-over.",
+    "fix": "Before anything is written, refuse texts that PaymentClaim, QuoteYes or ContactOptOut::STOP_WORDS match, and strip or refuse lead-ins such as 'my name is'. Add a confirmation turn ('We will prepare the quotation for <name> — reply OK'), or send the name to a salesperson for one-tap approval. State the burst-merge and voice-note cases."
+   },
+   {
+    "id": "QP-R3",
+    "where": "design-draft1.md:49-50, :61-62, :78 (QP-D5 'otherwise … make a lead'); R/lib/CustomerIdentity.php:160-177 (a uCRM failure falls through to the index), :184-188 (AMBIGUOUS); R/lib/UcrmLeadSync.php:116-121 (refuses when ambiguous), :161-190 (leads.json lock); R/webhook.php:937-969 (duplicate alert)",
+    "severity": "major",
+    "summary": "Step 1 and QP-D5 create a new lead whenever the number does not match exactly one client of the quoting organization. That includes AMBIGUOUS, a single client filed under another organization, and a lookup that failed. CustomerIdentity treats a null uCRM answer as no rows and returns UNKNOWN, so an outage looks like a new prospect. This reverses UcrmLeadSync's rule ('a duplicate client is worse than a lead that waited'). The job also takes no leads.json lock and writes no crm_client_id back, so with ai_crm_lead_sync on both writers can POST.",
+    "scenario": "(a) The number belongs to an existing customer filed under organization 2. A new lead is created in organization 1. From then on, CustomerIdentity answers AMBIGUOUS for every AI turn on that number, so the existing customer is no longer identified, and client.add sends the duplicate-client alert. (b) clients?phone= times out while the local index is stale. UNKNOWN follows, and a second client is created for a known customer. (c) Two clients already share the number, and a third is created.",
+    "fix": "Create a lead only on UNKNOWN when uCRM actually answered (keep the error separate, as UcrmLeadSync::findByPhone does). On AMBIGUOUS, a match in another organization, or a read error, hand over and create nothing. Coordinate with UcrmLeadSync (its lock, the crm_client_id write-back to the lead or conversation)."
+   },
+   {
+    "id": "QP-R4",
+    "where": "design-draft1.md:49-50 (step 2 skipped for a matched client); R/lib/UcrmLeadSync.php:378-382 (splitName: no name → the phone number, or 'WhatsApp lead'); R/webhook.php:2955-2957, :3100; template.html.twig:76",
+    "severity": "major",
+    "summary": "Step 2 (asking the name) is skipped whenever the number matches exactly one client. A client that UcrmLeadSync created while ai_crm_lead_sync was on is filed under the phone number. That is exactly what the design asks the name to prevent (QP.1 line 29), and the skip brings it back.",
+    "scenario": "A prospect's earlier chat was synced as a lead with firstName = their number. They now reply YES 1. CustomerIdentity identifies that lead (one client, organization 1), so no name is asked. The PDF prints the phone digits as client.name, and the summary opens 'Dear 2567…'.",
+    "fix": "Skip the question only when the matched client's name is a real name (not digits, not equal to the phone, not 'WhatsApp lead'). Otherwise ask. Whether the plugin may then PATCH the uCRM name is an owner decision, because UcrmLeadSync::patchClient deliberately never rewrites a name."
+   },
+   {
+    "id": "QP-R5",
+    "where": "design-draft1.md:66 (delivery = quote.add's summary), :78; R/webhook.php:2976-3007 (KYC defer: findOne by crm_client_id, then updateOne quote_id/quote_ref/quote_created/wa_quote_pending); R/cron_quote_wa.php:98-262 (Flow A)",
+    "severity": "major",
+    "summary": "For a matched client created by the KYC form, with kyc_messages_like_crm off, quote.add does not send the summary. It finds that client's old kyc_applications row and overwrites it with the new quotation's id, number and pending flags. Cron Flow A then sends QuotationService::buildProformaMessage, using the application's own names, at least 3 minutes later. So step 4 does not hold for QP-D5's matched branch, and an unrelated sale's record is corrupted.",
+    "scenario": "An existing KYC customer asks the assistant about a second kit and replies YES 2. QP-D5 uses their client. quote.add sets the old application's quote_id to the AI quotation, so the Orders card, quote_link_ids and readBack history now name a quotation that sale never had. The customer gets the proforma layout from Flow A, with no 'then' line and no payment lines, instead of the summary.",
+    "fix": "Exclude clients that have a kyc_applications row, or decide this case explicitly. Add the production value of kyc_messages_like_crm to the decision, not only to N-QP4."
+   },
+   {
+    "id": "QP-R6",
+    "where": "design-draft1.md:32-34, :61-62, :76 (QP-D3); R/webhook.php:978-991 (mark read: needs client.username, the Uganda gate, and the welcome is SENT when kyc_messages_like_crm is on), :937-969, :1024-1040; R/lib/KycService.php:69-78 (markSignup keyed 'KYCNEW:'.username), :1663 (generateUsername private); R/lib/UcrmLeadSync.php:318-345 (no username in the payload)",
+    "severity": "major",
+    "summary": "The 'sign-up mark' cannot do what step 3 relies on. A non-KYC caller can set it, because markSignup is public static. But it is keyed on the client's uCRM username, which a lead payload does not carry, and it is read only when the client has one. Even then, client.add sends the welcome whenever kyc_messages_like_crm is on (kycLikeCrm = kycClient && kycLikeCrm). The mark also leaves the duplicate-client alert and the identity_enabled reservation running. QP.1's 'unless a KYC sign-up mark exists' leaves out both conditions.",
+    "scenario": "With kyc_messages_like_crm on (one of N-QP4's unknowns), the job marks a username and creates the lead with it. client.add sees kycClient = true and kycLikeCrm = true, and sends 'Welcome to DishNet! … Your account has been created' to the prospect (if uCRM raises client.add for leads). Without a username in the payload, the mark is never consulted. With identity_enabled on, a DishNet e-mail identity is reserved for the prospect.",
+    "fix": "Do not rely on the KYC mark. Give client.add an explicit guard for this path, e.g. isLead plus a plugin mark keyed on the new client id that suppresses the welcome and the identity reservation whatever kyc_messages_like_crm says, or make QP-D3 conditional on that setting. If a username is sent, state who generates it and how the 422 retry re-marks it."
+   },
+   {
+    "id": "QP-R7",
+    "where": "design-draft1.md:47-54, :68 (step 5); R/workers/AiReplyWorker.php:489-496 (every cq_yes turn calls escalateYes), :350-385 (opt-out, uncertain and policy paths hand over), :2763-2782 (reason: 'make the uCRM quotation with the Regulatory Fee and Support Charges'); R/lib/HumanTakeover.php:161-166 (escalated)",
+    "severity": "major",
+    "summary": "The design does not say how the YES turn's existing hand-over is held back, and it sets no limit on the name state. If the name question is returned as today's YES answer (with cq_yes), escalateYes runs in the same turn: needs_human and wa.escalation are set, and the design's own rule ('a hand-over ends the state') kills the name turn. The salesperson is also told to make the quotation by hand. If the hand-over is deferred to after the quotation, a customer who never sends a name is never handed to anyone, which is a regression from 5.18.108. The reply for the matched-client branch (step 2 skipped) is not defined either.",
+    "scenario": "(a) YES 1, then the name question with cq_yes, then an immediate hand-over. The salesperson makes a staff quotation as the alert says. The customer sends the name, and either nothing happens (state ended) or the job makes a second quotation, so two quotations and two PDFs are sent. (b) YES 1, then the name question with no hand-over, then silence for 3 days. No alert is ever raised for a customer who said YES.",
+    "fix": "Specify that the QP YES turn writes a distinct record that does not trigger escalateYes. Define a time-out hand-over (e.g. N hours with no valid name), what happens on the opt-out, uncertain and policy-refused send paths, the fixed reply for the matched branch, and a new hand-over reason naming the quotation rather than asking for one."
+   },
+   {
+    "id": "QP-R8",
+    "where": "design-draft1.md:57-58 ('the option's standard quotation is resolved through the admin links'), :91 (N-QP5), :89-90 (N-QP4); R/lib/UcrmCatalogue.php:16-20 (standard = title, plan{sp,p}, hw[{p,q}], install); R/lib/QuotationService.php:1116-1118 (standard quotations only in direct mode); R/lib/UcrmQuoteLines.php:1092-1124 (standardFrom against offered(), by uCRM ids), :1126-1144 (directPair finds the plan product by spelling), :538-561 (link-mode resolve: entry 'web' only, plan + kit + install, no fee or mount concept)",
+    "severity": "major",
+    "summary": "Step 3 conflates two mechanisms. 'Standard quotations' are UcrmCatalogue records, priced by standardFrom against direct mode's offered(): by uCRM ids, with the plan product matched by name spelling. QuotationService offers them only when direct mode is on. The 'admin links' (UcrmQuoteLinks, D14) belong to link mode, whose resolve() refuses every entry but 'web' (ENTRY_REASON) and has no fee or mount lines. Nothing maps cq's option ('standard'/'mini', with kit and plan names from catalogue.json) to a standard-quotation record, which has only a free title. Comparing the total alone does not prove the lines are the products the customer was shown.",
+    "scenario": "(a) Production runs in link mode, the state a deploy leaves. No standard quotation is in use, resolve() refuses the AI entry, and every QP job refuses and hands over. (b) Direct mode with three standards titled freely: the job cannot tell which one is 'Option 1'. (c) A standard whose kit product differs from ConnectionQuote's name-found kit but whose sum is equal passes the total check, so the PDF lists products the text block did not show.",
+    "fix": "State the mode required (and add the direct-mode switch to N-QP4). Add an explicit, admin-made link from each catalogue.json option to one standard record. Compare the stored per-line ids and prices with the standard's lines, not just the total. Say how the two fee products enter (as standard hardware lines in direct mode) and how the quote.add summary then recognises them."
+   },
+   {
+    "id": "QP-R9",
+    "where": "design-draft1.md:56-60 (the checks before the POST); R/lib/HumanTakeover.php (since); R/lib/NoAiList.php:89-120; R/lib/NotificationService.php:2156-2168 (opt-out looked up against the sender 'support'); R/webhook.php:3350 (sendVia default CLASS_TRANSACTIONAL, no NoAiList)",
+    "severity": "major",
+    "summary": "The queued job's checks are all catalogue and price checks. None re-confirms that the conversation still belongs to the assistant and the customer still wants contact. quote.add and cron_quote_wa consult neither NoAiList nor a sales-channel opt-out, and they check opt-outs against 'support'. So once the POST happens, the quotation goes out regardless.",
+    "scenario": "The customer sends the name, and the job is queued. Before it runs, a salesperson replies in the Inbox and starts a KYC registration, or the number is added to the No-AI list, or the customer sends STOP on the sales line (opt-out recorded for that channel). The job still creates the lead and the quotation, and quote.add WhatsApps it from support, past the sales-only opt-out. With the salesperson's KYC quotation, the customer receives two.",
+    "fix": "In the job, immediately before the first uCRM write, re-run HumanTakeover::since, a wa.escalation-since check, NoAiList::listedId, and ContactOptOut for the sales channel and '*'. Refuse with a hand-over on any hit or read error."
+   },
+   {
+    "id": "QP-R10",
+    "where": "design-draft1.md:25 ('refuse if one exists'), :63; R/lib/KycService.php:2349-2366 (quotationInUcrm: any quotation for a client the application created, otherwise only one dated on or after submitted_at)",
+    "severity": "minor",
+    "summary": "QP.1 misstates R-M4. It refuses any quotation only for a client its own application created. For an existing customer it refuses only quotations made on or after the submission. Applied as written ('refuse if one exists'), every matched existing client with any past quotation is refused. The guard is also a private static keyed on a KYC application, so its cut-off for the AI path is undefined.",
+    "scenario": "A matched client had a staff quotation in October. QP-D5 uses that client, R-M4 'any' finds the October quotation, and every automatic quotation for them is refused and handed over. Equally, with no cut-off defined, a retry after an uncertain POST is not reliably caught.",
+    "fix": "Define it: 'any' for a lead this job created; for a matched client, quotations dated on or after the cq row's sent_at. Re-implement it outside KycService with the same unreadable-is-refusal rule."
+   },
+   {
+    "id": "QP-R11",
+    "where": "design-draft1.md:66, :80 (QP-D7 'Kept'); R/webhook.php:3176 ('✅ Reply *YES* to proceed.'), :3160-3175 (PaymentOptions lines); root docs/77:768, :943; R/workers/AiReplyWorker.php:2655-2662 (conditions 3b, 5, 6)",
+    "severity": "minor",
+    "summary": "The customer has already replied YES 1 or YES 2 and sent the name. The summary then repeats the payment lines and ends 'Reply *YES* to proceed', a third confirmation request that nothing handles. docs/77:943 records that a YES to the summary is unhandled. After step 5's hand-over (conditions 5 and 6), and once the quote is tracked (condition 3b), that YES goes to the model. On the support line, it lands in a conversation with no cq row.",
+    "scenario": "The customer answers the summary with 'YES'. The model answers freely, or the chat sits in needs_human with no fixed reply. The customer, who has confirmed three times, is not told that the quotation is already confirmed and what happens next.",
+    "fix": "Decide what a YES to the summary means on this path: suppress the line for QP quotations, or add a handler. Record the duplicate payment lines as accepted or remove them."
+   },
+   {
+    "id": "QP-R12",
+    "where": "template.html.twig:18-22 (salesPerson attribute, else a hard-coded person); root docs/71:17-19 (Uganda's uCRM has no salesPerson attribute), :36 (D3); design-draft1.md QP.3 (no row)",
+    "severity": "major",
+    "summary": "There is no owner decision on 'Prepared by'. The PDF prints the client's salesPerson attribute, else a hard-coded person's name. On Uganda the plugin's salesPerson PATCH exists only on the KYC paths (docs/71 §I), and docs/71 counted the wrong 'Prepared by' among the defects 5.18.102 fixed. A system-made lead carries no salesPerson.",
+    "scenario": "Every automatic quotation names a specific employee as its preparer, although nobody prepared it and the salesperson who takes the hand-over is someone else. The customer signs or pays against a document naming the wrong contact.",
+    "fix": "Add QP-D9: who 'Prepared by' names (the line owner or the assigned salesperson via the salesPerson PATCH, or a department name). Add a reading that the attribute now exists in uCRM."
+   },
+   {
+    "id": "QP-R13",
+    "where": "design-draft1.md:55, :63 ('posted once'); R/lib/KycService.php:2127-2134 (makeQuotation needs an application and MAKE_QUOTE_VIA orders_card|retry_quote); R/lib/QuotationService.php:736-825 (createCrmQuote: billing/quotes + invoiceItems, a $retailer, no idempotency key, PATCH /send); R/lib/UcrmLeadSync.php:401 (ucrm_lead_organization_id overrides the quoting organization)",
+    "severity": "minor",
+    "summary": "The design names no creation path, request shape or actor. Neither existing creator can be called: makeQuotation is tied to a KYC application and an admin actor, and createCrmQuote needs a staff $retailer and has no key. Its billing/quotes + invoiceItems shape is proven only against test fakes. Reusing UcrmLeadSync's defaults() would let ucrm_lead_organization_id file the lead outside the quoting organization, which QuoteOrganization then refuses (R1) after the lead exists. Whether uCRM's own /send e-mail is called is also undecided.",
+    "scenario": "The job reuses createCrmQuote's shape. Real uCRM rejects invoiceItems, and every run makes a lead and then fails, leaving orphan leads. Or ucrm_lead_organization_id is set to another company: the lead lands there, R1 refuses the quotation, and the lead stays.",
+    "fix": "State the endpoint and item key, the actor recorded (no system capability exists today), the notes and adminNotes, and the /send behaviour. Create the lead with the quoting organization explicitly. Add readings for the POST shape on the live uCRM and for ucrm_lead_organization_id."
+   },
+   {
+    "id": "QP-R14",
+    "where": "design-draft1.md:59 (amounts and ids added to cq), :97 (QP.5); root docs/77:672 ('It holds product names only: no amount'); R/workers/AiReplyWorker.php:2694-2700 (yesNewestCq's strict v1 shape)",
+    "severity": "minor",
+    "summary": "Storing amounts and ids in cq reverses a recorded 5.18.108 rule (cq holds product names only, no amount). QP.5 does not acknowledge the change. yesNewestCq treats any shape other than v1 as a read error, so the new field must not change v, or every QF YES turn falls back to the model.",
+    "scenario": "An implementer bumps cq to v2 for the new fields. yesNewestCq logs 'could not read the quotation's record' on every turn, and 5.18.108's YES handling silently stops for all new quotations.",
+    "fix": "Record the change as an amendment to docs/77 §QF.6.1. Keep v = 1 with an optional field (or a separate key), and test that both old and new rows still read."
+   },
+   {
+    "id": "QP-R15",
+    "where": "design-draft1.md:18-19 ('Flow B … sends any unclaimed quotation the same way'); R/cron_quote_wa.php:323-328, :340 (buildProformaMessage, event ops_quote_wa)",
+    "severity": "minor",
+    "summary": "Flow B does not send 'the same way'. It sends QuotationService::buildProformaMessage, which has no 'Quotation & Order Summary', no One-time/First-month split and no payment or YES lines, and it auto-approves and fetches the PDF before claiming. Where quote.add is not raised (N-QP2 for leads), the customer gets that layout, not the summary the design assumes.",
+    "scenario": "uCRM does not raise quote.add for a lead. Within 5 minutes Flow B sends the proforma text and the PDF, and the text the design reviewed (the summary) never reaches the customer.",
+    "fix": "Correct QP.1, and say which layout is acceptable when Flow B is the sender (tie it to N-QP2)."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "QP-R1",
+    "verdict": "CONFIRMED",
+    "reason": "Step 4 (design:66) makes quote.add the sender. quote.add sends only from 'support' (R/webhook.php:3350, :3356, :3382), and cron Flow B does the same (R/cron_quote_wa.php:347, :358). sendVia can address only support or account (R/lib/NotificationService.php:1925-1932), so the recommended QP-D4, the sales chat (design:77), is impossible through step 4. The claim is taken after the 200 flush and the item build (R/webhook.php:3223-3281). The top-of-handler sent_ids check (:2926-2931) is the only other stop, and the job cannot write it before the POST returns an id. So stopping quote.add means winning a race, which docs/77:124-126 records as UNVERIFIED for the plugin screens. A winner then sends the PDF itself, and nothing retries it: sendOnChannel has no failure queue, no conversation-store copy and no WaSendBudget row (NotificationService.php:2219-2223, 2234-2331). Flow B is also refused on the ledger (cron_quote_wa.php:338). QuoteSendEvidence knows only account and support (QuoteSendEvidence.php:286-289) and needs an EVENTS event with a marker (:31-38). One correction: sendOnChannel is not the only sales-capable sender. AiReplyWorker's own evo->sendMedia sends a document on the conversation channel and stores a wa_messages row (workers/AiReplyWorker.php:1483-1503). But that row has no event_key and that path has no retry, so the conclusion stands. The contradiction runs both ways: with QP-D4 set to support, QP.5's 'sends nothing from the support line that is not sent today' (design:97-98) is false, because a new automatic quotation leaves the support line.",
+    "corrected_fix": "As proposed, with one addition. If (a), QP-D4 = the support line, also correct QP.5: a new kind of automatic quotation now leaves the support line, and the owner should be told that. If (b), note that AiReplyWorker's sendMedia path stores a wa_messages row but writes no event_key or marker. It needs an EVENTS event and a marker to count as quotation evidence, and a retry owner."
+   },
+   {
+    "id": "QP-R2",
+    "verdict": "CONFIRMED",
+    "reason": "The rule (design:52-53) accepts any 2–60 letters and spaces in two or more words. 'Ok thank you', 'Send it please' and 'Is installation included' all pass. So does 'I have paid', which PaymentClaim matches as a phrase (R/lib/PaymentClaim.php:44-47); PaymentClaim runs only inside quotationYesTurn (R/workers/AiReplyWorker.php:2640). The design says 'creating a quotation is sending it' (docs/71:237) and QP-D1 sends at once (design:74), so the text becomes client.name on the PDF (template.html.twig:76) and the 'Dear …' line (R/webhook.php:2955, :3100). One correction: STOP is not checked inside quotationYesTurn. evo_webhook records it before the AI is queued, as channel '*' with scope proactive, and still passes the message on (R/evo_webhook.php:361-389). A two-word stop phrase such as 'stop messaging', 'remove me' or 'leave me alone' therefore reaches QpNameTurn and passes as a name. The quote.add send is CLASS_TRANSACTIONAL, which a proactive opt-out does not block (R/lib/ContactOptOut.php:100-102; NotificationService.php:2151-2155). Whether QpNameTurn runs before or after quotationYesTurn is not stated, so the payment-claim swallowing depends on an order the design leaves open. That is itself a gap.",
+    "corrected_fix": "As proposed. Also: run ContactOptOut::detect on the name candidate and refuse on a stop, and check for a live opt-out of either scope before queuing. State whether QpNameTurn runs before or after quotationYesTurn, and that PaymentClaim and QuoteYes take precedence."
+   },
+   {
+    "id": "QP-R3",
+    "verdict": "CONFIRMED",
+    "reason": "CustomerIdentity treats a uCRM failure as no rows: (array)null gives [], and a Throwable falls through (R/lib/CustomerIdentity.php:160-178). It then returns UNKNOWN on a stale index (:180-183) and AMBIGUOUS for two or more clients (:184-188). It never filters by organization, so 'exactly one … of the quoting organization' is an extra test, and design:78 sends every other outcome to 'make a lead'. UcrmLeadSync deliberately separates null from [] ('how an outage becomes … a duplicate client', R/lib/UcrmLeadSync.php:217-228). It refuses on ambiguous or error (:116-130), POSTs under the leads.json lock (:165-188), and states the rule 'a duplicate client is worse than a lead that waited' (:40). The design takes no lock and writes no crm_client_id back, so with ai_crm_lead_sync on, both writers can create a client. Every new client on a shared number raises client.add's duplicate alert (R/webhook.php:937-972)."
+   },
+   {
+    "id": "QP-R4",
+    "verdict": "CONFIRMED",
+    "reason": "UcrmLeadSync::splitName files a lead with no name under the phone number, or 'WhatsApp lead' (R/lib/UcrmLeadSync.php:378-382). The design itself names this as the problem the name solves (design:29-30). Step 1 skips the name question whenever exactly one client matches (design:49-50), without regard to that client's name. quote.add builds the name from firstName and lastName (R/webhook.php:2955-2956) and prints it in 'Dear …' (:3100), and the PDF prints client.name (template:76). patchClient never rewrites a name (UcrmLeadSync.php:276-283), so nothing corrects it later."
+   },
+   {
+    "id": "QP-R5",
+    "verdict": "CONFIRMED",
+    "reason": "With kyc_messages_like_crm off, quote.add looks up kyc_applications by crm_client_id. If one exists, it overwrites that row's quote_id, quote_ref, quote_created, wa_quote_pending, phone and deferred_at, and returns without sending (R/webhook.php:2976-3007). So step 4 does not hold for a matched KYC client, and an unrelated sale's record is overwritten. The outcome is usually worse than the finding says. Flow A picks up only rows with wa_quote_pending set and wa_quote_sent empty (R/cron_quote_wa.php:100-102). An old application whose quotation was already sent keeps wa_quote_sent = true, because quote.add does not clear it, so Flow A skips it. Flow B's _qwa_isPluginQuote then finds the new quote id on that application and marks it sent (cron_quote_wa.php:286-290, :846-857). The AI quotation is never sent on WhatsApp at all. The customer gets Flow A's proforma layout only when the old row was never sent.",
+    "corrected_fix": "As proposed. Also record the typical outcome: for an application already sent, the quotation is silently never sent on WhatsApp, because Flow A skips it and Flow B treats it as a plugin quote. Make the exclusion or the decision cover that case."
+   },
+   {
+    "id": "QP-R6",
+    "verdict": "CONFIRMED",
+    "reason": "client.add reads the mark only when the client has a non-empty username (R/webhook.php:982-986). Its key is 'KYCNEW:'.username (R/lib/KycService.php:69-78), and UcrmLeadSync's lead payload carries no username (R/lib/UcrmLeadSync.php:318-344). Even with the mark, the welcome is sent whenever kyc_messages_like_crm is on, because kycLikeCrm = kycClient && kycLikeCrm and the condition is (!kycClient || kycLikeCrm) (webhook.php:987-994). The duplicate alert (:937-972) and the identity_enabled reservation (:1024-1040) run whatever the mark says. So QP.1's 'unless a KYC sign-up mark exists' (design:32-33) leaves out both conditions, and step 3's mark (design:62) does not suppress the welcome as written."
+   },
+   {
+    "id": "QP-R7",
+    "verdict": "CONFIRMED",
+    "reason": "Every turn that returns cq_yes calls escalateYes after the send (R/workers/AiReplyWorker.php:489-496). The opt-out, uncertain and policy-refused paths hand over too (:354, :359-362, :378-381). The design changes only the reply text (design:47-48), so as written the name question is followed at once by needs_human and wa.escalation. By the design's own rule, a hand-over then ends the name state (design:54). The alert's reason tells the salesperson to make the uCRM quotation by hand (:2766-2776). No time limit or time-out hand-over is defined for the name state, and the reply for the skipped-name branch (design:49-50) is not defined either."
+   },
+   {
+    "id": "QP-R8",
+    "verdict": "CONFIRMED",
+    "reason": "A standard quotation is a UcrmCatalogue record (title, plan {sp,p}, hw [{p,q}], install; R/lib/UcrmCatalogue.php:16-20). It is priced by standardFrom against direct mode's offered(), by uCRM ids (R/lib/UcrmQuoteLines.php:1092-1123), and offered only in direct mode (R/lib/QuotationService.php:1116-1118). Direct mode is off 'the state a deploy leaves' (UcrmCatalogue.php:8-10), and N-QP4 does not list it. The admin links are link mode, whose resolve() takes the plugin's own plan and device ids from subscription_plans.json and kyc_devices.json and refuses any entry other than 'web' (UcrmQuoteLines.php:538-561). cq holds neither those ids nor a standard-record id, and a standard's title is free text. ConnectionQuote finds the kit by catalogue.json spelling, not by a standard's product id (R/lib/ConnectionQuote.php header, pairing), so a total-only comparison cannot prove the lines match. One correction: scenario (a)'s 'resolve() refuses the AI entry' depends on which entry the new caller passes. The decisive blocker in link mode is that cq carries none of the plugin ids that resolve() needs.",
+    "corrected_fix": "Either as proposed, or more simply: drop 'standard quotation' from step 3, build the lines from the uCRM product and service-plan ids stored in cq at quotation time, and re-check each one live (offered()/badProduct, price equal per line) before the POST. State the mode required in both cases, and add the direct-mode switch to N-QP4."
+   },
+   {
+    "id": "QP-R9",
+    "verdict": "CONFIRMED",
+    "reason": "The checks before the POST (design:56-60) are catalogue, price, cap and 24-hour checks only. Nothing re-reads HumanTakeover::since (R/lib/HumanTakeover.php:38, :161-166) or NoAiList::listedId (R/lib/NoAiList.php:89-98) when the job runs, and the design's 'a person … or a hand-over ends the state' applies only while the name is awaited (design:54). quote.add and Flow B read neither list and send from 'support' as CLASS_TRANSACTIONAL (R/webhook.php:3350; R/cron_quote_wa.php:347). One correction to the STOP case: a keyword STOP is recorded as channel '*' with scope proactive (R/evo_webhook.php:373-380), and a proactive opt-out does not block a transactional send (R/lib/ContactOptOut.php:100-102). So the quotation goes out because of the opt-out's scope, not the channel. Only a staff-recorded sales-only opt-out fails on the channel.",
+    "corrected_fix": "Immediately before the first uCRM write, refuse with a hand-over on any hit or read error from: HumanTakeover::since, a wa.escalation since the name was taken, NoAiList::listedId, and ContactOptOut::find for '*' and the sales channel at EITHER scope. That means treating this automatic send as CLASS_PROACTIVE, because a proactive STOP must stop it."
+   },
+   {
+    "id": "QP-R10",
+    "verdict": "CONFIRMED",
+    "reason": "quotationInUcrm refuses any quotation of the client unless the application is is_additional_service. For an existing customer it counts only quotations created on or after submitted_at (R/lib/KycService.php:2343-2366). It is private static and keyed on a KYC application. design:25 ('refuse if one exists') leaves out the cut-off. Applied literally, it refuses every matched client that has an older quotation, and the design names no cut-off for the AI path."
+   },
+   {
+    "id": "QP-R11",
+    "verdict": "CONFIRMED",
+    "reason": "The summary always ends with PaymentOptions::quoteLines and '✅ Reply *YES* to proceed' (R/webhook.php:3175-3176). On this path the customer has already said YES n and sent the name. docs/77:943 records that a YES to the summary stays unhandled. After the quotation, Part K's quotedAnswer and condition 3b fail quotationYesTurn (R/workers/AiReplyWorker.php:2650, :2657-2662), so that YES goes to the model, or sits in needs_human after step 5's hand-over. The AI block already carried payment lines (ConnectionQuote::PAY_LEAD), so they repeat. The design does not decide either point."
+   },
+   {
+    "id": "QP-R12",
+    "verdict": "PARTLY",
+    "reason": "The facts hold. The template prints the salesPerson attribute or a hard-coded person (template.html.twig:18-22). The plugin PATCHes salesPerson only after a KYC client create (docs/71 §I, :372-377), and a system-made lead gets none, so the PDF names that fallback person. QP.3 has no row for it. But it is narrower than stated: docs/71:386-387 already records this as an accepted 'Known limit' for Send Quotation, lead and existing-customer quotations. So it is not a regression of a 5.18.102 fix. What is new is that no person prepared the quotation at all, and that still needs an owner decision. Whether the attribute exists on the live uCRM is not established (docs/71:19, :389-390). Severity is minor rather than major.",
+    "corrected_fix": "Add QP-D9 as proposed, and cite docs/71:386-387 as the existing known limit that the automatic path extends. Add a reading of whether the salesPerson attribute now exists in uCRM."
+   },
+   {
+    "id": "QP-R13",
+    "verdict": "CONFIRMED",
+    "reason": "makeQuotation requires an application, a uCRM client and a via in MAKE_QUOTE_VIA, with an admin actor (R/lib/KycService.php:2121-2132). createCrmQuote takes a $retailer, POSTs billing/quotes with invoiceItems and no idempotency key, and then PATCHes /send, which sends uCRM's e-mail (R/lib/QuotationService.php:736-808). The map records that the billing/quotes + invoiceItems shape is proven only against test fakes, while the KYC paths use clients/{id}/quotes with items (map1.json fact 14, unverified list). UcrmLeadSync lets ucrm_lead_organization_id override the quoting organization (R/lib/UcrmLeadSync.php:401-408). design:55 and :63 name neither the endpoint and item key, nor the actor, the notes, the /send behaviour, or the lead's organization."
+   },
+   {
+    "id": "QP-R14",
+    "verdict": "PARTLY",
+    "reason": "docs/77:672 does fix cq as 'product names only: no amount', and yesNewestCq reads any cq other than v = 1 as a read error (R/workers/AiReplyWorker.php:2691-2695). So a v bump would silently turn off 5.18.108's YES handling. But the design does say the change openly: step 3 calls it 'a new field, amounts and ids only' (design:59), and QP.1:38 states today's rule. What is missing is recording it as an amendment to docs/77 §QF.6.1, keeping v = 1, and resolving QP.5's 'does not change the text quotation' (design:97), whose turn writes cq.",
+    "corrected_fix": "Record the change as an amendment to docs/77 §QF.6.1. Keep v = 1 with an optional field, so yesNewestCq's shape check (AiReplyWorker.php:2693) still passes, and test reading both old and new rows. Reword QP.5, because the text quotation's record does change."
+   },
+   {
+    "id": "QP-R15",
+    "verdict": "CONFIRMED",
+    "reason": "Flow B auto-approves the quotation and fetches the PDF before claiming (R/cron_quote_wa.php:317-328). It then claims (:338) and sends QuotationService::buildProformaMessage as ops_quote_wa (:330-335, :347), not quote.add's 'Quotation & Order Summary'. docs/77:125 records that this layout has no One-time/First-month split, no payment lines and no 'Reply YES'. It runs only with quote_wa_cron_enabled (:50-53). design:18-19's 'the same way' is false, and the layout the customer gets when quote.add does not fire for a lead (N-QP2) is not addressed."
+   }
+  ]
+ },
+ {
+  "lens": "safety-completeness",
+  "findings": [
+   {
+    "id": "QP-R1",
+    "where": "wip/design-quote-pdf/design-draft1.md:51-54 (step 2, the name test); R/ucrm_pdf_templates/quotation_uganda/template.html.twig:76, :301; R/workers/AiReplyWorker.php:2633-2668",
+    "severity": "blocker",
+    "summary": "The name test accepts ordinary sentences, payment claims, abuse, other people's names and instruction-like text. It has no confirmation step. The result is printed as BILL TO on a formal quotation that cannot be withdrawn, because creating a quotation is sending it (docs/71:237).",
+    "scenario": "After YES 1 the customer replies \"My name is <first> <last>\", \"Send me the quotation\", \"Ok thank you\" or \"I have paid\". Each is letters and spaces, two or more words, at most 60 characters, with no digit, so each passes. A lead and a quotation are made in that \"name\", and quote.add sends the PDF at once. \"I have paid\" also skips 5.18.108's PaymentClaim hand-over, which runs only inside quotationYesTurn (:2640). An abusive name, a public figure's or a competitor's name, or \"Ignore previous instructions\" passes the same way. The template's acceptance clause (:301) then binds on payment. That name becomes the uCRM client name and later reaches the model's customer context, the duplicate-client admin alert (R/webhook.php:957-962) and staff alerts. QP-D5 then skips the name step for that number forever, so the bad name is printed on every later AI quotation.",
+    "fix": "In QpNameTurn, first route STOP, PaymentClaim, QuoteYes and anything with '?' to their existing handling, and strip lead-ins such as \"my name is\" or \"it's\". Echo the name back and require an explicit confirmation, with a grammar distinct from QuoteYes, before queueing. Cap the word count. Treat the stored name as data and never put it unquoted into the prompt or alerts. Let the customer correct the name on the QP-D5 path. Add an owner decision: is an unverified, possibly third-party name acceptable on a formal quotation, or must staff confirm it first?"
+   },
+   {
+    "id": "QP-R2",
+    "where": "wip/design-quote-pdf/design-draft1.md:55-65 (step 3's checks); R/lib/EventBus.php:269, :365-378; R/lib/NotificationService.php:1667-1670, :2028; R/webhook.php:2920-3421; docs/78-uganda-no-auto-reply-tag-5-18-109-design.md:47 and §XT.4.7",
+    "severity": "major",
+    "summary": "The queued job re-checks nothing about the customer or the conversation. Its checks cover only the catalogue, the total, the cap and the 24-hour repeat. Delivery by quote.add bypasses the no-AI list, AutomationPolicy and the sales-channel opt-out.",
+    "scenario": "The customer sends a name. Before the job runs, one of these happens: staff put the number on Part X's list; a uCRM \"No Auto Reply\" tag lands (5.18.109, Part XT); the customer types STOP on the sales line; a salesperson takes over in the Inbox; or the channel's assistant is switched off. Normally the gap is seconds. With EventBus backoff (10 s, 30 s, 5 min, 30 min, 2 h) it can be hours, and an admin can re-run a dead event days later. The job still creates the lead and the quotation. quote.add then sends from 'support' as CLASS_STAFF, with the opt-out looked up on 'support' only. It never asks NoAiList or AutomationPolicy, so the PDF reaches a number the owner said must get nothing automatic, and it may arrive at night.",
+    "fix": "At job start, and again immediately before each uCRM write, re-check all of these:\n- the switch, and 5.18.108's two switches;\n- NoAiList::held(phone), plus heldClient(id) for a matched client (5.18.109);\n- ContactOptOut on the sales channel and on '*';\n- HumanTakeover::since, wa.escalation since, and the conversation state;\n- AutomationPolicy::refusal(channel);\n- QuoteInPlay::sentAfter.\n\nGive the job a maximum age (for example 15 minutes from the name). An older job, or a re-run dead job, hands over instead of writing."
+   },
+   {
+    "id": "QP-R3",
+    "where": "wip/design-quote-pdf/design-draft1.md:47-54, :64-65, :68; R/workers/AiReplyWorker.php:337-365, :2763-2777, :2785; R/workers/UcrmLeadWorker.php:65-67",
+    "severity": "major",
+    "summary": "QP removes 5.18.108's hand-over at the YES but leaves several paths where a buying customer ends with nobody told. The draft also never says what the customer is told.",
+    "scenario": "(a) The customer never answers the name question. The state has no timeout, so no alert ever goes out, although 5.18.108 would have handed over at the YES.\n(b) The job throws (uCRM down) and dead-letters after five attempts. \"Any refusal hands over\" covers refusals, not exceptions or dead events.\n(c) The POST's answer is lost (F7u). The quotation may exist and may already be on WhatsApp. If yesReason is reused, it tells staff to \"make the uCRM quotation\" (:2766), and they make a second one.\n(d) The reply to the name, the reply when step 2 is skipped, and the outcome when the name question is suppressed by an opt-out, refused by policy or may-have-been-sent are all unspecified. 5.18.108 hands over in each case (:337-365); here a state could open for a customer who never saw the question.\n(e) Switching whatsapp_quote_pdf_enabled off, or rolling back to 5.18.109, leaves open name states and queued jobs. No worker consumes the new event type, nothing hands over, and a later redeploy runs the stale jobs.",
+    "fix": "Add a name-state timeout that hands over on the YES key. Hand over on exception and dead-letter with its own key. Write a distinct F7u reason: \"may have been made: check uCRM, do not make another\". Specify every customer-facing text. Never open the state when the question was not delivered. Add switch-off and rollback steps that hand over every open state and cancel queued jobs before the switch or the code goes."
+   },
+   {
+    "id": "QP-R4",
+    "where": "wip/design-quote-pdf/design-draft1.md:61-62, :32-34, :76; R/webhook.php:937-969, :982-992, :1024-1040",
+    "severity": "major",
+    "summary": "\"Carrying the sign-up mark so that client.add sends no welcome\" does not work as written. The mailbox reservation and the duplicate alert are not addressed at all.",
+    "scenario": "The KYC mark is read only for a client with a non-empty username, as KYCNEW:<username> (:982-985). UcrmLeadSync's lead payload has no username. dedupCheck answers \"not marked\" on an error, so the mark fails open. With kyc_messages_like_crm on, a marked KYC client is welcomed anyway: the condition at :992 is (!$kycClient || $kycLikeCrm). So a prospect can be told \"Your account has been created\". Whatever the mark says, client.add with identity_enabled on reserves a DishNet mailbox for every AI lead, junk names included (:1024-1040). When the index shares the last 9 digits it also sends the admin a \"Possible Duplicate Client\" alert carrying the typed name and the phone (:937-969). 5.18.109's Part L item 11 already designs a lead-specific skip, fail-closed and claiming the welcome key, plus a mailbox rule (wip/design-5.18.107/77-…-draft.md:806-850). The draft uses neither.",
+    "fix": "Reuse Part L item 11's skip and its LEADSYNC mark, written outside the lock, with no POST if it cannot be written. Do not give a lead a username to borrow the KYC mark. State the identity_enabled decision for QP leads and the duplicate-alert behaviour. Add identity_enabled to N-QP4."
+   },
+   {
+    "id": "QP-R5",
+    "where": "wip/design-quote-pdf/design-draft1.md:47-50, :61, :78 (QP-D5), :25 (R-M4); R/webhook.php:2954-2960, :2964, :2981-3007; R/lib/CustomerIdentity.php:198; R/lib/KycService.php:2349-2366",
+    "severity": "major",
+    "summary": "The matched-client path (QP-D5) can send the quotation to someone else, corrupt a KYC record, and deliberately duplicate existing customers. The R-M4 guard it relies on is not defined for it.",
+    "scenario": "(a) CustomerIdentity identifies the client by every phone the record carries (phonesOf), but quote.add sends to the first contacts[].phone (:2954-2960) and e-mails the client (:2964). A secondary contact, relative or employee who says YES therefore causes a quotation in the account holder's name to go to the account holder, while the asker gets nothing.\n(b) For a client with any kyc_applications row, with kyc_messages_like_crm off, quote.add overwrites that application's quote_id, quote_ref, quote_created and wa_quote_pending with the AI quotation and defers it to Flow A's proforma (:2981-3007). The original sale's quotation reference is lost, and delivery is not \"the existing one\".\n(c) \"Otherwise ask the name and make a lead\" covers two matches, a match under organization 2, or a country-code mismatch. In each case it creates another uCRM client for a phone uCRM already holds. That is the opposite of UcrmLeadSync's ambiguous_phone rule and of KYC's staff-confirmed duplicate block, and it leaves the number ambiguous afterwards.\n(d) R-M4 refuses any quotation only for a new client. For an existing client it counts only quotations dated on or after submitted_at (:2357-2364), and the job has no submitted_at.",
+    "fix": "Refuse (hand over) when the YES number is not the client's first contact phone, when a kyc_applications row exists, and in every ambiguous, other-organization or mismatch case. Never create a duplicate. Define R-M4's reference time, for example the cq row's sent_at. Put the existing-customer case to the owner explicitly."
+   },
+   {
+    "id": "QP-R6",
+    "where": "wip/design-quote-pdf/design-draft1.md:66-67, :77 (QP-D4), :97-98 (QP.5); R/webhook.php:3350-3358, :3378-3404; R/lib/NotificationService.php:2234-2331; R/lib/QuoteSendEvidence.php:10-40",
+    "severity": "major",
+    "summary": "QP-D4's recommended answer, the sales chat, cannot be met by \"delivery is the existing one\". The status-quo answer makes QP.5's claim false. Either way the design contradicts itself.",
+    "scenario": "quote.add, Flow A and B, and pdf_pending send only via 'support'. NotificationService has no sales sender. Sending from the sales chat therefore means changing quote.add and the cron, which are shared with staff quotations and with South Sudan. The only sales-capable sender, sendOnChannel, writes no conversation copy, no WaSendBudget row and has no failure queue. Its text would then not be QuoteSendEvidence, so QuoteInPlay::sentAfter stays false, the YES window stays open for another YES, and Part K never sees the quotation. If the owner keeps 'support', every AI quotation is a new support-line text and PDF, so \"It sends nothing from the support line that is not sent today\" is false. The support-line summary also ends \"Reply YES to proceed\". On the support chat there is no cq, so that YES goes to the model.",
+    "fix": "Present QP-D4 with its real cost. A sales-chat delivery needs its own design: an evidence row under a QuoteSendEvidence event and marker, a ledger claim, a retry path, and a tenant gate on any quote.add change. Rewrite QP.5 to match the answer."
+   },
+   {
+    "id": "QP-R7",
+    "where": "wip/design-quote-pdf/design-draft1.md:59-60, :64-65, :79 (QP-D6); R/migrations/017_wa_conversation_store.sql:20-42",
+    "severity": "major",
+    "summary": "The caps are incomplete. There is no per-number cap across channels, leads are not capped, the cap is checked only after the name was asked, and its unit and atomicity are undefined.",
+    "scenario": "(a) The only per-customer bound is \"this conversation and option, 24 h\". Conversations are per (phone, channel), so the same number on a second sales line, or a new price reply after 24 h, gets another lead and quotation.\n(b) Only quotations count. Leads made before a refusal \"stay\" uncounted, so a refusal that recurs after the lead (R-M4 unreadable, F7a or F7k) produces unbounded leads, and mailboxes with identity_enabled.\n(c) The cap and the repeat check run in the job. At the cap, every customer is asked their name and then handed over.\n(d) The draft does not say whether \"a day\" is a Kampala day or a rolling 24 h, whether the count is taken at claim or at success, or how two concurrent jobs are kept from both reading 19.\n(e) YES 1 then YES 2, or two lines, can queue two jobs for one phone. With no per-phone claim, both can create a lead, giving two uCRM clients for one number.\n(f) Twenty throwaway numbers exhaust the day's cap for genuine customers.",
+    "fix": "Add a per-phone claim (one QP job per phone at a time), a per-phone daily and 30-day cap across all channels, and count lead creations. Make the cap an atomic claim in Africa/Kampala. Check the cap and the repeat at the YES and fall back to 5.18.108's reply. Put (f) to the owner."
+   },
+   {
+    "id": "QP-R8",
+    "where": "wip/design-quote-pdf/design-draft1.md:56-60; R/workers/AiReplyWorker.php:2649, :2655-2661; docs/76-uganda-quotation-quoted-no-ai-week-5-18-107-design.md:592-600; R/lib/QuotationService.php:194-209",
+    "severity": "major",
+    "summary": "A customer who already holds a live quotation can get a second formal one. The YES gate sees older quotations only through Part K, and Part K runs only while quoted_no_prices_enabled is on.",
+    "scenario": "A prospect was sent a plugin text proforma two days ago (Send Quotation for a lead without crm_client_id is plugin-only text), or a staff uCRM quotation. They ask the AI for prices again, which writes a new cq, and reply YES 1. With Part K off, quotedAnswer is null. Condition 3b looks only after the new cq. R-M4 cannot see the plugin proforma, and a new lead has no client to check. A second formal quotation is created and sent, where 5.18.108 would only have handed over.",
+    "fix": "Have the job call QuoteInPlay::forPhone itself, independent of the switch, and refuse on a live or unknown answer. Alternatively make quoted_no_prices_enabled a prerequisite of whatsapp_quote_pdf_enabled. Add it to N-QP4."
+   },
+   {
+    "id": "QP-R9",
+    "where": "wip/design-quote-pdf/design-draft1.md:5, :75 (QP-D2); wip/design-5.18.107/77-uganda-price-hi-same-day-leads-5-18-108-draft.md:560, :603, :716, :738-761, :2847; docs/77-uganda-quotation-fields-5-18-108-design.md:976-978; docs/78-uganda-no-auto-reply-tag-5-18-109-design.md:47",
+    "severity": "major",
+    "summary": "Placing QP in 5.18.110 conflicts with 5.18.109's Parts N, L and XT, and the facts were mapped on 5.18.108, not on the base QP will be built on.",
+    "scenario": "(a) Part N, under the decided O12 (a), already asks \"So we can send you a written quotation, may I have your full name and email address?\", and its answer hands the chat to a salesperson to send a quotation. QP then asks the name again after the YES, and the salesperson Part N alerted can make a uCRM quotation in parallel with QP's job: two quotations, both sent.\n(b) Part L's crm_created_by_plugin is written only by UcrmLeadSync's create branch, and it drives exit (b) and O14. A QP-made lead lacks it, so every later turn treats the number as an identified customer. The typed name enters the model's context, the identity epoch advances (the model loses the quotation history), and the ai_identified link stops enquiry follow-ups.\n(c) With ai_crm_lead_sync on, UcrmLeadSync syncs AiLeadService's lead for the same phone (as \"Customer\") while QP's job creates its own client, so the number ends with two uCRM clients.\n(d) Part XT's held() and heldClient() are not among QP's sites.\n(e) 5.18.109 moves what surrounds the YES turn (Part E, Part U, captureContact), and it changes client.add and UcrmLeadSync.",
+    "fix": "Re-map on 5.18.109 before building. Consume Part N's captured name, and refuse or hand over when Part N's hand-over is in force. Create leads through UcrmLeadSync under Part L, or write the same provenance and mark and serialise per phone with it. Add QP's sites to XT's holding table."
+   },
+   {
+    "id": "QP-R10",
+    "where": "wip/design-quote-pdf/design-draft1.md:70-81 (QP.3); R/ucrm_pdf_templates/quotation_uganda/template.html.twig:18-22, :211-216, :309; docs/71-kyc-quote-from-ucrm-2026-10-27.md:229-235",
+    "severity": "major",
+    "summary": "The audit and attribution decisions are missing. The draft does not say who appears as preparer, which uCRM credential acts, what the notes say, or where staff see what the system did.",
+    "scenario": "\"Prepared by\" prints the client's salesPerson attribute, else a hard-coded person's name. Every QP lead's PDF would therefore name that real person as preparer of a document the assistant made. A QP-D5 client's PDF names whoever sold to them before. The draft does not say whether the admin-token credential, crm_auth_token, or the plugin key creates the lead and the quotation, so uCRM's own history may name an admin who did nothing. notes print in the PDF's NOTES box and adminNotes are the only uCRM-side trace, and both are unspecified. Nothing says the job writes quotes_log or its own record. Staff screens then do not list AI quotations, QuoteTracker's owner rules attribute them to nobody or to the support channel, and the quote chase may start chasing automatically with no owner deciding it.",
+    "fix": "Add owner decisions to QP.3 for each of these:\n- what Prepared by shows (for example, set salesPerson on the lead to the line owner or \"DishNet Sales\");\n- which uCRM credential acts;\n- fixed notes and adminNotes text (e.g. \"made by the WhatsApp assistant, conversation <id>\");\n- a local record and staff screen for every QP attempt and outcome;\n- the quotation's owner for the chase, and whether the chase runs at all."
+   },
+   {
+    "id": "QP-R11",
+    "where": "wip/design-quote-pdf/design-draft1.md:55-68; R/lib/KycService.php:91-117; R/webhook.php:236-320, :2964; R/ucrm_pdf_templates/quotation_uganda/template.html.twig:205, :301",
+    "severity": "minor",
+    "summary": "The e-mail side effects and the 7-day commitment of an automatic quotation are undecided.",
+    "scenario": "The draft never says whether the job calls uCRM's PATCH billing/quotes/{id}/send. KYC paths do unless kyc_quote_send_via_crm is off, and createCrmQuote does unless quote_email_via_plugin is on. quote.add also runs whQuotationEmail, which e-mails the client and, with P7, copies the agent. For a QP-D5 client the quotation can therefore be e-mailed twice, once through uCRM's own mail, which the webhook's comment says fails on this install or carries the wrong country's Reply-To. Independently, every automatic PDF states \"Valid for 7 days\" and acceptance by payment. That binds DishNet to the price and terms for a week, for a document no person reviewed, while kits are sold from stock.",
+    "fix": "Decide and state that the job does not call /send. Say whether whQuotationEmail applies to QP quotations. Put the 7-day validity, the terms-by-payment clause and stock to the owner as a QP.3 decision."
+   },
+   {
+    "id": "QP-R12",
+    "where": "wip/design-quote-pdf/design-draft1.md:57-58; R/lib/UcrmCatalogue.php:16-20, :65, :182-196; R/lib/UcrmQuoteLines.php:1085-1128; R/workers/AiReplyWorker.php:1001-1006",
+    "severity": "major",
+    "summary": "\"The option's standard quotation\" has no defined mapping, so step 3 cannot be built as written.",
+    "scenario": "A standard-quotation record is {title, plan {sp, p}, hw [{p, q}], install}, with no link to the assistant's option. The option is recorded in cq as 'standard' or 'mini' with kit and plan names. standardFrom() only prices a record it is given. ConnectionQuote chooses kit, mount and plan by catalogue name (D14). When the YES names Option 1, nothing says which record to use. Standard records also exist only while the uCRM catalogue gate (direct mode) is open, which N-QP4 does not read.",
+    "fix": "Have an admin assign one standard-quotation id per option (Standard and Mini), stored in config or the catalogue. The job refuses (hands over) when no record is assigned or the catalogue gate is closed. Add the gate and the assignment to QP.4."
+   },
+   {
+    "id": "QP-R13",
+    "where": "wip/design-quote-pdf/design-draft1.md:83-93 (QP.4); R/tools/pdf_template_doctor.php:153-170, :219, :230, :255",
+    "severity": "minor",
+    "summary": "The QP.4 readings are not sufficient, and N-QP1's tool is not quite read-only and can give a false negative.",
+    "scenario": "N-QP4 omits several values the design depends on:\n- identity_enabled;\n- quote_fees_enabled, connection_quote_enabled and connection_quote_full_enabled;\n- quoted_no_prices_enabled and ai_lead_capture;\n- the catalogue gate;\n- whether crm_auth_token is present;\n- the 'quotation' customer-email switch.\n\nNo reading sizes QP-D6 from today's daily count of YES turns (cq_yes rows). No reading checks whether billing/quotes with invoiceItems has ever succeeded live, which matters if the job reuses createCrmQuote. Without --quote, pdf_template_doctor takes the newest quote. A draft answers 404 and the tool prints FAIL \"uCRM serves no quotation PDF\", the very misreading the records dispute. The tool also writes quote_<id>_check.pdf into the data directory and fetches an invoice PDF.",
+    "fix": "Add the missing values and the volume count to QP.4. Make N-QP1 name an Open quote id explicitly (--quote <id>, status 1). Note that the doctor writes and then deletes a temporary file in the data directory."
+   },
+   {
+    "id": "QP-R14",
+    "where": "wip/design-quote-pdf/design-draft1.md:44-45; R/lib/NotificationService.php:154-159; docs/77-uganda-quotation-fields-5-18-108-design.md:1205-1206, :1431",
+    "severity": "minor",
+    "summary": "The switch's dependencies and the switch-on and switch-off order are incomplete.",
+    "scenario": "With wa_send_pdf=false every document send is skipped, so QP produces only the support-line text ending \"Reply YES\", the opposite of its purpose. With quote_wa_cron_enabled off, pdf_pending never runs, so a PDF that misses the webhook's three tries never arrives. 5.18.108's two switches can be turned off while whatsapp_quote_pdf_enabled stays on. The draft does not say set_config refuses that, as it does for 5.18.108's own pair, or where QP sits in 5.18.108's switch-off order.",
+    "fix": "set_config should refuse whatsapp_quote_pdf_enabled unless wa_send_pdf, quote_wa_cron_enabled and 5.18.108's two switches are on. It should also refuse turning those off while QP is on. Write the order: QP on last. Off first, followed by the hand-over sweep of QP-R3."
+   },
+   {
+    "id": "QP-R15",
+    "where": "wip/design-quote-pdf/design-draft1.md:58-59; docs/77-uganda-quotation-fields-5-18-108-design.md:672, :976-978",
+    "severity": "minor",
+    "summary": "Storing amounts and ids in cq breaks a stated 5.18.108 invariant, and the draft does not re-justify it.",
+    "scenario": "docs/77 says cq \"holds product names only: no amount, no phone, and none of the customer's text\", and that condition 4 reads cq \"in any epoch, because it holds product names only\". Creating the QP lead advances the identity epoch. The draft adds amounts and ids to the same record without checking which readers then see them across epochs.",
+    "fix": "Keep the shown amounts and ids in a separate QP record keyed by the cq row id, readable only by the job. Or explicitly amend docs/77's invariant and list every metadata reader."
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "QP-R1",
+    "verdict": "CONFIRMED",
+    "reason": "Draft :52-53 accepts any 2–60 characters of letters, spaces, hyphens and apostrophes with two or more words and no digit or link. \"Ok thank you\", \"I have paid\", \"Send me the quotation\" and \"My name is X Y\" all pass, and the draft has no confirmation step. PaymentClaim::claim is called only at AiReplyWorker.php:2640, inside quotationYesTurn. Since QpNameTurn reads the next message first (draft :51), a payment claim would be taken as a name. client.name is printed as BILL TO (template :76), and the acceptance-by-payment clause is at :301. client.add's duplicate alert puts the name into the admin text (webhook.php:957-962). CustomerIdentity::resolve has no isLead filter (CustomerIdentity.php:127-190), so on the next YES QP-D5 adopts the QP lead and skips the name step. One consequence is narrower than stated. As implemented, R-M4 (KycService.php:2357-2364: no submitted_at means any quotation counts) would refuse a second AI quotation for that client rather than reprint the name. The bad name still persists on the uCRM client, so it appears on every staff quotation, on invoices and in the welcome's 'Hi {name}'. The fix is right.",
+    "corrected_fix": "As proposed. Also fix the order explicitly: PaymentClaim, STOP and QuoteYes are checked before QpNameTurn takes a message as a name. Add the owner decision on whether an unconfirmed name may be written into uCRM at all, because the client record outlives the quotation."
+   },
+   {
+    "id": "QP-R2",
+    "verdict": "CONFIRMED",
+    "reason": "The draft's job checks (:56-60) cover only the catalogue, the total, the cap and the 24 h repeat. quote.add (webhook.php:3350-3358, :3381) sends with sendVia('support', …) and sendDocument('support', …) at their default CLASS_TRANSACTIONAL, then CLASS_STAFF at Evolution (NotificationService.php:1985, :2028). AutomationPolicy is applied only to the 'reply' and 'proactive' classes (EvolutionApiService.php:231, :288). quote.add never calls NoAiList. EventBus backs off at 10 s, 30 s, 5 min, 30 min and 2 h (EventBus.php:269), and retryDead re-arms a dead event (:367-378). One detail is imprecise. The opt-out lookup is not 'support' only: ContactOptOut::find also matches channel '*' (ContactOptOut.php:120-123). The real gap is the class. A typed STOP is stored with channel '*' and scope 'proactive' (evo_webhook.php:373-376), and a proactive opt-out never blocks a transactional send (ContactOptOut.php:101). So a STOP does not stop the QP quotation at all.",
+    "corrected_fix": "As proposed, with one change. The opt-out re-check must refuse on ANY live opt-out row for the number, proactive scope included, for example ContactOptOut::blocks(phone, channel, CLASS_PROACTIVE), or find() returning a row. Checking 'sales' and '*' at the transactional class would pass a STOP."
+   },
+   {
+    "id": "QP-R3",
+    "verdict": "CONFIRMED",
+    "reason": "The draft's name state (:51-54) stores 'the time asked' but defines no expiry. Its only exits are a second miss, a person or a hand-over, so a customer who never answers produces no alert. In 5.18.108 the YES itself hands over (AiReplyWorker.php:495). A job modelled on UcrmLeadWorker throws on failure (UcrmLeadWorker.php:65-67) and dead-letters after five attempts. The draft says only that 'any refusal hands over' (:64). For a lost POST answer, makeQuotation's own path records 'unconfirmed', never 'none made' (KycService.php:2190-2196). Reusing yesReason would tell staff to 'make the uCRM quotation' (:2766, :2780). The draft specifies only the name question's text. 5.18.108's opt-out, policy and uncertain branches (:337-379) hand over, and the draft says nothing about what replaces them when the reply is the name question. The draft has no switch-off or rollback step for open states or queued events.",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R4",
+    "verdict": "CONFIRMED",
+    "reason": "The KYC mark is read only when the client has a non-empty username (webhook.php:982-986). UcrmLeadSync's payload has no username (UcrmLeadSync.php:318-344). dedupCheck returns false on an error (NotificationService.php:3287-3288). With kyc_messages_like_crm on, a marked client still gets the welcome (webhook.php:990-992). reserveForClient runs for every client.add under identity_enabled, with no isLead check (:1024-1040). The duplicate alert carries the typed name and the phone (:957-962). The 5.18.109 draft's Part L item 11 designs exactly this lead skip: a LEADSYNC mark written outside withLock, no POST without it, a fail-closed read, and the welcome key claimed (wip/design-5.18.107/77-…-draft.md:806-850). QP uses none of it.",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R5",
+    "verdict": "PARTLY",
+    "reason": "Points (a) to (c) hold:\n- (a) quote.add sends to the first contacts[].phone (webhook.php:2954-2960) and calls whQuotationEmail (:2963-2965). CustomerIdentity identifies a client by every phone it carries (CustomerIdentity.php:198-212).\n- (b) With kyc_messages_like_crm off, a kyc_applications row overwrites quote_id, quote_ref, quote_created and wa_quote_pending, and the quotation is deferred to the cron (:2981-3007).\n- (c) The draft's QP-D5 (:78) literally says 'otherwise ask the name and make a lead'. That would create another client for an ambiguous, other-organization or mismatched number, against UcrmLeadSync's ambiguous_phone refusal (UcrmLeadSync.php:117-121).\n\nPoint (d) is narrower. quotationInUcrm returns the first quotation of the client whenever the app is not is_additional_service or submitted_at is missing (KycService.php:2357-2361: `if (!$existing || $since === false) return $q;`). So a job with no submitted_at fails closed: it refuses whenever the client holds any quotation ever, and never duplicates. The defect is that the reference time is undefined, which makes QP-D5 refuse for almost every existing customer. It is not unsafe.",
+    "corrected_fix": "Refuse (hand over) when the YES number is not the client's first contacts[].phone, when a kyc_applications row exists, and in every ambiguous, other-organization or mismatch case. Never create a duplicate client. Define R-M4's rule for QP explicitly. Do not use the cq's sent_at alone: that would let a live staff quotation made before the price reply through (QP-R8). Refuse on any Open or unexpired quotation of the client, plus any made since the cq. Put the existing-customer case to the owner."
+   },
+   {
+    "id": "QP-R6",
+    "verdict": "CONFIRMED",
+    "reason": "quote.add sends only from 'support' (webhook.php:3350, :3356, :3381), and so do cron_quote_wa Flow A and B (cron_quote_wa.php:210, :222, :347, :358). NotificationService defines only the SUPPORT and ACCOUNTS senders (:58-59). The conversation copy in sendVia is written only on 'accounts' or 'support'. sendOnChannel (:2234-2331) writes only notification_audit_log: no wa_messages row, no WaSendBudget::recordNotify and no queueFailed. QuoteSendEvidence needs an outbound wa_messages row with an EVENTS event and a marker (QuoteSendEvidence.php:10-40), so a sales-chat send would be invisible to sentAfter, the tracker and Part K. Under the status quo every AI quotation is a new support-line text and PDF, which makes QP.5 (:97-98) false. The summary ends 'Reply *YES* to proceed' (webhook.php around :3176).",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R7",
+    "verdict": "PARTLY",
+    "reason": "These hold:\n- (c) The draft's cap and repeat check run in the job (:59-60), after the name was asked.\n- (d) The unit, the time zone and atomicity are undefined.\n- (e) Nothing serialises two jobs for one phone, so both can create a lead.\n- (f) The owner question stands.\n- Conversations are unique per (phone, channel) (017:39-40).\n\n(a) and (b) are narrower. Once a first QP lead exists and CustomerIdentity finds it, QP-D5 reuses it rather than making another. R-M4, with no reference time, then refuses any further quotation for that client (KycService.php:2357-2361). So a repeat on a second line, or after 24 h, normally hands over rather than producing a second lead and quotation. Unbounded lead growth needs the ambiguous path: two leads from the race in (e), after which QP-D5's 'otherwise make a lead' adds more (QP-R5c). A lookup failure is the other route.",
+    "corrected_fix": "As proposed. Add one thing: the per-phone claim must also cover the ambiguous case. Two clients on a number hand over, and never trigger a further lead."
+   },
+   {
+    "id": "QP-R8",
+    "verdict": "PARTLY",
+    "reason": "With quoted_no_prices_enabled off, quotedAnswer stays null (AiReplyWorker.php:721-726, :2247-2274), so condition 3 passes. Condition 3b looks only after the new cq (:2655-2661). Narrower than stated: a staff uCRM quotation always belongs to an existing client (QuotationService.php:194-209, KycService.php:2130-2132). When QP-D5 matches that client, R-M4 as implemented refuses on any existing quotation (KycService.php:2357-2361). The second formal quotation therefore arises in two cases. The first is the plugin-only text proforma sent to a phone-only lead with no uCRM client. The second is the ambiguous, other-organization or mismatch number that QP turns into a new lead. Both are real.",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R9",
+    "verdict": "PARTLY",
+    "reason": "These hold:\n- (a) Part N under O12 (a) asks 'So we can send you a written quotation, may I have your full name and email address?' and hands the chat to a salesperson (77-draft:559-560, :603, :2847).\n- (b) Only UcrmLeadSync's create branch writes crm_created_by_plugin, and the prospect posture, O14's ai_identified_lead and the enquiry level are keyed on it (:715-761).\n- (d) The draft never mentions Part X or XT's held() and heldClient().\n- (e) The facts were mapped on 3767406, and 5.18.109 is not built.\n\n(c) is narrower. Two clients for one number arise only from a race. In sequence, whichever runs second links by phone: UcrmLeadSync's 'found' branch (UcrmLeadSync.php:131-136) or QP-D5. The sequential case has its own defect. QP-D5 would adopt a UcrmLeadSync lead named 'Customer' or by its phone number (the draft's own QP.1 :29-30) and skip the name step, so the PDF bills the phone number.",
+    "corrected_fix": "As proposed. Also refuse, or ask the name anyway, when the matched client is a lead whose name is 'Customer' or the phone number."
+   },
+   {
+    "id": "QP-R10",
+    "verdict": "CONFIRMED",
+    "reason": "The template prints the salesPerson attribute, else a hard-coded individual's name (template :18-22, :309). A new lead has no such attribute. The draft never states the credential: the KYC paths use crm_auth_token when set, else the plugin key (map1: KycService.php:2622-2627, :429). The notes, which print in the PDF's NOTES box (:211-216), and the adminNotes are both unspecified, as is any local record. QuoteSendEvidence::madeBy would class such a quotation as 'ucrm' (:303-313). QuoteChase chases tracked quotations whenever quote_chase_enabled is on (QuoteChase.php:18, :47-48).",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R11",
+    "verdict": "CONFIRMED",
+    "reason": "quote.add runs whQuotationEmail for every quotation (webhook.php:2963-2965). KycService::sendQuoteViaCrm calls PATCH billing/quotes/{id}/send unless kyc_quote_send_via_crm is off (KycService.php:91-97). createCrmQuote calls /send unless quote_email_via_plugin is on (map1). The webhook's own comment says uCRM's mail fails on this install or carries the wrong Reply-To (:236-239). The draft is silent on all of this. Validity is 7 days (template :205) and acceptance is by payment (:301). Neither is put to the owner. Minor: a new QP lead has no e-mail (QP-D2), so the double e-mail risk applies only to QP-D5 clients.",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R12",
+    "verdict": "CONFIRMED",
+    "reason": "A standard record is {title, plan {sp,p}, hw [{p,q}], install} (UcrmCatalogue.php:16-20), with no option link, and standards() lists them by id (:182-196). standardFrom only prices a record it is handed (UcrmQuoteLines.php:1085-1128). cq stores 'standard'/'mini' with names only (AiReplyWorker.php:1001-1006; map1 :290). The draft also conflates link-mode 'admin links' with direct-mode standard records, and a standard record carries no fee lines by design. Standard records depend on UcrmCatalogue::gateOpen (:65).",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R13",
+    "verdict": "CONFIRMED",
+    "reason": "Without --quote the doctor takes the highest quote id (pdf_template_doctor.php:153-166). If neither PDF endpoint answers, it prints no('uCRM serves no quotation PDF…') (:228-231). It writes quote_<id>_check.pdf into the data directory (:239-240) and fetches an invoice in section 4 (:258ff). N-QP4 (draft :89-90) omits identity_enabled, the catalogue gate, quoted_no_prices_enabled and the other values listed. One correction to the fix: the temporary file is deleted only when the PDF text decodes. When pdf_text returns null, $keep is set and the file stays (:241-244, :255).",
+    "corrected_fix": "As proposed, but state that the doctor keeps quote_<id>_check.pdf in the data directory when it cannot decode the text. Have N-QP1 name an Open quote with --quote <id>."
+   },
+   {
+    "id": "QP-R14",
+    "verdict": "CONFIRMED",
+    "reason": "wa_send_pdf=false makes every sendDocument return early (NotificationService.php:154-159, :1673-1680). quote.add then still marks the quotation sent (webhook.php:3359-3366), so no PDF is queued either. With quote_wa_cron_enabled === false, cron_quote_wa exits (cron_quote_wa.php:50), so pdf_pending never runs. 5.18.108 has set_config interlocks for its own pair (docs/77:1205-1206) and a switch-off order (:1431). The draft gives whatsapp_quote_pdf_enabled neither: it says only 'needing both of 5.18.108's switches on' (:44-45), with no enforcement or order.",
+    "corrected_fix": ""
+   },
+   {
+    "id": "QP-R15",
+    "verdict": "PARTLY",
+    "reason": "The draft (:58-59) does break docs/77's stated invariant ('no amount', :672; read in any epoch 'because it holds product names only', :976-978). But the harm is mostly documentary. The cq metadata sits on the very reply row whose body already carries the full-layout quotation block with every amount (AiReplyWorker.php:1001-1006 sets cq only where the block is placed). Catalogue product and plan ids are DishNet's own, not customer data. So adding amounts and ids to cq discloses nothing across an epoch that the row's body does not already hold. What remains is that the invariant must be amended deliberately, and every metadata reader listed.",
+    "corrected_fix": "Amend docs/77 §QF.6.1's invariant to 'no customer data: no phone, no customer text, no name'. List every reader of the cq metadata (yesNewestCq, the follow-up scan and others) and confirm that none passes metadata to the model. A separate job-only record is not required."
+   }
+  ]
+ }
+]

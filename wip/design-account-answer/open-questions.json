@@ -1,0 +1,47 @@
+{
+ "design": [
+  "AC-O1 (blocking): Part E's E1 (28 Nov, 'not the assistant' for existing customers, scope all) runs opposite to the 27 Dec request. Recommended: narrow E1 so account questions go to the assistant and everything else keeps Part E's behaviour.",
+  "AC-O2: O-4 switches Part E and Part U on next. Recommended: keep that plan, since nothing of the new request can be delivered before AC is built; AC narrows Part E when it ships.",
+  "AC-O3: identity. Recommended: the billing-number rule (the phone uCRM's reminders and pause message already use, held by no other client under any phone key, quoting organization, not a lead, not archived).",
+  "AC-O4: may a matched customer see amounts without a further check? Recommended yes, because reminders and the pause message already send the same figures to the same number unasked.",
+  "AC-O5: what 'reactivate' costs. Recommended: the sum of amountToPay over unpaid and partly-paid invoices, shown only when it equals uCRM's outstanding figure; 'no reconnection fee' only if billing_model is prepaid and no fee line exists.",
+  "AC-O6 to AC-O14: credit display, numbers in scope, plan changes, alert routing, VIP clients, monthly price, release order with Part XT, staged switch-on, tenants and organizations (recommendations in the table).",
+  "Reading N-AC1 (blocking for any amount): which sign of accountBalance means 'owes' on this uCRM. The assistant's path reads positive as owed; webhook.php:449, cron_wallet_sync.php:15 and api_retailer.php:792-800 read positive as credit. If positive is credit, the live accounts number states balances backwards (F-AC1).",
+  "Readings N-AC2 to N-AC4 (blocking for money lines): the invoice status numbering (0-4 or 1-6), the default order of invoices and payments with limit=1, and the service status codes and price and date fields.",
+  "Readings N-AC7, N-AC8 and N-AC15: whether billing_model is prepaid on Uganda; whether uCRM suspends and reactivates automatically or charges late fees; whether any reconnection fee line exists; and what a paused customer looks like in uCRM, given that code 3 has never been observed.",
+  "Readings N-AC5 and N-AC6: how many numbers sit on more than one client under any phone key, how many customers write from a number that is not their billing number, whether uCRM's clients?search= covers contact phones, and how complete the search index is."
+ ],
+ "today": [
+  "Which sign does this uCRM (4.5.33) use for accountBalance? The accounts prompt, getAccount and CustomerDataTools treat positive as owed; webhook.php:449, cron_wallet_sync.php:15 and api_retailer.php:792-800 treat positive as credit.",
+  "Which invoice status numbering does this uCRM return: 0 draft / 1 unpaid / 2 partly paid / 3 paid / 4 void (api_crm_misc.php:1802-1805 and the reminders), or 1 draft … 6 overdue (CustomerAccountService.php:206)?",
+  "Is billing_model set to prepaid on Uganda? Its live value was never read (root docs/45:251, docs/74:538), and the 'no reconnection fee' wording depends on it.",
+  "What are uCRM's own suspension, late-fee and reactivation settings on each tenant? Does any reconnection or late-fee product or invoice line exist?",
+  "Does uCRM return a suspension reason or date on a service row, and which price field holds what the customer actually pays?",
+  "How many clients share a last-9 number across all contact phones? And how many live-service clients have their WhatsApp number only on a second contact or phone, which the index misses?",
+  "Do invoices?clientId=&limit=1 and payments?clientId=&limit=1 return the newest or the oldest row by default?",
+  "Is the older WASender/WhatsML path (WaAutoReplyService with the CustomerDataTools tool calls) configured on either server, and is ai_shadow_compare or ai_tools_token set?",
+  "For the owner: Part E's decision E1 (existing customers get a fixed reply, 'not the assistant') and E6 (support in scope) run opposite to the new request for after-sales answers. Should E1 stand, narrow, or be replaced?",
+  "For the owner: should an account answer be given on the support number, where existing customers actually write? Today only the accounts number, which gets no traffic, carries any money data.",
+  "Does South Sudan run the in-process assistant at all, and should an account answer be Uganda only like Parts E and U?"
+ ],
+ "rules": [
+  "D-1: Part E (owner E1, 28 Nov: existing customers get one fixed reply, then staff, 'not the assistant') and O-4's plan to switch Part E and Part U on next directly contradict this request. Keep, reverse, or split Part E?",
+  "D-2: What unlocks money answers: a phone match alone (today's accounts-number rule), or a phone match plus a check (confirm the name on the account as in QP-D5, an e-mail code, an invoice number), and what may be said before the check?",
+  "D-3: Which facts may the AI state (plan, service status, balance, latest invoice, last payment, reactivation amount), each separately, and on which numbers (sales, salesperson lines, support, accounts)?",
+  "D-4: For a number shared by several clients (ambiguous), only a hand-over, or a choice of account after a check?",
+  "D-5: What is 'the amount to pay to reactivate' (sum of unpaid invoices, uCRM's outstanding figure, the next prepaid period, any fee)? It must be uCRM's figure, placed by code.",
+  "D-6: Credit balances: state the credit amount, or only 'nothing to pay'? Refund of credit always to staff?",
+  "D-7: Reassigned numbers and SIM swaps: accept the residual risk, or require D-2's check before any amount?",
+  "D-8: Payment claims and proof: always a hand-over? Who records Airtel and bank payments, and may the AI promise any time?",
+  "D-9: Which requests always go to a person (disputes, refunds, credits, discounts, waivers, plan changes, downgrades, cancellations, outage compensation), and to which staff?",
+  "D-10: Payment instructions: ai_fact_payment verbatim, the pay page, which reference to use; may an amount appear beside payment details?",
+  "D-11: Are VIP clients excluded from account answers, at least about suspension?",
+  "D-12: Uganda only, with South Sudan unchanged?",
+  "D-13: Is sending account data to the AI provider acceptable, with the provider's retention terms still open?",
+  "D-14: Ship only after Part XT (or after confirming Part X holds every tagged number), and decide XT-O3?",
+  "D-15: Is Uganda's billing_model prepaid ('paused') or postpaid ('suspended')?",
+  "D-16: Answer only for clients in the quoting organization (organization 1)?",
+  "D-17: Confirm that proactive account messages stay out, as FollowUpPolicy requires.",
+  "Reading R-1 (blocking): which sign of uCRM accountBalance means 'owes'? The AI path (DishNetTools getAccount, DishNetAiBrain ACCOUNT block, CustomerDataTools) reads positive as owed; cron_wallet_sync, api_retailer and post_field read negative as owed."
+ ]
+}

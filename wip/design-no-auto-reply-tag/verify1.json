@@ -1,0 +1,119 @@
+{
+ "checked": 104,
+ "problems": [
+  {
+   "wrong": "\u00a7XT.3.1: \"The rule: a tagged client never gets an AI reply because uCRM was unreachable\" \u2026 \"The tag lives in uCRM, so while uCRM is unreachable nobody can add or remove it either. The last state read is the current state\"",
+   "correct": "This holds only when the whole of uCRM is down. The plugin's reads can fail while staff still edit tags in the uCRM UI: any curl error or HTTP code \u2265400 returns null (a revoked or limited app key, a 5/20 s withTimeouts cut, a rate limit). A client tagged during such a failure keeps getting AI replies until the next successful read. The rule must say plainly that it fails unsafe for a tag added while the plugin cannot read uCRM, and point to the interim: staff add the number on Part X's list.",
+   "source": "R/lib/CrmApiClient.php:486-488 (null on curl error or code>=400), :94-101 (withTimeouts); R/webhook.php:697-703",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.4.4 (b): \"For additions, it uses a uCRM tag filter if N-XT4 finds one that works, else the webhook only.\" Also XT-O11 covers only the case where \"neither the list, a tag filter nor the webhook carries the tag\".",
+   "correct": "On the webhook-only path, a client.edit whose re-read fails is answered 200 \"skipped\" by whVerified. Whether uCRM delivers it again is UNVERIFIED, and an answer of 200 suggests it will not. Nothing else retries the addition, so the tagged client stays answered with no alert and no record. The design must say this fails unsafe. It needs a backstop: record or alert a skipped client.edit while the switch is on, or re-read on another event.",
+   "source": "R/webhook.php:697-703 (whVerified answers 200 skipped); R/webhook.php:2466",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.4.2 step 5 / \u00a7XT.4.4: \"The webhook path handles one client and needs no guard.\" The guard's stated purpose is: \"A tag deleted and recreated under a new id \u2026 would otherwise release every tagged number at once.\"",
+   "correct": "Deleting or renumbering the tag in uCRM may fire one client.edit per tagged client. That is UNVERIFIED: N-XT5 tests only one tag change on one client. If it does, the webhook path lifts every row one client at a time, and the job's guard never sees it. That is exactly the case the guard exists for. Either the guard also counts webhook-path untag lifts in a window, or the design marks this UNVERIFIED and adds a reading for it.",
+   "source": "Design \u00a7XT.4.4 guard rationale vs \u00a7XT.4.2 step 5; R/webhook.php:2456-2503 (one client per event)",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.7: \"It never resolves a client from a phone number, and never matches on the last 9 digits.\" \u00a7XT.2.5: \"No phone-to-client lookup happens anywhere, so no client can be mismatched.\"",
+   "correct": "The hold is exact, but Part XT reuses NoAiAlert::recipient unchanged. When there is no line owner and no conversation lead, that rule falls back to LeadMatcher::find: the first open lead whose last nine digits match. So the tag-row alert, which carries the customer's number, display name and now the tag, can go to the wrong salesperson. The design must state this, or give tag rows a recipient rule keyed on the row's exact crm_client_id.",
+   "source": "R/lib/NoAiAlert.php:97-100, :53-57; R/lib/LeadMatcher.php:27-48",
+   "kind": "rule-breach"
+  },
+  {
+   "wrong": "\u00a7XT.6 N-XT5: \"Side effect: today's client.edit handler runs (cache, index, KYC sync if an application matches), as for any edit staff make; nothing reads the tag today\". The section is headed \"Readings needed before building (read only, on the server)\".",
+   "correct": "N-XT5 is not read-only. It changes a production uCRM client's tags twice. The client.edit it triggers can also message people: if the client's KYC application still has is_lead while uCRM's isLead is false, the handler sends a \"Lead Converted\" WhatsApp to the agent and a \"Welcome to DishNet!\" WhatsApp to the customer. The reading must name this. It should use a client with no KYC application, or one whose lead state already agrees, and say so.",
+   "source": "R/webhook.php:2527-2568 (lead conversion: agent and customer sendVia), :2491-2503",
+   "kind": "unsafe"
+  },
+  {
+   "wrong": "\u00a7XT.2.4: \"The cache is not a full mirror. \u2026 So a tag on an older client reaches the cache only through client.edit.\"",
+   "correct": "ClientInvoiceCacheRefresher::refreshClientRecord re-reads the full client into ucrm_clients_cache on invoice.add, payment.add and payment.delete. main.php's own comment says \"the webhook and ClientInvoiceCacheRefresher refresh the clients they touch\". ReportingService::refreshFromUcrm also pulls clients?limit=1000 into an empty cache. The cache is still partial, so D is still rejected, but the sentence is wrong.",
+   "source": "R/webhook.php:1219-1223, :1626-1630, :3879-3882; R/lib/ClientInvoiceCacheRefresher.php:134-154; R/lib/ReportingService.php:441-446; R/main.php:440-445",
+   "kind": "wrong-fact"
+  },
+  {
+   "wrong": "\u00a7XT.2.4: \"Each job has its own interval, and a job is limited to 60 s (:396-399)\". \u00a7XT.4.4 (a): \"If the pages do not fit in the 60 s job limit (R/cron/master.php:396-399), an offset cursor carries across runs.\"",
+   "correct": "The per-job set_time_limit counts CPU time, not waiting, and master never stops a job that is already running. A job paging uCRM with withTimeouts(5, 20) per page can run far past 60 s of wall time and past master_budget_seconds. The job must bound itself with JobBudget::seconds(own, $_m_deadline), as quote_chase does, and stop paging before the budget runs out.",
+   "source": "R/lib/JobBudget.php:5-9; R/cron/master.php:304-305, :329, :399-400; R/cron/quote_chase.php:41",
+   "kind": "wrong-fact"
+  },
+  {
+   "wrong": "\u00a7XT.4.5: \"An @lid sender whose number is unknown gives an empty phone. It is not held, as in Part X.\" \u00a7XT.7: \"It does not cover: \u2026 an @lid sender without a number\".",
+   "correct": "The webhook skips such a message entirely (`$skipped++; continue;`): it is not stored and no ai.reply is queued. The assistant never answers it, so there is nothing to hold or to leave uncovered.",
+   "source": "R/evo_webhook.php:244-253; R/lib/EvolutionApiService.php:786-791",
+   "kind": "wrong-fact"
+  },
+  {
+   "wrong": "\u00a7XT.4.14: \"An unreadable wa_no_ai_tag holds everyone, at every site.\" \u00a7XT.4.12: \"Every reader throws, so every Uganda customer is held\".",
+   "correct": "Under Part X, two sites do not hold when the list is unreadable. The watchdog filters nothing and pages as before, because paging staff is not messaging a customer. Step 8b1 writes one log line and raises no alert. The test must assert Part X's behaviour at each site, not \"holds everyone at every site\".",
+   "source": "R/cron/wa_watchdog.php:80-97; R/evo_webhook.php:418-420; D76 \u00a7X.4 (lines 950-954)",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.1: \"wnat_never_deleted, wnat_identity_fixed (id, crm_client_id, tag_id, phone, added_by, added_at) and wnat_lift_once, as 092's three\", with a new lift_reason column",
+   "correct": "092's lift-once trigger names only active, lifted_by and lifted_at, so lift_reason is in neither trigger. A lifted row's lift_reason could then be rewritten from 'untagged' to 'released' and still pass the CHECK. This is the same weakness the design holds against Option B (\"That trigger names its columns (092:33), so new columns are unprotected\"). Add lift_reason to wnat_lift_once's UPDATE OF list, and add a weakened copy that leaves it out.",
+   "source": "R/migrations/092_wa_no_ai.sql:33-37; design \u00a7XT.3 Option B",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.7: \"activePhones() and anyActive() become the union of both tables\" and \"Every holding site moves to held(). The behaviour is otherwise unchanged\"",
+   "correct": "WinBack::noAiHold holds any uCRM contact phone the converter refuses whenever anyActive() is true. With the union, one tag row holds the win-back for every client with an unconvertible phone, even when the staff list is empty. That changes behaviour for untagged clients. Either state it as a decision or keep that call staff-only.",
+   "source": "R/lib/WinBack.php:103-112",
+   "kind": "contradiction"
+  },
+  {
+   "wrong": "\u00a7XT.4.3: \"When uCRM cannot be read, whVerified has already answered \\\"skipped\\\" (:697-703), so nothing changes.\"",
+   "correct": "whVerified catches only null. A 2xx answer that is not JSON comes back as ['raw' => \u2026] and passes. It is safe only if applyClient treats a record whose id is not the client's as UNKNOWN. State that check, as the cache refresh does at :2467, and test it.",
+   "source": "R/lib/CrmApiClient.php:489; R/webhook.php:697-703, :2467",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.6: \"uses the installed plugin's uCRM client through a GET-only wrapper (as GetOnlyCrm, scripts/part-e-readings.php:57-68), whose allow-list adds client-tags\"",
+   "correct": "GetOnlyCrm's PATHS regex allows `clients` only when it is followed by `?` or the end of the path, so `clients/<id>` (N-XT2) would be refused too. The new allow-list must add `clients/[0-9]+` as well as `client-tags`.",
+   "source": "scripts/part-e-readings.php:59",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.2.2: \"anything staff send or trigger, including cron_quote_wa.php and the client.add welcome (R/webhook.php:919-935)\"",
+   "correct": "Lines 919-935 are the client.add fetch, the index upsert and the duplicate-phone check. The welcome is at R/webhook.php:976-1015, with the message built at :1000 and logged at :1011.",
+   "source": "R/webhook.php:976, :1000, :1011",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.2.2: \"It is never marked \\\"Needs Reply\\\" (X-O1, D76:2166).\" The same citation is repeated in \u00a7XT.4.9 and XT-O3.",
+   "correct": "X-O1 covers only the unreadable-list case: an event that dies is not marked red. For a listed number, the no-hand-over rule is D76 \u00a7X.3/\u00a7X.4: never Handover::escalate, so needs_human is never set.",
+   "source": "D76:2166 (X-O1 text); D76:899, :954",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\"5.18.107's Part X is live on Uganda since 30 Nov (docs/07-change-control.md:17141)\"",
+   "correct": "Line 17141 is the 21\u201329 Nov build record. The deployment is recorded at docs/07-change-control.md:17281 (\"30 Nov \u2014 5.18.107 DEPLOYED\"), and the push on 30 Nov at :17273.",
+   "source": "docs/07-change-control.md:17273, :17281",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.2.3: \"Its comment says tag 84 lives on the South Sudan CRM (:1036).\" Also \u00a7XT.4.10: \"the VIP's default 84 is South Sudan's (R/lib/StarlinkBlockService.php:1036-1037)\".",
+   "correct": "The comment reads \"Production tag (DishNet CRM): crm.dishnetafrica.com/\u2026/client-tags/84\" and does not name South Sudan. That the host is South Sudan's comes from the platform doc, which should be cited alongside the comment.",
+   "source": "R/lib/StarlinkBlockService.php:1036; dishnet-hybrid-sudan/docs/00-MUST-READ-DISHNET-PLATFORM.md:88-90",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.4.4: \"540 is the heartbeat-margin interval master already uses (:300, :308)\"",
+   "correct": "Line 300 is notify_retry's \"240, not 300\" comment. The 540 margin is explained at :306 (\"540 gives C5's 600 s\") and used at :308.",
+   "source": "R/cron/master.php:299-308",
+   "kind": "wording"
+  },
+  {
+   "wrong": "\u00a7XT.2.5: CustomerIdentity::resolve \"requires the last 9 digits exactly, the country code agreeing\"",
+   "correct": "The country code is compared only when both numbers state one. A number with no country prefix, including the trunk 0, agrees with any country.",
+   "source": "R/lib/CustomerIdentity.php:88-117",
+   "kind": "wording"
+  }
+ ]
+}

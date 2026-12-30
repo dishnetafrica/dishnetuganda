@@ -1,0 +1,70 @@
+- Part X is live on Uganda, deployed 30 Nov → docs/07-change-control.md:17141
+- 5.18.108 is Part QF alone; H, S, N, L, E and V/U move to 5.18.109 → docs/07-change-control.md:17432; docs/77-uganda-quotation-fields-5-18-108-design.md:3-7
+- `wa_no_ai` columns and CHECKs → R/migrations/092_wa_no_ai.sql:13-28
+- Unique active index → R/migrations/092_wa_no_ai.sql:29
+- Triggers: never deleted, identity fixed, lift once → R/migrations/092_wa_no_ai.sql:31-37
+- 092 self-check of 5 objects → R/migrations/092_wa_no_ai.sql:39-50
+- Converter rules → R/lib/NoAiList.php:51-71
+- Exact match, no fallback, throws when unreadable → R/lib/NoAiList.php:89-98
+- anyActive and activePhones → R/lib/NoAiList.php:101-117
+- add() idempotent, returns already → R/lib/NoAiList.php:122-145 (:133-134)
+- lift() by row id → R/lib/NoAiList.php:147-154
+- AI setup card and add form → R/tabs/engage/wa_ai_setup.php:1146-1191 (form :1163-1169; note :1158-1161)
+- AI setup handlers → R/tabs/engage/wa_ai_setup.php:305-340
+- Inbox status and toggle API → R/includes/api/api_whatsapp.php:43-92 (evidence :78-79; drop on missing id n/a)
+- Inbox toggle UI → R/tabs/engage/wa_inbox.php:581-603
+- Admin-only access → R/lib/WhatsAppAccess.php:55-63, :82, :103-110
+- Webhook step 8b1 → R/evo_webhook.php:392-421
+- Sender phone from senderPn or remoteJid → R/evo_webhook.php:244-246
+- `@lid` gives an empty phone → R/lib/EvolutionApiService.php:780-791
+- Worker check before the brain → R/workers/AiReplyWorker.php:247
+- Typing before buildContext; identity inside it → R/workers/AiReplyWorker.php:313, :321, :543
+- linkToCrm inside buildContext → R/workers/AiReplyWorker.php:569-576
+- noAiHolds, handleNoAiAlert, noAiDead, noAiAckSkip → R/workers/AiReplyWorker.php:2060-2072, :2075-2089 (drop :2082-2084), :2092-2109, :2112-2126
+- Media hand-over check → R/workers/MediaWorker.php:380-406
+- Follow-up scan SQL → R/cron/followup_scan.php:82-85
+- Follow-up send hold → R/cron/followup_send.php:177-193
+- Quote chase open and hold; only chase_hold IS NULL chased → R/lib/QuoteChase.php:110-116, :101
+- Quote chase preSend and the noAi helper → R/lib/QuoteChase.php:393-401, :409-416
+- Offers exclusion → R/lib/OfferAudience.php:173-175
+- Win-back first contact phone and noAiHold → R/lib/WinBack.php:61-74, :103-114
+- Watchdog filter → R/cron/wa_watchdog.php:80-97 (:87)
+- Uganda gate → R/lib/StaffJobsGate.php:18-35
+- Alert cooldown setting → R/lib/NoAiAlert.php:24-34
+- Alert key → R/lib/NoAiAlert.php:36-40
+- Alert text → R/lib/NoAiAlert.php:48-59
+- Alert recipient rule → R/lib/NoAiAlert.php:78-113
+- Still sent; the list covers every channel; staff type the number → D76:854, :888, §X.3
+- Failure rule; deploy checks 092 → D76:955-987, :961
+- No switch: the list is the switch → D76:988
+- Not marked red (X-O1) → D76:2166
+- Closes are permanent → D76:3145
+- "Hi" gate 9 → D76:901
+- VIP tag check (id list, id, name, fresh or cache, fail open) → R/lib/StarlinkBlockService.php:1017-1076 (:1036-1038, :1043, :1046-1057, :1066-1071)
+- VIP path not verified in production → docs/45-crm-notification-communication-audit-2026-09-30.md:90
+- client.edit re-reads, refreshes cache and index, comment assumes tag visibility → R/webhook.php:2456-2489 (:2461-2466)
+- client.edit KYC early return → R/webhook.php:2491-2503
+- client.add re-read and index upsert → R/webhook.php:919-929 (:925)
+- whVerified skips on a failed read → R/webhook.php:697-703
+- whLog writes webhook_log.json, last 300 → R/webhook.php:141-160
+- Every event logged with entity_id → R/webhook.php:904
+- client.delete and archive block → R/webhook.php:3896-3899
+- Only Splynx queued; uCRM synchronous → R/webhook.php:767-782
+- Endpoint "Any event"; edit fires on client creation → docs/07-change-control.md:957-960, :963-969
+- Delta sync only the first 100 → R/cron_sync.php:184-206; R/includes/api/api_crm_sync.php:43-56
+- Manual full pull → R/includes/api/api_crm_misc.php:198-225
+- Client default timeout 30 s; withTimeouts clone; null on failure → R/lib/CrmApiClient.php:463, :94-101, :485-487
+- Master heartbeat, budget, job limit, Uganda/flag jobs → R/cron/master.php:105-108, :396-399, :300, :308-311, :337-341; R/main.php:265-275, :439-440
+- Strict identity rule → R/lib/CustomerIdentity.php:126-191
+- phonesOf fields → R/lib/CustomerIdentity.php:198-213
+- Loose matchers → R/lib/LeadMatcher.php:28-46; R/cron_wa_sync.php:216-226
+- Manifest warning on loose matching → R/manifest.json:124-126
+- attributes-first tag readers → R/lib/StarlinkBlockBridge.php:304; R/includes/api/api_crm_misc.php:2412; R/tabs/admin/starlink_suspensions.php:252
+- attributes as custom attributes elsewhere → R/lib/EfrisInvoiceMapper.php:324; R/lib/PluginQuotePdf.php:111
+- Part H's table drafted as migration 093 → wip/design-5.18.107/77-uganda-price-hi-same-day-leads-5-18-108-draft.md:122
+- GET-only reader wrapper and paging → scripts/part-e-readings.php:57-68, :73-92
+- Master cadence reading N-HL12 → scripts/part-e-readings.php:950
+- Readings wrapper pattern (container, log mode 600, masking, send the log file) → scripts/part-e-readings.sh:1-40
+- sibling dishnet-ai not in the production listing → docs/55:206 (as recorded in the Part X map)
+- Web chat calls the brain directly → R/web_chat.php:431 (as recorded in the Part X map)
+- UNVERIFIED, needing a reading: the tag field name and shape (N-XT2); whether list rows carry tags (N-XT3); the contact phone form (N-XT4); a tag filter (N-XT4b); `edit` on a tag change (N-XT5); the `client-tags` path (N-XT1)

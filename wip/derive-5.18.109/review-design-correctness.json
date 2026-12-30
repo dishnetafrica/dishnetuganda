@@ -1,0 +1,164 @@
+{
+ "findings": [
+  {
+   "id": "RVC-1",
+   "severity": "major",
+   "decision": "RD5 / RD20 / RD21 (rollback side of the revived 093 first-apply machinery)",
+   "what": "RD5 revives only the deploy-side half of 5.18.107's first-apply machinery: R7 applied/same, LK-CA2 +093:6/6 and K4b's one-row branch. It omits the rollback-side and --after-only acceptances that 5.18.107 carried and that 5.18.108's QD5 retired together: lk_mg_g1's rollback case, RB's ledger 'either' rule, and R7's comparison with the deploy's record. RD21 then says rb109 runs 'as rb108', which judges exact equality. deploy-hybrid.sh never deletes 093's file, and 3767406's MigrationRunner applies every unrecorded *.sql at each boot. So a rollback taken before a boot applied 093 is followed by 5.18.108 applying 093 itself. RB ('same') and LK-RB1 (exact _schema_checks equality) then FAIL a correct rollback. R7's DB_REC comparison in --after-only after a first deploy FAILs too unless it accepts 'applied'. RD20's '093's table, column, row and file stay' is true only when 093 was applied before the rollback.",
+   "evidence": "docs/81-…-design.md:455 (RD5 lists R7 deploy/redeploy, LK-CA2, K4b only), :471 (RD21 'as rb108'), :475 (RD25 rehearses V1's rollback 'with 093 applied' only); scripts/deploy-5.18.107.sh:15773 (RB db_judge 'either' where 092 was absent at the rollback's stage A), :14888 (R7 vs DB_REC 'loose either'), :7614-7618 (lk_mg_g1's rollback case from DBS_A), :9059 (LK-RB1 through lk_rows_judge); scripts/deploy-5.18.108.sh:14981-14984, :15850 (same only), :7789-7793, :13931 ('the files 5.18.108 adds are left on disk'); wip/derive-5.18.108/keepcheck108.py:10-11 ('lk_mg_g1 and the either rule across a rollback retired'); docs/77:2251 (QD5); d8aa5ce lib/MigrationRunner.php:180-203",
+   "fix": "Add to RD5: lk_mg_g1 with its rollback case (stage-A ledger last 092 → absent); RB's db_judge 'either' only where 093 was absent at the rollback's stage A; R7's DB_REC comparison in --after-only 'loose either'; K4b requiring all three. RD20 should say that, if absent at the rollback, 093 is applied by 5.18.108's own runner at its next boot. RD25 should rehearse a rollback with 093 absent at its stage A."
+  },
+  {
+   "id": "RVC-2",
+   "severity": "major",
+   "decision": "RD11 / RD12 (b)(c) / RD15 FW-CA1",
+   "what": "RD11 keeps 'the plan rows' for FW-CA1, but FW's withhold acts on hardware and accessory (product) rows, never on plans. 5.18.108's stage A keeps only the service-plan rows (sa-plans.json). The products?limit=500 response QL-G1 and QC-G1 already fetch is not kept. So FW-CA1 'on stage A's rows', with a planted −1 'Support Charges' row, has no real product rows to run on, and a planted plan row named Support Charges would not be withheld at all. FW-G1 (b) (the product present, archived or absent) and (c) (which standard records carry the Regulatory Fee or Support Charges) also need those product rows: N-FW7 reads 'not judged' without them. All of this can be read with no new uCRM request, but only if the design keeps the products read. As written, RD11 contradicts docs/80 §FW.3.9 and the cut map, which say product rows.",
+   "evidence": "docs/81:461 ('the plan rows kept for FW-CA1 and O15-CA1'), :465, :214-215 (§R.2: 'It acts on plans only. FW's withhold … acts on hardware rows'); docs/80:432-434 (FW-CA1 'on stage A's own product rows'); d8aa5ce lib/FeeProducts.php:111-118; scripts/deploy-5.18.108.sh:8233-8235, :8257, :8282 (only service-plans rows kept), :5878, :6132 (products?limit=500 read, not kept); scripts/fee-wording-readings.php:746-749; wip/build-5.18.109/cut-map-deploy.json after_copy_add FW-CA1 ('product and plan rows')",
+   "fix": "State in RD11 and RD12 that qo_run a also keeps QL-G1's product rows (id, name, archived and isActive; names in memory or in the run's folder only, never printed), with no GET added. FW-G1 (b) and (c) read those rows, and so does FW-CA1. FW-CA1's −1 and −2 controls are hardware rows, run through DishNetTools' mapping, split, the feed, the shop and the tools API."
+  },
+  {
+   "id": "RVC-3",
+   "severity": "major",
+   "decision": "RD5 / RD8 / RD19 / RD22 / RD23 (keepcheck coverage)",
+   "what": "Only K4b is updated (RD5), plus the H/S/N/L/XT text refusals (RD23). Three other keepcheck rules go unextended. K1's act clause (QD28), which is the proof behind §R.6.4 'it writes no setting', still covers only the five 5.18.108 switches, not the three new switches, Part E's four settings or ai_plan_exclude_ids. K5's DISPLAY_VARS lists only partDV's seven, while RD8, RD19 and RD22 add new printed write commands. K6's list of modes that run a MigrationRunner is still 'trial and neg', with no neg093.",
+   "evidence": "wip/derive-5.18.108/keepcheck108.py:7-8 (K1: five switches), :12-13 (K5: seven variables), :15 (K6: trial and neg), :37-38 (DISPLAY_VARS); docs/77:2270 (QD28); docs/81:455, :473, :478-482",
+   "fix": "Add a decision: K1 covers existing_customer_enabled, winback_ended_enabled, customer_standing_enabled, the four existing_customer_* settings and ai_plan_exclude_ids, with a weakened copy for each. K5's list gains every new display variable (the E/V/U off triple, their git-archive repairs, O15's set, fw-wording.sh, KB parts 1 and 2, and the H0, H0b and H0c on commands), each in a known form. K6 gains neg093."
+  },
+  {
+   "id": "RVC-4",
+   "severity": "minor",
+   "decision": "RD8 (the remedy's shape)",
+   "what": "RD8 says the remedy runs 'in the run's /tmp'. The 5.18.108 shape it cites is QF_FULL_REPAIR_CMD and QF_FEES_REPAIR_CMD in owner_cmds(). That shape extracts the git archive into a fresh mktemp -d folder inside the container when the owner runs it, and removes the folder after. The run's own folder is removed when the run exits, so a printed command pointing into it would fail. That shape was also used only after a put-back (RB108). NS-G1's stage-A refusal 'prints no command'. Finally, set_config writes only the KYC file (k) and the store row (s). A switch on in <plugin>/data/config.json (p) or <data>/config.json (d) is not cleared by it, and 5.18.108's NS-G1 says so in capitals; RD8 does not.",
+   "evidence": "docs/81:458; scripts/deploy-5.18.108.sh:9002-9003 (mktemp -d in the container, removed after), :9151 (used after the put-back), :8246-8247 (the run's folder goes with cih_done and the trap), :7681-7682 (prints no command), :7697 (the p/d caveat)",
+   "fix": "Word it as the owner_cmds shape: a display variable, never run by the script, extracting 5.18.109's lib/, profiles/ and tools/ from the pin into a mktemp folder in the container at the owner's run. Carry NS-G1's p/d caveat ('send the log first') for E, V and U."
+  },
+  {
+   "id": "RVC-5",
+   "severity": "minor",
+   "decision": "RD8 vs RD15 (the five non-switch keys)",
+   "what": "The two decisions contradict each other. RD8 reports Part E's four settings and ai_plan_exclude_ids at stage A and never judges them. RD15 then requires all eight keys absent after the copy. A first deploy where a generic writer had set one of the five passes stage A (GO) and then FAILs after the copy, when nothing can be undone. On --redeploy, RD15's absence check is undefined, although RD19 leaves ai_plan_exclude_ids set and writes the E/V/U switches to 0 before a rollback. The cut map expected absence to be read at stage A.",
+   "evidence": "docs/81:458 ('reported, never judged'), :465 ('the eight new keys absent (a first deploy…)'), :469 (RD19: ai_plan_exclude_ids stays; E/V/U set to 0); wip/build-5.18.109/cut-map-deploy.json stage_a_add ('On a first deploy each is expected absent')",
+   "fix": "After the copy, judge the five keys 'as stage A read them' (LK-B1 to LK-CA1 equality), and the three switches as off. Alternatively, make presence at stage A a capitals note and say that RD15's 'absent' is a note on --redeploy."
+  },
+  {
+   "id": "RVC-6",
+   "severity": "minor",
+   "decision": "RD21 (after the put-back)",
+   "what": "RD21 reads only Part QF's switches again after the put-back. RB108 read again, after the put-back, the switches the baseline's tools could not clear, and printed their git-archive repair. In 5.18.109 the E, V and U switches are exactly those: 5.18.108 cannot clear them, and RD8 refuses every redeploy while one reads on. RD25 rehearses 'a rollback with an E switch left on', but no decision says what rb109 prints then.",
+   "evidence": "docs/81:471, :458, :475; scripts/deploy-5.18.108.sh:9144-9161 (RB108 reads after the put-back and prints the repair in capitals)",
+   "fix": "rb109 reads E, V and U after the put-back by RD8's rule, with its controls. Where one reads on, it prints in capitals 5.18.109's git-archive repair for it, each command alone."
+  },
+  {
+   "id": "RVC-7",
+   "severity": "minor",
+   "decision": "RD22 vs O-IDS",
+   "what": "RD22 has the two plan ids 'confirmed by the engineer before the deploy'. The owner's O-IDS answer says the ids are sent back for the owner's OK.",
+   "evidence": "docs/81:472; wip/build-5.18.109/owner-decisions.md, O-IDS row ('The two ids are sent back for the owner's OK')",
+   "fix": "Read 'confirmed by the owner (O-IDS)'."
+  },
+  {
+   "id": "RVC-8",
+   "severity": "minor",
+   "decision": "RD22 (keying fw-wording.sh)",
+   "what": "RD22 keys the wording step 'on LK-AO's readings', but LK-AO holds only HMAC hashes per key and place, not text classes. It cannot tell O-9's sentence, the interim sentence or FW's sentence apart. RD22 also covers only O-9 or interim (print the command) and FW-with-amount ('done'). fw-wording.sh also accepts a recorded UCC form, FW's plain sentence or all three keys absent, and it refuses a mixed set. Nothing is said for those states. Finally, 'done' ignores a fee price changed in uCRM since the run, which O-10 says is followed by running the step again.",
+   "evidence": "docs/81:472; scripts/deploy-5.18.108.sh:6520-6533 (the lk reading stores hashes), :7836-7850 (lk_ao compares the maps); wip/build-5.18.109/PLAN.md A-20 'Wording' (accepted states; mixed set refused); owner-decisions.md O-10",
+   "fix": "In --after-only, class the three texts with FW-G1(a)'s reader. Print fw-wording.sh for every state it accepts other than FW-with-amount. Name a mixed or other set in capitals, since fw-wording.sh refuses it. Call the step 'done' only where the round-tripped amount equals the Regulatory Fee product's price as read (compared, never printed); otherwise say the price was not compared."
+  },
+  {
+   "id": "RVC-9",
+   "severity": "minor",
+   "decision": "RD8 / RD22 vs docs/81 §K",
+   "what": "§K still says that all switches stay off at the deploy 'except winback_ended_enabled when H0c says otherwise', and that H0c may be 'turned on at the deploy instead'. Its order is also H0, H0b, H0c in a row. RD8 makes any E, V or U switch on at stage A a NO-GO, and no 5.18.108 tool can set one. RD22, following O-4, puts Part QF's switch-on between H0b and H0c, and prints H0c first after the deploy when win-back is sending (O-5: 'right after the deploy'). §K was not amended.",
+   "evidence": "docs/81:4536, :4561-4563, :458, :472; wip/build-5.18.109/owner-decisions.md O-4 and O-5",
+   "fix": "Amend §K: no switch may be on at stage A (RD8). Part V goes on right after the deploy through 5.18.109's set_config, printed first (RD13, RD22). The order of the steps is O-4's."
+  },
+  {
+   "id": "RVC-10",
+   "severity": "minor",
+   "decision": "RD13 (reading win-back at stage A)",
+   "what": "RD13 counts WB% claims 'in the last 60 days'. cron_maintenance purges notification_dedup rows older than 45 days, so that half covers at most 45. The table is also created lazily and may be absent. wa_auto_sends gets winback rows only while wa_send_ledger is on and StaffJobsGate applies. RD13 names no positive control, so a reading of 0 cannot be told from 'table absent' or 'ledger off', which the project's evidence rule requires.",
+   "evidence": "docs/81:463; 3767406 cron_maintenance.php:551 (purgeDedupLog(45)); lib/NotificationService.php:3260-3269, :3314-3319; lib/WaSendBudget.php:697-699; lib/WinBack.php:50, :76 (WB<service id>)",
+   "fix": "Say that the claims half covers at most 45 days. Report 'table absent' and 'ledger off' as their own words, never as 0. Add a positive control: a planted WB row and a planted winback row on a throwaway copy, each counted."
+  },
+  {
+   "id": "RVC-11",
+   "severity": "minor",
+   "decision": "RD18 (ME-CA2's jobs)",
+   "what": "ME-CA2's list is carried as ai_reply and inbound_mail without being re-derived from 5.18.109's delta. The master job customer_reminders loads lib/WinBack.php, which 5.18.109 changes, and its behaviour changes at the copy: win-back makes no uCRM request while Part V is off. The rule behind ME-CA2 (QD20) is 'entries that load a file the release changes'.",
+   "evidence": "docs/81:468; d8aa5ce cron/customer_reminders.php:24, :64; cron/master.php:295; scripts/deploy-5.18.108.sh:8348-8354",
+   "fix": "Add customer_reminders to ME-CA2, FAIL-only, noting its daily 09:00–17:00 window. Or name it in RD18 as a known limit, with its reason."
+  },
+  {
+   "id": "RVC-12",
+   "severity": "minor",
+   "decision": "RD11 / RD22 (O15's ids against kit plans)",
+   "what": "RD11 retires SA-G1's refusal. SA-G1 guarded one failure: a plan left out of the assistant's list that is one of the plans Part Q's catalogue gives a kit makes Part Q refuse on every turn. O15 leaves out any id the owner lists, by the same mechanism, and set_config accepts any positive ids. No check follows the owner's O15 step that the listed ids are not a kit's plan.",
+   "evidence": "docs/81:461, :472; scripts/deploy-5.18.108.sh:8240-8244, :8288; d8aa5ce lib/FeeProducts.php:163-167; tools/set_config.php:659-667",
+   "fix": "In --after-only, where LK-AO reads ai_plan_exclude_ids set, match the listed ids against the catalogue's kit plans with SA's kit match, on stage A's rows or through the installed split(). A match is a capitals note or a FAIL. RD22 says so beside the command."
+  },
+  {
+   "id": "RVC-13",
+   "severity": "minor",
+   "decision": "RD22 (H0c)",
+   "what": "VU-36's resolution was to order H0c after XT's switch-on, or to state the accepted exposure. With XT not shipping, O-5 accepted Part X's list as the only hold for a tagged former customer. RD22 prints H0c last, possibly days after the deploy, with no exposure statement. RD12(e)'s NOTAGGED attestation is made at stage A only.",
+   "evidence": "docs/81:2160-2163 (VU-36), :472, :462; wip/build-5.18.109/owner-decisions.md O-5",
+   "fix": "H0c's printed step states that Part X's list is the only hold for a tagged former customer until XT ships. It asks the owner to confirm the attestation again, or to put such numbers on the list, before the on command."
+  },
+  {
+   "id": "RVC-14",
+   "severity": "minor",
+   "decision": "RD4 (wording and re-pointing)",
+   "what": "Three parts of RD4's wording are wrong or missing. (1) HELD is a list in wip/derive-5.18.108/partA.py, not in deploy-5.18.108.sh. The four files are in it and in the delta, and no other file of it is. (2) The MigrationRunner glob was 5.18.107's QC_MIG_GLOB, separate from QC_TEST_GLOBS. (3) RD4 does not list the carried statements that relied on the four held files staying unchanged. Two need re-pointing now that tools/sales_followup.php changes: LK-ON's and QF-CA5's 'the tool is 994d660's bytes'. QC-RB1's note must also say that 093 is reached by 3767406's runner glob, and is applied by it if it was absent at a rollback (RVC-1), instead of '5.18.108 adds no migration'.",
+   "evidence": "wip/derive-5.18.108/partA.py:57-67, :40-49; wip/derive-5.18.107/partA.py:50; scripts/deploy-5.18.108.sh:7708, :7813; scripts/deploy-5.18.107.sh:15664-15665",
+   "fix": "Name partA.py's HELD. Revive QC_MIG_GLOB in 5.18.107's form. List the carried statements to re-point (LK-ON and QF-CA5's tool bytes; QF-G3 reads the pin's test_wa_send_budget.php table, so it holds). Re-word QC-RB1's note for 093."
+  },
+  {
+   "id": "RVC-15",
+   "severity": "minor",
+   "decision": "RD15 (FW-CA1's tax line)",
+   "what": "RD15 checks the constant QuoteTaxLine::TEXT. docs/80 §FW.3.9 asks for 'the new TEXT in the three printers'. The sentence reaches customers through ConnectionQuote's tail, QuotationService and webhook.php's summary, and the plugin PDF prints it too. Reading the constant does not show that any printer prints it.",
+   "evidence": "docs/80:438; docs/81:465; d8aa5ce lib/ConnectionQuote.php:311, lib/QuotationService.php:543, webhook.php:3173, lib/PluginQuotePdf.php:494",
+   "fix": "FW-CA1 renders each printer through the installed code on a copy, in memory. It requires the new sentence, and neither URA nor UCC, in each."
+  },
+  {
+   "id": "RVC-16",
+   "severity": "minor",
+   "decision": "RD13 / RD22 vs O-5 ('so nothing stops')",
+   "what": "Where RD13 finds win-back sending, RD22 prints H0c first, but only after a PASSED --after-only. ME-CA1's NOT YET withholds PASSED until the copy time plus 1,200 s or later. customer_reminders runs once a day between 09:00 and 17:00. If that day's run falls between the copy and H0c, it runs with Part V off and sends nothing that day. That falls short of O-5's 'so nothing stops'.",
+   "evidence": "docs/81:463, :472; owner-decisions.md O-5; scripts/deploy-5.18.108.sh:8337-8340; d8aa5ce cron/master.php:295; lib/WinBack.php:46-50",
+   "fix": "Where RD13 reads win-back sending, print H0c in the deploy run's summary right after a PASSED deploy, its own command, without waiting for --after-only. Or tell the owner to deploy outside the job's daily window."
+  }
+ ],
+ "confirmed": [
+  "§R.6.1: scripts/deploy-5.18.108.sh at 309111b has 16,463 lines and sha256 e0851a10aeb3714d…, identical to the worktree file.",
+  "§R.6.1: d8aa5ce is exactly one commit on 37674067…ce207. Its manifest's version line moves 5.18.108 → 5.18.109, and every path it touches is under dishnet-hybrid-sudan/.",
+  "Cut 1's counts are as stated: 89 files (72 M, 17 A). Runtime: 27 changed and 3 added (lib/ExistingCustomer.php, lib/CustomerStanding.php, migrations/093_price_hi_lead_ask.sql).",
+  "RD1: the 5.18.108 times in its comment are in the record: copy 19:33:49, second --after-only 20:18:45, quarantine --check 20:23:35 (docs/07-change-control.md:17857, :17907, :17913).",
+  "RD2: workers/AiReplyWorker.php is changed (not added) in 5.18.109's delta and exists at 3767406.",
+  "RD3: 5.18.108's chain ends at PREV11 = 5.18.97 (deploy-5.18.108.sh:1757), so shifting by one gives PREV12 = 5.18.97.",
+  "RD4: lib/QuoteTaxLine.php, tools/sales_followup.php, tests/test_catalogue_direct.php and tests/test_wa_send_budget.php are in 5.18.108's HELD (wip/derive-5.18.108/partA.py:57-67). All four are in the 5.18.109 delta, and no other file of HELD, HELD_ELSEWHERE or NOT_IN_DELTA is.",
+  "RD4: 5.18.108's kept (492) ∪ pinned (52) − the 5.18.109 delta is 487 files, each identical at 3767406 and d8aa5ce.",
+  "RD4: no file at 3767406 names any of the 17 added basenames, none is part of another, and tests/fixtures/r109_revert.php names all 17 (on 23 lines).",
+  "RD5: deploy-5.18.107.sh holds what RD5 revives. QF-G2's absent/present pair is at :8607-8610, neg092 at :6755-6790 and :8640-8650, mgledger at :6678, MG_WAIT at :8428, MG-CA2 at :8464-8485, db_mig107 at :12052-12060, the one-row _schema_checks acceptance at :7633-7640, and the MIG107 A0 check at :12187-12205. deploy-5.18.108.sh:161-162 names them as retired.",
+  "RD5: migration 093 has the shape RD5 assumes. It has 8 statements as splitStatements splits it, and five objects (wa_price_hi, idx_wph_anchor, idx_wph_due, idx_wph_conv, wph_phone_erase_only) plus lead_ask_at make 6. Its self-row is ('093_price_hi_lead_ask.sql', 6). Its _schema_checks CREATE is 089's byte for byte, with the INSERT right after it. Its sha256 begins 0f5f6675 and its md5 10e44115.",
+  "RD5: migration 017 creates wa_conversations, so the :memory: reference build needs 017 before 093's ALTER.",
+  "RD5: MigrationRunner behaves as RD5 relies on. A CHECK failure is not swallowed (:228-233), so it is logged PARTIAL. A file is always marked applied and never re-run (:244-247). A checksum mismatch logs a WARNING (:194-195). The OK line's count is the statements that succeeded (:222-223). 'duplicate column' and 'no such column' on a CREATE are swallowed.",
+  "RD6: no shipped code reads wa_price_hi or lead_ask_at; outside the migration, only SAFETY.md and tests name them.",
+  "RD7: 5.18.108's set_config manages both of Part QF's keys and refuses the wrong order (d8aa5ce set_config.php:602-613). NS-G1 reads the four places p, d, k and s (deploy-5.18.108.sh:6548-6575).",
+  "RD8: 5.18.108's tools/set_config.php has none of the eight keys in $FLAGS and refuses them with 'not one of the settings this tool manages' (set_config.php:437-443). No file at 3767406 names any of the eight (RD9 holds). The git-archive repair shape exists, in owner_cmds() at deploy-5.18.108.sh:9002-9003.",
+  "RD11: v10's prefix fb5bf654fb7f is SA_TXT_V10 (deploy-5.18.108.sh:8248), and SA-G1's refusal is at :8287-8288.",
+  "RD12(e) agrees with O-TAG and with docs/80's amended FW-G1.",
+  "RD13: today's win-back claims WB<service id> in notification_dedup (3767406 WinBack.php:50, :76) and records ledger kind 'winback' (WaSendBudget NOTIFY_KINDS 'ops_win_back'). 5.18.109's WinBack with the switch off makes no uCRM request (d8aa5ce WinBack.php:46-50).",
+  "RD14: 'about 300 a month' is N-FW5's 308 of 318 (docs/80:697).",
+  "RD15: ExistingCustomer::LIVE_STATUSES is [1, 3] (ExistingCustomer.php:26).",
+  "RD15: sales_followup.php show prints E (with its scope), V and U (:863-870).",
+  "RD15: every refusal RD15 lists exists in 5.18.109's set_config.php (:633-667), and '12,x' gives [] in FeeProducts::planExcludeIds (:166).",
+  "RD16: fw_prompt.php declares exactly two replacements. Both anchors are in channelRules('sales') at 3767406 (DishNetAiBrain.php:1100, :1107).",
+  "RD16: PERSONA has 12 cases plus a control. Part U changes the prompt only when a standing is present; Part E does not touch the brain.",
+  "RD17: AC_L1's four files and tests/quote_agent_copy/drive.php are byte-identical at 3767406 and d8aa5ce. QuoteTaxLine::TEXT changes, and webhook.php:3173 and QuotationService.php:543 print it, so the verification RD17 asks for is needed.",
+  "RD18: none of LM's 21 files is in the 5.18.109 delta. cron/followup_run.php, lib/FollowUpPolicy.php, lib/DishNetAiBrain.php and workers/AiReplyWorker.php change, and cron/inbound_mail.php loads the brain.",
+  "RD19/RD20: 3767406's WinBack asks for status 3, then 5 (WinBack.php:39-40), and its QuoteTaxLine::TEXT names URA and UCC. No 3767406 file reads ai_plan_exclude_ids or the E, V and U keys.",
+  "RD22's order matches O-4, and its Knowledge Base part 1 matches docs/80 §FW.3.10 step 5. §QF.16 is never printed (docs/80:442).",
+  "RD24: FA_RE (scripts/fee-amount.php:38) and FW_RE (scripts/fw-wording.php:45) exist, with the round trip at fw-wording.php:70."
+ ]
+}

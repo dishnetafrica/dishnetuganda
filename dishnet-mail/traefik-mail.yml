@@ -2,7 +2,7 @@
 # mechanism from uisp.yaml. Two jobs:
 #
 #   webmail.dishnetuganda.com  → Roundcube        (172.17.0.1:8081)
-#   mail.dishnetuganda.com     → Stalwart HTTP    (172.17.0.1:8090)
+#   mail.dishnetuganda.com     → Stalwart HTTP    (172.17.0.1:8092)
 #                                 JMAP + management API + admin UI
 #
 # The mail.dishnetuganda.com router is ALSO what makes Traefik obtain the
@@ -24,6 +24,26 @@ http:
       service: stalwart-http
       tls:
         certResolver: letsencrypt
+    stalwart-auth:
+      # Added 12 Dec 2026 by scripts/mail-edge-limit-apply.sh (edge protection): the requests that carry a password
+      # (Stalwart's sign-in POST /api/auth..., and any Basic authentication), limited per visitor connection.
+      rule: 'Host(`mail.dishnetuganda.com`) && (PathPrefix(`/api/auth`) || HeaderRegexp(`Authorization`, `(?i)^\s*basic\s`))'
+      entryPoints: ["https"]
+      priority: 100
+      service: stalwart-http
+      middlewares: ["stalwart-auth-limit"]
+      tls:
+        certResolver: letsencrypt
+  middlewares:
+    stalwart-auth-limit:
+      rateLimit:
+        # counted per visitor connection (Traefik's RemoteAddr), never a header; IPv6 grouped per /64
+        average: 1
+        period: 2m
+        burst: 10
+        sourceCriterion:
+          ipStrategy:
+            ipv6Subnet: 64
   services:
     webmail:
       loadBalancer:
@@ -32,4 +52,4 @@ http:
     stalwart-http:
       loadBalancer:
         servers:
-          - url: "http://172.17.0.1:8090"
+          - url: "http://172.17.0.1:8092"
