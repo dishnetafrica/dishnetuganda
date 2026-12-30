@@ -18332,8 +18332,10 @@ applied there too, and stays empty.
     15:16:13 UTC. ME-CA2: `inbound_mail` started after the copy and returned (115 ms); `ai_reply` not yet since the
     copy; `customer_reminders` runs at 06:00 UTC. LM-CA2 could not read the PHP log, as at stage A. LK-ON: the seven
     steps that are on read as at stage A — six PASS, `list` NOT_YET, as re-stamped.
-  - The log the owner sent starts at NS-B1: its stage A and the answer to the "No Auto Reply" question are read back
-    from its first lines.
+  - Stage A and the questions, read back from the log's own lines (798 in all; the copy the owner sent began at NS-B1):
+    stage A GO, the backup taken (line 364); **FW-G1 (e) attested NOTAGGED at 14:55:35 UTC**, typed by the owner — no
+    client in uCRM carries the "No Auto Reply" tag (line 373; root `docs/81` §R.6.5 RD40); then DEPLOY (line 376) and
+    the copy.
 - **The `--after-only` and the quarantine's `--check`:**
   - Not yet. The `--after-only` from 15:16:13 UTC, each its own command, each on the owner's word.
 

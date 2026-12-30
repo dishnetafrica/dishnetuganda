@@ -481,6 +481,6 @@ FAILED, so the installed tool's `--check list` is read first. Recorded in docs/0
 **DEPLOYED, 30 Dec — the copy at 14:56:13 UTC: PASSED, 260 ok, 0 failed, 107 notes**; the container serves `3dceff8`;
 093 applied whole at the first boot; every new switch off; 61 uCRM GETs, nothing else. The copy fell inside the advised
 14:55–15:10 UTC window (the run began 14:49:27) and ended before 15:00; the Cashbook's code is unchanged. R19 and ME-CA1
-not yet conclusive, by design. Recorded in docs/07; the log's first lines (stage A, the question's answer) to read back.
+not yet conclusive, by design. Recorded in docs/07; stage A GO; NOTAGGED attested at 14:55:35 UTC, typed by the owner.
 
 **Next:** the `--after-only` from 15:16:13 UTC, then the quarantine's `--check`, each its own command.
