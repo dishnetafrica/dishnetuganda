@@ -493,5 +493,7 @@ retry job at 17:15:06 UTC made nothing. **5.18.109 is deployed and checked.**
 **Step 4, the wording, 17:21:58 UTC**: Part FW's sentence with the fee's amount (read from uCRM) in all three tax texts,
 read back matching in the file and the store row; the old texts kept for `--restore`. Recorded in docs/07.
 
-**Next:** the Knowledge Base's first part (its dry run first), O15's plan ids, then the checks; then Parts E and U, Part
-QF's switch-on once the owner's uCRM step 1 is done, Part V last.
+**Step 5, the Knowledge Base's first part**: the dry run 1 to add, 2 to correct; the write 1 added, 2 corrected.
+
+**Next:** O15's plan ids, then the checks; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done,
+Part V last.

@@ -18364,6 +18364,12 @@ applied there too, and stays empty.
     `/root/dnb-sales/fw-wording-kept.json` (mode 600), and now hold Part FW's sentence with the fee's amount, each read
     back matching from the file the assistant reads and from the store row; Part QF's two switches off. The amount is in
     the log on the server and is not repeated here.
+  - **5. The Knowledge Base's first part** (`tools/seed_knowledge.php --refresh-seeded --only=TBC_REGULATORY,
+    RULE_NEVER_CALCULATE_TAX,FEE_REGULATORY`, as the book's owner): the dry run read 1 to add, 2 present, 2 to correct
+    (`TBC_REGULATORY`, `RULE_NEVER_CALCULATE_TAX`), no row edited by hand, nothing written; then the write: **1 added, 2
+    already present, 2 corrected**. The release's texts: `FEE_REGULATORY` says the fee is a one-time registration fee
+    for each kit, paid on top of the kit price; the rule quotes, never computes, a tax, and says listed prices are
+    inclusive of all taxes; `TBC_REGULATORY`'s title no longer says regulatory. None names a tax office or a figure.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
