@@ -473,7 +473,10 @@ FAILED, so the installed tool's `--check list` is read first. Recorded in docs/0
 
 **The list's check, read alone (14:43:51 UTC): FAIL missed** — on 26 Dec all three lists missed, `tries_exhausted`
 (WhatsApp largely down that day; N-AC18 and the report's marks agree), every other day clean. By design it stays FAIL
-(root docs/73 §H.2.11.3) until the step is turned on again, which re-stamps `quote_daily_list_since`. Recorded in docs/07.
+(root docs/73 §H.2.11.3) until the step is turned on again, which re-stamps `quote_daily_list_since`. In docs/07.
 
-**Next:** the owner's choice — re-stamp the list's window with `on list` before the deploy (its check then reads
-NOT_YET until the next list day, a note), or deploy as it is (the `--after-only` then reads FAILED on QF-ON2 alone).
+**Re-stamped, 14:48 UTC**, on the owner's word (*"Re-stamp, then deploy"*): `on list` exit 0 (Q1-ON PASS), then
+`--check list` NOT_YET too_soon — a note in the deploy and the `--after-only` alike.
+
+**Next:** the deploy, from 15:10 UTC (not 14:55–15:10, not 05:00–08:00 UTC Monday to Saturday); then the
+`--after-only` at least 20 minutes after the copy, and the quarantine's `--check`, each its own command.

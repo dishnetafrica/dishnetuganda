@@ -18303,6 +18303,10 @@ applied there too, and stays empty.
     1, out 1` that day: WhatsApp sending was largely down. Not 5.18.109's. The step's window starts again only when it
     is turned on again, which re-stamps `quote_daily_list_since` (root `docs/73` §H.2.12.2, row 4), as `off ack` then
     `on ack` does for step 2 (`tools/sales_followup.php:273`); the record of 26 Dec stays in `quote_list_sends`.
+  - **Re-stamped on the owner's word** (*"Re-stamp, then deploy"*), 14:48:00 UTC: `scripts/sales-followup.sh on list`,
+    exit 0 — step 3's Q1-ON PASS, then `quote_daily_list_enabled` and `quote_daily_list_since` written, the step never
+    off; `--check list` at 14:48:04 UTC then read **NOT_YET too_soon** (`quote_daily_list_since` 2026-12-30 14:48:01),
+    a note in the deploy and in the `--after-only` alike. No list was due: lists go 08:00–11:00 Kampala.
   - Carried notes, as in 5.18.108's: Q-G5 INCONCLUSIVE (no recent uCRM quote), QL-N2 and Q-N3 (quotation 000314 not
     readable, http404), QF-G2's 071 checksum history, A17's pending v1.0 requests, the PHP log unreadable (QF-N6, VN-G5,
     OF-N2).
