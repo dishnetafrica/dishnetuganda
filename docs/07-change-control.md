@@ -18268,6 +18268,17 @@ applied there too, and stays empty.
     remote reads `3dceff8434995ee2d423ca6ac031d4074ee25e49`, cut 3 (`git ls-remote`, read back at 12:59:08).
   - The fw-wording harness's default commit then moved to it from the work commit `259b24b`, which only local refs
     reach (`scripts/harness/fw-wording/run.sh`): run alone at 13:00 UTC, 73 passed, 0 failed, as at M5.
+- **The owner's reading, N-AC18** (F-AC1's check; `scripts/account-answer-readings.sh --f-ac1`, read only, 30 Dec
+  13:43 UTC, the server's checkout at `da1f04f`, installed `3767406`; root `docs/82` §AC.14): exit 0, every reading
+  made; uCRM asked 26 GETs, none refused.
+  - **The sign AGREES.** Of 490 clients, 26 owe (`accountOutstanding` above 0.01), and all 26 have a negative
+    `accountBalance`, credit − outstanding; read alone, the 25 it reads again give the same. 5.18.109's one rule for
+    both tenants holds on Uganda.
+  - The accounts number's instance is the support number's, so its inbound is routed to support. Since 5 Dec it holds 0
+    customer messages (5,209 on every line) and no assistant answer; the older WhatsApp path answers nowhere. Neither of
+    AC-O15's two levers is needed.
+  - Recorded from the copy of the terminal the owner sent, which holds the whole run from its first line to its exit;
+    its log is `/root/dnb-sales/account-answer-readings-f-ac1-20261230T134338Z.log`.
 - **The `--check`, the deploy, the `--after-only` and the quarantine's `--check`:**
   - Not yet. After the push, each its own command, each on the owner's word.
 

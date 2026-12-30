@@ -462,5 +462,9 @@ wrong or too broad: it now lists six, for 5.18.110 to correct; none changes what
 `3dceff8434995ee2d423ca6ac031d4074ee25e49`, cut 3 (`git ls-remote`, 12:59:08); recorded in docs/07. The fw-wording
 harness's default commit moved from `259b24b` to `3dceff8`: run alone, 73 passed, 0 failed, as at M5.
 
-**Next:** the owner's reading, N-AC18 on Uganda's server (read only; root docs/82 §AC.12.2 step 2), then the
-`--check`, the deploy, the `--after-only` and the quarantine's `--check`, each its own command, each on the owner's word.
+**N-AC18 on Uganda, 30 Dec 13:43 UTC** (read only, installed `3767406`): exit 0; **the sign AGREES** — the 26 owing
+clients all negative; the accounts number shares support's instance, 0 customer messages on it since 5 Dec. Recorded in
+docs/07 and root docs/82 §AC.16.
+
+**Next:** the `--check` (read only), then the deploy, the `--after-only` and the quarantine's `--check`, each its own
+command, each on the owner's word.

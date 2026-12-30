@@ -1261,6 +1261,13 @@ then found one behaviour the owner had not seen — the unread hand-over also fi
 owner chose *"Fix it in 5.18.109"*: M7, cut 3. South Sudan takes 5.18.109 only after N-AC18 has read its sign there;
 **N-AC18 is built and rehearsed (29 Dec, `1067099`); running it on South Sudan's server is the next step there** (§AC.14).
 
+**N-AC18 on Uganda, 30 Dec 13:43 UTC** (read only, installed `3767406`; root docs/07, the 5.18.109 entry): exit 0, every
+reading made, 26 uCRM GETs. **The sign AGREES**: of 490 clients, the 26 that owe all have a negative `accountBalance`
+(credit − outstanding), and the 25 read again alone give the same. Two facts for AC itself, recorded, not concluded
+from: the accounts number's instance is the support number's, so its inbound is routed to support, and since 5 Dec it
+holds 0 customer messages of 5,209 on every line, with no assistant answer there; and the older WhatsApp path answers
+nowhere (neither `wa_bot_enabled` nor `wa_auto_reply_enabled` is on). So neither lever of AC-O15 is needed on Uganda.
+
 **What the review of cut 2 left for a later release** (each recorded, none blocking Uganda's deploy):
 - **FAC1-CODE-02 — the external brain gets no `balance_state`.** With `shopbot_ai_url` set, the assistant is the
   external brain, and `lib/ShopBotPayload.php` (unchanged since 5.18.108) sends `account.balance` and no state — 0 for a
@@ -1348,7 +1355,7 @@ BalanceSign's docblock names the six readers that already used a cent and the th
    - **Drafted, not applied:** `wip/f-ac1/` (commit `4a1bcb2`) holds `BalanceSign`, the edits for the first five readers and a test with nine weakened copies, checked in memory (43 of 43). Still to add, each with its own weakened copy: the collect-payment screen, the support app's two readers, and F-AC11's UNKNOWN state. The three tests that pin the backwards direction change with it.
    - Add tests with fictitious amounts, and a weakened copy for each.
    - AC-O15 asks when.
-2. **Now, read only: N-AC18 on each server** (built and rehearsed, `1067099`; §AC.14). It reads the accounts line's assistant switch, its inbound since 5 Dec, the older path's switches, the global assistant switch, and the sign by counts.
+2. **Now, read only: N-AC18 on each server** (built and rehearsed, `1067099`; §AC.14). Uganda: done 30 Dec, the sign AGREES (§AC.16). South Sudan: not yet. It reads the accounts line's assistant switch, its inbound since 5 Dec, the older path's switches, the global assistant switch, and the sign by counts.
    - **No setting turns the account block off by itself.** `getAccount` runs for every identified, unambiguous accounts turn (`W:677-683`).
    - **No screen or command switches off one department line's assistant.** Settled from code (Review 2, AC2-R11):
      - the registry row has an `ai_enabled` (`R/lib/ChannelContext.php:67`; `R/lib/ChannelRegistry.php:253`), but its only writer, the sales-numbers screen, refuses department numbers: *"The department numbers are changed under Numbers, not here"* (`R/lib/SalesNumbersAdmin.php:269-276, 456-461`). `tools/channels.php` only prints (`R/tools/channels.php:84`);
