@@ -517,19 +517,41 @@ values measured on it on 14 Dec. Cut 3 gave the same five:
 **The release suite on cut 3, passes E3 and E4** (from 30 Dec 02:41:51 UTC, a Kampala Wednesday, alone, the tree clean
 before and after). `wip/build-5.18.109/suite/c3/` holds cut 1's resumable runner pinned to `3dceff8`, and `sched3.sh`,
 which runs E3 then E4, refuses beside the rehearsal and waits out a Kampala Sunday. No test file, rehearsal, deploy
-script or agent ran beside E3: the read-only review of §R.6.7 ended at 02:41:44, seven seconds before it started.
-Beside it ran only git and GitHub on the main checkout: this branch's commits and pushes, a merge of `main`, a pull
-request.
+script, agent or workflow ran beside either pass: the read-only review of §R.6.7 ended at 02:41:44, seven seconds
+before E3 started, and the next agent started after E4 ended. Beside E3 ran git and GitHub on the main checkout (this
+branch's commits and pushes, a merge of `main`, a pull request) and edits to the docs/07 draft in the scratchpad.
+Beside E4 ran the writing of E3's record (Python over the logs, asserted edits to these documents, read-only `git diff`
+between commits), its commit and push, `b1fe1af`, and the session's own watchers, each replaced when its time limit or
+the restart stopped it. At 09:36:22 UTC the session restarted: that stopped two watchers and not the runner.
+`sched3.sh` kept its pid, and E4's log shows no resume.
 - **E3 (02:41:51–06:56:00 UTC, never resumed): 318 files, 25,017 passed, 13 failed — the known 13, line for line as
   E1 and E2** (the seven container-only checks and `test_voice_ack`'s six date-aged lines). Against E2, three files read
   differently and nothing else: `test_balance_sign` is new, 236/0; `test_staff_jobs_south_sudan` 52/0 (was 51) and
   `test_wa_offers` 933/0 (was 931), each by F-AC1's declared lines for the WA Inbox's balance header. Those 239 checks
   are the whole difference. The cashbook runners ran between 02:56 and 03:30 UTC (the log's stamps on either side),
   outside the time window: 496/0 and 49/0. `wip/build-5.18.109/suite/c3/E3-summary.txt` holds both readings.
-- **The cut reads as declared:** ZB01 exactly the 105 declared entries against `3767406`, ZB04's control (1,487 files
-  kept), YB01 the 52 against `771a3c1`, `test_log_mask` D1 the 49 (89 files).
-- **The leak, as before:** `test_customer_pwa` left its `php -S` server (started 03:30:13); it is stopped by pid after
-  E4.
+- **E4 (06:56:00–11:25:42 UTC, never resumed): 318 files, 25,017 passed, 13 failed — the known 13 again, and every
+  file's record equal to E3's** (its exit code, passed count and FAIL lines, by `perfile.py`). Against E2 it reads E3's
+  three differences and nothing else. The cashbook runners ran between 07:10 and 07:45 UTC: 496/0 and 49/0.
+  `wip/build-5.18.109/suite/c3/E4-summary.txt` holds the readings.
+- **What the counts count:** `classify.py`'s, as for E1 and E2 — each file by its last record, and the lines it prints
+  `ok`. `test_whatsapp_admin_only` reports 104 passed but prints 63 `ok` lines, so a count that takes each file's own
+  total where it prints one (24 files print none) reads 41 more, in every pass alike. No comparison changes.
+- **The cut reads as declared, in both passes:** ZB01 exactly the 105 declared entries against `3767406`, ZB04's
+  control (1,487 files kept), YB01 the 52 against `771a3c1`, `test_log_mask` D1 the 49 (89 files).
+- **The leak, as before:** `test_customer_pwa` left its `php -S` server in each pass (started 03:30:13 and 07:45:42).
+  Both were stopped by pid at 11:26 UTC, after E4, each command line read first; their folders were already gone, and
+  no `php -S` is left. In `/tmp` each pass added only test folders and files and removed only fake-service state files
+  the tests rewrite; at the restart the session also replaced its own diagnostic files (three added, one removed).
+- **`test_voice_ack`'s six, measured against `3767406`:** E4's log bounds its run of that file only to 08:54–11:16
+  UTC, so after E4 it was run alone on cut 3 and then on `3767406`, back to back (11:37:49–11:42:29 UTC,
+  `c3/voiceack_pair_e4.sh`, the cut-3 check's script with its own output folder). Each read 336 ok and the same six
+  FAIL lines as E3 and E4, the tree clean after (`c3/voiceack-pair-E4.txt`). The seven container-only checks need the
+  live container (root docs/77 §QF.14.1).
+
+**The release suite holds on cut 3.** Two passes, each alone, the tree clean before and after, each failing the same
+13 lines and nothing else: six shared with `3767406`, measured, and seven that need the live container. By §R.5's rule
+nothing stops the release.
 
 **If a re-cut is needed** (5.18.108 needed two): the new cut is one commit on `3767406` again, keeping cut 1's author
 date and message, as `f8881d4` and `3767406` kept `ba8f787`'s; `R109_DECLARED` gains every newly changed file (the cut-3

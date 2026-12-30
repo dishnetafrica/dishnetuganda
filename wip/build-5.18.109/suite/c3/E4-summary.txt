@@ -1,0 +1,27 @@
+# Pass E4 on cut 3 (3dceff8), 30 Dec 06:56:00-11:25:42 UTC; each file by its last record.
+# classify.py E4 (run in the scratchpad's cut109c3/):
+== E4: files 318  ok 25017  FAIL 13
+  test_install_authorisation.php rc=1 ok=379 FAIL=2
+        FAIL one e-mail to the customer with the brief's subject, verbatim
+        FAIL one e-mail to the customer, subject with the reference
+  test_mail_quote.php rc=1 ok=91 FAIL=1
+        FAIL subject decodes back to exactly what was asked for
+  test_migration_integrity.php rc=1 ok=27 FAIL=1
+        FAIL while the run that trimmed it is still recorded
+  test_secure_file.php rc=1 ok=22 FAIL=3
+        FAIL 0600 is flagged as unreadable by other processes
+        FAIL and the reason names the mode
+        FAIL and explains it in terms of who can read it, not just the octal
+  test_voice_ack.php rc=1 ok=336 FAIL=6
+        FAIL L05 control: two acknowledgements; the live prune deleted the old one's events
+        FAIL L05 PASS, outside_event_window 1
+        FAIL O05 control: the live prune deleted the old row's events
+        FAIL O05 PASS, outside_event_window 1
+        FAIL P04 control: the live prune deleted the old turn's events
+        FAIL P04 PASS, outside_event_window 1, answered 1
+
+# Every file whose record differs between E3 and E4: rc, ok, FAIL lines (perfile.py) -- none:
+# (control) every file whose record differs between E2 (cut 1, d8aa5ce) and E4:
+ONLY-B test_balance_sign.php ('0', 236)
+DIFF test_staff_jobs_south_sudan.php A rc=0 ok=51 fail=0 | B rc=0 ok=52 fail=0
+DIFF test_wa_offers.php A rc=0 ok=931 fail=0 | B rc=0 ok=933 fail=0

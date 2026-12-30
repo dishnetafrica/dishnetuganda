@@ -434,6 +434,20 @@ rehearsal and sleeps through a Kampala Sunday): E3 started at 02:41:51 UTC on 30
   239 checks between the totals. ZB01 reads the 105 declared entries, YB01 the 52, `test_log_mask` D1 the 49. Cashbook
   496/0 and 49/0, between 02:56 and 03:30 UTC. Nothing but git and GitHub ran beside it. `c3/E3-summary.txt`
   (`classify.py`, and `c3/perfile.py` against E2); docs/81 records it after "Measured on cut 3".
-- **E4 started at 06:56:00 UTC.** `test_customer_pwa`'s `php -S` from E3 (03:30:13) is stopped by pid after E4.
+- **E4 complete, 11:25:42 UTC**, never resumed, the tree clean before and after: **318 files, 25,017 ok, 13 FAIL — the
+  known 13 again, every file's record equal to E3's** (`perfile.py`; against E2, E3's three differences). ZB01 105, YB01
+  52, D1 49, as in E3. Cashbook 496/0 and 49/0, between 07:10 and 07:45 UTC. Beside it ran the writing of E3's record,
+  its commit and push (`b1fe1af`), and the session's watchers; no test file, rehearsal, deploy script, agent or
+  workflow. The session restarted at 09:36:22 UTC; that stopped two watchers, not the runner (`sched3.sh` kept its pid;
+  no resume in the log). `c3/E4-summary.txt`. The counts are `classify.py`'s `ok` lines, as for every pass
+  (`test_whatsapp_admin_only` reports 104 and prints 63).
+- **Checked after E4 by an independent read-only verifier** (27 claims): two corrections taken into docs/81 — `/tmp`
+  also took the restart's own diagnostic files, and what the counts count — and the six `test_voice_ack` lines measured
+  rather than assumed: alone on cut 3, then on `3767406` (11:37:49–11:42:29 UTC), 336 ok and the same six FAIL lines on
+  each (`c3/voiceack_pair_e4.sh`, `c3/voiceack-pair-E4.txt`).
+- **The leak:** `test_customer_pwa`'s `php -S` from E3 (03:30:13) and from E4 (07:45:42) were stopped by pid at 11:26
+  UTC, each command line read first; no `php -S` is left.
+- **The release suite holds on cut 3: the known 13, named, in both passes, and nothing else** — six shared with
+  `3767406`, measured, and seven that need the live container.
 
-**Next:** E4's result; then the docs/07 entry, and the push only on the owner's word.
+**Next:** the docs/07 entry, committed before the push; the push of `release/5.18.109` only on the owner's word.

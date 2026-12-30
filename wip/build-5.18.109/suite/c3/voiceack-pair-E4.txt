@@ -1,0 +1,17 @@
+# test_voice_ack alone on cut 3, then on 3767406 (the live release), after pass E4: voiceack_pair_e4.sh's two logs, their start, FAIL and end lines.
+== 3dceff8 start 2026-12-30T11:37:49Z kampala Wed 14:37
+  FAIL L05 control: two acknowledgements; the live prune deleted the old one's events
+  FAIL L05 PASS, outside_event_window 1
+  FAIL O05 control: the live prune deleted the old row's events
+  FAIL O05 PASS, outside_event_window 1
+  FAIL P04 control: the live prune deleted the old turn's events
+  FAIL P04 PASS, outside_event_window 1, answered 1
+== rc=1 end 2026-12-30T11:40:11Z ok 336 FAIL 6 dirty-after 0
+== 3767406 start 2026-12-30T11:40:11Z kampala Wed 14:40
+  FAIL L05 control: two acknowledgements; the live prune deleted the old one's events
+  FAIL L05 PASS, outside_event_window 1
+  FAIL O05 control: the live prune deleted the old row's events
+  FAIL O05 PASS, outside_event_window 1
+  FAIL P04 control: the live prune deleted the old turn's events
+  FAIL P04 PASS, outside_event_window 1, answered 1
+== rc=1 end 2026-12-30T11:42:29Z ok 336 FAIL 6 dirty-after 0
