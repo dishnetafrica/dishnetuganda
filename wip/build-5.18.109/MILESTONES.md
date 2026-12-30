@@ -399,3 +399,33 @@ byte the same, `2f1c7e04…`, 18,535 lines, 377 edits. keepcheck109 (201 copies,
 and the 748 registered texts hold. It replaces cut 1's `1dc0e4e6…`.
 
 **Next, each alone:** the rehearsal from 109.0 (N11p–N11r included); the suite's two passes on cut 3.
+
+## The rehearsal (`scripts/harness/deploy-5.18.109/`), 28–30 Dec
+
+The whole account is root docs/81 §R.6.7. In brief: the record ran all 28 steps on the committed script `2f1c7e04…`
+(cut 3's); the development trials ran part 3 on it, with part 2's records carried from 28 Dec 07:37–09:50 on the
+interim build `ca28f68f…` (above).
+
+- **Development trials on cut 3's script** (28 Dec 22:51 UTC – 29 Dec 17:41 UTC, `seq109.sh dev`): **fourteen findings,
+  R7-1–R7-14 — thirteen harness defects and one behaviour of the script (R7-13); no script defect.** Each defect was
+  fixed and committed before the next trial. R7-13: the printed put-back's two checkouts (no `-q`) print 5.18.108's
+  release subject in two lines git writes, and the harness exempts exactly those two lines (FIXTURES F1 (a)). The
+  exemption is the owner's to accept, or a later release makes both checkouts `-q`; the script is final for 5.18.109.
+- **The review of R7-1–R7-13** (two read-only reviewers, each with an adversarial verifier): no vacuous check among
+  R7-1–R7-12; in `ea0e05e`, six confirmed findings fixed and R7-13 reclassified as above.
+- **The closing pass** (29 Dec 11:28–17:41 UTC, from 109.0 on `ea0e05e`): 5,360 passed, 4 failed — the chain's 3, and
+  109-N41c's last field, R7-14: its path was built from `DATE_TS98`, which is LOGW's literal `$(date …)` text, so it
+  named no file. Fixed in `7949c37` (`pblog109` reads the run folder's one put-back log by pattern; its own control
+  109-N41c-l), tested alone under P2.6's shell options, with four weakened copies each failing it, and reviewed
+  (`wf_e8352747-83f`: no other check reads a path built from printed text).
+- **The record** (29 Dec 18:01:40 – 30 Dec 02:28:44 UTC), declared on `7949c37`: part 1 chain2's counts, then the 28
+  steps P2.1–Z, each run once, each 0 failed. **5,362 passed, 3 failed — all 3 the chain's (part 1); 5.18.108's own
+  sections 0, 5.18.109's 0.** Every check of `post109.sh` holds. H2b, 43/0, is R7-14's first run inside a step. Files:
+  `wip/rehearsal-5.18.109/record/record/` (`1db2f0c`).
+- **F-109-V1**, older than this release (027's view orders by a column 002's table lacks): nothing in 5.18.109 renames or
+  drops a column; for a later release.
+
+**The suite on cut 3** (`wip/build-5.18.109/suite/c3/`, copies of the scratchpad's `cut109c3/`: E1/E2's resumable
+runner, pinned to `3dceff8` in `/home/user/r109c3-suite`, and `sched3.sh`, which runs E3 then E4, refuses beside the
+rehearsal and sleeps through a Kampala Sunday): E3 started at 02:41:51 UTC on 30 Dec, then E4. **Next:** their results;
+then the docs/07 entry, and the push only on the owner's word.

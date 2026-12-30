@@ -1052,6 +1052,97 @@ mine, which the dry test could not see.
 The bytes equal interim build 4's, because every measured value equals the one it carried. It replaces cut 1's
 `1dc0e4e6…` (`407cf26`). **Next:** the rehearsal from 109.0, which runs N11p–N11r; then the suite's two passes on cut 3.
 
+#### R.6.7 The rehearsal of the committed script (28–30 Dec): 13 harness defects, one script behaviour for the owner, no script defect
+
+**What ran.** `scripts/harness/deploy-5.18.109/rehearse.sh`, step by step by `wip/rehearsal-5.18.109/dev/seq109.sh`,
+from snap2 (chain2's end state: the 93–107 chain, 13–14 Dec): part 2 (P2.1–P2.6, 5.18.108's own sections through the
+cut) and part 3 (109.0, A1 … Z). Development first. Part 2's records are of 28 Dec 07:37–09:50 UTC, on the interim
+build `ca28f68f…`, and were carried; the trials of part 3 ran on the committed script `2f1c7e04…` from 28 Dec 22:51
+UTC (the earlier ones, on interim builds, are in §R.6.6), each edit committed before the next trial. Two development steps ran beside a process of this session, which
+seq109 said and finalized all the same (P2.3; B3's first third-pass run, re-tried). Then the record, declared before it
+started, on one commit, harness and machinery, all 28 steps on the committed script; none of its steps ran beside
+anything.
+
+**Development trials of part 3, 28 Dec 22:51 UTC – 29 Dec 17:41 UTC.** Every FAIL was read from its run's full output.
+Thirteen harness defects were found and fixed, and one behaviour of the script (R7-13, below) is exempted for the
+owner to accept; **the deploy script had no defect.**
+
+| | Step | What the harness did wrong | Fix |
+|---|---|---|---|
+| R7-1 | A1 (8) | built pb_para's expected sentence from the script's raw source text (`'"'"'`), 4 characters off | renders as `printf` prints (pf109) |
+| R7-2 | A1 (1) | counted `MG_CA2_SEEN=` writers by line; the script writes four on one line | counts matches |
+| R7-3 | A1b, B1 | H8′'s blocker sat at `lib/BalanceSign.php`, which `cw_place` (round 4) places before the copy, so the copy completed; moved to `migrations/093…` (`015287e`), it was on disk there too, installed by N3a0 (second trial). The hook said "fired" either way | blocks the first file the release adds under `tests/` (`e4f2f9c`); "fired" only when it made the blocker |
+| R7-4 | A3 | the seed's `ALTER TABLE … RENAME` refused by SQLite 3.45.1 over a broken view (F-109-V1 below) | under `PRAGMA legacy_alter_table`, the book kept first |
+| R7-5 | B2–B4 | passed a deploy's whole output (~181 KB) as one argument, over Linux's 131,072-byte limit: every NOT WHOLE verdict read as none, every FAILED's 093 count as empty | standard input, in all five readers (`015287e`, `bc5a37c`) |
+| R7-6 | B3 | wanted AFTER_CMD once in a NOT YET run; the script prints it three times, as 5.18.108's does | 3, with the lines cited |
+| R7-7 | B4 | read a PARTIAL entry's first physical line; 093's entry continues on the next | the whole entry, to the next log head |
+| R7-8 | B2 | compared 017's mode with S0's; `deploy-hybrid.sh` writes the checkout's mode | mode against the source checkout |
+| R7-9 | F | the harness's own S1 put-back (`sfback109`) removed the plugin's `data` folder, which the quarantine names by device, inode and birth | emptied in place |
+| R7-10 | F2 | the control's `find` counted its own folder | `-mindepth 1` |
+| R7-11 | F2 | under `script(1)` the typed word's echo can come before the question, so the answer line follows the question on the same line | read alone or after the question, anchored |
+| R7-12 | G | rendered PUTBACK_CMD and ROLLBACK_CMD through a reader whose "no `$` left" rule met LOGW's literal `$(date …)`; and cut the repair lines' key at the command's first `\|` | one-pass rendering (`9110d2f`; every placeholder substituted since `ea0e05e`); the key cut at the last `\|` |
+| R7-13 | Z | *not a harness defect:* the privacy scan counted the fee product's name in git's own two lines from the printed put-back's checkouts | those two exact lines exempt, only in records holding the first (below) |
+| R7-14 | H2b | read the printed put-back's own log as `putback-$DATE_TS98.log`, but DATE_TS98 is LOGW's literal `$(date …)` text, so the path named no file and the mode field read empty in every pass | the one log of the run folder read by pattern (`pblog109`), with its own control (109-N41c-l) |
+
+**The third pass** (29 Dec 03:48–10:41 UTC, from 109.0; B2 and B3 re-tried after R7-8 and R7-5's second half):
+5,349 passed, 11 failed by its step records (the shell's own RESULT line, printed before Z's two boundary checks, reads
+5,347). The chain's 3, and 8 since: R7-9 (109-N28s1q), R7-10 (109-N29c0), R7-11 (109-N33a), R7-12 (109-N34-0c) and
+three cascades of it through stale snapshot values (109-N41b, 109-N41c, 109-N46i), and R7-13 (109-N46c). R7-14 hid
+inside 109-N41c, whose log-mode field that pass took for part of the cascade. 0 script defects.
+
+**The review of R7-1–R7-13** (29 Dec; two read-only reviewers, each with an adversarial verifier). No check among
+R7-1–R7-12 made vacuous. One finding refuted (R7-5's standard-input decoding: every byte-cut site prints only inside a
+FAIL line). Six confirmed and fixed (`ea0e05e`), each new check run alone first, with its control:
+- H8′'s refusal arm had no control: a new leg plants a plain file and must read notblocked 1, fired 0;
+- N14b1's comment now cites the script's lines (:17976, :17978, :18133);
+- the log reader's entry boundary has its own check, with a never-matching copy as the control on the control;
+- R7-12's renderer refuses a placeholder it never substituted (the old one rendered it silently: its check fails);
+- R7-13 reads in text mode, lists the exempt records, and has controls for both git lines and a NUL.
+
+One more, R7-13-b, reclassified R7-13 (next paragraph).
+
+**R7-13 is not a harness reading defect; it is the script's behaviour, for the owner to accept.** The printed put-back
+runs two checkouts without `-q` (`git checkout 3767406`, then `git checkout -`; `deploy-5.18.109.sh:14087`), so git
+prints 5.18.108's release subject, which is public and names the fee product, in two lines:
+`HEAD is now at 3767406 <subject>` and `Previous HEAD position was 3767406 <subject>`. The harness exempts exactly
+those two lines, and only in records that hold the first (FIXTURES F1 (a)). **Owner decision:** accept the exemption,
+or make both checkouts `-q` in a later release. The script is final for 5.18.109; nothing in it changes for this.
+
+**The closing pass** (29 Dec 11:28–17:41 UTC, from 109.0, on `ea0e05e`; part 2's records carried): 5,360 passed,
+4 failed — the chain's 3, and 109-N41c's last field (R7-14). Every other check of the 22 steps passed: the seven other
+checks the third pass had failed (109-N28s1q, -N29c0, -N33a, -N34-0c, -N41b, -N46c, -N46i), the three the review added
+(109-N34-0c′ and the two new 109-infra h legs), and 109-N46c‴, which R7-13's fix added (`a4e2391`) and the review
+extended. R7-14 was fixed in `7949c37`: `pblog109` reads the run folder's one put-back log by pattern, with its own
+control, 109-N41c-l. It was tested on its own under P2.6's shell options and the harness's own `check`. On a copy of the
+closing pass's put-back log (kept in `/home/user/rh109/dev/keep-H2b`, mode 600) the new reader reads 600 and the old one
+nothing; each of four weakened copies (no count guard, no size guard, a wider pattern, a real clock in DATE_TS98) fails
+109-N41c-l; and where its folder cannot be made, the harness refuses there and exits 2, writing nothing. Two read-only
+reviewers (`wf_e8352747-83f`) found no other check that reads a path built from printed text; their three small points
+are in the commit (that refusal, the folder in the step's work area, and the field that reads why the old reader
+fails). H2b was not run again in development — its start snapshot had been pruned — so **the record is the fix's first
+run inside a step.**
+
+**The record** (29 Dec 18:01:40 – 30 Dec 02:28:44 UTC). Declared before it started, in `rec/declared.txt`: commit
+`7949c37`, the harness `ccef4927…`, the script `2f1c7e04…`, the three machinery files and snap2. Part 1 is chain2's own
+counts (snap2: 3,551 passed, 3 failed); then the 28 steps, P2.1–P2.6 and 109.0–Z, each run once from the step before
+it, each ending rc=0 with **0 failed** — part 2 518 passed, part 3 1,293. **RESULT: 5,362 passed, 3 failed.** All 3
+are the chain's, in part 1 (chain2, before even 5.18.107's own sections: `FAIL_PRE107=3`); 5.18.108's own sections
+(part 2) failed 0, and 5.18.109's 0. `RESULT.txt` words it "3 before 5.18.109's own sections (the chain's and
+5.18.108's own), 0 since". The two readings of the total agree, and every record check of `post109.sh` holds: each
+step's hashes as declared, the chain of starts from snap2, each log as finalized extending its bytes at the boundary
+unchanged, every exit 0, no pending record. Against the closing pass, two more pass and one fewer fails: 109-N41c's
+last field now reads the put-back's log (mode 600), and 109-N41c-l is new — H2b, 43 passed, 0 failed. The record's 58
+files — `RESULT.txt`, `declared.txt`, each step's record and the tail of its log — are in
+`wip/rehearsal-5.18.109/record/record/` (`1db2f0c`).
+
+**A product finding, not 5.18.109's (pre-existing): F-109-V1.** Migration 027 creates `v_lte_pending_jobs … ORDER BY
+j.run_after`, and 002's `job_queue` has no `run_after` column. SQLite accepts the view and fails only on its use, and on
+any modern `ALTER TABLE … RENAME` or `DROP COLUMN`, since every view is re-checked then. Nothing in 5.18.109 renames or
+drops a column: the release diff `3767406..3dceff8` (105 files) holds one `ALTER`, 093's `ADD COLUMN`, and
+`scripts/repair-093.sh`/`.php` (in the development branch, beside the deploy script, not in the release tree) re-run
+093's own statements only; 093's `ADD COLUMN` applies on the same book in the rehearsal. A later migration that renames
+a table or drops a column fails on every book unless it handles the view first. For a later release; the owner decides.
+
 ### R.3 The re-map, part by part
 
 Each part was re-mapped from `771a3c1` to `3767406` by reading the code at both commits. Every item below names:
