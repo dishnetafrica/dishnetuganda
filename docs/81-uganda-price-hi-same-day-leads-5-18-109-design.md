@@ -431,11 +431,12 @@ Kampala Sunday window (the two runners alone, 14:05–14:14 UTC; 394 ok / 1 FAIL
 Nothing else failed.
 
 **The release suite, passes E1 and E2 on cut 1 `d8aa5ce`** (27 Dec 21:00:01 – 28 Dec 07:12:18 UTC, a Kampala Monday,
-alone, the tree clean before and after). The machine restarted every five hours from 21 Dec, and a pass takes about six,
-so the suite was made resumable (`wip/build-5.18.109/suite/`, MILESTONES records how): each finished file is recorded
-with its exit code, a cut file runs again whole, and each file is read by its **last** record. E1 was resumed at 21:05,
-23:06 and 01:06; E2 at 03:06 and 05:07, from then on detached. No test file, rehearsal or deploy script ran beside
-either pass; read-only review agents and the F-AC1 drafts' own php checks (scratchpad only, no server or database) did.
+alone, the tree clean before and after). The machine restarted every five hours on 20–21 Dec, and a pass takes about
+six, so the suite was made resumable (`wip/build-5.18.109/suite/`, MILESTONES records how): each finished file is
+recorded with its exit code, a cut file runs again whole, and each file is read by its **last** record. E1 was resumed
+at 21:05, 23:06 and 01:06; E2 at 03:06 and 05:07, from then on detached. No test file, rehearsal or deploy script ran
+beside either pass; read-only review agents and the F-AC1 drafts' own php checks (scratchpad only, no server or
+database) did.
 - **E2: 317 files, 24,778 passed, 13 failed — 5.18.108's known 13, line for line** (root docs/77 §QF.14.1, E5 and E6):
   the seven container-only checks (`test_install_authorisation` ×2, `test_mail_quote`, `test_migration_integrity`,
   `test_secure_file` ×3) and `test_voice_ack`'s six date-aged lines (L05, O05, P04, two each).
@@ -707,7 +708,7 @@ harness:
 caught***, with nothing left in `/tmp`. The repair itself was not changed. Its review is still owed before the hand-over
 (RD35).
 
-#### R.6.6 The derivation review (21 Dec): 19 findings, none refuted
+#### R.6.6 The derivation review (20 Dec; its fixes 21 Dec): 19 findings, none refuted
 
 Four read-only lenses ran on the interim build (`d0392d21…c267`, 18,329 lines) and on the repair tool, and every finding
 went to a refuter (`wf_f52d0c97-9bb`; the record is `wip/derive-5.18.109/review-1.json`). The lenses were correctness
@@ -732,8 +733,8 @@ note in `--after-only`, as VN-CA4 is marked, and the stage R heading follows the
 never agrees in EVU-CA1's `--after-only` check (X1). The scope is no longer claimed from the copies, which never carry
 it; LK-CA1 judges it (X3). MG093_SAY reads `unread`, not `wait`, where the ledger did not answer (X2).
 
-**The fix check of review 1** (27 Dec) read the fixed derivation (`cf6d4e2`; parts A–H `e078fd2d…`) finding by
- note still had no PARTIAL line to name;
+**The fix check of review 1** (21 Dec) read the fixed derivation (`cf6d4e2`; parts A–H `e078fd2d…`) finding by
+finding: twelve fixed, S1 and S6 partly — after halving, S1's "no OK line" note still had no PARTIAL line to name;
 S6's sentence missed p and d where LK-RB0 read nothing — and six new minor findings, N1–N6, each with its scenario.
 Their fixes amend the rows above: N1 and N2 RD35's closing line, N6 how the repair is named, N2–N4 the PARTIAL rule,
 N5 RD19. They are edits to partMG, partH, partR and partZ; keepcheck109 is unchanged.

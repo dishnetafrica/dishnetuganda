@@ -450,4 +450,12 @@ rehearsal and sleeps through a Kampala Sunday): E3 started at 02:41:51 UTC on 30
 - **The release suite holds on cut 3: the known 13, named, in both passes, and nothing else** — six shared with
   `3767406`, measured, and seven that need the live container.
 
-**Next:** the docs/07 entry, committed before the push; the push of `release/5.18.109` only on the owner's word.
+**The docs/07 entry** (`## 20–30 Dec — 5.18.109`, written before the push; its draft and verification in
+`wip/cc-5.18.109/`): verified claim by claim — 296 claims in eight sections, each WRONG or UNVERIFIABLE one rechecked
+by a second agent, and 10 more from a completeness critic: 21 corrections. A second run over every changed line
+confirmed all 25 of its claims. Three corrections were dates that came from root docs/81, corrected there too (the
+20–21 Dec restarts, §R.6.6's review date, the fix check's), and a docs/81 sentence lost when `5ef1c8e` wrote it is
+restored. Known limit 1's "two sentences" of the release's `SAFETY.md` were three, and the verification found three more
+wrong or too broad: it now lists six, for 5.18.110 to correct; none changes what the release does.
+
+**Next:** the push of `release/5.18.109`, only on the owner's word, recorded with the remote's full hash.
