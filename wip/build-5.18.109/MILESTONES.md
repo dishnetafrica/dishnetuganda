@@ -466,5 +466,10 @@ harness's default commit moved from `259b24b` to `3dceff8`: run alone, 73 passed
 clients all negative; the accounts number shares support's instance, 0 customer messages on it since 5 Dec. Recorded in
 docs/07 and root docs/82 §AC.16.
 
-**Next:** the `--check` (read only), then the deploy, the `--after-only` and the quarantine's `--check`, each its own
-command, each on the owner's word.
+**The `--check`, 30 Dec 14:17:58 UTC: GO — 83 ok, 0 failed, 77 notes** (installing `3dceff8`; 46 uCRM GETs; nothing
+changed). One note holds the deploy back: LK-ON reads the daily list's own check (step 4, Q2-ON) FAIL on today's book,
+through 5.18.108's own tool, where it PASSED on 18 Dec. The deploy notes it, but the `--after-only`'s QF-ON2 would read
+FAILED, so the installed tool's `--check list` is read first. Recorded in docs/07.
+
+**Next:** `sales-followup.sh --check list` on the server (read only); then the deploy, the `--after-only` and the
+quarantine's `--check`, each its own command, each on the owner's word.

@@ -18279,8 +18279,26 @@ applied there too, and stays empty.
     AC-O15's two levers is needed.
   - Recorded from the copy of the terminal the owner sent, which holds the whole run from its first line to its exit;
     its log is `/root/dnb-sales/account-answer-readings-f-ac1-20261230T134338Z.log`.
-- **The `--check`, the deploy, the `--after-only` and the quarantine's `--check`:**
-  - Not yet. After the push, each its own command, each on the owner's word.
+- **The `--check`** (30 Dec 14:17:58 UTC, the server's checkout at `ba29d66`, installing `3dceff8`): **GO — 83 ok, 0
+  failed, 77 notes**; uCRM asked 46 GETs and nothing else; nothing changed. Among them: A0 the delta exactly 5.18.109's
+  105 files, each the reviewed one by sha256, and 093 the one migration added; BR1 and Q-G1 the installed plugin
+  5.18.108 byte for byte (1,857 files); A2 PHP 8.1.34 accepts the 35 changed PHP files that run; A10 the pin builds
+  5.18.108's prompt with Part FW's two Uganda wordings, for all twelve conversations; A14 the quarantine's `--check` of
+  18 Dec PASSED; MG-G1 092 whole and 093 absent, a first deploy, and QF-G2 093 applied whole on a copy, its negative
+  control partial; NS-G1 Part QF's two switches and EVU-G1 Parts E, V and U's three off in all four places; cash in hand
+  the same under both codes in all 8 cells (BK1, C1); LM-G1, LM-G2, Z1 and Z2 hold.
+  - **Three notes to act on.** FW-G1 (b): the support product Part FW withholds is not yet kept off the forms, so Part
+    QF's switch-on waits for the owner's uCRM steps (root `docs/80` §FW.3.10). FW-N1: with `followup_enabled` and
+    `followup_auto_send` on, about 300 enquiry follow-ups a month that the old wording closed as escalated become due
+    again from the copy, sent without approval at `followup_daily_cap` 20 (FW-O2, *"Yes, from the copy"*).
+    **LK-ON: the daily list's own check (step 4, Q2-ON) reads FAIL** on today's book through 5.18.108's own tool, which
+    5.18.109 does not change (A0); on 18 Dec it PASSED (the second `--after-only`, QF-ON2). The deploy judges FAIL at
+    stage A and after the copy a note, but the `--after-only`'s QF-ON2 would read FAILED on it, so it is read first.
+  - Carried notes, as in 5.18.108's: Q-G5 INCONCLUSIVE (no recent uCRM quote), QL-N2 and Q-N3 (quotation 000314 not
+    readable, http404), QF-G2's 071 checksum history, A17's pending v1.0 requests, the PHP log unreadable (QF-N6, VN-G5,
+    OF-N2).
+- **The deploy, the `--after-only` and the quarantine's `--check`:**
+  - Not yet. Each its own command, each on the owner's word.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
