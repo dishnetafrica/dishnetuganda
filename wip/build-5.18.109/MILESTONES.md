@@ -458,4 +458,9 @@ confirmed all 25 of its claims. Three corrections were dates that came from root
 restored. Known limit 1's "two sentences" of the release's `SAFETY.md` were three, and the verification found three more
 wrong or too broad: it now lists six, for 5.18.110 to correct; none changes what the release does.
 
-**Next:** the push of `release/5.18.109`, only on the owner's word, recorded with the remote's full hash.
+**Pushed, 30 Dec 12:59 UTC**, on the owner's word (*"Push the release"*): GitHub's `release/5.18.109` reads
+`3dceff8434995ee2d423ca6ac031d4074ee25e49`, cut 3 (`git ls-remote`, 12:59:08); recorded in docs/07. The fw-wording
+harness's default commit moved from `259b24b` to `3dceff8`: run alone, 73 passed, 0 failed, as at M5.
+
+**Next:** the owner's reading, N-AC18 on Uganda's server (read only; root docs/82 §AC.12.2 step 2), then the
+`--check`, the deploy, the `--after-only` and the quarantine's `--check`, each its own command, each on the owner's word.

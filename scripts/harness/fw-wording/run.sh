@@ -27,7 +27,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRCREPO="$(cd "$HERE/../../.." && pwd)"
-FW_COMMIT="${FW_COMMIT:-259b24b}"
+FW_COMMIT="${FW_COMMIT:-3dceff8}"   # release/5.18.109, pushed 30 Dec; was 259b24b, a work commit only local refs reach
 OLD_COMMIT=3767406
 PLUGIN=dishnet-hybrid-sudan
 FWSH="$SRCREPO/scripts/fw-wording.sh"; FWPHP="$SRCREPO/scripts/fw-wording.php"; FAPHP="$SRCREPO/scripts/fee-amount.php"
