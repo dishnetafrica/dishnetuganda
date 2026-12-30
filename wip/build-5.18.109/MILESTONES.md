@@ -505,4 +505,8 @@ withheld name in any list, plans 10 and 12 left out. QF-CK3 1 of 2 complete: rec
 Two findings recorded as known limits 4 and 5 in docs/07: F-109-P1 (the price check and the fee, older than 5.18.109)
 and F-109-A1 (the AI check's wrong hint).
 
-**Next:** N-FW3; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done, Part V last.
+**Step 6, N-FW3 (19:26:49 UTC, exit 0):** step 5's three rows clean; TOTAL_TO_GET_CONNECTED still 5.18.108's text
+until the switch-on (B11), which also makes F-109-P1 more likely; the other readings as answered on 19 Dec. Step 6 done.
+
+**Next:** the price check's count (F-109-P1, the owner's "Build the count"); then Parts E and U, Part QF's switch-on
+once the owner's uCRM step 1 is done, Part V last.

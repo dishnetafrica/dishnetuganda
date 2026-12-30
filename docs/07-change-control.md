@@ -18404,6 +18404,25 @@ applied there too, and stays empty.
       waits for the owner's uCRM step 1 anyway. Reading the check against the code also found F-109-P1 (known limit
       4). Only the log's sections 1 and 2 are recorded; the copy the owner sent also held section 4, the recent
       conversations, which is repeated nowhere.
+    - **N-FW3** (`scripts/fee-wording-readings.sh`, read only; 30 Dec 19:26:49 UTC, installed `3dceff8`, the reader
+      `c3da a228 cf6f`; every reading made, exit 0, 59 uCRM GETs, none refused). Step 5 held: TBC_REGULATORY,
+      RULE_NEVER_CALCULATE_TAX and FEE_REGULATORY are as seeded, approved, equal to the installed seed and name no
+      UCC, URA or Support Charges. TOTAL_TO_GET_CONNECTED is seeded and approved but still 5.18.108's text, which
+      names "a regulatory or UCC charge" as a line still to be confirmed; as designed it is written at the switch-on
+      (root `docs/80` §FW.3.10 step 8, B11), and N-FW3 reads it so until then. N-FW4: the three tax texts are one
+      text, Part FW's sentence with the amount, in the files and the store row alike. The rest is as on 19 Dec and was
+      answered then (FW-R1, FW-R2):
+      - N-FW1: Support Charges is on 1 invoice of 90 days (status code 2) and on no service; 3 more invoices have a
+        line named like "support";
+      - N-FW2: 42 of 45 kit invoices of 60 days carry no Regulatory Fee line (45 of 47 on 19 Dec): staff leaving it
+        off (FW-R1), a billing question for the owner;
+      - N-FW6: 48 of 134 kit quotations since 30 Nov carry no fee line, where 85 of 114 since 19 Nov had none on
+        19 Dec;
+      - N-FW5: of 260 follow-ups the gate closed in 30 days, 249 would no longer escalate with the strip now in force
+        (FW-O2), so they become due again, as designed;
+      - N-FW7: no Support Charges row in the plugin's hardware list; direct mode in effect; no product kept off the
+        forms, so the owner's uCRM step 1 is still to do; both standard records carry the fee, neither Support
+        Charges.
 
 ### Known limits (recorded — the release's `SAFETY.md`, *Known limits*, and these)
 
@@ -18448,6 +18467,10 @@ applied there too, and stays empty.
      The kit tax note, Part FW's sentence with the amount, is added after the guard and is never refused.
    - **Not new.** The guard, its sums and the list's order are 5.18.108's byte for byte. Part FW only names the fee
      more often, and the amount has been in the prompt since O-9 (19 Dec).
+   - **More likely than it looks.** Until the switch-on the live TOTAL_TO_GET_CONNECTED row is 5.18.108's (B11; N-FW3
+     of 30 Dec). It asks for the kit, the installation and any other one-time charge in the live catalogue, then a
+     TOTAL. The fee is in that catalogue as a one-time item, so a reply that follows the row puts the fee in its TOTAL,
+     and that reply is refused.
    - **NOT ESTABLISHED:** whether it has fired (no reading counts the guard's refusals by reason), and, for Part QF's
      switch-on, where the fee leaves HARDWARE and joins only the first-six sums, whether the kit and the installation
      are among the first six priced rows. For 5.18.110's design, before the switch-on.
