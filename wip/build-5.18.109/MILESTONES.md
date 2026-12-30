@@ -471,5 +471,9 @@ changed). One note holds the deploy back: LK-ON reads the daily list's own check
 through 5.18.108's own tool, where it PASSED on 18 Dec. The deploy notes it, but the `--after-only`'s QF-ON2 would read
 FAILED, so the installed tool's `--check list` is read first. Recorded in docs/07.
 
-**Next:** `sales-followup.sh --check list` on the server (read only); then the deploy, the `--after-only` and the
-quarantine's `--check`, each its own command, each on the owner's word.
+**The list's check, read alone (14:43:51 UTC): FAIL missed** — on 26 Dec all three lists missed, `tries_exhausted`
+(WhatsApp largely down that day; N-AC18 and the report's marks agree), every other day clean. By design it stays FAIL
+(root docs/73 §H.2.11.3) until the step is turned on again, which re-stamps `quote_daily_list_since`. Recorded in docs/07.
+
+**Next:** the owner's choice — re-stamp the list's window with `on list` before the deploy (its check then reads
+NOT_YET until the next list day, a note), or deploy as it is (the `--after-only` then reads FAILED on QF-ON2 alone).

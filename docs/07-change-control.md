@@ -18294,6 +18294,15 @@ applied there too, and stays empty.
     **LK-ON: the daily list's own check (step 4, Q2-ON) reads FAIL** on today's book through 5.18.108's own tool, which
     5.18.109 does not change (A0); on 18 Dec it PASSED (the second `--after-only`, QF-ON2). The deploy judges FAIL at
     stage A and after the copy a note, but the `--after-only`'s QF-ON2 would read FAILED on it, so it is read first.
+  - **The daily list's check, read alone** (`scripts/sales-followup.sh --check list`, read only, 14:43:51 UTC, installed
+    `3767406`): **FAIL missed**. On 26 Dec, a Kampala Saturday, all three lists — owner 2's, owner 3's and the central
+    list — were missed, `tries_exhausted`: every try failed. No other day is at fault: since 15 Nov, 113 sent and 3
+    uncertain, no Sunday list, no ledger fault. By design Q2's check fails on any missed list, and a missed list is not
+    sent late (root `docs/73` §H.2.11.3, R104-10), so it reads FAIL under any release from that day on. 26 Dec is also
+    the one day missing from N-AC18's day-by-day sends on the accounts line, and the follow-up report's marks read `in
+    1, out 1` that day: WhatsApp sending was largely down. Not 5.18.109's. The step's window starts again only when it
+    is turned on again, which re-stamps `quote_daily_list_since` (root `docs/73` §H.2.12.2, row 4), as `off ack` then
+    `on ack` does for step 2 (`tools/sales_followup.php:273`); the record of 26 Dec stays in `quote_list_sends`.
   - Carried notes, as in 5.18.108's: Q-G5 INCONCLUSIVE (no recent uCRM quote), QL-N2 and Q-N3 (quotation 000314 not
     readable, http404), QF-G2's 071 checksum history, A17's pending v1.0 requests, the PHP log unreadable (QF-N6, VN-G5,
     OF-N2).
