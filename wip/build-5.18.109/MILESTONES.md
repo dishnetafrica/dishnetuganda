@@ -487,5 +487,8 @@ not yet conclusive, by design. Recorded in docs/07; stage A GO; NOTAGGED atteste
 17:00:13, after the copy); ME-CA1 PASS; every step that is on PASS but `list`, NOT_YET as re-stamped. It printed the
 owner's steps (RD22); Part QF's switch-on reads NOT YET until the owner's uCRM step 1. Recorded in docs/07.
 
-**Next:** the quarantine's `--check`; then the owner's steps, the same day: the wording (`scripts/fw-wording.sh`), the
-Knowledge Base's first part, O15's plan ids, and the checks.
+**The quarantine's `--check`, 17:20:27 UTC: PASSED — 9 ok, 0 failed, 2 notes** (K2, K7, as after 5.18.108); K13 the
+retry job at 17:15:06 UTC made nothing. **5.18.109 is deployed and checked.**
+
+**Next:** the owner's steps, the same day: the wording (`scripts/fw-wording.sh`), the Knowledge Base's first part, O15's
+plan ids, and the checks; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done, Part V last.
