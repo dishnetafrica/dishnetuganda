@@ -538,7 +538,7 @@ weakened copies of the reader and 9 of the wrapper, each caught.
 the read as it is, 15 sales chats (14 leads, 1 former customer) would be told they are an existing customer. A
 first sweep finds the installed code GETs the per-client path at 19 call sites in 11 files (docs/07 known limit 6).
 
-**Next:** map every one and design the fix for all of them, through the services list, each row checked by its own `clientId`; it
-goes to a release the owner times, and Part U waits for it. Part QF's
+**Next:** map every one and design the fix for all of them, through the services list, each row checked by its own
+`clientId`; it goes to a release the owner times, and Part U waits for it. Part QF's
 switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again in
 about a week, when window C holds about as many replies as B.
