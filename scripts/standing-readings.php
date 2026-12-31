@@ -457,7 +457,7 @@ section(function () use ($config, $data, &$uOn, &$eOn, &$shop, &$override, &$aiO
     $mode = trim((string)($config['bot_instructions_mode'] ?? 'append'));
     $override = $custom && $mode === 'override';
     line('  the prompt\'s mode: ' . preg_replace('/[^a-z_]/', '?', $mode === '' ? 'append' : $mode) . ', custom text ' . ($custom ? 'set (not printed)' : 'not set')
-        . ($override ? ' — OVERRIDE WITH CUSTOM TEXT: no posture is sent on sales, so only the Status line changes (N-SU4 shows it)' : ''));
+        . ($override ? ' — OVERRIDE WITH CUSTOM TEXT: no posture is sent on sales, so Part U changes the Status line, removes the sales Service line and gives support status words (N-SU4, N-SU5 show them)' : ''));
     $shop = trim((string)($config['shopbot_ai_url'] ?? '')) !== '';
     line('  an outside assistant (shopbot_ai_url): ' . ($shop ? 'SET — replies come from it, and it is sent no standing (lib/ShopBotPayload.php)' : 'not set'));
     line('  the channel registry (' . ChannelRegistry::FLAG . '): ' . (ChannelRegistry::enabled($config, $data) ? 'on — a line\'s role is its wa_channels row' : 'off — a line\'s id is its role'));
@@ -658,11 +658,15 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $cap, $tools
 });
 
 $n3State = 'complete';
+$everyHeld = false;   // N-SU3: every services read failed alike (one 4xx code, EVERY_MIN or more): only then may N-SU6 take a failed read for "today"
 head('N-SU3 — the standing each identified client gets on each line (CustomerStanding::of over the strict services read)');
-section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $uOn, $skipped, $identified, $broken, &$n3State, $codeErr, $crm) {
+section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $uOn, $skipped, $identified, $broken, &$n3State, $codeErr, $crm, &$everyHeld, $override, $lost) {
     if ($broken) { $n3State = 'partial'; partly('the reading above stopped part-way: only the chats judged before it stopped are counted'); }
     $errN = array_sum($codeErr);
     if ($errN > 0) { $n3State = 'partial'; partly($errN . ' chat(s) could not be judged: the plugin\'s code stopped on them (' . implode('; ', array_keys($codeErr)) . ', its text is not printed)'); }
+    $lostN = array_sum($lost);   // every chat not judged: lost in N-SU2 (a look-up, a record, this run's limits) or here
+    $n2lost = $lostN - $svcNotRead - $skipped - $errN;
+    if ($n2lost > 0) { $n3State = 'partial'; partly($n2lost . ' chat(s) N-SU2 did not reach (a look-up that failed, a record not read, or this run\'s limits): not judged'); }
     if ($identified === 0) { $n3State = 'inconclusive'; inconclusive('no chat with one identified client was read: no standing can be shown'); forOwner('N-SU3: INCONCLUSIVE (no identified client)'); return; }
     foreach (ROLES as $r) if (isset($standByRole[$r])) line(sprintf('  %-8s %s', $r . ':', counts($standByRole[$r], STANDINGS)));
     if (isset($standByRole['account'])) line('  (on the accounts number the worker reads no services: "unknown", always' . ($eOn ? ', unless Part E\'s own read recomputes it — Part E reads ON' : ', while Part E is off') . ')');
@@ -672,11 +676,15 @@ section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $uO
     $made = array_sum($svcWhy); $kind = (string)array_key_first($svcWhy);
     $salesSupport = array_sum($standByRole['sales'] ?? []) + array_sum($standByRole['support'] ?? []);
     if ($salesSupport === 0 && count($svcWhy) === 1 && $made >= EVERY_MIN && preg_match('#^HTTP 4[0-9]{2}$#', $kind)) {
+        $everyHeld = true;
+        // "unknown" chooses service mode (DishNetAiBrain: "existing and unknown, service mode"); override mode sends no posture
+        $svcMode = $override ? '' : ', which the plugin answers in service mode: leads, registered clients and former customers told they are existing customers';
         line('  EVERY services read the installed code made (' . $made . ', each a different client) was answered the same way, ' . $kind . ', and none answered: it reads no client\'s services on this uCRM. '
-            . ($uOn ? 'Part U reads ON: every identified client on sales and support is "unknown" today'
-                    : 'With Part U on, every identified client on sales and support would be "unknown"; today, that read gives the assistant an empty list of services for everyone (getCustomerServices turns a failure into an empty list)'));
+            . ($uOn ? 'Part U reads ON: every identified client on sales and support is "unknown" today' . $svcMode
+                    : 'With Part U on, every identified client on sales and support would be "unknown"' . $svcMode . '. Today, every identified client on sales is told their service is "none active yet — sign-up in progress", paying or not (getCustomerServices turns a failure into an empty list)'));
         forOwner('N-SU3: every services read made (' . $made . ') answered ' . $kind . ': the installed code reads no client\'s services here; '
-            . ($uOn ? 'Part U reads ON: every client on sales and support is "unknown" today' : 'with Part U on, every client on sales and support would be "unknown"'));
+            . ($uOn ? 'Part U reads ON: every client on sales and support is "unknown" today' . ($override ? '' : ' — service mode, leads and former customers included')
+                    : 'today every identified client on sales is told their service is a sign-up in progress, paying or not; with Part U on, every client on sales and support would be "unknown"' . ($override ? '' : ' — service mode, leads and former customers included')));
     }
     if ($skipped > 0) { $n3State = 'partial'; partly($skipped . ' chat(s) whose client carried no id: not judged'); }
     $readable = array_sum($standByRole['sales'] ?? []) + array_sum($standByRole['support'] ?? []);
@@ -688,11 +696,11 @@ section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $uO
     foreach (['sales', 'support'] as $r) foreach ($standByRole[$r] ?? [] as $k => $n) bump($all, $k, $n);
     forOwner('N-SU3: by chat, on sales and support ' . counts($all, STANDINGS) . (isset($standByRole['account']) ? '; accounts ' . array_sum($standByRole['account']) . ' (unknown, always)' : '')
         . ($n3State === 'inconclusive' ? ' — INCONCLUSIVE (' . $n3Why . ')' : '')
-        . ($broken || $svcNotRead + $skipped + $errN > 0 ? ' — PARTIAL (' . ($broken ? 'the reading stopped part-way' : ($svcNotRead + $skipped + $errN) . ' chat(s) not judged') . ')' : ''));
+        . ($broken || $lostN > 0 ? ' — PARTIAL (' . ($broken ? 'the reading stopped part-way' : $lostN . ' chat(s) not judged') . ')' : ''));
 });
 
 head('N-SU4 — what the assistant is told, without Part U → with it (DishNetAiBrain::promptPreview, no provider call)');
-section(function () use ($controlsOk, &$trans, $judged, $uOn, $eOn, $shop, $aiOn, $override, &$fd, &$back, &$n3State, &$lost, $broken, &$strictBy, &$standByRole) {
+section(function () use ($controlsOk, &$trans, $judged, $uOn, $eOn, $shop, $aiOn, $override, &$fd, &$back, &$n3State, &$lost, $broken, &$strictBy, &$standByRole, $svcOdd) {
     if (!$controlsOk) { inconclusive('the controls above did not hold: what is read from the prompt cannot be trusted'); forOwner('N-SU4: INCONCLUSIVE (the controls)'); return; }
     if ($judged === 0) { inconclusive('no chat with one identified client was judged'); forOwner('N-SU4: INCONCLUSIVE (no chat judged)'); return; }
     line('  "with Part U" is what the assistant is told ' . ($uOn ? 'now (Part U reads ON); "without", what it was told before' : 'once Part U is switched on; "without", what it is told now'));
@@ -721,7 +729,8 @@ section(function () use ($controlsOk, &$trans, $judged, $uOn, $eOn, $shop, $aiOn
     $backSays = $override ? 'former customers on sales welcomed back: not counted (no posture is sent: override mode)'
         : ($salesS === 0 ? 'former customers on sales welcomed back: not counted (not 0), ' . $noBack
         : count($back) . ' former customer(s) on sales told to welcome them back instead of "a sign-up in progress"');
-    line('  of them: ' . count($fd) . ' paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D); ' . $backSays . $mark);
+    line('  of them: ' . count($fd) . ' paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D)'
+        . ($svcOdd > 0 ? ' (not among them: ' . $svcOdd . ' chat(s) whose services answer the strict read refused, "unknown" with Part U)' : '') . '; ' . $backSays . $mark);
     if ($mark !== '') partly('the counts above cover the chats judged only' . ($broken ? '' : ': ' . $out . ' chat(s) were not judged') . ' (N-SU2, N-SU3)');
     if (!$override && $salesS === 0) inconclusive($noBack . ': the welcome-back count is not counted (not 0)');
     if (!$aiOn) inconclusive('the assistant is off (ai_enabled): nothing above is sent to anyone');
@@ -729,20 +738,23 @@ section(function () use ($controlsOk, &$trans, $judged, $uOn, $eOn, $shop, $aiOn
     if ($shop) inconclusive('an outside assistant answers (shopbot_ai_url): it is sent no standing, no Status line and no posture, so the prompts above are not what it is sent');
     $why4 = array_filter([!$aiOn ? 'the assistant is off' : '', $eOn ? 'Part E reads ON' : '', $shop ? 'an outside assistant answers' : '',
         !$override && $salesS === 0 ? $noBack : '']);
-    forOwner('N-SU4: ' . $judged . ' chat(s) judged; ' . count($fd) . ' paying client(s) no longer called a prospect; '
+    forOwner('N-SU4: ' . $judged . ' chat(s) judged; ' . count($fd) . ' paying client(s) no longer called a prospect' . ($svcOdd > 0 ? ' (not among them: ' . $svcOdd . ' chat(s) the strict read refused)' : '') . '; '
         . ($override ? 'former customers welcomed back not counted (override mode)' : ($salesS === 0 ? 'former customers welcomed back not counted' : count($back) . ' former customer(s) welcomed back instead of a sign-up in progress'))
         . ($why4 !== [] ? ' — INCONCLUSIVE: ' . implode(', ', $why4) : '') . $mark);
 });
 
 head('N-SU5 — the support number\'s service lines: status words, or "status N"');
-section(function () use ($controlsOk, $words, $supportJudged, $supportRead, &$lost, $broken, $aiOn) {
+section(function () use ($controlsOk, $words, $supportJudged, $supportRead, &$lost, $broken, $aiOn, $eOn, $shop) {
     $outS = (int)($lost['support'] ?? 0);
     $mark = ($outS > 0 || $broken) ? ' — PARTIAL: ' . ($broken ? 'the reading stopped part-way' : $outS . ' support chat(s) not judged') : '';
     if ($mark !== '') partly('support\'s service lines cover the chats judged only' . ($broken ? '' : ': ' . $outS . ' support chat(s) were not judged') . ' (N-SU2, N-SU3)');
-    if ($supportJudged === 0) { line('  no support chat with one identified client was judged: nothing to show (not 0)'); forOwner('N-SU5: no support chat judged — not counted (not 0)' . $mark); return; }
+    if ($supportJudged === 0) { inconclusive('no support chat with one identified client was judged: nothing to show (not 0)'); forOwner('N-SU5: no support chat judged — not counted (not 0) — INCONCLUSIVE' . $mark); return; }
     if (!$controlsOk) { inconclusive('the controls did not hold'); forOwner('N-SU5: INCONCLUSIVE (the controls)'); return; }
     if (!$aiOn) inconclusive('the assistant is off (ai_enabled): none of these lines is sent');
-    $incS = !$aiOn ? ' — INCONCLUSIVE: the assistant is off' : '';
+    if ($eOn) inconclusive('Part E reads ON: it answers existing customers itself with its fixed reply, so these lines are not what they are sent');
+    if ($shop) inconclusive('an outside assistant answers (shopbot_ai_url): it is sent the services with no status words and no standing, so these lines are not what it is sent');
+    $whyS = array_filter([!$aiOn ? 'the assistant is off' : '', $eOn ? 'Part E reads ON' : '', $shop ? 'an outside assistant answers' : '']);
+    $incS = $whyS !== [] ? ' — INCONCLUSIVE: ' . implode(', ', $whyS) : '';
     // The column read with Part U: never 0 over nothing read. (The column without it cannot be empty while this one is
     // not: both come from the same GET, and the lenient read keeps every row the strict one keeps.)
     if (array_sum($words['with']) === 0) {
@@ -761,7 +773,7 @@ section(function () use ($controlsOk, $words, $supportJudged, $supportRead, &$lo
 });
 
 head('N-SU6 — the same clients\' services read as the rest of the plugin reads them (clients/services?clientId=), and what Part U would then tell the assistant');
-section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $store, $config, $root, $rp, $brain, $statusTexts, $stopWhy, $eOn, $shop, $aiOn, $uOn, $override) {
+section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $store, $config, $root, $rp, $brain, $statusTexts, $stopWhy, $eOn, $shop, $aiOn, $uOn, $override, $everyHeld) {
     line('  NOT what the installed code reads: it asks clients/{id}/services. This is the path the account service, invoice reminders and cron read.');
     $why = array_filter([!$aiOn ? 'the assistant is off (ai_enabled): nothing is sent' : '', $eOn ? 'Part E reads ON: it answers existing customers itself' : '',
         $shop ? 'an outside assistant answers (shopbot_ai_url): it is sent no standing and no posture' : '']);
@@ -777,6 +789,7 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
     $st = []; $fd6 = []; $back6 = []; $w = ['today' => [0, 0, 0], 'fixed' => [0, 0, 0], 'with' => [0, 0, 0]]; $sup = 0; $supRead = 0; $odd = 0;
     $tr6 = ['posture' => [], 'service' => []]; $signup6 = []; $fixMode = []; $uMode = []; $salesRead = 0; $salesStrict = 0;
     $failedN = 0; $out = 0; $stop6 = null; $asked = []; $err = []; $same = []; $differ = []; $judged6 = 0;
+    $todayLost = 0; $todayN = 0; $salesToday = 0; $salesTodayStrict = 0; $falseEx = [];   // "today", where it is known
     foreach ($seen as [$role, $cust]) {
         $cid = (int)$cust['id'];
         if (!isset($asked[$cid])) {   // a new client: the run's limits first; one already asked is answered from memory
@@ -791,11 +804,18 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
                 continue;
             }
             $standing = CustomerStanding::of(!empty($s6['ok']) && is_array($s6['data'] ?? null) ? $s6['data'] : null, CustomerStanding::leadFlag($cust));
+            $p1 = 'clients/' . $cid . '/services';
+            // "today" rests on this run's read of the installed path. A failed one stands for what the assistant meets only
+            // when N-SU3 found every such read failing alike (one 4xx code); otherwise it may be this run's own failure.
+            $todayBad = $crm->bad($p1) && !$everyHeld;
             if ($uOn) {   // today, with Part U on: the worker's strict read of the installed path, and the standing it gives
                 $now = $tw->liveServices($cid, false);
                 $b = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $now, true,
                     CustomerStanding::of(!empty($now['ok']) && is_array($now['data'] ?? null) ? $now['data'] : null, CustomerStanding::leadFlag($cust)))), $statusTexts);
             } else $b = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $tw->getCustomerServices($cid), false, null)), $statusTexts);
+            // sales: Part U on with the read as it is (today, when Part U reads ON): the worker's strict read of the installed path
+            $u0 = $role !== 'sales' ? null : ($uOn ? $b : readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $nowU = $tw->liveServices($cid, false), true,
+                CustomerStanding::of(!empty($nowU['ok']) && is_array($nowU['data'] ?? null) ? $nowU['data'] : null, CustomerStanding::leadFlag($cust)))), $statusTexts));
             $fixed = $t6->getCustomerServices($cid);    // the lenient read, through the services list: Part U off
             $f = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $fixed, false, null)), $statusTexts);
             $a = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $s6, true, $standing)), $statusTexts);
@@ -804,8 +824,12 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
             $strictOk = !empty($s6['ok']);
             if (!$strictOk) $odd++; elseif ($role === 'support') $supRead++;
             bump($st[$role], $standing);
+            if ($role === 'sales') { $salesRead++; if ($strictOk) $salesStrict++; }
+            if ($todayBad) $todayLost++;   // what it is told today is not known: in no count that rests on today (PARTIAL names it)
+            else { $todayN++;
             if ($role === 'sales') {
-                $salesRead++; if ($strictOk) $salesStrict++;
+                $salesToday++; if ($strictOk) $salesTodayStrict++;
+                if ($u0['posture'] === 'service mode' && in_array($standing, ['former', 'lead', 'registered', 'other'], true)) bump($falseEx, $standing);
                 bump($tr6['posture'], $b['posture'] . ' → ' . $f['posture'] . ' → ' . $a['posture']);
                 bump($tr6['service'], '"' . $b['service'] . '" → "' . $f['service'] . '" → "' . $a['service'] . '"');
                 // paying, as the worker decides it (contextFor's rule: a service at code 1 or 3), read by the services list
@@ -818,19 +842,20 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
                 }
             }
             if ($standing === 'existing' && $b['status'] === LEGACY_STATUS[0]) $fd6[$cid] = true;
-            if ($role === 'sales' && $b['posture'] === 'sign-up in progress' && $a['posture'] === 'welcome back (former customer)') $back6[$cid] = true;
+            if ($role === 'sales' && $b['posture'] !== 'welcome back (former customer)' && $a['posture'] === 'welcome back (former customer)') $back6[$cid] = true;
             if ($role === 'support') {
                 $sup++;
                 $w['today'][0] += $b['words']; $w['today'][1] += $b['codes']; $w['today'][2] += $b['other'];
                 $w['fixed'][0] += $f['words']; $w['fixed'][1] += $f['codes']; $w['fixed'][2] += $f['other'];
                 $w['with'][0] += $a['words']; $w['with'][1] += $a['codes']; $w['with'][2] += $a['other'];
             }
-            // where the installed path answered too: do the two name the same services? Only a non-empty set is a control.
-            $p1 = 'clients/' . $cid . '/services';
+            }
+            // where the installed path answered too: do the two name the same services, with the same codes? Only a
+            // non-empty set is a control.
             if ($strictOk && !$crm->bad($p1) && !$crm->isNotFound($p1)) {
                 $s1 = $tools->liveServices($cid, false);
                 if (!empty($s1['ok'])) {
-                    $ids = fn(array $s): array => (function (array $x): array { sort($x); return $x; })(array_map(fn($r) => (int)$r['id'], (array)$s['data']));
+                    $ids = fn(array $s): array => (function (array $x): array { sort($x); return $x; })(array_map(fn($r) => (int)$r['id'] . ':' . (int)$r['status'], (array)$s['data']));
                     if ($ids($s1) !== $ids($s6)) $differ[$cid] = true; elseif ($ids($s6) !== []) $same[$cid] = true;
                 }
             }
@@ -848,11 +873,14 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
         $out > 0 ? $out . ' chat(s) not read: ' . $stop6 : '',
         $failedN > 0 ? $failedN . ' chat(s) whose services list uCRM did not give' : '',
         $nFull > 0 ? $nFull . ' client(s) whose page of ' . SVC_LIMIT . ' rows may be cut' : '',
+        $differ !== [] ? count($differ) . ' client(s) whose two reads named different services or codes' : '',
+        $todayLost > 0 ? $todayLost . ' chat(s) whose installed read failed in this run, not every such read alike (N-SU3): left out of what they are told today' : '',
         array_sum($err) > 0 ? array_sum($err) . ' chat(s) the plugin\'s code stopped on (' . implode('; ', array_keys($err)) . ', its text is not printed)' : '',
     ]));
     if ($parts !== []) partly('N-SU6 covers the chats read only: ' . implode('; ', $parts));
     $markE = $parts !== [] ? ' — PARTIAL: ' . implode('; ', $parts) : '';
-    $mark = $parts !== [] ? $markE . ', so these are the least it can be' : '';
+    // a page that may be cut, or two reads that disagree, can be wrong either way; chats not read only lower a count
+    $mark = $parts !== [] ? $markE . ($nFull > 0 || $differ !== [] ? ', so these may be off either way' : ', so these are the least it can be') : '';
     $stop = function (string $says, string $owner) use ($markE, $inc): void { inconclusive($says); forOwner('N-SU6: INCONCLUSIVE (' . $owner . ')' . $markE . $inc); };
     if ($c6->otherClient !== []) { $stop(count($c6->otherClient) . ' answer(s) held a row naming another client: uCRM is taken not to filter by client here, and no standing is shown', 'uCRM did not filter the services list by client'); return; }
     if ($c6->notList !== [] || $c6->noClient !== []) {
@@ -867,13 +895,20 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
     }
     foreach (['sales', 'support'] as $r) if (isset($st[$r])) line(sprintf('  by this path, %-8s %s', $r . ':', counts($st[$r], STANDINGS)));
     if ($odd > 0) line('  answers the strict read refused (not a list of rows with an integer id and status): ' . $odd . ' — "unknown", as the worker would make them');
-    if ($same !== [] || $differ !== []) line('  where the installed path answered too, the services named: the same for ' . count($same) . ' client(s), different for ' . count($differ));
+    if ($same !== [] || $differ !== []) line('  where the installed path answered too, the services named and their codes: the same for ' . count($same) . ' client(s), different for ' . count($differ));
     line('  NOTE: on 5 Dec uCRM\'s full services list held every ended (code 2) service (N-V2); whether it holds every other code is not measured');
     $allOdd = $odd === $judged6;   // every standing unknown: the counts that rest on a standing are read from nothing
     if ($allOdd) inconclusive('every answer by this path was refused by the strict read: every standing is unknown, so the F-D and welcome-back counts are not counted (not 0)');
     if (!$override && $salesRead === 0) inconclusive('no sales chat was read by this path: the paying and welcome-back counts are not counted (not 0)');
     $noSalesStrict = !$allOdd && !$override && $salesRead > 0 && $salesStrict === 0;
     if ($noSalesStrict) inconclusive('no sales chat\'s answer by this path was read by the strict read: the welcome-back count is not counted (not 0)');
+    $noToday = $todayN === 0;   // every chat's installed read failed in this run, and N-SU3 did not find them failing alike
+    if ($noToday) $mark = $markE;   // nothing below is counted, so nothing is "the least it can be"
+    if ($noToday) inconclusive('what the assistant is told today is not known for any chat read: each installed read failed in this run, and N-SU3 did not find every such read failing alike (one 4xx code, ' . EVERY_MIN . ' reads or more), so the counts that rest on it are not counted (not 0)');
+    $noSalesToday = !$noToday && !$override && $salesRead > 0 && $salesToday === 0;
+    if ($noSalesToday) inconclusive('what a sales chat is told today is not known for any of them (each installed read failed in this run, and N-SU3 did not find every such read failing alike): the sales counts are not counted (not 0)');
+    $noBackToday = !$noToday && !$noSalesToday && !$allOdd && !$noSalesStrict && !$override && $salesTodayStrict === 0 && $salesRead > 0;
+    if ($noBackToday) inconclusive('no sales chat whose answer the strict read took has a known "today": the welcome-back count is not counted (not 0)');
     if ($tr6['posture'] !== []) {
         line('  sales, what the assistant is told: ' . $today . ' → the read fixed, ' . ($uOn ? 'were Part U off' : 'Part U still off') . ' → the read fixed, Part U on');
         foreach (['posture' => 'the posture', 'service' => 'the CUSTOMER Service line'] as $k => $title) {
@@ -887,21 +922,27 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
         : '; with the read fixed, ' . count($fixMode) . ' of them given service mode with Part U off, ' . count($uMode) . ' with Part U on');
     $pay = $override ? 'paying clients on sales told "a sign-up in progress": not counted (no posture is sent: override mode)'
         : ($salesRead === 0 ? 'no sales chat was read by this path: ' . $ns
-        : $n . ' paying client(s) (a service at code 1 or 3, as the worker decides it) on sales told ' . $today . ' they are "a sign-up in progress"' . $then);
-    $fdSays = $allOdd ? 'paying clients called "Prospect, not yet a customer": ' . $ns
+        : ($noToday || $noSalesToday ? 'paying clients on sales told "a sign-up in progress" today: ' . $ns . ', what they are told today is not known'
+        : $n . ' paying client(s) (a service at code 1 or 3, as the worker decides it) on sales told ' . $today . ' they are "a sign-up in progress"' . $then));
+    $fdSays = $allOdd || $noToday ? 'paying clients called "Prospect, not yet a customer": ' . $ns
         : count($fd6) . ' paying client(s) (a live service, by the strict read) called "Prospect, not yet a customer" ' . $today . ', no longer with the read fixed and Part U on (F-D)';
     $backSays = $override ? 'former customers on sales welcomed back: not counted (no posture is sent: override mode)'
-        : ($salesRead === 0 || $allOdd || $noSalesStrict ? 'former customers on sales welcomed back: ' . $ns
-        : count($back6) . ' former customer(s) on sales welcomed back instead of "a sign-up in progress"');
-    $refused = !$allOdd && $odd > 0 ? ' (not among them: ' . $odd . ' chat(s) whose answer the strict read refused, "unknown" with Part U)' : '';
+        : ($salesRead === 0 || $allOdd || $noSalesStrict || $noToday || $noSalesToday || $noBackToday ? 'former customers on sales welcomed back: ' . $ns
+        : count($back6) . ' former customer(s) on sales welcomed back instead of what they are told ' . $today);
+    // what Part U on does with the read as it is: service mode for a client the services list shows holding no live service
+    $exSays = $override ? 'not counted (no posture is sent: override mode)'
+        : ($salesRead === 0 || $noToday || $noSalesToday ? $ns
+        : array_sum($falseEx) . ' sales chat(s) told they are an existing customer though by the services list they hold no live service' . ($falseEx !== [] ? ' (' . counts($falseEx, STANDINGS) . ')' : ''));
+    $refused = !$allOdd && !$noToday && $odd > 0 ? ' (not among them: ' . $odd . ' chat(s) whose answer the strict read refused, "unknown" with Part U)' : '';
     line('  of them: ' . $pay . $mark);
+    line('  sales, ' . ($uOn ? 'today (Part U reads ON)' : 'were Part U switched on with the read as it is') . ': ' . $exSays . $mark);
     line('  and: ' . $fdSays . $refused . '; ' . $backSays . $mark);
     if ($sup > 0) {
         $withCol = $supRead === 0 ? 'with Part U: ' . $ns . ', not one support answer was read by the strict read'
             : sprintf('with Part U %d as words, %d as "status N", %d another way', $w['with'][0], $w['with'][1], $w['with'][2]);
         line(sprintf('  support\'s service lines: %s %d as words, %d as "status N", %d another way · the read fixed, %s: %d, %d, %d · %s (%d support chat(s)%s)',
             $today, $w['today'][0], $w['today'][1], $w['today'][2], $uOn ? 'were Part U off' : 'Part U off', $w['fixed'][0], $w['fixed'][1], $w['fixed'][2], $withCol, $sup,
-            $supRead > 0 && $supRead < $sup ? '; ' . ($sup - $supRead) . ' of them whose answer the strict read refused: unknown' : ''));
+            $supRead > 0 && $supRead < $sup ? '; ' . ($sup - $supRead) . ' of them whose answer the strict read refused: unknown' : '') . $mark . $inc);
         if ($supRead === 0) inconclusive('support\'s service lines with Part U: not one support chat\'s answer was read by the strict read: nothing to show for it (not 0)');
     }
     if ($why !== []) inconclusive(implode('; ', $why) . ', so the prompts above are not what is sent');
@@ -909,21 +950,30 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
     foreach ($st as $r => $c) foreach ($c as $k => $m) bump($all, $k, $m);
     $ownerPay = $override ? 'paying clients on sales not counted (override mode: no posture is sent)'
         : ($salesRead === 0 ? 'no sales chat read by this path (not counted) — INCONCLUSIVE'
+        : ($noToday || $noSalesToday ? 'paying clients on sales not counted — INCONCLUSIVE (what they are told today is not known)'
         : $n . ' paying client(s) on sales told ' . $today . ' they are a sign-up in progress'
-          . ($then === '' ? '' : '; with the services read as the rest of the plugin reads them' . substr($then, strlen('; with the read fixed'))));
+          . ($then === '' ? '' : '; with the services read as the rest of the plugin reads them' . substr($then, strlen('; with the read fixed')))));
     forOwner('N-SU6: ' . $ownerPay . $mark . $inc);
+    forOwner('N-SU6: ' . ($uOn ? 'today (Part U reads ON), ' : 'were Part U switched on with the read as it is, ')
+        . ($override ? 'clients told they are an existing customer not counted (override mode)'
+        : ($salesRead === 0 ? 'no sales chat read by this path (not counted) — INCONCLUSIVE'
+        : ($noToday || $noSalesToday ? 'sales chats told they are an existing customer not counted — INCONCLUSIVE (what they are told today is not known)'
+        : array_sum($falseEx) . ' sales chat(s) told they are an existing customer though by the services list they hold no live service' . ($falseEx !== [] ? ' (' . counts($falseEx, STANDINGS) . ')' : ''))))
+        . $mark . $inc);
     forOwner('N-SU6: and ' . ($uOn ? 'with Part U on, as it reads now' : 'were Part U on') . ', reading that way: by chat ' . counts($all, STANDINGS) . '; '
-        . ($allOdd ? 'the counts not counted — INCONCLUSIVE (every standing unknown)'
+        . ($allOdd || $noToday ? 'the counts not counted — INCONCLUSIVE (' . ($allOdd ? 'every standing unknown' : 'what they are told today is not known') . ')'
         : count($fd6) . ' paying client(s) (a live service, by the strict read) no longer called a prospect'
           . ($odd > 0 ? ' (not among them: ' . $odd . ' chat(s) the strict read refused)' : '') . '; '
           . ($override ? 'former customers not counted (override mode)'
           : ($salesRead === 0 ? 'former customers on sales not counted — INCONCLUSIVE (no sales chat read by this path)'
-          : ($noSalesStrict ? 'former customers on sales not counted — INCONCLUSIVE (no sales answer read by the strict read)' : count($back6) . ' former customer(s) welcomed back'))))
+          : ($noSalesStrict ? 'former customers on sales not counted — INCONCLUSIVE (no sales answer read by the strict read)'
+          : ($noSalesToday || $noBackToday ? 'former customers on sales not counted — INCONCLUSIVE (what they are told today is not known)'
+          : count($back6) . ' former customer(s) welcomed back instead of what they are told ' . $today)))))
         . $mark . $inc);
 });
 
 head('the requests'); $GLOBALS['reading'] = 'the requests';
-line(sprintf('  uCRM: %d GET, %d answered from memory, %d failed (no connection, or an error other than 404), %d not found (404), %d refused (refused must be 0) · the store: %d refused (must be 0)',
+line(sprintf('  uCRM: %d GET, %d answered from memory, %d failed (no connection, an error other than 404, or a 2xx that is not JSON), %d not found (404), %d refused (refused must be 0) · the store: %d refused (must be 0)',
     $crm->gets, $crm->memo, $crm->failed, $crm->notFound, $crm->refused, $store->refused));
 $whyAll = [];   // in a fixed order: the kinds of path, then anything else
 foreach (['number searches', 'client records', 'services by clients/{id}/services', 'services by clients/services?clientId=', 'other'] as $fam) if (isset($crm->why[$fam])) $whyAll[$fam] = $crm->why[$fam];

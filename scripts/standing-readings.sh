@@ -2,21 +2,22 @@
 #
 # standing-readings.sh — READ ONLY. Part U (customer_standing_enabled, root docs/81 §Z.2): what the assistant is told
 # about each identified client, without Part U and with it, for the numbers that wrote in lately — readings N-SU1 …
-# N-SU5. The owner chose Part U alone (AC-O2 (a), 31 Dec) and this check in place of a live test client. Run as root on
+# N-SU6. The owner chose Part U alone (AC-O2 (a), 31 Dec) and this check in place of a live test client. Run as root on
 # the host, on its own, before Part U is switched on and again after:
 #
 #   cd /opt/dishnet && bash scripts/standing-readings.sh
 #
 # Two options, each at most once:
 #   --days N      the chats with a message from the customer in the last N days (1-30; default 14)
-#   --numbers N   at most the N most recent numbers (1-1000; default 200): each costs up to four uCRM GETs
+#   --numbers N   at most the N most recent numbers (1-1000; default 200): each costs up to five uCRM GETs
 #
 # A run takes a few minutes. It stops starting new numbers after 20 minutes, after 3000 uCRM requests, or after 3
 # requests in a row that found no connection (each may wait 30 s), names what it did not read, and reports PARTIAL.
 #
 # It runs scripts/standing-readings.php inside the plugin's container as the user that owns the book (never as root),
 # with the INSTALLED plugin's own code: its settings reader, its number look-up and services reads, its standing rule
-# and the assistant's own prompt builder (no provider call). It asks uCRM by GET only (at most 3000 in a run), sends
+# and the assistant's own prompt builder (no provider call). N-SU6 also reads each client's services through the services
+# list (clients/services?clientId=), which the rest of the plugin reads and the installed services reads do not. It asks uCRM by GET only (at most 3000 in a run), sends
 # nothing and writes nothing to the settings, the book or uCRM: the book is copied with SQLite's VACUUM INTO on a
 # read-only connection into a folder of mode 700 in the container's /tmp, read there, and removed. Like any reader of a
 # WAL book, that read-only connection may leave plugin.sqlite3-wal and -shm beside the book, owned by the book's owner,
