@@ -33,9 +33,11 @@
 #   S35 uCRM fails only the phone filter, and its search finds the client: still a failed look-up
 #   S36 a record answered 200 with an HTML page: not judged          S37 a client uCRM no longer has (404): judged
 #   S38 every support client's services answer malformed: N-SU5 with Part U INCONCLUSIVE
+#   S39 a record answered with a JSON object that has no id: not judged, PARTIAL
+#   S40 an index client whose number shares its last nine digits with a number whose search failed: still judged
 #   S1 runs on a book with frames in its -wal, as a live book has, and proves neither the -wal nor the book changes
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R46) and of the wrapper (X1–X9).
+# nothing): of the reader (R1–R51) and of the wrapper (X1–X9).
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario. Not
@@ -115,8 +117,8 @@ leaks() {  # $1 = text: every planted string, fictitious number or id it holds (
   local t; t="$(grep -v '^The log: ' <<< "$1")"; local leaked=""
   for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/run.sh" | grep -v '^PLANT_STDOUT$' | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
   for s in 0700000 '700000' '<digits>' 127.0.0.1 "$PORT" 'example.invalid' 'Control'; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
-  # the clients' ids (6001-6014, 6099), their services' (60010-60141) and the conversations' (201-230)
-  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-4]|99)|60[01][0-9]{2}|2(0[1-9]|[12][0-9]|30))([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
+  # the clients' ids (6001-6015, 6099), their services' (60010-60151) and the conversations' (201-231)
+  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-5]|99)|60[01][0-9]{2}|2(0[1-9]|[12][0-9]|3[01]))([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
   printf '%s' "${leaked:- none}"
 }
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no id, no name"; }
@@ -179,8 +181,8 @@ done
 TMPD=""
 
 # The expected lines, counted by hand from build.php's comments.
-CHATS="  25 chat(s) with a message from the customer; 15 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (other: 1 · sales-009 (the assistant is off there): 1 · support-002 (the assistant is off there): 1 · web: 1)"
-APART="  set apart, as the worker never answers them: a staff member's number: 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes not answered: 2"
+CHATS="  25 chat(s) with a message from the customer; 15 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (other: 1 · web: 1)"
+APART="  set apart, as the worker never answers them: a staff member's number: 1 · line sales-009 (paused): 1 · line support-002 (the assistant is off there): 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes not answered: 2"
 WHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 12 · several clients: 1 · no client: 2"
 WHOS="    sales:   one client: 9 · several clients: 1 · no client: 2"
 STS="  sales:   existing: 4 · former: 1 · lead: 2 · registered: 1 · unknown: 1"
@@ -276,7 +278,7 @@ has "$OUT" '  without Part U: 0 as words, 3 as "status N", 0 another way · with
 scen S3 "--numbers 3" 4
 run_wrap "$WRAP" --numbers 3
 check "$RC" 0 "S3: exit 0 (a stated sample)"
-has "$OUT" "  numbers read: 3 of 15 (the most recent first) — the rest not read: 12 number(s), 13 chat(s)" "S3: the rest named"
+has "$OUT" "  numbers read: 3 of 15 (the most recent first) — left out, as --numbers asks: 12 number(s), 13 chat(s)" "S3: the rest named, as asked"
 has "$OUT" "  sales:   existing: 2 · former: 1" "S3: the three most recent"
 has "$OUT" "the most recent 3 numbers" "S3: the cap stated"
 
@@ -387,19 +389,21 @@ check "$RC" 3 "S16: exit 3"
 privacy "$OUT" "S16"
 
 FAILWHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 10 · one client, its record not read: 1 · several clients: 1 · look-up failed: 3"
-FAILSVC="  PARTIAL — 1 chat(s) whose services uCRM did not give (no connection, or an error): not judged"
-scen S25 "uCRM fails the number search, one record and one services read" 6
+FAILSVC="  PARTIAL — 1 chat(s) whose services uCRM did not give (no connection, an error, or this run's limits): not judged"
+scen S25 "uCRM fails the number search, one record and one services read" 8
 build fails; run_wrap "$WRAP"
 has "$OUT" "$FAILWHO" "S25: each failure its own kind, never 'no client'"
 has "$OUT" "  PARTIAL — 1 client(s) whose uCRM record could not be read: those chats are not judged" "S25: the record"
 has "$OUT" "$FAILSVC" "S25: the services"
 has "$OUT" "  sales:   existing: 3 · former: 1 · registered: 1 · unknown: 1" "S25: the rest judged"
 has "$OUT" "8 failed (no connection, or an error other than 404)" "S25: the failures counted (6 searches, 1 record, 1 services read)"
+has "$OUT" "former customer(s) on sales told to welcome them back instead of \"a sign-up in progress\" — PARTIAL: 5 chat(s) not judged (N-SU2, N-SU3), so these are the least it can be" "S25: N-SU4's counts marked"
+has "$OUT" "== done: 3 reading(s) NOT READ, PARTIAL or INCONCLUSIVE (N-SU2, N-SU3, N-SU4) — send the log ==" "S25: the readings affected, named"
 check "$RC" 3 "S25: exit 3"
 
 scen S26 "uCRM unreachable: the breaker" 4
 build closed; run_wrap "$WRAP"
-has "$OUT" "  numbers read: 3 of 15 (the most recent first) — the rest not read: 12 number(s), 13 chat(s)" "S26: stopped after three"
+has "$OUT" "  numbers read: 3 of 15 (the most recent first) — not read: 12 number(s), 13 chat(s)" "S26: stopped after three"
 has "$OUT" "  PARTIAL — stopped before every number was read: uCRM stopped answering (3 requests in a row found no connection)" "S26: the reason"
 has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client, its record not read: 3" "S26: the three not judged"
 check "$RC" 3 "S26: exit 3"
@@ -410,12 +414,15 @@ has "$OUT" "  PARTIAL — stopped before every number was read: this run's time 
 hasnt "$OUT" "  numbers read: 15 of 15" "S27: not every number read"
 check "$RC" 3 "S27: exit 3"
 
-scen S28 "the request limit (a probe copy, 10 requests)" 5
+scen S28 "the request limit (a probe copy, 10 requests): every number reached is judged" 8
 mkcopy S28 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' && run_wrap "$W"
-has "$OUT" "  numbers read: 10 of 15 (the most recent first) — the rest not read: 5 number(s), 5 chat(s)" "S28: N-SU2 stops at the limit"
-has "$OUT" "  PARTIAL — 10 chat(s) not judged: this run's limit of 10 uCRM requests was reached" "S28: N-SU3 judges nothing it cannot read"
-has "$OUT" "  PARTIAL — 1 request(s) not made: this run's limit of 10 uCRM requests was reached" "S28: the request not made"
-has "$OUT" "  INCONCLUSIVE — no chat with one identified client was judged" "S28: N-SU4 INCONCLUSIVE"
+has "$OUT" "  numbers read: 5 of 15 (the most recent first) — not read: 10 number(s), 11 chat(s)" "S28: stopped at the limit"
+has "$OUT" "  PARTIAL — stopped before every number was read: this run's limit of 10 uCRM requests was reached" "S28: the reason"
+has "$OUT" "  PARTIAL — 1 chat(s) whose services uCRM did not give (no connection, an error, or this run's limits): not judged" "S28: the chat the limit cut, never judged"
+has "$OUT" "  PARTIAL — 2 request(s) not made: this run's limit of 10 uCRM requests was reached" "S28: the requests not made"
+has "$OUT" "  sales:   existing: 2 · former: 1 · lead: 1" "S28: the four sales chats reached, judged"
+has "$OUT" "  PARTIAL — the counts above cover the chats judged only: 12 chat(s) were not judged (N-SU2, N-SU3)" "S28: N-SU4 marked"
+has "$OUT" "  PARTIAL — support's service lines cover the chats judged only: 3 support chat(s) were not judged (N-SU2, N-SU3)" "S28: N-SU5 marked"
 check "$RC" 3 "S28: exit 3"
 
 scen S29 "an index id too long for the allowed paths" 4
@@ -431,10 +438,10 @@ has "$OUT" "  sales:   unknown: 9" "S31: every standing unknown"
 has "$OUT" '  INCONCLUSIVE — no client'"'"'s services could be read on sales or support: every standing there is "unknown", which says nothing about Part U' "S31: INCONCLUSIVE"
 check "$RC" 3 "S31: exit 3"
 
-scen S32 "no service line on any support chat" 2
+scen S32 "support's clients read, holding no service: an answer, not a gap" 2
 build support-empty; run_wrap "$WRAP"; build
-has "$OUT" "  INCONCLUSIVE — 2 support chat(s) judged, and with Part U not one service line was read: nothing to show for it (not 0)" "S32: never 0 over nothing read"
-check "$RC" 3 "S32: exit 3"
+has "$OUT" "  no service line either way: the 2 support chat(s) whose services were read hold no service in uCRM (2 support chat(s) judged)" "S32: said so"
+check "$RC" 0 "S32: exit 0"
 
 scen S33 "a PHP warning: counted, never its text" 4
 mkcopy S33 php "head('N-SU1 — the switches, as the installed code reads them');" "head('N-SU1 — the switches, as the installed code reads them'); trigger_error('PLANT_WARNTEXT', E_USER_WARNING);" && run_wrap "$W"
@@ -473,6 +480,18 @@ build support-bad; run_wrap "$WRAP"; build
 has "$OUT" "  support: unknown: 3" "S38: every support standing unknown"
 has "$OUT" "  INCONCLUSIVE — 3 support chat(s) judged, and with Part U not one service line was read: nothing to show for it (not 0)" "S38: never 0 for the column read from nothing"
 check "$RC" 3 "S38: exit 3"
+
+scen S39 "a record answered with a JSON object that has no id" 3
+build noid; run_wrap "$WRAP"; build
+has "$OUT" "  PARTIAL — 1 chat(s) whose client carried no id: not judged" "S39: never dropped silently"
+has "$OUT" "$WHO" "S39: found, as the plugin finds it"
+check "$RC" 3 "S39: exit 3"
+
+TWINWHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 11 · one client, its record not read: 1 · several clients: 1 · look-up failed: 3"
+scen S40 "an index client sharing its last nine digits with a number whose search failed" 2
+build fails twin; run_wrap "$WRAP"; build
+has "$OUT" "$TWINWHO" "S40: the twin judged from the index, the failure counted once"
+check "$RC" 3 "S40: exit 3"
 
 # ── S17–S24: the wrapper ────────────────────────────────────────────────────────────────────────────────────────────
 scen S17 "the data directory: <plugin>/data refused, pluginDataDir used, none found refused" 8
@@ -542,7 +561,7 @@ check "$(gets)" 0 "S24: uCRM never asked"
 scen_close
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader" 46
+scen R "weakened copies of the reader" 51
 mkcopy R1 php "    public function post(string \$path, array \$p = []): ?array { \$this->no(); return null; }" "" && run_wrap "$W"
 caught R1 "$(yn 'does not hold to GET: post')" "the POST refusal dropped"
 mkcopy R2 php '$strict = $tools->liveServices($cid, false);' '$strict = $tools->getCustomerServices($cid);' && run_wrap "$W"
@@ -555,13 +574,13 @@ mkcopy R5 php "\$standing === 'existing' && \$b['status'] === LEGACY_STATUS[0]) 
 caught R5 "$(ny "$FD")" "F-D counting every existing client"
 mkcopy R6 php 'if ($i >= $cap) {' 'if ($i > $cap) {' && run_wrap "$W" --numbers 3
 caught R6 "$(ny '  numbers read: 3 of 15')" "the cap off by one"
-mkcopy R7 php "        if (isset(\$quiet[(string)\$c['channel']])) { bump(\$unmapped, safeChannel(\$c['channel']) . ' (the assistant is off there)'); continue; }" "" && run_wrap "$W"
+mkcopy R7 php "        if (isset(\$quiet[(string)\$c['channel']])) { bump(\$apart, 'line ' . safeChannel(\$c['channel']) . ' (' . \$quiet[(string)\$c['channel']] . ')'); continue; }" "" && run_wrap "$W"
 caught R7 "$(ny "$CHATS")" "lines the assistant does not answer counted"
 mkcopy R8 php "WHERE m.direction = 'in' AND m.sent_at >= ?" "WHERE m.direction = 'in' AND (m.sent_at >= ? OR 1)" && run_wrap "$W"
 caught R8 "$(ny "$CHATS")" "the period ignored"
 mkcopy R9 php "WHERE m.direction = 'in' AND m.sent_at >= ?" "WHERE (m.direction = 'in' OR 1) AND m.sent_at >= ?" && run_wrap "$W"
 caught R9 "$(ny "$CHATS")" "messages OUT counted"
-mkcopy R10 php 'if (array_key_exists($path, $this->cache)) { $this->memo++; return $this->cache[$path]; }' '' && run_wrap "$W"
+mkcopy R10 php 'if (array_key_exists($path, $this->cache)) { $this->memo++; if (isset($this->bad[$path])) $this->touched[$path] = true; return $this->cache[$path]; }' '' && run_wrap "$W"
 caught R10 "$(ny "$REQ")" "each path asked again"
 mkcopy R11 php "foreach (glob(\$copyDir . '/*') ?: [] as \$f) @unlink(\$f); @rmdir(\$copyDir);" '' && run_wrap "$W"
 caught R11 "$(yn 'the reader left 1 copy folder(s)')" "the copy not removed by the reader"
@@ -570,7 +589,7 @@ caught R12 "$(yn 'Part E (existing_customer_enabled): ON')" "Part E read wrongly
 build svc-bad; mkcopy R13 php 'if ($readable > 0 && $svcOdd === $readable)' 'if (false)' && run_wrap "$W"; build
 caught R13 "$(ny "INCONCLUSIVE — no client's services could be read on sales or support")" "unknown everywhere taken for a reading"
 build short; mkcopy R14 php "if ((\$kinds['look-up failed'] ?? 0) > 0) partly(" "if (false) partly(" && run_wrap "$W"; build
-caught R14 "$([ "$RC" = 0 ] && echo yes || echo no)" "a failed look-up not PARTIAL"
+caught R14 "$(ny "PARTIAL — 1 look-up(s) failed")" "a failed look-up not PARTIAL"
 mkcopy R15 php "'service mode'                   => 'THIS IS AN EXISTING DISHNET CUSTOMER (matched in our billing system).'," "'service mode'                   => 'THIS IS AN EXISTING DISHNET CUSTOMER (matched in our Billing system).'," && run_wrap "$W"
 caught R15 "$(yn 'does not match its recorded sha256')" "a posture line altered"
 mkcopy R16 php "    if (\$role === 'support' && \$svc !== null && !empty(\$svc['ok'])) \$ctx['services'] = \$svc['data'];" "" && run_wrap "$W"
@@ -585,18 +604,18 @@ mkcopy R20 php "\$brainCfg['claude_api_key'] = '';" "" && run_wrap "$W"
 caught R20 "$(yn 'the brain still reads a provider key')" "the provider key left in"
 mkcopy R21 php "        elseif ((\$id['data']['reason'] ?? '') === 'ambiguous') \$k = 'several clients';" "" && run_wrap "$W"
 caught R21 "$(ny "$WHO")" "several clients taken for none"
-build fails; mkcopy R22 php "        elseif (\$crm->bad('clients?phone=' . \$needle . '&limit=10') || \$crm->bad('clients?search=' . \$needle . '&limit=10')) \$k = 'look-up failed';" "" && run_wrap "$W"
+build fails; mkcopy R22 php "        elseif (isset(\$crm->touched['clients?phone=' . \$needle . '&limit=10']) || isset(\$crm->touched['clients?search=' . \$needle . '&limit=10'])) \$k = 'look-up failed';" "" && run_wrap "$W"
 caught R22 "$(ny "$FAILWHO")" "a failed number search taken for 'no client'"
-mkcopy R23 php "\$k = \$crm->bad('clients/' . \$cid) ? 'one client, its record not read' : 'one client';" "\$k = 'one client';" && run_wrap "$W"
+mkcopy R23 php "\$k = isset(\$crm->touched['clients/' . \$cid]) ? 'one client, its record not read' : 'one client';" "\$k = 'one client';" && run_wrap "$W"
 caught R23 "$(ny "$FAILWHO")" "a client judged from a record uCRM did not give"
-mkcopy R24 php "            if (\$crm->bad('clients/' . \$cid . '/services')) { \$svcNotRead++; continue; }   // never taken for an answer" "" && run_wrap "$W"; build
+mkcopy R24 php "        if (\$crm->bad('clients/' . \$cid . '/services')) { \$svcNotRead++; bump(\$lost, \$role); return; }   // never taken for an answer" "" && run_wrap "$W"; build
 caught R24 "$(ny "$FAILSVC")" "a services read that failed taken for an answer"
 build closed; mkcopy R25 php "if (isset(\$e['curl_error'])) { if (++\$this->streak >= BREAKER) \$this->tripped = true; } else \$this->streak = 0;" "\$this->streak = 0;" && run_wrap "$W"; build
 caught R25 "$(ny '  numbers read: 3 of 15')" "the breaker dropped"
-build slow; mkcopy R26 php 'const MAX_SECONDS = 1200;' 'const MAX_SECONDS = 2;' "    if (time() - \$t0 >= MAX_SECONDS) return 'this run\\'s time limit of ' . MAX_SECONDS . ' seconds was reached';" '' && run_wrap "$W"; build
+build slow; mkcopy R26 php 'const MAX_SECONDS = 1200;' 'const MAX_SECONDS = 2;' "    if (time() - \$t0 >= MAX_SECONDS) return 'this run\\'s time limit of ' . \$limitSays . ' was reached';" '' && run_wrap "$W"; build
 caught R26 "$(ny "time limit of 2 seconds was reached")" "the time limit dropped"
-mkcopy R27 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' '        if ($stop3 === null) $stop3 = $stopWhy();' '' && run_wrap "$W"
-caught R27 "$(ny "10 chat(s) not judged: this run's limit of 10 uCRM requests was reached")" "N-SU3 past the limit"
+mkcopy R27 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' '        if ($this->gets >= MAX_GETS) { $this->limited++; $this->bad[$path] = true; $this->touched[$path] = true; return null; }' '        if ($this->gets >= MAX_GETS) { $this->limited++; return null; }' && run_wrap "$W"
+caught R27 "$(ny "1 chat(s) whose services uCRM did not give")" "a read the limit stopped taken for an answer"
 mkcopy R28 php "        if (\$noAi !== null && \$noAi->listedId(\$ph) !== null) { bump(\$apart, 'on the assistant-off list'); continue; }" "" && run_wrap "$W"
 caught R28 "$(ny "$APART")" "the assistant-off list not set apart"
 mkcopy R29 php "        if (\$ug && StaffDirectory::activeStaffByPhone(\$staffRows, \$ph, \$tenant) !== null) { bump(\$apart, 'a staff member\\'s number'); continue; }" "" && run_wrap "$W"
@@ -605,11 +624,11 @@ mkcopy R30 php "        if ((int)\$c['with_text'] === 0) { bump(\$apart, 'only p
 caught R30 "$(ny "$APART")" "a photo-only chat not set apart"
 build shopbot; mkcopy R31 php '    if ($shop) inconclusive(' '    if (false) inconclusive(' && run_wrap "$W"; build
 caught R31 "$([ "$RC" = 0 ] && echo yes || echo no)" "an outside assistant taken for the prompt"
-build support-empty; mkcopy R32 php "    if (array_sum(\$words['with']) === 0) {" "    if (false) {" && run_wrap "$W"; build
-caught R32 "$([ "$RC" = 0 ] && echo yes || echo no)" "zero service lines read taken for 0"
+build support-empty; mkcopy R32 php "        if (\$supportRead === 0) {" "        if (true) {" && run_wrap "$W"; build
+caught R32 "$([ "$RC" != 0 ] && echo yes || echo no)" "clients read with no service taken for a gap"
 mkcopy R33 php "function safeChannel(\$c): string { return is_string(\$c) && strlen(\$c) <= 20 && preg_match('/^[a-z]+(-[0-9]{1,4})?\$/', \$c) ? \$c : ((\$c === '' || \$c === null) ? '(none)' : 'other'); }" "function safeChannel(\$c): string { return (string)\$c; }" && run_wrap "$W"
 caught R33 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "a line id printed raw"
-build bigid; mkcopy R34 php "        if (!preg_match(CRM_PATHS, \$path)) { \$this->refused++; \$this->bad[\$path] = true; return null; }" "" && run_wrap "$W"
+build bigid; mkcopy R34 php "        if (!preg_match(CRM_PATHS, \$path)) { \$this->refused++; \$this->bad[\$path] = true; \$this->touched[\$path] = true; return null; }" "" && run_wrap "$W"
 caught R34 "$(ny ', 1 refused (refused must be 0)')" "the allowed paths dropped"
 mkcopy R35 php 'if ($crm->refused > 0 || $store->refused > 0) partly(' 'if (false) partly(' && run_wrap "$W"; build
 caught R35 "$(ny 'PARTIAL — a request was refused by this reader')" "a refused request not PARTIAL"
@@ -625,7 +644,7 @@ mkcopy R39 php "                \$src = null;" "                \$src = null; (n
 caught R39 "$([ "$(rowsdump)" != "$ROWS1" ] && echo yes || echo no)" "the book written"; build
 mkcopy R40 php "const MEDIA_ONLY = ['[IMAGE]', '[VIDEO]', '[STICKER]', '[DOCUMENT]', '[AUDIO]'];" "const MEDIA_ONLY = ['[IMAGE]', '[VIDEO]', '[STICKER]', '[DOCUMENT]'];" && run_wrap "$W"
 caught R40 "$(ny "$APART")" "an unanswered voice note judged"
-build phone-fail; mkcopy R41 php "        elseif (\$crm->bad('clients?phone=' . \$needle . '&limit=10') || \$crm->bad('clients?search=' . \$needle . '&limit=10')) \$k = 'look-up failed';" "" && run_wrap "$W"; build
+build phone-fail; mkcopy R41 php "        elseif (isset(\$crm->touched['clients?phone=' . \$needle . '&limit=10']) || isset(\$crm->touched['clients?search=' . \$needle . '&limit=10'])) \$k = 'look-up failed';" "" && run_wrap "$W"; build
 caught R41 "$(ny "one client: 11 · several clients: 1 · look-up failed: 3")" "a failed filter taken for an answer when the search found"
 build html; mkcopy R42 php "        if (is_array(\$r) && array_key_exists('raw', \$r) && count(\$r) === 1 && !is_array(\$r['raw'])) {   // a 2xx that is not JSON: no answer" "        if (false) {" && run_wrap "$W"; build
 caught R42 "$(ny "one client: 11 · one client, its record not read: 1")" "an HTML page taken for a record"
@@ -638,6 +657,16 @@ caught R45 "$(yn '  of them: 0 paying client(s)')" "a 0 over a reading that read
 walplant; M1="$(mainsum)"
 mkcopy R46 php "\$src = new PDO('sqlite:' . \$book, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY, PDO::ATTR_TIMEOUT => 30]);" "\$src = new PDO('sqlite:' . \$book, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 30]);" && run_wrap "$W"
 caught R46 "$([ "$(mainsum)" != "$M1" ] && echo yes || echo no)" "the book opened read-write: its frames checkpointed into it"; build
+build noid; mkcopy R47 php "    if (\$skipped > 0) { \$n3State = 'partial'; partly(" "    if (false) { \$n3State = 'partial'; partly(" && run_wrap "$W"; build
+caught R47 "$(ny "1 chat(s) whose client carried no id")" "a client with no id dropped silently"
+build fails; mkcopy R48 php "    if (\$mark !== '') partly('the counts above cover the chats judged only'" "    if (false) partly('the counts above cover the chats judged only'" "    \$mark = (\$out > 0 || \$broken) ?" "    \$mark = false ?" && run_wrap "$W"
+caught R48 "$(ny "— PARTIAL: 5 chat(s) not judged (N-SU2, N-SU3)")" "N-SU4's counts unmarked"
+mkcopy R49 php "count(\$affected) . ' reading(s) NOT READ, PARTIAL or INCONCLUSIVE' . (\$affected !== [] ? ' (' . implode(', ', array_keys(\$affected)) . ')' : '')" "(\$missed + \$partial + \$inconclusive) . ' reading(s) NOT READ, PARTIAL or INCONCLUSIVE'" && run_wrap "$W"; build
+caught R49 "$(ny "== done: 3 reading(s) NOT READ, PARTIAL or INCONCLUSIVE (N-SU2, N-SU3, N-SU4)")" "the readings affected not named"
+mkcopy R50 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' "    if (\$mark !== '') partly('support\\'s service lines cover the chats judged only'" "    if (false) partly('support\\'s service lines cover the chats judged only'" && run_wrap "$W"
+caught R50 "$(ny "support's service lines cover the chats judged only")" "N-SU5 unmarked"
+build fails twin; mkcopy R51 php "        elseif (isset(\$crm->touched['clients?phone=' . \$needle . '&limit=10']) || isset(\$crm->touched['clients?search=' . \$needle . '&limit=10'])) \$k = 'look-up failed';" "        elseif (\$crm->bad('clients?phone=' . \$needle . '&limit=10') || \$crm->bad('clients?search=' . \$needle . '&limit=10')) \$k = 'look-up failed';" && run_wrap "$W"; build
+caught R51 "$(ny "$TWINWHO")" "a failure met by another number taken for this one's"
 scen_close
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────
