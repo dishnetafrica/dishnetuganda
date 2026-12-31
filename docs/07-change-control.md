@@ -18593,4 +18593,20 @@ applied there too, and stays empty.
    those services' status), `lib/WaAutoReplyService.php`, `lib/UcrmCustomerDataGateway.php`, and the staff
    endpoints in `includes/api/` (`api_whatsapp.php`, `api_scheduling.php`, `api_install_auth.php`,
    `api_retailer.php`, `api_crm_misc.php`). A comment in `api_crm_misc.php` already records that the per-client
-   loop "caused 2000 errors". The full map and the fix's design are to follow; South Sudan's uCRM was not read.
+   loop "caused 2000 errors". South Sudan's uCRM was not read.
+   **The fix is designed in root `docs/83`** (design only; five rounds of review against the installed code). One
+   shared read, `clients/services?clientId=N`, each row checked by its own `clientId`, and a refusal that can never
+   be read as "no services"; every site and the reads already on the list path move to it; readings N-SP1 to
+   N-SP7 before the release. Found on the way:
+   - **The KYC cancel's uCRM change has done nothing on Uganda since the 405 began, yet says it did.**
+     `kyc_admin_delete` reads the services through the per-client path, gets nothing, PATCHes nothing, and still
+     tells the admin "CRM services ended." / "suspended." (`includes/post/post_kyc.php:359`, `:369`). Clients
+     cancelled with End or Suspend may still hold live services; N-SP6 lists them for the owner alone.
+   - **F-109-S2, a forged KYC cancel (pre-existing; read, never exercised).** The day's form token is the same for
+     everyone and printed on the sign-in page, and the staff cookie is `SameSite=None`, as the project already
+     records (`lib/BankGate.php:120-121`); the Bank, Offers and sync handlers add an own-page check for that reason.
+     `kyc_admin_delete` and `kyc_admin_edit` lack it and drop `csrfCheck()`'s answer (`post_kyc.php:214`, `:282`).
+     So a page on another site could make a signed-in admin's browser cancel an application (INFERRED). With the
+     read fixed, the same post would end or suspend the client's services in uCRM, so the fix keeps that PATCH
+     disarmed until the handler has the own-page check (docs/83 Q2). The same class at 18 lines in 7 other files
+     and two gate-exempt actions are named there, for a design of their own.

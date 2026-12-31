@@ -1,0 +1,8 @@
+$a = $crm->get("clients/{$id}/services");
+$a = $crm->get("clients/$id/services");
+$a = $crm->get('clients/' . $id . '/services');
+$a = $crm->get("/clients/{$id}/services");
+$a = $crm->get(sprintf('clients/%d/services', $id));
+$a = $crm->get("clients/services/{$sid}");
+$a = $crm->get("clients/services?clientId={$id}&limit=100");
+$a = $crm->get("clients-services?clientId=1");

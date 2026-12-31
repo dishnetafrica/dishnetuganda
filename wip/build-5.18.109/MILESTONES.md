@@ -538,7 +538,14 @@ weakened copies of the reader and 9 of the wrapper, each caught.
 the read as it is, 15 sales chats (14 leads, 1 former customer) would be told they are an existing customer. A
 first sweep finds the installed code GETs the per-client path at 19 call sites in 11 files (docs/07 known limit 6).
 
-**Next:** map every one and design the fix for all of them, through the services list, each row checked by its own
-`clientId`; it goes to a release the owner times, and Part U waits for it. Part QF's
+**The fix, designed (root `docs/83`):** one shared read through the services list, each row checked by its own
+`clientId`, at all 19 sites and the reads already on that list. Found on the way: the KYC cancel's uCRM change
+has done nothing on Uganda since the 405 began, yet tells the admin it did; and F-109-S2, a KYC cancel a page on
+another site could post through a signed-in admin's browser (read, never exercised), so that change stays off
+until the handler checks where a post came from. Five review rounds; the probes are in
+`wip/design-client-services/scratch/`.
+
+**Next:** the owner's decisions (docs/83 §9: the release, the KYC cancel, the posture on a failed read), then the
+readings N-SP1 to N-SP7, then the build; Part U waits for it. Part QF's
 switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again in
 about a week, when window C holds about as many replies as B.
