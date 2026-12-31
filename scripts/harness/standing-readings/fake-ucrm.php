@@ -4,7 +4,8 @@
  * services list filtered by client (N-SU6's), from the fixtures build.php wrote (FAKE_FX), logs every request it is
  * sent (FAKE_LOG: "METHOD URI"), and answers anything but a GET with 405. The key must be the fixtures' key, or 401.
  * svc405: every clients/{id}/services GET answers 405, as a route that only takes POST would (but svc405_except's);
- * svc500_for's answers 500; svc_html: every one answers 200 with an HTML page. The services list (coll_*): see build.php.
+ * svc500_for's answers 500 (svc500_all: every one); svc_html: every one answers 200 with an HTML page. The services list
+ * (coll_*): see build.php; coll_keyed: each answer an object of its rows keyed by id (an empty list stays []).
  */
 $fx = json_decode((string)file_get_contents(getenv('FAKE_FX')), true);
 $m = $_SERVER['REQUEST_METHOD'] ?? '?'; $uri = $_SERVER['REQUEST_URI'] ?? '?';
@@ -28,7 +29,7 @@ if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
 }
 if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
     $sid = (int)$mm[1];
-    if (!empty($fx['svc500_for']) && $sid === (int)$fx['svc500_for']) $say(500, ['message' => 'error']);
+    if (!empty($fx['svc500_all']) || (!empty($fx['svc500_for']) && $sid === (int)$fx['svc500_for'])) $say(500, ['message' => 'error']);
     if (!empty($fx['svc405']) && $sid !== (int)($fx['svc405_except'] ?? 0)) $say(405, ['code' => 405, 'message' => 'Method Not Allowed']);
     if (!empty($fx['svc_html'])) { header('Content-Type: text/html'); http_response_code(200); echo '<html>maintenance</html>'; exit; }
     $c = $cl[$mm[1]] ?? null;
@@ -52,6 +53,7 @@ if ($p === 'clients/services' && isset($q['clientId'])) {
     if (!empty($fx['coll_omit']) && $qid === (int)$fx['coll_omit']) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
     if (!empty($fx['coll_big']) && $qid === (int)$fx['coll_big'])
         for ($i = 0; $i < 99; $i++) $rows[] = ['id' => 90000 + $i, 'clientId' => $qid, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2];
+    if (!empty($fx['coll_keyed']) && $rows !== []) $rows = array_combine(array_map(fn($r) => (string)$r['id'], $rows), $rows);
     $say(200, $rows);
 }
 if ($p === 'clients' && !empty($fx['list_fail'])) $say(500, ['message' => 'search failed']);

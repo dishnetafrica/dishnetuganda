@@ -26,7 +26,10 @@
  * page), coll-one500 (the services list answers 500 for 6001 only), coll-empty (the services list answers [] for every
  * client), coll-obj (the services list answers a JSON object), coll-noclient (its rows carry no clientId), coll-strid
  * (its rows carry clientId as a string), coll-differ (it leaves out 6003's code-5 row), bigpage (it gives 6001 99 more
- * rows, ended: a full page of 100), sales-paused (every sales line paused: no sales chat read).
+ * rows, ended: a full page of 100), sales-paused (every sales line paused: no sales chat read), coll-keyed (the services
+ * list answers an object of well-formed rows keyed by their id), svc500 (every clients/{id}/services GET answers 500),
+ * sales-bad (every client on sales answered malformed by both paths: no sales chat's services taken by the strict read;
+ * support's 6006 and 6014 still read).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -97,13 +100,15 @@ if ($is('support-empty') || $is('support-mixed')) $clients[6006][3] = [];
 if ($is('support-mixed')) $clients[6014][3] = [];
 if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   // every services answer malformed
 if ($is('support-bad')) { $clients[6006][3] = 'bad'; $clients[6014][3] = 'bad'; }   // with n408's: every support answer malformed
+if ($is('sales-bad')) foreach ([6001, 6002, 6003, 6004, 6005, 6007, 6009, 6012] as $k) $clients[$k][3] = 'bad';   // with 6008's: every sales client
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
        'phone_fail' => $is('phone-fail'), 'search_matches' => $is('phone-fail'), 'slow' => $is('slow') ? 1 : 0, 'clients' => [],
        'svc405' => $is('svc405') || $is('svc405some') || $is('svc405mix'), 'svc405_except' => $is('svc405some') ? 6001 : 0,
        'svc500_for' => $is('svc405mix') ? 6007 : 0, 'svc_html' => $is('svc-html'), 'unfiltered' => $is('unfiltered'),
        'coll_fail' => $is('coll-fail'), 'coll_fail_for' => $is('coll-one500') ? 6001 : 0, 'coll_empty' => $is('coll-empty'),
        'coll_obj' => $is('coll-obj'), 'coll_noclient' => $is('coll-noclient'), 'coll_strid' => $is('coll-strid'),
-       'coll_omit' => $is('coll-differ') ? 6003 : 0, 'coll_big' => $is('bigpage') ? 6001 : 0];
+       'coll_omit' => $is('coll-differ') ? 6003 : 0, 'coll_big' => $is('bigpage') ? 6001 : 0, 'coll_keyed' => $is('coll-keyed'),
+       'svc500_all' => $is('svc500')];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {
