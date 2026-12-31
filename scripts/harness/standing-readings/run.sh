@@ -208,12 +208,12 @@ U2='    "Existing customer" → "Existing customer — has a live service with u
 U3='    "Prospect, not yet a customer" → "Existing customer — has a live service with us": 1'
 FD='  of them: 2 paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D); 1 former customer(s) on sales told to welcome them back instead of "a sign-up in progress"'
 W5='  without Part U: 0 as words, 4 as "status N", 0 another way · with it: 2 as words, 1 as "status N", 0 another way (4 support chat(s)) (1 support chat(s) whose services answer the strict read refused: unknown)'
-REQ='  uCRM: 39 GET, 41 answered from memory, 0 failed (no connection, or an error other than 404), 0 not found (404), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
+REQ='  uCRM: 39 GET, 54 answered from memory, 0 failed (no connection, or an error other than 404), 0 not found (404), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
 CTRL="  the controls (a made-up customer, every standing on sales and accounts, both legacy forms, support's service lines, an unknown line): all hold"
 blk() { awk -v h="  $1 (" 'index($0, h) == 1 { f = 1 } f && /^$/ { exit } f' <<< "$OUT"; }   # one role's block of N-SU4
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S1 "the default run" 67
+scen S1 "the default run" 68
 walplant; WAL0="$(walsum)"; MAIN0="$(mainsum)"
 check "$([ -s "$D/plugin.sqlite3-wal" ] && echo frames || echo empty)" frames "S1: the book has frames in its -wal, as a live book does"
 BEFORE="$(snap)"; ROWS0="$(rowsdump)"
@@ -265,7 +265,8 @@ has "$OUT" "== done: every reading made — send the log ==" "S1: every reading 
 check "$(gets)|$(notget)" "39|0" "S1: uCRM asked 39 GETs and nothing else"
 has "$OUT" "  by this path, sales:   existing: 4 · former: 1 · lead: 2 · registered: 1 · unknown: 1" "S1: N-SU6's standings, by the services list"
 has "$OUT" "  where the installed path answered too, the services named: the same for 10 client(s), different for 0" "S1: N-SU6: the two paths agree"
-has "$OUT" '  N-SU6: were Part U to read services as the rest of the plugin does: by chat existing: 6 · former: 1 · lead: 2 · registered: 1 · other: 1 · unknown: 2; 2 paying client(s) no longer called a prospect; 1 former customer(s) welcomed back' "S1: N-SU6 for the owner"
+has "$OUT" '  N-SU6: and were Part U on, reading that way: by chat existing: 6 · former: 1 · lead: 2 · registered: 1 · other: 1 · unknown: 2; 2 paying client(s) no longer called a prospect; 1 former customer(s) welcomed back' "S1: N-SU6 for the owner"
+has "$OUT" '  N-SU6: 0 paying client(s) on sales told today they are a sign-up in progress; with the services read as the rest of the plugin reads them, 0 told they are a customer, Part U still off' "S1: N-SU6: no payer told a sign-up while the installed read works"
 hasnt "$OUT" "  failed, " "S1: no failure kind printed"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")|$(grep -E ' php .*-- ' "$SB/docker.log" | grep -c -- '-u 1000:1000')" "1|1" "S1: the reader run once, as the book's owner"
 privacy "$OUT" "S1"
@@ -534,14 +535,19 @@ has "$OUT" "$SMIX" "S44: the without → with difference shown, the unknown name
 check "$RC" 0 "S44: exit 0"
 
 S45SAYS='  EVERY services read the installed code made was answered the same way, HTTP 405 (13 chat(s)): it reads no client'"'"'s services on this uCRM.'
-S45TODAY='  support'"'"'s service lines: today 0 as words, 0 as "status N", 0 another way · with Part U 2 as words, 1 as "status N", 0 another way (4 support chat(s))'
-scen S45 "every clients/{id}/services GET answered 405, as a POST-only route would" 8
+S45TODAY='  support'"'"'s service lines: today 0 as words, 0 as "status N", 0 another way · the read fixed, Part U off: 0, 4, 0 · with Part U 2 as words, 1 as "status N", 0 another way (4 support chat(s))'
+S45PAY='  of them: 4 paying client(s) (a live service) on sales told today they are "a sign-up in progress"; with the read fixed, 4 of them told they are an existing customer, Part U still off (4 with Part U on)'
+S45MOVE='      sign-up in progress → service mode → service mode: 5'
+scen S45 "every clients/{id}/services GET answered 405, as a POST-only route would" 11
 build svc405; run_wrap "$WRAP"; build
 has "$OUT" "$S45SAYS" "S45: said plainly"
 has "$OUT" "  failed, services by clients/{id}/services: HTTP 405: 11" "S45: each failure's kind, never its text"
 has "$OUT" '  uCRM failures: services by clients/{id}/services — HTTP 405: 11' "S45: for the owner"
 has "$OUT" "  by this path, sales:   existing: 4 · former: 1 · lead: 2 · registered: 1 · unknown: 1" "S45: N-SU6 still reads, by the services list"
 has "$OUT" "$S45TODAY" "S45: today the assistant gets no service line; with the list, it would"
+has "$OUT" "$S45PAY" "S45: paying clients told today they are a sign-up in progress, and what the fix alone changes"
+has "$OUT" "$S45MOVE" "S45: the posture, today → the read fixed → with Part U"
+has "$OUT" '  N-SU6: 4 paying client(s) on sales told today they are a sign-up in progress; with the services read as the rest of the plugin reads them, 4 told they are a customer, Part U still off' "S45: for the owner"
 hasnt "$OUT" "  where the installed path answered too" "S45: nothing compared where the installed path never answered"
 check "$RC" 3 "S45: exit 3"
 privacy "$OUT" "S45"
@@ -627,7 +633,7 @@ check "$(gets)" 0 "S24: uCRM never asked"
 scen_close
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader" 61
+scen R "weakened copies of the reader" 63
 mkcopy R1 php "    public function post(string \$path, array \$p = []): ?array { \$this->no(); return null; }" "" && run_wrap "$W"
 caught R1 "$(yn 'does not hold to GET: ReadOnlyCrm::post')" "the POST refusal dropped"
 mkcopy R2 php '$strict = $tools->liveServices($cid, false);' '$strict = $tools->getCustomerServices($cid);' && run_wrap "$W"
@@ -753,6 +759,10 @@ mkcopy R61 php "            \$legacy = \$tools->getCustomerServices(\$cid);   //
 caught R61 "$(ny "$S45TODAY")" "today's prompt read through the other path"
 build fails; mkcopy R60 php "            elseif (\$k === 'look-up failed' || \$k === 'one client, its record not read') { bump(\$lost, \$c['role']); if (\$c['role'] !== 'account') \$miss6++; }" "            elseif (\$k === 'look-up failed' || \$k === 'one client, its record not read') { bump(\$lost, \$c['role']); }" && run_wrap "$W"; build
 caught R60 "$(ny "4 chat(s) not reached (N-SU2)")" "chats lost in N-SU2 not counted against N-SU6"
+build svc405; mkcopy R62 php "            \$fixed = \$t6->getCustomerServices(\$cid);" "            \$fixed = \$tools->getCustomerServices(\$cid);" && run_wrap "$W"
+caught R62 "$(ny "$S45PAY")" "the fix alone read through the installed path"
+mkcopy R63 php "                if (\$standing === 'existing' && \$b['posture'] === 'sign-up in progress') {" "                if (\$standing === 'existing' && \$b['posture'] === 'service mode') {" && run_wrap "$W"; build
+caught R63 "$(ny "$S45PAY")" "the payers told a sign-up in progress, not counted"
 scen_close
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────

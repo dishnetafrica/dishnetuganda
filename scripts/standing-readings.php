@@ -723,7 +723,8 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
     $c6 = new CollectionPathCrm($crm);
     $t6 = new DishNetTools($store, $config, $root);
     $rp->setValue($t6, $c6);
-    $st = []; $fd6 = []; $back6 = []; $w = ['today' => [0, 0, 0], 'with' => [0, 0, 0]]; $sup = 0; $supRead = 0; $odd = 0;
+    $st = []; $fd6 = []; $back6 = []; $w = ['today' => [0, 0, 0], 'fixed' => [0, 0, 0], 'with' => [0, 0, 0]]; $sup = 0; $supRead = 0; $odd = 0;
+    $tr6 = ['posture' => [], 'service' => []]; $signup6 = []; $fixMode = []; $uMode = [];   // sales: today → the read fixed, Part U off → with Part U
     $notRead = 0; $out = 0; $stop6 = null; $asked = []; $err = []; $same = []; $differ = []; $judged6 = 0;
     foreach ($seen as [$role, $cust]) {
         $cid = (int)$cust['id'];
@@ -740,14 +741,26 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
             $standing = CustomerStanding::of(!empty($s6['ok']) && is_array($s6['data'] ?? null) ? $s6['data'] : null, CustomerStanding::leadFlag($cust));
             bump($st[$role], $standing);
             $legacy = $tools->getCustomerServices($cid);   // today's, through the installed path
+            $fixed = $t6->getCustomerServices($cid);       // the same lenient read, through the services list: Part U still off
             $b = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $legacy, false, null)), $statusTexts);
+            $f = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $fixed, false, null)), $statusTexts);
             $a = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $s6, true, $standing)), $statusTexts);
             $judged6++;
+            if ($role === 'sales') {
+                bump($tr6['posture'], $b['posture'] . ' → ' . $f['posture'] . ' → ' . $a['posture']);
+                bump($tr6['service'], '"' . $b['service'] . '" → "' . $f['service'] . '" → "' . $a['service'] . '"');
+                if ($standing === 'existing' && $b['posture'] === 'sign-up in progress') {
+                    $signup6[$cid] = true;
+                    if ($f['posture'] === 'service mode') $fixMode[$cid] = true;
+                    if ($a['posture'] === 'service mode') $uMode[$cid] = true;
+                }
+            }
             if ($standing === 'existing' && $b['status'] === LEGACY_STATUS[0]) $fd6[$cid] = true;
             if ($role === 'sales' && $b['posture'] === 'sign-up in progress' && $a['posture'] === 'welcome back (former customer)') $back6[$cid] = true;
             if ($role === 'support') {
                 $sup++;
                 $w['today'][0] += $b['words']; $w['today'][1] += $b['codes']; $w['today'][2] += $b['other'];
+                $w['fixed'][0] += $f['words']; $w['fixed'][1] += $f['codes']; $w['fixed'][2] += $f['other'];
                 $w['with'][0] += $a['words']; $w['with'][1] += $a['codes']; $w['with'][2] += $a['other'];
             }
             // where the installed path answered too: do the two name the same services?
@@ -786,14 +799,25 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
     ]);
     $mark = $parts !== [] ? ' — PARTIAL: ' . implode('; ', $parts) . ', so these are the least it can be' : '';
     if ($mark !== '') partly('N-SU6 covers the chats read only: ' . implode('; ', $parts));
-    line('  of them: ' . count($fd6) . ' paying client(s) (a live service) called "Prospect, not yet a customer" today, no longer with Part U (F-D); '
+    if ($tr6['posture'] !== []) {
+        line('  sales, what the assistant is told: today → the read fixed, Part U still off → the read fixed, Part U on');
+        foreach (['posture' => 'the posture', 'service' => 'the CUSTOMER Service line'] as $k => $title) {
+            $c = $tr6[$k]; arsort($c); line('    ' . $title . ':');
+            foreach ($c as $t => $n) line('      ' . $t . ': ' . $n);
+        }
+    }
+    line('  of them: ' . count($signup6) . ' paying client(s) (a live service) on sales told today they are "a sign-up in progress"; with the read fixed, '
+        . count($fixMode) . ' of them told they are an existing customer, Part U still off (' . count($uMode) . ' with Part U on)' . $mark);
+    line('  and: ' . count($fd6) . ' paying client(s) (a live service) called "Prospect, not yet a customer" today, no longer with Part U (F-D); '
         . count($back6) . ' former customer(s) on sales welcomed back instead of "a sign-up in progress"' . $mark);
-    if ($sup > 0) line(sprintf('  support\'s service lines: today %d as words, %d as "status N", %d another way · with Part U %d as words, %d as "status N", %d another way (%d support chat(s))',
-        $w['today'][0], $w['today'][1], $w['today'][2], $w['with'][0], $w['with'][1], $w['with'][2], $sup));
+    if ($sup > 0) line(sprintf('  support\'s service lines: today %d as words, %d as "status N", %d another way · the read fixed, Part U off: %d, %d, %d · with Part U %d as words, %d as "status N", %d another way (%d support chat(s))',
+        $w['today'][0], $w['today'][1], $w['today'][2], $w['fixed'][0], $w['fixed'][1], $w['fixed'][2], $w['with'][0], $w['with'][1], $w['with'][2], $sup));
     if ($eOn || $shop) inconclusive(($eOn ? 'Part E reads ON: it answers existing customers itself' : 'an outside assistant answers (shopbot_ai_url): it is sent no standing') . ', so the prompts above are not what is sent');
     $all = [];
     foreach ($st as $r => $c) foreach ($c as $k => $n) bump($all, $k, $n);
-    forOwner('N-SU6: were Part U to read services as the rest of the plugin does: by chat ' . counts($all, STANDINGS) . '; '
+    forOwner('N-SU6: ' . count($signup6) . ' paying client(s) on sales told today they are a sign-up in progress; with the services read as the rest of the plugin reads them, '
+        . count($fixMode) . ' told they are a customer, Part U still off' . $mark);
+    forOwner('N-SU6: and were Part U on, reading that way: by chat ' . counts($all, STANDINGS) . '; '
         . count($fd6) . ' paying client(s) no longer called a prospect; ' . count($back6) . ' former customer(s) welcomed back' . $mark);
 });
 
