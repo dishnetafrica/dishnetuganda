@@ -294,6 +294,7 @@ final class UcrmClientServices
     /** Pure: the rule alone. */
     public static function check($a, int $clientId): UcrmServicesResult
     {
+        if ($clientId <= 0) return UcrmServicesResult::refused('no client');   // added in step 1 (§6.6)
         if (!is_array($a)) return UcrmServicesResult::refused('not a list');
         if (count($a) === 1 && array_key_exists('raw', $a) && !is_array($a['raw']))
             return UcrmServicesResult::refused('not JSON');
@@ -334,8 +335,13 @@ final class UcrmServicesNotRead extends \RuntimeException {}
 PHP has no package scope, so the two factories must be public for `check()` to call them. The constructor is
 private, and the scan keeps the factories inside `lib/UcrmClientServices.php`. `ok` and `why` are private and read
 through `ok()` and `why()`: PHP 7.4 has no `readonly` (SAFETY.md RULE 5), and a public field could be set to `true`
-on a refusal. **MEASURED** in scratch (PHP 8.3.6, `v4/result4.php`): writing or reading `->ok` from outside the
-class is an `Error`.
+on a refusal. Writing a field from outside is an `Error`; reading or testing one, by any name (`??`, `isset`,
+`empty`), throws a `LogicException` from `__get` and `__isset`. Without them `->rows ?? []` gave `[]` and
+`->ok ?? true` gave `true` for a refusal, silently (**MEASURED** by the step-1 review; the build's case B09).
+
+**Step 1 adds a first line to `check()`**: a client id of 0 or less is `no client`, as in `read()`. Under the sketch
+above without it, `check([], 0)` was ok and `check(<own rows>, 0)` was `a row for another client`; a rule applied
+without a client id must pass nothing (§2.1). The readings script's copy carries it.
 
 A caller reaches `rows()` in one of two forms only (§6.4): on one line, `$r->ok() ? $r->rows() : <fallback>`
 (form A); or inside a block opened by `if ($r->ok()) {` (form B):
@@ -390,6 +396,9 @@ test's exit status (`php "$t" || fail=1`), and `QfCtx::run` catches only `Throwa
 
 - `rows()` **throws** `UcrmServicesNotRead` when `ok()` is false. A caller that forgets `ok()` fails loudly, never
   silently (MEASURED in scratch, `v2/rule2.php`, and again with private fields, `v4/result4.php`).
+- A field read or tested from outside (`->rows ?? []`, `->ok ?? true`, `isset`, `empty`) throws a `LogicException`
+  (the build's B09). `get_object_vars()` from outside gives `[]` and cannot be made to throw (B10): only the scan
+  (§6.4) can refuse it.
 - A `foreach` over the result object itself throws (`getIterator`). Without that, a `foreach` from outside walks
   only visible fields; all three are private, so it would run 0 times, silently (**MEASURED** in scratch,
   `v4/result4.php`, a class with private fields and no interfaces).
@@ -706,6 +715,12 @@ reason assertion catches it); W10 the reason built from `lastError['response']` 
 that does not throw (the `count` case); W14 `isConfigured()` not asked (the unconfigured case); W15 the wrapper
 keeps today's id-and-status rule when no client id is given (the wrapper case).
 
+**Added by the build (step 1)**: cases for a row whose `status` is `"1"` (`a row with no integer status`), a client
+whose `get()` throws a `TypeError` (`threw TypeError`), every read logging and printing nothing, and every field read
+or test throwing; with weakened copies X1–X12 beside W1–W15 (X1 `check()`'s no-client line, X8 `\Exception` caught
+for `\Throwable`, X9 presence for `is_int` on `status`, X10 a logged error, X11 and X12 no `__isset` or `__get`,
+and others). The build's harness runs them all: 111 cases, 27 of 27 copies caught (§6.6).
+
 **MEASURED** in scratch (PHP 8.3.6), three copies, each with `ok` and `why` as public fields (v3's form):
 - `check()`'s cases, each asserting `ok` and the reason, and W1–W6 and W9 (`v3/rule3.php`). Each was caught as
   named. Also measured: W9 against `ok`-only assertions is caught by nothing, as the second review found.
@@ -902,7 +917,8 @@ whose result goes to `implode()`).
 - The result is always assigned to a local. It is never returned, passed to a function, or placed in an array.
   `lib/UcrmClientServices.php` itself is exempt: its `read()` returns `check()`'s result.
 - Forbidden on the variable itself (not followed by `->`): `?? []`, `?: []`, `(array)`, `empty(`, `count(`,
-  `json_encode(`, a bare `foreach`, `=> $r` (into an array, so a response), and copying it to another variable.
+  `json_encode(`, `get_object_vars(`, a bare `foreach`, `=> $r` (into an array, so a response), and copying it to
+  another variable. Also forbidden: a field read, `$r->ok`, `$r->why` or `$r->rows` not followed by `(`.
 - `->rows()` appears in one of two forms, and only these (§2.3):
   - **form A**: `$r->ok() ? $r->rows() : <fallback>`, on one line, one variable (§2.1's wrapper, §2.6's lenient
     form, S3, S5);

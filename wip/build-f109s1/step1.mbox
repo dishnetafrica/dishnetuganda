@@ -1,0 +1,1181 @@
+From 305fd51eddf3d86595b2789af2c390578866888f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:21:54 +0000
+Subject: [PATCH] =?UTF-8?q?F-109-S1=20step=201:=20lib/UcrmClientServices.p?=
+ =?UTF-8?q?hp,=20the=20one=20shared=20read=20of=20a=20client's=20services?=
+ =?UTF-8?q?=20(root=20docs/83=20=C2=A72)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+One GET of clients/services?clientId=N&limit=100, each row checked by its own
+integer clientId, id and status; a full page, a non-list, non-JSON or a row for
+another client is refused with a fixed reason. The result cannot be read as "no
+services": rows() throws on a refusal, and count, json_encode, foreach and any
+field read or test throw. Nothing logged, no cache. PHP 7.4 only.
+
+tests/test_ucrm_client_services.php: 111 cases, each asserting ok() and the exact
+why(); tests/test_ucrm_client_services_mutants.php: 27 of 27 weakened copies
+caught. No site uses it yet (§6.6 step 4); 5.18.109's boundary (section ZB) reads
+the three files as undeclared until this release declares its own layer.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01NLLxemD2KphmijUXwa8jRp
+---
+ .../lib/UcrmClientServices.php                | 220 +++++++
+ .../tests/test_ucrm_client_services.php       | 605 ++++++++++++++++++
+ .../test_ucrm_client_services_mutants.php     | 303 +++++++++
+ 3 files changed, 1128 insertions(+)
+ create mode 100644 dishnet-hybrid-sudan/lib/UcrmClientServices.php
+ create mode 100644 dishnet-hybrid-sudan/tests/test_ucrm_client_services.php
+ create mode 100644 dishnet-hybrid-sudan/tests/test_ucrm_client_services_mutants.php
+
+diff --git a/dishnet-hybrid-sudan/lib/UcrmClientServices.php b/dishnet-hybrid-sudan/lib/UcrmClientServices.php
+new file mode 100644
+index 0000000..005425a
+--- /dev/null
++++ b/dishnet-hybrid-sudan/lib/UcrmClientServices.php
+@@ -0,0 +1,220 @@
++<?php
++declare(strict_types=1);
++
++/**
++ * UcrmClientServices — a client's uCRM services, read one way only, every row checked by its own clientId. F-109-S1, in
++ * the small release of its own that follows 5.18.109 and carries this fix alone (root docs/83 §2, §6.1; the owner's
++ * Q1 (a), 31 Dec 2026). The release's number is given at its cut.
++ *
++ * F-109-S1 (root docs/83 §1). On Uganda, on 31 Dec 2026, uCRM answered the per-client services path with HTTP 405 for
++ * 33 of 33 clients, and the plugin took that null for "no services". The services list filtered by client answered all
++ * 33. So a client's services are read by read() alone, which sends one GET, clients/services?clientId=N&limit=100
++ * (§2.2), and judges the answer by check(), the one rule (§2.3):
++ *
++ *   - a list, an empty one included, of fewer than LIMIT rows: a full page may have been cut, so it is refused, never
++ *     paged (§2.4, Q8);
++ *   - every row a record whose clientId is an integer EQUAL to the asked client's, with an integer id and an integer
++ *     status. A row with no clientId is refused, never taken for the asked client's; so no other client's service, or
++ *     its plan name, can pass when uCRM ignores the filter.
++ *
++ * A refusal is never "no services" (§2.5). The result, a UcrmServicesResult, answers ok() and why() always, and rows()
++ * only when ok(): on a refusal rows() throws UcrmServicesNotRead. A foreach, count() or json_encode() of the result
++ * itself always throws, and so does a field read or tested from outside (`$r->rows ?? []`, `$r->ok ?? true`, isset(),
++ * empty()), so a caller that forgets ok() fails loudly instead of showing, sending or deciding on an empty list. why()
++ * is '' when ok, otherwise one fixed reason, never uCRM's text, its body or the cURL message:
++ *
++ *   read(), before or instead of check():  no client · no uCRM client · threw <class> · HTTP <code> · no connection
++ *                                            · failed
++ *   check():                                no client · not a list · not JSON · full page · a row that is not a record
++ *                                            · a row with no integer clientId · a row for another client
++ *                                            · a row with no integer id · a row with no integer status
++ *
++ * read() never throws. It caches nothing (§2.7) and logs nothing: each caller logs its own line with why() and no
++ * client data (§2.8). It needs only the client's get(); it asks getLastError() and isConfigured() where the client has
++ * them, so a duck-typed client with get() alone is read as before. A caller reaches rows() only as
++ * `$r->ok() ? $r->rows() : <fallback>` on one line, or inside a block opened by `if ($r->ok()) {` (§2.3, §6.4).
++ *
++ * No dependencies; no configuration. PHP 7.4 only (SAFETY.md RULE 5): the #[\ReturnTypeWillChange] line is a comment
++ * on PHP 7.4 and keeps PHP 8.1 and later quiet. Tested by tests/test_ucrm_client_services.php, and its weakened copies
++ * by tests/test_ucrm_client_services_mutants.php.
++ */
++final class UcrmClientServices
++{
++    /** One page, asked for and refused when full (root docs/83 §2.4): a page of exactly LIMIT rows may be cut. */
++    const LIMIT = 100;
++
++    /** The one GET (root docs/83 §2.2): the services list, filtered by client; no status filter (callers filter). */
++    private static function path(int $clientId): string
++    {
++        return 'clients/services?clientId=' . $clientId . '&limit=' . self::LIMIT;
++    }
++
++    /**
++     * One GET, then check(). Never throws: every failure is a refusal with a fixed reason (root docs/83 §2.3).
++     *
++     * With no GET: a client id of 0 or less is 'no client'; a missing client, one with no get(), or one whose
++     * isConfigured() exists and does not answer true is 'no uCRM client' (CrmApiClient::fromUcrm() builds an empty
++     * client when nothing is configured, and its get() would fail as a cURL error, so read 'no connection').
++     * A throwable is 'threw <class>'. A null answer is named from the client's getLastError(), where it has one:
++     * 'no connection' when it holds a cURL error, 'HTTP <code>' when it holds an integer HTTP code, else 'failed'.
++     * CrmApiClient sets its last error on every null return, so it is this request's own.
++     */
++    public static function read($crm, int $clientId): UcrmServicesResult
++    {
++        if ($clientId <= 0) return UcrmServicesResult::refused('no client');
++        if (!is_object($crm) || !method_exists($crm, 'get')) return UcrmServicesResult::refused('no uCRM client');
++        try {
++            if (method_exists($crm, 'isConfigured') && $crm->isConfigured() !== true) {
++                return UcrmServicesResult::refused('no uCRM client');
++            }
++            $answer = $crm->get(self::path($clientId));
++            if ($answer === null) return UcrmServicesResult::refused(self::failure($crm));
++        } catch (\Throwable $e) {
++            return UcrmServicesResult::refused('threw ' . self::className($e));
++        }
++        return self::check($answer, $clientId);
++    }
++
++    /**
++     * Pure: the rule alone (root docs/83 §2.3). The answer as the client's get() gives it: a decoded JSON list, null,
++     * or ['raw' => <text>] for a 2xx that was not JSON or was a JSON scalar (CrmApiClient). Checked in this order, and
++     * the first fault found is the reason. Without a client id nothing passes: an answer is judged against its client.
++     *
++     * That first line is not in root docs/83 §2.3's text of check(): step 1 (§6.6) adds it, deliberately, and it is
++     * stricter. Under that text check([], 0) is ok and check(<own rows>, 0) is 'a row for another client'; here both
++     * are 'no client' (cases C02 to C04; X1 is its weakened copy). A copy of this rule, the readings script of §6.6
++     * step 2, must carry it, and its comparison must run C02 to C04.
++     */
++    public static function check($answer, int $clientId): UcrmServicesResult
++    {
++        if ($clientId <= 0) return UcrmServicesResult::refused('no client');
++        if (!is_array($answer)) return UcrmServicesResult::refused('not a list');
++        if (count($answer) === 1 && array_key_exists('raw', $answer) && !is_array($answer['raw'])) {
++            return UcrmServicesResult::refused('not JSON');
++        }
++        if ($answer !== [] && array_keys($answer) !== range(0, count($answer) - 1)) {
++            return UcrmServicesResult::refused('not a list');
++        }
++        if (count($answer) >= self::LIMIT) return UcrmServicesResult::refused('full page');
++        foreach ($answer as $row) {
++            if (!is_array($row)) return UcrmServicesResult::refused('a row that is not a record');
++            if (!is_int($row['clientId'] ?? null)) return UcrmServicesResult::refused('a row with no integer clientId');
++            if ($row['clientId'] !== $clientId) return UcrmServicesResult::refused('a row for another client');
++            if (!is_int($row['id'] ?? null)) return UcrmServicesResult::refused('a row with no integer id');
++            if (!is_int($row['status'] ?? null)) return UcrmServicesResult::refused('a row with no integer status');
++        }
++        return UcrmServicesResult::read($answer);
++    }
++
++    /** Why a GET answered null, from the client's last error: a fixed reason, never its response or cURL message. */
++    private static function failure($crm): string
++    {
++        $last = method_exists($crm, 'getLastError') ? $crm->getLastError() : [];
++        if (!is_array($last)) $last = [];
++        if (isset($last['curl_error']) && $last['curl_error'] !== '') return 'no connection';
++        if (is_int($last['http_code'] ?? null) && $last['http_code'] > 0) return 'HTTP ' . $last['http_code'];
++        return 'failed';
++    }
++
++    /** A throwable's class. An anonymous class's name carries its file after a NUL byte: that part is left out. */
++    private static function className(\Throwable $e): string
++    {
++        $name = get_class($e);
++        $nul  = strpos($name, "\0");
++        return $nul === false ? $name : substr($name, 0, $nul);
++    }
++}
++
++/**
++ * What UcrmClientServices::read() and ::check() give (root docs/83 §2.3, §2.5). ok() and why() always; rows() only
++ * after ok() answered true. The constructor and the three fields are private, read through ok(), why() and rows():
++ * PHP 7.4 has no readonly, and a public field could be set to true on a refusal. The two factories are public only
++ * because PHP has no package scope and check() must call them; the source scan (§6.4) keeps them inside this file.
++ * Writing a field from outside is an Error; reading or testing one, by any name, throws a LogicException (__get,
++ * __isset). get_object_vars() from outside gives [] and cannot be made to throw: the source scan (§6.4) must
++ * forbid it.
++ */
++final class UcrmServicesResult implements \IteratorAggregate, \Countable, \JsonSerializable
++{
++    /** @var bool true only when every row passed check() */
++    private $ok;
++    /** @var string '' when ok; otherwise a fixed reason, never uCRM's text */
++    private $why;
++    /** @var array|null the rows when ok; null on a refusal */
++    private $rows;
++
++    private function __construct(bool $ok, string $why, ?array $rows)
++    {
++        $this->ok   = $ok;
++        $this->why  = $why;
++        $this->rows = $rows;
++    }
++
++    /** For check() alone: every row passed. */
++    public static function read(array $rows): self
++    {
++        return new self(true, '', $rows);
++    }
++
++    /** For read() and check() alone: a refusal, with its fixed reason. */
++    public static function refused(string $why): self
++    {
++        return new self(false, $why, null);
++    }
++
++    public function ok(): bool
++    {
++        return $this->ok;
++    }
++
++    public function why(): string
++    {
++        return $this->why;
++    }
++
++    /** The rows, when ok(). On a refusal it throws: a refusal is never "no services". */
++    public function rows(): array
++    {
++        if (!$this->ok || $this->rows === null) throw new UcrmServicesNotRead('services not read: ' . $this->why);
++        return $this->rows;
++    }
++
++    /** Always throws: iterate rows(), after testing ok(). Otherwise a foreach over the result ran 0 times, silently. */
++    public function getIterator(): \Traversable
++    {
++        throw new \LogicException('a services result is not iterated: iterate rows(), after testing ok()');
++    }
++
++    /** Always throws: count rows(), after testing ok(). Otherwise PHP 7.4 would warn and count 1, "one service". */
++    public function count(): int
++    {
++        throw new \LogicException('a services result is not counted: count rows(), after testing ok()');
++    }
++
++    /** Always throws: send rows() or null, never the result. Encoded, it would read on a screen as "no services". */
++    #[\ReturnTypeWillChange]
++    public function jsonSerialize()
++    {
++        throw new \LogicException('a services result is not sent: send rows() or null');
++    }
++
++    /**
++     * Always throws: test ok(), never a field. The fields are private, so from outside `??`, isset() and empty() read
++     * them as absent, with no error: `$r->rows ?? []` gave [] and `$r->ok ?? true` gave true for a refusal, silently.
++     */
++    public function __isset($name): bool
++    {
++        throw new \LogicException('a services result has no field to test: test ok(), then read rows() or why()');
++    }
++
++    /** Always throws: read ok(), why(), rows(). Otherwise a name it lacks (`$r->services`) was a warning and null. */
++    public function __get($name)
++    {
++        throw new \LogicException('a services result has no field to read: read ok(), why() and rows() after ok()');
++    }
++}
++
++/** rows() on a refusal (root docs/83 §2.5): a caller that did not test ok() fails loudly, never silently. */
++final class UcrmServicesNotRead extends \RuntimeException
++{
++}
+diff --git a/dishnet-hybrid-sudan/tests/test_ucrm_client_services.php b/dishnet-hybrid-sudan/tests/test_ucrm_client_services.php
+new file mode 100644
+index 0000000..f5cef12
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/test_ucrm_client_services.php
+@@ -0,0 +1,605 @@
++<?php
++declare(strict_types=1);
++/**
++ * test_ucrm_client_services.php — F-109-S1, the small release of its own that follows 5.18.109 (root docs/83 §6.1, the
++ * owner's Q1 (a)): the one read of a client's uCRM services, lib/UcrmClientServices.php, alone — its rule (check()), its
++ * one GET (read()) and its result (UcrmServicesResult), over the table of root docs/83 §6.1.
++ *
++ * On Uganda the per-client services path answered HTTP 405 for every client asked on 31 Dec 2026, and the plugin read
++ * that null as "no services"; the services list filtered by client answered (root docs/83 §1.1). Every case here asserts
++ * ok() AND the exact why() ('' when ok), never ok() alone, and every GET goes to a fake that records each path asked:
++ * the one path is clients/services?clientId=7&limit=100, and no per-client or hyphenated path is ever asked.
++ *
++ *   L  the read logs nothing and prints nothing (root docs/83 §2.8): PHP's log goes to a file of this run's own, and
++ *      every read() and check() of sections R and C runs with its output captured; L0 is the control, L1 the verdict
++ *   R  read() over the table, each case with a fresh path-recording fake; and check() alone over each answer
++ *   C  check() alone, for what read() never hands it; C02 to C04 are check()'s own client-id guard, which root docs/83
++ *      §2.3's text of check() does not have (step 1 adds it, stricter), so a copy of the rule must run them too
++ *   B  the result itself: rows() throws on every refusal; a foreach, count() and json_encode() of any result throw; a
++ *      field read or tested from outside throws (`->rows ?? []`, `->ok ?? true`, isset, empty, a name it lacks); what
++ *      (array), empty() and get_object_vars() give (the source scan, root docs/83 §6.4, must forbid them); its shape
++ *   K  the kept wrapper DishNetTools::strictServiceRows (root docs/83 §2.1): with no client id null for every answer,
++ *      [] too; with one, check()'s rows or null
++ *   P  the paths: the §6.4 pattern's control; every path any fake was asked; the file under test scanned
++ *   E  the strict error handler: every PHP warning, notice or deprecation is a failure (§2.5); its own control
++ *   S  PHP 7.4 (SAFETY.md RULE 5): the file under test uses nothing PHP 7.4 lacks; the scan's own control
++ *
++ *   php tests/test_ucrm_client_services.php [--lib=PATH]
++ *
++ * The file under test is --lib, else UCS_LIB, else this plugin's lib/UcrmClientServices.php, so that
++ * tests/test_ucrm_client_services_mutants.php can run these very cases on each weakened copy. Section K tests §2.1's
++ * wrapper from its design text below (UCS_WRAPPER_FILE names another copy of it) until step 4 of root docs/83 §6.6 puts
++ * it in lib/DishNetTools.php: K4 says when that has happened, and fails then, so that this case moves to the real one.
++ *
++ * Every client id, row and plan name is fictitious. Nothing leaves the process; dependency-free; prints one line per
++ * assertion and a summary, and exits non-zero on any FAIL. PHP 7.4 compatible.
++ */
++
++/** §2.1's wrapper, verbatim, inside a class of its own. Its markers are read by test_ucrm_client_services_mutants.php. */
++const UCS_DESIGN_WRAPPER = <<<'UCS_WRAPPER'
++<?php
++declare(strict_types=1);
++final class UcsDesignWrapper
++{
++    /** Kept by SAFETY.md RULE 1. A services answer cannot be judged without its client: with no client id it refuses. */
++    public static function strictServiceRows($answer, int $clientId = 0): ?array
++    {
++        if ($clientId <= 0) return null;
++        $r = \UcrmClientServices::check($answer, $clientId);
++        return $r->ok() ? $r->rows() : null;
++    }
++}
++UCS_WRAPPER;
++
++/** The one GET for client 7 (root docs/83 §2.2). */
++const UCS_PATH = 'clients/services?clientId=7&limit=100';
++/** Root docs/83 §6.4's pattern: the per-client path in its six spellings, and the hyphenated probe. */
++const UCS_OLD_PATH_RE = '#clients/(?!services[/?\'"])[^;\n]*?/services|clients-services#';
++/** A word put into uCRM's answers, error texts and exceptions: it must reach no why(). */
++const UCS_MARKER = 'UCS-MARKER-WORD';
++
++$opt = getopt('', ['lib:']);
++$UCS_LIB = (string)($opt['lib'] ?? (getenv('UCS_LIB') ?: dirname(__DIR__) . '/lib/UcrmClientServices.php'));
++
++// This run's own temporary folder (the design wrapper's file, and PHP's log from section L on), removed when the run
++// ends. What that log holds, a fatal error included, goes to stderr first: it is shown, never lost with the folder.
++$UCS_TMP = rtrim((string)(getenv('TMPDIR') ?: sys_get_temp_dir()), '/') . '/ucs-' . getmypid() . '-' . bin2hex(random_bytes(3));
++mkdir($UCS_TMP, 0700, true);
++register_shutdown_function(function () use ($UCS_TMP) {
++    $log = $UCS_TMP . '/php.log';
++    clearstatcache(true, $log);
++    if (is_file($log) && filesize($log) > 0) fwrite(STDERR, "PHP's log of this run:\n" . (string)file_get_contents($log));
++    exec('rm -rf ' . escapeshellarg($UCS_TMP));
++});
++
++$pass = 0; $fail = 0;
++function ucs_is(bool $c, string $m, string $d = ''): void
++{
++    global $pass, $fail;
++    if ($c) { $pass++; echo "  ok   {$m}\n"; }
++    else    { $fail++; echo "  FAIL {$m}" . ($d !== '' ? "\n       " . substr($d, 0, 900) : '') . "\n"; }
++}
++function ucs_done(): void
++{
++    global $pass, $fail;
++    printf("\n%d passed, %d failed\n", $pass, $fail);
++    exit($fail === 0 ? 0 : 1);
++}
++/** A value for a message: short, one line, NUL bytes shown. */
++function ucs_show($v): string
++{
++    return str_replace("\0", '\\0', (string)json_encode($v, JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
++}
++/** The class of what $f throws, or '' when it returns. */
++function ucs_throws(callable $f): string
++{
++    try { $f(); return ''; } catch (\Throwable $e) { return get_class($e); }
++}
++
++// ═══ The strict error handler (root docs/83 §2.5): every diagnostic is recorded, and thrown once the file is loaded. ═══
++// While the file under test loads, a diagnostic is only recorded: a throw raised while PHP links a class is fatal.
++$UCS_DIAG = [];
++$UCS_THROW = false;
++set_error_handler(function (int $no, string $msg, string $file = '', int $line = 0): bool {
++    global $UCS_DIAG, $UCS_THROW;
++    $UCS_DIAG[] = "[{$no}] {$msg} at " . basename($file) . ":{$line}";
++    if ($UCS_THROW) throw new \ErrorException($msg, 0, $no, $file, $line);
++    return true;
++});
++
++echo "lib under test: {$UCS_LIB}\n";
++echo "\nE. The strict error handler\n";
++if (!is_file($UCS_LIB)) { ucs_is(false, 'E0 the file under test exists', $UCS_LIB); ucs_done(); }
++require $UCS_LIB;
++$wrapperFile = (string)(getenv('UCS_WRAPPER_FILE') ?: '');
++if ($wrapperFile === '') {
++    $wrapperFile = $UCS_TMP . '/design_wrapper.php';
++    file_put_contents($wrapperFile, UCS_DESIGN_WRAPPER);
++}
++require $wrapperFile;
++ucs_is($UCS_DIAG === [], 'E0 the file under test and the wrapper load with no warning, notice or deprecation', implode(' | ', $UCS_DIAG));
++$UCS_DIAG = [];
++$UCS_THROW = true;
++$ctl = ucs_throws(function () { $none = null; foreach ($none as $x) { } });
++ucs_is($ctl === 'ErrorException' && count($UCS_DIAG) === 1,
++    'E1 control: under the handler a foreach over null throws ErrorException (without it, it would run 0 times)',
++    $ctl . ' ' . implode(' | ', $UCS_DIAG));
++$UCS_DIAG = [];
++
++// ═══ The read logs nothing and prints nothing (root docs/83 §2.8). Without a file of its own, error_log() on the CLI
++// writes to stderr, which the weakened-copy harness folds into the output it scans only for FAIL lines. ═══
++/** The non-empty lines of the log file $f; [] when it does not exist. */
++function ucs_log_lines(string $f): array
++{
++    clearstatcache(true, $f);
++    if (!is_file($f)) return [];
++    return array_values(array_filter(explode("\n", (string)file_get_contents($f)), function ($l) { return trim($l) !== ''; }));
++}
++$UCS_PRINTED = '';                               // what the captured calls printed
++$UCS_QUIET = 0;                                  // how many calls ran captured
++/** $f run with its output captured: what it printed is added to $UCS_PRINTED; what it returns or throws passes on. */
++function ucs_quiet(callable $f)
++{
++    global $UCS_PRINTED, $UCS_QUIET;
++    $UCS_QUIET++;
++    ob_start();
++    try { return $f(); } finally { $UCS_PRINTED .= (string)ob_get_clean(); }
++}
++echo "\nL. The read logs nothing and prints nothing (root docs/83 §2.8): the control\n";
++$ctlLog = $UCS_TMP . '/control.log';
++$setCtl = ini_set('error_log', $ctlLog);
++error_log('UCS planted line ' . UCS_MARKER);
++$ctlOut = ucs_quiet(function () { echo 'UCS planted output'; return 'returned'; });
++$ctlLines = ucs_log_lines($ctlLog);
++ucs_is($setCtl !== false && count($ctlLines) === 1 && strpos($ctlLines[0], 'UCS planted line') !== false
++    && $UCS_PRINTED === 'UCS planted output' && $ctlOut === 'returned' && $UCS_QUIET === 1,
++    "L0 control: one planted error_log() line reaches this run's own log file, and one planted echo is captured",
++    ucs_show([$setCtl, $ctlLines, $UCS_PRINTED, $ctlOut, $UCS_QUIET]));
++$UCS_LOG = $UCS_TMP . '/php.log';                // from here to L1, PHP's log is this file
++ini_set('error_log', $UCS_LOG);
++$UCS_PRINTED = '';
++$UCS_QUIET = 0;
++
++// ═══ Fakes (root docs/83 §6.2): each records every path asked; anything it does not model answers null, never []. ═══
++
++/** A uCRM client as the plugin's CrmApiClient answers: get() and getLastError(). */
++class UcsFake
++{
++    /** @var string[] every path any fake was asked, in order, over the whole run */
++    public static $asked = [];
++    /** @var string[] the paths this fake was asked */
++    public $paths = [];
++    /** @var mixed what the list path answers */
++    protected $answer;
++    /** @var array the last error it sets when that answer is null */
++    protected $last;
++    /** @var \Throwable|null thrown by get() instead of an answer */
++    protected $throw;
++    /** @var array */
++    protected $lastError = [];
++
++    public function __construct($answer, array $last = [], ?\Throwable $throw = null)
++    {
++        $this->answer = $answer; $this->last = $last; $this->throw = $throw;
++    }
++
++    public function get(string $path)
++    {
++        self::$asked[] = $path;
++        $this->paths[] = $path;
++        if ($this->throw !== null) throw $this->throw;
++        if ($path === UCS_PATH) {
++            if ($this->answer === null) $this->lastError = $this->last;
++            return $this->answer;
++        }
++        if (preg_match('#^/?clients/\d+/services#', $path)) {           // the per-client path, as uCRM answers it on Uganda
++            $this->lastError = ['http_code' => 405, 'response' => ['code' => 405, 'message' => 'Method Not Allowed']];
++            return null;
++        }
++        $this->lastError = ['http_code' => 404, 'response' => 'not modelled by this fake'];
++        return null;
++    }
++
++    public function getLastError(): array
++    {
++        return $this->lastError;
++    }
++
++    /** Whether this fake offers $w to read(): in its answer, its last error or its exception's message. */
++    public function offers(string $w): bool
++    {
++        return strpos((string)json_encode([$this->answer, $this->last]), $w) !== false
++            || ($this->throw !== null && strpos($this->throw->getMessage(), $w) !== false);
++    }
++}
++
++/** The same, with isConfigured(). Unconfigured, get() fails as the plugin's empty client does: a cURL error. */
++class UcsFakeConfigurable extends UcsFake
++{
++    /** @var bool */
++    private $configured;
++
++    public function __construct($answer, bool $configured)
++    {
++        parent::__construct($answer);
++        $this->configured = $configured;
++    }
++
++    public function isConfigured(): bool
++    {
++        return $this->configured;
++    }
++
++    public function get(string $path)
++    {
++        if ($this->configured) return parent::get($path);
++        self::$asked[] = $path;
++        $this->paths[] = $path;
++        $this->lastError = ['curl_error' => 'URL rejected: No host part in the URL'];
++        return null;
++    }
++}
++
++/** A duck-typed client with get() alone, as some of the plugin's test fakes are. */
++class UcsGetOnly
++{
++    /** @var string[] */
++    public $paths = [];
++    /** @var mixed */
++    private $answer;
++
++    public function __construct($answer)
++    {
++        $this->answer = $answer;
++    }
++
++    public function get(string $path)
++    {
++        UcsFake::$asked[] = $path;
++        $this->paths[] = $path;
++        return $path === UCS_PATH ? $this->answer : null;
++    }
++}
++
++/** An object that is no uCRM client: no get(). */
++class UcsNoGet
++{
++    /** @var string[] */
++    public $paths = [];
++
++    public function fetch(string $path)
++    {
++        $this->paths[] = $path;
++        return [];
++    }
++}
++
++/** $n fictitious service rows of $client, each with an integer clientId, id and status, and a plan name. */
++function ucs_rows(int $n, int $client = 7, int $from = 1): array
++{
++    $o = [];
++    for ($i = $from; $i < $from + $n; $i++) {
++        $o[] = ['id' => $i, 'clientId' => $client, 'status' => 1, 'servicePlanName' => "Test Plan {$i}"];
++    }
++    return $o;
++}
++
++$own2   = ucs_rows(2);
++$own99  = ucs_rows(99);
++$own100 = ucs_rows(100);
++$numKey = json_decode('{"0":{"id":1,"clientId":7,"status":1},"1":{"id":2,"clientId":7,"status":2}}', true);
++$mixed  = array_merge(ucs_rows(1), ucs_rows(1, 8, 9));
++$anon   = new class (UCS_MARKER) extends \RuntimeException {
++};
++$anonName = explode("\0", get_class($anon))[0];
++
++// ═══ The table (root docs/83 §6.1), and the cases §2.3's text adds ═══
++// [id, what, a fresh client, client id, ok, why, the GET (true: exactly one, the list path; false: none; null: no
++// record), the answer check() alone judges the same way (or null: not an answer of that kind)]
++$NO = null;
++$CASES = [
++    ['R01', 'own rows (clientId 7, integer id and status)', function () use ($own2) { return new UcsFake($own2); }, 7, true, '', true, $own2],
++    ['R02', 'an empty list', function () { return new UcsFake([]); }, 7, true, '', true, []],
++    ['R03', '99 own rows', function () use ($own99) { return new UcsFake($own99); }, 7, true, '', true, $own99],
++    ['R04', 'an object with keys "0" and "1", decoding to a list of own rows (§2.5, harmless)',
++        function () use ($numKey) { return new UcsFake($numKey); }, 7, true, '', true, $numKey],
++    ['R05', 'own rows plus one row of client 8', function () use ($mixed) { return new UcsFake($mixed); },
++        7, false, 'a row for another client', true, $mixed],
++    ['R06', 'clientId "7", a string', function () { return new UcsFake([['id' => 1, 'clientId' => '7', 'status' => 1]]); },
++        7, false, 'a row with no integer clientId', true, [['id' => 1, 'clientId' => '7', 'status' => 1]]],
++    ['R07', 'a row with no clientId', function () { return new UcsFake([['id' => 1, 'status' => 1]]); },
++        7, false, 'a row with no integer clientId', true, [['id' => 1, 'status' => 1]]],
++    ['R08', 'id "5", a string (the row carries clientId 7)', function () { return new UcsFake([['id' => '5', 'clientId' => 7, 'status' => 1]]); },
++        7, false, 'a row with no integer id', true, [['id' => '5', 'clientId' => 7, 'status' => 1]]],
++    ['R09', 'a row with no status (the row carries clientId 7)', function () { return new UcsFake([['id' => 5, 'clientId' => 7]]); },
++        7, false, 'a row with no integer status', true, [['id' => 5, 'clientId' => 7]]],
++    ['R10', 'a row that is a string', function () { return new UcsFake(['x']); }, 7, false, 'a row that is not a record', true, ['x']],
++    ['R11', 'null, with http_code 405 (its response carries the marker)',
++        function () { return new UcsFake(null, ['http_code' => 405, 'response' => ['code' => 405, 'message' => UCS_MARKER]]); },
++        7, false, 'HTTP 405', true, $NO],
++    ['R12', 'null, with a curl_error (its message carries the marker)',
++        function () { return new UcsFake(null, ['curl_error' => 'Could not resolve host: ' . UCS_MARKER]); },
++        7, false, 'no connection', true, $NO],
++    ['R13', 'null, with no last error', function () { return new UcsFake(null, []); }, 7, false, 'failed', true, $NO],
++    ['R14', "['raw' => ''], a 2xx that was not JSON", function () { return new UcsFake(['raw' => '']); },
++        7, false, 'not JSON', true, ['raw' => '']],
++    ['R15', '{items: [], totalCount: 0}', function () { return new UcsFake(['items' => [], 'totalCount' => 0]); },
++        7, false, 'not a list', true, ['items' => [], 'totalCount' => 0]],
++    ['R16', '100 own rows', function () use ($own100) { return new UcsFake($own100); }, 7, false, 'full page', true, $own100],
++    ['R17', 'the client throws (its message carries the marker)',
++        function () { return new UcsFake([], [], new \DomainException(UCS_MARKER)); }, 7, false, 'threw DomainException', true, $NO],
++    ['R18', 'client id 0', function () use ($own2) { return new UcsFake($own2); }, 0, false, 'no client', false, $NO],
++    ['R19', 'a client whose isConfigured() answers false', function () { return new UcsFakeConfigurable([], false); },
++        7, false, 'no uCRM client', false, $NO],
++    ['R21', 'no client at all (null)', function () { return null; }, 7, false, 'no uCRM client', null, $NO],
++    ['R22', 'an object with no get()', function () { return new UcsNoGet(); }, 7, false, 'no uCRM client', false, $NO],
++    ['R23', 'a duck-typed client with get() alone: own rows', function () use ($own2) { return new UcsGetOnly($own2); },
++        7, true, '', true, $NO],
++    ['R24', 'a duck-typed client with get() alone: null', function () { return new UcsGetOnly(null); }, 7, false, 'failed', true, $NO],
++    ['R25', 'a client whose isConfigured() answers true: own rows', function () use ($own2) { return new UcsFakeConfigurable($own2, true); },
++        7, true, '', true, $NO],
++    ['R26', 'a scalar answer (a duck-typed client\'s string)', function () { return new UcsFake('services'); },
++        7, false, 'not a list', true, 'services'],
++    ['R27', "['raw' => a page carrying the marker]", function () { return new UcsFake(['raw' => '<html>' . UCS_MARKER . '</html>']); },
++        7, false, 'not JSON', true, ['raw' => '<html>' . UCS_MARKER . '</html>']],
++    ['R28', 'client id -3', function () use ($own2) { return new UcsFake($own2); }, -3, false, 'no client', false, $NO],
++    ['R29', 'an anonymous throwable (its class name carries its file after a NUL byte)',
++        function () use ($anon) { return new UcsFake([], [], $anon); }, 7, false, 'threw ' . $anonName, true, $NO],
++    ['R30', 'the client throws a TypeError, an Error and not an Exception (its message carries the marker)',
++        function () { return new UcsFake([], [], new \TypeError(UCS_MARKER)); }, 7, false, 'threw TypeError', true, $NO],
++    ['R31', 'status "1", a string (the row carries clientId 7 and an integer id)',
++        function () { return new UcsFake([['id' => 5, 'clientId' => 7, 'status' => '1']]); },
++        7, false, 'a row with no integer status', true, [['id' => 5, 'clientId' => 7, 'status' => '1']]],
++];
++
++echo "\nR. read() over the table, with a path-recording fake; check() alone over each answer\n";
++$RESULTS = [];                                   // id => the result read() gave
++$offered = 0;                                    // cases whose fake offered the marker
++foreach ($CASES as [$id, $what, $make, $cid, $wantOk, $wantWhy, $asks, $answer]) {
++    $crm = $make();
++    if ($crm instanceof UcsFake && $crm->offers(UCS_MARKER)) $offered++;
++    try {
++        $r = ucs_quiet(function () use ($crm, $cid) { return UcrmClientServices::read($crm, $cid); });
++    } catch (\Throwable $e) {
++        ucs_is(false, "{$id} read() never throws — {$what}", get_class($e) . ': ' . $e->getMessage());
++        continue;
++    }
++    $RESULTS[$id] = $r;
++    ucs_is($r->ok() === $wantOk && $r->why() === $wantWhy,
++        sprintf("%s read(): ok() %s, why() '%s' — %s", $id, $wantOk ? 'true' : 'false', $wantWhy, $what),
++        'got ok() ' . ucs_show($r->ok()) . ', why() ' . ucs_show($r->why()));
++    if ($asks !== null) {
++        $want = $asks ? [UCS_PATH] : [];
++        ucs_is($crm->paths === $want, "{$id} " . ($asks ? 'one GET, the list path ' . UCS_PATH : 'no GET'), ucs_show($crm->paths));
++    }
++    if ($answer !== null) {
++        try {
++            $c = ucs_quiet(function () use ($answer) { return UcrmClientServices::check($answer, 7); });
++            ucs_is($c->ok() === $wantOk && $c->why() === $wantWhy, "{$id} check() alone judges the answer the same",
++                'got ok() ' . ucs_show($c->ok()) . ', why() ' . ucs_show($c->why()));
++        } catch (\Throwable $e) {
++            ucs_is(false, "{$id} check() alone judges the answer the same", get_class($e) . ': ' . $e->getMessage());
++        }
++    }
++    if ($wantOk && $r->ok()) {
++        $rows = ucs_throws(function () use ($r) { $r->rows(); }) === '' ? $r->rows() : null;
++        $n = 0;
++        if ($rows !== null) foreach ($rows as $row) $n++;
++        $given = $answer !== null ? $answer : $own2;
++        ucs_is($rows === $given && $n === count($given), "{$id} rows() gives the answer's rows, " . count($given) . ' of them', ucs_show($rows));
++    }
++}
++$whys = array_map(function ($r) { return $r->why(); }, $RESULTS);
++$leaks = array_keys(array_filter($whys, function ($w) { return strpos($w, UCS_MARKER) !== false || strpos($w, "\0") !== false
++    || strpos($w, '.php') !== false; }));
++ucs_is(count($RESULTS) === count($CASES) && $offered >= 6 && $leaks === [],
++    "R20 uCRM's text reaches no why(): the marker, offered in {$offered} cases (in a response, a cURL error, a page and three"
++    . ' throwables), is in none, nor a NUL byte or a file', ucs_show(array_intersect_key($whys, array_flip($leaks))));
++
++echo "\nC. check() alone, for what read() never hands it\n";
++// C02 to C04: check()'s own client-id guard. Root docs/83 §2.3's text of check() has no such line: under it C02 would
++// be 'a row for another client' and C03 ok. Step 1 adds it, deliberately and stricter (X1 is its weakened copy); a copy
++// of the rule, the readings script of §6.6 step 2, must carry it, and its comparison must run these three.
++foreach ([
++    ['C01', 'null', null, 7, 'not a list'],
++    ['C02', 'own rows, client id 0', $own2, 0, 'no client'],
++    ['C03', 'an empty list, client id 0', [], 0, 'no client'],
++    ['C04', 'own rows, client id -1', $own2, -1, 'no client'],
++    ['C05', "['raw' => an array]: not the not-JSON form", ['raw' => ['x']], 7, 'not a list'],
++] as [$id, $what, $a, $cid, $why]) {
++    try {
++        $c = ucs_quiet(function () use ($a, $cid) { return UcrmClientServices::check($a, $cid); });
++        ucs_is(!$c->ok() && $c->why() === $why, "{$id} check(): refused, '{$why}' — {$what}", 'got ok() ' . ucs_show($c->ok()) . ', why() ' . ucs_show($c->why()));
++    } catch (\Throwable $e) {
++        ucs_is(false, "{$id} check(): refused, '{$why}' — {$what}", get_class($e) . ': ' . $e->getMessage());
++    }
++}
++
++echo "\nB. The result itself\n";
++$refused = array_filter($RESULTS, function ($r) { return !$r->ok(); });
++$read    = array_filter($RESULTS, function ($r) { return $r->ok(); });
++$sweep = function (array $results, callable $f, string $want): array {
++    $bad = [];
++    foreach ($results as $id => $r) {
++        $got = ucs_throws(function () use ($f, $r) { $f($r); });
++        if ($got !== $want) $bad[$id] = $got === '' ? 'no throw' : $got;
++    }
++    return $bad;
++};
++$bad = $sweep($refused, function ($r) { $r->rows(); }, 'UcrmServicesNotRead');
++ucs_is(count($refused) >= 20 && $bad === [], 'B01 on every refusal (' . count($refused) . ') rows() throws UcrmServicesNotRead', ucs_show($bad));
++$bad = $sweep($RESULTS, function ($r) { foreach ($r as $x) { } }, 'LogicException');
++ucs_is(count($read) >= 5 && $bad === [], 'B02 a foreach over the result throws LogicException, on every refusal and every read ('
++    . count($RESULTS) . ')', ucs_show($bad));
++$bad = $sweep($RESULTS, function ($r) { json_encode(['services' => $r]); }, 'LogicException');
++ucs_is($bad === [], "B03 json_encode(['services' => \$r]) throws LogicException, for every result, refused or read", ucs_show($bad));
++$bad = $sweep($RESULTS, function ($r) { count($r); }, 'LogicException');
++ucs_is($bad === [], 'B04 count($r) throws LogicException, for every result, refused or read', ucs_show($bad));
++$bad = [];
++foreach ($RESULTS as $id => $r) {
++    $keys = array_keys((array)$r);
++    $mangled = array_filter($keys, function ($k) { return strpos((string)$k, "\0UcrmServicesResult\0") === 0; });
++    if (count($keys) !== 3 || count($mangled) !== 3) $bad[$id] = $keys;
++}
++ucs_is($bad === [], 'B05 (array) of a result cannot be made to throw: it gives the three private fields under mangled keys, so'
++    . " neither 'ok' nor 'rows' — the source scan forbids it (§6.4)", ucs_show($bad));
++$bad = array_keys(array_filter($RESULTS, function ($r) { return empty($r); }));
++ucs_is($bad === [], 'B06 empty($r) is false for every result, refusal or not — the source scan forbids it (§6.4)', ucs_show($bad));
++$ref = new \ReflectionClass('UcrmServicesResult');
++$props = [];
++foreach ($ref->getProperties() as $p) $props[$p->getName()] = $p->isPrivate() && !$p->isStatic();
++$ctor = $ref->getConstructor();
++$pub = array_map(function ($m) { return $m->getName(); },
++    (new \ReflectionClass('UcrmClientServices'))->getMethods(\ReflectionMethod::IS_PUBLIC));
++sort($pub);
++ucs_is($ref->isFinal() && (new \ReflectionClass('UcrmClientServices'))->isFinal() && (new \ReflectionClass('UcrmServicesNotRead'))->isFinal()
++    && $ctor !== null && $ctor->isPrivate() && $props === ['ok' => true, 'why' => true, 'rows' => true]
++    && is_subclass_of('UcrmServicesNotRead', 'RuntimeException') && $pub === ['check', 'read'] && UcrmClientServices::LIMIT === 100
++    && $ref->implementsInterface('IteratorAggregate') && $ref->implementsInterface('Countable') && $ref->implementsInterface('JsonSerializable'),
++    'B07 the shape: three final classes; a private constructor and three private fields; read() and check() the only public'
++    . ' methods; LIMIT 100; UcrmServicesNotRead a RuntimeException', ucs_show([$props, $pub]));
++$r = $RESULTS['R11'] ?? null;                    // a refusal read() gave (HTTP 405)
++$wr = $r === null ? 'no R11 result' : ucs_throws(function () use ($r) { $r->ok = true; });
++$rd = $r === null ? 'no R11 result' : ucs_throws(function () use ($r) { return $r->ok; });
++ucs_is($wr === 'Error' && $rd === 'LogicException' && $r->ok() === false
++    && ucs_throws(function () use ($r) { $r->rows(); }) === 'UcrmServicesNotRead',
++    'B08 writing ->ok from outside is an Error, reading it a LogicException (__get), and the refusal (R11) still refuses',
++    ucs_show([$wr, $rd]));
++// Each of these read a refusal silently before __isset and __get: `->rows ?? []` gave [], `->ok ?? true` gave true,
++// isset() false and empty() true, with no error or warning; a name the result lacks was a warning and null.
++$misreads = [
++    '$r->rows ?? []'     => function ($r) { return $r->rows ?? []; },
++    '$r->ok ?? true'     => function ($r) { return $r->ok ?? true; },
++    "\$r->why ?? ''"     => function ($r) { return $r->why ?? ''; },
++    'isset($r->rows)'    => function ($r) { return isset($r->rows); },
++    'empty($r->rows)'    => function ($r) { return empty($r->rows); },
++    '$r->services'       => function ($r) { return $r->services; },
++    '$r->services ?? []' => function ($r) { return $r->services ?? []; },
++];
++$bad = [];
++foreach ($misreads as $k => $f) {
++    $b = $sweep($RESULTS, $f, 'LogicException');
++    if ($b !== []) $bad[$k] = $b;
++}
++ucs_is(count($refused) >= 20 && count($read) >= 5 && $bad === [],
++    'B09 a field read or tested from outside throws LogicException, on every refusal and every read: ' . implode(', ',
++    array_keys($misreads)), ucs_show($bad));
++$bad = array_keys(array_filter($RESULTS, function ($r) { return get_object_vars($r) !== []; }));
++ucs_is($bad === [], 'B10 get_object_vars($r) from outside cannot be made to throw: it gives [] for every result, refusal or'
++    . ' not — the source scan must forbid it (§6.4)', ucs_show($bad));
++
++echo "\nK. The kept wrapper, strictServiceRows (root docs/83 §2.1)\n";
++$answers = [];
++foreach ($CASES as $c) if ($c[7] !== null) $answers[$c[0]] = $c[7];
++$answers['C01'] = null;
++$bad1 = []; $bad2 = []; $bad3 = [];
++foreach ($answers as $id => $a) {
++    try { $w = UcsDesignWrapper::strictServiceRows($a); } catch (\Throwable $e) { $w = get_class($e); }
++    if ($w !== null) $bad1[$id] = $w;
++    try { $w = UcsDesignWrapper::strictServiceRows($a, 0); } catch (\Throwable $e) { $w = get_class($e); }
++    if ($w !== null) $bad2[$id] = $w;
++    try { $c = UcrmClientServices::check($a, 7); $want = $c->ok() ? $c->rows() : null; } catch (\Throwable $e) { $want = 'check() threw'; }
++    try { $w = UcsDesignWrapper::strictServiceRows($a, 7); } catch (\Throwable $e) { $w = get_class($e); }
++    if ($w !== $want || $want === 'check() threw') $bad3[$id] = $w;
++}
++try { $w = UcsDesignWrapper::strictServiceRows($own2, 7); } catch (\Throwable $e) { $w = get_class($e); }
++ucs_is(count($answers) >= 15 && array_key_exists('R02', $answers) && $bad1 === [],
++    'K1 strictServiceRows($a), no client id: null for every answer (' . count($answers) . '), [] and own rows too', ucs_show($bad1));
++ucs_is($bad2 === [], 'K2 strictServiceRows($a, 0): null for every answer', ucs_show($bad2));
++ucs_is($bad3 === [] && $w === $own2,
++    "K3 strictServiceRows(\$a, 7): as check() — its rows when ok, else null", ucs_show($bad3));
++$dnt = (string)@file_get_contents(dirname(__DIR__) . '/lib/DishNetTools.php');
++ucs_is(substr_count($dnt, 'public static function strictServiceRows($answer): ?array') === 1
++    && strpos($dnt, 'function strictServiceRows($answer, int $clientId = 0)') === false,
++    "K4 lib/DishNetTools.php still holds 5.18.109's one-argument strictServiceRows, so K1-K3 test §2.1's text; once step 4"
++    . ' (§6.6) puts the wrapper there this line fails, and section K moves to DishNetTools::strictServiceRows',
++    $dnt === '' ? 'lib/DishNetTools.php not read' : 'its strictServiceRows has changed');
++
++echo "\nP. The paths\n";
++$hit = function (string $s): bool { return preg_match(UCS_OLD_PATH_RE, $s) === 1; };
++$plant = ['clients/7/services', '/clients/7/services', 'clients/{$id}/services', "'clients/' . \$id . '/services'",
++    "sprintf('clients/%d/services', \$id)", 'clients-services?clientId=7'];
++$spare = [UCS_PATH, 'clients/services/12', 'clients/services?clientId=7&statuses[]=2'];
++ucs_is(array_filter($plant, $hit) === $plant && array_filter($spare, $hit) === [],
++    "P1 control: §6.4's pattern catches the per-client path in each of its six spellings and spares the list path and one"
++    . ' service by id', ucs_show([array_values(array_diff($plant, array_filter($plant, $hit))), array_values(array_filter($spare, $hit))]));
++$asked = UcsFake::$asked;
++$old = array_values(array_filter($asked, $hit));
++$other = array_values(array_unique(array_filter($asked, function ($p) { return $p !== UCS_PATH; })));
++ucs_is(count($asked) >= 20 && $old === [] && $other === [],
++    'P2 every path the fakes were asked (' . count($asked) . '): the list path ' . UCS_PATH . ' and nothing else; no per-client'
++    . ' or hyphenated path', ucs_show(['old' => $old, 'other' => $other]));
++$src = (string)file_get_contents($UCS_LIB);
++$lines = array_keys(array_filter(explode("\n", $src), $hit));
++ucs_is($src !== '' && $lines === [], 'P3 the file under test names neither the per-client path nor the hyphenated probe'
++    . " (§6.4's scan)", 'line(s) ' . implode(', ', array_map(function ($i) { return $i + 1; }, $lines)));
++
++echo "\nS. PHP 7.4 (SAFETY.md RULE 5)\n";
++/** PHP code with comments and string literals taken out, and the whole-line #[\ReturnTypeWillChange] (a comment on 7.4). */
++function ucs_code(string $src): string
++{
++    $src = preg_replace('/^[ \t]*#\[\\\\ReturnTypeWillChange\][ \t]*$/m', '', $src);
++    $out = '';
++    foreach (token_get_all((string)$src) as $tk) {
++        if (is_array($tk) && in_array($tk[0], [T_COMMENT, T_DOC_COMMENT, T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE,
++                T_INLINE_HTML], true)) { $out .= ' '; continue; }
++        $out .= is_array($tk) ? $tk[1] : $tk;
++    }
++    return $out;
++}
++/** The constructs PHP 7.4 refuses (tests/quote_agent_copy/J.php's list, and five more), found in $code. */
++function ucs_php74(string $code): array
++{
++    $bans = [
++        'match'                     => '/(?<![\w$>:])match\s*\(/',
++        'nullsafe ?->'              => '/\?->/',
++        'attributes #['             => '/#\[/',
++        'enum'                      => '/(?<![\w$>:])enum\s+\w+/',
++        'readonly'                  => '/(?<![\w$>:])readonly\b/',
++        'never/mixed types'         => '/\)\s*:\s*\??(never|mixed)\b|\bmixed\s+\$/',
++        'union types'               => '/(?:\(|,)\s*\??[\w\\\\]+\|[\w\\\\|]+\s+&?\$|\)\s*:\s*\??[\w\\\\]+\|/',
++        'named arguments'           => '/[(,]\s*[a-zA-Z_]\w*\s*:(?!:)\s*[$\'"\d\[]/',
++        'new in initializers'       => '/function\s*\w*\s*\([^)]*=\s*new\b/',
++        'first-class callables'     => '/\w\(\.\.\.\)/',
++        'throw as expression'       => '/(\?\?|=>|\?)\s*throw\b/',
++        'str_contains family'       => '/\bstr_(contains|starts_with|ends_with)\s*\(/',
++        'constructor promotion'     => '/function\s+__construct\s*\([^)]*\b(public|private|protected)\s/',
++        'static return type'        => '/\)\s*:\s*\??static\b/',
++        'catch without a variable'  => '/catch\s*\(\s*[\w\\\\|\s]+\)/',
++        '::class on an object'      => '/\$\w+::class\b/',
++    ];
++    $hit = [];
++    foreach ($bans as $k => $re) if (preg_match($re, $code)) $hit[] = $k;
++    return $hit;
++}
++$attrLines = preg_grep('/^[ \t]*#\[/', explode("\n", $src));
++$loose = array_values(array_filter($attrLines, function ($l) { return trim($l) !== '#[\ReturnTypeWillChange]'; }));
++ucs_is(ucs_php74(ucs_code($src)) === [] && count($attrLines) === 1 && $loose === [],
++    'S1 the file under test uses nothing PHP 7.4 lacks; its one attribute, #[\ReturnTypeWillChange], stands on a line of its'
++    . ' own, which PHP 7.4 reads as a comment', ucs_show([ucs_php74(ucs_code($src)), count($attrLines), $loose]));
++$planted = "<?php\n\$x = match (\$a) { 1 => 2 }; f(name: \$v); \$o?->p; #[Attr] function g(): static { }\n"
++    . "class K { public function __construct(private int \$a) { } } try { } catch (\\E) { } echo \$o::class;\n"
++    . "str_contains('a', 'b'); enum E { } function h(): mixed { } \$f = strlen(...); \$y = \$z ?? throw \$e;\n"
++    . "#[\\ReturnTypeWillChange]\n";
++$want = ['match', 'nullsafe ?->', 'attributes #[', 'enum', 'never/mixed types', 'named arguments', 'first-class callables',
++    'throw as expression', 'str_contains family', 'constructor promotion', 'static return type', 'catch without a variable',
++    '::class on an object'];
++$got = ucs_php74(ucs_code($planted));
++ucs_is(array_values(array_diff($want, $got)) === [] && ucs_php74(ucs_code("<?php\n#[\\ReturnTypeWillChange]\nfunction f() { }\n")) === [],
++    'S2 control: the scan finds each of ' . count($want) . ' planted constructs, and spares a whole-line #[\ReturnTypeWillChange]',
++    ucs_show(array_values(array_diff($want, $got))));
++
++echo "\nL. The read logged nothing and printed nothing (root docs/83 §2.8)\n";
++$logLines = ucs_log_lines($UCS_LOG);
++// At least one read() per case and C's five check() ran captured, whatever each returned or threw (a check() alone of
++// section R runs only after its read() returned), so the two empties below are not vacuous.
++$minQuiet = count($CASES) + 5;
++ucs_is(ini_get('error_log') === $UCS_LOG && $logLines === [] && $UCS_PRINTED === '' && $UCS_QUIET >= $minQuiet,
++    "L1 from L0 to here PHP's log file stayed empty, and the {$UCS_QUIET} read() and check() calls of R and C, each run"
++    . " captured, printed nothing (§2.8: the read logs nothing)",
++    ucs_show(['error_log' => ini_get('error_log'), 'logged' => $logLines, 'printed' => $UCS_PRINTED,
++        'captured' => $UCS_QUIET, 'at least' => $minQuiet]));
++
++echo "\nE. The end\n";
++ucs_is($UCS_DIAG === [], 'E2 no warning, notice or deprecation in the whole run (E1\'s control aside)', implode(' | ', $UCS_DIAG));
++ucs_done();
+diff --git a/dishnet-hybrid-sudan/tests/test_ucrm_client_services_mutants.php b/dishnet-hybrid-sudan/tests/test_ucrm_client_services_mutants.php
+new file mode 100644
+index 0000000..f0f58b3
+--- /dev/null
++++ b/dishnet-hybrid-sudan/tests/test_ucrm_client_services_mutants.php
+@@ -0,0 +1,303 @@
++<?php
++declare(strict_types=1);
++/**
++ * test_ucrm_client_services_mutants.php — F-109-S1, the small release of its own that follows 5.18.109 (root docs/83
++ * §6.1, the owner's Q1 (a)): every weakened copy W1 to W15 of root docs/83 §6.1, and X1 to X12 for the lines §6.1 names
++ * no copy for, made in a temporary copy of lib/UcrmClientServices.php, must be CAUGHT by the case §6.1 names for it when
++ * tests/test_ucrm_client_services.php, this checkout's, runs on the copy; an unchanged copy must pass first.
++ *
++ * Each copy is made by asserted edits: the anchor occurs exactly once, it is replaced exactly once, the copy holds the new
++ * text, the anchor survives only where the new text carries it, and the copy lints. A copy whose anchor is missing is a
++ * FAILURE of this harness, never a skip. W15 weakens the kept wrapper of root docs/83 §2.1, which is not in the library:
++ * until step 4 (§6.6) puts it in lib/DishNetTools.php its text is the case file's own (UCS_DESIGN_WRAPPER, read here by
++ * its markers), so W15 is a weakened copy of that text, handed to the case file by UCS_WRAPPER_FILE.
++ *
++ * What judges a copy: the case file run on it (UCS_LIB=<copy>). A copy is caught only when the run FINISHES (its summary
++ * line is printed), exits non-zero, and EVERY case named for it has a FAIL line; a run that stops, or fails only
++ * somewhere else, is not caught.
++ *
++ * In order:
++ *   1. the control: the case file passes on this checkout as tests/run.sh runs it, and on an unchanged copy with the
++ *      wrapper's text read from its markers, with the same number of passes;
++ *   2. the weakened copies, one line each: its name, the cases that failed, its verdict;
++ *   3. the end check: every temporary file of this run is inside its own folder, and every case run removed its own.
++ *
++ *   php tests/test_ucrm_client_services_mutants.php [--mutants=REGEX]
++ *
++ * --mutants runs only the copies whose label matches (the control still runs first). Development and release suites
++ * only: it runs child processes. Every client id and row is the case file's, fictitious. PHP 7.4 compatible.
++ */
++$plugin = dirname(__DIR__);
++$opt = getopt('', ['mutants:']);
++
++// This run's own temporary folder, and TMPDIR pointed at it before anything asks PHP for one: every copy and every case
++// run's own folder land inside it, and it is removed at the end.
++$own = rtrim((string)(getenv('TMPDIR') ?: '/tmp'), '/') . '/ucsm-' . getmypid() . '-' . bin2hex(random_bytes(3));
++mkdir($own, 0700, true);
++putenv('TMPDIR=' . $own);
++register_shutdown_function(function () use ($own) { exec('rm -rf ' . escapeshellarg($own)); });
++
++const UCSM_LIB  = 'lib/UcrmClientServices.php';
++const UCSM_CASE = 'tests/test_ucrm_client_services.php';
++
++$pass = 0; $fail = 0;
++function ucsm_is(bool $c, string $m, string $d = ''): void
++{
++    global $pass, $fail;
++    if ($c) { $pass++; echo "  ok   {$m}\n"; }
++    else    { $fail++; echo "  FAIL {$m}" . ($d !== '' ? "\n       " . substr($d, 0, 900) : '') . "\n"; }
++}
++function ucsm_done(): void
++{
++    global $pass, $fail;
++    printf("\n%d passed, %d failed\n", $pass, $fail);
++    exit($fail === 0 ? 0 : 1);
++}
++
++/**
++ * The case file, this checkout's, run on $lib (null: its default, this plugin's) with the wrapper file $wrapper (null:
++ * its own text). ['done' => its summary printed, 'exit' => code, 'passed' => n, 'failed' => [case id => true], 'tail'].
++ */
++function ucsm_run(string $plugin, ?string $lib, ?string $wrapper): array
++{
++    $cmd = 'env -u UCS_LIB -u UCS_WRAPPER_FILE';
++    if ($lib !== null) $cmd .= ' UCS_LIB=' . escapeshellarg($lib);
++    if ($wrapper !== null) $cmd .= ' UCS_WRAPPER_FILE=' . escapeshellarg($wrapper);
++    $cmd .= ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($plugin . '/' . UCSM_CASE) . ' 2>&1';
++    $out = [];
++    exec($cmd, $out, $rc);
++    $text = implode("\n", $out);
++    $done = preg_match('/^(\d+) passed, (\d+) failed$/m', $text, $m) === 1;
++    $failed = [];
++    if (preg_match_all('/^  FAIL (\S+) /m', $text, $f)) foreach ($f[1] as $id) $failed[$id] = true;
++    return ['done' => $done, 'exit' => $rc, 'passed' => $done ? (int)$m[1] : -1, 'failed' => $failed,
++        'tail' => substr($text, -700)];
++}
++
++/**
++ * A weakened copy of $src written to $path: every edit asserted. '' when made, else why it is not a valid copy. An edit
++ * is [anchor, replacement]: the anchor occurs exactly once in the text so far, it is replaced exactly once; then the
++ * copy holds each new text, each anchor survives only where its new text carries it, and the copy lints.
++ */
++function ucsm_copy(string $src, array $edits, string $path): string
++{
++    $txt = $src;
++    foreach ($edits as $i => [$old, $new]) {
++        $n = substr_count($txt, $old);
++        if ($n !== 1) return 'the anchor of edit ' . ($i + 1) . " occurs {$n} time(s), not once";
++        $txt = str_replace($old, $new, $txt, $made);
++        if ($made !== 1) return 'edit ' . ($i + 1) . " replaced {$made} time(s), not once";
++    }
++    foreach ($edits as $i => [$old, $new]) {
++        if ($new !== '' && strpos($txt, $new) === false) return 'the copy does not hold the new text of edit ' . ($i + 1);
++        if (substr_count($txt, $old) !== substr_count($new, $old)) {
++            return 'the anchor of edit ' . ($i + 1) . ' survives where its change does not carry it';
++        }
++    }
++    if (!is_dir(dirname($path))) mkdir(dirname($path), 0700, true);
++    file_put_contents($path, $txt);
++    $lo = [];
++    exec(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($path) . ' 2>&1', $lo, $lrc);
++    if ($lrc !== 0) return 'the copy does not lint: ' . trim(implode(' ', $lo));
++    return '';
++}
++
++// ═══ The weakened copies: [label, 'lib' or 'wrapper', [[anchor, replacement], ...], the cases that must catch it] ═══
++// W1 to W15 are root docs/83 §6.1's, each with the case §6.1 names; X1 to X12 weaken the lines §6.1 names no copy for.
++$R = 'UcrmServicesResult::refused';
++$ID = "            if (!is_int(\$row['clientId'] ?? null)) return {$R}('a row with no integer clientId');\n"
++    . "            if (\$row['clientId'] !== \$clientId) return {$R}('a row for another client');\n";
++$MUTANTS = [
++    ['W1: no clientId equality', 'lib',
++        [["            if (\$row['clientId'] !== \$clientId) return {$R}('a row for another client');\n",
++          "            // weakened copy W1: no clientId equality\n"]],
++        ['R05']],
++    ['W2: a loose == in place of the integer clientId rule', 'lib',
++        [[$ID, "            if (!isset(\$row['clientId']) || \$row['clientId'] != \$clientId) return {$R}('a row for another client');"
++             . "   // weakened copy W2\n"]],
++        ['R06']],
++    ['W3: a missing clientId taken as the asked one', 'lib',
++        [[$ID, "            if ((int)(\$row['clientId'] ?? \$clientId) !== \$clientId) return {$R}('a row for another client');"
++             . "   // weakened copy W3\n"]],
++        ['R07']],
++    ['W4: no full-page refusal', 'lib',
++        [["        if (count(\$answer) >= self::LIMIT) return {$R}('full page');\n",
++          "        // weakened copy W4: no full-page refusal\n"]],
++        ['R16']],
++    ['W5: > for >= in the full-page refusal', 'lib',
++        [['count($answer) >= self::LIMIT', 'count($answer) > self::LIMIT']],
++        ['R16']],
++    ['W6: the id and status rule dropped', 'lib',
++        [["            if (!is_int(\$row['id'] ?? null)) return {$R}('a row with no integer id');\n"
++          . "            if (!is_int(\$row['status'] ?? null)) return {$R}('a row with no integer status');\n",
++          "            // weakened copy W6: the id and status rule dropped\n"]],
++        ['R08', 'R09']],
++    ['W7: a null answer read as an empty list', 'lib',
++        [["            if (\$answer === null) return {$R}(self::failure(\$crm));\n",
++          "            if (\$answer === null) \$answer = [];   // weakened copy W7\n"]],
++        ['R11', 'R12', 'R13']],
++    ['W8: the old per-client path', 'lib',
++        [["        return 'clients/services?clientId=' . \$clientId . '&limit=' . self::LIMIT;\n",
++          "        return 'clients/' . \$clientId . '/services';   // weakened copy W8\n"]],
++        ['R01', 'P2']],
++    ['W9: the not-JSON line dropped (the list check still refuses, as not a list)', 'lib',
++        [["        if (count(\$answer) === 1 && array_key_exists('raw', \$answer) && !is_array(\$answer['raw'])) {\n"
++          . "            return {$R}('not JSON');\n        }\n",
++          "        // weakened copy W9: the not-JSON line dropped\n"]],
++        ['R14']],
++    ["W10: the reason built from lastError['response']", 'lib',
++        [["return 'HTTP ' . \$last['http_code'];",
++          "return 'HTTP ' . \$last['http_code'] . ' ' . json_encode(\$last['response'] ?? null);   // weakened copy W10"]],
++        ['R11', 'R20']],
++    ['W11: rows() returns [] on a refusal', 'lib',
++        [["        if (!\$this->ok || \$this->rows === null) throw new UcrmServicesNotRead('services not read: ' . \$this->why);\n",
++          "        if (!\$this->ok || \$this->rows === null) return [];   // weakened copy W11\n"]],
++        ['B01']],
++    ['W12: jsonSerialize() that does not throw', 'lib',
++        [["        throw new \\LogicException('a services result is not sent: send rows() or null');\n",
++          "        return ['ok' => \$this->ok, 'why' => \$this->why];   // weakened copy W12\n"]],
++        ['B03']],
++    ['W13: count() that does not throw', 'lib',
++        [["        throw new \\LogicException('a services result is not counted: count rows(), after testing ok()');\n",
++          "        return \$this->ok ? count((array)\$this->rows) : 0;   // weakened copy W13\n"]],
++        ['B04']],
++    ['W14: isConfigured() not asked', 'lib',
++        [["            if (method_exists(\$crm, 'isConfigured') && \$crm->isConfigured() !== true) {\n",
++          "            if (false) {   // weakened copy W14\n"]],
++        ['R19']],
++    ["W15: the wrapper keeps 5.18.109's id-and-status rule when no client id is given", 'wrapper',
++        [["        if (\$clientId <= 0) return null;\n",
++          "        if (\$clientId <= 0) {   // weakened copy W15\n"
++          . "            if (!is_array(\$answer) || (\$answer !== [] && array_keys(\$answer) !== range(0, count(\$answer) - 1))) return null;\n"
++          . "            foreach (\$answer as \$s) {\n"
++          . "                if (!is_array(\$s) || !is_int(\$s['id'] ?? null) || !is_int(\$s['status'] ?? null)) return null;\n"
++          . "            }\n"
++          . "            return \$answer;\n"
++          . "        }\n"]],
++        ['K1']],
++    ['X1: check() judges an answer with no client id', 'lib',
++        [["        if (\$clientId <= 0) return {$R}('no client');\n        if (!is_array(\$answer))",
++          "        // weakened copy X1\n        if (!is_array(\$answer))"]],
++        ['C02', 'C03']],
++    ['X2: read() without its guard for a missing client or one with no get()', 'lib',
++        [["        if (!is_object(\$crm) || !method_exists(\$crm, 'get')) return {$R}('no uCRM client');\n",
++          "        // weakened copy X2\n"]],
++        ['R21', 'R22']],
++    ['X3: a row that is not a record not refused by its own line', 'lib',
++        [["            if (!is_array(\$row)) return {$R}('a row that is not a record');\n",
++          "            // weakened copy X3\n"]],
++        ['R10']],
++    ["X4: an anonymous class's name kept whole, its file after the NUL byte", 'lib',
++        [["        return \$nul === false ? \$name : substr(\$name, 0, \$nul);\n",
++          "        return \$name;   // weakened copy X4\n"]],
++        ['R29']],
++    ['X5: no #[\\ReturnTypeWillChange] on jsonSerialize() (PHP 8.1 and later warn)', 'lib',
++        [["    #[\\ReturnTypeWillChange]\n", "    // weakened copy X5\n"]],
++        ['E0']],
++    ['X6: an answer that is not an array not refused first', 'lib',
++        [["        if (!is_array(\$answer)) return {$R}('not a list');\n", "        // weakened copy X6\n"]],
++        ['R26', 'C01']],
++    ['X7: getIterator() that does not throw', 'lib',
++        [["        throw new \\LogicException('a services result is not iterated: iterate rows(), after testing ok()');\n",
++          "        return new \\ArrayIterator((array)\$this->rows);   // weakened copy X7\n"]],
++        ['B02']],
++    ['X8: read() catches an Exception, not every throwable (an Error escapes it)', 'lib',
++        [["        } catch (\\Throwable \$e) {\n", "        } catch (\\Exception \$e) {   // weakened copy X8\n"]],
++        ['R30']],
++    ['X9: a present status taken for an integer one', 'lib',
++        [["            if (!is_int(\$row['status'] ?? null)) return {$R}('a row with no integer status');\n",
++          "            if (!isset(\$row['status'])) return {$R}('a row with no integer status');   // weakened copy X9\n"]],
++        ['R31']],
++    ["X10: the read logs uCRM's last error", 'lib',
++        [["        if (!is_array(\$last)) \$last = [];\n",
++          "        if (!is_array(\$last)) \$last = [];\n"
++          . "        error_log('services not read: ' . json_encode(\$last));   // weakened copy X10\n"]],
++        ['L1']],
++    ['X11: no __isset() (`->rows ?? []` gives [] and `->ok ?? true` true, silently)', 'lib',
++        [["    public function __isset(\$name): bool\n    {\n"
++          . "        throw new \\LogicException('a services result has no field to test: test ok(), then read rows() or why()');\n"
++          . "    }\n",
++          "    // weakened copy X11: no __isset()\n"]],
++        ['B09']],
++    ['X12: no __get() (reading a field an Error, a name it lacks a warning and null)', 'lib',
++        [["    public function __get(\$name)\n    {\n"
++          . "        throw new \\LogicException('a services result has no field to read: read ok(), why() and rows() after ok()');\n"
++          . "    }\n",
++          "    // weakened copy X12: no __get()\n"]],
++        ['B08', 'B09']],
++];
++$TABLE = count($MUTANTS);
++if (PHP_VERSION_ID < 80100) {                     // PHP 7.4 and 8.0 raise nothing without the attribute: X5 has no case
++    $MUTANTS = array_values(array_filter($MUTANTS, function (array $m) { return strpos($m[0], 'X5:') !== 0; }));
++    echo '(PHP ' . PHP_VERSION . ": X5 is not judged; PHP 8.1 and later raise its deprecation)\n";
++}
++if (isset($opt['mutants'])) {                     // a part of the table only: the control still runs
++    $only = '#' . str_replace('#', '\\#', (string)$opt['mutants']) . '#';
++    $MUTANTS = array_values(array_filter($MUTANTS, function (array $m) use ($only) { return preg_match($only, $m[0]) === 1; }));
++    echo '(--mutants: ' . count($MUTANTS) . " of the table's {$TABLE} weakened copies)\n";
++    if ($MUTANTS === []) { ucsm_is(false, 'the --mutants pattern names at least one weakened copy'); ucsm_done(); }
++}
++
++// ═══════════════════════════════════════════════════════════════════════════
++echo "1. The control: the case file passes on this checkout and on an unchanged copy\n";
++$labels = array_map(function ($m) { return explode(':', $m[0])[0]; }, $MUTANTS);
++ucsm_is($TABLE === 27 && count(array_unique($labels)) === count($labels),
++    'the table holds W1 to W15 and X1 to X12, twenty-seven weakened copies, none listed twice', (string)$TABLE);
++$libSrc  = (string)@file_get_contents($plugin . '/' . UCSM_LIB);
++$caseSrc = (string)@file_get_contents($plugin . '/' . UCSM_CASE);
++$n = preg_match_all("/<<<'UCS_WRAPPER'\n(.*?)\nUCS_WRAPPER;/s", $caseSrc, $wm);
++ucsm_is($libSrc !== '' && $n === 1 && strpos($wm[1][0] ?? '', 'final class UcsDesignWrapper') !== false,
++    "the library is read, and the case file holds §2.1's wrapper text once, between its markers", "markers found {$n} time(s)");
++if ($fail > 0) ucsm_done();
++$wrapSrc = $wm[1][0];
++
++$base = ucsm_run($plugin, null, null);
++ucsm_is($base['done'] && $base['exit'] === 0 && $base['failed'] === [] && $base['passed'] > 90,
++    "this checkout: the case file passes as tests/run.sh runs it ({$base['passed']} passed)", $base['tail']);
++$ctlLib = $own . '/control/UcrmClientServices.php';
++$ctlWrap = $own . '/control/wrapper.php';
++$why = ucsm_copy($libSrc, [["final class UcrmClientServices\n", "final class UcrmClientServices\n"]], $ctlLib);
++$why2 = $why === '' ? ucsm_copy($wrapSrc, [["final class UcsDesignWrapper\n", "final class UcsDesignWrapper\n"]], $ctlWrap) : '';
++ucsm_is($why === '' && $why2 === '', 'the unchanged copies are made: each anchor once, and each lints', $why . $why2);
++if ($fail > 0) ucsm_done();
++$ctl = ucsm_run($plugin, $ctlLib, $ctlWrap);
++ucsm_is($ctl['done'] && $ctl['exit'] === 0 && $ctl['failed'] === [] && $ctl['passed'] === $base['passed'],
++    "the unchanged copy, with the wrapper's text from its markers: the case file passes, the same {$ctl['passed']} cases",
++    $ctl['tail']);
++if ($fail > 0) { echo "\n  The control failed: no weakened copy is judged.\n"; ucsm_done(); }
++
++// ═══════════════════════════════════════════════════════════════════════════
++echo "\n2. The weakened copies: each must be caught by the case root docs/83 §6.1 names for it\n";
++$caught = 0;
++foreach ($MUTANTS as $k => [$label, $target, $edits, $cases]) {
++    $id = explode(':', $label)[0];
++    $dir = $own . '/' . $id;
++    $lib = $target === 'lib' ? $dir . '/UcrmClientServices.php' : $ctlLib;
++    $wrap = $target === 'wrapper' ? $dir . '/wrapper.php' : $ctlWrap;
++    $why = ucsm_copy($target === 'lib' ? $libSrc : $wrapSrc, $edits, $target === 'lib' ? $lib : $wrap);
++    if ($why !== '') {
++        ucsm_is(false, "{$id}: the copy is made — each anchor occurs once, is replaced once, the copy holds the change and lints",
++            $why);
++        continue;
++    }
++    $r = ucsm_run($plugin, $lib, $wrap);
++    exec('rm -rf ' . escapeshellarg($dir));
++    $missed = array_values(array_filter($cases, function ($c) use ($r) { return !isset($r['failed'][$c]); }));
++    $ok = $r['done'] && $r['exit'] !== 0 && $missed === [];
++    if ($ok) $caught++;
++    $others = array_values(array_diff(array_keys($r['failed']), $cases));
++    ucsm_is($ok, sprintf('%-4s %s — failed: %s%s — %s', $id,
++        $ok ? 'CAUGHT' : (!$r['done'] ? 'NOT CAUGHT: the case run did not finish' : 'SURVIVED: not failed ' . implode(', ', $missed)),
++        $r['failed'] === [] ? 'nothing' : implode(', ', array_intersect($cases, array_keys($r['failed']))),
++        $others === [] ? '' : ' (and ' . implode(', ', $others) . ')', substr($label, strlen($id) + 2)),
++        $r['tail']);
++}
++echo "\n  {$caught} of " . count($MUTANTS) . " weakened copies caught by the case named for each\n";
++
++// ═══════════════════════════════════════════════════════════════════════════
++echo "\n3. The end check\n";
++$left = glob($own . '/ucs-*') ?: [];
++ucsm_is($left === [], 'every case run removed its own temporary folder', implode(', ', $left));
++ucsm_is(strpos(sys_get_temp_dir(), $own) === 0, 'every temporary file of this run lives in its own folder, removed when it ends',
++    sys_get_temp_dir());
++ucsm_done();
+-- 
+2.43.0
+
