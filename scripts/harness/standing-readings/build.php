@@ -21,7 +21,12 @@
  * record answered 200 with a JSON object that has no id), twin (an index client whose number shares its last nine
  * digits with n410's under another country code, writing just after it), support-mixed (two support clients read with
  * no service, and n408's malformed answer kept), svc405 (every clients/{id}/services GET answers 405), unfiltered
- * (the services list ignores clientId), coll-fail (the services list answers 500).
+ * (the services list ignores clientId), coll-fail (the services list answers 500), svc405some (svc405, but 6001's
+ * answers), svc405mix (svc405, but 6007's answers 500), svc-html (every clients/{id}/services answers 200 with an HTML
+ * page), coll-one500 (the services list answers 500 for 6001 only), coll-empty (the services list answers [] for every
+ * client), coll-obj (the services list answers a JSON object), coll-noclient (its rows carry no clientId), coll-strid
+ * (its rows carry clientId as a string), coll-differ (it leaves out 6003's code-5 row), bigpage (it gives 6001 99 more
+ * rows, ended: a full page of 100), sales-paused (every sales line paused: no sales chat read).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -59,6 +64,7 @@ if (!$is('no-channels')) {
     $ch->execute(['sales-003', 'PLANT_INST_3', 'PLANT_LINE_3', 'sales', 'staff', 13, 1, 'active']);     // a salesperson's line: sales
     $ch->execute(['sales-009', 'PLANT_INST_9', 'PLANT_LINE_9', 'sales', 'staff', 19, 1, 'paused']);     // paused: set apart
     $ch->execute(['support-002', 'PLANT_INST_S2', 'PLANT_LINE_S2', 'support', 'department', null, 0, 'active']);   // the assistant off: set apart
+    if ($is('sales-paused')) $pdo->exec("UPDATE wa_channels SET status = 'paused' WHERE role = 'sales'");   // no sales chat is read
 }
 // the assistant-off list (migration 092): n422 on it, active
 $pdo->exec((string)file_get_contents($P . '/migrations/092_wa_no_ai.sql'));
@@ -93,7 +99,11 @@ if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   //
 if ($is('support-bad')) { $clients[6006][3] = 'bad'; $clients[6014][3] = 'bad'; }   // with n408's: every support answer malformed
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
        'phone_fail' => $is('phone-fail'), 'search_matches' => $is('phone-fail'), 'slow' => $is('slow') ? 1 : 0, 'clients' => [],
-       'svc405' => $is('svc405'), 'unfiltered' => $is('unfiltered'), 'coll_fail' => $is('coll-fail')];
+       'svc405' => $is('svc405') || $is('svc405some') || $is('svc405mix'), 'svc405_except' => $is('svc405some') ? 6001 : 0,
+       'svc500_for' => $is('svc405mix') ? 6007 : 0, 'svc_html' => $is('svc-html'), 'unfiltered' => $is('unfiltered'),
+       'coll_fail' => $is('coll-fail'), 'coll_fail_for' => $is('coll-one500') ? 6001 : 0, 'coll_empty' => $is('coll-empty'),
+       'coll_obj' => $is('coll-obj'), 'coll_noclient' => $is('coll-noclient'), 'coll_strid' => $is('coll-strid'),
+       'coll_omit' => $is('coll-differ') ? 6003 : 0, 'coll_big' => $is('bigpage') ? 6001 : 0];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {

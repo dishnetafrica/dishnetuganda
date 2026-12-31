@@ -92,6 +92,8 @@ const LEGACY_REC = ['ea8fc33b744f', 'b941d2696ce7', '3767b3c8d749', '8109f564798
 const CRM_PATHS = '#^(clients/[1-9][0-9]{0,9}(/services)?|clients\?(phone|search)=[0-9]{9}&limit=10|clients/services\?clientId=[1-9][0-9]{0,9}&limit=100)$#';
 /** N-SU6's page: the one the plugin's account service asks (lib/CustomerAccountService.php:321). A full page may be cut. */
 const SVC_LIMIT = 100;
+/** The fewest services reads, all failing alike with one 4xx code, before N-SU3 says the installed path reads nothing. */
+const EVERY_MIN = 5;
 const ROLES = ['sales', 'support', 'account'];
 const STANDINGS = ['existing', 'former', 'lead', 'registered', 'other', 'unknown'];
 
@@ -200,10 +202,12 @@ final class ReadOnlyCrm extends CrmApiClient
     /** Failed requests by the kind of path, then by the kind of failure: never a response's text. */
     public array $why = [];
     public int $gets = 0, $refused = 0, $failed = 0, $notFound = 0, $memo = 0, $limited = 0, $streak = 0;
+    /** The time uCRM's answers took, in all and the slowest one, in seconds. */
+    public float $secs = 0.0, $slowest = 0.0;
     public bool $tripped = false;
     /** The failed paths met since it was last emptied: the caller empties it before each look-up. */
     public array $touched = [];
-    private array $cache = [], $bad = [], $nf = [];
+    private array $cache = [], $bad = [], $nf = [], $raw = [], $cut = [];
     private CrmApiClient $inner;
     public function __construct(CrmApiClient $inner) { parent::__construct('', ''); $this->inner = $inner; }
     public function isConfigured(): bool { return $this->inner->isConfigured(); }
@@ -212,12 +216,14 @@ final class ReadOnlyCrm extends CrmApiClient
     {
         if (!preg_match(CRM_PATHS, $path)) { $this->refused++; $this->bad[$path] = true; $this->touched[$path] = true; return null; }
         if (array_key_exists($path, $this->cache)) { $this->memo++; if (isset($this->bad[$path])) $this->touched[$path] = true; return $this->cache[$path]; }
-        if ($this->gets >= MAX_GETS) { $this->limited++; $this->bad[$path] = true; $this->touched[$path] = true; return null; }
+        if ($this->gets >= MAX_GETS) { $this->limited++; $this->bad[$path] = true; $this->cut[$path] = true; $this->touched[$path] = true; return null; }
         $this->gets++;
         $c = $this->inner->withTimeouts(5, 30);   // a fresh clone: its last error is this request's alone
+        $t = microtime(true);
         $r = $c->get($path);
+        $t = microtime(true) - $t; $this->secs += $t; if ($t > $this->slowest) $this->slowest = $t;
         if (is_array($r) && array_key_exists('raw', $r) && count($r) === 1 && !is_array($r['raw'])) {   // a 2xx that is not JSON: no answer
-            $this->failed++; $this->bad[$path] = true; $this->touched[$path] = true; $this->streak = 0; $this->failedAs($path, 'a 2xx that is not JSON');
+            $this->failed++; $this->bad[$path] = true; $this->raw[$path] = true; $this->touched[$path] = true; $this->streak = 0; $this->failedAs($path, 'a 2xx that is not JSON');
             return $this->cache[$path] = null;
         }
         if ($r === null) {
@@ -235,6 +241,10 @@ final class ReadOnlyCrm extends CrmApiClient
     public function bad(string $path): bool { return isset($this->bad[$path]); }
     /** Did uCRM answer this path with 404 (no such record)? */
     public function isNotFound(string $path): bool { return isset($this->nf[$path]); }
+    /** Did uCRM answer this path with a 2xx that is not JSON (the plugin's own client returns ['raw' => body] for it)? */
+    public function wasRaw(string $path): bool { return isset($this->raw[$path]); }
+    /** Was this path never asked, because the run's limit of requests was reached? */
+    public function wasCut(string $path): bool { return isset($this->cut[$path]); }
     protected function no(): void { $this->refused++; throw new LogicException('this reader only reads'); }
     /** The kind of path, as the failures are printed. */
     public static function family(string $p): string
@@ -250,7 +260,7 @@ final class ReadOnlyCrm extends CrmApiClient
     {
         if (isset($e['curl_error'])) {
             $t = strtolower((string)$e['curl_error']);
-            foreach (['timed out' => 'timed out', 'resolve' => 'name not resolved', 'refused' => 'connection refused', 'ssl' => 'TLS'] as $k => $w)
+            foreach (['timed out' => 'timed out', 'resolve' => 'name not resolved', 'refused' => 'connection refused', 'couldn\'t connect' => 'could not connect', 'ssl' => 'TLS'] as $k => $w)
                 if (strpos($t, $k) !== false) return 'no connection (' . $w . ')';
             return 'no connection (another reason)';
         }
@@ -267,8 +277,9 @@ final class ReadOnlyCrm extends CrmApiClient
 final class CollectionPathCrm extends CrmApiClient
 {
     use OnlyReads;
-    /** Client ids: no usable answer by this path; a row naming another client or none; a full page. */
-    public array $notRead = [], $unfiltered = [], $full = [];
+    /** Client ids: no usable answer by this path; an answer that is not a list; a row with no integer clientId; a row
+     *  naming another client; a full page; an answer holding a row for the client asked, every row its own (the control). */
+    public array $notRead = [], $notList = [], $noClient = [], $otherClient = [], $full = [], $held = [];
     private ReadOnlyCrm $ro;
     public function __construct(ReadOnlyCrm $ro) { parent::__construct('', ''); $this->ro = $ro; }
     public function isConfigured(): bool { return $this->ro->isConfigured(); }
@@ -281,18 +292,34 @@ final class CollectionPathCrm extends CrmApiClient
         $p = 'clients/services?clientId=' . $id . '&limit=' . SVC_LIMIT;
         $r = $this->ro->get($p);
         if ($this->ro->bad($p) || $this->ro->isNotFound($p)) { $this->notRead[$id] = true; return null; }
-        if (is_array($r)) {
-            foreach ($r as $row) {
-                if (!is_array($row) || !is_int($row['clientId'] ?? null) || $row['clientId'] !== $id) { $this->unfiltered[$id] = true; $this->notRead[$id] = true; return null; }
-            }
-            if (count($r) >= SVC_LIMIT) $this->full[$id] = true;
+        if (!is_array($r) || ($r !== [] && array_keys($r) !== range(0, count($r) - 1))) { $this->notList[$id] = true; $this->notRead[$id] = true; return null; }
+        foreach ($r as $row) {
+            if (!is_array($row) || !is_int($row['clientId'] ?? null)) { $this->noClient[$id] = true; $this->notRead[$id] = true; return null; }
+            if ($row['clientId'] !== $id) { $this->otherClient[$id] = true; $this->notRead[$id] = true; return null; }
         }
+        if ($r !== []) $this->held[$id] = true;
+        if (count($r) >= SVC_LIMIT) $this->full[$id] = true;
         return $r;
     }
 }
+/**
+ * N-SU6's "today": the installed path as the worker's own client returns it. ReadOnlyCrm makes a 2xx that is not JSON
+ * a failure; the plugin's client returns ['raw' => body], which getCustomerServices turns into one row of nulls. The
+ * body is never kept: an empty string stands in for it.
+ */
+final class WorkerShapeCrm extends CrmApiClient
+{
+    use OnlyReads;
+    private ReadOnlyCrm $ro;
+    public function __construct(ReadOnlyCrm $ro) { parent::__construct('', ''); $this->ro = $ro; }
+    public function isConfigured(): bool { return $this->ro->isConfigured(); }
+    public function withTimeouts(int $connectSeconds, int $totalSeconds): CrmApiClient { return $this; }
+    protected function no(): void { $this->ro->refused++; throw new LogicException('this reader only reads'); }
+    public function get(string $path): ?array { $r = $this->ro->get($path); return $this->ro->wasRaw($path) ? ['raw' => ''] : $r; }
+}
 // Every public method of the plugin's client that could make a request must be the subclass's own: checked, not assumed.
 $crmBad = [];
-foreach (['ReadOnlyCrm', 'CollectionPathCrm'] as $cls) foreach ((new ReflectionClass($cls))->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
+foreach (['ReadOnlyCrm', 'CollectionPathCrm', 'WorkerShapeCrm'] as $cls) foreach ((new ReflectionClass($cls))->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
     if ($m->isStatic() || in_array($m->getName(), ['__construct', 'getBaseUrl', 'getAppKey', 'getAuthHeader'], true)) continue;
     if ($m->getDeclaringClass()->getName() !== $cls) $crmBad[] = $cls . '::' . $m->getName();
 }
@@ -643,10 +670,11 @@ section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $sk
     if ($svcOdd > 0) line('  services answers uCRM gave in a form the strict read refuses, or "not found": ' . $svcOdd . ' — "unknown", as the worker would make them');
     if ($svcNotRead > 0) { $n3State = 'partial'; partly($svcNotRead . ' chat(s) whose services uCRM did not give (no connection, an error, or this run\'s limits): not judged'); }
     $svcWhy = $crm->why['services by clients/{id}/services'] ?? [];
+    $made = array_sum($svcWhy); $kind = (string)array_key_first($svcWhy);
     $salesSupport = array_sum($standByRole['sales'] ?? []) + array_sum($standByRole['support'] ?? []);
-    if ($svcNotRead > 0 && $salesSupport === 0 && count($svcWhy) === 1 && strncmp((string)array_key_first($svcWhy), 'HTTP ', 5) === 0) {
-        line('  EVERY services read the installed code made was answered the same way, ' . array_key_first($svcWhy) . ' (' . $svcNotRead . ' chat(s)): it reads no client\'s services on this uCRM. With Part U on, every identified client on sales and support would be "unknown"; today, that read gives the assistant an empty list of services for everyone (getCustomerServices turns a failure into an empty list)');
-        forOwner('N-SU3: every services read answered ' . array_key_first($svcWhy) . ': the installed code reads no client\'s services here; with Part U on, every client on sales and support would be "unknown"');
+    if ($salesSupport === 0 && count($svcWhy) === 1 && $made >= EVERY_MIN && preg_match('#^HTTP 4[0-9]{2}$#', $kind)) {
+        line('  EVERY services read the installed code made (' . $made . ', each a different client) was answered the same way, ' . $kind . ', and none answered: it reads no client\'s services on this uCRM. With Part U on, every identified client on sales and support would be "unknown"; today, that read gives the assistant an empty list of services for everyone (getCustomerServices turns a failure into an empty list)');
+        forOwner('N-SU3: every services read made (' . $made . ') answered ' . $kind . ': the installed code reads no client\'s services here; with Part U on, every client on sales and support would be "unknown"');
     }
     if ($skipped > 0) { $n3State = 'partial'; partly($skipped . ' chat(s) whose client carried no id: not judged'); }
     $readable = array_sum($standByRole['sales'] ?? []) + array_sum($standByRole['support'] ?? []);
@@ -718,14 +746,18 @@ section(function () use ($controlsOk, $words, $supportJudged, $supportRead, &$lo
 head('N-SU6 — the same clients\' services read as the rest of the plugin reads them (clients/services?clientId=), and what Part U would then tell the assistant');
 section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $store, $config, $root, $rp, $brain, $statusTexts, $stopWhy, $eOn, $shop) {
     line('  NOT what the installed code reads: it asks clients/{id}/services. This is the path the account service, invoice reminders and cron read.');
+    $why = array_filter([$eOn ? 'Part E reads ON: it answers existing customers itself' : '', $shop ? 'an outside assistant answers (shopbot_ai_url): it is sent no standing and no posture' : '']);
+    $inc = $why !== [] ? ' — INCONCLUSIVE: ' . implode('; ', $why) : '';
     if ($seen === []) { inconclusive('no chat with one identified client on sales or support was reached: nothing to read'); forOwner('N-SU6: INCONCLUSIVE (no client to read)'); return; }
     if (!$controlsOk) { inconclusive('the controls did not hold'); forOwner('N-SU6: INCONCLUSIVE (the controls)'); return; }
     $c6 = new CollectionPathCrm($crm);
     $t6 = new DishNetTools($store, $config, $root);
     $rp->setValue($t6, $c6);
+    $tw = new DishNetTools($store, $config, $root);   // today's read, as the worker's own client returns it
+    $rp->setValue($tw, new WorkerShapeCrm($crm));
     $st = []; $fd6 = []; $back6 = []; $w = ['today' => [0, 0, 0], 'fixed' => [0, 0, 0], 'with' => [0, 0, 0]]; $sup = 0; $supRead = 0; $odd = 0;
-    $tr6 = ['posture' => [], 'service' => []]; $signup6 = []; $fixMode = []; $uMode = [];   // sales: today → the read fixed, Part U off → with Part U
-    $notRead = 0; $out = 0; $stop6 = null; $asked = []; $err = []; $same = []; $differ = []; $judged6 = 0;
+    $tr6 = ['posture' => [], 'service' => []]; $signup6 = []; $fixMode = []; $uMode = []; $salesRead = 0;   // sales: today → the read fixed, Part U off → with Part U
+    $notRead = 0; $out = 0; $todayCut = 0; $stop6 = null; $asked = []; $err = []; $same = []; $differ = []; $judged6 = 0;
     foreach ($seen as [$role, $cust]) {
         $cid = (int)$cust['id'];
         if (!isset($asked[$cid])) {   // a new client: the run's limits first; one already asked is answered from memory
@@ -736,20 +768,26 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
         try {
             $s6 = $t6->liveServices($cid, false);
             if (isset($c6->notRead[$cid])) { $notRead++; continue; }
+            $p1 = 'clients/' . $cid . '/services';
+            if ($crm->wasCut($p1)) { $todayCut++; continue; }   // the installed path was never asked: today is not known
             if (empty($s6['ok'])) $odd++;
             elseif ($role === 'support') $supRead++;
             $standing = CustomerStanding::of(!empty($s6['ok']) && is_array($s6['data'] ?? null) ? $s6['data'] : null, CustomerStanding::leadFlag($cust));
             bump($st[$role], $standing);
-            $legacy = $tools->getCustomerServices($cid);   // today's, through the installed path
-            $fixed = $t6->getCustomerServices($cid);       // the same lenient read, through the services list: Part U still off
+            $legacy = $tw->getCustomerServices($cid);   // today's, through the installed path, as the worker's client returns it
+            $fixed = $t6->getCustomerServices($cid);    // the same lenient read, through the services list: Part U still off
             $b = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $legacy, false, null)), $statusTexts);
             $f = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $fixed, false, null)), $statusTexts);
             $a = readPrompt($brain->promptPreview(contextFor($role, $cid, $cust, $s6, true, $standing)), $statusTexts);
             $judged6++;
             if ($role === 'sales') {
+                $salesRead++;
                 bump($tr6['posture'], $b['posture'] . ' → ' . $f['posture'] . ' → ' . $a['posture']);
                 bump($tr6['service'], '"' . $b['service'] . '" → "' . $f['service'] . '" → "' . $a['service'] . '"');
-                if ($standing === 'existing' && $b['posture'] === 'sign-up in progress') {
+                // paying, as the worker decides it today (contextFor's rule: a service at code 1 or 3), read by the services list
+                $payFixed = false;
+                foreach ((array)($fixed['data'] ?? []) as $sv) if (in_array((int)($sv['status'] ?? -1), [1, 3], true)) $payFixed = true;
+                if (!empty($fixed['ok']) && $payFixed && $b['posture'] === 'sign-up in progress') {
                     $signup6[$cid] = true;
                     if ($f['posture'] === 'service mode') $fixMode[$cid] = true;
                     if ($a['posture'] === 'service mode') $uMode[$cid] = true;
@@ -763,42 +801,59 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
                 $w['fixed'][0] += $f['words']; $w['fixed'][1] += $f['codes']; $w['fixed'][2] += $f['other'];
                 $w['with'][0] += $a['words']; $w['with'][1] += $a['codes']; $w['with'][2] += $a['other'];
             }
-            // where the installed path answered too: do the two name the same services?
-            $p1 = 'clients/' . $cid . '/services';
+            // where the installed path answered too: do the two name the same services? Only a non-empty set is a control.
             if (!empty($s6['ok']) && !$crm->bad($p1) && !$crm->isNotFound($p1)) {
                 $s1 = $tools->liveServices($cid, false);
                 if (!empty($s1['ok'])) {
                     $ids = fn(array $s): array => (function (array $x): array { sort($x); return $x; })(array_map(fn($r) => (int)$r['id'], (array)$s['data']));
-                    if ($ids($s1) === $ids($s6)) $same[$cid] = true; else $differ[$cid] = true;
+                    if ($ids($s1) !== $ids($s6)) $differ[$cid] = true; elseif ($ids($s6) !== []) $same[$cid] = true;
                 }
             }
         } catch (Throwable $e) {
             bump($err, get_class($e) . ' at line ' . $e->getLine() . ' of ' . basename($e->getFile()));   // its text is never printed
         }
     }
-    $nAsk = count($asked); $nUnf = count($c6->unfiltered); $nFull = count($c6->full);
-    line(sprintf('  clients asked: %d — no usable answer: %d (of them, a row naming another client or none: %d) · a full page of %d rows (perhaps cut): %d',
-        $nAsk, count($c6->notRead), $nUnf, SVC_LIMIT, $nFull));
-    if ($nUnf > 0) {
-        inconclusive($nUnf . ' answer(s) held a row naming another client, or none: uCRM is taken not to filter by client here, and no standing is shown');
+    $nAsk = count($asked); $nFull = count($c6->full);
+    line(sprintf('  clients asked: %d — no usable answer: %d (of them: not a list %d · a row with no integer clientId %d · a row naming another client %d) · held a service for the client asked: %d · a full page of %d rows (perhaps cut): %d',
+        $nAsk, count($c6->notRead), count($c6->notList), count($c6->noClient), count($c6->otherClient), count($c6->held), SVC_LIMIT, $nFull));
+    if ($c6->otherClient !== []) {
+        inconclusive(count($c6->otherClient) . ' answer(s) held a row naming another client: uCRM is taken not to filter by client here, and no standing is shown');
         forOwner('N-SU6: INCONCLUSIVE (uCRM did not filter the services list by client)');
         return;
     }
-    if ($judged6 === 0) { inconclusive('no client\'s services were read by this path: nothing to show (not 0)'); forOwner('N-SU6: INCONCLUSIVE (nothing read by this path)'); return; }
+    if ($c6->notList !== [] || $c6->noClient !== []) {
+        inconclusive((count($c6->notList) + count($c6->noClient)) . ' answer(s) were not a list of rows each carrying an integer clientId: whether uCRM filters by client cannot be checked, and no standing is shown');
+        forOwner('N-SU6: INCONCLUSIVE (the services list answered in a shape this reader cannot check)');
+        return;
+    }
+    if ($judged6 === 0) {
+        if ($notRead > 0) partly($notRead . ' chat(s) whose client gave no usable answer by this path');   // the failures, accounted for
+        if ($out > 0) partly($out . ' chat(s) not read by this path: ' . $stop6);
+        if ($todayCut > 0) partly($todayCut . ' chat(s) whose installed read the run\'s limit cut');
+        inconclusive('no client\'s services were read by this path: nothing to show (not 0)'); forOwner('N-SU6: INCONCLUSIVE (nothing read by this path)'); return;
+    }
+    if ($c6->held === []) {   // the positive control: an empty list from every client proves no filter and no service
+        inconclusive('no answer by this path held a service for the client asked: that the list is filtered by client is unproven, and nothing is shown (not 0)');
+        forOwner('N-SU6: INCONCLUSIVE (the services list gave no client a service: unproven)');
+        return;
+    }
     foreach (['sales', 'support'] as $r) if (isset($st[$r])) line(sprintf('  by this path, %-8s %s', $r . ':', counts($st[$r], STANDINGS)));
     if ($odd > 0) line('  answers the strict read refused (not a list of rows with an integer id and status): ' . $odd . ' — "unknown", as the worker would make them');
     if ($same !== [] || $differ !== []) line('  where the installed path answered too, the services named: the same for ' . count($same) . ' client(s), different for ' . count($differ));
     line('  NOTE: on 5 Dec uCRM\'s full services list held every ended (code 2) service (N-V2); whether it holds every other code is not measured');
-    $miss = $miss6;
+    $allOdd = $odd === $judged6;   // every standing unknown: the counts that rest on a standing are read from nothing
+    if ($allOdd) inconclusive('every answer by this path was refused by the strict read: every standing is unknown, so the F-D and welcome-back counts are not counted (not 0)');
     $parts = array_filter([
         $broken ? 'the reading stopped part-way' : '',
-        $miss > 0 ? $miss . ' chat(s) not reached (N-SU2)' : '',
+        $miss6 > 0 ? $miss6 . ' chat(s) not reached (N-SU2)' : '',
         $out > 0 ? $out . ' chat(s) not read: ' . $stop6 : '',
+        $todayCut > 0 ? $todayCut . ' chat(s) whose installed read the run\'s limit cut: today not known' : '',
         $notRead > 0 ? $notRead . ' chat(s) whose client gave no usable answer' : '',
+        $nFull > 0 ? $nFull . ' client(s) whose page of ' . SVC_LIMIT . ' rows may be cut' : '',
         array_sum($err) > 0 ? array_sum($err) . ' chat(s) the plugin\'s code stopped on (' . implode('; ', array_keys($err)) . ', its text is not printed)' : '',
     ]);
     $mark = $parts !== [] ? ' — PARTIAL: ' . implode('; ', $parts) . ', so these are the least it can be' : '';
-    if ($mark !== '') partly('N-SU6 covers the chats read only: ' . implode('; ', $parts));
+    if ($parts !== []) partly('N-SU6 covers the chats read only: ' . implode('; ', $parts));
     if ($tr6['posture'] !== []) {
         line('  sales, what the assistant is told: today → the read fixed, Part U still off → the read fixed, Part U on');
         foreach (['posture' => 'the posture', 'service' => 'the CUSTOMER Service line'] as $k => $title) {
@@ -806,19 +861,36 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
             foreach ($c as $t => $n) line('      ' . $t . ': ' . $n);
         }
     }
-    line('  of them: ' . count($signup6) . ' paying client(s) (a live service) on sales told today they are "a sign-up in progress"; with the read fixed, '
-        . count($fixMode) . ' of them told they are an existing customer, Part U still off (' . count($uMode) . ' with Part U on)' . $mark);
-    line('  and: ' . count($fd6) . ' paying client(s) (a live service) called "Prospect, not yet a customer" today, no longer with Part U (F-D); '
-        . count($back6) . ' former customer(s) on sales welcomed back instead of "a sign-up in progress"' . $mark);
-    if ($sup > 0) line(sprintf('  support\'s service lines: today %d as words, %d as "status N", %d another way · the read fixed, Part U off: %d, %d, %d · with Part U %d as words, %d as "status N", %d another way (%d support chat(s))',
-        $w['today'][0], $w['today'][1], $w['today'][2], $w['fixed'][0], $w['fixed'][1], $w['fixed'][2], $w['with'][0], $w['with'][1], $w['with'][2], $sup));
-    if ($eOn || $shop) inconclusive(($eOn ? 'Part E reads ON: it answers existing customers itself' : 'an outside assistant answers (shopbot_ai_url): it is sent no standing') . ', so the prompts above are not what is sent');
+    $ns = 'not counted (not 0)';
+    $pay = $salesRead === 0 ? 'no sales chat was read by this path: ' . $ns
+        : count($signup6) . ' paying client(s) (a service at code 1 or 3, as the worker decides it) on sales told today they are "a sign-up in progress"; with the read fixed, '
+          . count($fixMode) . ' of them told they are an existing customer, Part U still off (' . count($uMode) . ' with Part U on)';
+    $more = ($allOdd ? 'paying clients called "Prospect, not yet a customer": ' . $ns
+        : count($fd6) . ' paying client(s) (a live service) called "Prospect, not yet a customer" today, no longer with Part U (F-D)')
+        . '; ' . ($salesRead === 0 || $allOdd ? 'former customers on sales welcomed back: ' . $ns
+        : count($back6) . ' former customer(s) on sales welcomed back instead of "a sign-up in progress"')
+        . (!$allOdd && $odd > 0 ? ' (not among them: ' . $odd . ' chat(s) whose answer the strict read refused, "unknown" with Part U)' : '');
+    line('  of them: ' . $pay . $mark);
+    line('  and: ' . $more . $mark);
+    if ($sup > 0) {
+        $withCol = $supRead === 0 ? 'with Part U: ' . $ns . ', not one support answer was read by the strict read'
+            : sprintf('with Part U %d as words, %d as "status N", %d another way', $w['with'][0], $w['with'][1], $w['with'][2]);
+        line(sprintf('  support\'s service lines: today %d as words, %d as "status N", %d another way · the read fixed, Part U off: %d, %d, %d · %s (%d support chat(s)%s)',
+            $w['today'][0], $w['today'][1], $w['today'][2], $w['fixed'][0], $w['fixed'][1], $w['fixed'][2], $withCol, $sup,
+            $supRead > 0 && $supRead < $sup ? '; ' . ($sup - $supRead) . ' of them whose answer the strict read refused: unknown' : ''));
+        if ($supRead === 0) inconclusive('support\'s service lines with Part U: not one support chat\'s answer was read by the strict read: nothing to show for it (not 0)');
+    }
+    if ($why !== []) inconclusive(implode('; ', $why) . ', so the prompts above are not what is sent');
     $all = [];
     foreach ($st as $r => $c) foreach ($c as $k => $n) bump($all, $k, $n);
-    forOwner('N-SU6: ' . count($signup6) . ' paying client(s) on sales told today they are a sign-up in progress; with the services read as the rest of the plugin reads them, '
-        . count($fixMode) . ' told they are a customer, Part U still off' . $mark);
+    $ownerPay = $salesRead === 0 ? 'no sales chat read by this path (not counted)'
+        : count($signup6) . ' paying client(s) on sales told today they are a sign-up in progress; with the services read as the rest of the plugin reads them, '
+          . count($fixMode) . ' told they are a customer, Part U still off';
+    forOwner('N-SU6: ' . $ownerPay . $mark . $inc);
     forOwner('N-SU6: and were Part U on, reading that way: by chat ' . counts($all, STANDINGS) . '; '
-        . count($fd6) . ' paying client(s) no longer called a prospect; ' . count($back6) . ' former customer(s) welcomed back' . $mark);
+        . ($allOdd ? 'the counts not counted — INCONCLUSIVE (every standing unknown)'
+        : count($fd6) . ' paying client(s) no longer called a prospect; ' . ($salesRead === 0 ? 'former customers on sales not counted' : count($back6) . ' former customer(s) welcomed back'))
+        . $mark . $inc);
 });
 
 head('the requests'); $GLOBALS['reading'] = 'the requests';
@@ -828,8 +900,8 @@ $whyAll = [];   // in a fixed order: the kinds of path, then anything else
 foreach (['number searches', 'client records', 'services by clients/{id}/services', 'services by clients/services?clientId=', 'other'] as $fam) if (isset($crm->why[$fam])) $whyAll[$fam] = $crm->why[$fam];
 foreach ($whyAll as $fam => $kinds) line('  failed, ' . $fam . ': ' . counts($kinds));
 if ($whyAll !== []) forOwner('uCRM failures: ' . implode('; ', array_map(fn($f, $k) => $f . ' — ' . counts($k), array_keys($whyAll), $whyAll)));
-$took = time() - $t0;
-line(sprintf('  the readings of uCRM took %d min %02d s', intdiv($took, 60), $took % 60));
+if ($crm->gets > 0) { $s = (int)round($crm->secs); line(sprintf('  uCRM\'s answers took %d min %02d s in all; the slowest, %.1f s (a request is given up after 30 s)', intdiv($s, 60), $s % 60, $crm->slowest)); }
+else line('  uCRM was not asked');
 if ($crm->refused > 0 || $store->refused > 0) partly('a request was refused by this reader: the plugin asked for something this reader does not allow');
 if ($crm->limited > 0) partly($crm->limited . ' request(s) not made: this run\'s limit of ' . MAX_GETS . ' uCRM requests was reached');
 if ($crm->failed > 0 && $partial === 0) partly($crm->failed . ' uCRM request(s) failed that no reading above accounts for');

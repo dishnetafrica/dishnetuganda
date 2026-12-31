@@ -3,7 +3,8 @@
  * fake-ucrm.php — the harness's uCRM, a router for `php -S`: it answers the four paths the plugin's reads use, and the
  * services list filtered by client (N-SU6's), from the fixtures build.php wrote (FAKE_FX), logs every request it is
  * sent (FAKE_LOG: "METHOD URI"), and answers anything but a GET with 405. The key must be the fixtures' key, or 401.
- * svc405: every clients/{id}/services GET answers 405, as a route that only takes POST would.
+ * svc405: every clients/{id}/services GET answers 405, as a route that only takes POST would (but svc405_except's);
+ * svc500_for's answers 500; svc_html: every one answers 200 with an HTML page. The services list (coll_*): see build.php.
  */
 $fx = json_decode((string)file_get_contents(getenv('FAKE_FX')), true);
 $m = $_SERVER['REQUEST_METHOD'] ?? '?'; $uri = $_SERVER['REQUEST_URI'] ?? '?';
@@ -26,19 +27,32 @@ if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
     $say(200, $c['record']);
 }
 if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
-    if (!empty($fx['svc405'])) $say(405, ['code' => 405, 'message' => 'Method Not Allowed']);
+    $sid = (int)$mm[1];
+    if (!empty($fx['svc500_for']) && $sid === (int)$fx['svc500_for']) $say(500, ['message' => 'error']);
+    if (!empty($fx['svc405']) && $sid !== (int)($fx['svc405_except'] ?? 0)) $say(405, ['code' => 405, 'message' => 'Method Not Allowed']);
+    if (!empty($fx['svc_html'])) { header('Content-Type: text/html'); http_response_code(200); echo '<html>maintenance</html>'; exit; }
     $c = $cl[$mm[1]] ?? null;
     if ($c === null) $say(404, ['message' => 'Client not found']);
     if (!empty($c['services_fail'])) $say(500, ['message' => 'error']);
     $say(200, $c['services']);
 }
 if ($p === 'clients/services' && isset($q['clientId'])) {
+    $qid = (int)$q['clientId'];
     if (!empty($fx['coll_fail'])) $say(500, ['message' => 'error']);
+    if (!empty($fx['coll_fail_for']) && $qid === (int)$fx['coll_fail_for']) $say(500, ['message' => 'error']);
+    if (!empty($fx['coll_empty'])) $say(200, []);
+    if (!empty($fx['coll_obj'])) $say(200, ['code' => 0, 'message' => 'ok']);
     if (!empty($fx['unfiltered'])) { $all = []; foreach ($cl as $c) foreach ((array)$c['services'] as $r) $all[] = $r; $say(200, $all); }
-    $c = $cl[(string)(int)$q['clientId']] ?? null;
+    $c = $cl[(string)$qid] ?? null;
     if ($c === null) $say(200, []);
     if (!empty($c['services_fail'])) $say(500, ['message' => 'error']);
-    $say(200, $c['services'] ?? []);
+    $rows = (array)($c['services'] ?? []);
+    if (!empty($fx['coll_noclient'])) $rows = array_map(function ($r) { unset($r['clientId']); return $r; }, $rows);
+    if (!empty($fx['coll_strid'])) $rows = array_map(function ($r) { $r['clientId'] = (string)$r['clientId']; return $r; }, $rows);
+    if (!empty($fx['coll_omit']) && $qid === (int)$fx['coll_omit']) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
+    if (!empty($fx['coll_big']) && $qid === (int)$fx['coll_big'])
+        for ($i = 0; $i < 99; $i++) $rows[] = ['id' => 90000 + $i, 'clientId' => $qid, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2];
+    $say(200, $rows);
 }
 if ($p === 'clients' && !empty($fx['list_fail'])) $say(500, ['message' => 'search failed']);
 if ($p === 'clients' && isset($q['phone']) && !empty($fx['phone_fail'])) $say(500, ['message' => 'phone filter failed']);
