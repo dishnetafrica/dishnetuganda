@@ -21,6 +21,7 @@ if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
     $c = $cl[$mm[1]] ?? null;
     if ($c === null) $say(404, ['message' => 'Client not found']);
     if (!empty($c['record_fails'])) $say(500, ['message' => 'error']);
+    if (!empty($c['record_html'])) { header('Content-Type: text/html'); http_response_code(200); echo '<html>maintenance</html>'; exit; }
     $say(200, $c['record']);
 }
 if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
@@ -30,7 +31,9 @@ if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
     $say(200, $c['services']);
 }
 if ($p === 'clients' && !empty($fx['list_fail'])) $say(500, ['message' => 'search failed']);
-if ($p === 'clients' && isset($q['phone'])) {
+if ($p === 'clients' && isset($q['phone']) && !empty($fx['phone_fail'])) $say(500, ['message' => 'phone filter failed']);
+if ($p === 'clients' && (isset($q['phone']) || (isset($q['search']) && !empty($fx['search_matches'])))) {
+    $q['phone'] = $q['phone'] ?? $q['search'];
     $out = [];
     foreach ($cl as $c) foreach ($c['record']['contacts'] as $ct) {
         if (substr(preg_replace('/\D/', '', (string)$ct['phone']), -9) === (string)$q['phone']) { $out[] = $c['record']; break; }

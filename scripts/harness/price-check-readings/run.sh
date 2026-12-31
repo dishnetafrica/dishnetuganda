@@ -32,7 +32,8 @@
 #   S28 the copy's folder 700 and the copy 600 (a probe copy of the reader that prints them)
 #   S29 a verdict in one window whose hand-over is written in the next: no inverted range
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R34) and of the wrapper (X1–X12).
+# nothing): of the reader (R1–R35) and of the wrapper (X1–X12). The fake docker sets umask 022, as a container's own
+# umask is: docker exec does not carry the wrapper's 077 into it, so R35 shows the copy's modes never rest on it.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario.
@@ -98,6 +99,7 @@ printf '%s\n' "\$*" >> "$SB/docker.log"
 user=""; envs=(); while :; do case "\$1" in -u) user="\$2"; shift 2 ;; -e) envs+=("\$2"); shift 2 ;; -i) shift ;; *) break ;; esac; done
 [ "\$1" = ucrm ] || { echo "Error: No such container: \$1" >&2; exit 1; }; shift
 [ -f "$SB/dockerfail-sh" ] && [ "\$1" = sh ] && { echo "Error: container is restarting" >&2; exit 1; }
+umask 022   # a container's own umask: docker exec does not carry the wrapper's 077 into it
 E=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp "\${envs[@]}")
 if [ -n "\$user" ]; then exec setpriv --reuid="\${user%%:*}" --regid="\${user##*:}" --clear-groups "\${E[@]}" "\$@"; else exec "\${E[@]}" "\$@"; fi
 SH
@@ -535,7 +537,7 @@ check "$RC" 0 "S29: exit 0"
 privacy "$OUT" "S29"
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader: each must be caught" 34
+scen R "weakened copies of the reader: each must be caught" 35
 mkcopy R1 php "const PRICE_CATS = ['foreign:amount', 'total:mismatch', 'total:missing', 'placeholder'];" "const PRICE_CATS = ['foreign:amount', 'total:mismatch', 'total:missing', 'placeholder', 'foreign:phone'];" && run_wrap "$W" --since "$SINCE"
 caught R1 "$(ny "$PCLINE")" "another category taken for the price check's"
 mkcopy R2 php '$win = fn(int $ts): string => $ts < $o9 ?' '$win = fn(int $ts): string => $ts <= $o9 ?' && run_wrap "$W" --since "$SINCE"
@@ -623,6 +625,8 @@ build
 caught R33 "$(ny 'more hand-overs than verdicts here')" "an inverted range printed"
 mkcopy R34 php "{ bump(\$other, \$win(\$ts)); continue; }" "{ }" && run_wrap "$W" --since "$SINCE"
 caught R34 "$(ny 'a verdict may sit behind each): 3 ·')" "the sends a verdict may sit behind not counted"
+mkcopy R35 php "line('  the book\\'s copy: ' ." "$PROBE" "if (!@mkdir(\$copyDir, 0700))" "if (!@mkdir(\$copyDir, 0755))" "                @chmod(\$copy, 0600);" "" && run_wrap "$W" --since "$SINCE"
+caught R35 "$(ny '  PERMS 700 600')" "the copy's modes left to the container's umask"
 scen_close
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────

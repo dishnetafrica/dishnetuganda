@@ -15,7 +15,9 @@
  * fake uCRM expects another key: every request answered 401), fails (uCRM fails the number search, one client's record
  * and another's services), closed (ucrm.json names a port nothing listens on), slow (uCRM takes a second a request),
  * bigid (an index row whose id is too long for the reader's allowed paths), ai-off (ai_enabled off), support-empty (no
- * service line on any support chat), svc-bad (every services answer malformed).
+ * service line on any support chat), svc-bad (every services answer malformed), phone-fail (uCRM fails only the phone
+ * filter, and its search finds the client), html (one client's record answered 200 with an HTML page), gone (an index
+ * row for a client uCRM no longer has: 404), support-bad (every support client's services answer malformed).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -82,8 +84,9 @@ $clients = [
 ];
 if ($is('support-empty')) $clients[6006][3] = [];
 if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   // every services answer malformed
+if ($is('support-bad')) { $clients[6006][3] = 'bad'; $clients[6014][3] = 'bad'; }   // with n408's: every support answer malformed
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
-       'slow' => $is('slow') ? 1 : 0, 'clients' => []];
+       'phone_fail' => $is('phone-fail'), 'search_matches' => $is('phone-fail'), 'slow' => $is('slow') ? 1 : 0, 'clients' => []];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {
@@ -93,7 +96,7 @@ foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     } elseif ($svc === 'bad') $rows = [['id' => $id * 10, 'clientId' => $id, 'name' => 'PLANT_SVC_' . $id, 'status' => '1']];
     $fx['clients'][$id] = ['record' => ['id' => $id, 'firstName' => 'PLANT_NAME_' . $id, 'lastName' => 'PLANT_LAST', 'isLead' => $lead,
                                         'clientType' => $type, 'accountBalance' => 0, 'contacts' => [['phone' => $phone, 'email' => 'plant' . $id . '@example.invalid']]],
-                           'record_fails' => $recFails, 'services' => $rows, 'services_fail' => $svc === 'fail'];
+                           'record_fails' => $recFails, 'record_html' => $is('html') && $id === 6002, 'services' => $rows, 'services_fail' => $svc === 'fail'];
 }
 $w($FX, $fx);
 
@@ -106,6 +109,8 @@ if (!$is('no-index')) {
     }
     // bigid: a row whose id has 11 digits — its record's path is not one the reader allows
     if ($is('bigid')) $ix->execute([12345678901, 'PLANT_NAME_BIG', '0700000427', '0700000427', '', '', 0, 2]);
+    // gone: a client the index still holds and uCRM no longer has (its record and services answer 404)
+    if ($is('gone')) $ix->execute([6099, 'PLANT_NAME_GONE', '0700000430', '0700000430', '', '', 0, 2]);
 }
 
 // ── the chats: [conversation id, phone, line, [minutes ago of each message IN], [minutes ago of each message OUT],
@@ -136,11 +141,14 @@ $chats = [
     [223, '256700000422', 'sales',       [550],      []],     // on the assistant-off list: set apart
     [224, '256700000423', 'sales',       [560],      []],     // a staff member's number: set apart
     [225, '256700000424', 'sales',       [570],      [], '[IMAGE]'],   // a photo only: set apart
-    [226, '256700000425', 'sales',       [580],      [], '[AUDIO]'],   // a voice note only: kept (answered from its transcript) — no client
+    [226, '256700000425', 'sales',       [580],      [], '[voice message, transcribed] PLANT_VOICE'],   // a voice note answered: kept — no client
+    [229, '256700000429', 'sales',       [575],      [], '[AUDIO]'],   // a voice note never answered: set apart
     [227, '256700000426', 'PLANT_CHAN x', [590],     []],     // a line id out of shape: "other", never printed
 ];
 if ($is('short')) $chats[] = [220, '070012', 'sales', [10], []];   // too short to look up: the most recent of all
 if ($is('bigid')) $chats[] = [228, '256700000427', 'sales', [20], []];   // the 11-digit id's number
+if ($is('gone')) $chats[] = [230, '256700000430', 'sales', [25], []];    // the client uCRM no longer has
+if ($is('support-bad')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 202));
 if ($is('support-empty')) $chats = array_values(array_filter($chats, fn($c) => !in_array($c[0], [202, 222], true)));
 $cq = $pdo->prepare('INSERT INTO wa_conversations (id, phone, channel, display_name) VALUES (?, ?, ?, ?)');
 $mq = $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, agent_name, sent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
