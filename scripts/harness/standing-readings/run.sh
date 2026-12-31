@@ -35,9 +35,12 @@
 #   S38 every support client's services answer malformed: N-SU5 with Part U INCONCLUSIVE
 #   S39 a record answered with a JSON object that has no id: not judged, PARTIAL
 #   S40 an index client whose number shares its last nine digits with a number whose search failed: still judged
+#   S41 an error in the look-up loop (a probe copy): N-SU2's summary kept, the rest named, N-SU3 to N-SU5 marked
+#   S42 an error judging one chat (a probe copy): that chat counted, the run goes on
+#   S43 the backstop (a probe copy with the other PARTIALs taken out)    S44 support: read with no service, and one unknown
 #   S1 runs on a book with frames in its -wal, as a live book has, and proves neither the -wal nor the book changes
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R51) and of the wrapper (X1–X9).
+# nothing): of the reader (R1–R56) and of the wrapper (X1–X9).
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario. Not
@@ -202,7 +205,7 @@ U1='    "Existing customer" → "In our billing system": 2'
 U2='    "Existing customer" → "Existing customer — has a live service with us": 1'
 U3='    "Prospect, not yet a customer" → "Existing customer — has a live service with us": 1'
 FD='  of them: 2 paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D); 1 former customer(s) on sales told to welcome them back instead of "a sign-up in progress"'
-W5='  without Part U: 0 as words, 4 as "status N", 0 another way · with it: 2 as words, 1 as "status N", 0 another way (4 support chat(s))'
+W5='  without Part U: 0 as words, 4 as "status N", 0 another way · with it: 2 as words, 1 as "status N", 0 another way (4 support chat(s)) (1 support chat(s) whose services answer the strict read refused: unknown)'
 REQ='  uCRM: 28 GET, 15 answered from memory, 0 failed (no connection, or an error other than 404), 0 not found (404), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
 CTRL="  the controls (a made-up customer, every standing on sales and accounts, both legacy forms, support's service lines, an unknown line): all hold"
 blk() { awk -v h="  $1 (" 'index($0, h) == 1 { f = 1 } f && /^$/ { exit } f' <<< "$OUT"; }   # one role's block of N-SU4
@@ -255,7 +258,7 @@ has "$OUT" "$FD" "S1: F-D on sales and on support, and the welcome back, by clie
 has "$OUT" "$W5" "S1: support's service lines (a malformed answer gives none with Part U)"
 has "$OUT" "$REQ" "S1: the requests (each path once)"
 has "$OUT" "  N-SU4: 14 chat(s) judged; 2 paying client(s) no longer called a prospect; 1 former customer(s) welcomed back instead of a sign-up in progress" "S1: for the owner"
-has "$OUT" '  N-SU5: support'"'"'s service lines with Part U: 2 as words, 1 as "status N" (4 chat(s))' "S1: N-SU5 for the owner"
+has "$OUT" '  N-SU5: support'"'"'s service lines with Part U: 2 as words, 1 as "status N" (4 chat(s)) (1 support chat(s) whose services answer the strict read refused: unknown)' "S1: N-SU5 for the owner"
 has "$OUT" "== done: every reading made — send the log ==" "S1: every reading made"
 check "$(gets)|$(notget)" "28|0" "S1: uCRM asked 28 GETs and nothing else"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")|$(grep -E ' php .*-- ' "$SB/docker.log" | grep -c -- '-u 1000:1000')" "1|1" "S1: the reader run once, as the book's owner"
@@ -273,7 +276,7 @@ run_wrap "$WRAP" --days 1
 check "$RC" 0 "S2: exit 0"
 has "$OUT" "  24 chat(s) with a message from the customer; 15 number(s)" "S2: n401's support chat (50 h ago) out"
 has "$(blk support)" "  support (3 chat(s) with one identified client):" "S2: support's three chats"
-has "$OUT" '  without Part U: 0 as words, 3 as "status N", 0 another way · with it: 1 as words, 1 as "status N", 0 another way (3 support chat(s))' "S2: support's service lines"
+has "$OUT" '  without Part U: 0 as words, 3 as "status N", 0 another way · with it: 1 as words, 1 as "status N", 0 another way (3 support chat(s)) (1 support chat(s) whose services answer the strict read refused: unknown)' "S2: support's service lines"
 
 scen S3 "--numbers 3" 4
 run_wrap "$WRAP" --numbers 3
@@ -390,7 +393,7 @@ privacy "$OUT" "S16"
 
 FAILWHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 10 · one client, its record not read: 1 · several clients: 1 · look-up failed: 3"
 FAILSVC="  PARTIAL — 1 chat(s) whose services uCRM did not give (no connection, an error, or this run's limits): not judged"
-scen S25 "uCRM fails the number search, one record and one services read" 8
+scen S25 "uCRM fails the number search, one record and one services read" 9
 build fails; run_wrap "$WRAP"
 has "$OUT" "$FAILWHO" "S25: each failure its own kind, never 'no client'"
 has "$OUT" "  PARTIAL — 1 client(s) whose uCRM record could not be read: those chats are not judged" "S25: the record"
@@ -399,6 +402,7 @@ has "$OUT" "  sales:   existing: 3 · former: 1 · registered: 1 · unknown: 1" 
 has "$OUT" "8 failed (no connection, or an error other than 404)" "S25: the failures counted (6 searches, 1 record, 1 services read)"
 has "$OUT" "former customer(s) on sales told to welcome them back instead of \"a sign-up in progress\" — PARTIAL: 5 chat(s) not judged (N-SU2, N-SU3), so these are the least it can be" "S25: N-SU4's counts marked"
 has "$OUT" "== done: 3 reading(s) NOT READ, PARTIAL or INCONCLUSIVE (N-SU2, N-SU3, N-SU4) — send the log ==" "S25: the readings affected, named"
+has "$OUT" "  N-SU3: by chat, on sales and support existing: 5 · former: 1 · registered: 1 · other: 1 · unknown: 2; accounts 1 (unknown, always) — PARTIAL (1 chat(s) not judged)" "S25: N-SU3's owner line marked"
 check "$RC" 3 "S25: exit 3"
 
 scen S26 "uCRM unreachable: the breaker" 4
@@ -493,6 +497,36 @@ build fails twin; run_wrap "$WRAP"; build
 has "$OUT" "$TWINWHO" "S40: the twin judged from the index, the failure counted once"
 check "$RC" 3 "S40: exit 3"
 
+scen S41 "an error in the look-up loop (a probe copy)" 7
+mkcopy S41 php '        $numbersRead++;' "        \$numbersRead++; if (\$numbersRead === 3) throw new RuntimeException('PLANT_LOOPTHROW');" && run_wrap "$W"
+has "$OUT" "  numbers read: 2 of 15 (the most recent first) — not read: 13 number(s), 14 chat(s)" "S41: N-SU2's summary kept, the rest named"
+has "$OUT" "  PARTIAL — the look-ups stopped on an error in the code (RuntimeException at line " "S41: said, its text not printed"
+has "$OUT" "  PARTIAL — the reading above stopped part-way: only the chats judged before it stopped are counted" "S41: N-SU3 marked"
+has "$OUT" "— PARTIAL: the reading stopped part-way, so these are the least it can be" "S41: N-SU4's counts marked"
+has "$OUT" "(N-SU2, N-SU3, N-SU4, N-SU5)" "S41: every reading it touched named"
+check "$RC" 3 "S41: exit 3"
+privacy "$OUT" "S41"
+
+scen S42 "an error judging one chat (a probe copy)" 5
+mkcopy S42 php "    \$cid = (int)(\$cust['id'] ?? 0);" "    \$cid = (int)(\$cust['id'] ?? 0); static \$nj = 0; if (++\$nj === 6) throw new RuntimeException('PLANT_JUDGETHROW');" && run_wrap "$W"
+has "$OUT" "  PARTIAL — 1 chat(s) could not be judged: the plugin's code stopped on them (RuntimeException at line " "S42: counted, its text not printed"
+has "$OUT" "$WHO" "S42: the run went on: every number looked up"
+has "$OUT" "  numbers read: 15 of 15 (the most recent first)" "S42: and read"
+check "$RC" 3 "S42: exit 3"
+privacy "$OUT" "S42"
+
+BACKSTOP=("    if ((\$kinds['look-up failed'] ?? 0) > 0) partly(" "    if (false) partly(" "    if ((\$kinds['one client, its record not read'] ?? 0) > 0) partly(" "    if (false) partly(" "    if (\$svcNotRead > 0) { \$n3State = 'partial'; partly(" "    if (false) { \$n3State = 'partial'; partly(" "    if (\$mark !== '') partly('the counts above cover the chats judged only'" "    if (false) partly('the counts above cover the chats judged only'")
+scen S43 "the backstop: a failed request no reading accounts for (a probe copy)" 2
+build fails; mkcopy S43 php "${BACKSTOP[@]}" && run_wrap "$W"; build
+has "$OUT" "  PARTIAL — 8 uCRM request(s) failed that no reading above accounts for" "S43: the backstop speaks"
+check "$RC" 3 "S43: exit 3"
+
+SMIX='  without Part U: 0 as words, 1 as "status N", 0 another way · with it: 0 as words, 0 as "status N", 0 another way (3 support chat(s)) (1 support chat(s) whose services answer the strict read refused: unknown)'
+scen S44 "support: two clients read with no service, one unknown" 2
+build support-mixed; run_wrap "$WRAP"; build
+has "$OUT" "$SMIX" "S44: the without → with difference shown, the unknown named"
+check "$RC" 0 "S44: exit 0"
+
 # ── S17–S24: the wrapper ────────────────────────────────────────────────────────────────────────────────────────────
 scen S17 "the data directory: <plugin>/data refused, pluginDataDir used, none found refused" 8
 mkdir -p "$P/data"; cp "$D/plugin.sqlite3" "$P/data/plugin.sqlite3"; chown -R 1000:1000 "$P/data"
@@ -561,7 +595,7 @@ check "$(gets)" 0 "S24: uCRM never asked"
 scen_close
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader" 51
+scen R "weakened copies of the reader" 56
 mkcopy R1 php "    public function post(string \$path, array \$p = []): ?array { \$this->no(); return null; }" "" && run_wrap "$W"
 caught R1 "$(yn 'does not hold to GET: post')" "the POST refusal dropped"
 mkcopy R2 php '$strict = $tools->liveServices($cid, false);' '$strict = $tools->getCustomerServices($cid);' && run_wrap "$W"
@@ -667,6 +701,16 @@ mkcopy R50 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' "    if (\$mark !
 caught R50 "$(ny "support's service lines cover the chats judged only")" "N-SU5 unmarked"
 build fails twin; mkcopy R51 php "        elseif (isset(\$crm->touched['clients?phone=' . \$needle . '&limit=10']) || isset(\$crm->touched['clients?search=' . \$needle . '&limit=10'])) \$k = 'look-up failed';" "        elseif (\$crm->bad('clients?phone=' . \$needle . '&limit=10') || \$crm->bad('clients?search=' . \$needle . '&limit=10')) \$k = 'look-up failed';" && run_wrap "$W"; build
 caught R51 "$(ny "$TWINWHO")" "a failure met by another number taken for this one's"
+mkcopy R52 php "    \$cid = (int)(\$cust['id'] ?? 0);" "    \$cid = (int)(\$cust['id'] ?? 0); static \$nj = 0; if (++\$nj === 6) throw new RuntimeException('PLANT_JUDGETHROW');" "                try { \$judge(\$c['role'], (array)\$id['data']['customer']); }" "                \$judge(\$c['role'], (array)\$id['data']['customer']); if (false) { }" "                catch (Throwable \$e) { bump(\$codeErr," "                if (false) { bump(\$codeErr," && run_wrap "$W"
+caught R52 "$(ny "1 chat(s) could not be judged")" "an error judging one chat stopping the run"
+mkcopy R53 php '        $numbersRead++;' "        \$numbersRead++; if (\$numbersRead === 3) throw new RuntimeException('PLANT_LOOPTHROW');" "    \$broken = true;   // until the loop ends: a Throwable inside it leaves this set, and N-SU3 to N-SU5 say so" "" && run_wrap "$W"
+caught R53 "$(ny "the reading above stopped part-way")" "a broken loop not marked"
+build fails; mkcopy R54 php "(\$n3State === 'partial' ? ' — PARTIAL (' . (\$broken ? 'the reading stopped part-way' : (\$svcNotRead + \$skipped + \$errN) . ' chat(s) not judged') . ')' : '')" "''" && run_wrap "$W"
+caught R54 "$(ny "unknown: 2; accounts 1 (unknown, always) — PARTIAL (1 chat(s) not judged)")" "N-SU3's owner line unmarked"
+mkcopy R55 php "${BACKSTOP[@]}" 'if ($crm->failed > 0 && $partial === 0) partly(' 'if (false) partly(' && run_wrap "$W"; build
+caught R55 "$([ "$RC" = 0 ] && echo yes || echo no)" "the backstop taken out"
+build support-mixed; mkcopy R56 php "        if (array_sum(\$words['without']) === 0) {" "        if (true) {" && run_wrap "$W"; build
+caught R56 "$(ny "$SMIX")" "a column with lines called empty"
 scen_close
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────

@@ -420,7 +420,7 @@ $stopWhy = function () use ($crm, &$t0, $limitSays): ?string {
 // number it reached. N-SU2 prints who each number is; N-SU3 the standings; both from the one loop.
 $numbersAll = 0; $numbersRead = 0; $capped = [0, 0]; $stopped = [0, 0]; $unmapped = []; $apart = []; $stop2 = null;
 $standByRole = []; $trans = []; $words = ['with' => [0, 0, 0], 'without' => [0, 0, 0]]; $judged = 0; $svcOdd = 0; $svcNotRead = 0;
-$fd = []; $back = []; $supportJudged = 0; $supportRead = 0; $skipped = 0; $lost = []; $broken = false; $identified = 0;
+$fd = []; $back = []; $supportJudged = 0; $supportRead = 0; $skipped = 0; $lost = []; $broken = false; $identified = 0; $codeErr = []; $loopErr = '';
 $judge = function (string $role, array $cust) use ($tools, $brain, $crm, $statusTexts, &$standByRole, &$trans, &$words, &$judged, &$svcOdd, &$svcNotRead, &$fd, &$back, &$supportJudged, &$supportRead, &$skipped, &$lost): void {
     $cid = (int)($cust['id'] ?? 0);
     if ($cid <= 0) { $skipped++; bump($lost, $role); return; }   // never silently: counted in N-SU3
@@ -449,7 +449,7 @@ $judge = function (string $role, array $cust) use ($tools, $brain, $crm, $status
     }
 };
 head('N-SU2 — the chats with a message from the customer in the last ' . $days . ' day' . ($days === 1 ? '' : 's') . ', and who each number is');
-section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $cap, $tools, $crm, $store, $stopWhy, $judge, &$numbersAll, &$numbersRead, &$capped, &$stopped, &$unmapped, &$apart, &$stop2, &$lost, &$broken, &$identified) {
+section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $cap, $tools, $crm, $store, $stopWhy, $judge, &$numbersAll, &$numbersRead, &$capped, &$stopped, &$unmapped, &$apart, &$stop2, &$lost, &$broken, &$identified, &$codeErr, &$loopErr) {
     if ($bk === null) { notRead('the book was not read'); forOwner('N-SU2: NOT READ (the book)'); return; }
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin: no number can be looked up as the worker would'); forOwner('N-SU2: NOT READ (uCRM not configured)'); return; }
     if (!$hasTable('wa_conversations') || !$hasTable('wa_messages')) { notRead('the book has no wa_conversations or wa_messages table'); forOwner('N-SU2: NOT READ (no chat tables)'); return; }
@@ -504,6 +504,8 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $cap, $tools
     $kinds = []; $byRole = []; $gone = 0; $toRead = min($numbersAll, $cap);
     $K = ['one client', 'one client, its record not read', 'several clients', 'no client', 'look-up failed'];
     $broken = true;   // until the loop ends: a Throwable inside it leaves this set, and N-SU3 to N-SU5 say so
+    $i = -1;
+    try {
     foreach ($order as $i => $ph) {
         if ($i >= $cap) { $capped[0]++; $capped[1] += count($byPhone[$ph]); continue; }
         if ($stop2 === null) $stop2 = $stopWhy();
@@ -525,29 +527,45 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $cap, $tools
         bump($kinds, $k);
         foreach ($byPhone[$ph] as $c) {
             bump($byRole[$c['role']], $k);
-            if ($k === 'one client') { $identified++; $judge($c['role'], (array)$id['data']['customer']); }
+            if ($k === 'one client') {
+                $identified++;
+                try { $judge($c['role'], (array)$id['data']['customer']); }
+                catch (Throwable $e) { bump($codeErr, get_class($e) . ' at line ' . $e->getLine() . ' of ' . basename($e->getFile())); bump($lost, $c['role']); }   // its text is never printed
+            }
             elseif ($k === 'look-up failed' || $k === 'one client, its record not read') bump($lost, $c['role']);
         }
     }
     $broken = false;
+    } catch (Throwable $e) {   // the look-ups stopped: what was read is still summed up below, and the rest named
+        $loopErr = get_class($e) . ' at line ' . $e->getLine() . ' of ' . basename($e->getFile());
+        foreach ($order as $j => $ph2) {
+            if ($j < $i) continue;
+            if ($j >= $cap) { $capped[0]++; $capped[1] += count($byPhone[$ph2]); continue; }
+            $stopped[0]++; $stopped[1] += count($byPhone[$ph2]); foreach ($byPhone[$ph2] as $c2) bump($lost, $c2['role']);
+        }
+        if ($i >= 0 && $i < $cap) $numbersRead--;   // the number it stopped on is counted among those not read
+    }
     line('  the client index: ' . ($store->rows === null ? 'not asked' : ($store->rows === 0 ? 'EMPTY OR ABSENT in the copy — every number was looked up in uCRM' : $store->rows . ' row(s)')));
     line('  numbers read: ' . $numbersRead . ' of ' . $numbersAll . ' (the most recent first)'
         . ($capped[0] > 0 ? ' — left out, as --numbers asks: ' . $capped[0] . ' number(s), ' . $capped[1] . ' chat(s)' : '')
         . ($stopped[0] > 0 ? ' — not read: ' . $stopped[0] . ' number(s), ' . $stopped[1] . ' chat(s)' : ''));
     if ($stop2 !== null) partly('stopped before every number was read: ' . $stop2);
+    if ($loopErr !== '') partly('the look-ups stopped on an error in the code (' . $loopErr . ', its text is not printed): the numbers after it are not read');
     line('  who each number is (DishNetTools::identifyCustomerByPhone): ' . counts($kinds, $K));
     foreach (ROLES as $r) if (isset($byRole[$r])) line(sprintf('    %-8s %s', $r . ':', counts($byRole[$r], $K)));
     if ($gone > 0) line('  of the clients: ' . $gone . ' that uCRM no longer has (404): judged from the client index row, as the worker does');
     if (($kinds['look-up failed'] ?? 0) > 0) partly($kinds['look-up failed'] . ' look-up(s) failed (uCRM gave no answer to the number search, or the number is too short to look up): those chats are not judged');
     if (($kinds['one client, its record not read'] ?? 0) > 0) partly($kinds['one client, its record not read'] . ' client(s) whose uCRM record could not be read: those chats are not judged');
     if ($numbersAll === 0) inconclusive('no number on the three roles\' lines wrote in during the period: nothing below can be judged');
-    forOwner('N-SU2: ' . $numbersRead . ' of ' . $numbersAll . ' number(s) read; ' . counts($kinds, $K) . ($stop2 !== null ? ' — STOPPED: ' . $stop2 : ''));
+    forOwner('N-SU2: ' . $numbersRead . ' of ' . $numbersAll . ' number(s) read; ' . counts($kinds, $K) . ($stop2 !== null ? ' — STOPPED: ' . $stop2 : '') . ($loopErr !== '' ? ' — STOPPED on an error' : ''));
 });
 
 $n3State = 'complete';
 head('N-SU3 — the standing each identified client gets on each line (CustomerStanding::of over the strict services read)');
-section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $skipped, $identified, $broken, &$n3State) {
+section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $skipped, $identified, $broken, &$n3State, $codeErr) {
     if ($broken) { $n3State = 'partial'; partly('the reading above stopped part-way: only the chats judged before it stopped are counted'); }
+    $errN = array_sum($codeErr);
+    if ($errN > 0) { $n3State = 'partial'; partly($errN . ' chat(s) could not be judged: the plugin\'s code stopped on them (' . implode('; ', array_keys($codeErr)) . ', its text is not printed)'); }
     if ($identified === 0) { $n3State = 'inconclusive'; inconclusive('no chat with one identified client was read: no standing can be shown'); forOwner('N-SU3: INCONCLUSIVE (no identified client)'); return; }
     foreach (ROLES as $r) if (isset($standByRole[$r])) line(sprintf('  %-8s %s', $r . ':', counts($standByRole[$r], STANDINGS)));
     if (isset($standByRole['account'])) line('  (on the accounts number the worker reads no services: "unknown", always' . ($eOn ? ', unless Part E\'s own read recomputes it — Part E reads ON' : ', while Part E is off') . ')');
@@ -560,7 +578,7 @@ section(function () use (&$standByRole, $svcOdd, $svcNotRead, $judged, $eOn, $sk
     $all = [];
     foreach (['sales', 'support'] as $r) foreach ($standByRole[$r] ?? [] as $k => $n) bump($all, $k, $n);
     forOwner('N-SU3: by chat, on sales and support ' . counts($all, STANDINGS) . (isset($standByRole['account']) ? '; accounts ' . array_sum($standByRole['account']) . ' (unknown, always)' : '')
-        . ($n3State === 'inconclusive' ? ' — INCONCLUSIVE (every standing unknown)' : ($n3State === 'partial' ? ' — PARTIAL (' . ($svcNotRead + $skipped) . ' chat(s) not judged)' : '')));
+        . ($n3State === 'inconclusive' ? ' — INCONCLUSIVE (every standing unknown)' : ($n3State === 'partial' ? ' — PARTIAL (' . ($broken ? 'the reading stopped part-way' : ($svcNotRead + $skipped + $errN) . ' chat(s) not judged') . ')' : '')));
 });
 
 head('N-SU4 — what the assistant is told, without Part U → with it (DishNetAiBrain::promptPreview, no provider call)');
@@ -607,10 +625,14 @@ section(function () use ($controlsOk, $words, $supportJudged, $supportRead, &$lo
     // not: both come from the same GET, and the lenient read keeps every row the strict one keeps.)
     if (array_sum($words['with']) === 0) {
         if ($supportRead === 0) { inconclusive($supportJudged . ' support chat(s) judged, and with Part U not one service line was read: nothing to show for it (not 0)'); forOwner('N-SU5: INCONCLUSIVE (no service line read with Part U)'); return; }
-        line('  no service line either way: the ' . $supportRead . ' support chat(s) whose services were read hold no service in uCRM (' . $supportJudged . ' support chat(s) judged)' . $mark);
-        forOwner('N-SU5: no service line on support: the clients read hold no service in uCRM' . $mark);
-        return;
+        if (array_sum($words['without']) === 0) {
+            line('  no service line either way: the ' . $supportRead . ' support chat(s) whose services were read hold no service in uCRM (' . $supportJudged . ' support chat(s) judged)' . $mark);
+            forOwner('N-SU5: no service line on support: the clients read hold no service in uCRM' . $mark);
+            return;
+        }
     }
+    $unk = $supportJudged - $supportRead;
+    $mark = ($unk > 0 ? ' (' . $unk . ' support chat(s) whose services answer the strict read refused: unknown)' : '') . $mark;
     line(sprintf('  without Part U: %d as words, %d as "status N", %d another way · with it: %d as words, %d as "status N", %d another way (%d support chat(s))',
         $words['without'][0], $words['without'][1], $words['without'][2], $words['with'][0], $words['with'][1], $words['with'][2], $supportJudged) . $mark);
     forOwner(sprintf('N-SU5: support\'s service lines with Part U: %d as words, %d as "status N" (%d chat(s))', $words['with'][0], $words['with'][1], $supportJudged) . $mark);

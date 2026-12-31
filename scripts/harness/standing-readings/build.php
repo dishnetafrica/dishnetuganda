@@ -19,7 +19,8 @@
  * filter, and its search finds the client), html (one client's record answered 200 with an HTML page), gone (an index
  * row for a client uCRM no longer has: 404), support-bad (every support client's services answer malformed), noid (one
  * record answered 200 with a JSON object that has no id), twin (an index client whose number shares its last nine
- * digits with n410's under another country code, writing just after it).
+ * digits with n410's under another country code, writing just after it), support-mixed (two support clients read with
+ * no service, and n408's malformed answer kept).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -85,7 +86,8 @@ $clients = [
     6014 => [false, 1, '0700000421', $is('support-empty') ? [] : [1], false],   // existing, clientType 1: "Prospect" before (F-D) — support (n421)
 ];
 if ($is('twin')) $clients[6015] = [false, 2, '+211700000410', [1], false];   // in the index; n410's last nine digits, another country
-if ($is('support-empty')) $clients[6006][3] = [];
+if ($is('support-empty') || $is('support-mixed')) $clients[6006][3] = [];
+if ($is('support-mixed')) $clients[6014][3] = [];
 if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   // every services answer malformed
 if ($is('support-bad')) { $clients[6006][3] = 'bad'; $clients[6014][3] = 'bad'; }   // with n408's: every support answer malformed
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
@@ -153,7 +155,7 @@ if ($is('short')) $chats[] = [220, '070012', 'sales', [10], []];   // too short 
 if ($is('bigid')) $chats[] = [228, '256700000427', 'sales', [20], []];   // the 11-digit id's number
 if ($is('gone')) $chats[] = [230, '256700000430', 'sales', [25], []];    // the client uCRM no longer has
 if ($is('twin')) $chats[] = [231, '211700000410', 'sales', [305], []];   // the twin, just after n410: from the index, never a failed look-up
-if ($is('support-bad')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 202));
+if ($is('support-bad') || $is('support-mixed')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 202));
 if ($is('support-empty')) $chats = array_values(array_filter($chats, fn($c) => !in_array($c[0], [202, 222], true)));
 $cq = $pdo->prepare('INSERT INTO wa_conversations (id, phone, channel, display_name) VALUES (?, ?, ?, ?)');
 $mq = $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, agent_name, sent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
