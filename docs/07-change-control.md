@@ -18557,7 +18557,7 @@ applied there too, and stays empty.
    reading before 31 Dec ever asked that path on the live server. The rest of the plugin (invoice reminders, the
    account service, cron) reads `clients/services?clientId=N`. On 26 Sep the `--identity 1` run of
    `scripts/journey-audit.sh` recorded a service at status 1 (root `docs/39`, the uCRM service id row). The script's
-   first committed version, made two hours after that run, reads that path (its line 357); the code that ran is not
+   first committed version, made two hours after that run, reads that path (its line 337); the code that ran is not
    in git, and docs/39 does not name the path.
    If the failure holds for every client, the code gives this (read, not measured; a read-only workflow, its claims
    verified):
