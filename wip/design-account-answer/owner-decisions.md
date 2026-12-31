@@ -18,3 +18,15 @@ AC-O1 now runs against); AC-O6 to AC-O14 (the design's recommendations stand unt
 **Consequences for the design (draft 2):** §AC.4.2 and the turn order of §AC.4.3 follow AC-O1 (b): the assistant
 answers existing customers on every topic, with the account block where the identity rule holds; Part E's fixed reply
 retires when AC ships; the never-do list and the hand-overs of §AC.9–§AC.10 stand unchanged.
+
+## 31 Dec
+
+The owner asked to start Parts E and U, the next of 5.18.109's printed steps (O-4, RD22). Before any command, AC-O2 was
+put to them, as asked:
+
+| Id | Question as asked | Answer |
+|---|---|---|
+| AC-O2 | Switching on Part E means every existing customer gets one fixed sentence and then waits for a colleague, on every line, until Part AC is built (tens of chats a day for staff). On 27 Dec you chose that the AI should answer existing customers on everything (Part AC), which retires Part E. Part U only adds each client's true standing (customer, former customer, lead) to the AI, so no paying client is treated as a prospect. Which should go on now? | **"Part U only (Recommended)"** — (a). Part U goes on now (H0b alone); Part E stays off, and its switch is refused on from the AC release (AC-D22). This re-decides U2 ("U together with E", root `docs/81` §Z.2) and leaves H0 untaken. |
+| (Part U's check) | How should we check that Part U works? The printed test needs a uCRM test client holding a staff member's own phone, its test service activated, ended and deleted before uCRM's next invoice run, with uCRM's and the plugin's messages to that phone; or a read-only check, built first, that shows from real recent chats and live uCRM data how the AI will see each client, before and after the switch, creating nothing and messaging no one, but not showing the AI's actual reply. | **"Read-only check (Recommended)"** — `scripts/standing-readings.sh` (N-SU1 to N-SU5), run before Part U's switch and again after. |
+
+**Still to ask:** AC-O4 and AC-O5 again, on the corrected rationale; AC-O6 to AC-O14, AC-O16 and AC-O17.

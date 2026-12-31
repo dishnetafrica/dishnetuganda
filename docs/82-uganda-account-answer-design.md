@@ -9,7 +9,10 @@
   - **AC-O5:** the total still to pay on unpaid invoices, shown only when it matches uCRM's outstanding figure.
   - **AC-O4 and AC-O5 are asked again** (§AC.19.2). They were answered on draft 1's rationale, which Review 1 found wrong (AC-CK4). Today the pause WhatsApp carries no amount (`R/webhook.php:1996-2018`); only the pause e-mail names an amount to resume; and each reminder or invoice notice carries one invoice. So AC would newly disclose, on WhatsApp, the total owed and the full list of unpaid invoices. Both answers stand until the owner says otherwise.
 - **Still open:**
-  - AC-O2, reworded for AC-O1's answer. Recommended: Part U now, with Part E left off.
+  - ~~AC-O2~~ **answered 31 Dec: *"Part U only (Recommended)"*** — (a): Part U (H0b) goes on alone; Part E
+    stays off and H0 is not taken. On the owner's further choice of 31 Dec (*"Read-only check (Recommended)"*),
+    Part U is checked by the read-only `scripts/standing-readings.sh` (N-SU1 to N-SU5), before and after its
+    switch, in place of root `docs/81` §K H0b's live test client (`wip/design-account-answer/owner-decisions.md`).
   - AC-O4 and AC-O5, asked again on the corrected rationale.
   - AC-O6 to AC-O14.
   - ~~AC-O15~~ **answered 28 Dec: "Inside 5.18.109"** — F-AC1's fix (v3, all eight readers and F-AC11) goes into 5.18.109 as a
@@ -152,7 +155,7 @@
 **What it changes for the owner.**
 - **Against the 28 Nov decision: E1 is withdrawn for Uganda.**
   - The assistant answers existing customers, and Part E's fixed reply retires.
-  - Part E's switch is refused on from the AC release (AC-D22). Until then, AC-O2 recommends leaving it off.
+  - Part E's switch is refused on from the AC release (AC-D22). Until then it stays off: AC-O2 (a), answered 31 Dec.
 - **Against today's live behaviour: faults, complaints and plan questions change little.** Part E does not exist in 5.18.108, so the assistant already answers existing customers on these. §AC.4.2 lists what does change, including one regression for a paused customer whose turn is not an AC turn.
 - **What does change:**
   - account questions get the block where the identity rule holds, and go to a colleague everywhere else;
@@ -335,8 +338,8 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
 
 | Part | What it is | With AC | Owner re-decides? |
 |---|---|---|---|
-| **E** (5.18.109, off) | An existing customer gets one fixed sentence, then staff. Scope `all`; a 12-hour window; an alert (`docs/81` §Y) | **Retired (AC-O1 (b), 27 Dec).** The assistant answers existing customers on every topic. From the AC release, `existing_customer_enabled` is refused on (AC-D22); until then it stays off (AC-O2 (a), recommended). E2's definition of an existing customer is AC's own. E3, E4 and E9 stand. E10's routing carries over to AC's alert (AC-O9). E1, E5, E6, E7 and E8 retire with the fixed reply | E1: decided (AC-O1 (b)). O-4's printed order: AC-O2, open |
-| **U** (5.18.109, off) | The customer's standing from uCRM's own `isLead`, not `clientType` (`R/lib/CustomerStanding.php:41-66`) | **Required.** AC serves standing `existing` only. On sales and support it reuses U's strict services read and status words. On the accounts line, where U reads no services, AC makes its own strict read (AC-D19). AC cannot be switched on while U is off (§AC.12) | U2 ("U together with E", `docs/81:4647`) is re-decided by AC-O2 (a): U alone |
+| **E** (5.18.109, off) | An existing customer gets one fixed sentence, then staff. Scope `all`; a 12-hour window; an alert (`docs/81` §Y) | **Retired (AC-O1 (b), 27 Dec).** The assistant answers existing customers on every topic. From the AC release, `existing_customer_enabled` is refused on (AC-D22); until then it stays off (AC-O2 (a), answered 31 Dec). E2's definition of an existing customer is AC's own. E3, E4 and E9 stand. E10's routing carries over to AC's alert (AC-O9). E1, E5, E6, E7 and E8 retire with the fixed reply | E1: decided (AC-O1 (b)). O-4's printed order: re-decided by AC-O2 (a), 31 Dec |
+| **U** (5.18.109, off) | The customer's standing from uCRM's own `isLead`, not `clientType` (`R/lib/CustomerStanding.php:41-66`) | **Required.** AC serves standing `existing` only. On sales and support it reuses U's strict services read and status words. On the accounts line, where U reads no services, AC makes its own strict read (AC-D19). AC cannot be switched on while U is off (§AC.12) | U2 ("U together with E", `docs/81:4647`) is re-decided by AC-O2 (a), answered 31 Dec: U alone |
 | **V** (5.18.109, off) | Win-back for ended services | **Unchanged.** AC never gives account answers to ended-only clients. Reconnecting an ended service is a new service: a sale, with the former posture's hand-over (`R/lib/DishNetAiBrain.php:239-244`) | No |
 | **X** (live) | `wa_no_ai`: numbers the assistant never answers | **Unchanged, and ahead of AC.** A listed number gets nothing from AC (`W:255-259`). Before it run only the event-type and required-field checks (`W:218-240`), the burst-carried check (`W:244-246`) and the colleague's-number check (`W:250-253`) | No |
 | **XT** (designed, not built) | uCRM's "No Auto Reply" tag holds a client's numbers | **AC ships after XT (AC-O12, recommended).** AC never treats the tag in its own client read as the hold: that is option A′, rejected in `docs/78:208-216` | Re-attest O-TAG at the switch-on |
@@ -363,7 +366,8 @@ They get uCRM's own figures, in a fixed, readable form, for account questions. T
 **What (b) changes against the 28 Nov decision.**
 - **The 28 Nov request is withdrawn for Uganda.**
   - Existing customers get the assistant on every topic.
-  - Part E's fixed reply is retired: its switch is refused on from the AC release (AC-D22), and until then AC-O2 recommends leaving it off.
+  - Part E's fixed reply is retired: its switch is refused on from the AC release (AC-D22), and until then it stays
+    off (AC-O2 (a), answered 31 Dec).
 - **What retires with the fixed reply:** E1, E5 (the text), E6 (the scope), E7 (the window and its cooldown) and E8 (the quotation owner's copy).
 - **What stands:**
   - E2: who counts as an existing customer, which is AC's own definition;
@@ -1112,7 +1116,8 @@ All Uganda only, read every turn, in `tools/set_config.php`, with every key adde
    - **F-AC1's check (N-AC18) is built and rehearsed first**, then handed over and run on each server (§AC.14). Built and rehearsed on 29 Dec (`1067099`); not yet run.
    - **Recommended, whatever AC-O15's answer: staff are told to read balances in uCRM itself,** not in the Inbox header, on the collect-payment screen or in the support app. It needs no release and no setting (§AC.16).
 2. **5.18.109 as deployed, with AC-O2's answer.**
-   - Recommended (a): H0b (Part U) is run alone, and H0 (Part E) is not.
+   - (a), answered 31 Dec: H0b (Part U) is run alone, and H0 (Part E) is not. Part U is checked by the read-only
+     `scripts/standing-readings.sh` (N-SU1 to N-SU5), before and after its switch, in place of the live test client.
    - 5.18.109 itself is not changed. Whether its printed steps should say so is a 5.18.109 question (`docs/81` RD22), not AC's.
 3. **F-AC1's fix**, in the release AC-O15 chooses.
 4. **The readings** (`scripts/account-answer-readings.sh`): N-AC1 to N-AC8 and N-AC15 are built, N-AC5 and N-AC6 only in part. Their missing parts, and N-AC9 to N-AC14, N-AC16 and N-AC17, are still to add. All before the design is final (§AC.14).
@@ -1474,7 +1479,7 @@ BalanceSign's docblock names the six readers that already used a cent and the th
 
 | | Question | Options | Why the first |
 |---|---|---|---|
-| **AC-O2** | 5.18.109's printed steps (O-4, RD22) switch Part E (H0) and Part U (H0b) on together, next. With AC-O1 answered "AI answers everything", Part E's fixed reply would keep existing customers from the assistant until AC ships, and then retire. What should happen until Part AC is built? | **(a) Part U now (H0b alone); Part E left off.** (b) As printed: Part E and Part U together now; Part E switched off when AC ships. (c) Neither until AC | (a) keeps today's live behaviour for existing customers, which is what AC-O1 chose: in 5.18.108 there is no Part E, and the assistant already answers them. It adds U's truthful standing, so no paying client is called "Prospect" (F-D). (b) would deliver the opposite of AC-O1 for weeks or months, with alerts on the order of tens a day (`docs/81` §Y), and then be undone. It re-decides U2 (`docs/81:4647`): U2's reason was that, with Part E on, the assistant would mostly meet former customers, leads and registered clients. With Part E off, it meets existing customers too, and U makes their standing truthful as well. 5.18.109 itself is not changed |
+| **AC-O2** (answered 31 Dec: (a)) | 5.18.109's printed steps (O-4, RD22) switch Part E (H0) and Part U (H0b) on together, next. With AC-O1 answered "AI answers everything", Part E's fixed reply would keep existing customers from the assistant until AC ships, and then retire. What should happen until Part AC is built? | **(a) Part U now (H0b alone); Part E left off.** (b) As printed: Part E and Part U together now; Part E switched off when AC ships. (c) Neither until AC | (a) keeps today's live behaviour for existing customers, which is what AC-O1 chose: in 5.18.108 there is no Part E, and the assistant already answers them. It adds U's truthful standing, so no paying client is called "Prospect" (F-D). (b) would deliver the opposite of AC-O1 for weeks or months, with alerts on the order of tens a day (`docs/81` §Y), and then be undone. It re-decides U2 (`docs/81:4647`): U2's reason was that, with Part E on, the assistant would mostly meet former customers, leads and registered clients. With Part E off, it meets existing customers too, and U makes their standing truthful as well. 5.18.109 itself is not changed |
 | **AC-O4 and AC-O5** (asked again) | AC-O4 (a), amounts with no further check, and AC-O5 (a), the total of unpaid invoices as the amount to resume, were chosen on a reason that was wrong. Today no WhatsApp message carries the total owed or the full list of unpaid invoices: the pause WhatsApp names no amount (`R/webhook.php:1996-2018`), only the pause e-mail names an amount to resume, and each reminder or notice carries one invoice. So AC would newly send, on WhatsApp, the total and the full unpaid list. Is (a) still the choice for both? | **(a) Yes, keep both answers: the block shows the total, each unpaid invoice and the last payment, and the total is what resumes a paused service.** (b) AC-O4 (b): plan and state now; amounts only after the customer sends one of their own invoice numbers. (c) AC-O4 (c) and AC-O5 (c): plan and state only; amounts always from a colleague | The billing number already receives each invoice's amount, one at a time, and each payment's. A further check adds friction for every customer, and many will not have an invoice number to hand. The residual risks are the reminders' own: a reassigned number, a shared handset, a SIM swap (§AC.6.2, §AC.17). The answers stand until the owner says otherwise |
 | **AC-O6** | A customer in credit asks what they owe. | **(a) "Nothing to pay now" and the credit amount; refund requests go to a colleague.** (b) "Nothing to pay now" only | A mature account team says what the credit is, and the line appears only when two uCRM fields agree |
 | **AC-O7** | On which numbers? | **(a) Every Uganda number where existing customers write: sales lines, support and accounts.** (b) Support and accounts | The readings show existing customers write to support, not accounts. (a) needs one new `BrainContext` key for sales lines (AC-D20); (b) needs no contract change |

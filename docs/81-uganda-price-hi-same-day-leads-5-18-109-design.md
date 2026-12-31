@@ -5240,6 +5240,13 @@ switch-on, then H0c last — or first, right after the deploy, only if stage A r
 test uses a staff member's own phone on a staff-only test client (RVS-13, QD33), never a customer's number. H1–H3
 belong to the later release with Parts H, S, N and L.
 
+**Amended 31 Dec (root `docs/82` AC-O2 (a), the owner's *"Part U only (Recommended)"*):** H0 is not taken: Part E
+stays off until Part AC retires it (AC-D22). H0b is taken alone. Its live test from a staff-only test client is
+replaced, on the owner's choice of the same day (*"Read-only check (Recommended)"*), by `scripts/standing-readings.sh`
+(N-SU1 to N-SU5). It is read only: through the installed code, it shows what the assistant is told about each
+identified client who wrote in lately, without Part U and with it, run before the switch and again after. The
+`--after-only` keeps printing H0 while `existing_customer_enabled` reads off; that command is not run.
+
 All switches stay off at the deploy, except `winback_ended_enabled` when H0c says otherwise. Turn them on one at a time,
 **in this order**, with `tools/set_config.php`, and check each with a test from a non-staff number.
 
