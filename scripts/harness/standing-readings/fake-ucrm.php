@@ -1,8 +1,9 @@
 <?php
 /**
- * fake-ucrm.php — the harness's uCRM, a router for `php -S`: it answers the four paths the plugin's reads use from the
- * fixtures build.php wrote (FAKE_FX), logs every request it is sent (FAKE_LOG: "METHOD URI"), and answers anything but
- * a GET with 405. The key must be the fixtures' key, or 401.
+ * fake-ucrm.php — the harness's uCRM, a router for `php -S`: it answers the four paths the plugin's reads use, and the
+ * services list filtered by client (N-SU6's), from the fixtures build.php wrote (FAKE_FX), logs every request it is
+ * sent (FAKE_LOG: "METHOD URI"), and answers anything but a GET with 405. The key must be the fixtures' key, or 401.
+ * svc405: every clients/{id}/services GET answers 405, as a route that only takes POST would.
  */
 $fx = json_decode((string)file_get_contents(getenv('FAKE_FX')), true);
 $m = $_SERVER['REQUEST_METHOD'] ?? '?'; $uri = $_SERVER['REQUEST_URI'] ?? '?';
@@ -25,10 +26,19 @@ if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
     $say(200, $c['record']);
 }
 if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
+    if (!empty($fx['svc405'])) $say(405, ['code' => 405, 'message' => 'Method Not Allowed']);
     $c = $cl[$mm[1]] ?? null;
     if ($c === null) $say(404, ['message' => 'Client not found']);
     if (!empty($c['services_fail'])) $say(500, ['message' => 'error']);
     $say(200, $c['services']);
+}
+if ($p === 'clients/services' && isset($q['clientId'])) {
+    if (!empty($fx['coll_fail'])) $say(500, ['message' => 'error']);
+    if (!empty($fx['unfiltered'])) { $all = []; foreach ($cl as $c) foreach ((array)$c['services'] as $r) $all[] = $r; $say(200, $all); }
+    $c = $cl[(string)(int)$q['clientId']] ?? null;
+    if ($c === null) $say(200, []);
+    if (!empty($c['services_fail'])) $say(500, ['message' => 'error']);
+    $say(200, $c['services'] ?? []);
 }
 if ($p === 'clients' && !empty($fx['list_fail'])) $say(500, ['message' => 'search failed']);
 if ($p === 'clients' && isset($q['phone']) && !empty($fx['phone_fail'])) $say(500, ['message' => 'phone filter failed']);

@@ -20,7 +20,8 @@
  * row for a client uCRM no longer has: 404), support-bad (every support client's services answer malformed), noid (one
  * record answered 200 with a JSON object that has no id), twin (an index client whose number shares its last nine
  * digits with n410's under another country code, writing just after it), support-mixed (two support clients read with
- * no service, and n408's malformed answer kept).
+ * no service, and n408's malformed answer kept), svc405 (every clients/{id}/services GET answers 405), unfiltered
+ * (the services list ignores clientId), coll-fail (the services list answers 500).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -91,7 +92,8 @@ if ($is('support-mixed')) $clients[6014][3] = [];
 if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   // every services answer malformed
 if ($is('support-bad')) { $clients[6006][3] = 'bad'; $clients[6014][3] = 'bad'; }   // with n408's: every support answer malformed
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
-       'phone_fail' => $is('phone-fail'), 'search_matches' => $is('phone-fail'), 'slow' => $is('slow') ? 1 : 0, 'clients' => []];
+       'phone_fail' => $is('phone-fail'), 'search_matches' => $is('phone-fail'), 'slow' => $is('slow') ? 1 : 0, 'clients' => [],
+       'svc405' => $is('svc405'), 'unfiltered' => $is('unfiltered'), 'coll_fail' => $is('coll-fail')];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {
