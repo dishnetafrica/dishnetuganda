@@ -533,7 +533,12 @@ through the services list the rest of the plugin uses, shown only where that lis
 sales chats Part U on would wrongly call existing customers counted by standing. Harness 682 of 682, twice; 135
 weakened copies of the reader and 9 of the wrapper, each caught.
 
-**Next:** the owner runs the extended check. If the services list answers and is filtered by client, the fix (both
-reads in `lib/DishNetTools.php` through it) goes to a release the owner times; Part U waits for it. Part QF's
+**The extended check's run (31 Dec 17:38 UTC):** every `clients/{id}/services` GET answered HTTP 405 (33 of 33);
+`clients/services?clientId=N` answered all 33 with the client's own rows, 12 holding a service. With Part U on and
+the read as it is, 15 sales chats (14 leads, 1 former customer) would be told they are an existing customer. The
+installed code GETs the per-client path in seven places (docs/07 known limit 6).
+
+**Next:** design the fix for all seven reads, through the services list, each row checked by its own `clientId`; it
+goes to a release the owner times, and Part U waits for it. Part QF's
 switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again in
 about a week, when window C holds about as many replies as B.

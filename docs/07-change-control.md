@@ -18148,6 +18148,16 @@ applied there too, and stays empty.
          the time its reads took, and N-SU6, the same clients read through the services list. Its harness passes 682
          of 682, twice, with 135 weakened copies of the reader and 9 of the wrapper, each caught. The owner runs it
          again.
+       - **Run 31 Dec 17:38 UTC** (installed `3dceff8`, the check at `bb0037b`; 200 of 566 numbers, 33 clients):
+         every `clients/{id}/services` GET answered **HTTP 405**, 33 of 33, each a different client; 429 GETs, 51 s in
+         all, the slowest 1.0 s, so not a time-out. Through `clients/services?clientId=N` all 33 answers were usable
+         lists, every row naming the asked client, and 12 held a service, none a full page. N-SU3 to N-SU5 cannot be
+         judged while the installed read fails (exit 3, as designed). N-SU6, by the services list: sales former 1 ·
+         lead 14; support existing 10 · former 2 · lead 9 · registered 2. **Part U on with the read as it is would tell
+         15 sales chats (14 leads, 1 former customer) they are an existing customer.** With the read fixed and Part U
+         on: 4 paying clients no longer called "Prospect, not yet a customer" (F-D), 1 former customer welcomed back,
+         and support's service lines for 20 chats, which today show none, in words. In this window no paying client
+         wrote on sales. **Part U stays off; the read is to be fixed first** (known limit 6).
     3. then, once the owner's uCRM steps 1–3 are done: Part QF's switch-on in its order, with the Knowledge Base part
        2 and its checks;
     4. last: H0c (Part V). Where stage A reads win-back sending, H0c is printed first (O-5, RD13).
@@ -18571,3 +18581,10 @@ applied there too, and stays empty.
    found 18, 27 and 25 faults in the check; all are fixed, each with a scenario or a weakened copy. The fix is a code
    change for a later release, the owner's to time: both reads in `lib/DishNetTools.php` through the services list,
    each row checked by its own `clientId`.
+   **Measured again 31 Dec 17:38 UTC** (above): the failure is HTTP 405, Method Not Allowed, on all 33 clients, and
+   `clients/services?clientId=N` answers each with that client's own rows. On this uCRM (4.5.33) the per-client path
+   takes no GET (the 405 is measured; that the path serves only POST is inferred). The installed code GETs it in
+   seven places, not two: besides the two in `DishNetTools`, Part V's own read (`lib/WinBack.php`),
+   `cron_maintenance.php`, the KYC submit path (`includes/post/post_kyc.php`, which then changes those services'
+   status) and three diagnostic endpoints (`includes/api/api_crm_misc.php`). The fix covers every one; its design is
+   to follow, and South Sudan's uCRM was not read.
