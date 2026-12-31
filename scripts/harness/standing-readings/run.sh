@@ -25,8 +25,13 @@
 #   S19 the mask and stderr         S20 Ctrl-C while a copy exists                             S21 the container not asked
 #   S22 a copy folder the owner cannot remove                    S23 a settings file the owner cannot read
 #   S24 a temporary folder too small for a copy (a 1 MB tmpfs)
+#   S25 uCRM fails the number search, one record and one services read: each its own kind, never "no client"
+#   S26 uCRM unreachable: the breaker      S27 a slow uCRM: the time limit (a probe copy)      S28 the request limit
+#   S29 an index id too long for the allowed paths: refused     S30 the assistant off (ai_enabled)
+#   S31 every services answer malformed    S32 no service line on any support chat    S33 a PHP warning
+#   S34 the copy's folder 700 and the copy 600 under the container's umask 022 (the fake docker sets it, as docker does)
 # then weakened copies — each must be caught, and each run must reach the reader's last line (a crashed copy proves
-# nothing): of the reader (R1–R21) and of the wrapper (X1–X9).
+# nothing): of the reader (R1–R39) and of the wrapper (X1–X9).
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario. Not
@@ -83,6 +88,7 @@ printf '%s\n' "\$*" >> "$SB/docker.log"
 user=""; envs=(); while :; do case "\$1" in -u) user="\$2"; shift 2 ;; -e) envs+=("\$2"); shift 2 ;; -i) shift ;; *) break ;; esac; done
 [ "\$1" = ucrm ] || { echo "Error: No such container: \$1" >&2; exit 1; }; shift
 [ -f "$SB/dockerfail-sh" ] && [ "\$1" = sh ] && { echo "Error: container is restarting" >&2; exit 1; }
+umask 022   # a container's own umask: docker exec does not carry the wrapper's 077 into it
 E=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp "\${envs[@]}")
 if [ -n "\$user" ]; then exec setpriv --reuid="\${user%%:*}" --regid="\${user##*:}" --clear-groups "\${E[@]}" "\$@"; else exec "\${E[@]}" "\$@"; fi
 SH
@@ -103,10 +109,10 @@ run_wrap() {  # $1 = the wrapper (it reads the reader beside it); the rest = its
 }
 leaks() {  # $1 = text: every planted string, fictitious number or id it holds (the cat line excluded)
   local t; t="$(grep -v '^The log: ' <<< "$1")"; local leaked=""
-  for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
+  for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/run.sh" | grep -v '^PLANT_STDOUT$' | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
   for s in 0700000 '700000' '<digits>' 127.0.0.1 "$PORT" 'example.invalid' 'Control'; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
-  # the clients' ids (6001-6013), their services' (60010-60131) and the conversations' (201-220)
-  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-3])|60[01][0-9]{2}|2(0[1-9]|1[0-9]|20))([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
+  # the clients' ids (6001-6014), their services' (60010-60141) and the conversations' (201-228)
+  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-4])|60[01][0-9]{2}|2(0[1-9]|1[0-9]|2[0-8]))([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
   printf '%s' "${leaked:- none}"
 }
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no id, no name"; }
@@ -162,29 +168,34 @@ done
 TMPD=""
 
 # The expected lines, counted by hand from build.php's comments.
-CHATS="  17 chat(s) with a message from the customer; 13 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (sales-009 (the assistant is off there): 1 · support-002 (the assistant is off there): 1 · web: 1)"
-WHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 11 · several clients: 1 · no client: 1"
-WHOS="    sales:   one client: 9 · several clients: 1 · no client: 1"
-STS="  sales:   existing: 3 · former: 1 · lead: 2 · registered: 1 · unknown: 2"
-STU="  support: existing: 1 · other: 1"
+CHATS="  24 chat(s) with a message from the customer; 15 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (other: 1 · sales-009 (the assistant is off there): 1 · support-002 (the assistant is off there): 1 · web: 1)"
+APART="  set apart, as the worker never answers them: a staff member's number: 1 · on the assistant-off list: 1 · only photos, videos, stickers or documents: 1"
+WHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 12 · several clients: 1 · no client: 2"
+WHOS="    sales:   one client: 9 · several clients: 1 · no client: 2"
+STS="  sales:   existing: 4 · former: 1 · lead: 2 · registered: 1 · unknown: 1"
+STU="  support: existing: 2 · other: 1 · unknown: 1"
 STA="  account: unknown: 1"
-P1="    service mode → service mode: 4"; P2="    sign-up in progress → sign-up in progress: 3"
-P3="    sign-up in progress → welcome back (former customer): 1"; P4="    sign-up in progress → service mode: 1"
-L1='    "Existing customer" → "Existing customer — has a live service with us": 2'
-L2='    "Existing customer" → "In our billing system": 2'
+P1="    service mode → service mode: 5"; P2="    sign-up in progress → sign-up in progress: 3"
+P3="    sign-up in progress → welcome back (former customer): 1"
+L1='    "Existing customer" → "Existing customer — has a live service with us": 3'
+L2='    "Existing customer" → "In our billing system": 1'
 L3='    "Prospect, not yet a customer" → "Existing customer — has a live service with us": 1'
 L4='    "Existing customer" → "Former customer — their service has ended": 1'
-L5='    "Prospect, not yet a customer" → "Prospect in our billing system — no service yet": 1'
+L5='    "Prospect, not yet a customer" → "Prospect in our billing system — no service yet": 2'
 L6='    "Existing customer" → "In our billing system — no service yet": 1'
-L7='    "Existing customer" → "Prospect in our billing system — no service yet": 1'
-V1='    "none active yet — sign-up in progress" → "(no Service line)": 5'
-V2='    "has a live service with us" → "(no Service line)": 4'
-FD='  of them: 1 paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D); 1 former customer(s) on sales told to welcome them back instead of "a sign-up in progress"'
-W5='  without Part U: 0 as words, 2 as "status N", 0 another way · with it: 1 as words, 1 as "status N", 0 another way'
-REQ='  uCRM: 24 GET, 12 answered from memory, 2 with no answer, 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
+V1='    "none active yet — sign-up in progress" → "(no Service line)": 4'
+V2='    "has a live service with us" → "(no Service line)": 5'
+U1='    "Existing customer" → "In our billing system": 2'
+U2='    "Existing customer" → "Existing customer — has a live service with us": 1'
+U3='    "Prospect, not yet a customer" → "Existing customer — has a live service with us": 1'
+FD='  of them: 2 paying client(s) (a live service) no longer called "Prospect, not yet a customer" on sales or support (F-D); 1 former customer(s) on sales told to welcome them back instead of "a sign-up in progress"'
+W5='  without Part U: 0 as words, 4 as "status N", 0 another way · with it: 2 as words, 1 as "status N", 0 another way (4 support chat(s))'
+REQ='  uCRM: 28 GET, 15 answered from memory, 0 failed (no connection, or an error other than 404), 0 not found (404), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
+CTRL="  the controls (a made-up customer, every standing on sales and accounts, both legacy forms, support's service lines, an unknown line): all hold"
+blk() { awk -v h="  $1 (" 'index($0, h) == 1 { f = 1 } f && /^$/ { exit } f' <<< "$OUT"; }   # one role's block of N-SU4
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S1 "the default run" 53
+scen S1 "the default run" 59
 BEFORE="$(snap)"; ROWS0="$(rowsdump)"
 run_wrap "$WRAP"
 check "$RC" 0 "S1: exit 0"
@@ -195,34 +206,41 @@ has "$OUT" "  the tenant profile: uganda" "S1: the tenant"
 has "$OUT" "(14 days), the most recent 200 numbers" "S1: the period and the cap, by default"
 has "$OUT" "  uCRM: configured — asked by GET only, on the four paths the worker's reads use" "S1: uCRM"
 has "$OUT" "  the book's copy: made and read, integrity ok" "S1: the copy"
+has "$OUT" "  the assistant (ai_enabled): on" "S1: the assistant on"
 has "$OUT" "  Part U (customer_standing_enabled): off — its controls: an in-memory \"1\" reads on, \"0\" reads off" "S1: Part U off, its controls"
 has "$OUT" "  Part E (existing_customer_enabled): off, as AC-O2 (a) keeps it — its control: an in-memory \"1\" reads on" "S1: Part E off"
 has "$OUT" "  the prompt's mode: append, custom text not set" "S1: the prompt's mode"
 has "$OUT" "  an outside assistant (shopbot_ai_url): not set" "S1: no outside assistant"
 has "$OUT" "  the channel registry (multi_number_channels_enabled): on — a line's role is its wa_channels row" "S1: the registry"
-has "$OUT" "  the controls (a made-up customer, every standing on sales and accounts, both legacy forms, support's service lines): all hold" "S1: the controls hold"
-has "$OUT" "$CHATS" "S1: the chats (before the period, OUT only, the website, a paused line, the assistant off: out)"
-has "$OUT" "  the client index: 12 row(s)" "S1: the index"
-has "$OUT" "  numbers read: 13 of 13 (the most recent first)" "S1: every number read"
+has "$OUT" "$CTRL" "S1: the controls hold"
+has "$OUT" "$CHATS" "S1: the chats (before the period, OUT only, the website, a paused line, the assistant off, a line out of shape: out)"
+has "$OUT" "$APART" "S1: set apart (a staff number, the assistant-off list, a photo only; a voice note kept)"
+has "$OUT" "  the client index: 13 row(s)" "S1: the index"
+has "$OUT" "  numbers read: 15 of 15 (the most recent first)" "S1: every number read"
 has "$OUT" "$WHO" "S1: who each number is"
 has "$OUT" "$WHOS" "S1: on sales"
-has "$OUT" "    support: one client: 2" "S1: on support"
+has "$OUT" "    support: one client: 4" "S1: on support"
 has "$OUT" "    account: one client: 1" "S1: on accounts"
-has "$OUT" "$STS" "S1: the standings on sales (the index's lead flag; a failed and a malformed read unknown)"
-has "$OUT" "$STU" "S1: on support (code 6 other)"
+has "$OUT" "$STS" "S1: the standings on sales (a malformed read unknown)"
+has "$OUT" "$STU" "S1: on support (code 6 other, a malformed read unknown)"
 has "$OUT" "$STA" "S1: on accounts, unknown"
-has "$OUT" '  services reads that gave no well-formed answer: 2 — "unknown", as the worker would make them' "S1: the failed reads"
+has "$OUT" '  services answers uCRM gave in a form the strict read refuses, or "not found": 2 — "unknown", as the worker would make them' "S1: the malformed answers"
 has "$OUT" '  "with Part U" is what the assistant is told once Part U is switched on; "without", what it is told now' "S1: which column is now"
-has "$OUT" "  sales (9 chat(s) with one identified client):" "S1: sales judged"
-for l in "$P1" "$P2" "$P3" "$P4"; do has "$OUT" "$l" "S1: a posture: ${l#    }"; done
-for l in "$L1" "$L2" "$L3" "$L4" "$L5" "$L6" "$L7"; do has "$OUT" "$l" "S1: a Status line: ${l#    }"; done
-has "$OUT" "$V1" "S1: the Service line gone (sign-up)"; has "$OUT" "$V2" "S1: the Service line gone (live)"
-has "$OUT" "$FD" "S1: F-D and the welcome back counted"
-has "$OUT" "$W5" "S1: support's service lines"
+SB1="$(blk sales)"; SU1="$(blk support)"; SA1="$(blk account)"
+has "$SB1" "  sales (9 chat(s) with one identified client):" "S1: the sales block"
+for l in "$P1" "$P2" "$P3"; do has "$SB1" "$l" "S1: sales, a posture: ${l#    }"; done
+for l in "$L1" "$L2" "$L3" "$L4" "$L5" "$L6"; do has "$SB1" "$l" "S1: sales, a Status line: ${l#    }"; done
+has "$SB1" "$V1" "S1: sales, the Service line gone (sign-up)"; has "$SB1" "$V2" "S1: sales, the Service line gone (live)"
+has "$SU1" "  support (4 chat(s) with one identified client):" "S1: the support block"
+for l in "$U1" "$U2" "$U3"; do has "$SU1" "$l" "S1: support, a Status line: ${l#    }"; done
+has "$SA1" "  account (1 chat(s) with one identified client):" "S1: the account block"
+has "$SA1" '    "Existing customer" → "In our billing system": 1' "S1: account, its Status line"
+has "$OUT" "$FD" "S1: F-D on sales and on support, and the welcome back, by client"
+has "$OUT" "$W5" "S1: support's service lines (a malformed answer gives none with Part U)"
 has "$OUT" "$REQ" "S1: the requests (each path once)"
-has "$OUT" "  N-SU4: 12 chat(s) judged; 1 paying client(s) no longer called a prospect; 1 former customer(s) welcomed back instead of a sign-up in progress" "S1: for the owner"
+has "$OUT" "  N-SU4: 14 chat(s) judged; 2 paying client(s) no longer called a prospect; 1 former customer(s) welcomed back instead of a sign-up in progress" "S1: for the owner"
 has "$OUT" "== done: every reading made — send the log ==" "S1: every reading made"
-check "$(gets)|$(notget)" "24|0" "S1: uCRM asked 24 GETs and nothing else"
+check "$(gets)|$(notget)" "28|0" "S1: uCRM asked 28 GETs and nothing else"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")|$(grep -E ' php .*-- ' "$SB/docker.log" | grep -c -- '-u 1000:1000')" "1|1" "S1: the reader run once, as the book's owner"
 privacy "$OUT" "S1"
 check "$(snap)" "$BEFORE" "S1: the plugin's files and the book unchanged"
@@ -235,14 +253,14 @@ check "$(sed '/^The log: /d' <<< "$OUT")" "$LOGT" "S1: the log is the terminal"
 scen S2 "--days 1" 4
 run_wrap "$WRAP" --days 1
 check "$RC" 0 "S2: exit 0"
-has "$OUT" "  16 chat(s) with a message from the customer; 13 number(s)" "S2: n401's support chat (50 h ago) out"
-has "$OUT" '    "Existing customer" → "In our billing system": 1' "S2: support's one chat"
-has "$OUT" '  without Part U: 0 as words, 1 as "status N", 0 another way · with it: 0 as words, 1 as "status N", 0 another way' "S2: support's service lines"
+has "$OUT" "  23 chat(s) with a message from the customer; 15 number(s)" "S2: n401's support chat (50 h ago) out"
+has "$(blk support)" "  support (3 chat(s) with one identified client):" "S2: support's three chats"
+has "$OUT" '  without Part U: 0 as words, 3 as "status N", 0 another way · with it: 1 as words, 1 as "status N", 0 another way (3 support chat(s))' "S2: support's service lines"
 
 scen S3 "--numbers 3" 4
 run_wrap "$WRAP" --numbers 3
 check "$RC" 0 "S3: exit 0 (a stated sample)"
-has "$OUT" "  numbers read: 3 of 13 (the most recent first) — the rest not read: 10 number(s), 10 chat(s)" "S3: the rest named"
+has "$OUT" "  numbers read: 3 of 15 (the most recent first) — the rest not read: 12 number(s), 13 chat(s)" "S3: the rest named"
 has "$OUT" "  sales:   existing: 2 · former: 1" "S3: the three most recent"
 has "$OUT" "the most recent 3 numbers" "S3: the cap stated"
 
@@ -261,7 +279,7 @@ check "$RC" 1 "S5: refused"
 has "$OUT" "the book is root's — this script never runs the reader as root" "S5: the reason"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S5: the reader never run"
 
-# ── S6–S9: the switches and the prompt's mode ───────────────────────────────────────────────────────────────────────
+# ── S6–S9, S30: the switches, the prompt's mode, the assistant off ─────────────────────────────────────────────────
 scen S6 "Part U on" 5
 build u-on; run_wrap "$WRAP"
 check "$RC" 0 "S6: exit 0"
@@ -270,10 +288,13 @@ has "$OUT" '  "with Part U" is what the assistant is told now (Part U reads ON);
 has "$OUT" "$P3" "S6: the same transitions"
 has "$OUT" "  N-SU1: Part U reads ON; Part E reads off" "S6: for the owner"
 
-scen S7 "Part E on" 3
+scen S7 "Part E on" 6
 build e-on; run_wrap "$WRAP"
 has "$OUT" "  Part E (existing_customer_enabled): ON — AC-O2 (a), 31 Dec, keeps it OFF: send the log before anything else" "S7: Part E ON, in words"
 has "$OUT" "  N-SU1: Part U reads off; Part E reads ON (AC-O2 (a) keeps it off)" "S7: for the owner"
+has "$OUT" "  INCONCLUSIVE — Part E reads ON: it answers existing customers itself with its fixed reply, and recomputes the accounts standing, so the prompts above are not what they are sent" "S7: N-SU4 INCONCLUSIVE"
+has "$OUT" "unless Part E's own read recomputes it — Part E reads ON)" "S7: the accounts note follows Part E"
+check "$RC" 3 "S7: exit 3"
 privacy "$OUT" "S7"
 
 scen S8 "override mode with custom text" 6
@@ -281,28 +302,36 @@ build override; run_wrap "$WRAP"
 check "$RC" 0 "S8: exit 0"
 has "$OUT" "  the prompt's mode: override, custom text set (not printed) — OVERRIDE WITH CUSTOM TEXT: no posture is sent on sales, so only the Status line changes (N-SU4 shows it)" "S8: named"
 has "$OUT" "all hold (no posture is expected: override mode)" "S8: the controls expect no posture"
-has "$OUT" "    no posture → no posture: 9" "S8: no posture either way"
-has "$OUT" "$L4" "S8: the Status line still changes"
+has "$(blk sales)" "    no posture → no posture: 9" "S8: no posture either way"
+has "$(blk sales)" "$L4" "S8: the Status line still changes"
 privacy "$OUT" "S8"
 
-scen S9 "an outside assistant" 2
+scen S9 "an outside assistant" 4
 build shopbot; run_wrap "$WRAP"
 has "$OUT" "  an outside assistant (shopbot_ai_url): SET — replies come from it, and it is sent no standing (lib/ShopBotPayload.php)" "S9: named"
+has "$OUT" "  INCONCLUSIVE — an outside assistant answers (shopbot_ai_url): it is sent no standing, no Status line and no posture, so the prompts above are not what it is sent" "S9: N-SU4 INCONCLUSIVE"
+check "$RC" 3 "S9: exit 3"
 privacy "$OUT" "S9"
 
-# ── S10–S16: the data ────────────────────────────────────────────────────────────────────────────────────────────────
+scen S30 "the assistant off (ai_enabled)" 3
+build ai-off; run_wrap "$WRAP"
+has "$OUT" "  the assistant (ai_enabled): OFF — the reply worker answers no chat (run_worker.php), so nothing below is sent to anyone" "S30: named"
+has "$OUT" "  INCONCLUSIVE — the assistant is off on this install: no prompt shown below is sent" "S30: INCONCLUSIVE"
+check "$RC" 3 "S30: exit 3"
+
+# ── S10–S16, S25, S29, S31, S32: the data and uCRM ───────────────────────────────────────────────────────────────────
 scen S10 "the registry off" 3
 build registry-off; run_wrap "$WRAP"
 has "$OUT" "  the channel registry (multi_number_channels_enabled): off — a line's id is its role" "S10: named"
-has "$OUT" "  17 chat(s) with a message from the customer; 11 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (sales-001: 1 · sales-003: 1 · sales-009: 1 · support-002: 1 · web: 1)" "S10: only the three ids are roles"
+has "$OUT" "  24 chat(s) with a message from the customer; 13 number(s) on the three roles' lines; on other lines, not a WhatsApp role and not read (other: 1 · sales-001: 1 · sales-003: 1 · sales-009: 1 · support-002: 1 · web: 1)" "S10: only the three ids are roles"
 check "$RC" 0 "S10: exit 0"
 
 scen S11 "no client index" 5
 build no-index; run_wrap "$WRAP"
 has "$OUT" "  the client index: EMPTY OR ABSENT in the copy — every number was looked up in uCRM" "S11: named"
 has "$OUT" "$WHO" "S11: the same people, through uCRM"
-has "$OUT" "  sales:   existing: 3 · former: 1 · lead: 1 · registered: 2 · unknown: 2" "S11: n419 registered (no index flag)"
-check "$(gets)|$(notget)" "35|0" "S11: 35 GETs"
+has "$OUT" "$STS" "S11: the same standings"
+check "$(gets)|$(notget)" "40|0" "S11: 40 GETs"
 check "$RC" 0 "S11: exit 0"
 
 scen S12 "the registry on, no wa_channels" 3
@@ -313,8 +342,8 @@ check "$RC" 3 "S12: exit 3"
 
 scen S13 "a number too short to look up" 4
 build short; run_wrap "$WRAP"
-has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client: 11 · several clients: 1 · no client: 1 · look-up failed: 1" "S13: counted"
-has "$OUT" "  PARTIAL — 1 look-up(s) failed (uCRM not answering, or a number too short): those chats are not judged" "S13: PARTIAL"
+has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client: 12 · several clients: 1 · no client: 2 · look-up failed: 1" "S13: counted"
+has "$OUT" "  PARTIAL — 1 look-up(s) failed (uCRM gave no answer to the number search, or the number is too short to look up): those chats are not judged" "S13: PARTIAL"
 has "$OUT" "$STS" "S13: the rest judged"
 check "$RC" 3 "S13: exit 3"
 
@@ -322,7 +351,7 @@ scen S14 "no message from a customer in the period" 4
 build quiet; run_wrap "$WRAP"
 has "$OUT" "  0 chat(s) with a message from the customer; 0 number(s) on the three roles' lines" "S14: none"
 has "$OUT" "  INCONCLUSIVE — no number on the three roles' lines wrote in during the period: nothing below can be judged" "S14: never 0"
-has "$OUT" "  N-SU4: INCONCLUSIVE (no identified client)" "S14: N-SU4 too"
+has "$OUT" "  N-SU4: INCONCLUSIVE (no chat judged)" "S14: N-SU4 too"
 check "$RC" 3 "S14: exit 3"
 
 scen S15 "the South Sudan profile" 4
@@ -332,14 +361,75 @@ has "$OUT" "  Part U (customer_standing_enabled): off — its controls: an in-me
 has "$OUT" "  INCONCLUSIVE — Part U's controls do not hold: switched on, it would not act on this install (the tenant gate), so a reading of off or on proves nothing" "S15: INCONCLUSIVE"
 check "$RC" 3 "S15: exit 3"
 
-scen S16 "uCRM answers 500" 5
+scen S16 "uCRM answers 500 to everything" 6
 build down; run_wrap "$WRAP"
-has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client: 10 · several clients: 1 · no client: 2" "S16: the index still names them"
-has "$OUT" "  sales:   unknown: 8" "S16: every standing unknown"
-has "$OUT" '  INCONCLUSIVE — no client'"'"'s services could be read on sales or support: every standing there is "unknown", which says nothing about Part U' "S16: INCONCLUSIVE"
+has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client, its record not read: 11 · several clients: 1 · look-up failed: 3" "S16: never 'no client' when uCRM failed"
+has "$OUT" "  PARTIAL — 11 client(s) whose uCRM record could not be read: those chats are not judged" "S16: the records PARTIAL"
+has "$OUT" "  PARTIAL — 3 look-up(s) failed (uCRM gave no answer to the number search, or the number is too short to look up): those chats are not judged" "S16: the look-ups PARTIAL"
+has "$OUT" "  INCONCLUSIVE — no chat with one identified client was read: no standing can be shown" "S16: nothing judged"
 check "$RC" 3 "S16: exit 3"
 privacy "$OUT" "S16"
-build
+
+FAILWHO="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 10 · one client, its record not read: 1 · several clients: 1 · look-up failed: 3"
+FAILSVC="  PARTIAL — 1 chat(s) whose services uCRM did not give (no connection, or an error): not judged"
+scen S25 "uCRM fails the number search, one record and one services read" 6
+build fails; run_wrap "$WRAP"
+has "$OUT" "$FAILWHO" "S25: each failure its own kind, never 'no client'"
+has "$OUT" "  PARTIAL — 1 client(s) whose uCRM record could not be read: those chats are not judged" "S25: the record"
+has "$OUT" "$FAILSVC" "S25: the services"
+has "$OUT" "  sales:   existing: 3 · former: 1 · registered: 1 · unknown: 1" "S25: the rest judged"
+has "$OUT" "8 failed (no connection, or an error other than 404)" "S25: the failures counted (6 searches, 1 record, 1 services read)"
+check "$RC" 3 "S25: exit 3"
+
+scen S26 "uCRM unreachable: the breaker" 4
+build closed; run_wrap "$WRAP"
+has "$OUT" "  numbers read: 3 of 15 (the most recent first) — the rest not read: 12 number(s), 13 chat(s)" "S26: stopped after three"
+has "$OUT" "  PARTIAL — stopped before every number was read: uCRM stopped answering (3 requests in a row found no connection)" "S26: the reason"
+has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client, its record not read: 3" "S26: the three not judged"
+check "$RC" 3 "S26: exit 3"
+
+scen S27 "a slow uCRM: the time limit (a probe copy, 2 seconds)" 3
+build slow; mkcopy S27 php 'const MAX_SECONDS = 1200;' 'const MAX_SECONDS = 2;' && run_wrap "$W"; build
+has "$OUT" "  PARTIAL — stopped before every number was read: this run's time limit of 2 seconds was reached" "S27: the reason"
+hasnt "$OUT" "  numbers read: 15 of 15" "S27: not every number read"
+check "$RC" 3 "S27: exit 3"
+
+scen S28 "the request limit (a probe copy, 10 requests)" 5
+mkcopy S28 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' && run_wrap "$W"
+has "$OUT" "  numbers read: 10 of 15 (the most recent first) — the rest not read: 5 number(s), 5 chat(s)" "S28: N-SU2 stops at the limit"
+has "$OUT" "  PARTIAL — 10 chat(s) not judged: this run's limit of 10 uCRM requests was reached" "S28: N-SU3 judges nothing it cannot read"
+has "$OUT" "  PARTIAL — 1 request(s) not made: this run's limit of 10 uCRM requests was reached" "S28: the request not made"
+has "$OUT" "  INCONCLUSIVE — no chat with one identified client was judged" "S28: N-SU4 INCONCLUSIVE"
+check "$RC" 3 "S28: exit 3"
+
+scen S29 "an index id too long for the allowed paths" 4
+build bigid; run_wrap "$WRAP"; build
+has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client: 12 · one client, its record not read: 1 · several clients: 1 · no client: 2" "S29: not judged"
+has "$OUT" ", 1 refused (refused must be 0)" "S29: the request refused"
+has "$OUT" "  PARTIAL — a request was refused by this reader: the plugin asked for something this reader does not allow" "S29: PARTIAL"
+check "$RC" 3 "S29: exit 3"
+
+scen S31 "every services answer malformed" 3
+build svc-bad; run_wrap "$WRAP"; build
+has "$OUT" "  sales:   unknown: 9" "S31: every standing unknown"
+has "$OUT" '  INCONCLUSIVE — no client'"'"'s services could be read on sales or support: every standing there is "unknown", which says nothing about Part U' "S31: INCONCLUSIVE"
+check "$RC" 3 "S31: exit 3"
+
+scen S32 "no service line on any support chat" 2
+build support-empty; run_wrap "$WRAP"; build
+has "$OUT" "  INCONCLUSIVE — 2 support chat(s) judged, and not one service line was read: nothing to show (not 0)" "S32: never 0 over nothing read"
+check "$RC" 3 "S32: exit 3"
+
+scen S33 "a PHP warning: counted, never its text" 4
+mkcopy S33 php "head('N-SU1 — the switches, as the installed code reads them');" "head('N-SU1 — the switches, as the installed code reads them'); trigger_error('PLANT_WARNTEXT', E_USER_WARNING);" && run_wrap "$W"
+has "$OUT" "  (a PHP notice or warning at line " "S33: counted"
+has "$OUT" ", 1 PHP notice(s) — send the log ==" "S33: in the last line"
+check "$RC" 3 "S33: exit 3"
+privacy "$OUT" "S33"
+
+scen S34 "the copy's folder 700 and the copy 600 under the container's umask 022" 1
+mkcopy S34 php "                @chmod(\$copy, 0600);" "                @chmod(\$copy, 0600); line('  PROBE ' . decoct(fileperms(\$copyDir) & 0777) . ' ' . decoct(fileperms(\$copy) & 0777));" && run_wrap "$W"
+has "$OUT" "  PROBE 700 600" "S34: the modes"
 
 # ── S17–S24: the wrapper ────────────────────────────────────────────────────────────────────────────────────────────
 scen S17 "the data directory: <plugin>/data refused, pluginDataDir used, none found refused" 8
@@ -395,7 +485,7 @@ check "$RC" 3 "S22: exit 3"
 scen S23 "a settings file the book's owner cannot read" 3
 chown 0:0 "$D/kyc_config.json"; chmod 600 "$D/kyc_config.json"; run_wrap "$WRAP"; build
 has "$OUT" "  NOTE: settings file(s) the book's owner cannot read: .dishnet-hybrid-sudan-data/kyc_config.json — every setting below is read without them" "S23: named"
-check "$RC" 3 "S23: exit 3 (without the profile, Part U's controls do not hold)"
+check "$RC" 3 "S23: exit 3 (without the settings, the assistant reads off and Part U's controls do not hold)"
 privacy "$OUT" "S23"
 
 scen S24 "a temporary folder too small for a copy" 4
@@ -409,7 +499,7 @@ check "$(gets)" 0 "S24: uCRM never asked"
 scen_close
 
 # ── weakened copies of the reader ────────────────────────────────────────────────────────────────────────────────────
-scen R "weakened copies of the reader" 21
+scen R "weakened copies of the reader" 39
 mkcopy R1 php "    public function post(string \$path, array \$p = []): ?array { \$this->no(); return null; }" "" && run_wrap "$W"
 caught R1 "$(yn 'does not hold to GET: post')" "the POST refusal dropped"
 mkcopy R2 php '$strict = $tools->liveServices($cid, false);' '$strict = $tools->getCustomerServices($cid);' && run_wrap "$W"
@@ -418,10 +508,10 @@ mkcopy R3 php "if (\$role === 'account') { \$strict = null; \$legacy = null; \$s
 caught R3 "$(ny "$STA")" "accounts given a services read"
 mkcopy R4 php "    if (\$withU) \$customer['standing'] = \$standing;" "    if (false) \$customer['standing'] = \$standing;" && run_wrap "$W"
 caught R4 "$(ny "$P3")" "the standing never given to the prompt"
-mkcopy R5 php "\$standing === 'existing' && \$b['status'] === LEGACY_STATUS[0]) bump(\$trans['all']" "\$standing === 'existing') bump(\$trans['all']" && run_wrap "$W"
+mkcopy R5 php "\$standing === 'existing' && \$b['status'] === LEGACY_STATUS[0]) \$fd[\$cid] = true;" "\$standing === 'existing') \$fd[\$cid] = true;" && run_wrap "$W"
 caught R5 "$(ny "$FD")" "F-D counting every existing client"
-mkcopy R6 php 'if ($i >= $cap ||' 'if ($i > $cap ||' && run_wrap "$W" --numbers 3
-caught R6 "$(ny '  numbers read: 3 of 13')" "the cap off by one"
+mkcopy R6 php 'if ($i >= $cap) {' 'if ($i > $cap) {' && run_wrap "$W" --numbers 3
+caught R6 "$(ny '  numbers read: 3 of 15')" "the cap off by one"
 mkcopy R7 php "        if (isset(\$quiet[(string)\$c['channel']])) { bump(\$unmapped, safeChannel(\$c['channel']) . ' (the assistant is off there)'); continue; }" "" && run_wrap "$W"
 caught R7 "$(ny "$CHATS")" "lines the assistant does not answer counted"
 mkcopy R8 php "WHERE m.direction = 'in' AND m.sent_at >= ?" "WHERE m.direction = 'in' AND (m.sent_at >= ? OR 1)" && run_wrap "$W"
@@ -434,7 +524,7 @@ mkcopy R11 php "foreach (glob(\$copyDir . '/*') ?: [] as \$f) @unlink(\$f); @rmd
 caught R11 "$(yn 'the reader left 1 copy folder(s)')" "the copy not removed by the reader"
 mkcopy R12 php '$eOn = ExistingCustomer::on($config, $data);' '$eOn = !ExistingCustomer::on($config, $data);' && run_wrap "$W"
 caught R12 "$(yn 'Part E (existing_customer_enabled): ON')" "Part E read wrongly"
-build down; mkcopy R13 php 'if ($readable > 0 && $svcFail === $readable)' 'if (false)' && run_wrap "$W"; build
+build svc-bad; mkcopy R13 php 'if ($readable > 0 && $svcOdd === $readable)' 'if (false)' && run_wrap "$W"; build
 caught R13 "$([ "$RC" = 0 ] && echo yes || echo no)" "unknown everywhere taken for a reading"
 build short; mkcopy R14 php "if ((\$kinds['look-up failed'] ?? 0) > 0) partly(" "if (false) partly(" && run_wrap "$W"; build
 caught R14 "$([ "$RC" = 0 ] && echo yes || echo no)" "a failed look-up not PARTIAL"
@@ -447,11 +537,49 @@ caught R17 "$(ny "$W5")" "a service line with an end date not read"
 build south; mkcopy R18 php 'if (!$c1 || $c0) {' 'if (false) {' && run_wrap "$W"; build
 caught R18 "$(ny "INCONCLUSIVE — Part U's controls do not hold")" "Part U's controls ignored"
 build override; mkcopy R19 php "if (\$r['posture'] !== (\$override ? 'no posture' : \$expectPosture[\$s]))" "if (\$r['posture'] !== \$expectPosture[\$s])" && run_wrap "$W"; build
-caught R19 "$(yn 'the controls (a made-up customer, every standing on sales and accounts, both legacy forms, support'"'"'s service lines): FAIL')" "the controls blind to override mode"
+caught R19 "$(yn "support's service lines, an unknown line): FAIL")" "the controls blind to override mode"
 mkcopy R20 php "\$brainCfg['claude_api_key'] = '';" "" && run_wrap "$W"
 caught R20 "$(yn 'the brain still reads a provider key')" "the provider key left in"
-mkcopy R21 php "elseif ((\$id['data']['reason'] ?? '') === 'ambiguous') \$k = 'several clients';" "" && run_wrap "$W"
+mkcopy R21 php "        elseif ((\$id['data']['reason'] ?? '') === 'ambiguous') \$k = 'several clients';" "" && run_wrap "$W"
 caught R21 "$(ny "$WHO")" "several clients taken for none"
+build fails; mkcopy R22 php "        elseif (\$crm->bad('clients?phone=' . \$needle . '&limit=10') || \$crm->bad('clients?search=' . \$needle . '&limit=10')) \$k = 'look-up failed';" "" && run_wrap "$W"
+caught R22 "$(ny "$FAILWHO")" "a failed number search taken for 'no client'"
+mkcopy R23 php "\$k = \$crm->bad('clients/' . \$cid) ? 'one client, its record not read' : 'one client';" "\$k = 'one client';" && run_wrap "$W"
+caught R23 "$(ny "$FAILWHO")" "a client judged from a record uCRM did not give"
+mkcopy R24 php "            if (\$crm->bad('clients/' . \$cid . '/services')) { \$svcNotRead++; continue; }   // never taken for an answer" "" && run_wrap "$W"; build
+caught R24 "$(ny "$FAILSVC")" "a services read that failed taken for an answer"
+build closed; mkcopy R25 php "if (isset(\$e['curl_error'])) { if (++\$this->streak >= BREAKER) \$this->tripped = true; } else \$this->streak = 0;" "\$this->streak = 0;" && run_wrap "$W"; build
+caught R25 "$(ny '  numbers read: 3 of 15')" "the breaker dropped"
+build slow; mkcopy R26 php 'const MAX_SECONDS = 1200;' 'const MAX_SECONDS = 2;' "    if (time() - \$t0 >= MAX_SECONDS) return 'this run\\'s time limit of ' . MAX_SECONDS . ' seconds was reached';" '' && run_wrap "$W"; build
+caught R26 "$(ny "time limit of 2 seconds was reached")" "the time limit dropped"
+mkcopy R27 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 10;' '        if ($stop3 === null) $stop3 = $stopWhy();' '' && run_wrap "$W"
+caught R27 "$(ny "10 chat(s) not judged: this run's limit of 10 uCRM requests was reached")" "N-SU3 past the limit"
+mkcopy R28 php "        if (\$noAi !== null && \$noAi->listedId(\$ph) !== null) { bump(\$apart, 'on the assistant-off list'); continue; }" "" && run_wrap "$W"
+caught R28 "$(ny "$APART")" "the assistant-off list not set apart"
+mkcopy R29 php "        if (\$ug && StaffDirectory::activeStaffByPhone(\$staffRows, \$ph, \$tenant) !== null) { bump(\$apart, 'a staff member\\'s number'); continue; }" "" && run_wrap "$W"
+caught R29 "$(ny "$APART")" "a staff number not set apart"
+mkcopy R30 php "        if ((int)\$c['with_text'] === 0) { bump(\$apart, 'only photos, videos, stickers or documents'); continue; }" "" && run_wrap "$W"
+caught R30 "$(ny "$APART")" "a photo-only chat not set apart"
+build shopbot; mkcopy R31 php '    if ($shop) inconclusive(' '    if (false) inconclusive(' && run_wrap "$W"; build
+caught R31 "$([ "$RC" = 0 ] && echo yes || echo no)" "an outside assistant taken for the prompt"
+build support-empty; mkcopy R32 php "    if (array_sum(\$words['without']) + array_sum(\$words['with']) === 0) {" "    if (false) {" && run_wrap "$W"; build
+caught R32 "$([ "$RC" = 0 ] && echo yes || echo no)" "zero service lines read taken for 0"
+mkcopy R33 php "function safeChannel(\$c): string { return is_string(\$c) && strlen(\$c) <= 20 && preg_match('/^[a-z]+(-[0-9]{1,4})?\$/', \$c) ? \$c : ((\$c === '' || \$c === null) ? '(none)' : 'other'); }" "function safeChannel(\$c): string { return (string)\$c; }" && run_wrap "$W"
+caught R33 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "a line id printed raw"
+build bigid; mkcopy R34 php "        if (!preg_match(CRM_PATHS, \$path)) { \$this->refused++; \$this->bad[\$path] = true; return null; }" "" && run_wrap "$W"
+caught R34 "$(ny ', 1 refused (refused must be 0)')" "the allowed paths dropped"
+mkcopy R35 php 'if ($crm->refused > 0 || $store->refused > 0) partly(' 'if (false) partly(' && run_wrap "$W"; build
+caught R35 "$(ny 'PARTIAL — a request was refused by this reader')" "a refused request not PARTIAL"
+mkcopy R36 php "\$status = in_array(\$v, \$statusTexts, true) ? \$v : 'another line (not printed)';" "\$status = \$v;" && run_wrap "$W"
+caught R36 "$(yn 'an unknown CUSTOMER line')" "an unknown Status line printed"
+mkcopy R37 php "head('N-SU1 — the switches, as the installed code reads them');" "head('N-SU1 — the switches, as the installed code reads them'); trigger_error('PLANT_WARNTEXT', E_USER_WARNING);" \
+  "    line('  (a PHP notice or warning at line ' . \$l . ' of ' . basename(\$f) . ' — its text is not printed)');" "    line('  (a PHP notice or warning: ' . \$s . ')');" && run_wrap "$W"
+caught R37 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "a warning's text printed"
+mkcopy R38 php 'if (!@mkdir($copyDir, 0700))' 'if (!@mkdir($copyDir, 0755))' "                @chmod(\$copy, 0600);" "                @chmod(\$copy, 0644); line('  PROBE ' . decoct(fileperms(\$copyDir) & 0777) . ' ' . decoct(fileperms(\$copy) & 0777));" && run_wrap "$W"
+caught R38 "$(ny '  PROBE 700 600')" "the copy readable by others"
+ROWS1="$(rowsdump)"
+mkcopy R39 php "                \$src = null;" "                \$src = null; (new PDO('sqlite:' . \$book))->exec('CREATE TABLE IF NOT EXISTS su_probe (x)');" && run_wrap "$W"
+caught R39 "$([ "$(rowsdump)" != "$ROWS1" ] && echo yes || echo no)" "the book written"; build
 scen_close
 
 # ── weakened copies of the wrapper ───────────────────────────────────────────────────────────────────────────────────
@@ -468,9 +596,9 @@ caught X4 "$([ "$(leftover)" != 0 ] && echo yes || echo no)" "the sweep looking 
 chown 0:0 "$D/plugin.sqlite3"
 mkcopy X5 sh "0:*) refuse \"the book is root's — this script never runs the reader as root\" ;;" "" && run_wrap "$W"
 chown 1000:1000 "$D/plugin.sqlite3"
-if [ "$RC" != 1 ]; then ok "X5 caught (a root-owned book read, exit $RC)"; else bad "X5 NOT caught"; fi
+caught X5 "$(grep -E ' php .*-- ' "$SB/docker.log" | grep -q -- '-u 0:0' && echo yes || echo no)" "a root-owned book read, as root"
 mkcopy X6 sh '[[ "$DAYS" =~ ^([1-9]|[12][0-9]|30)$ ]] || refuse "--days takes a whole number from 1 to 30"' '' && run_wrap "$W" --days 31
-if [ "$RC" != 1 ]; then ok "X6 caught (--days 31 passed on, exit $RC)"; else bad "X6 NOT caught"; fi
+if [ "$RC" = 2 ] && grep -qF "standing-readings: give the plugin's root, its data directory, a number of days (1-30)" <<< "$OUT"; then ok "X6 caught (--days 31 passed on: the reader's own refusal, exit 2)"; else bad "X6 NOT caught (exit $RC)"; fi
 mkdir -p "$P/data"; cp "$D/plugin.sqlite3" "$P/data/plugin.sqlite3"; chown -R 1000:1000 "$P/data"; setmeta "\$u['pluginDataDir'] = '$P/data';"
 mkcopy X7 sh '[ -n "$PDD" ] && [ "${PDD%/}" != "$IN_CONTAINER/data" ] || refuse' '[ -n "$PDD" ] || refuse' && run_wrap "$W"
 rm -rf "${P:?}/data"; build
@@ -481,7 +609,7 @@ find "$SB/ctmp" -mindepth 1 -maxdepth 1 -name 'su-readings-*' -exec rm -rf {} +
 mkdir -m 755 "$SB/ctmp/su-readings-root00000001"; : > "$SB/ctmp/su-readings-root00000001/book.sqlite3"
 mkcopy X9 sh '[ "$rc" = 0 ] && rc=3 ;;' ': ;;' && run_wrap "$W"
 rm -rf "${SB:?}/ctmp/su-readings-root00000001"
-if [ "$RC" = 0 ]; then ok "X9 caught (NOT CLEAN with exit 0)"; else bad "X9 NOT caught (exit $RC)"; fi
+if [ "$RC" = 0 ] && ended; then ok "X9 caught (NOT CLEAN with exit 0)"; else bad "X9 NOT caught (exit $RC)"; fi
 scen_close
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────

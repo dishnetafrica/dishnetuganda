@@ -12,6 +12,7 @@ $say = function (int $code, $body): void { http_response_code($code); echo json_
 if ($m !== 'GET') $say(405, ['message' => 'not here']);
 if (($_SERVER['HTTP_X_AUTH_APP_KEY'] ?? '') !== $fx['key']) $say(401, ['message' => 'Unauthorized']);
 if (!empty($fx['down'])) $say(500, ['message' => 'down']);
+if (!empty($fx['slow'])) sleep((int)$fx['slow']);
 $path = (string)parse_url($uri, PHP_URL_PATH); parse_str((string)parse_url($uri, PHP_URL_QUERY), $q);
 if (!preg_match('#^/api/v2\.1/(.*)$#', $path, $pm)) $say(404, ['message' => 'no such path']);
 $p = $pm[1];
@@ -28,6 +29,7 @@ if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
     if (!empty($c['services_fail'])) $say(500, ['message' => 'error']);
     $say(200, $c['services']);
 }
+if ($p === 'clients' && !empty($fx['list_fail'])) $say(500, ['message' => 'search failed']);
 if ($p === 'clients' && isset($q['phone'])) {
     $out = [];
     foreach ($cl as $c) foreach ($c['record']['contacts'] as $ct) {

@@ -12,7 +12,10 @@
  * text), shopbot (shopbot_ai_url set), registry-off (multi_number_channels_enabled off), no-index (no client_search_index
  * table), no-channels (the registry on, no wa_channels table), short (a number too short to look up), quiet (no message
  * from a customer in the period), south (the South Sudan profile), down (uCRM answers 500 to everything), bad-key (the
- * fake uCRM expects another key: every request answered 401).
+ * fake uCRM expects another key: every request answered 401), fails (uCRM fails the number search, one client's record
+ * and another's services), closed (ucrm.json names a port nothing listens on), slow (uCRM takes a second a request),
+ * bigid (an index row whose id is too long for the reader's allowed paths), ai-off (ai_enabled off), support-empty (no
+ * service line on any support chat), svc-bad (every services answer malformed).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -21,13 +24,14 @@ $var = array_slice($argv, 5);
 $is = fn(string $v) => in_array($v, $var, true);
 @mkdir($D, 0755, true);
 $w = function (string $f, $v): void { file_put_contents($f, json_encode($v, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)); };
+if ($is('closed')) $URL = 'http://127.0.0.1:1';   // nothing listens there: every request finds no connection
 $w($P . '/ucrm.json', ['ucrmLocalUrl' => $URL . '/', 'ucrmPublicUrl' => $URL . '/', 'pluginAppKey' => 'PLANT_APPKEY_s7']);
 file_put_contents($P . '/.deployed-commit', "3dceff8\n");
 @unlink($D . '/config.json');
 $cfg = ['tenant_profile' => $is('south') ? 'south-sudan' : 'uganda', 'currency_code' => $is('south') ? 'SSP' : 'UGX',
         'timezone' => 'Africa/Kampala', 'alert_whatsapp' => 'PLANT_ALERT 0700000499',
         'multi_number_channels_enabled' => $is('registry-off') ? false : true,
-        'claude_api_key' => 'PLANT_CLAUDE_KEY', 'ai_provider' => 'claude'];
+        'claude_api_key' => 'PLANT_CLAUDE_KEY', 'ai_provider' => 'claude', 'ai_enabled' => !$is('ai-off')];
 if ($is('u-on')) $cfg['customer_standing_enabled'] = '1';
 if ($is('e-on')) $cfg['existing_customer_enabled'] = '1';
 if ($is('override')) { $cfg['bot_instructions_mode'] = 'override'; $cfg['bot_custom_instructions'] = 'PLANT_CUSTOM be brief.'; }
@@ -50,6 +54,12 @@ if (!$is('no-channels')) {
     $ch->execute(['sales-009', 'PLANT_INST_9', 'PLANT_LINE_9', 'sales', 'staff', 19, 1, 'paused']);     // paused: set apart
     $ch->execute(['support-002', 'PLANT_INST_S2', 'PLANT_LINE_S2', 'support', 'department', null, 0, 'active']);   // the assistant off: set apart
 }
+// the assistant-off list (migration 092): n422 on it, active
+$pdo->exec((string)file_get_contents($P . '/migrations/092_wa_no_ai.sql'));
+$pdo->exec("INSERT INTO wa_no_ai (phone, reason, added_by, active) VALUES ('256700000422', 'PLANT_REASON', 'PLANT_BY', 1)");
+// the staff (the store's retailers table, id + JSON): n423 an active support colleague
+$pdo->exec('CREATE TABLE retailers (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
+$pdo->prepare('INSERT INTO retailers (id, data) VALUES (31, ?)')->execute([json_encode(['id' => 31, 'name' => 'PLANT_STAFF', 'phone' => '0700000423', 'role' => 'support', 'is_active' => 1])]);
 
 // ── uCRM's clients (the fake uCRM serves them) ────────────────────────────────────────────────────────────────────────
 // id => [isLead, clientType, the contact's phone, services (status codes, or 'fail' = HTTP 500, 'bad' = a malformed
@@ -61,15 +71,19 @@ $clients = [
     6004 => [true, 1, '+256700000404', [], false],         // lead, NOT in the index: found through uCRM — sales-003 (n404)
     6005 => [false, 2, '0700000405', [], false],           // registered — sales (n405)
     6006 => [false, 2, '0700000406', [6], false],          // other (code 6, with an end date) — support (n406)
-    6007 => [false, 2, '0700000407', 'fail', false],       // services HTTP 500: unknown — sales (n407)
+    6007 => [false, 2, '0700000407', $is('fails') ? 'fail' : [1, 2], false],   // existing (fails: services HTTP 500, not judged) — sales (n407)
     6008 => [false, 2, '0700000408', 'bad', false],        // services malformed (status "1"): unknown — sales (n408)
     6009 => [false, 2, '0700000412', [3], false],          // existing, suspended — sales (n412)
     6010 => [false, 2, '0700000409', [1], false],          // n409 shares its last 9 digits with 6011: several clients
     6011 => [false, 2, '0700000409', [1], false],
-    6012 => [false, 2, '0700000419', [], true],            // the full record fails: the index row's is_lead = 1 → lead — sales (n419)
+    6012 => [true, 2, '0700000419', [], $is('fails')],     // lead (fails: its record HTTP 500, not judged) — sales (n419)
     6013 => [false, 2, '0700000420', [1], false],          // existing, on the accounts number: unknown there — account (n420)
+    6014 => [false, 1, '0700000421', $is('support-empty') ? [] : [1], false],   // existing, clientType 1: "Prospect" before (F-D) — support (n421)
 ];
-$fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'clients' => []];
+if ($is('support-empty')) $clients[6006][3] = [];
+if ($is('svc-bad')) foreach ($clients as $k => $v) $clients[$k][3] = 'bad';   // every services answer malformed
+$fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' => $is('down'), 'list_fail' => $is('fails'),
+       'slow' => $is('slow') ? 1 : 0, 'clients' => []];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {
@@ -88,11 +102,14 @@ if (!$is('no-index')) {
     $ix = $pdo->prepare('INSERT INTO client_search_index (id, name, phone, phone_norm, service, email, is_lead, is_archived, is_active, client_type) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?)');
     foreach ($clients as $id => [$lead, $type, $phone]) {
         if ($id === 6004) continue;
-        $ix->execute([$id, 'PLANT_NAME_' . $id, $phone, preg_replace('/\D/', '', $phone), '', '', $id === 6012 ? 1 : ($lead ? 1 : 0), $type]);
+        $ix->execute([$id, 'PLANT_NAME_' . $id, $phone, preg_replace('/\D/', '', $phone), '', '', $lead ? 1 : 0, $type]);
     }
+    // bigid: a row whose id has 11 digits — its record's path is not one the reader allows
+    if ($is('bigid')) $ix->execute([12345678901, 'PLANT_NAME_BIG', '0700000427', '0700000427', '', '', 0, 2]);
 }
 
-// ── the chats: [conversation id, phone, line, [minutes ago of each message IN], [minutes ago of each message OUT]] ─
+// ── the chats: [conversation id, phone, line, [minutes ago of each message IN], [minutes ago of each message OUT],
+// the body of each message IN (default PLANT_MSG_IN_<id>)] ──
 // "Now" is the build's; S1 reads 14 days (20160 minutes). The most recent first: the order --numbers takes them in.
 $chats = [
     [201, '256700000401', 'sales',       [30],       [29]],   // n401 sales — one client (6001)
@@ -114,15 +131,25 @@ $chats = [
     [217, '256700000418', 'sales',       [],         [500]],  // only messages OUT: not read
     [218, '256700000419', 'sales',       [450],      []],     // n419 — the full record fails; the index's lead flag
     [219, '256700000420', 'account',     [480, 9000], []],    // n420 — on the accounts number
+    [221, '256700000421', 'support',     [540],      []],     // n421 — support, F-D there
+    [222, '256700000408', 'support',     [600],      []],     // n408 — support, a malformed services answer
+    [223, '256700000422', 'sales',       [550],      []],     // on the assistant-off list: set apart
+    [224, '256700000423', 'sales',       [560],      []],     // a staff member's number: set apart
+    [225, '256700000424', 'sales',       [570],      [], '[IMAGE]'],   // a photo only: set apart
+    [226, '256700000425', 'sales',       [580],      [], '[AUDIO]'],   // a voice note only: kept (answered from its transcript) — no client
+    [227, '256700000426', 'PLANT_CHAN x', [590],     []],     // a line id out of shape: "other", never printed
 ];
 if ($is('short')) $chats[] = [220, '070012', 'sales', [10], []];   // too short to look up: the most recent of all
+if ($is('bigid')) $chats[] = [228, '256700000427', 'sales', [20], []];   // the 11-digit id's number
+if ($is('support-empty')) $chats = array_values(array_filter($chats, fn($c) => !in_array($c[0], [202, 222], true)));
 $cq = $pdo->prepare('INSERT INTO wa_conversations (id, phone, channel, display_name) VALUES (?, ?, ?, ?)');
 $mq = $pdo->prepare('INSERT INTO wa_messages (conversation_id, direction, role, body, agent_name, sent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
 $now = time();
-foreach ($chats as [$id, $ph, $line, $in, $out]) {
+foreach ($chats as $chat) {
+    [$id, $ph, $line, $in, $out] = $chat; $body = $chat[5] ?? ('PLANT_MSG_IN_' . $id);
     $cq->execute([$id, $ph, $line, 'PLANT_NAME_C' . $id]);
     if ($is('quiet')) $in = array_map(fn($m) => $m + 30000, $in);   // every message from a customer before the period
-    foreach ($in as $m)  { $t = gmdate('Y-m-d H:i:s', $now - $m * 60); $mq->execute([$id, 'in', 'customer', 'PLANT_MSG_IN_' . $id, null, $t, $t]); }
+    foreach ($in as $m)  { $t = gmdate('Y-m-d H:i:s', $now - $m * 60); $mq->execute([$id, 'in', 'customer', $body, null, $t, $t]); }
     foreach ($out as $m) { $t = gmdate('Y-m-d H:i:s', $now - $m * 60); $mq->execute([$id, 'out', 'bot', 'PLANT_MSG_OUT_' . $id, 'DishNet AI', $t, $t]); }
 }
 $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');

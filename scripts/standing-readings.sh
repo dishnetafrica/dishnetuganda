@@ -11,6 +11,9 @@
 #   --days N      the chats with a message from the customer in the last N days (1-30; default 14)
 #   --numbers N   at most the N most recent numbers (1-1000; default 200): each costs up to four uCRM GETs
 #
+# A run takes a few minutes. It stops starting new numbers after 20 minutes, after 3000 uCRM requests, or after 3
+# requests in a row that found no connection (each may wait 30 s), names what it did not read, and reports PARTIAL.
+#
 # It runs scripts/standing-readings.php inside the plugin's container as the user that owns the book (never as root),
 # with the INSTALLED plugin's own code: its settings reader, its number look-up and services reads, its standing rule
 # and the assistant's own prompt builder (no provider call). It asks uCRM by GET only (at most 3000 in a run), sends
