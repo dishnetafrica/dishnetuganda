@@ -1,6 +1,6 @@
 # F-109-S1 fix design: every read of a client's services through `clients/services?clientId=N`
 
-Status: DESIGN ONLY. Nothing is built. The owner decides the release (Q1).
+Status: DESIGN, DECIDED by the owner on 31 Dec 2026 (§9, the box at its head). Nothing is built.
 Code read: the installed plugin, release 5.18.109, commit `3dceff8`. Plugin paths are from the plugin root.
 `scripts/…` and root `docs/NN` are the work repository's.
 
@@ -1215,6 +1215,14 @@ Not changed, deliberately:
 - `AiReplyWorker.php:637` and `:656`, whose two branches become identical (§2.6): left byte for byte.
 
 ## 9. Questions only the owner can answer
+
+> **Decided 31 Dec 2026, every one as recommended** (the owner's answers to four questions):
+> - **Q1: (a)**, a small release of its own, next, carrying only this fix and its readings.
+> - **Q2:** the PATCH stays disarmed; **F-109-S2 gets a separate design next**, with the same-class handlers and
+>   the two exempt actions; N-SP6 runs before the release and each listed client is checked by hand.
+> - **Q3: (2) only if N-SP7 counts 0 uCRM leads holding a live service, with its control holding; otherwise (1).**
+>   The readings decide it; the owner is told which.
+> - **Q4 to Q10:** accepted as recommended.
 
 Most consequential first. Each has a recommended answer.
 

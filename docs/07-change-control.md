@@ -18610,3 +18610,7 @@ applied there too, and stays empty.
      read fixed, the same post would end or suspend the client's services in uCRM, so the fix keeps that PATCH
      disarmed until the handler has the own-page check (docs/83 Q2). The same class at 18 lines in 7 other files
      and two gate-exempt actions are named there, for a design of their own.
+   - **Decided by the owner, 31 Dec, all as recommended** (docs/83 §9): a small release of its own, next; F-109-S2
+     designed separately, next; on a refused read, uCRM's own lead flag keeps the sign-up posture only if N-SP7
+     counts no uCRM lead holding a live service; Q4 to Q10 accepted. Next: the shared read's file, then the
+     readings script, for the owner to run.

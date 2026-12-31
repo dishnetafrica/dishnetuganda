@@ -545,7 +545,10 @@ another site could post through a signed-in admin's browser (read, never exercis
 until the handler checks where a post came from. Five review rounds; the probes are in
 `wip/design-client-services/scratch/`.
 
-**Next:** the owner's decisions (docs/83 §9: the release, the KYC cancel, the posture on a failed read), then the
-readings N-SP1 to N-SP7, then the build; Part U waits for it. Part QF's
+**Decided 31 Dec, all as recommended (docs/83 §9):** its own small release, next; F-109-S2 designed separately,
+next; on a refused read, uCRM's own lead flag only if N-SP7 counts no lead holding a live service.
+
+**Next:** the shared read's file, then the readings N-SP1 to N-SP7 for the owner, then the build; Part U waits for
+it. Part QF's
 switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again in
 about a week, when window C holds about as many replies as B.
