@@ -29,7 +29,10 @@
  * rows, ended: a full page of 100), sales-paused (every sales line paused: no sales chat read), coll-keyed (the services
  * list answers an object of well-formed rows keyed by their id), svc500 (every clients/{id}/services GET answers 500),
  * sales-bad (every client on sales answered malformed by both paths: no sales chat's services taken by the strict read;
- * support's 6006 and 6014 still read).
+ * support's 6006 and 6014 still read), support-paused (every support line paused: no support chat read), coll-status
+ * (the services list gives 6001's one service code 3 where clients/{id}/services gives 1: the same ids, another code),
+ * sales500 (every sales client's clients/{id}/services answers 500; the services list still answers), sales500but8 (the
+ * same but 6008's, whose answer the strict read refuses).
  * Each planted row says, beside it, what the reader must make of it; the harness's expected lines are counted from these
  * comments by hand, never from the reader's output.
  */
@@ -68,6 +71,7 @@ if (!$is('no-channels')) {
     $ch->execute(['sales-009', 'PLANT_INST_9', 'PLANT_LINE_9', 'sales', 'staff', 19, 1, 'paused']);     // paused: set apart
     $ch->execute(['support-002', 'PLANT_INST_S2', 'PLANT_LINE_S2', 'support', 'department', null, 0, 'active']);   // the assistant off: set apart
     if ($is('sales-paused')) $pdo->exec("UPDATE wa_channels SET status = 'paused' WHERE role = 'sales'");   // no sales chat is read
+    if ($is('support-paused')) $pdo->exec("UPDATE wa_channels SET status = 'paused' WHERE role = 'support'");   // no support chat is read
 }
 // the assistant-off list (migration 092): n422 on it, active
 $pdo->exec((string)file_get_contents($P . '/migrations/092_wa_no_ai.sql'));
@@ -108,7 +112,9 @@ $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_s7', 'down' =
        'coll_fail' => $is('coll-fail'), 'coll_fail_for' => $is('coll-one500') ? 6001 : 0, 'coll_empty' => $is('coll-empty'),
        'coll_obj' => $is('coll-obj'), 'coll_noclient' => $is('coll-noclient'), 'coll_strid' => $is('coll-strid'),
        'coll_omit' => $is('coll-differ') ? 6003 : 0, 'coll_big' => $is('bigpage') ? 6001 : 0, 'coll_keyed' => $is('coll-keyed'),
-       'svc500_all' => $is('svc500')];
+       'svc500_all' => $is('svc500'), 'coll_status' => $is('coll-status') ? 6001 : 0,
+       'svc500_ids' => $is('sales500') ? [6001, 6002, 6003, 6004, 6005, 6007, 6008, 6009, 6012]
+                     : ($is('sales500but8') ? [6001, 6002, 6003, 6004, 6005, 6007, 6009, 6012] : [])];
 foreach ($clients as $id => [$lead, $type, $phone, $svc, $recFails]) {
     $rows = null;
     if (is_array($svc)) {

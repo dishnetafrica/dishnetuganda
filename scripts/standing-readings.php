@@ -934,8 +934,9 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
         : ($salesRead === 0 || $noToday || $noSalesToday ? $ns
         : array_sum($falseEx) . ' sales chat(s) told they are an existing customer though by the services list they hold no live service' . ($falseEx !== [] ? ' (' . counts($falseEx, STANDINGS) . ')' : ''));
     $refused = !$allOdd && !$noToday && $odd > 0 ? ' (not among them: ' . $odd . ' chat(s) whose answer the strict read refused, "unknown" with Part U)' : '';
-    line('  of them: ' . $pay . $mark);
-    line('  sales, ' . ($uOn ? 'today (Part U reads ON)' : 'were Part U switched on with the read as it is') . ': ' . $exSays . $mark);
+    $markS = $noSalesToday ? $markE : $mark;   // the sales-only counts: none counted when no sales chat's "today" is known
+    line('  of them: ' . $pay . $markS);
+    line('  sales, ' . ($uOn ? 'today (Part U reads ON)' : 'were Part U switched on with the read as it is') . ': ' . $exSays . $markS);
     line('  and: ' . $fdSays . $refused . '; ' . $backSays . $mark);
     if ($sup > 0) {
         $withCol = $supRead === 0 ? 'with Part U: ' . $ns . ', not one support answer was read by the strict read'
@@ -953,13 +954,13 @@ section(function () use ($controlsOk, $seen, $miss6, $broken, $tools, $crm, $sto
         : ($noToday || $noSalesToday ? 'paying clients on sales not counted — INCONCLUSIVE (what they are told today is not known)'
         : $n . ' paying client(s) on sales told ' . $today . ' they are a sign-up in progress'
           . ($then === '' ? '' : '; with the services read as the rest of the plugin reads them' . substr($then, strlen('; with the read fixed')))));
-    forOwner('N-SU6: ' . $ownerPay . $mark . $inc);
+    forOwner('N-SU6: ' . $ownerPay . $markS . $inc);
     forOwner('N-SU6: ' . ($uOn ? 'today (Part U reads ON), ' : 'were Part U switched on with the read as it is, ')
         . ($override ? 'clients told they are an existing customer not counted (override mode)'
         : ($salesRead === 0 ? 'no sales chat read by this path (not counted) — INCONCLUSIVE'
         : ($noToday || $noSalesToday ? 'sales chats told they are an existing customer not counted — INCONCLUSIVE (what they are told today is not known)'
         : array_sum($falseEx) . ' sales chat(s) told they are an existing customer though by the services list they hold no live service' . ($falseEx !== [] ? ' (' . counts($falseEx, STANDINGS) . ')' : ''))))
-        . $mark . $inc);
+        . $markS . $inc);
     forOwner('N-SU6: and ' . ($uOn ? 'with Part U on, as it reads now' : 'were Part U on') . ', reading that way: by chat ' . counts($all, STANDINGS) . '; '
         . ($allOdd || $noToday ? 'the counts not counted — INCONCLUSIVE (' . ($allOdd ? 'every standing unknown' : 'what they are told today is not known') . ')'
         : count($fd6) . ' paying client(s) (a live service, by the strict read) no longer called a prospect'
