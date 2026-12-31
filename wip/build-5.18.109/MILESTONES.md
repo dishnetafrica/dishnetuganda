@@ -524,6 +524,16 @@ in lately, without Part U and with it; it sends nothing and only reads uCRM. Its
 with 65 weakened copies each caught. Four reviews found 17, 11, 7 and 3 defects; all were fixed. Recorded in docs/07,
 the owner's step 2. The price-check harness gained one weakened copy: 308 of 308.
 
-**Next:** the owner runs the check, then switches Part U on, then runs the check again and the `--after-only`; Part
-QF's switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again
-in about a week, when window C holds about as many replies as B.
+**The check's first run (31 Dec 14:37 UTC):** every read of a client's services failed (F-109-S1, docs/07 known
+limit 6), so nothing could be judged and Part U stays off. Read against the code, the failure also means that today
+every identified client on the sales lines, paying clients included, is told "none active yet — sign-up in
+progress"; and that with Part U on, every one of them, leads included, would be told they are an existing customer.
+The check was extended (`deb4526`): each failure's kind, the time taken, and N-SU6, the same clients read
+through the services list the rest of the plugin uses, shown only where that list is filtered by client, with the
+sales chats Part U on would wrongly call existing customers counted by standing. Harness 682 of 682, twice; 135
+weakened copies of the reader and 9 of the wrapper, each caught.
+
+**Next:** the owner runs the extended check. If the services list answers and is filtered by client, the fix (both
+reads in `lib/DishNetTools.php` through it) goes to a release the owner times; Part U waits for it. Part QF's
+switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again in
+about a week, when window C holds about as many replies as B.

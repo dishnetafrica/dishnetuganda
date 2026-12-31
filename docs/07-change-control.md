@@ -18142,6 +18142,12 @@ applied there too, and stays empty.
          the reader and 9 of the wrapper, each caught. Four reviews found 17, 11, 7 and 3 defects; all were fixed.
          The work was rebuilt once from the session's record after a container restart lost it uncommitted.
        - The `--after-only` keeps printing H0 while `existing_customer_enabled` reads off; that command is not run.
+       - **Run 31 Dec 14:37 UTC** (installed `3dceff8`, the check at `d73a9c2`): every read of a client's services
+         failed (F-109-S1, known limit 6), so no standing could be judged: N-SU3 and N-SU4 INCONCLUSIVE, N-SU5
+         PARTIAL, exit 3. **Part U is not switched on.** The check was extended (`deb4526`): each failed request's kind,
+         the time its reads took, and N-SU6, the same clients read through the services list. Its harness passes 682
+         of 682, twice, with 135 weakened copies of the reader and 9 of the wrapper, each caught. The owner runs it
+         again.
     3. then, once the owner's uCRM steps 1–3 are done: Part QF's switch-on in its order, with the Knowledge Base part
        2 and its checks;
     4. last: H0c (Part V). Where stage A reads win-back sending, H0c is printed first (O-5, RD13).
@@ -18534,3 +18540,34 @@ applied there too, and stays empty.
    appends "on the uCRM catalogue screen: add the Regulatory Fee, remove Support Charges" to every flagged standard
    record whatever its reason, so a record flagged only for its mount is given the wrong fix. To correct in the tool,
    with its harness.
+6. **F-109-S1, older than this release: on Uganda the installed code may read no client's services.** Measured on
+   31 Dec 14:37 UTC by the Part U check (above, the owner's step 2): of its 396 uCRM GETs, all 35 of
+   `clients/{id}/services` failed, none with 404, while the 35 client records between them and every number search
+   answered. Which failure it was (an HTTP code, a time-out, an answer that is not JSON) was not recorded, and no
+   reading before 31 Dec ever asked that path on the live server. The rest of the plugin (invoice reminders, the
+   account service, cron) reads `clients/services?clientId=N`; that path answered on 26 Sep (root `docs/39`).
+   If the failure holds for every client, the code gives this (read, not measured; a read-only workflow, its claims
+   verified):
+   - **Today**, `DishNetTools::getCustomerServices` turns a failed read into an empty list. On the sales lines every
+     identified client is then told "Service: none active yet — sign-up in progress", with the sign-up posture,
+     paying clients included (35 held a live service on 5 Dec, N-U1). On support the client's services block is
+     left out, with nothing saying the read failed. Staff screens (the Inbox header, Customer 360) show no service.
+   - N-E2's reading that no identified sales turn had a live service (root `docs/81`, 10 Nov – 3 Dec) cannot be told
+     apart from this failure; Part E's scope was decided on it (§Y.10).
+   - **With Part U on, every identified client on sales and support would be `unknown`, and `unknown` chooses
+     service mode** (`DishNetAiBrain.php`: "existing and unknown, service mode"). Leads, registered clients and
+     former customers would all be told "THIS IS AN EXISTING DISHNET CUSTOMER": the sign-up posture and the
+     welcome back would never be given. The harness shows it on its fictitious records (S65). Part E's and Part V's
+     own reads use the same path.
+   **Part U stays off until the read works.** The extended check (`deb4526`) records each failure's kind and how long
+   its reads took. N-SU6 reads the same clients through the services list. It refuses any answer that is not a list
+   of rows each carrying the asked client's own integer `clientId`, and shows nothing unless at least one client's
+   answer holds a service, since an empty list for everyone would prove neither the filter nor a service. It shows
+   what the assistant is told today, with that read and Part U off, and with Part U on (today's column is Part U's
+   own once Part U reads on). It counts the paying clients (a service at code 1 or 3, as the worker decides it) told
+   today they are a sign-up in progress, and the sales chats Part U on, with the read as it is, would tell they are
+   an existing customer though the services list shows no live service. A failed read stands for "today" only when
+   every such read failed alike, with one 4xx code; otherwise those chats are left out and named. Three review rounds
+   found 18, 27 and 25 faults in the check; all are fixed, each with a scenario or a weakened copy. The fix is a code
+   change for a later release, the owner's to time: both reads in `lib/DishNetTools.php` through the services list,
+   each row checked by its own `clientId`.
