@@ -517,5 +517,13 @@ of the AI worker's tries (21 before O-9, 9 from O-9 to the copy, 3 since), each 
 0.7 % of the replies judged before O-9 and after it; 3 of 165 since the copy, too few to tell. F-109-P1 is bounded by
 those numbers, not named. Recorded in docs/07, known limit 4.
 
-**Next:** Parts E and U; Part QF's switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V
-last. Meanwhile, the count again in about a week, when window C holds about as many replies as B.
+**Parts E and U (31 Dec):** the owner chose Part U alone, Part E staying off until Part AC retires it (root
+docs/82 AC-O2 (a)), and a read-only check of Part U in place of H0b's live test. `scripts/standing-readings.sh`
+(N-SU1 to N-SU5) shows, through the installed code, what the assistant is told about each identified client who wrote
+in lately, without Part U and with it; it sends nothing and only reads uCRM. Its harness passes 364 of 364, twice,
+with 65 weakened copies each caught. Four reviews found 17, 11, 7 and 3 defects; all were fixed. Recorded in docs/07,
+the owner's step 2. The price-check harness gained one weakened copy: 308 of 308.
+
+**Next:** the owner runs the check, then switches Part U on, then runs the check again and the `--after-only`; Part
+QF's switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V last. Meanwhile, the count again
+in about a week, when window C holds about as many replies as B.
