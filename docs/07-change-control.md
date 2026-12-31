@@ -17914,7 +17914,7 @@ exactly as before (§QF.13.1).
     `3767406`, as expected; K7: `config.json` rewritten in `<plugin>/data` by its own writers, names only). K13: the
     retry job ran at 20:10:06 UTC, after the move, and nothing made a new database there; the kept file is unchanged.
 
-## 20–30 Dec — 5.18.109: on Uganda, the Regulatory Fee is one plain line on top of the kit price (its own priced line at Part QF's switch-on) and Support Charges is no longer quoted, the quotation line and the code defaults saying "inclusive of all taxes" and naming no tax office (Part FW, live at the copy, no switch); uCRM service plans named by id leave the assistant's prices (O15, `ai_plan_exclude_ids`, absent until the owner sets it); an existing customer gets one fixed reply, then staff (Part E); win-back finds the services uCRM marks ended (Part V); a customer's standing in the prompt from uCRM's own lead flag and services (Part U); and, on both tenants, uCRM's balance read the right way round in all eight readers — a negative balance is owed — and a balance that could not be read never "clear" (F-AC1, F-AC11, no switch). Parts E, V and U are each off, migration 093 is added and read by nothing, and South Sudan's code changes only by F-AC1, which South Sudan takes only after N-AC18 has read its sign there. `release/5.18.109` = `3dceff8`, one commit on 5.18.108 (`3767406`), re-cut twice: cut 1 `d8aa5ce` (20 Dec), cut 2 `d351a5b` (28 Dec, the re-cut for F-AC1 on the owner's answer to AC-O15, *"Inside 5.18.109"*), cut 3 `3dceff8` (28 Dec, the owner's answer of 28 Dec that a balance that could not be read alerts the accounts team only, with no field-engineer job). `scripts/deploy-5.18.109.sh` (`cb21d6c`; 18,535 lines, sha256 `2f1c7e04dd30d5ee…`, derived twice on cut 3, byte for byte the same) is pinned to it. The release suite on cut 3: pass E3, 318 files, 25,017 passed, 13 failed, 5.18.108's known 13 line for line; pass E4 the same, every file's record equal to E3's. The rehearsal's record (29–30 Dec): 5,362 passed, 3 failed, all 3 the chain's, 0 in 5.18.108's and 5.18.109's own sections. Pushed 30 Dec on the owner's word, and deployed the same afternoon (copy 14:56:13 UTC): PASSED, 260 ok, 0 failed. The `--after-only` (17:08:48 UTC) PASSED, 170 ok, 0 failed, and the quarantine's `--check` (17:20:27 UTC) PASSED, 9 ok, 0 failed. 5.18.109 is deployed and checked. The owner's steps 4, 5 and O15 were done the same evening, and the `--after-only` after them PASSED, 171 ok, 0 failed; still to come, each on the owner's word, the rest of the owner's steps (root `docs/81` §R.6 RD22).
+## 20–30 Dec — 5.18.109: on Uganda, the Regulatory Fee is one plain line on top of the kit price (its own priced line at Part QF's switch-on) and Support Charges is no longer quoted, the quotation line and the code defaults saying "inclusive of all taxes" and naming no tax office (Part FW, live at the copy, no switch); uCRM service plans named by id leave the assistant's prices (O15, `ai_plan_exclude_ids`, absent until the owner sets it); an existing customer gets one fixed reply, then staff (Part E); win-back finds the services uCRM marks ended (Part V); a customer's standing in the prompt from uCRM's own lead flag and services (Part U); and, on both tenants, uCRM's balance read the right way round in all eight readers — a negative balance is owed — and a balance that could not be read never "clear" (F-AC1, F-AC11, no switch). Parts E, V and U are each off, migration 093 is added and read by nothing, and South Sudan's code changes only by F-AC1, which South Sudan takes only after N-AC18 has read its sign there. `release/5.18.109` = `3dceff8`, one commit on 5.18.108 (`3767406`), re-cut twice: cut 1 `d8aa5ce` (20 Dec), cut 2 `d351a5b` (28 Dec, the re-cut for F-AC1 on the owner's answer to AC-O15, *"Inside 5.18.109"*), cut 3 `3dceff8` (28 Dec, the owner's answer of 28 Dec that a balance that could not be read alerts the accounts team only, with no field-engineer job). `scripts/deploy-5.18.109.sh` (`cb21d6c`; 18,535 lines, sha256 `2f1c7e04dd30d5ee…`, derived twice on cut 3, byte for byte the same) is pinned to it. The release suite on cut 3: pass E3, 318 files, 25,017 passed, 13 failed, 5.18.108's known 13 line for line; pass E4 the same, every file's record equal to E3's. The rehearsal's record (29–30 Dec): 5,362 passed, 3 failed, all 3 the chain's, 0 in 5.18.108's and 5.18.109's own sections. Pushed 30 Dec on the owner's word, and deployed the same afternoon (copy 14:56:13 UTC): PASSED, 260 ok, 0 failed. The `--after-only` (17:08:48 UTC) PASSED, 170 ok, 0 failed, and the quarantine's `--check` (17:20:27 UTC) PASSED, 9 ok, 0 failed. 5.18.109 is deployed and checked. The owner's steps 4, 5 and O15 were done the same evening, and the `--after-only` after them PASSED, 171 ok, 0 failed. On 31 Dec the price-check count read the price check refusing 0.7 % of the assistant's replies before O-9 and after it, and 3 of 165 since the copy (known limit 4). Still to come, each on the owner's word, the rest of the owner's steps (root `docs/81` §R.6 RD22).
 
 **Request.** Five requests of the owner, paraphrased with no customer data (the release's `SAFETY.md`, *Why*):
 
@@ -18471,9 +18471,9 @@ applied there too, and stays empty.
      of 30 Dec). It asks for the kit, the installation and any other one-time charge in the live catalogue, then a
      TOTAL. The fee is in that catalogue as a one-time item, so a reply that follows the row puts the fee in its TOTAL,
      and that reply is refused.
-   - **NOT ESTABLISHED:** whether it has fired (no reading counts the guard's refusals by reason), and, for Part QF's
-     switch-on, where the fee leaves HARDWARE and joins only the first-six sums, whether the kit and the installation
-     are among the first six priced rows. For 5.18.110's design, before the switch-on.
+   - **NOT ESTABLISHED:** whether any one refusal was this one (the count below bounds it and cannot name it), and,
+     for Part QF's switch-on, where the fee leaves HARDWARE and joins only the first-six sums, whether the kit and the
+     installation are among the first six priced rows. For 5.18.110's design, before the switch-on.
    - **The count** (the owner's *"Build the count"*, 30 Dec): `scripts/price-check-readings.sh`, read only, on a copy of
      the book, asking uCRM nothing; its log in `/root/dnb-sales`. It counts, in three windows (before O-9, from O-9 to
      5.18.109's copy, since):
@@ -18491,6 +18491,31 @@ applied there too, and stays empty.
      reader and 12 of the wrapper, each caught. Three reviews found 24, 11 and 3 defects; all were fixed. The
      harness is date-bound until 3 January 2027: the windows' dates are fixed, and the hand-overs' 30 days move
      with the clock.
+   - **The result** (31 Dec 04:15:07 UTC, installed `3dceff8`, the reader `bbff 52eb eb19`, the committed one): every
+     reading made, exit 0, the book's copy read with integrity ok. From 1 Dec, Kampala time:
+     - the price check refused 33 of the AI worker's tries, in 29 conversations: 21 before O-9, 9 from O-9 to
+       5.18.109's copy and 3 since. The guard refused 1 more for another reason (`foreign:kit`); the older
+       auto-reply refused none;
+     - by category over the month, a refusal carrying one or more: `foreign:amount` 23, `total:mismatch` 17,
+       `total:missing` 3, `placeholder` 2. The count does not split the categories by window;
+     - each verdict made exactly one hand-over, and the holding reply went out 34 times, once for each refusal. So no
+       refused reply's send failed and was judged again, and N-PC4's range closes to one number;
+     - the rate over the replies the guard judged, read from 1 Dec 07:15 (30 days back, where the hand-overs start):
+       0.7 % before O-9 (21 of 3,127), 0.7 % from O-9 to the copy (9 of 1,211), 1.8 % since (3 of 165, in about 13
+       hours);
+     - the fee's amount in the model's own words, let through by the check: 6 replies, 4 before O-9 and 2 after, none
+       since the copy. Only inside a fee sentence, so not attributable: 172, 151 from O-9 to the copy and 21 since.
+       None only in what code added after a recorded length;
+     - Part K's floor replaced a figure 24 times, 9 before O-9 and 15 after, none since the copy. Separately, 9
+       hand-overs from O-9 to the copy were for a send that failed or was held back, under their own reason.
+
+     **What it establishes.** F-109-P1 accounts for at most the price check's refusals: at most 9 from O-9 to the
+     copy and at most 3 since, each one a holding reply and a colleague taking the chat. Putting the fee's amount in
+     the prompt at O-9 did not measurably raise the rate: 0.7 % on both sides. Since the copy the sample is too small
+     to tell: at the earlier rate, 30 of 4,338, three or more refusals in 165 replies happen about one time in nine.
+     Still not established is whether any one refusal was F-109-P1: a refused reply is never stored, and a verdict
+     names its category, not the amount. A second run once window C holds about as many replies as B, about a week,
+     tells whether Part FW's amount raised the rate. The design for 5.18.110 stands.
 5. **F-109-A1, the AI check's QF-CK3 note** (`scripts/lib/ai_check.php`, a staff tool, not part of the release). It
    appends "on the uCRM catalogue screen: add the Regulatory Fee, remove Support Charges" to every flagged standard
    record whatever its reason, so a record flagged only for its mount is given the wrong fix. To correct in the tool,

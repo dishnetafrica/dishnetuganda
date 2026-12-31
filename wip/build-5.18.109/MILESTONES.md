@@ -512,5 +512,10 @@ until the switch-on (B11), which also makes F-109-P1 more likely; the other read
 read only. Its harness passes 307 of 307, twice, with 46 weakened copies each caught. Three reviews found 24, 11 and 3
 defects; all were fixed. Recorded in docs/07, known limit 4.
 
-**Next:** the owner runs the count; then Parts E and U, Part QF's switch-on once the owner's uCRM step 1 is done (and
-record #12's mount), Part V last.
+**The price-check count (31 Dec 04:15:07 UTC, exit 0, every reading made):** from 1 Dec, the price check refused 33
+of the AI worker's tries (21 before O-9, 9 from O-9 to the copy, 3 since), each one hand-over and one holding reply:
+0.7 % of the replies judged before O-9 and after it; 3 of 165 since the copy, too few to tell. F-109-P1 is bounded by
+those numbers, not named. Recorded in docs/07, known limit 4.
+
+**Next:** Parts E and U; Part QF's switch-on once the owner's uCRM step 1 is done (and record #12's mount); Part V
+last. Meanwhile, the count again in about a week, when window C holds about as many replies as B.
