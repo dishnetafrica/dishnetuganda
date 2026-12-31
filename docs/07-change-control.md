@@ -18583,8 +18583,10 @@ applied there too, and stays empty.
    each row checked by its own `clientId`.
    **Measured again 31 Dec 17:38 UTC** (above): the failure is HTTP 405, Method Not Allowed, on all 33 clients, and
    `clients/services?clientId=N` answers each with that client's own rows. On this uCRM (4.5.33) the per-client path
-   takes no GET (the 405 is measured; that the path serves only POST is inferred). The installed code GETs it in
-   seven places, not two: besides the two in `DishNetTools`, Part V's own read (`lib/WinBack.php`),
-   `cron_maintenance.php`, the KYC submit path (`includes/post/post_kyc.php`, which then changes those services'
-   status) and three diagnostic endpoints (`includes/api/api_crm_misc.php`). The fix covers every one; its design is
-   to follow, and South Sudan's uCRM was not read.
+   takes no GET (the 405 is measured; that the path serves only POST is inferred). A first sweep of the installed
+   code finds it GET at 19 call sites in 11 files, not 2: besides `DishNetTools`, Part V's own read
+   (`lib/WinBack.php`), `cron_maintenance.php`, the KYC submit path (`includes/post/post_kyc.php`, which then changes
+   those services' status), `lib/WaAutoReplyService.php`, `lib/UcrmCustomerDataGateway.php`, and the staff
+   endpoints in `includes/api/` (`api_whatsapp.php`, `api_scheduling.php`, `api_install_auth.php`,
+   `api_retailer.php`, `api_crm_misc.php`). A comment in `api_crm_misc.php` already records that the per-client
+   loop "caused 2000 errors". The full map and the fix's design are to follow; South Sudan's uCRM was not read.
