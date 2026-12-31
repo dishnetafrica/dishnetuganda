@@ -1,0 +1,119 @@
+<?php
+/**
+ * fake-ucrm.php — the harness's uCRM, a router for `php -S`: it answers the paths scripts/services-path-readings.php
+ * asks, from the fixtures build.php wrote (FAKE_FX), logs every request it is sent (FAKE_LOG: "METHOD URI"), and answers
+ * anything but a GET with 405. The key (X-Auth-App-Key, or x-auth-token for the manual configuration) must be the
+ * fixtures' key, or 401. The variants are build.php's; each is named where it acts.
+ *   clients/{id}                              the record (404 when there is none)
+ *   clients/{id}/services                     405 for every client, as a route that only takes POST (percli: the rows)
+ *   clients/services?clientId=N&limit=100     the filtered path (a): that client's rows ([] for a client it has not)
+ *   clients/services?clientId=N&statuses[]=k&limit=100   (c): that client's rows at code k
+ *   clients/services?clientId=N&status[]=1    (d): status[] is not a filter here: that client's rows (d-honour: code 1)
+ *   clients/services?clientId=N&statuses[]=1  (d): that client's rows at code 1
+ *   clients/services?limit=500&offset=n       (b): every row, paged
+ *   clients/services?statuses[]=k&limit=1     the first row at code k, hidden from (b) or not
+ *   clients?phone= / clients?search=          the clients whose contact's last nine digits are the needle (search: none)
+ *   clients?limit=500&offset=n                the client list, paged
+ *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
+ *                                             server on the port is this fake and nothing else
+ */
+$m = $_SERVER['REQUEST_METHOD'] ?? '?'; $uri = $_SERVER['REQUEST_URI'] ?? '?';
+if ($uri === '/__spr_nonce') { header('Content-Type: text/plain'); echo (string)getenv('FAKE_NONCE'); exit; }
+$fx = json_decode((string)file_get_contents(getenv('FAKE_FX')), true);
+file_put_contents(getenv('FAKE_LOG'), $m . ' ' . $uri . "\n", FILE_APPEND);
+header('Content-Type: application/json');
+$say = function (int $code, $body): void { http_response_code($code); echo json_encode($body); exit; };
+if ($m !== 'GET') $say(405, ['message' => 'not here']);
+if (($_SERVER['HTTP_X_AUTH_APP_KEY'] ?? ($_SERVER['HTTP_X_AUTH_TOKEN'] ?? '')) !== $fx['key']) $say(401, ['message' => 'Unauthorized']);
+if (!empty($fx['down'])) $say(500, ['message' => 'down']);
+if (!empty($fx['slow'])) sleep(1);
+$path = (string)parse_url($uri, PHP_URL_PATH); $query = (string)parse_url($uri, PHP_URL_QUERY);
+if (!preg_match('#^/api/v2\.1/(.*)$#', $path, $pm)) $say(404, ['message' => 'no such path']);
+$p = $pm[1];
+parse_str($query, $q);
+$cl = $fx['clients'];
+$rowsOf = function (int $cid) use ($cl): array { return (array)($cl[(string)$cid]['services'] ?? []); };
+$all = function () use ($cl, $fx): array {
+    $out = [];
+    foreach ($cl as $c) foreach ((array)$c['services'] as $r) $out[] = $r;
+    if (!empty($fx['bigb'])) for ($i = 1; $i <= 600; $i++) $out[] = ['id' => 990000 + $i, 'clientId' => 770000 + $i, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1];
+    return $out;
+};
+if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
+    $c = $cl[$mm[1]] ?? null;
+    if ($c === null) $say(404, ['message' => 'Client not found']);
+    if (!empty($fx['rec500']) && $mm[1] === '6002') $say(500, ['message' => 'error']);
+    if (!empty($fx['rec404']) && $mm[1] === '6002') $say(404, ['message' => 'Client not found']);
+    $say(200, $c['record']);
+}
+if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
+    if (empty($fx['percli'])) $say(405, ['code' => 405, 'message' => 'Method Not Allowed']);
+    $rows = $rowsOf((int)$mm[1]);
+    if (!empty($fx['percli-differ']) && (int)$mm[1] === 6002) $rows[1]['status'] = 3;   // the same ids, another code
+    $say(200, $rows);
+}
+if ($p === 'clients/services') {
+    if (isset($q['clientId'])) {
+        $cid = (int)$q['clientId'];
+        $rows = $rowsOf($cid);
+        if (isset($q['statuses']) && is_array($q['statuses'])) {            // (c), and (d)'s statuses[]=1
+            $k = (int)$q['statuses'][0];
+            if (!empty($fx['c500']) && $cid === 6001 && $k === 9) $say(500, ['message' => 'error']);   // c500: one (c) answer fails
+            if (empty($fx['c-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
+            $say(200, $rows);
+        }
+        if (isset($q['status']) && is_array($q['status'])) {                // (d)'s status[]=1
+            if (!empty($fx['d-empty'])) $say(200, []);
+            if (!empty($fx['d-honour'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === 1));
+            $say(200, $rows);
+        }
+        // (a): the filtered path
+        if (!empty($fx['a500']) && $cid === 6001) $say(500, ['message' => 'error']);
+        if (!empty($fx['unfiltered'])) $say(200, $all());
+        if (!empty($fx['empty-all'])) $say(200, []);
+        if (!empty($fx['strstatus']) && $cid === 6002) $rows = array_map(function ($r) { $r['status'] = (string)$r['status']; return $r; }, $rows);
+        if (!empty($fx['omit']) && $cid === 6002) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 2));
+        if (!empty($fx['omit5both'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
+        if (!empty($fx['bigpage']) && $cid === 6001) for ($i = 0; $i < 99; $i++) $rows[] = ['id' => 90000 + $i, 'clientId' => 6001, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2];
+        $say(200, $rows);
+    }
+    if (isset($q['statuses']) && is_array($q['statuses'])) {                // the probe by code
+        $k = (int)$q['statuses'][0];
+        if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
+        if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
+        $rows = $all();
+        if (empty($fx['probe-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
+        if (!empty($fx['hidden0str']) && $k === 0) $rows = array_map(function ($r) { $r['clientId'] = (string)$r['clientId']; return $r; }, $rows);
+        $say(200, array_slice($rows, 0, max(1, (int)($q['limit'] ?? 1))));
+    }
+    // (b): the full list, paged
+    if (!empty($fx['b-fail'])) $say(500, ['message' => 'error']);
+    $limit = (int)($q['limit'] ?? 100); $offset = (int)($q['offset'] ?? 0);
+    if (!empty($fx['b-endless'])) {
+        $out = [];
+        for ($i = 0; $i < $limit; $i++) $out[] = ['id' => 5000000 + $offset + $i, 'clientId' => 770000 + (($offset + $i) % 600) + 1, 'name' => 'PLANT_SVC_END', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1];
+        $say(200, $out);
+    }
+    $rows = $all();
+    if (!empty($fx['hidden5'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
+    if (!empty($fx['hidden3'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 3));
+    if (!empty($fx['omit5both'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
+    if (!empty($fx['hidden0str'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 0));
+    if (!empty($fx['bomit6001'])) $rows = array_values(array_filter($rows, fn($r) => !($r['clientId'] === 6001 && $r['status'] === 1)));
+    if (!empty($fx['b-repeat'])) $offset = 0;
+    $say(200, array_slice($rows, $offset, $limit));
+}
+if ($p === 'clients' && (isset($q['phone']) || isset($q['search']))) {
+    if (isset($q['search'])) $say(200, []);
+    $out = [];
+    foreach ($cl as $c) foreach ($c['record']['contacts'] as $ct) {
+        if (substr(preg_replace('/\D/', '', (string)$ct['phone']), -9) === (string)$q['phone']) { $out[] = $c['record']; break; }
+    }
+    $say(200, $out);
+}
+if ($p === 'clients') {
+    if (!empty($fx['cl-fail'])) $say(500, ['message' => 'error']);
+    $limit = (int)($q['limit'] ?? 100); $offset = (int)($q['offset'] ?? 0);
+    $say(200, array_slice(array_values(array_map(fn($c) => $c['record'], $cl)), $offset, $limit));
+}
+$say(404, ['message' => 'no such path']);
