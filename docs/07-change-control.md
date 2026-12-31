@@ -18555,9 +18555,10 @@ applied there too, and stays empty.
    `clients/{id}/services` failed, none with 404, while the 35 client records between them and every number search
    answered. Which failure it was (an HTTP code, a time-out, an answer that is not JSON) was not recorded, and no
    reading before 31 Dec ever asked that path on the live server. The rest of the plugin (invoice reminders, the
-   account service, cron) reads `clients/services?clientId=N`. On 26 Sep a run of `scripts/journey-audit.sh`, which
-   reads that path (its line 357), recorded a service through it (root `docs/39`, the uCRM service id row); docs/39
-   does not name the path itself.
+   account service, cron) reads `clients/services?clientId=N`. On 26 Sep the `--identity 1` run of
+   `scripts/journey-audit.sh` recorded a service at status 1 (root `docs/39`, the uCRM service id row). The script's
+   first committed version, made two hours after that run, reads that path (its line 357); the code that ran is not
+   in git, and docs/39 does not name the path.
    If the failure holds for every client, the code gives this (read, not measured; a read-only workflow, its claims
    verified):
    - **Today**, `DishNetTools::getCustomerServices` turns a failed read into an empty list. On the sales lines every
@@ -18584,9 +18585,10 @@ applied there too, and stays empty.
    change for a later release, the owner's to time: both reads in `lib/DishNetTools.php` through the services list,
    each row checked by its own `clientId`.
    **Measured again 31 Dec 17:38 UTC** (above): the failure is HTTP 405, Method Not Allowed, on all 33 clients, and
-   `clients/services?clientId=N` answers each with that client's own rows. On this uCRM (4.5.33) the per-client path
-   takes no GET (the 405 is measured; that the path serves only POST is inferred). A first sweep of the installed
-   code finds it GET at 19 call sites in 11 files, not 2: besides `DishNetTools`, Part V's own read
+   `clients/services?clientId=N` answers each with that client's own rows. On this uCRM (4.5.33 when measured on
+   23 Sep) the per-client path takes no GET (the 405 is measured; that the path serves only POST is inferred). The
+   installed code GETs it at 19 call sites in 11 files, not 2 (a sweep of every spelling confirms the 19; one
+   diagnostic also probes a hyphenated `clients-services?clientId=`): besides `DishNetTools`, Part V's own read
    (`lib/WinBack.php`), `cron_maintenance.php`, the KYC submit path (`includes/post/post_kyc.php`, which then changes
    those services' status), `lib/WaAutoReplyService.php`, `lib/UcrmCustomerDataGateway.php`, and the staff
    endpoints in `includes/api/` (`api_whatsapp.php`, `api_scheduling.php`, `api_install_auth.php`,
