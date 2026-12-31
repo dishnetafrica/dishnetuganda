@@ -18555,7 +18555,9 @@ applied there too, and stays empty.
    `clients/{id}/services` failed, none with 404, while the 35 client records between them and every number search
    answered. Which failure it was (an HTTP code, a time-out, an answer that is not JSON) was not recorded, and no
    reading before 31 Dec ever asked that path on the live server. The rest of the plugin (invoice reminders, the
-   account service, cron) reads `clients/services?clientId=N`; that path answered on 26 Sep (root `docs/39`).
+   account service, cron) reads `clients/services?clientId=N`. On 26 Sep a run of `scripts/journey-audit.sh`, which
+   reads that path (its line 357), recorded a service through it (root `docs/39`, the uCRM service id row); docs/39
+   does not name the path itself.
    If the failure holds for every client, the code gives this (read, not measured; a read-only workflow, its claims
    verified):
    - **Today**, `DishNetTools::getCustomerServices` turns a failed read into an empty list. On the sales lines every
