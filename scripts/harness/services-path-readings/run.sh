@@ -129,12 +129,21 @@
 #       --after: none), S61 (N-SP6's instruction when the private file was not written), S129 (the DIFFER detail: the
 #       copy's "read" or its own reason, the installed read's "threw RuntimeException"), S7 and S69 (a read is "read"
 #       on either side) and S1 (the (d) note) now assert them.
-# then weakened copies of the reader (R1-R185) and of the wrapper (X1-X62) — each must be caught, and each run must
+#   Round 7 — the held line against the log's == exit N == (root docs/83 §7.1 Exit, §7.3, §7.4): S138 --after, exit 3
+#       from the after-sweep alone (a private folder that cannot be removed): held in the owner's block, then the
+#       wrapper's NOT held after the sweep's NOT CLEAN, just before == exit 3 ==    S139 --after, the real reader and a
+#       TERM taken when the readings had ended: held, == exit 0 ==, then the NOTE and the cleaning's line    S140
+#       N-SP6 counting all three words    S141 --after, an installed refusal with an empty reason: "failed". And S8
+#       (exit 255: the wrapper's NOT held last), S47 and S73 (the ids not kept here, said; not with --after, not when
+#       answered no), S1, S6, S14, S18, S39, S42 and S43 (the owner's lines: Part U, N-SP2's old path, N-SP4's note,
+#       N-SP6's words; the private file's line; Q3's meaning) now assert them.
+# then weakened copies of the reader (R1-R191) and of the wrapper (X1-X70) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
-# and X58-X62 round 6's (Part U against the exit; three owner lines), each run against the scenario whose lines it
-# would undo. A copy that could not be made, or was never run, is never judged
+# and X58-X62 round 6's (Part U against the exit; three owner lines), R186-R191 and X63-X70 round 7's (the held line
+# against the log's exit; the owner's lines; the not-kept line), each run against the scenario whose lines it would
+# undo. A copy that could not be made, or was never run, is never judged
 # (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
@@ -307,6 +316,9 @@ leaks() {  # $1 = text: every planted string, fictitious number or id it holds (
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no id, no name"; }
 ended() { grep -qE '^== done: ' <<< "$OUT"; }
 lastowner() { awk '/^== for the owner ==$/ {f = 1; next} f && /^$/ {exit} f {l = $0} END {print l}' <<< "$OUT"; }   # the owner block's last line
+pfl() {  # $1 = the line count, $2 = the kept file: the private file's line, as the wrapper prints it (root docs/83 §7.1)
+  printf '  N-SP6'\''s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s' "$1" "$2" "$2" "$2"
+}
 leftover() { find "$SB/ctmp" -mindepth 1 -maxdepth 1 -name 'sp-*' | wc -l | tr -cd '0-9'; }
 gets() { grep -c '^GET ' "$SB/fake.log" | tr -cd '0-9'; }
 notget() { grep -vc '^GET ' "$SB/fake.log" | tr -cd '0-9'; }
@@ -368,11 +380,12 @@ trap_run() {  # runs $W in a session of its own, as a terminal's foreground job 
   # defaults: Python ignores SIGPIPE, and exec keeps that), signals it once its log shows TRAPMARK — TRAPSIG (INT by
   # default), to the whole session, or with TRAPWHO=main to the wrapper's own process alone — and again TRAPAGAIN
   # seconds later to the whole session when that is set; waits; sets TRAPLOG, TRAPRC and TRAPOUT (its terminal);
-  # TRAPARGS, when set, is the wrapper's one argument (--after)
+  # TRAPARGS, when set, is the wrapper's one argument (--after); TRAPMARKS, when set, is the text waited for instead of
+  # TRAPMARK (S139 runs the real reader, which prints none)
   rm -f "$SB/logs/"services-path-readings-*; : > "$SB/docker.log"
   PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_SP_TMP="$SB/ctmp" \
     python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.signal(signal.SIGPIPE, signal.SIG_DFL); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$W" ${TRAPARGS:+"$TRAPARGS"} > "$SB/trap.out" 2>&1 < /dev/null & local sp=$!
-  local n=0; until grep -qs TRAPMARK "$SB/logs/"services-path-readings-*.log || [ "$n" -ge 150 ]; do sleep 0.1; n=$((n + 1)); done
+  local n=0; until grep -qsF -- "${TRAPMARKS:-TRAPMARK}" "$SB/logs/"services-path-readings-*.log || [ "$n" -ge 150 ]; do sleep 0.1; n=$((n + 1)); done
   if [ "${TRAPWHO:-group}" = main ]; then kill -"${TRAPSIG:-INT}" "$sp" 2>/dev/null; else kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
   if [ -n "${TRAPAGAIN:-}" ]; then sleep "$TRAPAGAIN"; kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
   wait "$sp" 2>/dev/null; TRAPRC=$?; RAN=1
@@ -480,7 +493,7 @@ rdcase() {  # $1 = a case of S117 (and of its copies): the reader alone (RDR, el
 }
 for f in ok bad check has hasnt scen scen_close build snap rowsdump run_wrap leaks privacy ended leftover gets notget twice setmeta edit \
          mkcopy caught ran yn ny standin trapin trap_run walplant walsum mainsum instlib uninstlib mode ctclean privrec detachin standin_left gtry termin lockhold lockwait lockfree shapehold shapefree \
-         pathwithout rdalone booksql bookkyc setcfg libedit librestore termignin rdcase nall judged tjudge lastowner; do
+         pathwithout rdalone booksql bookkyc setcfg libedit librestore termignin rdcase nall judged tjudge lastowner pfl; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 TMPD=""
@@ -502,20 +515,31 @@ Q32="  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; o
 Q31="  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): (1)"
 WHONOID="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 6 · several clients: 1 · no client: 1 · one client, no id: 1"
 WHO9="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 8 · several clients: 1 · no client: 1 · too short to look up: 1"
-N4SAMPLENR="  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 1 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL (the sample not read)"
+N4NOTE=' ("honoured", "ignored", "differs" and "not telling" are for the reminders and decide nothing, root docs/83 §5)'   # round 7
+N4SAMPLENR="  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 1${N4NOTE} — PARTIAL (the sample not read)"
 REQ='  uCRM: 170 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
-PARTU0="  Part U: not decided by this run — docs/83 §7.3 needs, after deployment, the Part U check and this script with --after"
-PARTUP="  Part U, this script's part (docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): "
-PARTUE=" — the Part U check's part is in its own log"
-PARTUH="held, if this log ends == exit 0 =="   # round 6: the reader's held, which the run's exit still decides
+PARTU0="  Part U: not decided by this run — root docs/83 §7.3 needs, after deployment, the Part U check and this script with --after; this run switches nothing"
+PARTUP="  Part U, this script's part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): "
+PARTUE=" — this run switches nothing, and Part U stays off"   # round 7: after NOT held (the reasons)
+# round 7: the reader's held, which the log's == exit N == line below it decides (root docs/83 §7.3)
+PARTUH="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check's own log (root docs/83 §7.2), then the switch is the owner's"
 PUANY="== Part U, this script's part: NOT held"   # the wrapper's line, in either form
-PUX3="== Part U, this script's part: NOT held — this run ends with exit 3, and docs/83 §7.3 needs exit 0 =="
-PUXI="== Part U, this script's part: NOT held — the readings were interrupted, and docs/83 §7.3 needs exit 0 =="
+PUX3="== Part U, this script's part: NOT held — this run ends with exit 3, and root docs/83 §7.3 needs exit 0 =="
+PUX255="== Part U, this script's part: NOT held — this run ends with exit 255, and root docs/83 §7.3 needs exit 0 =="
+PUXI="== Part U, this script's part: NOT held — the readings were interrupted, and root docs/83 §7.3 needs exit 0 =="
 NCASK="== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log =="
 INTL="== interrupted: the readings were stopped by a signal (exit 130, INT) — the log above is incomplete; the last line says what was cleaned up — send the log =="
 S129DIFF="  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 0 agree; DIFFER on 11: copy \"read\", installed \"threw RuntimeException\": 11"
-N6HAND=" — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM, from the private file (docs/83 §7.4; Q2's check)"
-N6HANDNW=" — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM: the private file could not be written, so run the readings again for their ids (docs/83 §7.4; Q2's check)"
+# round 7: N-SP6's instruction names the words it counts, in that order (root docs/83 §7.1, N-SP6)
+N6HT=' — check each %s client by hand in uCRM, from the private file (root docs/83 §7.4; Q2'\''s check)'
+N6HSL="$(printf "$N6HT" '"still live"')"; N6HUR="$(printf "$N6HT" '"unread"')"; N6HNR="$(printf "$N6HT" '"not reached"')"
+N6HSLUR="$(printf "$N6HT" '"still live" or "unread"')"; N6HSLNR="$(printf "$N6HT" '"still live" or "not reached"')"
+N6HALL="$(printf "$N6HT" '"still live", "unread" or "not reached"')"
+N6HANDNW=" — check each \"still live\" client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2's check)"
+N6NK="== N-SP6's ids were not kept here: the owner block's \"from the private file\" does not stand — run the readings again for them (root docs/83 §7.4) =="
+CLEANL="  the container's copy of the ids (its private folder): removed — the file named above is now the only copy"
+N2OLD=" — uCRM's old per-client path, as on 31 Dec; the fix does not use it"
+Q3MEAN=" — (2): a uCRM lead whose services cannot be read keeps the sign-up posture; (1): service mode for every read that fails; nothing for you to do"
 CTLH="  the control (at least one lead, at least one client with a live service): holds"
 CTLN="  the control (at least one lead, at least one client with a live service): does not hold"
 PRIVWANT="$(printf 'still live\tapplication 4101\tclient 6001\tcancelled 2026-12\tend_service\nnone live\tapplication 4102\tclient 6003\tcancelled 2026-12\tsuspend_only\nstill live\tapplication 4103\tclient 6004\tcancelled 2026-11\tend_service\nnone live\tapplication 4107\tclient 6099\tcancelled 2026-11\tend_service\nnone live\tapplication 4108\tclient 6006\tcancelled 2026-10\tsuspend_only\nnone live\tapplication 4109\tclient 6005\tcancelled no date\tend_service')"
@@ -591,7 +615,7 @@ if spr_fake_is_ours "$PORT" "$DPID" "$NONCE"; then bad "S0: a dead process is ne
 DPID=""
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S1 "the default run" 81
+scen S1 "the default run" 85
 walplant; WAL0="$(walsum)"; MAIN0="$(mainsum)"
 check "$([ -s "$D/plugin.sqlite3-wal" ] && echo frames || echo empty)" frames "S1: the book has frames in its -wal, as a live book does"
 BEFORE="$(snap)"; ROWS0="$(rowsdump)"
@@ -648,15 +672,19 @@ has "$OUT" "  the copy: integrity ok; kyc_applications holds 10 application(s) o
 has "$OUT" "$(printf '  6 cancellation(s) with End service or Suspend only and a uCRM client; by month of deleted_at, the most recent first:\n    2026-12: still live: 1 · none live: 1\n    2026-11: still live: 1 · none live: 1\n    2026-10: none live: 1\n    no date: none live: 1\n  in all: still live: 2 · none live: 4')" "S1: N-SP6 by month (a code-3 client live; no client, an action not counted, a string id counted)"
 has "$OUT" "  the application and uCRM client ids: 6 line(s) written to this run's private file (the wrapper copies it beside the log; never printed)" "S1: N-SP6's ids, to the private file"
 has "$OUT" "  N-SP6's private file (the application and uCRM client ids, 6 line(s)): $SB/logs/services-path-readings-" "S1: the private file named, with its line count"
-has "$OUT" "  the container's private folder of ids: removed" "S1: the container's private folder removed, shown"
+check "$(grep -cxF -- "$(pfl 6 "$PRIVF")" <<< "$OUT")" 1 "S1: the private file's line: not the log, how to open it and how to delete it, the path each time"
+check "$(grep -cxF -- "$CLEANL" <<< "$OUT")" 1 "S1: the container's copy of the ids removed, shown: the file named above is the only copy"
+hasnt "$OUT" "$N6NK" "S1: the private file kept: no \"not kept here\" line"
 check "$(cat "$PRIVF" 2>/dev/null)" "$PRIVWANT" "S1: the private file holds exactly the six ids' lines"
 check "$(mode "$PRIVF")" 600 "S1: the private file mode 600"
 has "$OUT" "$REQ" "S1: the requests (each path asked once, from memory after)"
 has "$OUT" "  N-SP3: CLEAN — read: 11; control 10 client(s) holding a service" "S1: N-SP3 for the owner"
-has "$OUT" "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)" "S1: N-SP4 for the owner"
+has "$OUT" "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}" "S1: N-SP4 for the owner"
 has "$OUT" "  N-SP1: PluginConfig (the worker, ai_tools) — ucrm.json (the plugin's app key); the book's kyc_config (the screens, the webhooks, S4, S5, cron_sync) — ucrm.json (the plugin's app key); the book's over PluginConfig (the reminders job, S3) — ucrm.json (the plugin's app key)" "S1: N-SP1 for the owner"
 has "$OUT" "  N-SP7: made — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (2)" "S1: N-SP7 for the owner"
-has "$OUT" "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s) — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM, from the private file (docs/83 §7.4; Q2's check)" "S1: N-SP6 for the owner"
+check "$(grep -cxF -- "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${N6HSL}" <<< "$OUT")" 1 "S1: N-SP6 for the owner: \"still live\" alone named, the one it counts"
+check "$(grep -cxF -- "  N-SP2: HTTP 405: 11${N2OLD}" <<< "$OUT")" 1 "S1: N-SP2 for the owner: uCRM's old per-client path, which the fix does not use"
+check "$(grep -cxF -- "${Q32}${Q3MEAN}" <<< "$OUT")" 1 "S1: Q3's line says what (2) and (1) mean"
 has "$OUT" "$CTLH" "S1: N-SP7's control, said: holds"
 has "$OUT" "  the sample: 9 of 9 number(s) read, 7 client(s) from the chats; with 4 from the full list, 11 client(s) in all" "S1: the sample for the owner, with the clients from the full list"
 check "$(lastowner)" "$PARTU0" "S1: Part U not decided by this run, the owner block's last line"
@@ -709,7 +737,7 @@ has "$OUT" "--after: the installed plugin has no lib/UcrmClientServices.php (the
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S5: the reader never run"
 check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S5: no log made"
 
-scen S6 "--after: the build's rule installed, read beside the copy" 14
+scen S6 "--after: the build's rule installed, read beside the copy" 16
 instlib; run_wrap "$WRAP" --after
 check "$RC" 0 "S6: exit 0"
 has "$OUT" " — read only — after deployment (--after) ==" "S6: the header says --after"
@@ -720,7 +748,9 @@ has "$OUT" "  not run with --after: its question is answered before the release 
 check "$PRIVF" "" "S6: no private file"
 has "$OUT" "  uCRM: 169 GET, 11 answered from memory, 11 failed" "S6: the installed read answered from memory (one answer judged twice)"
 has "$OUT" "$N3CLEAN" "S6: N-SP3 CLEAN"
-check "$(lastowner)" "${PARTUP}${PARTUH}${PARTUE}" "S6: Part U, this script's part: held, the owner block's last line"
+check "$(grep -cxF -- "  N-SP2: HTTP 405: 11${N2OLD}" <<< "$OUT")" 1 "S6: N-SP2 for the owner, with --after too: uCRM's old per-client path"
+hasnt "$OUT" "$N6NK" "S6: --after: no \"not kept here\" line"
+check "$(lastowner)" "${PARTUP}${PARTUH}" "S6: Part U, this script's part: held, the owner block's last line"
 hasnt "$OUT" "$PUANY" "S6: exit 0: no NOT held from the wrapper"
 hasnt "$OUT" "$PARTU0" "S6: never \"not decided\" with --after"
 has "$OUT" "== done: every reading made — send the log ==" "S6: the last line"
@@ -738,13 +768,15 @@ has "$OUT" "  --after: (a) is judged on the installed UcrmClientServices::read" 
 check "$(lastowner)" "${PARTUP}NOT held (a reading NOT READ, PARTIAL or INDETERMINATE; N-SP4 not CLEAN; N-SP3 --after differs on 1 client(s))${PARTUE}" "S7: Part U NOT held, the difference named"
 check "$RC" 3 "S7: exit 3"
 
-scen S8 "a script whose rule takes the build's class names, with --after: a fatal error" 3
+scen S8 "a script whose rule takes the build's class names, with --after: a fatal error" 5
 mkcopy S8 php "final class SprServices
 {" "final class UcrmClientServices
 {" && ALL=1 edit "$R" "SprServices::" "UcrmClientServices::" && { instlib; PLANTOK="PHP's own fatal error is the subject" run_wrap "$W" --after; uninstlib; }
 check "$RC" 255 "S8: exit 255 (PHP's fatal error: two classes of one name)"
 has "$OUT" "Cannot declare class UcrmClientServices" "S8: the reason PHP gives"
 has "$OUT" "== exit 255 ==" "S8: in the log"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$PUX255" "== exit 255 ==")" "S8: --after, exit 255: the wrapper's NOT held (exit 255), the blank line and == exit 255 ==, last in the log"
+check "$(tail -n 5 <<< "$OUT" | head -n 3)" "$(printf '%s\n\n%s' "$PUX255" "== exit 255 ==")" "S8: on the terminal too, in the same place"
 
 scen S9 "the reader refusing its arguments" 3
 mkcopy S9 sh '"$IN_CONTAINER" "$PDD" "$DAYS" "$AFTER" "$TOKEN" < "$READER"' '"$IN_CONTAINER" "$PDD" "31" "$AFTER" "$TOKEN" < "$READER"' && run_wrap "$W"
@@ -792,7 +824,7 @@ has "$OUT" "  S6's client built: not known (the copy or its controls do not hold
 has "$OUT" "  INDETERMINATE — not read, or its controls do not hold: S6" "S13: INDETERMINATE"
 check "$RC" 3 "S13: exit 3"
 
-scen S14 "South Sudan: the per-client path answers; the tenant-gated switches' controls do not hold" 8
+scen S14 "South Sudan: the per-client path answers; the tenant-gated switches' controls do not hold" 9
 build south; run_wrap "$WRAP"; build
 has "$OUT" "  the tenant profile: south-sudan" "S14: the tenant"
 has "$OUT" "  11 of 11 client(s) asked; by the kind of answer: answered: a list: 11" "S14: N-SP2 answered"
@@ -801,6 +833,7 @@ has "$OUT" "  Part U (customer_standing_enabled): off — its controls: an in-me
 has "$OUT" "  INDETERMINATE — not read, or its controls do not hold: Part U, Part E, install authorisation" "S14: INDETERMINATE"
 has "$OUT" "  the reminders job (win-back) runs on this install: no (NotifyGate: not this tenant)" "S14: the reminders job"
 has "$OUT" "  uCRM: 170 GET, 5 answered from memory, 0 failed (no connection or an HTTP error), 0 not asked" "S14: no failure, no 405 note"
+hasnt "$OUT" "$N2OLD" "S14: N-SP2 answered: no word of the old per-client path"
 check "$RC" 3 "S14: exit 3"
 
 scen S15 "the per-client path differing from the filtered one" 2
@@ -828,12 +861,13 @@ check "$(gets)" 0 "S17: uCRM never asked"
 check "$RC" 3 "S17: exit 3"
 
 # ── N-SP3, N-SP4 ─────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S18 "the filtered path failing for one client" 6
+scen S18 "the filtered path failing for one client" 7
 build a500; run_wrap "$WRAP"; build
 has "$OUT" "  11 of 11 client(s) read; read: 10 · HTTP 500: 1" "S18: the reason, as the rule gives it"
 has "$OUT" "  NOT CLEAN — 1 client(s) refused by the rule (a result: the reasons above)" "S18: N-SP3 NOT CLEAN"
 has "$OUT" "  INDETERMINATE — 1 client(s) whose (a) was not read" "S18: N-SP4 cannot judge it"
 has "$OUT" "  in all: still live: 1 · none live: 4 · unread: 1 (unread: HTTP 500: 1)" "S18: N-SP6 unread, named"
+check "$(grep -cxF -- "  N-SP6: still live: 1 · none live: 4 · unread: 1 of 6 cancellation(s)${N6HSLUR} — PARTIAL" <<< "$OUT")" 1 "S18: N-SP6's instruction: \"still live\" or \"unread\", the two it counts"
 has "$OUT" "  uCRM: 170 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked" "S18: of 12 failures, the 11 HTTP 405s noted"
 check "$RC" 3 "S18: exit 3"
 
@@ -968,7 +1002,7 @@ scen S36 "no cancellation to check" 4
 build apps-none; run_wrap "$WRAP"; build
 has "$OUT" "  cancelled with End service or Suspend only, with a uCRM client: none to check" "S36: none to check"
 check "$PRIVF" "" "S36: no private file"
-hasnt "$OUT" "private folder of ids: removed" "S36: no private folder made"
+hasnt "$OUT" "$CLEANL" "S36: no private folder made"
 check "$RC" 0 "S36: exit 0"
 
 scen S37 "no kyc_applications table" 3
@@ -982,11 +1016,12 @@ build apps-empty; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — no application of any status in the copy: the control does not hold (never 0)" "S38: INDETERMINATE"
 check "$RC" 3 "S38: exit 3"
 
-scen S39 "past 500 cancellations" 7
+scen S39 "past 500 cancellations" 8
 build apps-many; run_wrap "$WRAP"; build
 has "$OUT" "    2026-09: still live: 495 · not reached: 105" "S39: the 500th reached, the rest not"
 has "$OUT" "    no date: not reached: 1" "S39: the undated one last, not reached"
 has "$OUT" "  in all: still live: 497 · none live: 3 · not reached: 106" "S39: in all"
+check "$(grep -cxF -- "  N-SP6: still live: 497 · none live: 3 · not reached: 106 of 606 cancellation(s)${N6HSLNR} — PARTIAL" <<< "$OUT")" 1 "S39: N-SP6's instruction: \"still live\" or \"not reached\", the two it counts"
 has "$OUT" "  PARTIAL — 106 application(s) not reached (past 500)" "S39: PARTIAL"
 check "$(wc -l < "$PRIVF" | tr -cd '0-9')" 606 "S39: every one in the private file, reached or not"
 check "$RC" 3 "S39: exit 3"
@@ -1013,7 +1048,7 @@ has "$OUT" "  PARTIAL — 6 number(s) not looked up: uCRM stopped answering (3 r
 has "$OUT" "  uCRM: 3 GET, " "S42: three requests, then none"
 has "$OUT" "  in all: not reached: 6" "S42: N-SP6 not reached, never none live"
 has "$OUT" "  N-SP7: PARTIAL, not read (uCRM stopped answering (3 requests in a row found no connection)) — Q3: (1)" "S42: N-SP7 PARTIAL, Q3 (1)"
-has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HAND} — PARTIAL" "S42: N-SP6's instruction with not reached alone"
+has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL" "S42: N-SP6's instruction: \"not reached\" alone"
 hasnt "$OUT" " from the full list, " "S42: no client from the full list: the sample's owner line adds nothing"
 check "$RC" 3 "S42: exit 3"
 privacy "$OUT" "S42"
@@ -1023,7 +1058,7 @@ build down; run_wrap "$WRAP"; build
 has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client, its record not read: 6 · several clients: 1 · look-up failed: 2" "S43: a failed look-up, never 'no client'; a record not read, never 'one client'"
 has "$OUT" "  NOT READ — the full services list could not be read: page 1: HTTP 500" "S43: (b)"
 has "$OUT" "  N-SP3: INDETERMINATE (no client in the sample)" "S43: N-SP3 (no client sampled: every record unread, as N-SU6 leaves them out)"
-has "$OUT" "  N-SP6: unread: 6 of 6 cancellation(s)${N6HAND} — PARTIAL" "S43: N-SP6's instruction with unread and none still live"
+has "$OUT" "  N-SP6: unread: 6 of 6 cancellation(s)${N6HUR} — PARTIAL" "S43: N-SP6's instruction: \"unread\" alone"
 hasnt "$OUT" "(of them, HTTP 405 on clients/{id}/services" "S43: 18 failures, none a 405: no note"
 check "$RC" 3 "S43: exit 3"
 
@@ -1049,12 +1084,14 @@ has "$OUT" "  PARTIAL — 7 client(s) not asked: this run's limit of 10 uCRM req
 check "$RC" 3 "S46: exit 3"
 
 # ── the private file, the folders, the wrapper ───────────────────────────────────────────────────────────────────────
-scen S47 "the private file not copied out" 4
+scen S47 "the private file not copied out" 6
 : > "$SB/dockerfail-cat"; run_wrap "$WRAP"; rm -f "$SB/dockerfail-cat"
 has "$OUT" "== NOT CLEAN: N-SP6's private file could not be copied out of the container: none was kept here — send the log ==" "S47: said"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" 0 "S47: no partial file kept"
 check "$(leftover)" 0 "S47: the container's folder still removed"
 check "$RC" 3 "S47: exit 3"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S47: the ids not kept here, said just before == exit 3 ==: the owner block's \"from the private file\" does not stand"
+check "$(grep -cxF -- "$N6NK" <<< "$LOGT")" 1 "S47: said once"
 
 scen S48 "the folders' and files' modes in the container, under its umask 022" 2
 mkcopy S48 php "                @chmod(\$copy, 0600);" "                @chmod(\$copy, 0600); line('  PROBE book ' . decoct(fileperms(\$copyDir) & 0777) . ' ' . decoct(fileperms(\$copy) & 0777));" \
@@ -1319,7 +1356,7 @@ has "$OUT" "$WHO500" "S71: counted apart"
 has "$OUT" "  PARTIAL — 1 client(s) found whose record could not be read: not in the sample, as N-SU6 leaves them out" "S71: PARTIAL"
 # the number lost to the sample is lost to N-SP3 and N-SP4 too: PARTIAL, never CLEAN over a sample with a hole (F3)
 has "$OUT" "  N-SP3: PARTIAL — read: 10; control 9 client(s) holding a service (the sample lost 1 number(s))" "S71: N-SP3 PARTIAL for the owner"
-has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL (the sample lost 1 number(s))" "S71: N-SP4 PARTIAL for the owner"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4${N4NOTE} — PARTIAL (the sample lost 1 number(s))" "S71: N-SP4 PARTIAL for the owner"
 has "$OUT" "  6 distinct client(s) from the chats" "S71: not sampled from its chat"
 check "$RC" 3 "S71: exit 3"
 build rec404; run_wrap "$WRAP"; build
@@ -1368,7 +1405,7 @@ check "$RC" 3 "S80: not JSON: exit 3"
 build recnoid; run_wrap "$WRAP"; build
 has "$OUT" "$WHONOID" "S80: no id: counted apart"
 has "$OUT" "  PARTIAL — 1 client(s) found whose record gave no id (a 2xx that is not JSON, or a record without an id): not in the sample, as N-SU6 leaves them out" "S80: no id: PARTIAL"
-has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL (the sample lost 1 number(s))" "S80: no id: N-SP4 PARTIAL"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4${N4NOTE} — PARTIAL (the sample lost 1 number(s))" "S80: no id: N-SP4 PARTIAL"
 check "$RC" 3 "S80: no id: exit 3"
 
 scen S81 "more than 500 clients, the client list's second page failing: INDETERMINATE, never Q3 (2)" 6
@@ -1423,7 +1460,7 @@ has "$OUT" "no installed plugin with lib/PluginConfig.php at" "S72: the reason"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S72: the reader never run"
 check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S72: no log made"
 
-scen S73 "whether the private file exists: the question failing, or answered no while it exists" 16
+scen S73 "whether the private file exists: the question failing, or answered no while it exists" 19
 : > "$SB/dockerfail-ask"; run_wrap "$WRAP"; rm -f "$SB/dockerfail-ask"
 has "$OUT" "== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log ==" "S73: the question failing, said"
 has "$OUT" "== NOT CLEAN: the container held 1 private folder(s) of ids whose file was not kept here: removed, unseen — send the log ==" "S73: the folder removed unseen, said"
@@ -1431,15 +1468,18 @@ check "$PRIVF" "" "S73: no private file"
 check "$(leftover)" 0 "S73: the container's folder removed"
 check "$RC" 3 "S73: exit 3"
 hasnt "$OUT" "$PUANY" "S73: no --after: no NOT held from the wrapper, exit 3 notwithstanding"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S73: the question not answered: the ids not kept here, said just before == exit 3 =="
 : > "$SB/dockerlie-ask"; run_wrap "$WRAP"; rm -f "$SB/dockerlie-ask"
 hasnt "$OUT" "could not be checked in the container" "S73: answered no: nothing to say about the question"
 has "$OUT" "== NOT CLEAN: the container held 1 private folder(s) of ids whose file was not kept here: removed, unseen — send the log ==" "S73: the after-sweep's count catches it"
 check "$PRIVF" "" "S73: no private file"
 check "$RC" 3 "S73: exit 3, never 0 with ids deleted unseen"
+hasnt "$OUT" "$N6NK" "S73: answered no: no \"not kept here\" line (the NOT CLEAN line says what was removed)"
 : > "$SB/dockerfail-ask"; instlib; run_wrap "$WRAP" --after; uninstlib; rm -f "$SB/dockerfail-ask"
 has "$OUT" "== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log ==" "S73: --after (no private file written): the question failing, said"
 check "$RC" 3 "S73: --after: exit 3 by that alone (no folder for the after-sweep to find)"
-check "$(lastowner)" "${PARTUP}${PARTUH}${PARTUE}" "S73: --after: the owner block's last line, held only if this log ends == exit 0 =="
+hasnt "$OUT" "$N6NK" "S73: --after: no \"not kept here\" line (it writes no private file)"
+check "$(lastowner)" "${PARTUP}${PARTUH}" "S73: --after: the owner block's last line, held only if the log's == exit N == line below reads == exit 0 =="
 check "$(tail -n 4 <<< "$LOGT")" "$(printf '%s\n%s\n\n%s' "$NCASK" "$PUX3" "== exit 3 ==")" "S73: --after: the wrapper's NOT held (exit 3) after the NOT CLEAN line, just before the blank line and == exit 3 =="
 check "$(grep -cF -- "$PUANY" <<< "$LOGT")" 1 "S73: --after: said once"
 check "$(tail -n 6 <<< "$OUT" | head -n 4)" "$(printf '%s\n%s\n\n%s' "$NCASK" "$PUX3" "== exit 3 ==")" "S73: --after: on the terminal too, in the same place"
@@ -1475,7 +1515,7 @@ privacy "$OUT" "S76"
 privacy "$LOGT" "S76 (the log)"
 
 scen S77 "the private file kept only where the log names it (a probe copy that never prints the naming line)" 3
-mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600; open it alone, never send it, delete it when done\\n' \"\$N\" \"\$PRIV\"" "        :" && run_wrap "$W"
+mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" && run_wrap "$W"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S77: not named, so not kept (nor a part file)"
 check "$(leftover)" 0 "S77: the container's folder removed"
 check "$RC" 0 "S77: exit 0 (the copy was made; only its naming line is missing)"
@@ -1579,7 +1619,7 @@ mkcopy S97 php "        \$id = \$tools->identifyCustomerByPhone((string)\$ph);" 
 has "$OUT" "  NOT READ — RuntimeException at line " "S97: the stop, where it happened"
 has "$OUT" "  the sample: STOPPED (RuntimeException, above)" "S97: the sample STOPPED, for the owner"
 has "$OUT" "  N-SP3: PARTIAL — read: 9; control 9 client(s) holding a service (the sample not read)" "S97: N-SP3 PARTIAL"
-has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL (the sample not read)" "S97: N-SP4 PARTIAL"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3${N4NOTE} — PARTIAL (the sample not read)" "S97: N-SP4 PARTIAL"
 hasnt "$OUT" ": CLEAN — " "S97: nothing CLEAN"
 has "$OUT" "== done: 3 reading(s) NOT READ, PARTIAL or INDETERMINATE (the sample, N-SP3, N-SP4) — send the log ==" "S97: the last line names the sample"
 check "$RC" 3 "S97: exit 3"
@@ -1588,7 +1628,7 @@ scen S98 "the readings of each client stopping on an error at the third client (
 mkcopy S98 php "        \$r = ['from' => \$from];" "        if (count(\$per) === 2) throw new RuntimeException('probe'); \$r = ['from' => \$from];" && run_wrap "$W"
 has "$OUT" "  N-SP4: STOPPED (RuntimeException, above)" "S98: the stop, for the owner"
 has "$OUT" "  PARTIAL — 9 client(s) not asked: the readings of each client stopped on an error (above)" "S98: N-SP2 counts them"
-has "$OUT" "  N-SP2: HTTP 405: 2 — PARTIAL" "S98: N-SP2 PARTIAL"
+has "$OUT" "  N-SP2: HTTP 405: 2${N2OLD} — PARTIAL" "S98: N-SP2 PARTIAL (every answer a 405: the old path named, before PARTIAL)"
 has "$OUT" "  PARTIAL — 9 client(s) not read: the readings of each client stopped on an error (above)" "S98: N-SP3 counts them"
 has "$OUT" "  N-SP3: PARTIAL — read: 2; control 2 client(s) holding a service (9 client(s) not read: stopped on an error)" "S98: N-SP3 PARTIAL, never CLEAN"
 has "$OUT" " — PARTIAL (9 client(s) not judged: stopped on an error)" "S98: N-SP4 PARTIAL"
@@ -1597,7 +1637,7 @@ check "$RC" 3 "S98: exit 3"
 scen S99 "a code only a sampled client's (a) holds — the full list hides it, asked by code none, (c) empty: INDETERMINATE" 4
 build hidden5 probe-empty5 cempty5; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — asked by code, uCRM said none exists at 5, yet an answer holds a service there" "S99: said"
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 6, 7; none exists at 0, 5, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: asked by code, uCRM said none exists at 5, yet an answer holds a service there" "S99: for the owner"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 6, 7; none exists at 0, 5, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: asked by code, uCRM said none exists at 5, yet an answer holds a service there" "S99: for the owner"
 hasnt "$OUT" "$N4CLEAN" "S99: never CLEAN"
 check "$RC" 3 "S99: exit 3"
 
@@ -1609,7 +1649,7 @@ has "$OUT" "  N-SP6: INDETERMINATE (no application read: 10 row(s) whose data is
 check "$RC" 3 "S100: exit 3"
 build appsbad1; run_wrap "$WRAP"; build
 has "$OUT" "  the copy: integrity ok; kyc_applications holds 10 row(s): 9 application(s) of any status read (the control), 1 whose data is not a JSON object, not read" "S100: one row counted, not read"
-has "$OUT" "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s) — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM, from the private file (docs/83 §7.4; Q2's check) — INDETERMINATE (1 application row(s) whose data is not a JSON object, not read)" "S100: the count a floor, for the owner"
+has "$OUT" "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${N6HSL} — INDETERMINATE (1 application row(s) whose data is not a JSON object, not read)" "S100: the count a floor, for the owner"
 check "$RC" 3 "S100: exit 3 (one row)"
 build appsbad1 apps-none; run_wrap "$WRAP"; build
 has "$OUT" "  cancelled with End service or Suspend only, with a uCRM client: none among the 9 read; 1 row(s) not read" "S100: none among those read, never none to check"
@@ -1620,11 +1660,11 @@ check "$RC" 3 "S100: exit 3 (none read)"
 scen S101 "(d) with no result — its answers refused by the rule; statuses[]=1 ignored: INDETERMINATE, never CLEAN" 6
 build dref; run_wrap "$WRAP"; build
 has "$OUT" "  (d) status[]=1 against statuses[]=1: not telling (no row at another code): 1 · refused by the rule: 10" "S101: refused, counted"
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) not telling (no row at another code): 1 · refused by the rule: 10 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: (d) answer(s) refused by the rule" "S101: INDETERMINATE (refused)"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) not telling (no row at another code): 1 · refused by the rule: 10${N4NOTE} — INDETERMINATE: (d) answer(s) refused by the rule" "S101: INDETERMINATE (refused)"
 check "$RC" 3 "S101: exit 3 (refused)"
 build dsi; run_wrap "$WRAP"; build
 has "$OUT" "  (d) status[]=1 against statuses[]=1: not telling (no row at another code): 5 · statuses[]=1 itself ignored: 6" "S101: ignored, counted"
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) not telling (no row at another code): 5 · statuses[]=1 itself ignored: 6 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: (d): uCRM ignores statuses[]=1 with clientId" "S101: INDETERMINATE (ignored)"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) not telling (no row at another code): 5 · statuses[]=1 itself ignored: 6${N4NOTE} — INDETERMINATE: (d): uCRM ignores statuses[]=1 with clientId" "S101: INDETERMINATE (ignored)"
 check "$RC" 3 "S101: exit 3 (ignored)"
 
 scen S102 "chat numbers of 9 and of 7 digits: the first looked up (one client), the second too short" 5
@@ -1639,20 +1679,20 @@ scen S103 "a (d) answer failing alone: N-SP4 PARTIAL" 4
 build d500; run_wrap "$WRAP"; build
 has "$OUT" "  (d) status[]=1 against statuses[]=1: ignored: 6 · not telling (no row at another code): 4 · not read: 1" "S103: counted"
 has "$OUT" "  PARTIAL — 1 (c) or (d) answer(s) not had" "S103: PARTIAL"
-has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 · not read: 1 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL" "S103: for the owner, never CLEAN"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 · not read: 1${N4NOTE} — PARTIAL" "S103: for the owner, never CLEAN"
 check "$RC" 3 "S103: exit 3"
 
 scen S104 "a (c) answer refused by the rule: INDETERMINATE" 4
 build crefk1; run_wrap "$WRAP"; build
 has "$OUT" "  (c) by code: statuses[] honoured in every answer read; refused by the rule: a row with no integer status: 1" "S104: counted"
 has "$OUT" "  INDETERMINATE — (c) answer(s) refused by the rule" "S104: INDETERMINATE"
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: (c) answer(s) refused by the rule" "S104: for the owner"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: (c) answer(s) refused by the rule" "S104: for the owner"
 check "$RC" 3 "S104: exit 3"
 
 scen S105 "no service anywhere: INDETERMINATE, no code exists anywhere" 4
 build nosvc; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — no code exists anywhere" "S105: said"
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist none; none exists at 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; (d) not telling (no row at another code): 7 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: no code exists anywhere" "S105: N-SP4 for the owner"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist none; none exists at 0, 1, 2, 3, 4, 5, 6, 7, 8, 9; (d) not telling (no row at another code): 7${N4NOTE} — INDETERMINATE: no code exists anywhere" "S105: N-SP4 for the owner"
 has "$OUT" "  N-SP3: INDETERMINATE — read: 7; control 0 client(s) holding a service" "S105: N-SP3 for the owner"
 check "$RC" 3 "S105: exit 3"
 
@@ -1872,13 +1912,13 @@ has "$OUT" "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 cli
 has "$OUT" "  1 of 11 client(s) read; not asked (this run's limits): 1" "S121 (15): in N-SP3"
 mkcopy L28 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 28;' && run_wrap "$W"
 has "$OUT" "  PARTIAL — 10 client(s) not read: this run's limit of 28 uCRM requests was reached" "S121 (28): the clients N-SP3 did not read: said"
-has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s) — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM, from the private file (docs/83 §7.4; Q2's check) — PARTIAL" "S121 (28): N-SP6 not reached: said"
+has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL" "S121 (28): N-SP6 not reached: said"
 check "$RC" 3 "S121 (28): exit 3"
 build c4
 for g in 140 154; do
   mkcopy L$g php 'const MAX_GETS = 3000;' "const MAX_GETS = $g;" && run_wrap "$W"
   case "$g" in 140) t=3 ;; *) t=4 ;; esac
-  has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): $t (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL" "S121 ($g): N-SP4 PARTIAL by the clients it did not ask alone"
+  has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): $t${N4NOTE} — PARTIAL" "S121 ($g): N-SP4 PARTIAL by the clients it did not ask alone"
   has "$OUT" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==" "S121 ($g): N-SP4 named at the end"
 done
 build
@@ -1943,10 +1983,10 @@ has "$OUT" "  NOT READ — the full services list could not be read: page 1 is n
 build bobject; run_wrap "$WRAP"; build
 has "$OUT" "  NOT READ — the full services list could not be read: page 1 is not a list" "S125: an object: not a list"
 build probeobj; run_wrap "$WRAP"; build
-has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: code(s) not settled by asking" "S125: asked by code, an object: not settled, never none"
+has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: code(s) not settled by asking" "S125: asked by code, an object: not settled, never none"
 build codes11; run_wrap "$WRAP"; build
 has "$OUT" "  added to the sample from the full list: 0: 1 · 1: 3 · 2: 1 · 3: 1 · 4: 2 · 5: 1 · 6: 1 · 7: 1 · 8: 1 · 9: 1 (by code: at most 3 a code it shows, and the first client asked by a code it leaves out)" "S125: eleven codes: at most ten asked for (MAX_CODES)"
-has "$OUT" "  N-SP4: INDETERMINATE — missing 0: 1 · 2: 1 · 3: 1 · 4: 1 · 5: 1 · 6: 1 · 7: 1 · 8: 1 · 9: 1; cut 9; codes that exist 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; none exists at none; (d) ignored: 6 · not telling (no row at another code): 14 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: no control at code(s) 10" "S125: eleven codes: judged"
+has "$OUT" "  N-SP4: INDETERMINATE — missing 0: 1 · 2: 1 · 3: 1 · 4: 1 · 5: 1 · 6: 1 · 7: 1 · 8: 1 · 9: 1; cut 9; codes that exist 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10; none exists at none; (d) ignored: 6 · not telling (no row at another code): 14${N4NOTE} — INDETERMINATE: no control at code(s) 10" "S125: eleven codes: judged"
 build dupb; run_wrap "$WRAP"; build
 has "$OUT" "  N-SP4: NOT CLEAN — missing none; cut 1; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9;" "S125: a row twice: cut, NOT CLEAN"
 check "$RC" 0 "S125: exit 0 (NOT CLEAN is a reading made)"
@@ -2067,11 +2107,46 @@ has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: y
 hasnt "$TRAPLOG$TRAPOUT" "$PUANY" "S137: no NOT held from the wrapper, in the log or on the terminal"
 check "$TRAPRC" 0 "S137: exit 0"
 ctclean
+
+# ── Round 7: the held line against the log's == exit N == (root docs/83 §7.1 Exit, §7.3), and the owner's lines ──
+scen S138 "--after, exit 3 from the after-sweep alone (a private folder that cannot be removed): held in the owner's block, then the wrapper's NOT held after the sweep's NOT CLEAN" 6
+mkdir -m 755 "$SB/ctmp/sp-private-root00000001"; : > "$SB/ctmp/sp-private-root00000001/ids.txt"
+instlib; run_wrap "$WRAP" --after; uninstlib; rm -rf "${SB:?}/ctmp/sp-private-root00000001"
+S138NC="== NOT CLEAN: a private folder of ids may remain in the container's $SB/ctmp (1 folder(s) could not be removed) — send the log =="
+has "$OUT" "== done: every reading made — send the log ==" "S138: every reading made (the control: the exit 3 is the sweep's alone)"
+check "$(lastowner)" "${PARTUP}${PARTUH}" "S138: the owner block's last line: held, if the log's == exit N == line below reads == exit 0 =="
+check "$(tail -n 4 <<< "$LOGT")" "$(printf '%s\n%s\n\n%s' "$S138NC" "$PUX3" "== exit 3 ==")" "S138: the log's last lines: the sweep's NOT CLEAN, the wrapper's NOT held, the blank line, == exit 3 =="
+check "$(tail -n 6 <<< "$OUT" | head -n 4)" "$(printf '%s\n%s\n\n%s' "$S138NC" "$PUX3" "== exit 3 ==")" "S138: on the terminal too, in the same place"
+check "$(grep -cF -- "$PUANY" <<< "$LOGT")" 1 "S138: said once"
+check "$RC" 3 "S138: exit 3"
+
+scen S139 "--after, the real reader (S6's fixture) and a TERM taken when the readings had ended: held; == exit 0 ==, then the NOTE and the cleaning's line; no NOT held" 6
+instlib; W="$WRAP"; TRAPMARKS="== services-path-readings — " TRAPSIG=TERM TRAPWHO=main TRAPARGS=--after trap_run; uninstlib
+has "$TRAPLOG" " — read only — after deployment (--after) ==" "S139: the run was an --after run (the control)"
+check "$(OUT="$TRAPLOG"; lastowner)" "${PARTUP}${PARTUH}" "S139: the owner block's last line: held, in the new wording"
+check "$(tail -n 4 <<< "$TRAPLOG")" "$(printf '%s\n\n%s\n%s' "== exit 0 ==" "  NOTE: a TERM reached this script while the readings ran: it was taken when they had ended" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==")" "S139: == exit 0 ==, then the NOTE and the cleaning's line after it, last"
+hasnt "$TRAPLOG$TRAPOUT" "$PUANY" "S139: no NOT held from the wrapper, in the log or on the terminal"
+check "$TRAPRC" 0 "S139: exit 0"
+check "$(leftover)" 0 "S139: nothing left in the container's /tmp"
+ctclean
+
+scen S140 "N-SP6 counting still live, unread and not reached: the instruction names all three, in that order" 3
+build a500 apps-many; run_wrap "$WRAP"; build
+has "$OUT" "  in all: still live: 1 · none live: 3 · unread: 496 · not reached: 106 (unread: HTTP 500: 496)" "S140: the three counted"
+check "$(grep -cxF -- "  N-SP6: still live: 1 · none live: 3 · unread: 496 · not reached: 106 of 606 cancellation(s)${N6HALL} — PARTIAL" <<< "$OUT")" 1 "S140: N-SP6's instruction: \"still live\", \"unread\" or \"not reached\""
+check "$RC" 3 "S140: exit 3"
+
+scen S141 "--after, an installed read refusing with an empty reason: that side is \"failed\", never \"read\"" 3
+cp "$BUILDLIB" "$SB/lib-empty.php"; edit "$SB/lib-empty.php" "return UcrmServicesResult::refused('a row with no integer status');" "return UcrmServicesResult::refused('');"
+instlib "$SB/lib-empty.php"; build strstatus; run_wrap "$WRAP" --after; build; uninstlib
+has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1" "S141: the installed side \"failed\", its reason empty"
+hasnt "$OUT" "installed \"read\"" "S141: never \"read\" for a side that did not read"
+check "$RC" 3 "S141: exit 3"
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R185) and of the wrapper (X1-X62), each with its control"
+echo "-- the weakened copies of the reader (R1-R191) and of the wrapper (X1-X70), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -2271,7 +2346,7 @@ CB="$(cat <<'EOS'
 EOS
 )"
 build rec500; mkcopy R60 php "$CA" "$CB" && run_wrap "$W"; build; r
-caught R60 "$(ny "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL (the sample lost 1 number(s))")" "N-SP4 judged over a sample with a hole, not PARTIAL"
+caught R60 "$(ny "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4${N4NOTE} — PARTIAL (the sample lost 1 number(s))")" "N-SP4 judged over a sample with a hole, not PARTIAL"
 CA="$(cat <<'EOS'
     $short = ($notReached + $lost + $sampleLost + $gap > 0) || !$sampleRead;
 EOS
@@ -2388,7 +2463,7 @@ CA="$(cat <<'EOS'
 EOS
 )"
 build d500; mkcopy R77 php "$CA" '    $lost = $notReached + $cFailed + $sampleLost + $gap;' && run_wrap "$W"; build; r
-caught R77 "$(ny "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 · not read: 1 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL")" "a (d) answer not had, not lost (W2)"
+caught R77 "$(ny "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 · not read: 1${N4NOTE} — PARTIAL")" "a (d) answer not had, not lost (W2)"
 CA="$(cat <<'EOS'
     if ($cRefused !== []) $ind[] = '(c) answer(s) refused by the rule';
 EOS
@@ -2564,10 +2639,10 @@ build bobject; mkcopy R125 php '        if ($rows !== [] && array_keys($rows) !=
 caught R125 "$(nall "  NOT READ — the full services list could not be read: page 1 is not a list")" "pages: a page not a list passes"
 # R126 = A056: S125
 build probeobj; mkcopy R126 php '        if ($row === null || !is_int($row['\''status'\''] ?? null)) { $probeBad[$k] = '\''an answer that is not a list of records'\''; continue; }' '        if ($row === null || !is_int($row['\''status'\''] ?? null)) { $_m_probeBad[$k] = '\''an answer that is not a list of records'\''; continue; }' && run_wrap "$W"; build; r
-caught R126 "$(nall "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: code(s) not settled by asking")" "\$probeBad[...] = at :816 dropped"
+caught R126 "$(nall "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: code(s) not settled by asking")" "\$probeBad[...] = at :816 dropped"
 # R127 = M129: S125
 build probeobj; mkcopy R127 php '        if ($row === null || !is_int($row['\''status'\''] ?? null)) { $probeBad[$k] = '\''an answer that is not a list of records'\''; continue; }' '        if ($row === null || !is_int($row['\''status'\''] ?? null)) { $none[] = $k; continue; }' && run_wrap "$W"; build; r
-caught R127 "$(nall "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — INDETERMINATE: code(s) not settled by asking")" "b: a probe not a list of records read as none"
+caught R127 "$(nall "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: code(s) not settled by asking")" "b: a probe not a list of records read as none"
 # R128 = A061: S125
 build codes11; mkcopy R128 php '        $codesUsed++;' '        ($codesUsed += 0);' && run_wrap "$W"; build; r
 caught R128 "$(nall "  added to the sample from the full list: 0: 1 · 1: 3 · 2: 1 · 3: 1 · 4: 2 · 5: 1 · 6: 1 · 7: 1 · 8: 1 · 9: 1 (by code: at most 3 a code it shows, and the first client asked by a code it leaves out)")" "\$codesUsed++ at :828 dropped"
@@ -2626,12 +2701,12 @@ caught R145 "$(nall "  PARTIAL — 10 client(s) not read: this run's limit of 28
 mkcopy R146 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 28;' '            if ($stop !== null) $o = '\''not reached'\'';
             else {' '            if (false) $o = '\''not reached'\'';
             else {' && run_wrap "$W"; r
-caught R146 "$(nall "  N-SP6: not reached: 6 of 6 cancellation(s) — check each \"still live\", \"unread\" or \"not reached\" client by hand in uCRM, from the private file (docs/83 §7.4; Q2's check) — PARTIAL")" "N-SP6: the stop ignored (the limit at 28)"
+caught R146 "$(nall "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL")" "N-SP6: the stop ignored (the limit at 28)"
 # R147 = a probe edit + A124: S121 (140)
 build c4; mkcopy R147 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 140;' '    $lost = $notReached + $cFailed + ($dWords['\''not read'\''] ?? 0) + $sampleLost + $gap;
     if ($notReached > 0) partly($notReached . '\'' client(s) not asked: '\'' . $stopAt);' '    $lost = $notReached + $cFailed + ($dWords['\''not read'\''] ?? 0) + $sampleLost + $gap;
     if ($notReached > 0) (fn(...$a) => null)($notReached . '\'' client(s) not asked: '\'' . $stopAt);' && run_wrap "$W"; build; r
-caught R147 "$(nall "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5) — PARTIAL" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==")" "partly() at :1036 dropped (a code-4 row for 6001, the limit at 140)"
+caught R147 "$(nall "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3${N4NOTE} — PARTIAL" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==")" "partly() at :1036 dropped (a code-4 row for 6001, the limit at 140)"
 # R148 = M183: S128
 build nochattables nosvc; mkcopy R148 php 'forOwner('\''N-SP3: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\'');' 'forOwner('\''N-SP3: INDETERMINATE (no client in the sample'\'' . '\'''\'' . '\'')'\'');' && run_wrap "$W"; build; r
 caught R148 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample not read)" "  N-SP4: INDETERMINATE (no client in the sample; the sample not read)")" "N-SP3: no-sample owner note dropped"
@@ -2642,7 +2717,7 @@ caught R149 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample
 build quiet nosvc; mkcopy R150 php '    if ($nSampled === 0) { indeterminate('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' '    if ($nSampled === 0) { (fn(...$a) => null)('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' && run_wrap "$W"; build; r
 caught R150 "$(nall "== done: 4 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7) — send the log ==")" "indeterminate() at :982 dropped"
 # R151 = M140: S129
-instlib "$SB/lib-th.php"; mkcopy R151 php '            if ($inst === null) $r['\''cmp'\''] = ['\''differ'\'', $res->why(), $instWhy === '\'''\'' ? '\''no result'\'' : $instWhy];' '            if ($inst === null) $r['\''cmp'\''] = ['\''agree'\'', $res->why(), $instWhy === '\'''\'' ? '\''no result'\'' : $instWhy];' && run_wrap "$W" --after; uninstlib; r
+instlib "$SB/lib-th.php"; mkcopy R151 php '            if ($inst === null) $r['\''cmp'\''] = ['\''differ'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' '            if ($inst === null) $r['\''cmp'\''] = ['\''agree'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' && run_wrap "$W" --after; uninstlib; r
 caught R151 "$(nall "  N-SP3 --after: the copy and the installed read agree on 0, DIFFER on 11 — INDETERMINATE" "; 11 client(s) whose (a) was not read; --after: the copy and the install")" "per: --after a throw agrees"
 # R152 = M141: S129
 instlib "$SB/lib-th.php"; mkcopy R152 php '            $r['\''ai'\''] = $inst ?? SprServicesResult::refused($instWhy === '\'''\'' ? '\''failed'\'' : '\''threw'\'');' '            $r['\''ai'\''] = $inst ?? $res;' && run_wrap "$W" --after; uninstlib; r
@@ -2667,14 +2742,14 @@ build arclead arc404; mkcopy R158 php '    if ($ul['\''not read'\''] > 0) $ind[]
 caught R158 "$(nall "$Q31")" "N-SP7: a record not read taken for no lead (Q3 (2))"
 # ── round 5: the owner block (root docs/83 §7.3, §7.4; O2, O3, O17) — each copy run where only its change shows ──
 # R159: Part U always held — S132 (N-SP4 NOT CLEAN)
-build omit; mkcopy R159 php "(\$pu === [] ? 'held, if this log ends == exit 0 ==' : 'NOT held (' . implode('; ', \$pu) . ')')" "'held, if this log ends == exit 0 =='" && { instlib; run_wrap "$W" --after; uninstlib; }; build; r
+build omit; mkcopy R159 php "(\$pu === [] ? 'held, if the log" "(true ? 'held, if the log" && { instlib; run_wrap "$W" --after; uninstlib; }; build; r
 caught R159 "$(ny "${PARTUP}NOT held (N-SP4 not CLEAN)${PARTUE}")" "Part U always held (S132: N-SP4 NOT CLEAN)"
 # R160: the Part U line dropped, before deployment — S1
 mkcopy R160 php "if (!\$after) forOwner('Part U: not decided" "if (!\$after) (fn(...\$a) => null)('Part U: not decided" && run_wrap "$W"; r
 caught R160 "$([ "$(lastowner)" != "$PARTU0" ] && echo yes || echo no)" "the Part U line dropped before deployment (S1)"
 # R161: the Part U line dropped, with --after — S6
 mkcopy R161 php "    forOwner('Part U, this script" "    (fn(...\$a) => null)('Part U, this script" && { instlib; run_wrap "$W" --after; uninstlib; }; r
-caught R161 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}${PARTUE}" ] && echo yes || echo no)" "the Part U line dropped with --after (S6)"
+caught R161 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "the Part U line dropped with --after (S6)"
 # R162: held ignoring N-SP4's word — S132
 build omit; mkcopy R162 php "    if (\$n4Word !== 'CLEAN') \$pu[] = 'N-SP4 not CLEAN';" "" && { instlib; run_wrap "$W" --after; uninstlib; }; build; r
 caught R162 "$(ny "${PARTUP}NOT held (N-SP4 not CLEAN)${PARTUE}")" "Part U held ignoring N-SP4's word (S132)"
@@ -2692,19 +2767,19 @@ build no-ucrm; mkcopy R166 php "    if (\$n3After === null) \$pu[] = 'N-SP3 --af
 caught R166 "$(ny "${PARTUP}NOT held (a reading NOT READ, PARTIAL or INDETERMINATE; N-SP4 not CLEAN; N-SP3 --after not made)${PARTUE}")" "Part U: N-SP3 --after not made, unnamed (S135)"
 # R167: N-SP3 --after's count never kept for Part U — S6
 mkcopy R167 php "        \$n3After = array_sum(\$differ);" "" && { instlib; run_wrap "$W" --after; uninstlib; }; r
-caught R167 "$(ny "${PARTUP}${PARTUH}${PARTUE}")" "N-SP3 --after's count not kept: Part U never held (S6)"
+caught R167 "$(ny "${PARTUP}${PARTUH}")" "N-SP3 --after's count not kept: Part U never held (S6)"
 # R168: N-SP4's word never kept for Part U — S6
 mkcopy R168 php "    \$n4Word = \$word;" "" && { instlib; run_wrap "$W" --after; uninstlib; }; r
-caught R168 "$(ny "${PARTUP}${PARTUH}${PARTUE}")" "N-SP4's word not kept: Part U never held (S6)"
+caught R168 "$(ny "${PARTUP}${PARTUH}")" "N-SP4's word not kept: Part U never held (S6)"
 # R169: N-SP6's instruction only for still live — S43 (unread, none still live)
 build down; mkcopy R169 php "(\$tot['still live'] + \$tot['unread'] + \$tot['not reached'] > 0 ?" "(\$tot['still live'] > 0 ?" && run_wrap "$W"; build; r
-caught R169 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HAND} — PARTIAL")" "N-SP6's instruction only for still live (S43)"
+caught R169 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HUR} — PARTIAL")" "N-SP6's instruction only for still live (S43)"
 # R170: the instruction ignoring not reached — S42
 build closed; mkcopy R170 php "\$tot['still live'] + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['unread'] > 0" && run_wrap "$W"; build; r
-caught R170 "$(ny "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HAND} — PARTIAL")" "N-SP6's instruction ignoring not reached (S42)"
+caught R170 "$(ny "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL")" "N-SP6's instruction ignoring not reached (S42)"
 # R171: the instruction ignoring unread — S43
 build down; mkcopy R171 php "\$tot['still live'] + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['not reached'] > 0" && run_wrap "$W"; build; r
-caught R171 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HAND} — PARTIAL")" "N-SP6's instruction ignoring unread (S43)"
+caught R171 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HUR} — PARTIAL")" "N-SP6's instruction ignoring unread (S43)"
 # R172: the control line always holds — S35
 build noleads; mkcopy R172 php "with a live service): ' . (\$ctl ? 'holds' : 'does not hold'));" "with a live service): ' . 'holds');" && run_wrap "$W"; build; r
 caught R172 "$(ny "$CTLN")" "N-SP7's control line always holds (S35)"
@@ -2730,28 +2805,47 @@ caught R178 "$(ny "  the sample: 9 of 9 number(s) read, 7 client(s) from the cha
 mkcopy R179 php "        \$w = \$r['a']->ok() ? 'read' :" "        \$w = \$r['a']->ok() ? '(read)' :" && run_wrap "$W"; r
 caught R179 "$(ny "$N3READ")" "N-SP3: a client read said (read) (S1)"
 # R180: N-SP4's owner line without the note on (d) — S1
-mkcopy R180 php " . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)'" "" && run_wrap "$W"; r
-caught R180 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)")" "N-SP4's owner line: (d) not said to be outside CLEAN (S1)"
+mkcopy R180 php " . '${N4NOTE}'" "" && run_wrap "$W"; r
+caught R180 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}")" "N-SP4's owner line: (d) not said to be outside CLEAN (S1)"
 # ── round 6: Part U's line against the run's exit, and three owner lines — each copy run where only its change shows ──
 # R181: the held wording back to plain held — S6
-mkcopy R181 php "'held, if this log ends == exit 0 =='" "'held'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
-caught R181 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}${PARTUE}" ] && echo yes || echo no)" "Part U's held without 'if this log ends == exit 0 ==' (S6)"
+mkcopy R181 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — " "'held — " && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R181 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held without 'if the log's == exit N == line below reads == exit 0 ==' (S6)"
 # R182: the (d) note back to round 5's text — S1
-mkcopy R182 php " . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)'" " . ' (reported for the reminders, docs/83 §5; not part of CLEAN)'" && run_wrap "$W"; r
-caught R182 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5 (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)")" "N-SP4's owner line: the (d) note back to 'not part of CLEAN' (S1)"
+mkcopy R182 php " . '${N4NOTE}'" " . ' (reported for the reminders, docs/83 §5; not part of CLEAN)'" && run_wrap "$W"; r
+caught R182 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}")" "N-SP4's owner line: the (d) note back to 'not part of CLEAN' (S1)"
 # R183: N-SP6's instruction ignoring that the private file was not written — S61's probe
 mkcopy R183 php "    \$pdir = \$tmp . '/sp-private-' . \$token;" "    \$pdir = '/proc/sp-private-' . \$token;" "\$tot['not reached'] > 0 ? (\$written" "\$tot['not reached'] > 0 ? (true" && run_wrap "$W"; r
 caught R183 "$(ny "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${N6HANDNW} — INDETERMINATE (the private file)")" "N-SP6's instruction: from the private file, when none was written (S61)"
 # R184: the --after DIFFER detail back to "another reason (not printed)" on both sides — S129
-instlib "$SB/lib-th.php"; mkcopy R184 php "\$instWhy = 'threw ' . get_class(\$e);" "\$instWhy = 'the installed read threw ' . get_class(\$e);" "['differ', \$res->why(), \$instWhy === '' ? 'no result' : \$instWhy]" "['differ', '(read)', \$instWhy]" && run_wrap "$W" --after; uninstlib; r
+instlib "$SB/lib-th.php"; mkcopy R184 php "\$instWhy = 'threw ' . get_class(\$e);" "\$instWhy = 'the installed read threw ' . get_class(\$e);" "['differ', \$side(\$res), \$instWhy === '' ? 'failed' : \$instWhy]" "['differ', '(read)', \$instWhy]" && run_wrap "$W" --after; uninstlib; r
 caught R184 "$(ny "$S129DIFF")" "the --after DIFFER detail: another reason (not printed) for a copy that read and an installed read that threw (S129)"
 # R185: safeWhy's read back to (read) — S69 (both sides read, the rows differ)
 instlib "$SB/lib-drop5.php"; mkcopy R185 php "return \$w === '' ? 'read' : \$w;" "return \$w === '' ? '(read)' : \$w;" && run_wrap "$W" --after; uninstlib; r
 caught R185 "$(ny "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1")" "safeWhy: a read said (read) again (S69)"
+# ── round 7: the held wording, the owner's lines, the --after detail — each copy run where only its change shows ──
+# R186: the held wording back to round 6's — S6
+mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\\'s own log (root docs/83 §7.2), then the switch is the owner\\'s'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R186 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held back to round 6's 'if this log ends == exit 0 ==' (S6)"
+# R187: the (d) note back to round 6's — S1
+mkcopy R187 php " . '${N4NOTE}'" " . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)'" && run_wrap "$W"; r
+caught R187 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}")" "N-SP4's owner line: the (d) note back to round 6's, its words unquoted and no root (S1)"
+# R188: N-SP6's instruction naming all three words, whatever it counts — S1 ("still live" alone)
+mkcopy R188 php "    \$handW = count(\$hand) > 1" "    \$hand = ['\"still live\"', '\"unread\"', '\"not reached\"']; \$handW = count(\$hand) > 1" && run_wrap "$W"; r
+caught R188 "$(ny "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${N6HSL}")" "N-SP6's instruction: every word named, counted or not (S1)"
+# R189: N-SP2's note on uCRM's old per-client path dropped — S1
+mkcopy R189 php ". (\$only405 ? ' — uCRM" ". (false ? ' — uCRM" && run_wrap "$W"; r
+caught R189 "$(ny "  N-SP2: HTTP 405: 11${N2OLD}")" "N-SP2's owner line: the old per-client path not named (S1)"
+# R190: Q3's line without what (2) and (1) mean — S1
+mkcopy R190 php "        . ' — (2): a uCRM lead whose services cannot be read keeps the sign-up posture; (1): service mode for every read that fails; nothing for you to do');" "        . '');" && run_wrap "$W"; r
+caught R190 "$(ny "${Q32}${Q3MEAN}")" "Q3's line: what (2) and (1) mean dropped (S1)"
+# R191: the --after detail back to each side's why() — S141 (an installed refusal with an empty reason said "read")
+instlib "$SB/lib-empty.php"; build strstatus; mkcopy R191 php "\$side = fn(\$x): string => \$x->ok() ? '' : (\$x->why() === '' ? 'failed' : \$x->why());" "\$side = fn(\$x): string => \$x->why();" && run_wrap "$W" --after; build; uninstlib; r
+caught R191 "$(ny "DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1")" "the --after detail: a refusal with an empty reason said \"read\" (S141)"
 
 # ── weakened copies of the wrapper ──────────────────────────────────────────────────────────────────────────────────
 mkcopy X0 sh "PLUGIN=\"dishnet-hybrid-sudan\"" "PLUGIN=\"dishnet-hybrid-sudan\"" && run_wrap "$W"
-if ! ran X0; then :; elif [ "$RC" = 0 ] && [ "$(mode "$PRIVF")" = 600 ] && [ "$(mode "$LOGF")" = 600 ] && [ "$(leaks "$OUT")" = " none" ] && [ "$(yn "  the container's private folder of ids: removed")" = yes ]; then ok "X0 control: the unchanged wrapper passes what the copies fail"; else bad "X0 control: the unchanged wrapper passes" "$(tail -5 <<< "$OUT")"; fi
+if ! ran X0; then :; elif [ "$RC" = 0 ] && [ "$(mode "$PRIVF")" = 600 ] && [ "$(mode "$LOGF")" = 600 ] && [ "$(leaks "$OUT")" = " none" ] && [ "$(yn "$CLEANL")" = yes ]; then ok "X0 control: the unchanged wrapper passes what the copies fail"; else bad "X0 control: the unchanged wrapper passes" "$(tail -5 <<< "$OUT")"; fi
 standin; edit "$W" "mask() { sed -u -E 's/[0-9]{9,}/<digits>/g' 2>/dev/null || sed -E 's/[0-9]{9,}/<digits>/g'; }" "mask() { cat; }" && run_wrap "$W"; r
 caught X1 "$(yn "70000049")" "no mask"
 mkcopy X2 sh "docker exec -u \"\$OWNER\" \"\$CONTAINER\" head -c 1048576 \"\$PF\" </dev/null > \"\$PRIV.part\" 2>/dev/null" "docker exec -u \"\$OWNER\" \"\$CONTAINER\" head -c 1048576 \"\$PF\" </dev/null | tee \"\$PRIV.part\"" && run_wrap "$W"; r
@@ -2763,7 +2857,7 @@ mkcopy X4 sh "  for kind in sp-book- sp-private-; do
     what=" "  for kind in sp-book-; do
     LEFT=\"\$(sweep \"\$kind\")\"
     what=" && run_wrap "$W"; r
-caught X4 "$(ny "  the container's private folder of ids: removed")" "the container's private folder not removed, nor shown"
+caught X4 "$(ny "$CLEANL")" "the container's private folder not removed, nor shown"
 mkcopy X5 sh "  docker exec -i -u \"\$OWNER\"" "  docker exec -i -u 0:0" && run_wrap "$W"; r
 caught X5 "$([ "$(grep -cE '^exec -i -u 1000:1000 .* php .*-- ' "$SB/docker.log")" = 0 ] && echo yes || echo no)" "the reader run as root"
 ctclean; build   # a reader run as root leaves root's folders in the container's /tmp, and may leave root's -wal or -shm
@@ -2788,7 +2882,7 @@ ctclean
 mkcopy X11 sh "( umask 077; : > \"\$LOG\" ) && chmod 600 \"\$LOG\"" "( umask 022; : > \"\$LOG\" ) && chmod 644 \"\$LOG\"" && run_wrap "$W"; r
 caught X11 "$([ "$(mode "$LOGF")" != 600 ] && echo yes || echo no)" "the log readable by others"
 mkcopy X12 sh "  docker exec -i -u \"\$OWNER\" -e \"DN_DATA_DIR=\$PDD\" -e \"TMPDIR=\$CTMP\"" "  docker exec -i -u \"\$OWNER\" -e \"DN_DATA_DIR=\$PDD\" -e \"TMPDIR=\${CTMP%/*}/ctmp2\"" && run_wrap "$W"; r
-caught X12 "$([ "$(find "$SB/ctmp2" -mindepth 1 -maxdepth 1 -name 'sp-private-*' | wc -l)" != 0 ] && [ "$(yn "  the container's private folder of ids: removed")" = no ] && echo yes || echo no)" "the reader's folders put where the wrapper does not sweep: the private folder left"
+caught X12 "$([ "$(find "$SB/ctmp2" -mindepth 1 -maxdepth 1 -name 'sp-private-*' | wc -l)" != 0 ] && [ "$(yn "$CLEANL")" = no ] && echo yes || echo no)" "the reader's folders put where the wrapper does not sweep: the private folder left"
 find "$SB/ctmp2" -mindepth 1 -maxdepth 1 -name 'sp-*' -exec rm -rf {} +
 # F12: the reader in the container not stopped as the wrapper ends (a Ctrl-C it never receives)
 mkcopy X13 sh "  st=\"\$(stop_reader)\"
@@ -2798,7 +2892,7 @@ X13A="$(standin_left)"
 if ! ran X13; then :; elif [ "$X13A" = alive ] || [ "$(leftover)" != 0 ]; then ok "X13 caught (the reader left running: $X13A; it wrote its folder after the sweep: $(leftover))"; else bad "X13 NOT caught (the reader not stopped)"; fi
 ctclean
 # F12: the private file kept although the log never names it
-mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600; open it alone, never send it, delete it when done\\n' \"\$N\" \"\$PRIV\"" "        :" \
+mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" \
   "  if [ -e \"\$PRIV\" ] && ! grep -qF -- \"N-SP6's private file (the application and uCRM client ids\" \"\$LOG\" 2>/dev/null; then rm -f -- \"\$PRIV\" 2>/dev/null; fi
 " "" && run_wrap "$W"; r
 if ! ran X14; then :; elif [ "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" != 0 ]; then ok "X14 caught (a private file kept that the log does not name)"; else bad "X14 NOT caught (a private file kept that the log does not name)"; fi
@@ -3069,14 +3163,55 @@ mkcopy X60 sh 'if [ "$AFTER" = 1 ] && [ "$rc" != 0 ]; then' 'if [ "$AFTER" = 1 ]
 caught X60 "$(yn "== Part U, this script's part: NOT held — this run ends with exit 0")" "the wrapper's NOT held on exit 0 (S6)"
 ctclean
 # X61: the interrupted variant dropped from the log and the terminal — S136
-mkcopy X61 sh '  if [ "$AFTER" = 1 ]; then printf '\''%s\n'\'' "$PUI" | mask >> "$LOG" 2>/dev/null; fi' '  :' '  if [ "$AFTER" = 1 ]; then printf '\''%s\n'\'' "$PUI" 2>/dev/null; fi' '  :' && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
+mkcopy X61 sh '  if [ -n "$PUW" ]; then printf '\''%s\n'\'' "$PUI" | mask >> "$LOG" 2>/dev/null; fi' '  :' '  if [ -n "$PUW" ]; then printf '\''%s\n'\'' "$PUI" 2>/dev/null; fi' '  :' && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
 tjudge X61 "$PUXI" "--after, interrupted: no NOT held in the log (S136)"
 ctclean
 # X62: the interrupted variant dropped from the terminal alone — S136
-mkcopy X62 sh '  if [ "$AFTER" = 1 ]; then printf '\''%s\n'\'' "$PUI" 2>/dev/null; fi' '  :' && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
+mkcopy X62 sh '  if [ -n "$PUW" ]; then printf '\''%s\n'\'' "$PUI" 2>/dev/null; fi' '  :' && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
 if ! ran X62; then :; elif grep -qF -- "$PUXI" <<< "$TRAPOUT"; then bad "X62 NOT caught (--after, interrupted: NOT held on the terminal)"; else ok "X62 caught (--after, interrupted: no NOT held on the terminal; the log alone says it)"; fi
 ctclean
-check "$COPIES" 247 "every weakened copy was run (185 of the reader, 62 of the wrapper)"
+# ── round 7: the NOT held after the sweeps, its exit condition, the not-kept line, the private file's line, the skip ──
+# X63: the pipeline's NOT held moved above the after-sweep — S138 (exit 3 from the sweep alone)
+X63B="$(sed -n '/^  if \[ "\$AFTER" = 1 \] && \[ "\$rc" != 0 \]; then$/,/^  fi$/p' "$WRAP")"
+mkdir -m 755 "$SB/ctmp/sp-private-root00000001"; : > "$SB/ctmp/sp-private-root00000001/ids.txt"
+mkcopy X63 sh "$X63B
+" "" "  for kind in sp-book- sp-private-; do
+    LEFT=\"\$(sweep \"\$kind\")\"
+    what=" "$X63B
+  for kind in sp-book- sp-private-; do
+    LEFT=\"\$(sweep \"\$kind\")\"
+    what=" && { instlib; run_wrap "$W" --after; uninstlib; }; rm -rf "${SB:?}/ctmp/sp-private-root00000001"; r
+caught X63 "$([ "$(tail -n 4 <<< "$LOGT")" != "$(printf '%s\n%s\n\n%s' "$S138NC" "$PUX3" "== exit 3 ==")" ] && echo yes || echo no)" "--after: the wrapper's NOT held before the after-sweep, so a sweep's exit 3 stands under a held (S138)"
+ctclean
+# X64: the pipeline's NOT held only on exit 3 — S8 (--after, exit 255)
+mkcopy X64 sh 'if [ "$AFTER" = 1 ] && [ "$rc" != 0 ]; then' 'if [ "$AFTER" = 1 ] && [ "$rc" = 3 ]; then' && edit "$R" "final class SprServices
+{" "final class UcrmClientServices
+{" && ALL=1 edit "$R" "SprServices::" "UcrmClientServices::" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+judged X64 "$(ny "$PUX255")" "--after, exit 255: the wrapper's NOT held only on exit 3 (S8)"
+ctclean
+# X65: the not-kept line dropped — S47 (the copy failing)
+: > "$SB/dockerfail-cat"; mkcopy X65 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if false; then' && run_wrap "$W"; rm -f "${SB:?}/dockerfail-cat"; r
+caught X65 "$(ny "$N6NK")" "the ids not kept here, unsaid: the owner block's \"from the private file\" left standing (S47)"
+ctclean
+# X66: the not-kept line with --after — S73's --after run (the question not answered)
+: > "$SB/dockerfail-ask"; mkcopy X66 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' && { instlib; run_wrap "$W" --after; uninstlib; }; rm -f "${SB:?}/dockerfail-ask"; r
+caught X66 "$(yn "$N6NK")" "the not-kept line with --after, which writes no private file (S73)"
+ctclean
+# X67: the not-kept line when the file was kept — S1
+mkcopy X67 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$AFTER" != 1 ] && [ "$PFS" != no ]; then' && run_wrap "$W"; r
+caught X67 "$(yn "$N6NK")" "the not-kept line although the file was kept (S1)"
+# X68: the private file's line without its rm command — S1
+mkcopy X68 sh "; when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\"" && run_wrap "$W"; r
+caught X68 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && echo yes || echo no)" "the private file's line without how to delete it (S1)"
+# X69: the interrupted NOT held's skip inverted, so never said — S136
+mkcopy X69 sh "&& ! grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" "&& grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
+tjudge X69 "$PUXI" "--after, interrupted: the skip inverted, the NOT held never said (S136)"
+ctclean
+# X70: the not-kept line when the question was answered no — S73's second run (answered no while the file exists)
+: > "$SB/dockerlie-ask"; mkcopy X70 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ]; then' && run_wrap "$W"; rm -f "${SB:?}/dockerlie-ask"; r
+caught X70 "$(yn "$N6NK")" "the not-kept line although the question was answered no (S73)"
+ctclean
+check "$COPIES" 261 "every weakened copy was run (191 of the reader, 70 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"
