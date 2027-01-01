@@ -7,7 +7,7 @@
 # A sandbox install: the INSTALLED plugin tree (5.18.109, git archive 3dceff8), its ucrm.json (its URL the fake uCRM,
 # fake-ucrm.php under `php -S`, which logs every request and answers only a GET), a data folder with kyc_config.json and
 # a WAL-mode book built by build.php (fictitious records: planted PLANT_* strings, 07000004xx / 2567000004xx numbers,
-# client ids 6001-6014, service ids 60010-60140 and application ids 4101-4110, and the fake's own rows for clients
+# client ids 6001-6014, service ids 60010-60140 and application ids 4101-4111, and the fake's own rows for clients
 # 7700-7710 and services 69800-69810 and 69990-69999, none of which may be printed), and a fake `docker` that runs
 # `exec -u UID:GID -e K=V` through setpriv as uid 1000 and logs its arguments. Every count below was worked out by hand
 # from build.php's comments; where a count depends on this run's request limit (S121), by a probe copy of the reader,
@@ -162,10 +162,10 @@
 #       counts back, never an id), the not-kept line, the log's writing "ended with an error", the log "may be
 #       incomplete" and the cleaning's line (the stop's "or had not started"; each folder "in its /tmp") now assert
 #       them.
-#   Round 10 — N-SP6's fifth word and the words the owner acts on (root docs/83 §7.1, §7.3, §7.4): S153 N-SP6's five
-#       classes (build nolive endx6): an End service client at code 6 alone not ended; one at 2 and 5 alone, and those
-#       with no service, none live — the private file's first fields, the counts by month and in all, the check
-#       naming "not ended" alone, never "nothing to check by hand"    S154 the private file not written, every
+#   Round 10 — N-SP6's fifth word and the words the owner acts on (root docs/83 §7.1, §7.3, §7.4): S153 N-SP6's not
+#       ended against none live (build nolive endx6): an End service client at code 6 alone not ended; one at 2 and 5
+#       alone, and those with no service, none live — the private file's first fields, the counts by month and in all,
+#       the check naming "not ended" alone, never "nothing to check by hand"    S154 the private file not written, every
 #       cancellation none live (S61's probe on nolive six5): INDETERMINATE, exactly, never "nothing to check by hand"
 #       S155 --after, N-SP7's early returns on the client list and on a uCRM that stopped answering: each "for
 #       comparison", exactly. And S1, S18, S34, S39, S61, S100 and S140 (6006's code-6 service: not ended, the second
@@ -173,7 +173,17 @@
 #       showed; Part U alone), the private file's line (every line none live: just delete it; the client's number,
 #       uCRM's address kept to its server, the number checked; which services to change) and the not-kept line (the
 #       ids not needed) now assert them.
-# then weakened copies of the reader (R1-R212) and of the wrapper (X1-X97) — each must be caught, and each run must
+#   Round 11 — "none live" checked when N-SP4 did not read CLEAN, and the words the owner acts on (root docs/83 §7.1,
+#       §7.3, §7.4): S156 N-SP6's not ended by a middle row (build ne572: 6012's services at 5, 7 and 2, in that
+#       order, cancelled in 2026-11 beside a still live and a none live): its private file line, its month's line and
+#       the in-all line, exactly. And S21 and S82 (N-SP4 not CLEAN: "none live" among the words to check, with the
+#       sentence that says why, never "nothing to check by hand"; S82's 6001 none live in the private file), S18 and
+#       S140 (the same, beside unread and not reached), S65 (N-SP4 CLEAN, every cancellation none live: nothing to
+#       check by hand, as S1's exact line has no sentence), S6 (the held: Customer 360 for a client you know holds a
+#       service, the status word only, never a name, a phone number or an id) and the private file's line (only the
+#       lines the N-SP6 line asks to check; step 2's rules in uCRM's words; counts back, never an id, a name or a phone
+#       number) now assert them; S153 is renamed for what it holds.
+# then weakened copies of the reader (R1-R223) and of the wrapper (X1-X100) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -187,9 +197,13 @@
 # X94-X97 round 10's (N-SP6's "not ended": the check, the words, the condition, code 5; "nothing to check by hand"
 # without the file; N-SP7's early returns with --after; the held, the private file's line and the not-kept line back
 # to round 9's, and the private file's line without each new sentence), each judged by what its change prints, and
-# R188 and R204 now judged by what they print too. A copy that could
-# not be made, or was never run, is never judged (caught() and ran() refuse it, on the previous run's output): shown by
-# a control before the copies (C0).
+# R188 and R204 now judged by what they print too; R213-R223 and X98-X100 round 11's (N-SP6's not ended by a middle
+# row: a test of every row, of the first, of the last, ENDED with 7, the by-month order; "none live" when N-SP4 did not
+# read CLEAN: the gate, the sentence, the words, the condition, the gate inverted; the held and the private file's line
+# back to round 10's, and the private file's line without each new sentence), each judged by what its change prints,
+# with X14, X82, X88, X94, X95 and X96 moved onto round 11's line (X88 now drops the words on "none live" alone). A
+# copy that could not be made, or was never run, is never judged (caught() and ran() refuse it, on the previous run's
+# output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
 #
@@ -371,14 +385,17 @@ leaks() {  # $1 = text: every planted string, fictitious number or id it holds (
   for s in $(grep -ohE 'PLANT_[A-Za-z0-9_]+' "$HERE/build.php" "$HERE/fake-ucrm.php" | sort -u); do grep -qF "$s" <<< "$t" && leaked="$leaked $s"; done
   for s in PLANT 0700000 '700000' '<digits>' 127.0.0.1 ":$PORT" 'example.invalid' '.invalid' 'PHP Warning' 'PHP Notice' 'PHP Deprecated' 'PHP Fatal' 'Stack trace'; do grep -qF -- "$s" <<< "$t" && leaked="$leaked $s"; done
   # the clients' ids (6001-6014, 6099, 7700-7710, 770001-770600), their services' (60010-60140, 69800-69810, 69990-69999,
-  # 90000-90098, 990001-990600), the applications' (4101-4110, 880001-880600)
-  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-4]|99)|77(0[0-9]|10)|770[0-9]{3}|60[01][0-9]{2}|601[0-4][0-9]|698(0[0-9]|10)|6999[0-9]|900[0-9]{2}|990[0-9]{3}|41(0[1-9]|10)|880[0-9]{3}|5[0-9]{6})([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
+  # 90000-90098, 990001-990600), the applications' (4101-4111, 880001-880600)
+  grep -qE '(^|[^0-9.])(60(0[1-9]|1[0-4]|99)|77(0[0-9]|10)|770[0-9]{3}|60[01][0-9]{2}|601[0-4][0-9]|698(0[0-9]|10)|6999[0-9]|900[0-9]{2}|990[0-9]{3}|41(0[1-9]|1[01])|880[0-9]{3}|5[0-9]{6})([^0-9]|$)' <<< "$t" && leaked="$leaked an-id"
   printf '%s' "${leaked:- none}"
 }
 privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no id, no name"; }
 ended() { grep -qE '^== done: ' <<< "$OUT"; }
 lastowner() { awk '/^== for the owner ==$/ {f = 1; next} f && /^$/ {exit} f {l = $0} END {print l}' <<< "$OUT"; }   # the owner block's last line
 pfl() {  # $1 = the line count, $2 = the kept file: the private file's line, as the wrapper prints it (root docs/83 §7.1)
+  printf '  N-SP6'\''s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under "== for the owner ==" asks to check ("none live" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file. For each such line, open its client by the number after the word client (never the application'\''s): with uCRM open in the browser, keep only https://, the server'\''s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client'\''s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading "cancelled no date", as one you cannot tell; and leave any you cannot tell. When every such line is checked, report back the counts that step asks for (never an id, a name or a phone number), then delete the file with:  rm %s' "$1" "$2" "$2" "$2"
+}
+pfl10() {  # round 10's line (X98)
   printf '  N-SP6'\''s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). A line that begins "none live" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application'\''s): with uCRM open in the browser, keep only https://, the server'\''s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client'\''s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id), then delete the file with:  rm %s' "$1" "$2" "$2" "$2"
 }
 pfl9() {  # round 9's line (X94)
@@ -562,7 +579,7 @@ rdcase() {  # $1 = a case of S117 (and of its copies): the reader alone (RDR, el
 }
 for f in ok bad check has hasnt scen scen_close build snap rowsdump run_wrap leaks privacy ended leftover gets notget twice setmeta edit \
          mkcopy caught ran yn ny standin trapin trap_run walplant walsum mainsum instlib uninstlib mode ctclean privrec detachin standin_left gtry termin lockhold lockwait lockfree shapehold shapefree \
-         pathwithout rdalone booksql bookkyc setcfg libedit librestore termignin rdcase nall judged tjudge lastowner pfl pfl9; do
+         pathwithout rdalone booksql bookkyc setcfg libedit librestore termignin rdcase nall judged tjudge lastowner pfl pfl9 pfl10; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 TMPD=""
@@ -592,9 +609,10 @@ PARTU0="  Part U: not decided by this run, and it stays off — after deployment
 PARTU08="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing"
 PARTUP="  Part U, this script's part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): "
 PARTUE=" — this run switches nothing, and Part U stays off"   # round 7: after NOT held (the reasons)
-# round 7: the reader's held, which the log's == exit N == line below it decides (root docs/83 §7.3); round 10's words
-# (round 8's and round 9's kept: R198 and R212 put them back)
-PARTUH="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise"
+# round 7: the reader's held, which the log's == exit N == line below it decides (root docs/83 §7.3); round 11's words
+# (round 8's, round 9's and round 10's kept: R198, R212 and R223 put them back)
+PARTUH="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360 for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise"
+PARTUH10="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise"   # round 10's (R223)
 PARTUH9="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360; send each log, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — the switch is then yours"   # round 9's (R212)
 PARTUH8="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)"
 PUANY="== Part U, this script's part: NOT held"   # the wrapper's line, in either form
@@ -618,9 +636,14 @@ N6HSL="$(printf "$N6HT" '"still live"')"; N6HUR="$(printf "$N6HT" '"unread"')"; 
 N6HURNR="$(printf "$N6HT" '"unread" or "not reached"')"   # round 8
 # round 10 (R1): "not ended" is the second of the four words, wherever this run counts it
 N6HNE="$(printf "$N6HT" '"not ended"')"; N6HSLNE="$(printf "$N6HT" '"still live" or "not ended"')"
-N6HSLNEUR="$(printf "$N6HT" '"still live", "not ended" or "unread"')"
 N6HSLNENR="$(printf "$N6HT" '"still live", "not ended" or "not reached"')"
 N6HALL="$(printf "$N6HT" '"still live", "not ended", "unread" or "not reached"')"
+# round 11 (R5): when N-SP4 did not read CLEAN, "none live" is a word to check, third in the order, and the line says
+# why after its check (before any PARTIAL); with N-SP4 CLEAN nothing changes (S1, S65)
+N6NLS=' — "none live" is checked too: N-SP4 did not read CLEAN, and N-SP6 reads the same filtered answer'
+N6HNL="$(printf "$N6HT" '"none live"')"; N6HSLNENL="$(printf "$N6HT" '"still live", "not ended" or "none live"')"
+N6HSLNENLUR="$(printf "$N6HT" '"still live", "not ended", "none live" or "unread"')"
+N6HALLNL="$(printf "$N6HT" '"still live", "not ended", "none live", "unread" or "not reached"')"
 N6HNWT=' — check each %s client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2'\''s check)'
 N6HANDNW="$(printf "$N6HNWT" '"still live" or "not ended"')"
 # round 8 (R8): said before deployment wherever a private file may have been written and none is kept here; round
@@ -981,7 +1004,7 @@ has "$OUT" "  11 of 11 client(s) read; read: 10 · HTTP 500: 1" "S18: the reason
 has "$OUT" "  NOT CLEAN — 1 client(s) refused by the rule (a result: the reasons above)" "S18: N-SP3 NOT CLEAN"
 has "$OUT" "  INDETERMINATE — 1 client(s) whose (a) was not read" "S18: N-SP4 cannot judge it"
 has "$OUT" "  in all: still live: 1 · not ended: 1 · none live: 3 · unread: 1 (unread: HTTP 500: 1)" "S18: N-SP6 unread, named"
-check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 3 · unread: 1 of 6 cancellation(s)${N6HSLNEUR} — PARTIAL" <<< "$OUT")" 1 "S18: N-SP6's instruction: \"still live\", \"not ended\" or \"unread\", the three it counts"
+check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 3 · unread: 1 of 6 cancellation(s)${N6HSLNENLUR}${N6NLS} — PARTIAL" <<< "$OUT")" 1 "S18: N-SP6's instruction: \"still live\", \"not ended\", \"none live\" (N-SP4 not CLEAN) or \"unread\", the sentence, then PARTIAL"
 has "$OUT" "  uCRM: 170 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked" "S18: of 12 failures, the 11 HTTP 405s noted"
 check "$RC" 3 "S18: exit 3"
 
@@ -997,11 +1020,13 @@ has "$OUT" "  11 of 11 client(s) read; read: 10 · a row with no integer status:
 has "$OUT" "  N-SP3: NOT CLEAN — read: 10 · a row with no integer status: 1; control 9 client(s) holding a service" "S20: for the owner"
 check "$RC" 3 "S20: exit 3 (N-SP4 cannot judge that client)"
 
-scen S21 "the filtered path empty for everyone" 4
+scen S21 "the filtered path empty for everyone" 6
 build empty-all; run_wrap "$WRAP"; build
 has "$OUT" "  the control, a client whose answer holds a service: 0 client(s)" "S21: the control"
 has "$OUT" "  INDETERMINATE — no client's answer holds a service: an empty answer for everyone proves neither the filter nor a service" "S21: INDETERMINATE, never CLEAN"
 hasnt "$OUT" "$N3CLEAN" "S21: not CLEAN"
+check "$(grep -cxF -- "  N-SP6: none live: 6 of 6 cancellation(s)${N6HNL}${N6NLS}" <<< "$OUT")" 1 "S21: N-SP6: N-SP4 not CLEAN, so each \"none live\" client is to check, and the line says why, exactly"
+hasnt "$OUT" "$N6NONE" "S21: every cancellation none live under an N-SP4 not CLEAN: never \"nothing to check by hand\""
 check "$RC" 3 "S21: exit 3"
 
 scen S22 "a full page" 2
@@ -1410,11 +1435,12 @@ hasnt "$OUT" "no control at code(s) 5" "S64: a missing code needs no control"
 has "$OUT" "  N-SP4: NOT CLEAN — missing 5: 1; cut 0;" "S64: for the owner"
 check "$RC" 0 "S64: exit 0 (a result)"
 
-scen S65 "no live service anywhere, nor any at a code other than 2 or 5 (6006's code 6 at 5)" 5
+scen S65 "no live service anywhere, nor any at a code other than 2 or 5 (6006's code 6 at 5)" 6
 build nolive six5; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — the control: no client with a live service" "S65: the control"
 has "$OUT" "$Q31" "S65: Q3 (1)"
 has "$OUT" "$CTLN" "S65: N-SP7's control, said: does not hold (no live service)"
+check "$(grep -c '^  N-SP4: CLEAN — ' <<< "$OUT")" 1 "S65: N-SP4 CLEAN (the control: \"none live\" then needs no check)"
 check "$(grep -cxF "  N-SP6: none live: 6 of 6 cancellation(s)${N6NONE}" <<< "$OUT")" 1 "S65: none live alone, every row read, the file written: nothing to check by hand, said"
 check "$RC" 3 "S65: exit 3"
 
@@ -1534,11 +1560,14 @@ has "$OUT" "  INDETERMINATE — the client list is incomplete: page 2: HTTP 500"
 has "$OUT" "$Q31" "S81: Q3 (1)"
 check "$RC" 3 "S81: exit 3"
 
-scen S82 "a live row the full list and the client's own (a) both lack, which (c) gives: INDETERMINATE through (c)" 4
+scen S82 "a live row the full list and the client's own (a) both lack, which (c) gives: INDETERMINATE through (c)" 7
 build bomit6001 aomit6001; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1" "S82: N-SP7 INDETERMINATE"
 has "$OUT" "$Q31" "S82: Q3 (1)"
 has "$OUT" "  N-SP4: NOT CLEAN — missing 1: 1; cut 0;" "S82: N-SP4 sees the row (a) lacks"
+check "$(grep -cxF -- "$(printf 'none live\tapplication 4101\tclient 6001\tcancelled 2026-12\tend_service')" "$PRIVF" 2>/dev/null)" 1 "S82: 6001's cancellation reads none live in the private file, its live row left out of (a)"
+check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 4 of 6 cancellation(s)${N6HSLNENL}${N6NLS}" <<< "$OUT")" 1 "S82: N-SP6: \"none live\" among the words to check (N-SP4 not CLEAN), and the line says why, exactly"
+hasnt "$OUT" "$N6NONE" "S82: never \"nothing to check by hand\""
 check "$RC" 3 "S82: exit 3"
 
 scen S83 "a line that is active with the assistant off (ai_enabled 0): set apart, named" 3
@@ -1631,7 +1660,7 @@ privacy "$OUT" "S76"
 privacy "$LOGT" "S76 (the log)"
 
 scen S77 "the private file kept only where the log names it (a probe copy that never prints the naming line)" 3
-mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). A line that begins \"none live\" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id), then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" && run_wrap "$W"
+mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. When every such line is checked, report back the counts that step asks for (never an id, a name or a phone number), then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" && run_wrap "$W"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S77: not named, so not kept (nor a part file)"
 check "$(leftover)" 0 "S77: the container's folder removed"
 check "$RC" 0 "S77: exit 0 (the copy was made; only its naming line is missing)"
@@ -2253,7 +2282,7 @@ ctclean
 scen S140 "N-SP6 counting still live, not ended, unread and not reached: the instruction names all four, in that order" 3
 build a500 apps-many; run_wrap "$WRAP"; build
 has "$OUT" "  in all: still live: 1 · not ended: 1 · none live: 2 · unread: 496 · not reached: 106 (unread: HTTP 500: 496)" "S140: the four counted"
-check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 2 · unread: 496 · not reached: 106 of 606 cancellation(s)${N6HALL} — PARTIAL" <<< "$OUT")" 1 "S140: N-SP6's instruction: \"still live\", \"not ended\", \"unread\" or \"not reached\""
+check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 2 · unread: 496 · not reached: 106 of 606 cancellation(s)${N6HALLNL}${N6NLS} — PARTIAL" <<< "$OUT")" 1 "S140: N-SP6's instruction: \"still live\", \"not ended\", \"none live\" (N-SP4 not CLEAN), \"unread\" or \"not reached\", the sentence, then PARTIAL"
 check "$RC" 3 "S140: exit 3"
 
 scen S141 "--after, an installed read refusing with an empty reason: that side is \"failed\", never \"read\"" 3
@@ -2379,7 +2408,7 @@ hasnt "$OUT" "$N6NONE" "S152: nothing to check by hand, never said"
 check "$RC" 3 "S152: exit 3"
 
 # ── Round 10: N-SP6's fifth word (root docs/83 §7.1 N-SP6), the private file unwritten, N-SP7's other early returns ───
-scen S153 "N-SP6's five classes: an End service client at code 6 alone (not ended), one at 2 and 5 alone and one with no service (none live)" 6
+scen S153 "N-SP6's not ended against none live: an End service client at code 6 alone (not ended), one at 2 and 5 alone and one with no service (none live)" 6
 build nolive endx6; run_wrap "$WRAP"; build
 has "$OUT" "$(printf '  6 cancellation(s) with End service or Suspend only and a uCRM client; by month of deleted_at, the most recent first:\n    2026-12: none live: 2\n    2026-11: none live: 2\n    2026-10: not ended: 1\n    no date: none live: 1\n  in all: not ended: 1 · none live: 5')" "S153: by month and in all: the code-6 client not ended; the 2-and-5 client and those with no service none live"
 check "$(cut -f1 "$PRIVF" 2>/dev/null)" "$(printf 'none live\nnone live\nnone live\nnone live\nnot ended\nnone live')" "S153: the private file's first fields, exactly"
@@ -2401,11 +2430,18 @@ check "$RC" 3 "S155: exit 3 (the client list)"
 build closed; instlib; run_wrap "$WRAP" --after; uninstlib; build
 check "$(grep -cxF -- "  N-SP7: PARTIAL, not read (uCRM stopped answering (3 requests in a row found no connection)) — Q3: (1)${Q3C}" <<< "$OUT")" 1 "S155: uCRM stopped answering: N-SP7's early return, then \"for comparison\", exactly"
 check "$RC" 3 "S155: exit 3 (uCRM stopped answering)"
+
+scen S156 "N-SP6's not ended by a middle row: 6012's services at 5, 7 and 2, in that order (ne572), cancelled in a month beside a still live and a none live" 4
+build ne572; run_wrap "$WRAP"; build
+check "$(grep -cxF -- "$(printf 'not ended\tapplication 4111\tclient 6012\tcancelled 2026-11\tend_service')" "$PRIVF" 2>/dev/null)" 1 "S156: 6012's line in the private file, exactly: not ended (its code-7 service, between a 5 and a 2)"
+check "$(grep -cxF -- "    2026-11: still live: 1 · not ended: 1 · none live: 1" <<< "$OUT")" 1 "S156: 2026-11's line, exactly: still live, not ended and none live, in that order"
+check "$(grep -cxF -- "  in all: still live: 2 · not ended: 2 · none live: 3" <<< "$OUT")" 1 "S156: the in-all line, exactly"
+check "$RC" 0 "S156: exit 0"
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R212) and of the wrapper (X1-X97), each with its control"
+echo "-- the weakened copies of the reader (R1-R223) and of the wrapper (X1-X100), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -3031,13 +3067,13 @@ caught R167 "$(ny "${PARTUP}${PARTUH}")" "N-SP3 --after's count not kept: Part U
 mkcopy R168 php "    \$n4Word = \$word;" "" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R168 "$(ny "${PARTUP}${PARTUH}")" "N-SP4's word not kept: Part U never held (S6)"
 # R169: N-SP6's instruction only for still live — S43 (unread, none still live)
-build down; mkcopy R169 php "(\$tot['still live'] + \$tot['not ended'] + \$tot['unread'] + \$tot['not reached'] > 0 ?" "(\$tot['still live'] > 0 ?" && run_wrap "$W"; build; r
+build down; mkcopy R169 php "(\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread'] + \$tot['not reached'] > 0 ?" "(\$tot['still live'] > 0 ?" && run_wrap "$W"; build; r
 caught R169 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HUR} — PARTIAL")" "N-SP6's instruction only for still live (S43)"
 # R170: the instruction ignoring not reached — S42
-build closed; mkcopy R170 php "\$tot['still live'] + \$tot['not ended'] + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['not ended'] + \$tot['unread'] > 0" && run_wrap "$W"; build; r
+build closed; mkcopy R170 php "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread'] > 0" && run_wrap "$W"; build; r
 caught R170 "$(ny "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL")" "N-SP6's instruction ignoring not reached (S42)"
 # R171: the instruction ignoring unread — S43
-build down; mkcopy R171 php "\$tot['still live'] + \$tot['not ended'] + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['not ended'] + \$tot['not reached'] > 0" && run_wrap "$W"; build; r
+build down; mkcopy R171 php "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['not reached'] > 0" && run_wrap "$W"; build; r
 caught R171 "$(ny "  N-SP6: unread: 6 of 6 cancellation(s)${N6HUR} — PARTIAL")" "N-SP6's instruction ignoring unread (S43)"
 # R172: the control line always holds — S35
 build noleads; mkcopy R172 php "with a live service): ' . (\$ctl ? 'holds' : 'does not hold'));" "with a live service): ' . 'holds');" && run_wrap "$W"; build; r
@@ -3084,7 +3120,7 @@ instlib "$SB/lib-drop5.php"; mkcopy R185 php "return \$w === '' ? 'read' : \$w;"
 caught R185 "$(ny "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1")" "safeWhy: a read said (read) again (S69)"
 # ── round 7: the held wording, the owner's lines, the --after detail — each copy run where only its change shows ──
 # R186: the held wording back to round 6's — S6
-mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360 for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R186 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held back to round 6's 'if this log ends == exit 0 ==' (S6)"
 # R187: the (d) note back to round 6's — S1
 mkcopy R187 php " . '${N4NOTE}'" " . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)'" && run_wrap "$W"; r
@@ -3106,7 +3142,7 @@ caught R191 "$(ny "DIFFER on 1: copy \"a row with no integer status\", installed
 mkcopy R192 php "forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.4 step 4 needs, each once you are told, this script with --after, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360; this run switches nothing');" "forOwner('Part U: not decided by this run — root docs/83 §7.3 needs, after deployment, the Part U check and this script with --after; this run switches nothing');" && run_wrap "$W"; r
 caught R192 "$([ "$(lastowner)" != "$PARTU0" ] && echo yes || echo no)" "Part U's line before deployment back to round 7's: neither \"stays off\" nor the revised check (S1)"
 # R193: the held back to round 7's — S6
-mkcopy R193 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\\'s own log (root docs/83 §7.2), then the switch is the owner\\'s'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+mkcopy R193 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360 for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\\'s own log (root docs/83 §7.2), then the switch is the owner\\'s'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R193 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held back to round 7's: the 31 Dec check not excluded, both logs not asked for (S6)"
 # R194: Q3's (1) given the (2) form's sentences — S27
 build hidden3; mkcopy R194 php "        : '. (1) means: service mode for every read that fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to do';" "        : '. (2) means: a uCRM lead whose services cannot be read keeps the sign-up posture; (1) would mean: service mode for every read that fails. Nothing for you to do';" && run_wrap "$W"; build; r
@@ -3122,7 +3158,7 @@ caught R196 "$(ny "  9 number(s) wrote in on the sales and support lines (a numb
 mkcopy R197 php "forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.4 step 4 needs, each once you are told, this script with --after, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360; this run switches nothing');" "forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing');" && run_wrap "$W"; r
 caught R197 "$([ "$(lastowner)" = "$PARTU08" ] && echo yes || echo no)" "Part U's line before deployment back to round 8's: §7.4 step 4's worker log and Customer 360 unnamed (S1)"
 # R198: the held back to round 8's — S6
-mkcopy R198 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+mkcopy R198 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360 for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R198 "$([ "$(lastowner)" = "${PARTUP}${PARTUH8}" ] && echo yes || echo no)" "Part U's held back to round 8's: \"both logs\", the worker's log and Customer 360 unnamed (S6)"
 # R199: N-SP7's owner line "for comparison" without --after too — S1
 mkcopy R199 php "\$q3c = \$after ? ' (for comparison: the run before deployment settles Q3)' : '';" "\$q3c = ' (for comparison: the run before deployment settles Q3)';" && run_wrap "$W"; r
@@ -3149,10 +3185,10 @@ build nolive endx6; mkcopy R205 php "                    if (\$o === 'none live'
 " "" && run_wrap "$W"; build; r
 caught R205 "$(grep -qxF -- "  in all: none live: 6" <<< "$OUT" && ! grep -qF -- "not ended" <<< "$OUT" && echo yes || echo no)" "N-SP6: a client at code 6 alone counted none live, \"not ended\" never said (S153)"
 # R206: "not ended" left out of the words to check by hand — S1 ("still live" and "not ended" counted)
-mkcopy R206 php "'not ended' => \$tot['not ended'], 'unread'" "'unread'" && run_wrap "$W"; r
+mkcopy R206 php "'not ended' => \$tot['not ended'], 'none live'" "'none live'" && run_wrap "$W"; r
 caught R206 "$([ "$(grep -cxF -- "  N-SP6: still live: 2 · not ended: 1 · none live: 3 of 6 cancellation(s)${N6HSLNE}" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "  N-SP6: still live: 2 · not ended: 1 · none live: 3 of 6 cancellation(s)${N6HSL}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6's check: \"not ended\" counted, but the words to check name \"still live\" alone (S1)"
 # R207: "not ended" not counted toward the check — S153 (not ended the only word to check)
-build nolive endx6; mkcopy R207 php "\$tot['still live'] + \$tot['not ended'] + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$tot['unread'] + \$tot['not reached'] > 0" && run_wrap "$W"; build; r
+build nolive endx6; mkcopy R207 php "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread'] + \$tot['not reached'] > 0" "\$tot['still live'] + \$nl + \$tot['unread'] + \$tot['not reached'] > 0" && run_wrap "$W"; build; r
 caught R207 "$([ "$(grep -cxF -- "  N-SP6: not ended: 1 · none live: 5 of 6 cancellation(s)${N6NONE}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: nothing to check by hand beside a not-ended count (S153)"
 # R208: 5 dropped from ENDED — S1 (6003, at 2 and 5)
 mkcopy R208 php "const ENDED = [2, 5];" "const ENDED = [2];" && run_wrap "$W"; r
@@ -3167,8 +3203,44 @@ caught R210 "$([ "$(grep -cxF -- "  N-SP7: NOT READ (the client list) — Q3: (1
 build closed; mkcopy R211 php "forOwner('N-SP7: PARTIAL, not read (' . \$stop . ') — Q3: (1)' . \$q3c); return; }" "forOwner('N-SP7: PARTIAL, not read (' . \$stop . ') — Q3: (1)'); return; }" && { instlib; run_wrap "$W" --after; uninstlib; }; build; r
 caught R211 "$([ "$(grep -cxF -- "  N-SP7: PARTIAL, not read (uCRM stopped answering (3 requests in a row found no connection)) — Q3: (1)${Q3C}" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "  N-SP7: PARTIAL, not read (uCRM stopped answering (3 requests in a row found no connection)) — Q3: (1)" <<< "$OUT")" = 1 ] && echo yes || echo no)" "--after: N-SP7's early return on a stopped uCRM not marked for comparison (S155)"
 # R212: the held back to round 9's — S6
-mkcopy R212 php "send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "send each log, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — the switch is then yours'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+mkcopy R212 php " for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "; send each log, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — the switch is then yours'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R212 "$([ "$(lastowner)" = "${PARTUP}${PARTUH9}" ] && echo yes || echo no)" "Part U's held back to round 9's: what Customer 360 showed unasked, Part E and Part V not said to stay off (S6)"
+# ── round 11: N-SP6's not ended by a middle row, and "none live" when N-SP4 did not read CLEAN — each judged by what
+# its change prints ──
+PRL6012="$(printf 'none live\tapplication 4111\tclient 6012\tcancelled 2026-11\tend_service')"   # 6012's line, read none live
+# R213: not ended only when every row is at a code not in ENDED — S156 (6012 at 5, 7 and 2)
+build ne572; mkcopy R213 php "                    if (\$o === 'none live') foreach (\$res->rows() as \$s) if (!in_array(\$s['status'], ENDED, true)) { \$o = 'not ended'; break; }" "                    if (\$o === 'none live' && \$res->rows() !== [] && !array_filter(\$res->rows(), fn(\$s) => in_array(\$s['status'], ENDED, true))) \$o = 'not ended';" && run_wrap "$W"; build; r
+caught R213 "$([ -n "$PRIVF" ] && grep -qxF -- "$PRL6012" "$PRIVF" && echo yes || echo no)" "N-SP6: not ended only when every row is neither live nor ended: 6012 (5, 7, 2) read none live (S156)"
+# R214: not ended from the first row alone — S156
+build ne572; mkcopy R214 php "                    if (\$o === 'none live') foreach (\$res->rows() as \$s) if (!in_array(\$s['status'], ENDED, true)) { \$o = 'not ended'; break; }" "                    if (\$o === 'none live' && \$res->rows() !== [] && !in_array(array_values(\$res->rows())[0]['status'], ENDED, true)) \$o = 'not ended';" && run_wrap "$W"; build; r
+caught R214 "$([ -n "$PRIVF" ] && grep -qxF -- "$PRL6012" "$PRIVF" && echo yes || echo no)" "N-SP6: not ended from the first row alone: 6012 (5 first) read none live (S156)"
+# R215: not ended from the last row alone — S156
+build ne572; mkcopy R215 php "                    if (\$o === 'none live') foreach (\$res->rows() as \$s) if (!in_array(\$s['status'], ENDED, true)) { \$o = 'not ended'; break; }" "                    if (\$o === 'none live' && \$res->rows() !== [] && !in_array(array_slice(\$res->rows(), -1)[0]['status'], ENDED, true)) \$o = 'not ended';" && run_wrap "$W"; build; r
+caught R215 "$([ -n "$PRIVF" ] && grep -qxF -- "$PRL6012" "$PRIVF" && echo yes || echo no)" "N-SP6: not ended from the last row alone: 6012 (2 last) read none live (S156)"
+# R216: 7 taken as ended too — S156
+build ne572; mkcopy R216 php "const ENDED = [2, 5];" "const ENDED = [2, 5, 7];" && run_wrap "$W"; build; r
+caught R216 "$([ -n "$PRIVF" ] && grep -qxF -- "$PRL6012" "$PRIVF" && echo yes || echo no)" "N-SP6: code 7 taken as ended: 6012 (5, 7, 2) read none live (S156)"
+# R217: "not ended" left out of the by-month order — S156 (2026-11 holds all three)
+build ne572; mkcopy R217 php "counts(\$c, ['still live', 'not ended', 'none live', 'unread', 'not reached'])" "counts(\$c, ['still live', 'none live', 'unread', 'not reached'])" && run_wrap "$W"; build; r
+caught R217 "$([ "$(grep -cxF -- "    2026-11: still live: 1 · none live: 1 · not ended: 1" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6's month line: \"not ended\" out of its order, after \"none live\" (S156)"
+# R218: the gate dropped: "none live" never checked — S82 (N-SP4 NOT CLEAN, 6001 none live)
+build bomit6001 aomit6001; mkcopy R218 php "    \$nl = \$n4Word === 'CLEAN' ? 0 : \$tot['none live'];" "    \$nl = 0;" && run_wrap "$W"; build; r
+caught R218 "$([ "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 4 of 6 cancellation(s)${N6HSLNE}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: N-SP4 NOT CLEAN, yet \"none live\" not to check and the line silent on why (S82)"
+# R219: the sentence dropped — S82
+build bomit6001 aomit6001; mkcopy R219 php "    \$nlS = \$nl > 0 ? ' — \"none live\" is checked too: N-SP4 did not read CLEAN, and N-SP6 reads the same filtered answer' : '';" "    \$nlS = '';" && run_wrap "$W"; build; r
+caught R219 "$([ "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 4 of 6 cancellation(s)${N6HSLNENL}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: \"none live\" to check, the line not saying why (S82)"
+# R220: "none live" out of the words to check, still counted toward the check — S82
+build bomit6001 aomit6001; mkcopy R220 php "'none live' => \$nl, 'unread'" "'unread'" && run_wrap "$W"; build; r
+caught R220 "$([ "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 4 of 6 cancellation(s)${N6HSLNE}${N6NLS}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: the line says \"none live\" is checked too, but the words to check leave it out (S82)"
+# R221: "none live" among the words to check, not counted toward the check — S21 (every cancellation none live)
+build empty-all; mkcopy R221 php "\$tot['still live'] + \$tot['not ended'] + \$nl + \$tot['unread']" "\$tot['still live'] + \$tot['not ended'] + \$tot['unread']" && run_wrap "$W"; build; r
+caught R221 "$([ "$(grep -cxF -- "  N-SP6: none live: 6 of 6 cancellation(s)${N6NONE}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: N-SP4 NOT CLEAN and every cancellation none live, yet nothing to check by hand (S21)"
+# R222: the gate inverted — S1 (N-SP4 CLEAN)
+mkcopy R222 php "\$n4Word === 'CLEAN' ? 0 : \$tot['none live']" "\$n4Word !== 'CLEAN' ? 0 : \$tot['none live']" && run_wrap "$W"; r
+caught R222 "$([ "$(grep -cxF -- "  N-SP6: still live: 2 · not ended: 1 · none live: 3 of 6 cancellation(s)${N6HSLNENL}${N6NLS}" <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP6: N-SP4 CLEAN, yet \"none live\" to check and said not to read CLEAN (S1)"
+# R223: the held back to round 10's — S6
+mkcopy R223 php " for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing" "; send each log and say what Customer 360 showed, and switch nothing" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R223 "$([ "$(lastowner)" = "${PARTUP}${PARTUH10}" ] && echo yes || echo no)" "Part U's held back to round 10's: Customer 360 for no client you know holds a service, what it showed unbounded (S6)"
 
 # ── weakened copies of the wrapper ──────────────────────────────────────────────────────────────────────────────────
 mkcopy X0 sh "PLUGIN=\"dishnet-hybrid-sudan\"" "PLUGIN=\"dishnet-hybrid-sudan\"" && run_wrap "$W"
@@ -3219,7 +3291,7 @@ X13A="$(standin_left)"
 if ! ran X13; then :; elif [ "$X13A" = alive ] || [ "$(leftover)" != 0 ]; then ok "X13 caught (the reader left running: $X13A; it wrote its folder after the sweep: $(leftover))"; else bad "X13 NOT caught (the reader not stopped)"; fi
 ctclean
 # F12: the private file kept although the log never names it
-mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). A line that begins \"none live\" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id), then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" \
+mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. When every such line is checked, report back the counts that step asks for (never an id, a name or a phone number), then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" \
   "  if [ -e \"\$PRIV\" ] && ! grep -qF -- \"N-SP6's private file (the application and uCRM client ids\" \"\$LOG\" 2>/dev/null; then rm -f -- \"\$PRIV\" 2>/dev/null; fi
 " "" && run_wrap "$W"; r
 if ! ran X14; then :; elif [ "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" != 0 ]; then ok "X14 caught (a private file kept that the log does not name)"; else bad "X14 NOT caught (a private file kept that the log does not name)"; fi
@@ -3589,7 +3661,7 @@ caught X80 "$(ny "$N6NK")" "answered odd, nothing kept: the not-kept line unsaid
 build apps-none; : > "$SB/dockerfail-ask"; mkcopy X81 sh '  case "$PFS" in no) ;; yes) [ "$KEPT" = 1 ] || NK=1 ;; *) NK=1 ;; esac' "  case \"\$PFS\" in no|'') ;; yes) [ \"\$KEPT\" = 1 ] || NK=1 ;; *) NK=1 ;; esac" && run_wrap "$W"; rm -f "${SB:?}/dockerfail-ask"; build; r
 caught X81 "$(ny "$N6NK")" "the question not answered, nothing kept: the not-kept line unsaid (S146)"
 # X82: the private file's line without uCRM's client page — S1
-mkcopy X82 sh " For each other line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it." "" && run_wrap "$W"; r
+mkcopy X82 sh " For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it." "" && run_wrap "$W"; r
 caught X82 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && echo yes || echo no)" "the private file's line without how to open a client in uCRM (S1)"
 # X83: the incomplete log's skip broadened to any Part U line of this script's — S145 (the reader's held line in the log)
 mkcopy X83 sh "&& ! grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" "&& ! grep -qF -- \"Part U, this script's part\" \"\$LOG\" 2>/dev/null && PUW=1" && { instlib; trapin "$W" "${PARTUP}${PARTUH}"; TRAPARGS=--after trap_run; uninstlib; }; r
@@ -3611,10 +3683,10 @@ build apps-none; mkdir -m 755 "$SB/ctmp/sp-private-root00000001"; : > "$SB/ctmp/
 mkcopy X87 sh '*) [ "$kind" = sp-private- ] && [ "$KEPT" = 0 ] && NK=1   # a private folder of ids that may remain, no file kept' '*) :   # a private folder of ids that may remain, no file kept' && run_wrap "$W"; rm -rf "${SB:?}/ctmp/sp-private-root00000001"; build; r
 caught X87 "$(grep -qF -- "a private folder of ids may remain" <<< "$OUT" && ! grep -qF -- "$N6NK" <<< "$OUT" && echo yes || echo no)" "a private folder that may remain, nothing kept: the not-kept line unsaid (S151)"
 ctclean
-# X88: the private file's line without the "none live" sentence — S1
-mkcopy X88 sh ' A line that begins "none live" needs nothing; if every line does, there is nothing to open or report: just delete the file.' '' && run_wrap "$W"; r
-X88L="$(pfl 6 "$PRIVF")"; X88S=' A line that begins "none live" needs nothing; if every line does, there is nothing to open or report: just delete the file.'; X88L="${X88L/"$X88S"/}"
-caught X88 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X88L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: a \"none live\" line not said to need nothing, nor the file to be deleted when every line is (S1)"
+# X88: the private file's line without its words on "none live" — S1 (round 11's line)
+mkcopy X88 sh ' ("none live" needs nothing unless that line names it too)' '' && run_wrap "$W"; r
+X88L="$(pfl 6 "$PRIVF")"; X88S=' ("none live" needs nothing unless that line names it too)'; X88L="${X88L/"$X88S"/}"
+caught X88 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X88L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: a \"none live\" line not said to need nothing unless the N-SP6 line names it (S1)"
 # X89: the not-kept line back to round 8's — S47
 : > "$SB/dockerfail-cat"; mkcopy X89 sh 'ids, if it wrote any, were not kept here. If the N-SP6 line under "== for the owner ==" says to check clients "from the private file", there is no file to open: send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2). If it asks for no check, the ids are not needed ==' 'ids were not kept here: if the N-SP6 line under "== for the owner ==" asks you to check clients from the private file, there is no file to open — send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2) ==' && run_wrap "$W"; rm -f "$SB/dockerfail-cat"; r
 caught X89 "$(! grep -qF -- "$N6NK" <<< "$LOGT" && [ "$(grep -cxF -- "$N6NK8" <<< "$LOGT")" = 1 ] && echo yes || echo no)" "the not-kept line back to round 8's: \"if it wrote any\" and the ids not needed without a check unsaid (S47)"
@@ -3635,21 +3707,34 @@ judged X93 "$(! grep -qF -- "$AFTS0" <<< "$TRAPLOG" && grep -qF -- "· copy of t
 ctclean
 # ── round 10: the private file's line and the not-kept line, each judged by what its change prints ──
 # X94: the private file's line back to round 9's — S1
-mkcopy X94 sh " A line that begins \"none live\" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id)" " A line that begins \"none live\" needs nothing. For each other line, open its client by its id: with uCRM open in the browser, keep the address up to the part before the first /crm and type /crm/client/<client id> after it; never search the Clients list for the number, and if that page shows no client, leave it and count it. When every such line is checked, report back the counts root docs/83 §7.4 step 2 asks for (never an id)" && run_wrap "$W"; r
+mkcopy X94 sh " Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. When every such line is checked, report back the counts that step asks for (never an id, a name or a phone number)" " A line that begins \"none live\" needs nothing. For each other line, open its client by its id: with uCRM open in the browser, keep the address up to the part before the first /crm and type /crm/client/<client id> after it; never search the Clients list for the number, and if that page shows no client, leave it and count it. When every such line is checked, report back the counts root docs/83 §7.4 step 2 asks for (never an id)" && run_wrap "$W"; r
 caught X94 "$([ -n "$PRIVF" ] && [ "$(grep -cxF -- "$(pfl 6 "$PRIVF")" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "$(pfl9 6 "$PRIVF")" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line back to round 9's: the client's number, the address and the services unsaid (S1)"
-# X95: the private file's line without "if every line does" — S1
-mkcopy X95 sh "; if every line does, there is nothing to open or report: just delete the file." "." && run_wrap "$W"; r
-X95S="; if every line does, there is nothing to open or report: just delete the file."; X95L="$(pfl 6 "$PRIVF")"; X95L="${X95L/"$X95S"/.}"
-caught X95 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X95L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: a file of none live lines alone not said to be just deleted (S1)"
-# X96: the private file's line without "Change a client's services" — S1
-mkcopy X96 sh " Change a client\\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it." "" && run_wrap "$W"; r
-X96S=" Change a client's services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it."; X96L="$(pfl 6 "$PRIVF")"; X96L="${X96L/"$X96S"/}"
-caught X96 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X96L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: which services to change, and which to leave, unsaid (S1)"
+# X95: the private file's line without "if there are none" — S1 (round 11's line)
+mkcopy X95 sh "; if there are none, there is nothing to open or report: just delete the file." "." && run_wrap "$W"; r
+X95S="; if there are none, there is nothing to open or report: just delete the file."; X95L="$(pfl 6 "$PRIVF")"; X95L="${X95L/"$X95S"/.}"
+caught X95 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X95L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: a file with no line to check not said to be just deleted (S1)"
+# X96: the private file's line without "Change a client's services" — S1 (round 11's line)
+mkcopy X96 sh " Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else." "" && run_wrap "$W"; r
+X96S=" Change a client's services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else."; X96L="$(pfl 6 "$PRIVF")"; X96L="${X96L/"$X96S"/}"
+caught X96 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X96L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: what the cancel asked, and nothing else changed, unsaid (S1)"
 # X97: the not-kept line back to round 9's — S47
 : > "$SB/dockerfail-cat"; mkcopy X97 sh " If it asks for no check, the ids are not needed ==\\n'" " If it asks for no check, nothing more is needed for N-SP6 ==\\n'" && run_wrap "$W"; rm -f "${SB:?}/dockerfail-cat"; r
 caught X97 "$(! grep -qF -- "$N6NK" <<< "$LOGT" && [ "$(grep -cxF -- "$N6NK9" <<< "$LOGT")" = 1 ] && echo yes || echo no)" "the not-kept line back to round 9's: \"nothing more is needed for N-SP6\", the ids not said to be not needed (S47)"
 ctclean
-check "$COPIES" 309 "every weakened copy was run (212 of the reader, 97 of the wrapper)"
+# ── round 11: the private file's line, each judged by what its change prints ──
+# X98: the private file's line back to round 10's — S1
+mkcopy X98 sh " Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. When every such line is checked, report back the counts that step asks for (never an id, a name or a phone number)" " A line that begins \"none live\" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id)" && run_wrap "$W"; r
+caught X98 "$([ -n "$PRIVF" ] && [ "$(grep -cxF -- "$(pfl 6 "$PRIVF")" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "$(pfl10 6 "$PRIVF")" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line back to round 10's: every line but \"none live\" to open, step 2's rules not in uCRM's words, a name and a phone number not excluded (S1)"
+# X99: the private file's line without "Open only the lines…" — S1
+mkcopy X99 sh ' Open only the lines that begin with a word the N-SP6 line under "== for the owner ==" asks to check ("none live" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file.' '' && run_wrap "$W"; r
+X99S=' Open only the lines that begin with a word the N-SP6 line under "== for the owner ==" asks to check ("none live" needs nothing unless that line names it too); if there are none, there is nothing to open or report: just delete the file.'; X99L="$(pfl 6 "$PRIVF")"; X99L="${X99L/"$X99S"/}"
+caught X99 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X99L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: which lines to open, and that none may need opening, unsaid (S1)"
+# X100: the private file's line without "Leave a service whose status word…" — S1
+mkcopy X100 sh ' Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading "cancelled no date", as one you cannot tell; and leave any you cannot tell.' '' && run_wrap "$W"; r
+X100S=' Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading "cancelled no date", as one you cannot tell; and leave any you cannot tell.'; X100L="$(pfl 6 "$PRIVF")"; X100L="${X100L/"$X100S"/}"
+caught X100 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(grep -cxF -- "$X100L" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line: which services to leave (another status word, a later sign-up, one you cannot tell) unsaid (S1)"
+ctclean
+check "$COPIES" 323 "every weakened copy was run (223 of the reader, 100 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"

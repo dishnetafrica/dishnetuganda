@@ -7,7 +7,7 @@
  * 0) and kyc_applications (id + JSON), and the fake uCRM's clients and services (written to <fixtures>). Every
  * connection is closed at the end, so no -wal or -shm is beside it. Every name, number and text is fictitious: PLANT_*
  * strings, the numbers 07000004xx (and their 2567000004xx forms), the client ids 6001-6013 and 6099, the service ids
- * 60010-60130 and the application ids 4101-4110 must never reach the log.
+ * 60010-60130 and the application ids 4101-4111 must never reach the log.
  *
  *   php build.php <plugin folder> <data folder> <fake uCRM URL> <fixtures file> [variant ...]
  * Variants — the settings: u-on, e-on (Parts U and E on), shadow-on (ai_shadow_compare), tok (ai_tools_token set),
@@ -57,6 +57,10 @@
  * Round 10: six5 (6006's service at code 5, not 6: with nolive, no client holds a service at a code other than 2 or 5,
  * so every cancellation reads none live), endx6 (4108's action End service: its client's only service, at code 6, is
  * neither live nor ended: not ended).
+ * Round 11: ne572 (6012, with no chat, holds three services at codes 5, 7 and 2, in that order, and application 4111
+ * cancels it with End service in 2026-11, beside 4103 (still live) and 4107 (none live): only the middle row, at code
+ * 7, is neither live nor ended, so 6012 reads not ended; a test of the first row alone, of the last alone, or one that
+ * needs every row at such a code, reads none live).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -132,6 +136,7 @@ if ($is('noleads')) $clients[6005][0] = false;
 if ($is('nolive')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn($k) => in_array($k, [1, 3], true) ? 2 : $k, $c[2]);
 if ($is('six5')) $clients[6006][2] = [5];
 if ($is('x0')) $clients[6012][2] = [0];
+if ($is('ne572')) $clients[6012][2] = [5, 7, 2];   // services 60120 (5), 60121 (7), 60122 (2): not ended, by the middle one
 if ($is('lead3')) $clients[6005][2] = [3];
 if ($is('lead2')) $clients[6012][0] = true;
 if ($is('c4')) $clients[6001][2] = [1, 4];
@@ -219,6 +224,8 @@ if (!$is('no-apps-table')) {
     ];
     if ($is('leadlive')) {}   // 4109's client 6005 then holds a live service: still live
     if ($is('endx6')) $apps[4108]['crm_action'] = 'end_service';   // 4108's client, at code 6: not ended
+    // ne572: 2026-11, between 4103 and 4107: not ended (6012: 5, 7, 2)
+    if ($is('ne572')) $apps[4111] = ['status' => 'cancelled', 'crm_action' => 'end_service', 'crm_client_id' => 6012, 'deleted_at' => '2026-11-10 08:00:00'];
     if ($is('apps-none')) foreach ([4101, 4102, 4103, 4107, 4108, 4109] as $k) $apps[$k]['crm_action'] = 'none';
     if ($is('apps-empty')) $apps = [];
     $aq = $pdo->prepare('INSERT INTO kyc_applications (id, data) VALUES (?, ?)');

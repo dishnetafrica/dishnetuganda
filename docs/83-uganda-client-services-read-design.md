@@ -1256,20 +1256,26 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   `== NOT CLEAN: … ==` lines about N-SP6's file can appear there too: send the log as usual.
 - The private file's line in the log names its path, says it is not the log, and gives the two commands to open it on
   the server (`less <path>`, `q` closes it) and to delete it when done (`rm <path>`). It says to open only the lines
-  that begin with a word the N-SP6 line under `== for the owner ==` asks to check (`none live` needs nothing unless that
-  line names it too), and that if there are none there is nothing to open or report: the file is simply deleted. It says
-  to open each such line's client by the number after the word `client` (never the application's): with uCRM open in the
-  browser, keep only `https://`, the server's name and its port if it has one, type `/crm/client/<that number>` after
-  it, and before changing anything check that the number in the address is the one on the line (the address the owner
-  knows can itself end in `/crm`; the plugin builds its links from the same part, **READ** `lib/crm_url.php:134-150`).
-  It says never to search the Clients list for the number (the list can show an account number, `userIdent`, that is not
-  this id: NOT MEASURED on Uganda), and to leave and count a client whose page shows none. It says to change a client's
-  services only as §7.4 step 2 says, and gives that step's rules: what the cancel asked (with End service, to end each
-  service that is Active or Suspended; with Suspend only, to suspend each one that is Active), to do that or choose to
-  leave it, and to change nothing else; to leave a service whose status word is none of Active, Suspended and Ended, or
-  that started after the month on the line (a later sign-up); when the client holds more than one service, to leave one
-  that started in that month, or any on a line reading `cancelled no date`, as one you cannot tell; and to leave any you
-  cannot tell. Before the `rm`, it asks for the counts that step names (never an id, a name or a phone number).
+  that begin with a word the N-SP6 line under `== for the owner ==` asks to check (`none live` needs nothing unless it
+  is one of them); that if that line asks for none, there is nothing to open or report: the file is simply deleted; and
+  that if the log holds no N-SP6 line under `== for the owner ==` at all (the reader did not finish), nothing is opened
+  and the file is kept until you are told: the log is sent. It says to open each such line's client by the number after
+  the word `client` (never the application's): with uCRM open in the browser, keep only `https://`, the server's name
+  and its port if it has one, type `/crm/client/<that number>` after it, and before changing anything check that the
+  number in the address is the one on the line (the address the owner knows can itself end in `/crm`; the plugin builds
+  its links from the same part, **READ** `lib/crm_url.php:134-150`). It says never to search the Clients list for the
+  number (the list can show an account number, `userIdent`, that is not this id: NOT MEASURED on Uganda), and to leave
+  and count a client whose page shows none. It says to change a client's services only as §7.4 step 2 says, and gives
+  that step's rules: what the cancel asked (with End service, to end each service that is Active or Suspended; with
+  Suspend only, to suspend each one that is Active), to do that or choose to leave it, and to change nothing else; to
+  leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line
+  (a later sign-up); when the client holds more than one service, to leave one that started in that month, or any on a
+  line reading `cancelled no date`, as one you cannot tell; and to leave any you cannot tell. It names the seven counts
+  that step asks for, to be kept while checking and reported alone (never an id, a name or a phone number): clients
+  looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are;
+  services left because they started after the month on the line; services left because you could not tell (on an End
+  service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no
+  client; then the `rm`.
 - Control: the copy passes its integrity check (as `standing-readings.php:352` does), the table is in it, and it
   holds at least one application of any status. A row whose `data` is not a JSON object is not read: it is counted,
   and N-SP6 is INDETERMINATE, because a cancellation may be among those rows. "None to check" only when every row
@@ -1325,8 +1331,9 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
    N-SP4 CLEAN, its Part U line `held`, and no `== Part U, this script's part: NOT held … ==` after it. `N-SP2`
    still reads `HTTP 405`: that is uCRM's old per-client path, which the fix does not use, and its owner line says so.
 3. The worker log over one day: `services not read` lines, by reason. Expect 0.
-4. The owner opens Customer 360 for a client known to hold a service: the service is shown, and its status word
-   is the one uCRM shows for it (Active or Ended on Uganda; any other code shows as `code N`, Q6).
+4. The owner opens Customer 360 for a client known to hold an Active service: that service is shown, and its status word
+   is the one uCRM shows for it (Active; Q6 gives Active, Ended and Suspended for codes 1 to 3 and `code N` for any
+   other, so a client holding only another code would not show uCRM's word).
 
 Reasons differ by wrapper. The Part U check's GET-only wrappers return `[]` from `getLastError()` (`OnlyReads`,
 **READ** `standing-readings.php:196`). So under them the installed read names any failed request `failed`, never
@@ -1346,31 +1353,33 @@ All of these, after deployment:
   exists, and "none exists" for the rest; and `N-SP3 --after` agrees on every client ("differ on none"). Its Part U line
   then reads `held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U
   stays off: …` (the rest names what else §7.4 step 4 needs: the revised Part U check, a day of the worker's log and a
-  look at Customer 360, what to say of that look (only whether Customer 360 showed the service with the status word uCRM
-  shows for it, never a name, a phone number or an id), and that the switch, once you are told, is Part U alone), and
-  that line reads `== exit 0 ==`. After a signal taken once the readings had ended, a
-  `NOTE: a signal (<name>) … its == exit N == line stands` line and an `== after a signal: … ==` line follow it; the
-  exit stays 0. A run that ends with another exit says `NOT held` once more before its `== exit N ==`, with
-  `Part U stays off`; an interrupted run, or one whose log's writing ended with an error, says it after its
-  `== interrupted: … ==` line (§7.1, **Exit**). The run before deployment does not count: its N-SP4 judges the script's
-  copy, not the installed read, and its Part U line says this run does not decide Part U;
+  look at Customer 360 for a client you know holds an Active service, what to say of that look (only whether Customer
+  360 showed that service, and whether its status word is the one uCRM shows for it, never a name, a phone number or an
+  id), and that the switch, once you are told, is Part U alone), and that line reads `== exit 0 ==`. After a signal
+  taken once the readings had ended, a `NOTE: a signal (<name>) … its == exit N == line stands` line and an
+  `== after a signal: … ==` line follow it; the exit stays 0. A run that ends with another exit says `NOT held` once
+  more before its `== exit N ==`, with `Part U stays off`; an interrupted run, or one whose log's writing ended with an
+  error, says it after its `== interrupted: … ==` line (§7.1, **Exit**). The run before deployment does not count: its
+  N-SP4 judges the script's copy, not the installed read, and its Part U line says this run does not decide Part U;
 - N-SU4 shows no lead or registered client told "THIS IS AN EXISTING DISHNET CUSTOMER";
 - over one day after deployment, the worker log has 0 `services not read` lines (§7.2 step 3; with any other count this
-  does not hold: its lines are read, by reason, and nothing is switched), and Customer 360 shows a client known to hold
-  a service, with the status word uCRM shows for it (§7.2 step 4).
+  does not hold: its lines are read, by reason, and nothing is switched), and Customer 360 shows the Active service of a
+  client known to hold one, with the status word uCRM shows for it (§7.2 step 4).
 
 That is the evidence the owner needs; it switches nothing by itself. Switching Part U on is the owner's act (Part U
 alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs it too, and S1's rule (§3).
 
 ### 7.4 The owner's steps
 
-1. Run the readings script on Uganda, as root, on its own (read only), from `/opt/dishnet`, after bringing the
-   script there: `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh`
-   (the same form as the fee-wording readings, root `docs/80:628`). Its last line is
-   `The log: <path> — send it back with:  cat <path>`.
-   Send the **log file** that way, never the terminal and never the private file. If it prints
-   `services-path-readings: REFUSED — …`, no log was made and nothing in the container or the book was changed:
-   send that one line.
+1. Run the readings script on Uganda, as root, on its own (read only), from `/opt/dishnet`, after bringing the script
+   there: `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh` (the
+   same form as the fee-wording readings, root `docs/80:628`). Its last line is
+   `The log: <path> — send it back with:  cat <path>`. Send the **log file** that way, never the terminal and never the
+   private file. If the connection drops before that line appears, the log is still on the server: sign in again, run
+   `ls -t /root/dnb-sales/services-path-readings-*.log | head -1`, and send the file it names with `cat`. Never send a
+   file whose name ends `-ids.txt`: that is the private file (step 2). If it prints
+   `services-path-readings: REFUSED — …`, no log was made and nothing in the container or the book was changed: send
+   that one line.
 2. If the log names N-SP6's private file (`/root/dnb-sales/services-path-readings-<stamp>-ids.txt`, mode 600), it stays
    on the server. It is not the log. After sending the log, open it there with `less <path>` (`q` closes it), with
    nobody else reading the screen; never take a picture of that screen or copy it into a message: carry each client
@@ -1396,30 +1405,33 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    Active (the plugin itself would have set it to code 2, Ended, §1.4 S4: if you end it instead, count it as ended).
    Change nothing else. On an End service line, leave a service whose status word is none of Active, Suspended and
    Ended, and count it as one you could not tell: End service leaves code 5 alone, whose word is not recorded here (§3),
-   and a `not ended` line's client holds no Active or Suspended service but at least one at another code, none of which
-   Uganda showed in Dec (§5). A service that started after the cancellation's month was not there at the cancellation (a
-   later re-subscription): leave it. The month cannot separate a service started in the cancellation's own month, nor
-   any service on a line reading `cancelled no date`: if such a client holds more than one service, treat it as one you
-   cannot tell. A service already Ended needs nothing, and for Suspend only neither does one that is not Active: neither
-   is counted. For the rest, decide: do what the cancel asked, or leave it. If you cannot tell whether a service was
-   there at the cancellation, leave it. This is Q2's check. When you are done, report back counts only, never an id, a
-   name or a phone number: clients looked at (the lines you opened); services ended; services suspended; services you
-   chose to leave as they are; services left because they started after the cancellation's month; services left because
-   you could not tell (their status word none of Active, Suspended and Ended included); clients whose page showed no
-   client. Never paste or send the file. Delete it when done: `rm <path>`. If N-SP6's line asks for that check but the
-   log names no private file (it says `NOT WRITTEN`, a wrapper line says
+   and a `not ended` line's client holds no Active or Suspended service but at least one at a code other than 2 or 5,
+   none of which Uganda showed in Dec (§5). A service that started after the cancellation's month was not there at the
+   cancellation (a later re-subscription): leave it. The month cannot separate a service started in the cancellation's
+   own month, nor any service on a line reading `cancelled no date`: if such a client holds more than one service, treat
+   it as one you cannot tell. A service already Ended needs nothing, and for Suspend only neither does one that is not
+   Active: neither is counted. For the rest, decide: do what the cancel asked, or leave it. If you cannot tell whether a
+   service was there at the cancellation, leave it. This is Q2's check. Keep the counts as you go. When you are done,
+   report back counts only, never an id, a name or a phone number: clients looked at (the lines you opened); services
+   ended; services suspended; services you chose to leave as they are; services left because they started after the
+   cancellation's month; services left because you could not tell (on an End service line, one whose status word is none
+   of Active, Suspended and Ended included; on a Suspend only line such a service needs nothing and is not counted);
+   clients whose page showed no client. Never paste or send the file. Delete it when done: `rm <path>`. If N-SP6's line
+   asks for that check but the log names no private file (it says `NOT WRITTEN`, a wrapper line says
    `N-SP6's ids, if it wrote any, were not kept here`, or the log may be incomplete: an `== interrupted: … ==` line),
-   send the log as in step 1, then run step 1 again for them.
+   send the log as in step 1, then run step 1 again for them. If the log names a private file but holds no N-SP6 line
+   under `== for the owner ==` (the reader did not finish), open nothing and keep the file until you are told; send the
+   log as in step 1.
 3. Q1–Q10 were decided on 31 Dec (§9). The log of step 1 (before deployment) settles Q3: N-SP7's line reads
    `Q3 (…): (2)` only when it counts 0 uCRM leads holding a live service with its control holding, otherwise (1).
 4. After deployment, once told the revised Part U check is ready: (a) this script again, with `--after`,
    `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh --after`, its
    log sent as in step 1; (b) the revised Part U check, with the command given with it, its log sent the same way; (c)
    §7.2 steps 3 and 4: a day of the worker's log, with the command given when you are told, its log sent the same way,
-   and a look at Customer 360 for a client you know holds a service (say only whether its service is shown, and whether
-   its status word is the one uCRM shows for that service; never a name, a phone number or an id). Switch nothing until
-   you are told that all of it holds against §7.3; then switching Part U on is yours, Part U alone: Part E and Part V
-   stay off (§7.3, AC-O2 (a)).
+   and a look at Customer 360 for a client you know holds an Active service (say only whether Customer 360 showed that
+   service, and whether its status word is the one uCRM shows for it; never a name, a phone number or an id). Switch
+   nothing until you are told that all of it holds against §7.3; then switching Part U on is yours, Part U alone: Part E
+   and Part V stay off (§7.3, AC-O2 (a)).
 
 ## 8. Risks, and what is deliberately not changed
 

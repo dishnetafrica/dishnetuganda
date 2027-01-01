@@ -33,11 +33,13 @@
  *    end_service or suspend_only, crm_client_id > 0), counted by month of deleted_at, each client's services read by
  *    the rule: still holding a live service (1 or 3); not ended (none live, but one at a code other than 2, which is
  *    ended, or 5, where End service leaves a service: ENDED); none live (every service at 2 or 5, or none at all);
- *    unread; not reached. Counts only in the log; the application ids and uCRM client ids go to a private file in a
- *    mode-700 folder of this run in the container's /tmp, which the wrapper copies out beside the log (mode 0600),
- *    names below this reader's == done: … == line, and removes. Not run with --after. A row whose data is not a JSON
- *    object is not read: it is counted, and N-SP6 is INDETERMINATE (never "none to check", nor "nothing to check by
- *    hand").
+ *    unread; not reached. Its owner line names the words to check by hand: still live, not ended, unread and not
+ *    reached; and none live too when N-SP4 did not read CLEAN, since N-SP6 reads the same filtered answer, which may
+ *    then have left a live service out (the line says so, and is then never "nothing to check by hand"). Counts only
+ *    in the log; the application ids and uCRM client ids go to a private file in a mode-700 folder of this run in the
+ *    container's /tmp, which the wrapper copies out beside the log (mode 0600), names below this reader's == done: …
+ *    == line, and removes. Not run with --after. A row whose data is not a JSON object is not read: it is counted,
+ *    and N-SP6 is INDETERMINATE (never "none to check", nor "nothing to check by hand").
  *  - N-SP7 uCRM's own leads (isLead, as CustomerStanding::leadFlag reads it) holding a live service, from the full
  *    client list and the full services list. Control: at least one lead and one client with a live service. Q3; with
  *    --after, its owner line is for comparison (the run before deployment settles Q3).
@@ -1002,7 +1004,7 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$
 });
 
 // ── N-SP4 (a) (c) (d) ──────────────────────────────────────────────────────────────────────────────────────────────
-$n4Word = null;   // N-SP4's word (CLEAN, NOT CLEAN, PARTIAL, INDETERMINATE); null: no word (Part U)
+$n4Word = null;   // N-SP4's word (CLEAN, NOT CLEAN, PARTIAL, INDETERMINATE); null: no word (Part U; N-SP6's none live)
 head('N-SP4 — status coverage: (a) against (b) and (c); cut pages; (d) status[] against statuses[]');
 section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $bRows, $bNote, $bBy, $bCount, $bCodes, $hidden, $none, $probeBad, $sampleLost, $sampleRead, &$n4Word) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP4: NOT READ'); return; }
@@ -1172,7 +1174,8 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
 
 // ── N-SP6 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-SP6 — past KYC cancellations (End service, Suspend only) and whether each client still holds a live service');
-section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token) {
+// $n4Word by value: N-SP4's section ran, and set it, before this closure is made; nothing sets it after
+section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token, $n4Word) {
     if ($after) { line('  not run with --after: its question is answered before the release (root docs/83 §7.2, §7.4)'); forOwner('N-SP6: not run (--after)'); return; }
     if ($bk === null) { indeterminate('the copy of the book was not made: no application read (never 0)'); forOwner('N-SP6: INDETERMINATE (no copy of the book)'); return; }
     if (!$hasTable('kyc_applications')) { indeterminate('the book has no kyc_applications table: no application read (never 0)'); forOwner('N-SP6: INDETERMINATE (no kyc_applications table)'); return; }
@@ -1238,15 +1241,20 @@ section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token) {
     if (!$written) indeterminate('the private file of ids could not be written: the owner cannot check the clients by hand');
     if ($tot['not reached'] > 0) partly($tot['not reached'] . ' application(s) not reached' . (count($set) > APPS_MAX ? ' (past ' . APPS_MAX . ')' : '') . ($stop !== null ? ' (' . $stop . ')' : ''));
     if ($tot['unread'] > 0) partly($tot['unread'] . ' application(s) whose client\'s services could not be read under the rule');
-    // the words to check by hand: those of "still live", "not ended", "unread" and "not reached" this run counts, in
-    // that order, each quoted, joined "a" / "a" or "b" / "a", "b" or "c" (root docs/83 §7.1, N-SP6); when it counts
-    // none of them, read every application row and wrote the file: nothing to check by hand
-    $hand = array_map(fn($w) => '"' . $w . '"', array_keys(array_filter(['still live' => $tot['still live'], 'not ended' => $tot['not ended'], 'unread' => $tot['unread'], 'not reached' => $tot['not reached']])));
+    // the words to check by hand: those of "still live", "not ended", "none live", "unread" and "not reached" this
+    // run counts, in that order, each quoted, joined "a" / "a" or "b" / "a", "b" or "c" (root docs/83 §7.1, N-SP6) —
+    // "none live" only when N-SP4 did not read CLEAN (NOT CLEAN, PARTIAL, INDETERMINATE, or no word: it returned early
+    // or stopped), since N-SP6 reads the same filtered answer, which may then have left a live service out; the check
+    // then says so. When it counts none of them, read every application row and wrote the file: nothing to check
+    // by hand
+    $nl = $n4Word === 'CLEAN' ? 0 : $tot['none live'];   // the "none live" cancellations to check by hand
+    $hand = array_map(fn($w) => '"' . $w . '"', array_keys(array_filter(['still live' => $tot['still live'], 'not ended' => $tot['not ended'], 'none live' => $nl, 'unread' => $tot['unread'], 'not reached' => $tot['not reached']])));
     $handW = count($hand) > 1 ? implode(', ', array_slice($hand, 0, -1)) . ' or ' . $hand[count($hand) - 1] : implode('', $hand);
+    $nlS = $nl > 0 ? ' — "none live" is checked too: N-SP4 did not read CLEAN, and N-SP6 reads the same filtered answer' : '';
     forOwner('N-SP6: ' . counts(array_filter($tot), ['still live', 'not ended', 'none live', 'unread', 'not reached']) . ' of ' . count($set) . ' cancellation(s)'
-        . ($tot['still live'] + $tot['not ended'] + $tot['unread'] + $tot['not reached'] > 0 ? ($written
+        . ($tot['still live'] + $tot['not ended'] + $nl + $tot['unread'] + $tot['not reached'] > 0 ? ($written
             ? ' — check each ' . $handW . ' client by hand in uCRM, from the private file named below the == done: … == line (root docs/83 §7.4; Q2\'s check)'
-            : ' — check each ' . $handW . ' client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2\'s check)')
+            : ' — check each ' . $handW . ' client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2\'s check)') . $nlS
             : ($bad === 0 && $written ? ' — nothing to check by hand' : ''))
         . ($tot['not reached'] + $tot['unread'] > 0 ? ' — PARTIAL' : '') . (!$written ? ' — INDETERMINATE (the private file)' : '')
         . ($bad > 0 ? ' — INDETERMINATE (' . $bad . ' application row(s) whose data is not a JSON object, not read)' : ''));
@@ -1275,7 +1283,7 @@ else {
     // held only as far as this log's own exit goes: the wrapper's == exit N == line below it decides, and a NOTE and the
     // cleaning's line may follow that line after a signal taken once the readings had ended (root docs/83 §7.3)
     forOwner('Part U, this script\'s part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): '
-        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\'s log and a look at Customer 360; send each log and say what Customer 360 showed, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'
+        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\'s log and a look at Customer 360 for a client you know holds a service; send each log, say only whether Customer 360 showed that service with the status word uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'
             : 'NOT held (' . implode('; ', $pu) . ') — this run switches nothing, and Part U stays off'));
 }
 head('for the owner');
