@@ -10,7 +10,8 @@
 # Two options, each at most once:
 #   --days N   the sample's numbers: those that wrote in during the last N days (1-30; default 14), the 100 most recent
 #   --after    the installed lib/UcrmClientServices.php also reads every sampled client, and is compared with this
-#              script's own copy of the rule on ok() and why(); N-SP6 is not run (its question is answered before)
+#              script's own copy of the rule on ok(), why() and (when both read) rows(); N-SP4 (a) is judged on the
+#              installed read; N-SP6 is not run (its question is answered before)
 #
 # A run takes a few minutes. It stops starting new work after 20 minutes, after 3000 uCRM requests, or after 3 requests
 # in a row that found no connection (each may wait 30 s), names what it did not read, and reports PARTIAL.
@@ -22,17 +23,20 @@
 # /tmp, read there, and removed. Like any reader of a WAL book, that read-only connection may leave plugin.sqlite3-wal
 # and -shm beside the book, owned by the book's owner, which the plugin then uses as its own.
 #
-# What it prints: counts, codes, months and fixed words. Never a name, a phone number, an API key, a client's or an
-# application's id, or a service's name. As a backstop any run of 9 or more digits is masked before it reaches the
-# terminal or the log. A reading that read nothing is NOT READ or INDETERMINATE, never 0.
+# What it prints: counts, codes, months and fixed words. Never a name, a phone number, an API key, a client's, a
+# service's or an application's id, or a service's name. As a backstop any run of 9 or more digits is masked before it
+# reaches the terminal or the log. A reading that read nothing is NOT READ or INDETERMINATE, never 0.
 #
-# N-SP6's ids (the past KYC cancellations: application and uCRM client ids, for the owner to check by hand in uCRM, §7.4)
-# go to a PRIVATE FILE and nowhere else: the reader writes it in a mode-700 folder of this run in the container's /tmp;
-# this script copies it beside the log, mode 600, never through the terminal, names it in the log with its line count,
-# and removes the container's folder. Open it alone; never paste it or send it; delete it when done.
+# N-SP6's ids (the past KYC cancellations: application and uCRM client ids, for the owner to check by hand in uCRM,
+# §7.4) go to a PRIVATE FILE and nowhere else: the reader writes it in a mode-700 folder of this run in the container's
+# /tmp; this script copies it beside the log as services-path-readings-<UTC>-ids.txt, mode 600, never through the
+# terminal, names it in the log with its line count, and removes the container's folder. Open it alone; never paste it
+# or send it; delete it when done.
 #
 # The log: /root/dnb-sales/services-path-readings-<UTC>.log, mode 600 in a folder of mode 700 (DNB_SALES_LOG_DIR moves
-# it, for a rehearsal). Send back the LOG FILE (cat it), never a copy of the terminal, and never the private file.
+# it and the lock; DNB_SP_TMP, UCRM_CONTAINER and IN_CONTAINER move the container's folder, the container and the
+# plugin: all for a rehearsal). Send back the LOG FILE (cat it), never a copy of the terminal, and never the private
+# file.
 #
 # Exit: 0 every reading made (a reading that is not CLEAN is still made); 3 a reading NOT READ, PARTIAL or
 # INDETERMINATE, a request the reader refused or a PHP notice, or the reader stopped (it says why) or did not finish
@@ -55,8 +59,8 @@
 # them. As this script ends however it ends, it first stops this run's reader in the container (every process there
 # whose arguments hold this run's token), then removes this run's folders, and then removes the private file here
 # unless the log names it; that cleaning ignores a second Ctrl-C or a hang-up, and each container call in it gives up
-# after 20 s. After an interruption it appends one line to the log: whether the reader was found stopped, and what was
-# left in the container's /tmp.
+# after 20 s. After a signal (one that interrupted the readings, or one taken when they had ended) it appends one line
+# to the log: whether the reader was found stopped, and what was left in the container's /tmp.
 set -uo pipefail
 umask 077
 PLUGIN="dishnet-hybrid-sudan"
@@ -190,7 +194,7 @@ finish() {
   rm -f -- "$PRIV.part" 2>/dev/null
   if [ -e "$PRIV" ] && ! grep -qF -- "N-SP6's private file (the application and uCRM client ids" "$LOG" 2>/dev/null; then rm -f -- "$PRIV" 2>/dev/null; fi
   if [ -n "$ABNORMAL" ]; then
-    printf '== after the interruption: this run\x27s reader in the container stopped: %s · copy of the book in its /tmp: %s · private folder of ids: %s ==\n' \
+    printf '== after a signal: this run\x27s reader in the container stopped: %s · copy of the book in its /tmp: %s · private folder of ids: %s ==\n' \
       "$(stopword "$st")" "$(leftword "$bk")" "$(leftword "$pv")" | mask >> "$LOG" 2>/dev/null
   fi
 }

@@ -663,18 +663,29 @@ asked by a code it does not show (§7.1 gives the limits).
    `clientId`. For each code 0–9 the full list does not show, `statuses[]=k&limit=1`, as N-E1 does (**READ**
    `scripts/part-e-readings.php:141-148`). A code with no service anywhere is reported "none exists".
 3. (c) for each code k from 0 to 9, `clientId=N&statuses[]=k&limit=100`. Every row must carry status k, or uCRM
-   ignores that filter, and (c) is INDETERMINATE (exit 3; that uCRM ignores the filter is then reported as a result).
+   ignores that filter, and N-SP4 is INDETERMINATE (exit 3; that uCRM ignores the filter is then reported as a
+   result).
 4. (d) for the sample, `clientId=N&status[]=1` against `clientId=N&statuses[]=1`: the same rows, or not (for
    `InvoiceReminders` and the South Sudan reminders).
 
 Results, counts and codes only:
 - per code: the number of sampled clients whose (a) lacks a row that (b) or (c) holds;
 - "cut": the number of sampled clients whose (b) row count exceeds their (a) row count (a server page cap below 100);
-- (d): honoured, ignored, or differs.
+- (d), one word per client: honoured; "not telling" (the client's (a) holds no row at a code other than 1);
+  ignored; differs; `statuses[]=1` itself ignored; refused by the rule; or not read.
 
 **CLEAN**: zero missing for every code, zero cut, and a control at each code that (b) or (c) shows exists: at least
 one sampled client whose (a) holds a row at that code. A code that exists nowhere is "none exists", not a missing
-control. On Uganda today that would be every code but 1 and 2 (N-E1).
+control. On Uganda today that would be every code but 1 and 2 (N-E1). And nothing holds the reading back:
+- N-SP4 is INDETERMINATE, never CLEAN, when (b) is incomplete (below), a code asking did not settle, a (c) or (d)
+  answer is refused by the rule, uCRM ignores `statuses[]` in (c) or `statuses[]=1` in (d), a code that exists has
+  no control, a sampled client's (a) was not read, no code exists at all, asking by code says none exists where an
+  answer holds one, or (with `--after`) the copy and the installed read differ;
+- and PARTIAL when a sampled client was not asked, a (c) or (d) answer was not had, a chat number's client was not
+  identified, or the sample was not read to its end.
+
+(d)'s other words (honoured, ignored, differs, not telling) are reported for the reminders and decide nothing;
+the owner line says so.
 
 **(b) can be partial.** If the repeated-first-page guard fires, a page fails, or paging stops before the end (a run
 limit), (b) is incomplete. Then "missing", "cut" and "none exists" are all INDETERMINATE, never CLEAN or 0, and the
@@ -992,7 +1003,7 @@ A small release of its own still carries the whole release layer:
 ### 7.1 Before deployment (Uganda; South Sudan before its own deployment)
 
 A small new script, `scripts/services-path-readings.sh` with its `.php`, on the project's pattern
-(`scripts/standing-readings.sh` + `.php`, **READ** its header `:1-36`):
+(`scripts/standing-readings.sh` + `.php`, **READ** its header `:1-37`):
 
 - **The wrapper** runs the `.php` inside the plugin's container as the user that owns the book, never as root, with
   the installed plugin's own client. It asks uCRM by GET only, sends nothing and writes nothing to the settings, the
@@ -1023,7 +1034,8 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
   - stops this run's reader in the container by its run token (TERM, up to 5 s, then KILL);
   - sweeps the book's copy and the private folder;
   - removes the private file unless the log names it;
-  - after a signal, appends one line to the log saying whether the reader was found stopped and what was left.
+  - after a signal, appends a line to the log saying the readings were interrupted (or that the signal was taken
+    when they had ended), then one saying whether the reader was found stopped and what was left.
   A run the signal interrupted is exit 3; a signal taken when the readings had already ended changes no exit.
 - **Its own copy of the rule.** Before deployment the installed 5.18.109 has no `UcrmClientServices`, so the script
   carries its own copy of `check()` and of `read()`'s reasons, copied from the build branch's file (§6.6 step 1).
@@ -1048,15 +1060,23 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
     log as `services-path-readings-<same stamp>-ids.txt` (below).
 - **Exit**, as the wrapper's header states it (`scripts/services-path-readings.sh`, its `# Exit:` paragraph):
   - 0: every reading made. The results for the owner are at the log's end. A reading that was made but is not
-    CLEAN (N-SP3 or N-SP4 NOT CLEAN, say) is still exit 0: it is a result, not a failure.
+    CLEAN (N-SP4 NOT CLEAN: a code missing or a cut page) is still exit 0: it is a result, not a failure.
+    N-SP3 NOT CLEAN (a client refused by the rule) is a result too, but that client's (a) is then not read, so
+    N-SP4 and N-SP7 are INDETERMINATE and the exit is 3.
   - 3: a reading NOT READ, PARTIAL or INDETERMINATE (§4, §5, §7.1), a request the reader refused, or a PHP notice;
     the reader stopped (it says why) or did not finish (`docker exec` ended with a code other than 0, 2, 3 or 255);
     the run was interrupted (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143); or NOT CLEAN.
     That NOT CLEAN is about what a run left behind, not a reading's result: N-SP6's private file could not be
     copied out; it was not a regular file of the book's owner of at most 1 MiB in a folder of mode 700; it could not
     be checked for; the copy of the book or the private folder could not be shown removed from the container's
-    `/tmp`; or that `/tmp` held more folders of one kind than one run makes (another run's, removed unseen). A NOT
-    CLEAN after exit 2 or 255 keeps that exit.
+    `/tmp`; that `/tmp` held more folders of one kind than one run makes (another run's, removed unseen); or it
+    held a private folder of ids whose file was not kept here (removed, unseen). A NOT CLEAN after exit 2 or 255
+    keeps that exit.
+  - With `--after`, a run that ends with any exit but 0 says so once more, after everything the reader printed:
+    `== Part U, this script's part: NOT held — this run ends with exit N, and docs/83 §7.3 needs exit 0 ==`,
+    just before `== exit N ==`. When a signal interrupted the readings, the line instead reads
+    `== Part U, this script's part: NOT held — the readings were interrupted, and docs/83 §7.3 needs exit 0 ==`,
+    after the `== interrupted: … ==` line. So a `held` in the owner's block above cannot stand alone (§7.3).
   - 1: the wrapper refused before any reader ran, printing one line,
     `services-path-readings: REFUSED — <reason>. Nothing was changed.`, and making no log. The reasons: a wrong
     argument; `docker`, `timeout` or `flock` missing; `DNB_SP_TMP` not an absolute path; the reader not beside the
@@ -1081,14 +1101,18 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
     client uCRM gives when asked by a code the list leaves out, for at most **10** codes;
   - per sampled client: N-SP2 **1** GET; N-SP3 and N-SP4 (a) **1**, shared (one path, memoised); N-SP4 (c) at most
     **10**; N-SP4 (d) **2**. So at most **14** each;
-  - the full lists (N-SP4 (b), N-SP7): `limit=500`, at most **20** pages each (10,000 rows; a longer list is
-    PARTIAL), plus at most **10** GETs by code;
+  - the full lists (N-SP4 (b), N-SP7): `limit=500`, at most **20** pages each (10,000 rows). A list not read to its
+    end, or one of exactly 20 full pages (page 21 is not asked), is incomplete: an incomplete (b) is PARTIAL and
+    makes N-SP4 and N-SP7 INDETERMINATE; an incomplete client list makes N-SP7 INDETERMINATE. Plus at most **10**
+    GETs by code;
   - N-SP6: at most **500** applications, one GET each. Past 500 it reads no more, counts those not reached, and is
     PARTIAL: exit 3;
   - N-SP7: at most **50** GETs, one record for each client with a live service that the client list leaves out.
     Past 50 the rest are not read, and N-SP7 is INDETERMINATE;
   - before deployment the worst case is about **2,720** GETs: 300 to identify, 130 clients × 14 = 1,820, 50 for the
-    lists and codes, 50 for N-SP7's records, 500 for N-SP6. That is under the 3000 limit (INFERRED, by sum). A
+    lists and codes, 50 for N-SP7's records, 500 for N-SP6. 130 holds while every code the full list shows is
+    0–9; a shown code outside 0–9 allows 140 clients (2,860; 2,360 after deployment). Each is under the 3000
+    limit (INFERRED, by sum). A
     Uganda-shaped rehearsal in the harness's sandbox (fictitious data: 100 numbers, 23 clients, 9 cancellations)
     made 523, before N-SP7 read the records of clients the list leaves out;
   - after deployment (`--after`, §7.2) N-SP6 is not run: its question is answered before the release (§7.4). The
@@ -1101,12 +1125,14 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
 - **Its own harness**, `scripts/harness/services-path-readings/`, with weakened copies of the reader and the wrapper,
   each caught, as the project requires of a reader (the Part U check: 682 of 682, 135 copies of the reader and 9 of
   the wrapper, root `docs/07:18148-18149`). Among its cases:
-  - **the comparison.** It loads the build branch's `lib/UcrmClientServices.php` by a path argument (a file written
-    by `git show <commit>:lib/UcrmClientServices.php`) and the script's copy, in one process, and fails if any
-    `ok()` or `why()` differs over the §6.1 table. A weakened copy of the script's rule must fail it. It runs again
-    at the cut, against the cut's file (§6.6 step 5);
+  - **the comparison.** It loads the build branch's `lib/UcrmClientServices.php` from `SPR_BUILD_LIB` (by default
+    the build checkout's file; at the cut, a file written by
+    `git show <commit>:dishnet-hybrid-sudan/lib/UcrmClientServices.php`) and the script's copy, in one process, and
+    fails if any `ok()` or `why()` differs over the §6.1 table. A weakened copy of the script's rule must fail it.
+    It runs again at the cut, against the cut's file (§6.6 step 5);
   - **N-SP5's copy**: both keys set gives "yes" (below);
-  - **the book**: a copy left in `/tmp` is swept and shown removed; one that cannot be removed gives exit 3;
+  - **the book**: a copy left in `/tmp` is swept and shown removed; a private folder that cannot be removed, or a
+    container that cannot be asked, gives exit 3, NOT CLEAN;
   - **N-SP6 past 500 applications**: PARTIAL, exit 3.
 
 | Reading | What it reads | Control |
@@ -1125,12 +1151,15 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
 - The results: N-SP3 CLEAN (every sampled client read under the rule, with the control) or NOT CLEAN (clients
   refused by the rule, with the reasons); N-SP4 CLEAN or NOT CLEAN, as in §5; N-SP7 made, with Q3; N-SP6's counts,
   or "none to check".
-- A reading's NOT CLEAN is a result (exit 0). The wrapper's own `== NOT CLEAN: … ==` lines are about what a run left
-  behind (exit 3, under **Exit**). The `==` form and the exit tell them apart.
+- A reading's NOT CLEAN is a result, not a failure: N-SP4's gives exit 0; N-SP3's leaves N-SP4 INDETERMINATE
+  (exit 3). The wrapper's own `== NOT CLEAN: … ==` lines are about what a run left behind (exit 3, under
+  **Exit**). The `==` form and the exit tell them apart.
 - The owner's block ends with one line on Part U (§7.3). The log's last reader line is
   `== done: every reading made — send the log ==` (exit 0), or
-  `== done: N reading(s) NOT READ, PARTIAL or INDETERMINATE (<which>) — send the log ==` (exit 3). The wrapper's own
-  lines and `== exit N ==` follow it.
+  `== done: N reading(s) NOT READ, PARTIAL or INDETERMINATE (<which>) — send the log ==` (exit 3; with
+  `, K PHP notice(s)` before ` — send the log` when PHP raised any). A reader that stops early ends instead with
+  its own `== done: … ==` or `== the reader STOPPED: … ==` line (exit 3). The wrapper's own lines and
+  `== exit N ==` follow it.
 
 N-SP1 covers the client every site but S6 uses. S6 does not use `fromUcrm`: it builds its own client (below).
 
@@ -1141,7 +1170,7 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   `crm_api_key ?? ucrm_api_key` are truthy after `trim` (**READ** `WaAutoReplyService.php:696-698`), inside a
   `try` that swallows any `Throwable` (`:694`, `:701`). Its configuration is the book's `kyc_config.json` in all
   three places that build the service (**READ** `wa_webhook.php:44`, `:221`; `cron_wa_sync.php:28`, `:198`;
-  `api_whatsapp.php:202`, with `public.php`'s `$config`, `:512`).
+  `includes/api/api_whatsapp.php:202`, with `public.php`'s `$config`, `:512`).
 - Details that decide the outcome (**READ**): `??` skips a key that is absent or null, but takes one that is
   present and empty; the file declares `strict_types=1` (`:2`), so `trim()` of a number or an array throws, and
   the `try` swallows it (no client); and `if ($url && $key)` is false for `"0"`.
@@ -1170,20 +1199,24 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
 - Which: `status` `cancelled`, `crm_action` in (`end_service`, `suspend_only`), `crm_client_id` > 0, counted by month
   of `deleted_at`.
 - For each, the strict list read (§2.3), at most 500 (above). Counts: still holding a live service (1 or 3); none
-  live; unread; not reached (past 500: PARTIAL, exit 3).
+  live; unread (its client's services not read under the rule: PARTIAL, exit 3); not reached (past 500, or past
+  this run's limits: PARTIAL, exit 3).
 - **Only counts go in the log.** The application ids and uCRM client ids go to a private file, for the owner alone:
   - `/root/dnb-sales/services-path-readings-<the log's stamp>-ids.txt`, beside the log, mode 0600. One line per
     cancellation, tab-separated: `still live`, `none live`, `unread` or `not reached`; `application <id>`;
-    `client <id>`; `cancelled <YYYY-MM>`; the action;
+    `client <id>`; `cancelled <YYYY-MM>` (or `cancelled no date`); the action;
   - named in the log by its path and line count; its contents never printed to the terminal or the log;
   - the reader writes it in a mode-700 folder of this run (`sp-private-<run token>`) in the container's `/tmp`,
     apart from the book's copy. The wrapper copies it out only if it is a regular file (not a link) of the book's
     owner, at most 1 MiB, in a folder of the owner's of mode 700. It then checks the copy's lines and bytes, removes
-    the folder and shows it removed. If any of that fails, the run is NOT CLEAN (exit 3) and no file is kept. A file
-    the log does not name is removed as the wrapper ends;
+    the folder and shows it removed. If the copy or its check fails, the run is NOT CLEAN (exit 3) and no file is
+    kept. If only the folder cannot be shown removed afterwards, the run is NOT CLEAN too, but the file already
+    copied is kept and named in the log: the owner still deletes it. A file the log does not name is removed as
+    the wrapper ends;
   - never pasted and never sent; **the owner deletes it when done** (§7.4).
 - "Still live" can be a later re-subscription, and for an "unread" or "not reached" one it is not known whether a
-  service is still live. So each of the three is checked by hand in uCRM (§7.4), and the owner line says so.
+  service is still live. So each of the three is checked by hand in uCRM (§7.4), and the owner line says so. When
+  the private file could not be written, that line says so instead, and the readings are run again for the ids.
 - Control: the copy passes its integrity check (as `standing-readings.php:352` does), the table is in it, and it
   holds at least one application of any status. A row whose `data` is not a JSON object is not read: it is counted,
   and N-SP6 is INDETERMINATE, because a cancellation may be among those rows. "None to check" only when every row
@@ -1200,7 +1233,8 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   takes from `isLead` only: **READ** `CustomerStanding.php:46-52`, `ClientSearchIndex.php:93`). Never
   `DishNetTools`' `is_lead` (`:648`), which counts every `clientType` 1 client as a lead (F-D).
 - A client holding a live service that the client list leaves out (archived, say: N-E4 found 5 code-2 clients
-  missing from it, root `docs/81:4338`, `:4396`) has its own record read, `clients/{id}`, at most **50** of them,
+  missing from it, root `docs/81:4337-4338`, `:4395-4396`) has its own record read, `clients/{id}`, at most **50**
+  of them,
   and its `isLead` judged the same way. The log says how many of the clients with a live service are in the client
   list, and what the records of the others say. Whether uCRM lets an archived client keep a live service is NOT
   MEASURED; this is why the records are read.
@@ -1213,10 +1247,12 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   - it does not show a live code that asking did not settle;
   - a sampled client's own answer ((a), or (c) at a live code) could not be read;
   - a client holding a live service is not in the client list, and its own record was not read.
-- NOT READ when the client list cannot be read at all, and PARTIAL when this run's limits stop it first.
+- NOT READ when the client list cannot be read at all, and PARTIAL when this run's limits were reached before it
+  began (a limit reached while it pages or reads records makes it NOT READ or INDETERMINATE).
 - The log states Q3's answer (§9) in one line:
   `Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): (1)` or `(2)`. Any
-  INDETERMINATE, NOT READ or PARTIAL reads (1).
+  INDETERMINATE reads (1). When N-SP7 is NOT READ or PARTIAL that line is not printed; its owner line ends
+  `Q3: (1)`.
 - **MEASURED earlier** (N-E4, 3 and 5 Dec): of the clients holding a code-1 service, none had `isLead` (root
   `docs/81:4335`, `:4395`). Not measured since.
 
@@ -1228,7 +1264,7 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
    judged, not INCONCLUSIVE.
 2. This script again, with `--after` (§7.1): the installed read on every sampled client, beside the script's copy;
    N-SP4 (a) judged on the installed read; N-SP6 not run. Expect exit 0, `N-SP3 --after: … differ on none`,
-   N-SP4 CLEAN, and its Part U line `held`.
+   N-SP4 CLEAN, its Part U line `held`, and no `== Part U, this script's part: NOT held … ==` after it.
 3. The worker log over one day: `services not read` lines, by reason. Expect 0.
 4. The owner opens Customer 360 for a client known to hold a service: it is shown, labelled.
 
@@ -1248,8 +1284,10 @@ All of these, after deployment:
 - the control holds: at least one client with a live service is judged `existing`;
 - this script with `--after` exits 0, with N-SP4 CLEAN (§5): no code missing, no cut page, a control at each code
   that exists, and "none exists" for the rest; and `N-SP3 --after` agrees on every client ("differ on none"). Its
-  Part U line then reads `held`. The run before deployment does not count: its N-SP4 judges the script's copy, not
-  the installed read, and its Part U line says this run does not decide Part U;
+  Part U line then reads `held, if this log ends == exit 0 ==`, and the log does end so. A run that ends otherwise
+  says `NOT held` once more before its `== exit N ==` (§7.1, **Exit**). The run before deployment does not count:
+  its N-SP4 judges the script's copy, not the installed read, and its Part U line says this run does not decide
+  Part U;
 - N-SU4 shows no lead or registered client told "THIS IS AN EXISTING DISHNET CUSTOMER".
 
 That is the evidence the owner needs; it switches nothing by itself. Switching Part U on is the owner's act (Part U
@@ -1257,8 +1295,9 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
 
 ### 7.4 The owner's steps
 
-1. Run the readings script on Uganda, as root, on its own (read only), from `/opt/dishnet`:
-   `bash scripts/services-path-readings.sh`. Its last line is `The log: <path> — send it back with:  cat <path>`.
+1. Run the readings script on Uganda, as root, on its own (read only), from `/opt/dishnet`, after bringing the
+   script there: `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh`
+   (as root `docs/80:628` did). Its last line is `The log: <path> — send it back with:  cat <path>`.
    Send the **log file** that way, never the terminal and never the private file. If it prints
    `services-path-readings: REFUSED — …`, no log was made and nothing in the container or the book was changed:
    send that one line.
