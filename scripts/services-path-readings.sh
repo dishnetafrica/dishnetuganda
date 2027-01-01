@@ -41,8 +41,9 @@
 # could not be checked for, or this run's folders could not be shown removed from the container's /tmp, or the
 # container's /tmp held another run's folders (NOT CLEAN); 1 this wrapper refused (a wrong argument, no container, no
 # installed plugin, a root-owned book, --after with no installed lib/UcrmClientServices.php, another run of this script
-# under way here, a reader of another run still running in the container, timeout or flock missing), having changed
-# nothing (its own log folder and the empty lock file in it aside); 2 the reader refused its arguments (they are checked
+# under way here, a reader of another run still running in the container or that check not made, the container's own
+# tools not answering as they should, timeout or flock missing), having changed nothing (its own log folder and the
+# empty lock file in it aside); 2 the reader refused its arguments (they are checked
 # here first, so it should not happen); 255 PHP itself stopped on a fatal error.
 #
 # Ctrl-C, or a dropped SSH session: docker exec without a terminal does not pass the signal into the container, so the
@@ -102,6 +103,16 @@ fi
 docker exec "$CONTAINER" test -f "$PDD/plugin.sqlite3" </dev/null 2>/dev/null || refuse "no book at the data directory"
 OWNER="$(docker exec "$CONTAINER" stat -c '%u:%g' "$PDD/plugin.sqlite3" 2>/dev/null </dev/null || true)"
 case "$OWNER" in ''|*[!0-9:]*) refuse "the book's owner could not be read" ;; 0:*) refuse "the book is root's — this script never runs the reader as root" ;; esac
+# The container's own tools that the checks below rely on, asked once as the book's owner before anything is made (no
+# earlier script ran them in this container): tr turning NULs into lines, head -c, wc, stat -c "%u %a" (the owner's uid
+# and a mode), sed on /proc/N/stat, and kill -0. A tool missing, or answering otherwise, is a refusal here, never a
+# check that later counts nothing and reads as "none" (the scans of /proc), nor a private file never copied out.
+TOOLS="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'f="/proc/$$/cmdline"
+  [ "$(( $(printf "a\000b\000" | tr "\000" "\n" | wc -l) ))" -eq 2 ] && [ "$(( $(head -c 2 "$f" | wc -c) ))" -eq 2 ] \
+    && case "$(stat -c "%u %a" "/proc/$$")" in "$1 "[0-7][0-7][0-7]) true ;; *) false ;; esac \
+    && case "$(sed -n "s/.*) \(.\).*/\1/p" "/proc/$$/stat")" in [A-Za-z]) true ;; *) false ;; esac \
+    && kill -0 "$$" && echo "tools ok"' _ "${OWNER%%:*}" </dev/null 2>/dev/null)" || TOOLS=""
+[ "$TOOLS" = "tools ok" ] || refuse "the tools this script needs in the '$CONTAINER' container (tr, head -c, wc, stat -c, sed, kill) could not be run there, or did not answer as expected"
 
 TOKEN="$(od -An -N6 -tx1 /dev/urandom 2>/dev/null | tr -cd '0-9a-f')"
 [[ "$TOKEN" =~ ^[0-9a-f]{12}$ ]] || refuse "no token could be made for this run"
@@ -112,7 +123,11 @@ exec 9>>"$LOG_DIR/.services-path-readings.lock" || refuse "the lock file in $LOG
 flock -n 9 || refuse "another run of this script is under way here (it holds $LOG_DIR/.services-path-readings.lock): run it once, on its own"
 # Nor beside a reader of another run still running in the container (one an interrupted run could not stop): its
 # folders would be swept from under it. A reader's arguments are "-- <plugin> <data dir> <days> <0|1> <12 hex>".
+# The control first: this shell's own arguments, read the way every other process's are, must show the plugin's path
+# among them. If they do not (/proc not readable, or a tr that does not turn NULs into lines), the scan could only
+# count 0: it is not made, "readers ?", a refusal.
 RD="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'me=$$; n=0
+  tr "\000" "\n" < "/proc/$me/cmdline" 2>/dev/null | { while IFS= read -r l; do [ "$l" = "$1" ] && exit 0; done; exit 1; } || { echo "readers ?"; exit 0; }
   for p in /proc/[0-9]*; do [ "${p#/proc/}" = "$me" ] && continue
     if tr "\000" "\n" < "$p/cmdline" 2>/dev/null | { a=1; b=1; c=1; x=1; while IFS= read -r l; do
          [ "$l" = "$1" ] && a=0; [ "$l" = "$2" ] && b=0; [ "$l" = "--" ] && c=0
@@ -142,23 +157,26 @@ sweep() {
 # its arguments, as the book's owner; TERM, up to 5 s (a zombie counts as gone), then KILL; then the processes holding
 # the token are counted again. It prints "<signalled> <still running>", or "?" when the container could not be asked.
 # The token reaches the container's shell in its environment, never among its own arguments, so that only the reader
-# (and docker exec's own client, outside the container) holds it there.
+# (and docker exec's own client, outside the container) holds it there. The control first: the shell's own arguments,
+# read by the same holds(), must show its marker argument; if they do not, no process could be seen holding anything,
+# and it prints "nocheck" ("!"): never "0 0", which would say the reader was stopped.
 stop_reader() {
   local r
   r="$(timeout -k 5 20 docker exec -u "$OWNER" -e "SPR_TOKEN=$TOKEN" "$CONTAINER" sh -c 't="$SPR_TOKEN"; me=$$; hit=""; s=0
-    holds() { tr "\000" "\n" < "$1/cmdline" 2>/dev/null | { while IFS= read -r l; do [ "$l" = "$t" ] && exit 0; done; exit 1; }; }
+    holds() { tr "\000" "\n" < "$1/cmdline" 2>/dev/null | { while IFS= read -r l; do [ "$l" = "$2" ] && exit 0; done; exit 1; }; }
     [ -n "$t" ] || exit 1
+    holds "/proc/$me" "$1" || { echo nocheck; exit 0; }
     for p in /proc/[0-9]*; do n="${p#/proc/}"; [ "$n" = "$me" ] && continue
-      if holds "$p"; then kill -TERM "$n" 2>/dev/null && { hit="$hit $n"; s=$((s+1)); }; fi; done
+      if holds "$p" "$t"; then kill -TERM "$n" 2>/dev/null && { hit="$hit $n"; s=$((s+1)); }; fi; done
     i=0; while [ -n "$hit" ] && [ "$i" -lt 5 ]; do left=""; for n in $hit; do st="$(sed -n "s/.*) \(.\).*/\1/p" "/proc/$n/stat" 2>/dev/null)"; [ -n "$st" ] && [ "$st" != Z ] && left="$left $n"; done; hit="$left"; [ -n "$hit" ] && sleep 1; i=$((i+1)); done
     for n in $hit; do kill -KILL "$n" 2>/dev/null; done; [ -n "$hit" ] && sleep 1
     a=0; for p in /proc/[0-9]*; do n="${p#/proc/}"; [ "$n" = "$me" ] && continue
       st="$(sed -n "s/.*) \(.\).*/\1/p" "$p/stat" 2>/dev/null)"; { [ -n "$st" ] && [ "$st" != Z ]; } || continue
-      if holds "$p"; then a=$((a+1)); fi; done
-    echo "$s $a"' </dev/null 2>/dev/null)" || r=""
-  case "$r" in ''|*[!0-9\ ]*) echo '?' ;; *) echo "$r" ;; esac
+      if holds "$p" "$t"; then a=$((a+1)); fi; done
+    echo "$s $a"' _ spr-stop-self </dev/null 2>/dev/null)" || r=""
+  case "$r" in nocheck) echo '!' ;; ''|*[!0-9\ ]*) echo '?' ;; *) echo "$r" ;; esac
 }
-stopword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; *" 0") echo yes ;; *) echo "NO (${1##* } process(es) of this run still running)" ;; esac; }
+stopword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; '!') echo 'NOT KNOWN (the container could not read its own processes: none was checked)' ;; *" 0") echo yes ;; *) echo "NO (${1##* } process(es) of this run still running)" ;; esac; }
 leftword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; "0 0") echo 'none there' ;; *" 0") echo "${1%% *} removed" ;; *) echo "${1%% *} removed, ${1##* } could NOT be removed" ;; esac; }
 ABNORMAL=""
 finish() {

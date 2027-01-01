@@ -18,6 +18,9 @@
  *   round 2: recnojson / recnoid (6011's record a 2xx that is not JSON / a JSON object with no id), c500k1 ((c) for
  *   6001 at code 1 answers 500), aomit6001 ((a) leaves out 6001's code-1 row), bstrlead ((b) gives 6005's rows a string
  *   clientId)
+ *   round 3: cempty5 ((c) at code 5 answers []), probe-empty5 (asked by code, code 5 answers []), crefk1 ((c) for 6001
+ *   at code 1 gives its row a string status), d500 ((d)'s status[]=1 for 6001 answers 500), dref ((d)'s status[]=1
+ *   gives every row a string status), dsi ((d)'s statuses[]=1 ignores statuses[])
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -66,11 +69,18 @@ if ($p === 'clients/services') {
             $k = (int)$q['statuses'][0];
             if (!empty($fx['c500']) && $cid === 6001 && $k === 9) $say(500, ['message' => 'error']);   // c500: one (c) answer fails
             if (!empty($fx['c500k1']) && $cid === 6001 && $k === 1) $say(500, ['message' => 'error']);   // c500k1: at a live code
+            // round 3: (c) alone carries a limit; (d)'s statuses[]=1 carries none
+            if (!empty($fx['cempty5']) && $k === 5 && isset($q['limit'])) $say(200, []);                  // cempty5: (c) at code 5 answers []
+            if (!empty($fx['crefk1']) && $cid === 6001 && $k === 1 && isset($q['limit']))                 // crefk1: (c) for 6001 at code 1,
+                $say(200, array_map(function ($r) { $r['status'] = (string)$r['status']; return $r; }, array_values(array_filter($rows, fn($r) => $r['status'] === 1))));   // its status a string
+            if (!empty($fx['dsi']) && !isset($q['limit'])) $say(200, $rows);                              // dsi: (d)'s statuses[]=1 ignored
             if (empty($fx['c-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
             $say(200, $rows);
         }
         if (isset($q['status']) && is_array($q['status'])) {                // (d)'s status[]=1
             if (!empty($fx['d-empty'])) $say(200, []);
+            if (!empty($fx['d500']) && $cid === 6001) $say(500, ['message' => 'error']);                  // d500: (d) alone fails, for 6001
+            if (!empty($fx['dref'])) $say(200, array_map(function ($r) { $r['status'] = (string)$r['status']; return $r; }, $rows));   // dref: a string status
             if (!empty($fx['d-honour'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === 1));
             $say(200, $rows);
         }
@@ -89,6 +99,7 @@ if ($p === 'clients/services') {
         $k = (int)$q['statuses'][0];
         if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
         if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
+        if (!empty($fx['probe-empty5']) && $k === 5) $say(200, []);                                       // probe-empty5: code 5 answers []
         $rows = $all();
         if (empty($fx['probe-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
         if (!empty($fx['hidden0str']) && $k === 0) $rows = array_map(function ($r) { $r['clientId'] = (string)$r['clientId']; return $r; }, $rows);

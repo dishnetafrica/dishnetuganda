@@ -6,8 +6,8 @@
  * migrations (017 the chats, 054 + 074 the client index) plus the store's kyc_config table (the book's own settings, row
  * 0) and kyc_applications (id + JSON), and the fake uCRM's clients and services (written to <fixtures>). Every
  * connection is closed at the end, so no -wal or -shm is beside it. Every name, number and text is fictitious: PLANT_*
- * strings, the numbers 07000004xx (and their 2567000004xx forms), the client ids 6001-6012 and 6099, the service ids
- * 60010-60121 and the application ids 4101-4110 must never reach the log.
+ * strings, the numbers 07000004xx (and their 2567000004xx forms), the client ids 6001-6013 and 6099, the service ids
+ * 60010-60130 and the application ids 4101-4110 must never reach the log.
  *
  *   php build.php <plugin folder> <data folder> <fake uCRM URL> <fixtures file> [variant ...]
  * Variants — the settings: u-on, e-on (Parts U and E on), shadow-on (ai_shadow_compare), tok (ai_tools_token set),
@@ -46,6 +46,10 @@
  * its table there: no line set apart by it), salespaused (with apart: the 'sales' department row paused), nochat405 (no
  * chat from n405), lead2 (6012's record isLead true: a second lead, with no service); and fake-ucrm.php's recnojson,
  * recnoid, c500k1, aomit6001, bstrlead, bigcl, cl2fail, clodd (named there).
+ * Round 3: nine (client 6013, in the index, code 1, and a chat whose number has 9 digits: looked up, one client),
+ * shortnum (a chat whose number has 7 digits: too short to look up), nochattables (no wa_messages table: the sample
+ * NOT READ), nosvc (no client holds a service), appsbad (every kyc_applications row's data not JSON), appsbad1 (4110's
+ * alone, not a cancellation); and fake-ucrm.php's cempty5, probe-empty5, crefk1, d500, dref, dsi (named there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -115,6 +119,8 @@ $clients = [
     6011 => [false, '0700000411', [1], true],          // chat n411
     6012 => [null, '0700000412', [], true],            // no chat; its record has no isLead at all
 ];
+if ($is('nine')) $clients[6013] = [false, '0700000416', [1], true];   // a chat from its number, with 9 digits (n416 below)
+if ($is('nosvc')) foreach ($clients as $i => $c) $clients[$i][2] = [];
 if ($is('noleads')) $clients[6005][0] = false;
 if ($is('nolive')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn($k) => in_array($k, [1, 3], true) ? 2 : $k, $c[2]);
 if ($is('x0')) $clients[6012][2] = [0];
@@ -124,7 +130,8 @@ $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_p3', 'clients
 foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 'empty-all', 'bigpage', 'omit', 'c-ignored', 'd-honour', 'd-empty',
           'hidden5', 'hidden3', 'probe-ignored', 'bigb', 'b-repeat', 'b-endless', 'b-fail', 'cl-fail', 'down', 'slow',
           'omit5both', 'hidden0str', 'probe500k3', 'probe-empty3', 'bomit6001', 'rec500', 'rec404',
-          'recnojson', 'recnoid', 'c500k1', 'aomit6001', 'bstrlead', 'bigcl', 'cl2fail', 'clodd'] as $v) $fx[$v] = $is($v);
+          'recnojson', 'recnoid', 'c500k1', 'aomit6001', 'bstrlead', 'bigcl', 'cl2fail', 'clodd',
+          'cempty5', 'probe-empty5', 'crefk1', 'd500', 'dref', 'dsi'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];
@@ -159,6 +166,8 @@ $chats = [
     [312, '256700000414', 'sales',   [],      [500]],  // only messages OUT: not read
 ];
 if ($is('bigid')) $chats[] = [313, '256700000427', 'sales', [20], []];   // the 11-digit id's number, the most recent of all
+if ($is('nine')) $chats[] = [330, '700000416', 'sales', [25], []];    // n416 with 9 digits: 6013
+if ($is('shortnum')) $chats[] = [331, '7000001', 'sales', [26], []];   // 7 digits: too short to look up
 if ($is('nochat404')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 305));
 if ($is('nochat405')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 306));
 if ($is('apart')) {
@@ -204,5 +213,8 @@ if (!$is('no-apps-table')) {
     // apps-many: 600 more, all for 6001 (one GET, then memory), a month before the oldest: the most recent 500 are read
     if ($is('apps-many')) for ($i = 1; $i <= 600; $i++) $aq->execute([880000 + $i, json_encode(['status' => 'cancelled', 'crm_action' => 'end_service', 'crm_client_id' => 6001, 'deleted_at' => '2026-09-01 10:00:00'])]);
 }
+if ($is('appsbad') && !$is('no-apps-table')) $pdo->exec("UPDATE kyc_applications SET data = 'not json'");
+if ($is('appsbad1') && !$is('no-apps-table')) $pdo->exec("UPDATE kyc_applications SET data = 'not json' WHERE id = 4110");
+if ($is('nochattables')) $pdo->exec('DROP TABLE wa_messages');
 $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
 $pdo = null;
