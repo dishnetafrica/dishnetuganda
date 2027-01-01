@@ -197,7 +197,13 @@
 #       the log folder (nor a .part), no line about a private folder of ids (the reader removed what it made); exit 3.
 #       And S1 (the private file's line: a service already Ended needs nothing, and on a Suspend only line neither does
 #       one that is not Active: count neither) now asserts it.
-# then weakened copies of the reader (R1-R230) and of the wrapper (X1-X106) — each must be caught, and each run must
+#   Round 14 — the private file written under another name, renamed to ids.txt only once whole (root docs/83 §7.1):
+#       S160 the reader stopped between its write and its rename (a probe copy: a cut line to ids.txt.part, then
+#       exit(137), which ends the reader there with a code the wrapper reads as docker exec's own): N-SP6's counts
+#       made, its ids line never printed; the wrapper's "did not finish" (exit 137), its NOT CLEAN for 1 private folder
+#       of ids removed unseen and the not-kept line, each exactly; no file named, none kept in the log folder (nor a
+#       .part), nothing left in the container's /tmp; exit 3.
+# then weakened copies of the reader (R1-R231) and of the wrapper (X1-X106) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -223,8 +229,10 @@
 # R193, R198, R212 and R223 onto round 12's held; R228-R230 and X105-X106 round 13's (the old direct write to ids.txt
 # with no cleanup; the cleanup dropped; a failed rename not counted; the private file's line without the sentence on a
 # service already Ended, and back to round 12's), each judged by what its change prints, with S77, X14, X94, X98 and
-# X101 moved onto round 13's line. A copy that could not be made, or was never run, is never judged (caught() and ran()
-# refuse it, on the previous run's output): shown by a control before the copies (C0).
+# X101 moved onto round 13's line; R231 round 14's (the private file written straight to ids.txt, its cleanup kept:
+# S160's probe, the reader stopped between its write and its rename), judged by what its change prints (judged(): the
+# copy is meant to stop before the reader's last line). A copy that could not be made, or was never run, is never
+# judged (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
 #
@@ -2493,11 +2501,26 @@ hasnt "$OUT" "N-SP6's private file (" "S159: no private file named"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S159: nothing in the log folder (no -ids.txt, no -ids.txt.part)"
 hasnt "$OUT" "private folder" "S159: no wrapper line about a private folder of ids: the reader removed what it made"
 check "$RC" 3 "S159: exit 3"
+
+# ── Round 14: the reader stopped between its write and its rename (root docs/83 §7.1) ──
+# exit(137) ends the reader at once (its shutdown function removes the book's copy, as on any exit): the fake docker
+# execs php, so docker exec ends with 137, which the wrapper reads as its own (not 0, 2, 3 or 255): "did not finish"
+scen S160 "the reader stopped between its write and its rename (a probe copy: a cut line to ids.txt.part, then exit 137): did not finish, NOT CLEAN, the ids not kept, nothing named, kept or left" 9
+mkcopy S160 php "@file_put_contents(\$pfp, \$body) === strlen(\$body)" "(@file_put_contents(\$pfp, \"still live\\tapplication 4101\\tclient 60\") && exit(137))" && run_wrap "$W"
+check "$(grep -cxF -- "  in all: still live: 2 · not ended: 1 · none live: 3" <<< "$OUT")" 1 "S160: the reader reached N-SP6's counts (the in-all line, exactly)"
+hasnt "$OUT" "  the application and uCRM client ids: " "S160: the reader stopped at the private file: its ids line never printed"
+check "$(grep -cxF -- "== the reader did not finish: docker exec ended with exit 137 (the container, its php or a signal stopped it) — its readings are not all made ==" <<< "$OUT")" 1 "S160: the wrapper: the reader did not finish (exit 137), exactly"
+check "$(grep -cxF -- "== NOT CLEAN: the container held 1 private folder(s) of ids whose file was not kept here: removed, unseen — send the log ==" <<< "$OUT")" 1 "S160: the wrapper: NOT CLEAN, its private folder of ids removed unseen, exactly (the cut file was never named ids.txt)"
+check "$(grep -cxF -- "$N6NK" <<< "$OUT")" 1 "S160: the wrapper: the not-kept line, exactly"
+hasnt "$OUT" "N-SP6's private file (" "S160: no private file named"
+check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S160: nothing in the log folder (no -ids.txt, no -ids.txt.part)"
+check "$(leftover)" 0 "S160: nothing left in the container's /tmp (no private folder, no copy of the book)"
+check "$RC" 3 "S160: exit 3"
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R230) and of the wrapper (X1-X106), each with its control"
+echo "-- the weakened copies of the reader (R1-R231) and of the wrapper (X1-X106), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -3324,6 +3347,11 @@ caught R229 "$([ "$(grep -cxF -- "== NOT CLEAN: the container held 1 private fol
 # R230: the rename's failure not counted in $written — S159's probe (the rename false), then $written without it
 mkcopy R230 php "@rename(\$pfp, \$pf)" "false" "@chmod(\$pfp, 0600) && false;" "@chmod(\$pfp, 0600); false;" && run_wrap "$W"; r
 caught R230 "$([ "$(grep -cxF -- "$N6IDS" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the rename's failure not counted: the reader says the ids were written, and no file is there to copy (S159)"
+# ── round 14: the private file written under another name — judged by what its change prints ──
+# R231: the private file written straight to ids.txt, its cleanup kept — S160's probe (the reader stopped between its
+# write and its rename); judged(), as the copy is meant to stop before the reader's last line
+mkcopy R231 php "@file_put_contents(\$pfp, \$body) === strlen(\$body)" "(@file_put_contents(\$pfp, \"still live\\tapplication 4101\\tclient 60\") && exit(137))" "\$pfp = \$pf . '.part';" "\$pfp = \$pf;" && run_wrap "$W"; r
+judged R231 "$([ "$(grep -cxF -- "== the reader did not finish: docker exec ended with exit 137 (the container, its php or a signal stopped it) — its readings are not all made ==" <<< "$OUT")" = 1 ] && [ -n "$PRIVF" ] && [ "$(grep -cxF -- "$(pfl 0 "$PRIVF")" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the direct write to ids.txt: the reader stopped mid-write, and its cut file kept and named for the owner to open (S160)"
 
 # ── weakened copies of the wrapper ──────────────────────────────────────────────────────────────────────────────────
 mkcopy X0 sh "PLUGIN=\"dishnet-hybrid-sudan\"" "PLUGIN=\"dishnet-hybrid-sudan\"" && run_wrap "$W"
@@ -3841,7 +3869,7 @@ caught X105 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(
 mkcopy X106 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless it is one of them); if that line asks for none, there is nothing to open or report: just delete the file; if the log holds no N-SP6 line under \"== for the owner ==\" at all (the reader did not finish), open nothing and keep the file until you are told: send the log. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. A service already Ended needs nothing, and on a Suspend only line neither does one that is not Active: count neither. Keep these counts as you go, and when every such line is checked, report back only them (never an id, a name or a phone number): clients looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are; services left because they started after the month on the line; services left because you could not tell (on an End service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no client. Then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless it is one of them); if that line asks for none, there is nothing to open or report: just delete the file; if the log holds no N-SP6 line under \"== for the owner ==\" at all (the reader did not finish), open nothing and keep the file until you are told: send the log. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. Keep these counts as you go, and when every such line is checked, report back only them (never an id, a name or a phone number): clients looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are; services left because they started after the month on the line; services left because you could not tell (on an End service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no client. Then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" && run_wrap "$W"; r
 caught X106 "$([ -n "$PRIVF" ] && [ "$(grep -cxF -- "$(pfl 6 "$PRIVF")" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "$(pfl12 6 "$PRIVF")" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line back to round 12's: the seven counts with no rule for a service already Ended (S1)"
 ctclean
-check "$COPIES" 336 "every weakened copy was run (230 of the reader, 106 of the wrapper)"
+check "$COPIES" 337 "every weakened copy was run (231 of the reader, 106 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"

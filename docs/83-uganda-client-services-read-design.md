@@ -1384,12 +1384,12 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    `services-path-readings-20270101T162909Z.log` was made on 1 January 2027 at 16:29:09 UTC). If that is earlier than
    when you started this run (the time `date -u` shows now, less how long ago you started it), or `ls` answers
    `No such file or directory`, this run made no log: run the same command again. Otherwise look at it with `cat`: if
-   its last line begins `== exit` or `== after`, send it that way (if it holds an `== interrupted: … ==` line, its
-   readings are not all made: once it is sent, run the same command again); if not, the run is still going: wait a few
-   minutes and `cat` it again, and if after half an hour it still does not end that way, send it as it is. Never send a
-   file whose name ends `-ids.txt`: that is the private file (step 2). If the script prints
-   `services-path-readings: REFUSED — …`, no log was made and nothing in the container or the book was changed: send
-   that one line.
+   its last line begins `== exit` or `== after`, send it that way (if it holds an `== interrupted: … ==` line, the log
+   may not hold every reading: once it is sent, run the same command again; after deployment, with `--after` (step 4
+   (a)), only when told, as its `NOT held` line says); if not, the run is still going: wait a few minutes and `cat` it
+   again, and if after half an hour it still does not end that way, send it as it is. Never send a file whose name ends
+   `-ids.txt`: that is the private file (step 2). If the script prints `services-path-readings: REFUSED — …`, no log was
+   made and nothing in the container or the book was changed: send that one line.
 2. If the log names N-SP6's private file (`/root/dnb-sales/services-path-readings-<stamp>-ids.txt`, mode 600), it stays
    on the server. It is not the log. After sending the log, open it there with `less <path>` (`q` closes it), with
    nobody else reading the screen; never take a picture of that screen or copy it into a message: carry each client
