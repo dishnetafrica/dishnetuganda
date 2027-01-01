@@ -42,19 +42,40 @@
 #       form fails "both keys set"; weakened copies (C1-C4), each caught, with the control
 #   S60 no client in the sample    S61 the private file cannot be made (a probe copy)    S62 one (c) answer failing:
 #       N-SP4 PARTIAL
-#   S0  the guard itself: no opt-in, a docker that answers, a ucrm container listed, the server's two marks (each in a
-#       mount namespace of its own), a decoy on the fake's port — each refused, with a sandbox that passes as control
+#   S0  the guard itself: no opt-in, a docker that answers, a ucrm container listed, a docker probe that ends 124 or is
+#       refused permission, a docker with no timeout to probe it, the server's two marks (/opt/dishnet itself, a git
+#       checkout; and Traefik's folder — each in a mount namespace of its own), a decoy on the fake's port — each
+#       refused, with a sandbox that passes as control; and two weakened copies of the guard (G1 the probe failing open,
+#       G2 the old .deployed-commit mark), each shown to pass where the guard refuses
 #   S63 a code with no sampled holder: no control    S64 a row left out of both (a) and (b), (c) holding it: missing,
 #       NOT CLEAN, exit 0    S65 no live service anywhere: N-SP7's control    S66 a live code the full list leaves out
 #       and asking fails (with a lead holding it; and with no sampled client holding it)    S67 a live code asked by
 #       code says none, a client's own answer holds it    S68 a live row the full list lacks    S69 --after: an
 #       installed rule that drops code 5: N-SP4 judged on it    S70 the sample drawn as N-SU6 draws it: the lines and
-#       numbers set apart    S71 a client found whose record is not read (500), and one uCRM no longer has (404)
+#       numbers set apart    S71 a client found whose record is not read (500), and one uCRM no longer has (404):
+#       the number lost to the sample makes N-SP3 and N-SP4 PARTIAL
 #   S72 the container not there, docker missing, the installed plugin incomplete: refused, no log    S73 whether the
 #       private file exists cannot be asked, or is answered wrongly    S74 docker exec's own exit codes    S75 Ctrl-C
-#       with the reader detached from the signal (as docker exec without a terminal): stopped, nothing written after
-#   S76 an installed rule giving a reason made of planted text: never printed
-# then weakened copies of the reader (R1-R54) and of the wrapper (X1-X17) — each must be caught, and each run must reach
+#       with the reader detached from the signal (as docker exec without a terminal): stopped, nothing written after,
+#       the cleaning said in the log, exit 3
+#   S76 an installed rule giving a reason made of planted text: never printed    S77 the private file kept only where
+#       the log names it
+#   Round 2 of the review — the reader: S78 a lead's live service in a full-list row with a string clientId, and a lead
+#       whose client-list row has a string id: N-SP7 INDETERMINATE, never Q3 (2)    S79 a sampled client whose (a)
+#       fails, or whose (c) fails at a live code: INDETERMINATE (at code 9, not live: the control, Q3 (2))    S80 a
+#       client record that is a 2xx with no id (HTML; JSON without one): PARTIAL, exit 3    S81 more than 500
+#       clients with the client list's second page failing: INDETERMINATE    S82 a live row the full list and the
+#       client's own (a) both lack, which (c) gives: INDETERMINATE through (c)    S83 an active line with the
+#       assistant off: set apart    S84 the channel registry's flag off with its table there (a paused line, a paused
+#       department): nothing set apart by it, with the registry on as the control
+#   Round 2 of the review — the wrapper: S85 a second Ctrl-C during the cleaning (the stop slowed): ignored, the
+#       reader shown stopped, the copy removed, exit 3    S86 a TERM to the wrapper alone: the readings finish, then
+#       it is taken, exit 0    S87 the stop refused (run as another user): said NO    S88 the stop hanging: given up
+#       after 20 s, NOT KNOWN    S89 the private folder made first by another user, its file a link to the book: not
+#       copied    S90 a private file over 1 MiB: not copied    S91 another run holding the lock: refused    S92 a
+#       process shaped as another run's reader in the container: refused    S93 that check failing: refused
+#       S94 another run's folders beside this run's: NOT CLEAN    S95 S75 with a docker client that dies of SIGINT
+# then weakened copies of the reader (R1-R65) and of the wrapper (X1-X30) — each must be caught, and each run must reach
 # the reader's last line (a crashed copy proves nothing) — with the unchanged reader and wrapper as their controls.
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
@@ -119,8 +140,26 @@ printf '%s\n' "\$*" >> "$SB/docker.log"
 [ "\$1" = exec ] || { echo "fake docker: only exec" >&2; exit 1; }; shift
 user=""; envs=(); inter=""; while :; do case "\$1" in -u) user="\$2"; shift 2 ;; -e) envs+=("\$2"); shift 2 ;; -i) inter=1; shift ;; *) break ;; esac; done
 [ "\$1" = ucrm ] || { echo "Error: No such container: \$1" >&2; exit 1; }; shift
-[ -f "$SB/dockerfail-sh" ] && [ "\$1" = sh ] && { echo "Error: container is restarting" >&2; exit 1; }
-[ -f "$SB/dockerfail-cat" ] && [ "\$1" = cat ] && { echo "Error: container is restarting" >&2; exit 1; }
+# the wrapper's first question, "is a reader of another run still running?" (its script ends echo "readers …"): failing
+# alone (dockerfail-pre); dockerfail-sh spares it, so that the run starts and every later question fails
+case "\$1 \${3:-}" in "sh "*'echo "readers '*) pre=1 ;; *) pre="" ;; esac
+[ -f "$SB/dockerfail-pre" ] && [ -n "\$pre" ] && { echo "Error: container is restarting" >&2; exit 1; }
+[ -f "$SB/dockerfail-sh" ] && [ "\$1" = sh ] && [ -z "\$pre" ] && { echo "Error: container is restarting" >&2; exit 1; }
+[ -f "$SB/dockerfail-cat" ] && { [ "\$1" = cat ] || [ "\$1" = head ]; } && { echo "Error: container is restarting" >&2; exit 1; }
+# the stop of this run's reader (its script holds kill -TERM): 2 s slow (dockerslow-stop), hanging 30 s (dockerhang-stop:
+# the wrapper's timeout must end it), or run as uid 1001, which cannot signal the reader (dockerstop-as)
+case "\$1 \${3:-}" in "sh "*"kill -TERM"*)
+  [ -f "$SB/dockerslow-stop" ] && sleep 2
+  [ -f "$SB/dockerhang-stop" ] && exec sleep 30
+  [ -f "$SB/dockerstop-as" ] && user=1001:1001 ;; esac
+# as the reader starts (the one interactive exec): another run's folders made in the container's /tmp after this run's
+# first sweep (plantextra: one private folder, two copy folders), or this run's private folder made first by uid 1001,
+# its ids.txt a link to the book (plantlink)
+if [ -n "\$inter" ]; then
+  tmpd=""; for e in "\${envs[@]}"; do case "\$e" in TMPDIR=*) tmpd="\${e#TMPDIR=}" ;; esac; done; tok="\${@: -1}"
+  if [ -f "$SB/plantextra" ]; then for k in sp-private-0123456789ab sp-book-0123456789ab sp-book-0123456789ac; do mkdir -p "\$tmpd/\$k"; : > "\$tmpd/\$k/f"; chown -R 1000:1000 "\$tmpd/\$k"; chmod 700 "\$tmpd/\$k"; done; fi
+  if [ -f "$SB/plantlink" ]; then mkdir -m 755 "\$tmpd/sp-private-\$tok"; ln -s "$D/plugin.sqlite3" "\$tmpd/sp-private-\$tok/ids.txt"; chown -h 1001:1001 "\$tmpd/sp-private-\$tok/ids.txt" "\$tmpd/sp-private-\$tok"; fi
+fi
 # the question "did the reader write the private file?" alone: failing (dockerfail-ask), or answered no (dockerlie-ask)
 case "\$1 \${3:-}" in "sh "*"then echo yes"*)
   [ -f "$SB/dockerfail-ask" ] && { echo "Error: container is restarting" >&2; exit 1; }
@@ -131,7 +170,8 @@ case "\$1 \${3:-}" in "sh "*"then echo yes"*)
 umask 022   # a container's own umask: docker exec does not carry the wrapper's 077 into it
 E=(env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/tmp "\${envs[@]}")
 if [ -n "\$inter" ] && [ -f "$SB/dockerdetach" ]; then
-  trap 'exit 130' INT
+  # a docker client that catches SIGINT and exits 130 (by default), or one that dies of it (dockerdie)
+  if [ -f "$SB/dockerdie" ]; then trap 'trap - INT; kill -INT \$\$' INT; else trap 'exit 130' INT; fi
   setsid setpriv --reuid="\${user%%:*}" --regid="\${user##*:}" --clear-groups "\${E[@]}" "\$@" <&0 & wait \$!; exit \$?
 fi
 if [ -n "\$user" ]; then exec setpriv --reuid="\${user%%:*}" --regid="\${user##*:}" --clear-groups "\${E[@]}" "\$@"; else exec "\${E[@]}" "\$@"; fi
@@ -220,13 +260,18 @@ trapin() {  # $1 = the wrapper to copy; sets W
   printf '%s\n' '<?php' '$d = getenv("TMPDIR") . "/sp-book-trap00000001"; @mkdir($d, 0700); touch($d . "/book.sqlite3"); echo "TRAPMARK\n"; sleep(30); echo "== done: stand-in ==\n";' > "$d/services-path-readings.php"
   W="$d/services-path-readings.sh"
 }
-trap_run() {  # runs $W, signals it, waits; sets TRAPLOG
+trap_run() {  # runs $W in a session of its own, as a terminal's foreground job has it (SIGINT and SIGPIPE at their
+  # defaults: Python ignores SIGPIPE, and exec keeps that), signals it once its log shows TRAPMARK — TRAPSIG (INT by
+  # default), to the whole session, or with TRAPWHO=main to the wrapper's own process alone — and again TRAPAGAIN
+  # seconds later to the whole session when that is set; waits; sets TRAPLOG, TRAPRC and TRAPOUT (its terminal)
   rm -f "$SB/logs/"services-path-readings-*; : > "$SB/docker.log"
   PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_SP_TMP="$SB/ctmp" \
-    python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$W" > "$SB/trap.out" 2>&1 < /dev/null & local sp=$!
+    python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.signal(signal.SIGPIPE, signal.SIG_DFL); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$W" > "$SB/trap.out" 2>&1 < /dev/null & local sp=$!
   local n=0; until grep -qs TRAPMARK "$SB/logs/"services-path-readings-*.log || [ "$n" -ge 150 ]; do sleep 0.1; n=$((n + 1)); done
-  kill -INT -- "-$sp" 2>/dev/null; wait "$sp" 2>/dev/null
-  TRAPLOG="$(cat "$SB/logs/"services-path-readings-*.log 2>/dev/null)"
+  if [ "${TRAPWHO:-group}" = main ]; then kill -"${TRAPSIG:-INT}" "$sp" 2>/dev/null; else kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
+  if [ -n "${TRAPAGAIN:-}" ]; then sleep "$TRAPAGAIN"; kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
+  wait "$sp" 2>/dev/null; TRAPRC=$?
+  TRAPLOG="$(cat "$SB/logs/"services-path-readings-*.log 2>/dev/null)"; TRAPOUT="$(cat "$SB/trap.out" 2>/dev/null)"
 }
 # S75 and X13: a stand-in reader that says TRAPMARK, then 3 s later (unless it was stopped) writes this run's private
 # folder of ids, as a reader the signal never reached would; run with the fake docker's dockerdetach switch.
@@ -235,6 +280,20 @@ detachin() {  # $1 = the wrapper to copy; sets W
   printf '%s\n' '<?php' 'echo "TRAPMARK\n"; sleep(3); $d = getenv("TMPDIR") . "/sp-private-" . $argv[5]; @mkdir($d, 0700); file_put_contents($d . "/ids.txt", "late\n"); sleep(3); echo "== done: stand-in ==\n";' > "$d/services-path-readings.php"
   W="$d/services-path-readings.sh"
 }
+# S86 and X18: a stand-in reader that says TRAPMARK, then 3 s later its last line, as a reader the signal never reached
+termin() {  # $1 = the wrapper to copy; sets W
+  local d="$SB/w-term"; rm -rf "$d"; mkdir -p "$d"; cp "$1" "$d/services-path-readings.sh"
+  printf '%s\n' '<?php' 'echo "TRAPMARK\n"; sleep(3); echo "== done: stand-in ==\n";' > "$d/services-path-readings.php"
+  W="$d/services-path-readings.sh"
+}
+# S91 and X24: the lock held by a process of the harness's own, until lockfree (flock -o: only that process holds it)
+lockhold() { flock -o "$SB/logs/.services-path-readings.lock" sleep 30 & LKP=$!; local n=0; while flock -n "$SB/logs/.services-path-readings.lock" true 2>/dev/null && [ "$n" -lt 50 ]; do sleep 0.1; n=$((n + 1)); done; }
+lockwait() { local n=0; until flock -n "$SB/logs/.services-path-readings.lock" true 2>/dev/null || [ "$n" -ge 100 ]; do sleep 0.1; n=$((n + 1)); done; }
+lockfree() { pkill -P "$LKP" 2>/dev/null; kill "$LKP" 2>/dev/null; wait "$LKP" 2>/dev/null; LKP=""; }
+# S92 and X25: a process shaped as another run's reader (its arguments "-- <plugin> <data dir> <days> <0|1> <12 hex>"),
+# as the book's owner, until shapefree
+shapehold() { setpriv --reuid=1000 --regid=1000 --clear-groups php -r 'sleep(30);' -- "$P" "$D" 14 0 abcdef012345 >/dev/null 2>&1 & SHP=$!; sleep 0.3; }
+shapefree() { kill "$SHP" 2>/dev/null; wait "$SHP" 2>/dev/null; SHP=""; }
 standin_left() {  # the detached stand-in of the last trap_run, found by its run's token: prints "alive" or "gone" as it is
   # now, then waits for it to end by itself (at most 10 s; then it is killed: the harness started it)
   local tok n=0 st=gone; tok="$(grep -E '^exec -i ' "$SB/docker.log" | tail -1 | awk '{print $NF}')"
@@ -256,7 +315,7 @@ mode() { stat -c '%a' "$1" 2>/dev/null; }
 gtry() { GOUT="$("$@" 2>&1)"; GRC=$?; }   # S0: a command and its exit
 ctclean() { find "$SB/ctmp" -mindepth 1 -maxdepth 1 -name 'sp-*' -exec rm -rf {} +; }   # as root: what a scenario left on purpose
 for f in ok bad check has hasnt scen scen_close build snap rowsdump run_wrap leaks privacy ended leftover gets notget twice setmeta edit \
-         mkcopy caught yn ny standin trapin trap_run walplant walsum mainsum instlib uninstlib mode ctclean privrec detachin standin_left gtry; do
+         mkcopy caught yn ny standin trapin trap_run walplant walsum mainsum instlib uninstlib mode ctclean privrec detachin standin_left gtry termin lockhold lockwait lockfree shapehold shapefree; do
   declare -F "$f" >/dev/null || { echo "harness: $f is not defined before the first scenario"; exit 2; }
 done
 TMPD=""
@@ -276,12 +335,13 @@ DWORDS="  (d) status[]=1 against statuses[]=1: ignored: 6 · not telling (no row
 N7="  12 client(s) read, to the list's end; isLead true: 1; isLead absent: 1; clients with a live service (the full services list): 7"
 Q32="  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): (2)"
 Q31="  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): (1)"
+WHONOID="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 6 · several clients: 1 · no client: 1 · one client, no id: 1"
 REQ='  uCRM: 170 GET, 5 answered from memory, 11 failed (no connection or an HTTP error), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
 PRIVWANT="$(printf 'still live\tapplication 4101\tclient 6001\tcancelled 2026-12\tend_service\nnone live\tapplication 4102\tclient 6003\tcancelled 2026-12\tsuspend_only\nstill live\tapplication 4103\tclient 6004\tcancelled 2026-11\tend_service\nnone live\tapplication 4107\tclient 6099\tcancelled 2026-11\tend_service\nnone live\tapplication 4108\tclient 6006\tcancelled 2026-10\tsuspend_only\nnone live\tapplication 4109\tclient 6005\tcancelled no date\tend_service')"
 
 # ── S0: the guard ────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S0 "the guard: each refusal, with this sandbox passing as the control" 16
-GS=yes-this-is-not-the-server; mkdir -p "$SB/gt/d1" "$SB/gt/d2" "$SB/gt/ov"
+scen S0 "the guard: each refusal, with this sandbox passing as the control" 24
+GS=yes-this-is-not-the-server; mkdir -p "$SB/gt/d1" "$SB/gt/d2" "$SB/gt/d3" "$SB/gt/d4" "$SB/gt/d5" "$SB/gt/ov"
 gtry env -u SPR_SANDBOX bash -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
 check "$GRC" 2 "S0: no opt-in: refused"
 has "$GOUT" "set SPR_SANDBOX=yes-this-is-not-the-server" "S0: no opt-in: the reason"
@@ -291,14 +351,47 @@ printf '#!/bin/sh\nexit 0\n' > "$SB/gt/d1/docker"; chmod 755 "$SB/gt/d1/docker"
 gtry env PATH="$SB/gt/d1:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
 check "$GRC" 2 "S0: a docker whose info answers: refused"
 has "$GOUT" "a real docker answers here" "S0: the reason"
-printf '#!/bin/sh\ncase "$1" in ps) echo other; echo ucrm; exit 0 ;; esac\nexit 1\n' > "$SB/gt/d2/docker"; chmod 755 "$SB/gt/d2/docker"
+printf '#!/bin/sh\ncase "$1" in ps) echo other; echo ucrm; exit 0 ;; esac\necho "Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?" >&2; exit 1\n' > "$SB/gt/d2/docker"; chmod 755 "$SB/gt/d2/docker"
 gtry env PATH="$SB/gt/d2:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
-check "$GRC" 2 "S0: a container named ucrm listed (info failing): refused"
+check "$GRC" 2 "S0: a container named ucrm listed (info failing for want of a daemon): refused"
 has "$GOUT" "a container named ucrm is listed here" "S0: the reason"
+# a probe that fails for any reason but no daemon to reach is refused (F14): timeout's 124, and a refused permission
+printf '#!/bin/sh\nexit 124\n' > "$SB/gt/d3/docker"; chmod 755 "$SB/gt/d3/docker"
+gtry env PATH="$SB/gt/d3:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
+check "$GRC" 2 "S0: a docker whose probe ends 124 (as timeout's own end): refused"
+has "$GOUT" "did not answer in time or could not run" "S0: the reason"
+printf '#!/bin/sh\necho "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock" >&2; exit 1\n' > "$SB/gt/d4/docker"; chmod 755 "$SB/gt/d4/docker"
+gtry env PATH="$SB/gt/d4:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
+check "$GRC" 2 "S0: a docker refused permission (a daemon may be there): refused"
+has "$GOUT" "failed for a reason other than no daemon to reach" "S0: the reason"
+# a docker binary, and no timeout to probe it with: refused (a PATH of nothing but that docker; bash named by its path)
+printf '#!/bin/sh\necho "Cannot connect to the Docker daemon at unix:///var/run/docker.sock." >&2; exit 1\n' > "$SB/gt/d5/docker"; chmod 755 "$SB/gt/d5/docker"
+gtry env PATH="$SB/gt/d5" SPR_SANDBOX="$GS" "$(command -v bash)" -c '. "$1/guard.sh"; echo PASSED' _ "$HERE"
+check "$GRC" 2 "S0: a docker and no timeout: refused"
+has "$GOUT" "and timeout is not" "S0: the reason"
+# two weakened copies of the guard (F14), each run where the real one refuses: the probe failing open on any failure,
+# and the mark the server does not have
+mkdir -p "$SB/gt/g1" "$SB/gt/g2"; cp "$HERE/guard.sh" "$SB/gt/g1/"; cp "$HERE/guard.sh" "$SB/gt/g2/"
+edit "$SB/gt/g1/guard.sh" '  spr_err="$(timeout -k 5 20 "$spr_real_docker" info 2>&1 >/dev/null)"; spr_rc=$?
+  [ "$spr_rc" = 0 ] && spr_guard_fail "a real docker answers here ($spr_real_docker info)"
+  case "$spr_rc" in 124|125|126|127|137) spr_guard_fail "a docker here did not answer in time or could not run ($spr_real_docker info: exit $spr_rc)" ;; esac
+  case "$spr_err" in
+    *"Cannot connect to the Docker daemon"*|*"failed to connect to the docker API"*"connect: no such file or directory"*|*"failed to connect to the docker API"*"connect: connection refused"*) ;;
+    *) spr_guard_fail "a docker here failed for a reason other than no daemon to reach ($spr_real_docker info: exit $spr_rc)" ;;
+  esac
+' '  timeout -k 5 20 "$spr_real_docker" info >/dev/null 2>&1 && spr_guard_fail "a real docker answers here ($spr_real_docker info)"
+' || bad "S0: G1 could not be made"
+gtry env PATH="$SB/gt/d3:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$SB/gt/g1"; G1A="$GRC"
+gtry env PATH="$SB/gt/d4:$PATH" SPR_SANDBOX="$GS" bash -c '. "$1/guard.sh"; echo PASSED' _ "$SB/gt/g1"
+check "$G1A:$GRC:$GOUT" "0:0:PASSED" "S0: G1 caught — the guard probing as before (any failure passes) lets 124 and a refused permission through"
+edit "$SB/gt/g2/guard.sh" 'for spr_mark in /opt/dishnet /etc/easypanel/traefik/config; do' 'for spr_mark in /opt/dishnet/.deployed-commit /etc/easypanel/traefik/config; do' || bad "S0: G2 could not be made"
+gtry unshare -m bash -c 'mount -t tmpfs tmpfs /opt && mkdir -p /opt/dishnet/.git && SPR_SANDBOX="$2" bash -c ". \"\$1/guard.sh\"; echo PASSED" _ "$1"' _ "$SB/gt/g2" "$GS"
+check "$GRC:$GOUT" "0:PASSED" "S0: G2 caught — the old mark (.deployed-commit) lets the server's checkout through"
 # the server's marks, each in a mount namespace of this test's own (the host's /opt and /etc are never touched)
-gtry unshare -m bash -c 'mount -t tmpfs tmpfs /opt && mkdir -p /opt/dishnet && : > /opt/dishnet/.deployed-commit && SPR_SANDBOX="$2" bash -c ". \"\$1/guard.sh\"; echo PASSED" _ "$1"' _ "$HERE" "$GS"
-check "$GRC" 2 "S0: /opt/dishnet/.deployed-commit: refused"
-has "$GOUT" "/opt/dishnet/.deployed-commit exists" "S0: the reason"
+# /opt/dishnet itself is the mark (F14): on the server it is a git checkout, and .deployed-commit is never written there
+gtry unshare -m bash -c 'mount -t tmpfs tmpfs /opt && mkdir -p /opt/dishnet/.git && SPR_SANDBOX="$2" bash -c ". \"\$1/guard.sh\"; echo PASSED" _ "$1"' _ "$HERE" "$GS"
+check "$GRC" 2 "S0: /opt/dishnet (a checkout, no .deployed-commit in it): refused"
+has "$GOUT" "/opt/dishnet exists" "S0: the reason"
 gtry unshare -m bash -c 'mount -t tmpfs tmpfs /opt && SPR_SANDBOX="$2" bash -c ". \"\$1/guard.sh\"; echo PASSED" _ "$1"' _ "$HERE" "$GS"
 check "$GRC:$GOUT" "0:PASSED" "S0: the control: the same namespace without the mark passes"
 gtry unshare -m bash -c 'mount -t tmpfs tmpfs "$3" && mkdir -p "$3/u/easypanel/traefik/config" "$3/w" && mount -t overlay overlay -o "lowerdir=/etc,upperdir=$3/u,workdir=$3/w" /etc && SPR_SANDBOX="$2" bash -c ". \"\$1/guard.sh\"; echo PASSED" _ "$1"' _ "$HERE" "$GS" "$SB/gt/ov"
@@ -1016,10 +1109,13 @@ has "$OUT" "  7 distinct client(s) from the chats" "S70: the chats' clients"
 check "$(gets)" 170 "S70: 170 GETs, as without them"
 check "$RC" 0 "S70: exit 0"
 
-scen S71 "a client found whose record is not read (500), and one uCRM no longer has (404)" 8
+scen S71 "a client found whose record is not read (500), and one uCRM no longer has (404)" 10
 build rec500; run_wrap "$WRAP"
 has "$OUT" "$WHO500" "S71: counted apart"
 has "$OUT" "  PARTIAL — 1 client(s) found whose record could not be read: not in the sample, as N-SU6 leaves them out" "S71: PARTIAL"
+# the number lost to the sample is lost to N-SP3 and N-SP4 too: PARTIAL, never CLEAN over a sample with a hole (F3)
+has "$OUT" "  N-SP3: PARTIAL — (read): 10; control 9 client(s) holding a service (the sample lost 1 number(s))" "S71: N-SP3 PARTIAL for the owner"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 — PARTIAL (the sample lost 1 number(s))" "S71: N-SP4 PARTIAL for the owner"
 has "$OUT" "  6 distinct client(s) from the chats" "S71: not sampled from its chat"
 check "$RC" 3 "S71: exit 3"
 build rec404; run_wrap "$WRAP"; build
@@ -1027,6 +1123,82 @@ has "$OUT" "$WHO" "S71: a 404 is an answer: the index row kept"
 has "$OUT" "  of the clients: 1 that uCRM no longer has (404): sampled from the client index row, as the worker keeps it" "S71: said"
 has "$OUT" "  7 distinct client(s) from the chats" "S71: sampled"
 check "$RC" 0 "S71: exit 0"
+
+# ── round 2 of the review: N-SP7 over rows it could not read, the sample's losses, the lines set apart ────────────────
+scen S78 "a lead's live service in a row the full services list gives unreadably, and a lead the client list gives unreadably: never Q3 (2)" 11
+build leadlive nochat405; run_wrap "$WRAP"
+has "$OUT" "  uCRM leads holding a live service: 1" "S78: the control: the lead's live service counted where the full list reads it"
+has "$OUT" "$Q31" "S78: the control: Q3 (1)"
+build leadlive bstrlead nochat405; run_wrap "$WRAP"
+has "$OUT" "  14 service row(s) read, to the list's end; by code: 1: 6 · 2: 2 · 3: 1 · 4: 1 · 5: 1 · 6: 1 · 7: 1; 1 row(s) with no integer clientId, id or status, not counted" "S78: the row counted apart"
+has "$OUT" "  INDETERMINATE — 1 row(s) of the full services list could not be read (no integer clientId, id or status): a live service there is not counted" "S78: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S78: Q3 (1), never (2) on a count of 0 that left the row out"
+check "$RC" 3 "S78: exit 3"
+build leadlive lead2; run_wrap "$WRAP"
+has "$OUT" "  uCRM leads holding a live service: 1" "S78: the control: with a second lead, the first's live service counted"
+build leadlive clodd lead2; run_wrap "$WRAP"; build
+has "$OUT" "  11 client(s) read, to the list's end; 1 row(s) with no integer id, not counted; isLead true: 1; isLead absent: 0; clients with a live service (the full services list): 8" "S78: the client row counted apart"
+has "$OUT" "  INDETERMINATE — 1 row(s) of the client list could not be read (no integer id): a lead there is not counted" "S78: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S78: Q3 (1), never (2) with the lead's row unread"
+check "$RC" 3 "S78: exit 3"
+
+scen S79 "a sampled client whose own answer was not read ((a) failing, or (c) failing at a live code): never Q3 (2)" 7
+build a500; run_wrap "$WRAP"
+has "$OUT" "  INDETERMINATE — 1 sampled client(s) whose own answer could not be read ((a), or (c) at a live code): the full services list is not checked against them" "S79: (a) failing: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S79: (a) failing: Q3 (1)"
+build c500k1; run_wrap "$WRAP"
+has "$OUT" "  INDETERMINATE — 1 sampled client(s) whose own answer could not be read ((a), or (c) at a live code): the full services list is not checked against them" "S79: (c) failing at code 1: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S79: (c) failing at code 1: Q3 (1)"
+check "$RC" 3 "S79: exit 3"
+build c500; run_wrap "$WRAP"; build
+hasnt "$OUT" "sampled client(s) whose own answer could not be read" "S79: the control: (c) failing at code 9, not a live code: not counted"
+has "$OUT" "$Q32" "S79: the control: Q3 (2)"
+
+scen S80 "a client found whose record is a 2xx with no id (not JSON, or JSON without one): PARTIAL, exit 3" 9
+build recnojson; run_wrap "$WRAP"
+has "$OUT" "$WHONOID" "S80: not JSON: counted apart"
+has "$OUT" "  PARTIAL — 1 client(s) found whose record gave no id (a 2xx that is not JSON, or a record without an id): not in the sample, as N-SU6 leaves them out" "S80: not JSON: PARTIAL"
+has "$OUT" "  the sample: 9 of 9 number(s) read, 6 client(s) from the chats — PARTIAL (1 record(s) without an id)" "S80: not JSON: for the owner"
+has "$OUT" "  N-SP3: PARTIAL — (read): 10; control 9 client(s) holding a service (the sample lost 1 number(s))" "S80: not JSON: N-SP3 PARTIAL"
+check "$RC" 3 "S80: not JSON: exit 3"
+build recnoid; run_wrap "$WRAP"; build
+has "$OUT" "$WHONOID" "S80: no id: counted apart"
+has "$OUT" "  PARTIAL — 1 client(s) found whose record gave no id (a 2xx that is not JSON, or a record without an id): not in the sample, as N-SU6 leaves them out" "S80: no id: PARTIAL"
+has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 — PARTIAL (the sample lost 1 number(s))" "S80: no id: N-SP4 PARTIAL"
+check "$RC" 3 "S80: no id: exit 3"
+
+scen S81 "more than 500 clients, the client list's second page failing: INDETERMINATE, never Q3 (2)" 6
+build bigcl; run_wrap "$WRAP"
+has "$OUT" "  612 client(s) read, to the list's end; isLead true: 1; isLead absent: 1; clients with a live service (the full services list): 7" "S81: the control: both pages read"
+has "$OUT" "$Q32" "S81: the control: Q3 (2)"
+build bigcl cl2fail; run_wrap "$WRAP"; build
+has "$OUT" "  500 client(s) read; isLead true: 1; isLead absent: 1; clients with a live service (the full services list): 7" "S81: one page read, not to the list's end"
+has "$OUT" "  INDETERMINATE — the client list is incomplete: page 2: HTTP 500" "S81: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S81: Q3 (1)"
+check "$RC" 3 "S81: exit 3"
+
+scen S82 "a live row the full list and the client's own (a) both lack, which (c) gives: INDETERMINATE through (c)" 4
+build bomit6001 aomit6001; run_wrap "$WRAP"; build
+has "$OUT" "  INDETERMINATE — the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1" "S82: N-SP7 INDETERMINATE"
+has "$OUT" "$Q31" "S82: Q3 (1)"
+has "$OUT" "  N-SP4: NOT CLEAN — missing 1: 1; cut 0;" "S82: N-SP4 sees the row (a) lacks"
+check "$RC" 3 "S82: exit 3"
+
+scen S83 "a line that is active with the assistant off (ai_enabled 0): set apart, named" 3
+build apart aioff; run_wrap "$WRAP"; build
+has "$OUT" "  set apart, as N-SU6 sets them apart: a staff member's number: 1 · line sales-7 (the assistant is off there): 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes: 1 · the accounts line (N-SU6 reads sales and support only): 1" "S83: named"
+has "$OUT" "$WHO" "S83: who each number is: not looked up"
+check "$RC" 0 "S83: exit 0"
+
+scen S84 "the channel registry's flag off with its table there (a paused line, a paused department): nothing set apart by it" 6
+build apart salespaused; run_wrap "$WRAP"
+has "$OUT" "  set apart, as N-SU6 sets them apart: line sales (paused): 11 · line sales-7 (paused): 1 · the accounts line (N-SU6 reads sales and support only): 1" "S84: the control: the registry on, the paused department and line set apart"
+build apart regoff salespaused; run_wrap "$WRAP"; build
+has "$OUT" "  16 chat(s) with a message from the customer; on other lines, not a WhatsApp role and not read (other: 1 · sales-7: 1)" "S84: sales-7 a line of no role, as without the registry"
+has "$OUT" "  set apart, as N-SU6 sets them apart: a staff member's number: 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes: 1 · the accounts line (N-SU6 reads sales and support only): 1" "S84: no line set apart by the registry"
+has "$OUT" "  9 number(s) wrote in on the sales and support lines; 9 read (the most recent 100 at most)" "S84: the sales line read"
+has "$OUT" "$WHO" "S84: who each number is"
+check "$RC" 0 "S84: exit 0"
 
 # ── the wrapper: refusals, the private file, docker's own exits, Ctrl-C ───────────────────────────────────────────────
 scen S72 "the container not there, docker missing, the installed plugin incomplete: refused, no log" 12
@@ -1074,13 +1246,15 @@ check "$RC" 3 "S74: 1 is exit 3, never the wrapper's refusal"
 echo 126 > "$SB/dockerexit"; run_wrap "$WRAP"; rm -f "$SB/dockerexit"
 check "$RC" 3 "S74: 126 is exit 3"
 
-scen S75 "Ctrl-C with the reader detached from the signal: stopped by its token, nothing written after" 5
+scen S75 "Ctrl-C with the reader detached from the signal: stopped by its token, nothing written after" 7
 : > "$SB/dockerdetach"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach"
 check "$(standin_left)" gone "S75: the reader not alive once the wrapper ended"
 check "$(leftover)" 0 "S75: nothing written in the container's /tmp after the wrapper ended"
 has "$TRAPLOG" "TRAPMARK" "S75: the reader was running when the signal came"
 hasnt "$TRAPLOG" "== done: stand-in" "S75: the reader never reached its end"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" 0 "S75: no private file kept"
+has "$TRAPLOG" "== after the interruption: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S75: the cleaning, said in the log"
+check "$TRAPRC" 3 "S75: exit 3 (the readings cut short by the signal, however the shell saw it)"
 ctclean
 
 scen S76 "an installed rule giving a reason made of planted text and digits: never printed" 4
@@ -1096,11 +1270,93 @@ mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application an
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S77: not named, so not kept (nor a part file)"
 check "$(leftover)" 0 "S77: the container's folder removed"
 check "$RC" 0 "S77: exit 0 (the copy was made; only its naming line is missing)"
+
+# ── round 2 of the review: the wrapper's signals, its cleaning, the private file's shape, one run at a time ───────────
+scen S85 "a second Ctrl-C while the cleaning runs: ignored, the reader found stopped, the copy removed, exit 3" 6
+: > "$SB/dockerslow-stop"; trapin "$WRAP"; TRAPAGAIN=1 trap_run; rm -f "$SB/dockerslow-stop"
+check "$(leftover)" 0 "S85: the copy removed"
+has "$TRAPLOG" "== after the interruption: this run's reader in the container stopped: yes · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==" "S85: the cleaning, said in the log"
+has "$TRAPLOG" "== interrupted: the readings were stopped by a signal (exit 130, INT) — the log above is incomplete; the line below says what was cleaned up — send the log ==" "S85: interrupted, said in the log"
+hasnt "$TRAPLOG" "== done: stand-in" "S85: the reader was stopped before its end"
+has "$TRAPOUT" "== interrupted: the readings were stopped by a signal — the log is incomplete ==" "S85: said on the terminal"
+check "$TRAPRC" 3 "S85: exit 3, never 130"
+
+scen S86 "a TERM to the wrapper alone: the readings finish, then it is taken" 5
+termin "$WRAP"; TRAPSIG=TERM TRAPWHO=main trap_run
+has "$TRAPLOG" "== done: stand-in ==" "S86: the reader reached its end"
+has "$TRAPLOG" "== exit 0 ==" "S86: the readings' own end reached"
+has "$TRAPLOG" "  NOTE: a TERM reached this script while the readings ran: it was taken when they had ended" "S86: said"
+has "$TRAPLOG" "== after the interruption: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S86: the cleaning, said"
+check "$TRAPRC" 0 "S86: exit 0: every reading the stand-in makes was made"
+
+scen S87 "the reader not stopped (the stop refused its signals): said NO, exit 3" 3
+: > "$SB/dockerdetach"; : > "$SB/dockerstop-as"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach" "$SB/dockerstop-as"
+has "$TRAPLOG" "this run's reader in the container stopped: NO (1 process(es) of this run still running)" "S87: said"
+check "$(standin_left)" alive "S87: indeed still running (the harness ends it)"
+check "$TRAPRC" 3 "S87: exit 3"
+ctclean
+
+scen S88 "the stop hanging: given up after 20 s, said NOT KNOWN" 4
+: > "$SB/dockerhang-stop"; trapin "$WRAP"; T0="$(date +%s)"; trap_run; T1="$(date +%s)"; rm -f "$SB/dockerhang-stop"
+has "$TRAPLOG" "this run's reader in the container stopped: NOT KNOWN (the container could not be asked)" "S88: said"
+check "$([ $((T1 - T0)) -lt 28 ] && echo bounded || echo "$((T1 - T0)) s")" bounded "S88: the call given up (the run ended within 28 s; the call hangs 30 s)"
+check "$(leftover)" 0 "S88: the sweeps after it still ran"
+check "$TRAPRC" 3 "S88: exit 3"
+
+scen S89 "N-SP6's private folder made first by another user, its file a link to the book: not copied" 5
+: > "$SB/plantlink"; run_wrap "$WRAP"; rm -f "$SB/plantlink"
+has "$OUT" "== NOT CLEAN: N-SP6's private file is not a regular file of the book's owner of at most 1 MiB in a folder of the owner's of mode 700 (something else made it, or it is too large): not copied, none was kept here — send the log ==" "S89: said"
+check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S89: nothing kept here"
+has "$OUT" "== NOT CLEAN: a private folder of ids may remain in the container's $SB/ctmp (1 folder(s) could not be removed) — send the log ==" "S89: the planted folder, not the owner's, cannot be removed: said"
+has "$LOGT" "is not a regular file of the book's owner" "S89: in the log too"
+check "$RC" 3 "S89: exit 3"
+ctclean
+
+scen S90 "N-SP6's private file over 1 MiB (a probe copy of the reader writing 1.2 MB): not copied" 3
+mkcopy S90 php '        $written = @file_put_contents($pf, implode("\n", $lines) . "\n") !== false && @chmod($pf, 0600);' '        $written = @file_put_contents($pf, str_repeat("x\n", 600000)) !== false && @chmod($pf, 0600);' && run_wrap "$W"
+has "$OUT" "== NOT CLEAN: N-SP6's private file is not a regular file of the book's owner of at most 1 MiB in a folder of the owner's of mode 700 (something else made it, or it is too large): not copied, none was kept here — send the log ==" "S90: said"
+check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S90: nothing kept here"
+check "$RC" 3 "S90: exit 3"
+
+scen S91 "another run of this script under way here (it holds the lock): refused, no log" 4
+lockhold; run_wrap "$WRAP"; lockfree
+check "$RC" 1 "S91: refused"
+has "$OUT" "another run of this script is under way here" "S91: the reason"
+check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S91: no log made"
+check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S91: the reader never run"
+
+scen S92 "a reader of another run still running in the container: refused, no log" 4
+shapehold; run_wrap "$WRAP"; shapefree
+check "$RC" 1 "S92: refused"
+has "$OUT" "a reader of another run of this script is still running in the 'ucrm' container" "S92: the reason"
+check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S92: no log made"
+check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S92: the reader never run"
+
+scen S93 "that check failing (the container not answering it): refused, no log" 3
+: > "$SB/dockerfail-pre"; run_wrap "$WRAP"; rm -f "$SB/dockerfail-pre"
+check "$RC" 1 "S93: refused"
+has "$OUT" "whether a reader of another run is still running in the 'ucrm' container could not be checked" "S93: the reason"
+check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S93: no log made"
+
+scen S94 "another run's folders in the container's /tmp beside this run's, after its first sweep: NOT CLEAN, exit 3" 4
+: > "$SB/plantextra"; run_wrap "$WRAP"; rm -f "$SB/plantextra"
+has "$OUT" "== NOT CLEAN: the container's $SB/ctmp held 2 folder(s) of one kind (copy of the book) after the reader, more than this run makes: another run's were removed, unseen — send the log ==" "S94: the copies, said"
+has "$OUT" "== NOT CLEAN: the container's $SB/ctmp held 2 folder(s) of one kind (private folder of ids) after the reader, more than this run makes: another run's were removed, unseen — send the log ==" "S94: the private folders, said"
+check "$(leftover)" 0 "S94: none left"
+check "$RC" 3 "S94: exit 3"
+
+scen S95 "Ctrl-C with a docker client that dies of SIGINT (S75's other form): interrupted, the reader stopped, exit 3" 4
+: > "$SB/dockerdetach"; : > "$SB/dockerdie"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach" "$SB/dockerdie"
+check "$(standin_left)" gone "S95: the reader not alive once the wrapper ended"
+has "$TRAPLOG" "== interrupted: the readings were stopped by a signal (exit 130, INT)" "S95: interrupted, said"
+has "$TRAPLOG" "== after the interruption: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S95: the cleaning, said"
+check "$TRAPRC" 3 "S95: exit 3"
+ctclean
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R54) and of the wrapper (X1-X17), each with its control"
+echo "-- the weakened copies of the reader (R1-R65) and of the wrapper (X1-X30), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # the controls: the unchanged reader and wrapper, through the same machinery, are NOT caught by the tests below
@@ -1167,7 +1423,7 @@ build south; mkcopy R26 php "        if (!\$c1 || \$c0) { \$ind[] = \$name;" "  
 caught R26 "$(ny "  INDETERMINATE — not read, or its controls do not hold: Part U, Part E, install authorisation")" "N-SP5's controls not checked"
 build manual; mkcopy R27 php "        return \$h === 'x-auth-token' ? 'manual (crm_base_url and crm_auth_token)'" "        return false ? 'manual (crm_base_url and crm_auth_token)'" && run_wrap "$W"; build; r
 caught R27 "$(ny "${N1PC}manual (crm_base_url and crm_auth_token)")" "N-SP1 not read off the client the installed code builds"
-build a500; mkcopy R28 php "        if (!\$r['a']->ok()) { if (\$r['acut'] || in_array(\$r['a']->why(), ['no connection', 'failed', 'no uCRM client'], true) || strncmp(\$r['a']->why(), 'threw ', 6) === 0) \$lost++; else \$refused++; }" "        if (!\$r['a']->ok()) { \$refused++; }" "    \$n3Clean = \$notReached === 0 && \$lost === 0 && \$refused === 0 && \$held > 0;" "    \$n3Clean = \$notReached === 0 && \$lost === 0 && \$held > 0;" && run_wrap "$W"; build; r
+build a500; mkcopy R28 php "        if (!\$r['a']->ok()) { if (\$r['acut'] || in_array(\$r['a']->why(), ['no connection', 'failed', 'no uCRM client'], true) || strncmp(\$r['a']->why(), 'threw ', 6) === 0) \$lost++; else \$refused++; }" "        if (!\$r['a']->ok()) { \$refused++; }" "    \$n3Clean = \$notReached === 0 && \$lost === 0 && \$refused === 0 && \$held > 0 && \$sampleLost === 0;" "    \$n3Clean = \$notReached === 0 && \$lost === 0 && \$held > 0 && \$sampleLost === 0;" && run_wrap "$W"; build; r
 caught R28 "$(ny "  NOT CLEAN — 1 client(s) refused by the rule")" "a refusal taken for CLEAN"
 build a500; mkcopy R29 php "                else { \$o = 'unread'; bump(\$unreadWhy, safeWhy(\$res->why())); }" "                else { \$o = 'none live'; }" && run_wrap "$W"; build; r
 caught R29 "$(ny "  in all: still live: 1 · none live: 4 · unread: 1 (unread: HTTP 500: 1)")" "N-SP6: a client whose services were not read counted none live"
@@ -1230,13 +1486,116 @@ caught R53 "$(ny "$WHO500")" "the sample: a client whose record was not read sam
 # F15: the reasons an installed rule gives are printed only as known words
 instlib "$SB/lib-plant.php"; build strstatus; mkcopy R54 php "    return 'another reason (not printed)';" "    return \$w;" && run_wrap "$W" --after; build; uninstlib; r
 caught R54 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "an installed rule's own reason printed: planted text reaches the log"
+# round 2 (F1): N-SP7 over rows it could not read — each line that makes it INDETERMINATE, reverted
+CA="$(cat <<'EOS'
+    if ($bOdd > 0) $ind[] = $bOdd . ' row(s) of the full services list could not be read (no integer clientId, id or status): a live service there is not counted';
+EOS
+)"
+build leadlive bstrlead nochat405; mkcopy R55 php "$CA" "" && run_wrap "$W"; build; r
+caught R55 "$(ny "$Q31")" "N-SP7: a full-list row it could not read dropped unseen: Q3 (2) over a lead's live service"
+CA="$(cat <<'EOS'
+    if ($clOdd > 0) $ind[] = $clOdd . ' row(s) of the client list could not be read (no integer id): a lead there is not counted';
+EOS
+)"
+build leadlive clodd lead2; mkcopy R56 php "$CA" "" && run_wrap "$W"; build; r
+caught R56 "$(ny "$Q31")" "N-SP7: a client-list row it could not read dropped unseen: Q3 (2) over a lead's live service"
+CA="$(cat <<'EOS'
+    if ($unread > 0) $ind[] = $unread . ' sampled client(s) whose own answer could not be read ((a), or (c) at a live code): the full services list is not checked against them';
+EOS
+)"
+build a500; mkcopy R57 php "$CA" "" && run_wrap "$W"; build; r
+caught R57 "$(ny "$Q31")" "N-SP7: a sampled client whose (a) was not read, not counted: Q3 (2)"
+CA="$(cat <<'EOS'
+        if (!$aRes->ok() || $cBad) $unread++;
+EOS
+)"
+CB="$(cat <<'EOS'
+        if (!$aRes->ok()) $unread++;
+EOS
+)"
+build c500k1; mkcopy R58 php "$CA" "$CB" && run_wrap "$W"; build; r
+caught R58 "$(ny "$Q31")" "N-SP7: (c) failing at a live code not counted as unread: Q3 (2)"
+# F2: a client found whose record gave no id, not PARTIAL (and not lost to N-SP3 and N-SP4): exit 0, as round 1 found it
+CA="$(cat <<'EOS'
+    if ($noId > 0) partly($noId . ' client(s) found whose record gave no id (a 2xx that is not JSON, or a record without an id): not in the sample, as N-SU6 leaves them out');
+EOS
+)"
+CB="$(cat <<'EOS'
+($kinds['one client, its record not read'] ?? 0) + $noId;
+EOS
+)"
+CC="$(cat <<'EOS'
+($kinds['one client, its record not read'] ?? 0);
+EOS
+)"
+build recnojson; mkcopy R59 php "$CA" "" "$CB" "$CC" && run_wrap "$W"; build; r
+caught R59 "$([ "$RC" = 0 ] && echo yes || echo no)" "a record that gave no id dropped from the sample silently: exit 0"
+# F3: the sample's losses not carried into N-SP4, and into N-SP3
+CA="$(cat <<'EOS'
+    $lost = $notReached + $cFailed + ($dWords['not read'] ?? 0) + $sampleLost;
+EOS
+)"
+CB="$(cat <<'EOS'
+    $lost = $notReached + $cFailed + ($dWords['not read'] ?? 0);
+EOS
+)"
+build rec500; mkcopy R60 php "$CA" "$CB" && run_wrap "$W"; build; r
+caught R60 "$(ny "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 4 — PARTIAL (the sample lost 1 number(s))")" "N-SP4 judged over a sample with a hole, not PARTIAL"
+CA="$(cat <<'EOS'
+ && $held > 0 && $sampleLost === 0;
+EOS
+)"
+CB="$(cat <<'EOS'
+ && $held > 0;
+EOS
+)"
+CC="$(cat <<'EOS'
+    $word = $notReached + $lost + $sampleLost > 0 ? 'PARTIAL'
+EOS
+)"
+CD="$(cat <<'EOS'
+    $word = $notReached + $lost > 0 ? 'PARTIAL'
+EOS
+)"
+build rec500; mkcopy R61 php "$CA" "$CB" "$CC" "$CD" && run_wrap "$W"; build; r
+caught R61 "$(ny "  N-SP3: PARTIAL — (read): 10; control 9 client(s) holding a service (the sample lost 1 number(s))")" "N-SP3 CLEAN over a sample with a hole"
+# F4, F5: the client list incomplete, and the (c) term, each reverted
+CA="$(cat <<'EOS'
+    if ($note !== '') $ind[] = 'the client list is incomplete: ' . $note;
+EOS
+)"
+build bigcl cl2fail; mkcopy R62 php "$CA" "" && run_wrap "$W"; build; r
+caught R62 "$(ny "$Q31")" "N-SP7: the client list's second page lost, not said: Q3 (2)"
+CA="$(cat <<'EOS'
+        foreach (LIVE as $k) if (isset($r['c'][$k]) && $r['c'][$k][0] === 'read') foreach ($r['c'][$k][1] as $sid) $held[$k][] = $sid;
+EOS
+)"
+build bomit6001 aomit6001; mkcopy R63 php "$CA" "" && run_wrap "$W"; build; r
+caught R63 "$(ny "$Q31")" "N-SP7 blind to a live row only (c) holds: Q3 (2)"
+# F6, F7: the lines set apart — the assistant off on an active line, and the registry's own gate
+CA="$(cat <<'EOS'
+            elseif ((int)$r['ai_enabled'] !== 1) $quiet[(string)$r['channel_id']] = 'the assistant is off there';
+EOS
+)"
+build apart aioff; mkcopy R64 php "$CA" "" && run_wrap "$W"; build; r
+caught R64 "$(ny "  set apart, as N-SU6 sets them apart: a staff member's number: 1 · line sales-7 (the assistant is off there): 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes: 1 · the accounts line (N-SU6 reads sales and support only): 1")" "a line with the assistant off not set apart"
+CA="$(cat <<'EOS'
+    if (ChannelRegistry::enabled($config, $data)) {
+EOS
+)"
+CB="$(cat <<'EOS'
+    if ($hasTable('wa_channels')) {
+EOS
+)"
+build apart regoff salespaused; mkcopy R65 php "$CA" "$CB" && run_wrap "$W"; build; r
+caught R65 "$(ny "  set apart, as N-SU6 sets them apart: a staff member's number: 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes: 1 · the accounts line (N-SU6 reads sales and support only): 1")" "the registry read by its table, not its switch: lines set apart with the registry off"
 
 # ── weakened copies of the wrapper ──────────────────────────────────────────────────────────────────────────────────
 mkcopy X0 sh "PLUGIN=\"dishnet-hybrid-sudan\"" "PLUGIN=\"dishnet-hybrid-sudan\"" && run_wrap "$W"
 if [ "$RC" = 0 ] && [ "$(mode "$PRIVF")" = 600 ] && [ "$(mode "$LOGF")" = 600 ] && [ "$(leaks "$OUT")" = " none" ] && [ "$(yn "  the container's private folder of ids: removed")" = yes ]; then ok "X0 control: the unchanged wrapper passes what the copies fail"; else bad "X0 control: the unchanged wrapper passes" "$(tail -5 <<< "$OUT")"; fi
 standin; edit "$W" "mask() { sed -u -E 's/[0-9]{9,}/<digits>/g' 2>/dev/null || sed -E 's/[0-9]{9,}/<digits>/g'; }" "mask() { cat; }" && run_wrap "$W"; r
 caught X1 "$(yn "70000049")" "no mask"
-mkcopy X2 sh "docker exec -u \"\$OWNER\" \"\$CONTAINER\" cat \"\$PF\" </dev/null > \"\$PRIV.part\" 2>/dev/null" "docker exec -u \"\$OWNER\" \"\$CONTAINER\" cat \"\$PF\" </dev/null | tee \"\$PRIV.part\"" && run_wrap "$W"; r
+mkcopy X2 sh "docker exec -u \"\$OWNER\" \"\$CONTAINER\" head -c 1048576 \"\$PF\" </dev/null > \"\$PRIV.part\" 2>/dev/null" "docker exec -u \"\$OWNER\" \"\$CONTAINER\" head -c 1048576 \"\$PF\" </dev/null | tee \"\$PRIV.part\"" && run_wrap "$W"; r
 caught X2 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "the private file through the terminal and the log"
 mkcopy X3 sh "&& chmod 600 \"\$PRIV.part\"" "&& chmod 644 \"\$PRIV.part\"" && run_wrap "$W"; r
 caught X3 "$([ "$(mode "$PRIVF")" != 600 ] && echo yes || echo no)" "the private file readable by others"
@@ -1273,8 +1632,9 @@ mkcopy X12 sh "  docker exec -i -u \"\$OWNER\" -e \"DN_DATA_DIR=\$PDD\" -e \"TMP
 caught X12 "$([ "$(find "$SB/ctmp2" -mindepth 1 -maxdepth 1 -name 'sp-private-*' | wc -l)" != 0 ] && [ "$(yn "  the container's private folder of ids: removed")" = no ] && echo yes || echo no)" "the reader's folders put where the wrapper does not sweep: the private folder left"
 find "$SB/ctmp2" -mindepth 1 -maxdepth 1 -name 'sp-*' -exec rm -rf {} +
 # F12: the reader in the container not stopped as the wrapper ends (a Ctrl-C it never receives)
-mkcopy X13 sh "  stop_reader || true
-" "" && { : > "$SB/dockerdetach"; detachin "$W"; trap_run; rm -f "$SB/dockerdetach"; }; r
+mkcopy X13 sh "  st=\"\$(stop_reader)\"
+" "  st=\"0 0\"
+" && { : > "$SB/dockerdetach"; detachin "$W"; trap_run; rm -f "$SB/dockerdetach"; }; r
 X13A="$(standin_left)"
 if [ "$X13A" = alive ] || [ "$(leftover)" != 0 ]; then ok "X13 caught (the reader left running: $X13A; it wrote its folder after the sweep: $(leftover))"; else bad "X13 NOT caught (the reader not stopped)"; fi
 ctclean
@@ -1295,7 +1655,131 @@ caught X16 "$([ "$RC" = 0 ] && echo yes || echo no)" "the question failing: exit
 # F14: docker exec's own exit codes passed through
 mkcopy X17 sh "    *) printf '\\n== the reader did not finish: docker exec ended with exit %d (the container, its php or a signal stopped it) — its readings are not all made ==\\n' \"\$rc\"; rc=3 ;;" "    *) ;;" && { echo 1 > "$SB/dockerexit"; run_wrap "$W"; rm -f "$SB/dockerexit"; }; r
 if [ "$RC" != 3 ] && [ "$(ny "== the reader did not finish")" = yes ]; then ok "X17 caught (docker exec's exit 1 passed through as the wrapper's refusal: exit $RC)"; else bad "X17 NOT caught (docker exec's exit code passed through)"; fi
-check "$COPIES" 71 "every weakened copy was run (54 of the reader, 17 of the wrapper)"
+# round 2 (F8, F9): a TERM to the wrapper alone, with no trap: it dies at once and its cleaning stops the readings
+CA="$(cat <<'EOS'
+trap 'GOT="${GOT:-INT}"' INT; trap 'GOT="${GOT:-HUP}"' HUP; trap 'GOT="${GOT:-TERM}"' TERM; trap 'GOT="${GOT:-QUIT}"' QUIT
+EOS
+)"
+mkcopy X18 sh "$CA" "" && { termin "$W"; TRAPSIG=TERM TRAPWHO=main trap_run; }; r
+if [ "$TRAPRC" != 0 ] || ! grep -qF "== done: stand-in ==" <<< "$TRAPLOG"; then ok "X18 caught (no deferred traps: a TERM to the wrapper cut the readings short, exit $TRAPRC)"; else bad "X18 NOT caught (no deferred traps)"; fi
+lockwait; ctclean   # the copy's pipeline outlives its shell, holding the lock, for a moment
+# F8: the cleaning not shielded from a second Ctrl-C
+CA="$(cat <<'EOS'
+  trap '' INT QUIT HUP TERM   # a second Ctrl-C, or the hang-up of a dropped session, must not cut the cleaning short
+EOS
+)"
+: > "$SB/dockerslow-stop"; mkcopy X19 sh "$CA" "  :" && { trapin "$W"; TRAPAGAIN=1 trap_run; }; rm -f "$SB/dockerslow-stop"; r
+if [ -n "$TRAPLOG" ] && ! grep -qF "this run's reader in the container stopped: yes" <<< "$TRAPLOG"; then ok "X19 caught (a second Ctrl-C cut the stop short: the reader not shown stopped)"; else bad "X19 NOT caught (the cleaning not shielded)"; fi
+ctclean
+# F10: nothing recorded after an interruption
+CA="$(cat <<'EOS'
+  if [ -n "$ABNORMAL" ]; then
+EOS
+)"
+mkcopy X20 sh "$CA" "  if false; then" && { trapin "$W"; trap_run; }; r
+if [ -n "$TRAPLOG" ] && ! grep -qF "== after the interruption:" <<< "$TRAPLOG"; then ok "X20 caught (the cleaning after an interruption not recorded)"; else bad "X20 NOT caught (the cleaning not recorded)"; fi
+ctclean
+# F10: the stop reporting what it signalled, never what is still running
+CA="$(cat <<'EOS'
+    echo "$s $a"' </dev/null 2>/dev/null)" || r=""
+EOS
+)"
+CB="$(cat <<'EOS'
+    echo "$s 0"' </dev/null 2>/dev/null)" || r=""
+EOS
+)"
+: > "$SB/dockerdetach"; : > "$SB/dockerstop-as"; mkcopy X21 sh "$CA" "$CB" && { detachin "$W"; trap_run; }; rm -f "$SB/dockerdetach" "$SB/dockerstop-as"; r
+X21A="$(standin_left)"
+if [ "$X21A" = alive ] && ! grep -qF "stopped: NO (1 process(es)" <<< "$TRAPLOG"; then ok "X21 caught (a reader still running reported stopped)"; else bad "X21 NOT caught (the stop's re-count: $X21A)"; fi
+ctclean
+# F11: the private file asked about as before (exists, nothing more): a link to the book is copied out
+CA="$(cat <<'EOS'
+  PFS="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'f="$1"; d="${f%/*}"
+    if [ ! -e "$f" ] && [ ! -L "$f" ]; then echo no
+    elif [ -f "$f" ] && [ ! -L "$f" ] && [ -d "$d" ] && [ ! -L "$d" ] && [ "$(stat -c "%u %a" "$d")" = "$2 700" ] && [ "$(stat -c %u "$f")" = "$2" ] && [ "$(( $(wc -c < "$f") ))" -le 1048576 ]; then echo yes
+    else echo odd; fi' _ "$PF" "${OWNER%%:*}" </dev/null 2>/dev/null)" || PFS=""
+EOS
+)"
+CB="$(cat <<'EOS'
+  PFS="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'if [ -e "$1" ]; then echo yes; else echo no; fi' _ "$PF" </dev/null 2>/dev/null)" || PFS=""
+EOS
+)"
+: > "$SB/plantlink"; mkcopy X22 sh "$CA" "$CB" && run_wrap "$W"; rm -f "$SB/plantlink"; r
+if [ "$(ny "is not a regular file of the book's owner")" = yes ]; then ok "X22 caught (a link planted as the private file not refused$( [ -n "$PRIVF" ] && echo ': the book copied out beside the log'))"; else bad "X22 NOT caught (the private file's shape not checked)"; fi
+rm -f "$SB/logs/"services-path-readings-*-ids.txt*; ctclean
+# F11: no bound on the private file's size (the check removed, and cat for head -c)
+CA="$(cat <<'EOS'
+ && [ "$(( $(wc -c < "$f") ))" -le 1048576 ]; then echo yes
+EOS
+)"
+CB="$(cat <<'EOS'
+head -c 1048576 "$PF"
+EOS
+)"
+mkcopy X23 sh "$CA" "; then echo yes" "$CB" 'cat "$PF"' && edit "$R" '        $written = @file_put_contents($pf, implode("\n", $lines) . "\n") !== false && @chmod($pf, 0600);' '        $written = @file_put_contents($pf, str_repeat("x\n", 600000)) !== false && @chmod($pf, 0600);' && run_wrap "$W"; r
+if [ -n "$PRIVF" ] && [ "$(ny "is not a regular file of the book's owner")" = yes ]; then ok "X23 caught (a private file of 1.2 MB copied out whole)"; else bad "X23 NOT caught (the private file's size not bounded)"; fi
+rm -f "$SB/logs/"services-path-readings-*-ids.txt*
+# F12: no lock; no check for another run's reader; that check failing open
+mkcopy X24 sh "flock -n 9 || refuse" "true || refuse" && { lockhold; run_wrap "$W"; lockfree; }; r
+caught X24 "$([ "$RC" != 1 ] && echo yes || echo no)" "a second run beside one under way, not refused"
+CA="$(cat <<'EOS'
+  "readers "[1-9]*) refuse "a reader of another run
+EOS
+)"
+CB="$(cat <<'EOS'
+  "readers "[1-9]*) : "a reader of another run
+EOS
+)"
+mkcopy X25 sh "$CA" "$CB" && { shapehold; run_wrap "$W"; shapefree; }; r
+caught X25 "$([ "$RC" != 1 ] && echo yes || echo no)" "a run beside another run's reader in the container, not refused"
+CA="$(cat <<'EOS'
+  *) refuse "whether a reader of another run is still running
+EOS
+)"
+CB="$(cat <<'EOS'
+  *) : "whether a reader of another run is still running
+EOS
+)"
+: > "$SB/dockerfail-pre"; mkcopy X26 sh "$CA" "$CB" && run_wrap "$W"; rm -f "$SB/dockerfail-pre"; r
+caught X26 "$([ "$RC" != 1 ] && echo yes || echo no)" "the check for another run's reader failing open"
+# F12: the after-sweep's count past this run's own folders — each half of the rule
+CA="$(cat <<'EOS'
+      sp-book-:[2-9]" "*|sp-book-:[1-9][0-9]*" "*|sp-private-:[2-9]" "*|sp-private-:[1-9][0-9]*" "*)
+EOS
+)"
+CB="$(cat <<'EOS'
+      sp-private-:[2-9]" "*|sp-private-:[1-9][0-9]*" "*)
+EOS
+)"
+CC="$(cat <<'EOS'
+      sp-book-:[2-9]" "*|sp-book-:[1-9][0-9]*" "*)
+EOS
+)"
+: > "$SB/plantextra"; mkcopy X27 sh "$CA" "$CB" && run_wrap "$W"; r
+caught X27 "$(ny "held 2 folder(s) of one kind (copy of the book)")" "another run's copies of the book removed unseen"
+mkcopy X28 sh "$CA" "$CC" && run_wrap "$W"; rm -f "$SB/plantextra"; r
+caught X28 "$(ny "held 2 folder(s) of one kind (private folder of ids)")" "another run's private folder of ids removed unseen"
+# F13: an interrupted run passing its signal's exit code through
+CA="$(cat <<'EOS'
+if [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; then
+EOS
+)"
+mkcopy X29 sh "$CA" "if false; then" && { trapin "$W"; trap_run; }; r
+if [ "$TRAPRC" != 3 ]; then ok "X29 caught (an interrupted run exits $TRAPRC, an undocumented code)"; else bad "X29 NOT caught (the interrupted run's exit)"; fi
+ctclean
+# F8: the stop's container call unbounded: a hanging call holds the cleaning for as long as it hangs
+CA="$(cat <<'EOS'
+  r="$(timeout -k 5 20 docker exec -u "$OWNER" -e "SPR_TOKEN=$TOKEN"
+EOS
+)"
+CB="$(cat <<'EOS'
+  r="$(docker exec -u "$OWNER" -e "SPR_TOKEN=$TOKEN"
+EOS
+)"
+: > "$SB/dockerhang-stop"; mkcopy X30 sh "$CA" "$CB" && { trapin "$W"; T0="$(date +%s)"; trap_run; T1="$(date +%s)"; }; rm -f "$SB/dockerhang-stop"; r
+if [ $((T1 - T0)) -ge 28 ]; then ok "X30 caught (the hanging call held the cleaning $((T1 - T0)) s)"; else bad "X30 NOT caught (the stop's call bounded without timeout: $((T1 - T0)) s)"; fi
+ctclean
+check "$COPIES" 95 "every weakened copy was run (65 of the reader, 30 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"

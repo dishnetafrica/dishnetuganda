@@ -656,8 +656,9 @@ section(function () use ($root, $data, $config, $bookKyc) {
 // ── the sample ─────────────────────────────────────────────────────────────────────────────────────────────────────
 $sample = [];        // client id => where it came from: 'chat' or 'code <k>'
 $fromChats = 0;
+$sampleLost = 0;     // the chat numbers whose client was not identified or not read (as N-SU2 counts them lost): N-SP3, N-SP4
 head('the sample — the clients identified for the most recent numbers that wrote in, as N-SU6 draws them');
-section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $tools, $crm, $store, &$sample, &$fromChats) {
+section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $tools, $crm, $store, &$sample, &$fromChats, &$sampleLost) {
     if ($bk === null) { notRead('the book was not read: no number to identify'); forOwner('the sample: NOT READ (the book)'); return; }
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('the sample: NOT READ (uCRM not configured)'); return; }
     if (!$hasTable('wa_conversations') || !$hasTable('wa_messages')) { notRead('the book has no wa_conversations or wa_messages table'); forOwner('the sample: NOT READ (no chat tables)'); return; }
@@ -719,6 +720,8 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $tools, $crm
         elseif (!empty($id['data']['found'])) {
             $cid = (int)($id['data']['customer']['id'] ?? 0);
             $rec = 'clients/' . $cid;
+            // no id: the record GET answered a 2xx that is not JSON, or one without an id, and replaced the index row
+            // (DishNetTools::identifyCustomerByPhone); N-SU2 counts it lost (scripts/standing-readings.php:522)
             if ($cid <= 0) $k = 'one client, no id';
             // the record not read (a failure, or this run's limits), as N-SU2 leaves it out; a 404 is an answer: kept
             elseif ($crm->bad($rec) && ($crm->errorOf($rec)['http_code'] ?? 0) !== 404) $k = 'one client, its record not read';
@@ -741,9 +744,13 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $tools, $crm
     if ($stopped > 0) partly($stopped . ' number(s) not looked up: ' . $stop);
     if (($kinds['look-up failed'] ?? 0) > 0) partly($kinds['look-up failed'] . ' look-up(s) failed (uCRM gave no answer to the number search, or the number is too short): those numbers are not in the sample');
     if (($kinds['one client, its record not read'] ?? 0) > 0) partly($kinds['one client, its record not read'] . ' client(s) found whose record could not be read: not in the sample, as N-SU6 leaves them out');
+    $noId = $kinds['one client, no id'] ?? 0;
+    if ($noId > 0) partly($noId . ' client(s) found whose record gave no id (a 2xx that is not JSON, or a record without an id): not in the sample, as N-SU6 leaves them out');
+    $sampleLost = $stopped + ($kinds['look-up failed'] ?? 0) + ($kinds['one client, its record not read'] ?? 0) + $noId;
     forOwner('the sample: ' . $read . ' of ' . min($all, SAMPLE) . ' number(s) read, ' . $fromChats . ' client(s) from the chats' . ($stopped > 0 ? ' — PARTIAL (' . $stop . ')' : '')
         . (($kinds['look-up failed'] ?? 0) > 0 ? ' — PARTIAL (' . $kinds['look-up failed'] . ' look-up(s) failed)' : '')
-        . (($kinds['one client, its record not read'] ?? 0) > 0 ? ' — PARTIAL (' . $kinds['one client, its record not read'] . ' record(s) not read)' : ''));
+        . (($kinds['one client, its record not read'] ?? 0) > 0 ? ' — PARTIAL (' . $kinds['one client, its record not read'] . ' record(s) not read)' : '')
+        . ($noId > 0 ? ' — PARTIAL (' . $noId . ' record(s) without an id)' : ''));
 });
 
 /**
@@ -919,7 +926,7 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm) {
 // ── N-SP3 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 $n3Clean = false;
 head('N-SP3 — the filtered path clients/services?clientId=N&limit=100, by the rule (this script\'s copy)');
-section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$n3Clean) {
+section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$n3Clean, $sampleLost) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP3: NOT READ'); return; }
     if ($nSampled === 0) { indeterminate('no client in the sample'); forOwner('N-SP3: INDETERMINATE (no client in the sample)'); return; }
     $why = []; $held = 0; $lost = 0; $refused = 0;
@@ -934,12 +941,14 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$
     line('  the control, a client whose answer holds a service: ' . $held . ' client(s)');
     if ($notReached > 0) partly($notReached . ' client(s) not read: ' . $stopAt);
     if ($lost > 0) partly($lost . ' read(s) with no answer (no connection, this run\'s limits, or the client)');
+    // the sample's own losses (the sample above): those chats' clients are not read here, as N-SU6 marks itself PARTIAL
+    if ($sampleLost > 0) partly($sampleLost . ' chat number(s) whose client could not be identified or read: not in the sample (above), so not read here');
     if ($held === 0) indeterminate('no client\'s answer holds a service: an empty answer for everyone proves neither the filter nor a service');
-    $n3Clean = $notReached === 0 && $lost === 0 && $refused === 0 && $held > 0;
-    $word = $notReached + $lost > 0 ? 'PARTIAL' : ($held === 0 ? 'INDETERMINATE' : ($n3Clean ? 'CLEAN' : 'NOT CLEAN'));
+    $n3Clean = $notReached === 0 && $lost === 0 && $refused === 0 && $held > 0 && $sampleLost === 0;
+    $word = $notReached + $lost + $sampleLost > 0 ? 'PARTIAL' : ($held === 0 ? 'INDETERMINATE' : ($n3Clean ? 'CLEAN' : 'NOT CLEAN'));
     if ($word === 'NOT CLEAN') line('  NOT CLEAN — ' . $refused . ' client(s) refused by the rule (a result: the reasons above)');
     if ($word === 'CLEAN') line('  CLEAN — every sampled client read under the rule, and the control holds');
-    forOwner('N-SP3: ' . $word . ' — ' . counts($why, ['(read)']) . '; control ' . $held . ' client(s) holding a service');
+    forOwner('N-SP3: ' . $word . ' — ' . counts($why, ['(read)']) . '; control ' . $held . ' client(s) holding a service' . ($sampleLost > 0 ? ' (the sample lost ' . $sampleLost . ' number(s))' : ''));
     if ($after) {
         $agree = 0; $differ = [];
         foreach ($per as $r) { if (!isset($r['cmp'])) continue; if ($r['cmp'][0] === 'agree') $agree++; else bump($differ, 'copy "' . safeWhy($r['cmp'][1]) . '", installed "' . safeWhy($r['cmp'][2]) . '"'); }
@@ -951,7 +960,7 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$
 
 // ── N-SP4 (a) (c) (d) ──────────────────────────────────────────────────────────────────────────────────────────────
 head('N-SP4 — status coverage: (a) against (b) and (c); cut pages; (d) status[] against statuses[]');
-section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $bRows, $bNote, $bBy, $bCount, $bCodes, $hidden, $none, $probeBad) {
+section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $bRows, $bNote, $bBy, $bCount, $bCodes, $hidden, $none, $probeBad, $sampleLost) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP4: NOT READ'); return; }
     if ($nSampled === 0) { indeterminate('no client in the sample'); forOwner('N-SP4: INDETERMINATE (no client in the sample)'); return; }
     $bOk = $bRows !== null && $bNote === '';
@@ -1003,9 +1012,10 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     $contra = array_values(array_intersect($none, array_keys($exist)));
     if ($contra !== []) $ind[] = 'asked by code, uCRM said none exists at ' . implode(', ', $contra) . ', yet an answer holds a service there';
     foreach ($ind as $w) indeterminate($w);
-    $lost = $notReached + $cFailed + ($dWords['not read'] ?? 0);
+    $lost = $notReached + $cFailed + ($dWords['not read'] ?? 0) + $sampleLost;
     if ($notReached > 0) partly($notReached . ' client(s) not asked: ' . $stopAt);
     if ($cFailed > 0 || ($dWords['not read'] ?? 0) > 0) partly(($cFailed + ($dWords['not read'] ?? 0)) . ' (c) or (d) answer(s) not had');
+    if ($sampleLost > 0) partly($sampleLost . ' chat number(s) whose client could not be identified or read: not in the sample (above), so not judged here');
     $clean = $ind === [] && $lost === 0 && $missing === [] && $cut === 0;
     $word = $ind !== [] ? 'INDETERMINATE' : ($lost > 0 ? 'PARTIAL' : ($clean ? 'CLEAN' : 'NOT CLEAN'));
     if ($word === 'CLEAN') line('  CLEAN — no code missing, no cut page, a control at each code that exists');
@@ -1013,12 +1023,13 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     // (b) incomplete: no row missing is not known, and rows found missing are a floor
     forOwner('N-SP4: ' . $word . ' — missing ' . ($missing === [] ? ($bOk ? 'none' : 'not known') : counts($missing) . ($bOk ? '' : ', at least')) . '; cut ' . ($bOk ? $cut : 'not known')
         . '; codes that exist ' . ($exist === [] ? 'none' : implode(', ', array_keys($exist))) . '; none exists at ' . $noneSays
-        . '; (d) ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']) . ($ind !== [] ? ' — INDETERMINATE: ' . implode('; ', $ind) : '') . ($lost > 0 ? ' — PARTIAL' : ''));
+        . '; (d) ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']) . ($ind !== [] ? ' — INDETERMINATE: ' . implode('; ', $ind) : '') . ($lost > 0 ? ' — PARTIAL' : '')
+        . ($sampleLost > 0 ? ' (the sample lost ' . $sampleLost . ' number(s))' : ''));
 });
 
 // ── N-SP7 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-SP7 — uCRM\'s own leads (isLead) holding a live service (1 or 3)');
-section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $hidden, $probeBad, $per, $after) {
+section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $probeBad, $per, $after) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP7: NOT READ — Q3: (1)'); return; }
     $stop = $crm->stopWhy();
     if ($stop !== null) { partly('not read: ' . $stop); forOwner('N-SP7: PARTIAL, not read (' . $stop . ') — Q3: (1)'); return; }
@@ -1026,26 +1037,32 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $hidden, $probeBad
     if ($cl === null) { notRead('the client list could not be read: ' . $note); forOwner('N-SP7: NOT READ (the client list) — Q3: (1)'); return; }
     $live = [];
     foreach ($bBy as $cid => $byCode) foreach (LIVE as $k) if (isset($byCode[$k])) $live[$cid] = true;
-    $leads = 0; $absent = 0; $leadLive = 0; $n = 0;
+    $leads = 0; $absent = 0; $leadLive = 0; $n = 0; $clOdd = 0;
     foreach ($cl as $c) {
-        if (!is_array($c) || !is_int($c['id'] ?? null)) continue;
+        if (!is_array($c) || !is_int($c['id'] ?? null)) { $clOdd++; continue; }
         $n++;
         $f = CustomerStanding::leadFlag(['_raw' => $c]);
         if ($f === null) { $absent++; continue; }
         if ($f === true) { $leads++; if (isset($live[$c['id']])) $leadLive++; }
     }
-    line('  ' . $n . ' client(s) read' . ($note === '' ? ', to the list\'s end' : '') . '; isLead true: ' . $leads . '; isLead absent: ' . $absent . '; clients with a live service (the full services list): ' . count($live));
+    line('  ' . $n . ' client(s) read' . ($note === '' ? ', to the list\'s end' : '') . ($clOdd > 0 ? '; ' . $clOdd . ' row(s) with no integer id, not counted' : '') . '; isLead true: ' . $leads . '; isLead absent: ' . $absent . '; clients with a live service (the full services list): ' . count($live));
     line('  uCRM leads holding a live service: ' . $leadLive);
     $ind = [];
     if ($note !== '') $ind[] = 'the client list is incomplete: ' . $note;
+    if ($clOdd > 0) $ind[] = $clOdd . ' row(s) of the client list could not be read (no integer id): a lead there is not counted';
     if ($bRows === null || $bNote !== '') $ind[] = 'the full services list is incomplete';
+    if ($bOdd > 0) $ind[] = $bOdd . ' row(s) of the full services list could not be read (no integer clientId, id or status): a live service there is not counted';
     // Is every live row in the full services list? A live code asked by code and found (hidden), or one a sampled
     // client's own answer holds ((a), or (c) at that code) that the full list does not show, is left out of it; a live
     // service row such an answer holds and the full list lacks for that client is too; a live code the full list does
-    // not show that asking did not settle is not known.
-    $seen = []; $rowsLacking = [];
+    // not show that asking did not settle is not known. A sampled client whose own answer was not read ((a), or (c)
+    // at a live code refused or failed) cannot be checked against the full list: its live rows are not known.
+    $seen = []; $rowsLacking = []; $unread = 0;
     foreach ($per as $cid => $r) {
         $aRes = $after && isset($r['ai']) ? $r['ai'] : $r['a'];
+        $cBad = false;
+        foreach (LIVE as $k) if (isset($r['c'][$k]) && in_array($r['c'][$k][0], ['refused', 'failed'], true)) $cBad = true;
+        if (!$aRes->ok() || $cBad) $unread++;
         $held = [];
         if ($aRes->ok()) foreach ($aRes->rows() as $row) $held[$row['status']][] = $row['id'];
         foreach (LIVE as $k) if (isset($r['c'][$k]) && $r['c'][$k][0] === 'read') foreach ($r['c'][$k][1] as $sid) $held[$k][] = $sid;
@@ -1061,6 +1078,7 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $hidden, $probeBad
     if ($hl !== []) $ind[] = 'the full services list leaves out live code(s) ' . implode(', ', $hl);
     if ($rowsLacking !== []) $ind[] = 'the full services list lacks live service row(s) a sampled client\'s own answer holds, at code(s) ' . implode(', ', array_keys($rowsLacking));
     if ($lu !== []) $ind[] = 'live code(s) ' . implode(', ', $lu) . ' not settled by asking: the full services list does not show them';
+    if ($unread > 0) $ind[] = $unread . ' sampled client(s) whose own answer could not be read ((a), or (c) at a live code): the full services list is not checked against them';
     if ($leads === 0) $ind[] = 'the control: no client with isLead true';
     if (count($live) === 0) $ind[] = 'the control: no client with a live service';
     foreach ($ind as $w) indeterminate($w);

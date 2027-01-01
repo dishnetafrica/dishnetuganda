@@ -42,6 +42,10 @@
  * rows, plus sales-7 paused), the assistant-off list (092) holding n422, an active support colleague's number n423 in
  * the staff table, and six more chats: n415 on the accounts line, n422, n423, n424 (a photo only), n425 on sales-7, n426
  * on a line that is not a WhatsApp role — none of them a client, and none looked up. nochat404: no chat from n404.
+ * Round 2: aioff (sales-7 active with the assistant off: still set apart), regoff (with apart: the registry's flag off,
+ * its table there: no line set apart by it), salespaused (with apart: the 'sales' department row paused), nochat405 (no
+ * chat from n405), lead2 (6012's record isLead true: a second lead, with no service); and fake-ucrm.php's recnojson,
+ * recnoid, c500k1, aomit6001, bstrlead, bigcl, cl2fail, clodd (named there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -62,7 +66,7 @@ if ($is('shadow-on')) $cfg['ai_shadow_compare'] = '1';
 if ($is('tok')) $cfg['ai_tools_token'] = 'PLANT_TOOLS_TOKEN';
 if ($is('tok-empty')) $cfg['ai_tools_token'] = '   ';
 if ($is('manual')) { $cfg['crm_base_url'] = $URL . '/api/v2.1'; $cfg['crm_auth_token'] = 'PLANT_APPKEY_p3'; }
-if ($is('apart')) $cfg['multi_number_channels_enabled'] = true;
+if ($is('apart') && !$is('regoff')) $cfg['multi_number_channels_enabled'] = true;   // regoff: the registry off, its table there
 $w($D . '/kyc_config.json', $cfg);
 
 foreach (['', '-wal', '-shm', '-journal'] as $x) @unlink($D . '/plugin.sqlite3' . $x);
@@ -74,7 +78,8 @@ $pdo->exec((string)file_get_contents($P . '/migrations/074_client_search_index_f
 if ($is('apart')) {
     $pdo->exec((string)file_get_contents($P . '/migrations/087_wa_channels.sql'));   // seeds sales, support and account
     $pdo->prepare("INSERT INTO wa_channels (channel_id, evo_instance, display_name, role, owner_type, ai_enabled, status) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        ->execute(['sales-7', 'PLANT_INST_7', 'PLANT_LINE_7', 'sales', 'department', 1, 'paused']);   // paused: set apart
+        ->execute(['sales-7', 'PLANT_INST_7', 'PLANT_LINE_7', 'sales', 'department', $is('aioff') ? 0 : 1, $is('aioff') ? 'active' : 'paused']);   // paused (aioff: active, the assistant off): set apart
+    if ($is('salespaused')) $pdo->exec("UPDATE wa_channels SET status = 'paused' WHERE channel_id = 'sales'");
     $pdo->exec((string)file_get_contents($P . '/migrations/092_wa_no_ai.sql'));
     $pdo->exec("INSERT INTO wa_no_ai (phone, reason, added_by, active) VALUES ('256700000422', 'PLANT_REASON', 'PLANT_BY', 1)");
     $pdo->exec('CREATE TABLE retailers (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');
@@ -114,10 +119,12 @@ if ($is('noleads')) $clients[6005][0] = false;
 if ($is('nolive')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn($k) => in_array($k, [1, 3], true) ? 2 : $k, $c[2]);
 if ($is('x0')) $clients[6012][2] = [0];
 if ($is('lead3')) $clients[6005][2] = [3];
+if ($is('lead2')) $clients[6012][0] = true;
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_p3', 'clients' => []];
 foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 'empty-all', 'bigpage', 'omit', 'c-ignored', 'd-honour', 'd-empty',
           'hidden5', 'hidden3', 'probe-ignored', 'bigb', 'b-repeat', 'b-endless', 'b-fail', 'cl-fail', 'down', 'slow',
-          'omit5both', 'hidden0str', 'probe500k3', 'probe-empty3', 'bomit6001', 'rec500', 'rec404'] as $v) $fx[$v] = $is($v);
+          'omit5both', 'hidden0str', 'probe500k3', 'probe-empty3', 'bomit6001', 'rec500', 'rec404',
+          'recnojson', 'recnoid', 'c500k1', 'aomit6001', 'bstrlead', 'bigcl', 'cl2fail', 'clodd'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];
@@ -153,6 +160,7 @@ $chats = [
 ];
 if ($is('bigid')) $chats[] = [313, '256700000427', 'sales', [20], []];   // the 11-digit id's number, the most recent of all
 if ($is('nochat404')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 305));
+if ($is('nochat405')) $chats = array_values(array_filter($chats, fn($c) => $c[0] !== 306));
 if ($is('apart')) {
     $chats[] = [320, '256700000415', 'account', [40], []];             // the accounts line: N-SU6 reads sales and support only
     $chats[] = [321, '256700000422', 'sales',   [45], []];             // on the assistant-off list

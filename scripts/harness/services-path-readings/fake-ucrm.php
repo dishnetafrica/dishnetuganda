@@ -13,7 +13,11 @@
  *   clients/services?limit=500&offset=n       (b): every row, paged
  *   clients/services?statuses[]=k&limit=1     the first row at code k, hidden from (b) or not
  *   clients?phone= / clients?search=          the clients whose contact's last nine digits are the needle (search: none)
- *   clients?limit=500&offset=n                the client list, paged
+ *   clients?limit=500&offset=n                the client list, paged (bigcl: 600 more records, ids 770001-770600, no
+ *                                             contact; cl2fail: page 2 answers 500; clodd: 6005's record with a string id)
+ *   round 2: recnojson / recnoid (6011's record a 2xx that is not JSON / a JSON object with no id), c500k1 ((c) for
+ *   6001 at code 1 answers 500), aomit6001 ((a) leaves out 6001's code-1 row), bstrlead ((b) gives 6005's rows a string
+ *   clientId)
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -44,6 +48,8 @@ if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
     if ($c === null) $say(404, ['message' => 'Client not found']);
     if (!empty($fx['rec500']) && $mm[1] === '6002') $say(500, ['message' => 'error']);
     if (!empty($fx['rec404']) && $mm[1] === '6002') $say(404, ['message' => 'Client not found']);
+    if (!empty($fx['recnojson']) && $mm[1] === '6011') { http_response_code(200); header('Content-Type: text/html'); echo '<html>maintenance</html>'; exit; }
+    if (!empty($fx['recnoid']) && $mm[1] === '6011') $say(200, ['message' => 'ok']);   // a 2xx JSON object with no id
     $say(200, $c['record']);
 }
 if (preg_match('#^clients/([0-9]+)/services$#', $p, $mm)) {
@@ -59,6 +65,7 @@ if ($p === 'clients/services') {
         if (isset($q['statuses']) && is_array($q['statuses'])) {            // (c), and (d)'s statuses[]=1
             $k = (int)$q['statuses'][0];
             if (!empty($fx['c500']) && $cid === 6001 && $k === 9) $say(500, ['message' => 'error']);   // c500: one (c) answer fails
+            if (!empty($fx['c500k1']) && $cid === 6001 && $k === 1) $say(500, ['message' => 'error']);   // c500k1: at a live code
             if (empty($fx['c-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
             $say(200, $rows);
         }
@@ -74,6 +81,7 @@ if ($p === 'clients/services') {
         if (!empty($fx['strstatus']) && $cid === 6002) $rows = array_map(function ($r) { $r['status'] = (string)$r['status']; return $r; }, $rows);
         if (!empty($fx['omit']) && $cid === 6002) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 2));
         if (!empty($fx['omit5both'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
+        if (!empty($fx['aomit6001']) && $cid === 6001) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 1));
         if (!empty($fx['bigpage']) && $cid === 6001) for ($i = 0; $i < 99; $i++) $rows[] = ['id' => 90000 + $i, 'clientId' => 6001, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2];
         $say(200, $rows);
     }
@@ -100,6 +108,7 @@ if ($p === 'clients/services') {
     if (!empty($fx['omit5both'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
     if (!empty($fx['hidden0str'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 0));
     if (!empty($fx['bomit6001'])) $rows = array_values(array_filter($rows, fn($r) => !($r['clientId'] === 6001 && $r['status'] === 1)));
+    if (!empty($fx['bstrlead'])) $rows = array_map(function ($r) { if ($r['clientId'] === 6005) $r['clientId'] = '6005'; return $r; }, $rows);   // (b) only
     if (!empty($fx['b-repeat'])) $offset = 0;
     $say(200, array_slice($rows, $offset, $limit));
 }
@@ -114,6 +123,10 @@ if ($p === 'clients' && (isset($q['phone']) || isset($q['search']))) {
 if ($p === 'clients') {
     if (!empty($fx['cl-fail'])) $say(500, ['message' => 'error']);
     $limit = (int)($q['limit'] ?? 100); $offset = (int)($q['offset'] ?? 0);
-    $say(200, array_slice(array_values(array_map(fn($c) => $c['record'], $cl)), $offset, $limit));
+    if (!empty($fx['cl2fail']) && $offset >= 500) $say(500, ['message' => 'error']);   // page 2 of the client list fails
+    $recs = array_values(array_map(fn($c) => $c['record'], $cl));
+    if (!empty($fx['clodd'])) $recs = array_map(function ($r) { if ($r['id'] === 6005) $r['id'] = '6005'; return $r; }, $recs);
+    if (!empty($fx['bigcl'])) for ($i = 1; $i <= 600; $i++) $recs[] = ['id' => 770000 + $i, 'firstName' => 'PLANT_NAME_BIG', 'isLead' => false, 'contacts' => []];
+    $say(200, array_slice($recs, $offset, $limit));
 }
 $say(404, ['message' => 'no such path']);

@@ -36,16 +36,23 @@
 #
 # Exit: 0 every reading made (a reading that is not CLEAN is still made); 3 a reading NOT READ, PARTIAL or
 # INDETERMINATE, or the reader stopped or did not finish (docker exec itself ending with any other code: the container,
-# its shell or a signal), or the private file could not be copied out or checked for, or this run's folders could not
-# be shown removed from the container's /tmp (NOT CLEAN); 1 this wrapper refused (a wrong argument, no container, no
-# installed plugin, a root-owned book, --after with no installed lib/UcrmClientServices.php), having changed nothing;
-# 2 the reader refused its arguments (they are checked here first, so it should not happen); 255 PHP itself stopped on
-# a fatal error.
+# its shell or a signal), or the run was interrupted (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or
+# 143), or the private file could not be copied out, was not a regular file of the owner's in a folder of mode 700, or
+# could not be checked for, or this run's folders could not be shown removed from the container's /tmp, or the
+# container's /tmp held another run's folders (NOT CLEAN); 1 this wrapper refused (a wrong argument, no container, no
+# installed plugin, a root-owned book, --after with no installed lib/UcrmClientServices.php, another run of this script
+# under way here, a reader of another run still running in the container, timeout or flock missing), having changed
+# nothing (its own log folder and the empty lock file in it aside); 2 the reader refused its arguments (they are checked
+# here first, so it should not happen); 255 PHP itself stopped on a fatal error.
 #
 # Ctrl-C, or a dropped SSH session: docker exec without a terminal does not pass the signal into the container, so the
-# reader there would go on. As this script ends however it ends, it first stops this run's reader in the container
-# (every process there whose arguments hold this run's token), then removes this run's folders, and then removes the
-# private file here unless the log names it.
+# reader there would go on. A signal to this script is taken when the readings' pipeline has ended (a signal to it
+# alone lets the readings finish; one to the terminal's whole group ends them first), so nothing below runs beside
+# them. As this script ends however it ends, it first stops this run's reader in the container (every process there
+# whose arguments hold this run's token), then removes this run's folders, and then removes the private file here
+# unless the log names it; that cleaning ignores a second Ctrl-C or a hang-up, and each container call in it gives up
+# after 20 s. After an interruption it appends one line to the log: whether the reader was found stopped, and what was
+# left in the container's /tmp.
 set -uo pipefail
 umask 077
 PLUGIN="dishnet-hybrid-sudan"
@@ -74,6 +81,8 @@ case "$CTMP" in /*) ;; *) refuse "DNB_SP_TMP must be an absolute path" ;; esac
 
 [ -f "$READER" ] || refuse "scripts/services-path-readings.php is missing beside this script"
 command -v docker >/dev/null 2>&1 || refuse "docker is not available here"
+command -v timeout >/dev/null 2>&1 || refuse "timeout is not available here (every call that cleans up is bounded by it)"
+command -v flock >/dev/null 2>&1 || refuse "flock is not available here (it keeps a second run from starting beside this one)"
 for f in lib/CrmApiClient.php lib/WaAutoReplyService.php lib/PluginConfig.php; do
   docker exec "$CONTAINER" test -f "$IN_CONTAINER/$f" </dev/null 2>/dev/null \
     || refuse "no installed plugin with $f at $IN_CONTAINER in the '$CONTAINER' container"
@@ -97,6 +106,24 @@ case "$OWNER" in ''|*[!0-9:]*) refuse "the book's owner could not be read" ;; 0:
 TOKEN="$(od -An -N6 -tx1 /dev/urandom 2>/dev/null | tr -cd '0-9a-f')"
 [[ "$TOKEN" =~ ^[0-9a-f]{12}$ ]] || refuse "no token could be made for this run"
 mkdir -p "$LOG_DIR" && chmod 700 "$LOG_DIR" || refuse "the log folder $LOG_DIR could not be made"
+# One run at a time: a second run would sweep this one's folders in the container and share its log. The lock is held
+# by this script and every process it starts, until the last of them ends.
+exec 9>>"$LOG_DIR/.services-path-readings.lock" || refuse "the lock file in $LOG_DIR could not be opened"
+flock -n 9 || refuse "another run of this script is under way here (it holds $LOG_DIR/.services-path-readings.lock): run it once, on its own"
+# Nor beside a reader of another run still running in the container (one an interrupted run could not stop): its
+# folders would be swept from under it. A reader's arguments are "-- <plugin> <data dir> <days> <0|1> <12 hex>".
+RD="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'me=$$; n=0
+  for p in /proc/[0-9]*; do [ "${p#/proc/}" = "$me" ] && continue
+    if tr "\000" "\n" < "$p/cmdline" 2>/dev/null | { a=1; b=1; c=1; x=1; while IFS= read -r l; do
+         [ "$l" = "$1" ] && a=0; [ "$l" = "$2" ] && b=0; [ "$l" = "--" ] && c=0
+         case "$l" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) x=0 ;; esac
+       done; [ "$a$b$c$x" = 0000 ]; }; then n=$((n+1)); fi
+  done; echo "readers $n"' _ "$IN_CONTAINER" "$PDD" </dev/null 2>/dev/null)" || RD=""
+case "$RD" in
+  "readers 0") ;;
+  "readers "[1-9]*) refuse "a reader of another run of this script is still running in the '$CONTAINER' container (an interrupted run could not stop it): wait for it to end (at most 20 minutes), then run this again" ;;
+  *) refuse "whether a reader of another run is still running in the '$CONTAINER' container could not be checked" ;;
+esac
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG="$LOG_DIR/services-path-readings-$STAMP.log"
 PRIV="$LOG_DIR/services-path-readings-$STAMP-ids.txt"
@@ -108,24 +135,47 @@ PRIV="$LOG_DIR/services-path-readings-$STAMP-ids.txt"
 # or "?" when the container could not be asked: neither is ever taken for "nothing left".
 sweep() {
   local r
-  r="$(docker exec -u "$OWNER" "$CONTAINER" sh -c 'n=0; k=0; for d in "${1:?}"/"${2:?}"*; do [ -d "$d" ] || continue; rm -rf -- "$d" 2>/dev/null && n=$((n+1)); [ -e "$d" ] && k=$((k+1)); done; echo "$n $k"' _ "$CTMP" "$1" 2>/dev/null </dev/null)" || r=""
+  r="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'n=0; k=0; for d in "${1:?}"/"${2:?}"*; do [ -d "$d" ] || continue; rm -rf -- "$d" 2>/dev/null && n=$((n+1)); [ -e "$d" ] && k=$((k+1)); done; echo "$n $k"' _ "$CTMP" "$1" 2>/dev/null </dev/null)" || r=""
   case "$r" in *[!0-9\ ]*|'') echo '?' ;; *) echo "$r" ;; esac
 }
 # This run's reader in the container, stopped: every process there (but this shell) with this run's token as one of
-# its arguments, as the book's owner; TERM, up to 5 s (a zombie counts as gone), then KILL. Nothing else holds the token.
+# its arguments, as the book's owner; TERM, up to 5 s (a zombie counts as gone), then KILL; then the processes holding
+# the token are counted again. It prints "<signalled> <still running>", or "?" when the container could not be asked.
+# The token reaches the container's shell in its environment, never among its own arguments, so that only the reader
+# (and docker exec's own client, outside the container) holds it there.
 stop_reader() {
-  docker exec -u "$OWNER" "$CONTAINER" sh -c 't="$1"; me=$$; hit=""
+  local r
+  r="$(timeout -k 5 20 docker exec -u "$OWNER" -e "SPR_TOKEN=$TOKEN" "$CONTAINER" sh -c 't="$SPR_TOKEN"; me=$$; hit=""; s=0
+    holds() { tr "\000" "\n" < "$1/cmdline" 2>/dev/null | { while IFS= read -r l; do [ "$l" = "$t" ] && exit 0; done; exit 1; }; }
+    [ -n "$t" ] || exit 1
     for p in /proc/[0-9]*; do n="${p#/proc/}"; [ "$n" = "$me" ] && continue
-      if tr "\000" "\n" < "$p/cmdline" 2>/dev/null | grep -qxF -- "$t"; then kill -TERM "$n" 2>/dev/null && hit="$hit $n"; fi; done
+      if holds "$p"; then kill -TERM "$n" 2>/dev/null && { hit="$hit $n"; s=$((s+1)); }; fi; done
     i=0; while [ -n "$hit" ] && [ "$i" -lt 5 ]; do left=""; for n in $hit; do st="$(sed -n "s/.*) \(.\).*/\1/p" "/proc/$n/stat" 2>/dev/null)"; [ -n "$st" ] && [ "$st" != Z ] && left="$left $n"; done; hit="$left"; [ -n "$hit" ] && sleep 1; i=$((i+1)); done
-    for n in $hit; do kill -KILL "$n" 2>/dev/null; done; true' _ "$TOKEN" </dev/null >/dev/null 2>&1
+    for n in $hit; do kill -KILL "$n" 2>/dev/null; done; [ -n "$hit" ] && sleep 1
+    a=0; for p in /proc/[0-9]*; do n="${p#/proc/}"; [ "$n" = "$me" ] && continue
+      st="$(sed -n "s/.*) \(.\).*/\1/p" "$p/stat" 2>/dev/null)"; { [ -n "$st" ] && [ "$st" != Z ]; } || continue
+      if holds "$p"; then a=$((a+1)); fi; done
+    echo "$s $a"' </dev/null 2>/dev/null)" || r=""
+  case "$r" in ''|*[!0-9\ ]*) echo '?' ;; *) echo "$r" ;; esac
 }
+stopword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; *" 0") echo yes ;; *) echo "NO (${1##* } process(es) of this run still running)" ;; esac; }
+leftword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; "0 0") echo 'none there' ;; *" 0") echo "${1%% *} removed" ;; *) echo "${1%% *} removed, ${1##* } could NOT be removed" ;; esac; }
+ABNORMAL=""
 finish() {
-  stop_reader || true
-  sweep sp-book- >/dev/null 2>&1 || true; sweep sp-private- >/dev/null 2>&1 || true
+  trap '' INT QUIT HUP TERM   # a second Ctrl-C, or the hang-up of a dropped session, must not cut the cleaning short
+  local st bk pv
+  st="$(stop_reader)"
+  bk="$(sweep sp-book-)"; pv="$(sweep sp-private-)"
   rm -f -- "$PRIV.part" 2>/dev/null
   if [ -e "$PRIV" ] && ! grep -qF -- "N-SP6's private file (the application and uCRM client ids" "$LOG" 2>/dev/null; then rm -f -- "$PRIV" 2>/dev/null; fi
+  if [ -n "$ABNORMAL" ]; then
+    printf '== after the interruption: this run\x27s reader in the container stopped: %s · copy of the book in its /tmp: %s · private folder of ids: %s ==\n' \
+      "$(stopword "$st")" "$(leftword "$bk")" "$(leftword "$pv")" | mask >> "$LOG" 2>/dev/null
+  fi
 }
+# A signal is taken when the pipeline below has ended, never during it: finish never runs beside the readings.
+GOT=""
+trap 'GOT="${GOT:-INT}"' INT; trap 'GOT="${GOT:-HUP}"' HUP; trap 'GOT="${GOT:-TERM}"' TERM; trap 'GOT="${GOT:-QUIT}"' QUIT
 trap finish EXIT
 
 {
@@ -156,13 +206,22 @@ trap finish EXIT
   notclean() { case "$rc" in 2|255) ;; *) rc=3 ;; esac; }
   # N-SP6's ids: copied out of the container, never through the terminal or the log; only the file's name and its line
   # count are printed. Whether the reader wrote the file is asked, and an answer that is not yes or no is NOT CLEAN.
+  # Copied only if it is a regular file (not a link, a FIFO or a device) of the book's owner, at most 1 MiB, in a folder
+  # of the owner's of mode 700 (any process in the container could make the folder first: its name is in the reader's
+  # arguments); the copy is bounded to 1 MiB and checked by its lines and its bytes.
   PF="$CTMP/sp-private-$TOKEN/ids.txt"; KEPT=0
-  PFS="$(docker exec -u "$OWNER" "$CONTAINER" sh -c 'if [ -e "$1" ]; then echo yes; else echo no; fi' _ "$PF" </dev/null 2>/dev/null)" || PFS=""
+  PFS="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'f="$1"; d="${f%/*}"
+    if [ ! -e "$f" ] && [ ! -L "$f" ]; then echo no
+    elif [ -f "$f" ] && [ ! -L "$f" ] && [ -d "$d" ] && [ ! -L "$d" ] && [ "$(stat -c "%u %a" "$d")" = "$2 700" ] && [ "$(stat -c %u "$f")" = "$2" ] && [ "$(( $(wc -c < "$f") ))" -le 1048576 ]; then echo yes
+    else echo odd; fi' _ "$PF" "${OWNER%%:*}" </dev/null 2>/dev/null)" || PFS=""
   case "$PFS" in
+    odd)
+      printf '\n== NOT CLEAN: N-SP6\x27s private file is not a regular file of the book\x27s owner of at most 1 MiB in a folder of the owner\x27s of mode 700 (something else made it, or it is too large): not copied, none was kept here — send the log ==\n'
+      notclean ;;
     yes)
-      if ( umask 077; docker exec -u "$OWNER" "$CONTAINER" cat "$PF" </dev/null > "$PRIV.part" 2>/dev/null ) && chmod 600 "$PRIV.part" \
-         && N="$(docker exec -u "$OWNER" "$CONTAINER" sh -c 'wc -l < "$1"' _ "$PF" </dev/null 2>/dev/null | tr -cd '0-9')" \
-         && [ -n "$N" ] && [ "$N" = "$(wc -l < "$PRIV.part" | tr -cd '0-9')" ] && mv -f -- "$PRIV.part" "$PRIV"; then
+      if ( umask 077; timeout -k 5 60 docker exec -u "$OWNER" "$CONTAINER" head -c 1048576 "$PF" </dev/null > "$PRIV.part" 2>/dev/null ) && chmod 600 "$PRIV.part" \
+         && NB="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'echo "$(( $(wc -l < "$1") )) $(( $(wc -c < "$1") ))"' _ "$PF" </dev/null 2>/dev/null)" \
+         && [[ "$NB" =~ ^[0-9]+\ [0-9]+$ ]] && N="${NB%% *}" && [ "$NB" = "$(( $(wc -l < "$PRIV.part") )) $(( $(wc -c < "$PRIV.part") ))" ] && mv -f -- "$PRIV.part" "$PRIV"; then
         KEPT=1
         printf '\n  N-SP6\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600; open it alone, never send it, delete it when done\n' "$N" "$PRIV"
       else
@@ -177,6 +236,12 @@ trap finish EXIT
   for kind in sp-book- sp-private-; do
     LEFT="$(sweep "$kind")"
     what="$([ "$kind" = sp-book- ] && echo 'copy of the book' || echo 'private folder of ids')"
+    # this run makes at most one folder of each kind: more than one is another run's, removed unseen
+    case "$kind:$LEFT" in
+      sp-book-:[2-9]" "*|sp-book-:[1-9][0-9]*" "*|sp-private-:[2-9]" "*|sp-private-:[1-9][0-9]*" "*)
+        printf '== NOT CLEAN: the container\x27s %s held %s folder(s) of one kind (%s) after the reader, more than this run makes: another run\x27s were removed, unseen — send the log ==\n' "$CTMP" "${LEFT%% *}" "$what"
+        notclean ;;
+    esac
     case "$LEFT" in
       "0 0") ;;
       *" 0") if [ "$kind" = sp-book- ]; then printf '  NOTE: the reader left %s %s folder(s): removed now\n' "${LEFT%% *}" "$what"
@@ -194,5 +259,16 @@ trap finish EXIT
   exit "$rc"
 } | mask | tee -a "$LOG"
 rc="${PIPESTATUS[0]}"
+# The pipeline ended by a signal (a Ctrl-C, a hang-up, a TERM, or a write to a terminal that is gone): its own end was
+# never reached. Said in the log (written straight to it: tee may be gone) and on the terminal; exit 3.
+if [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; then
+  ABNORMAL="interrupted (exit $rc${GOT:+, $GOT})"
+  printf '\n== interrupted: the readings were stopped by a signal (exit %s%s) — the log above is incomplete; the line below says what was cleaned up — send the log ==\n' "$rc" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
+  printf '\n== interrupted: the readings were stopped by a signal — the log is incomplete ==\n' 2>/dev/null
+  rc=3
+elif [ -n "$GOT" ]; then
+  ABNORMAL="a $GOT reached this script"
+  printf '\n  NOTE: a %s reached this script while the readings ran: it was taken when they had ended\n' "$GOT" | mask >> "$LOG" 2>/dev/null
+fi
 printf '\nThe log: %s — send it back with:  cat %s\n' "$LOG" "$LOG"
 exit "$rc"
