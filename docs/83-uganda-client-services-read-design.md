@@ -1229,13 +1229,15 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
     cancellation, tab-separated: `still live`, `not ended`, `none live`, `unread` or `not reached`; `application <id>`;
     `client <id>`; `cancelled <YYYY-MM>` (or `cancelled no date`); the action;
   - named in the log by its path and line count; its contents never printed to the terminal or the log;
-  - the reader writes it in a mode-700 folder of this run (`sp-private-<run token>`) in the container's `/tmp`,
-    apart from the book's copy. The wrapper copies it out only if it is a regular file (not a link) of the book's
-    owner, at most 1 MiB, in a folder of the owner's of mode 700. It then checks the copy's lines and bytes, removes
-    the folder and shows it removed. If the copy or its check fails, the run is NOT CLEAN (exit 3) and no file is
-    kept. If only the folder cannot be shown removed afterwards, the run is NOT CLEAN too, but the file already
-    copied is kept and named in the log: the owner still deletes it. A file the log does not name is removed as
-    the wrapper ends;
+  - the reader writes it in a mode-700 folder of this run (`sp-private-<run token>`) in the container's `/tmp`, apart
+    from the book's copy. It writes it under another name and renames it to `ids.txt` only once the whole file is
+    written with its mode; if any of that fails, it removes what it wrote, so a file the log calls `NOT WRITTEN` is
+    never copied out or named (a folder it could not remove is found and removed by the wrapper, NOT CLEAN). The wrapper
+    copies it out only if it is a regular file (not a link) of the book's owner, at most 1 MiB, in a folder of the
+    owner's of mode 700. It then checks the copy's lines and bytes, removes the folder and shows it removed. If the copy
+    or its check fails, the run is NOT CLEAN (exit 3) and no file is kept. If only the folder cannot be shown removed
+    afterwards, the run is NOT CLEAN too, but the file already copied is kept and named in the log: the owner still
+    deletes it. A file the log does not name is removed as the wrapper ends;
   - never pasted and never sent; **the owner deletes it when done** (§7.4).
 - "Still live" can be a later re-subscription, a "not ended" client holds a service End service would have ended (on a
   `suspend_only` line, one the cancel left alone), and for an "unread" or "not reached" one it is not known whether a
@@ -1270,12 +1272,13 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   Suspend only, to suspend each one that is Active), to do that or choose to leave it, and to change nothing else; to
   leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line
   (a later sign-up); when the client holds more than one service, to leave one that started in that month, or any on a
-  line reading `cancelled no date`, as one you cannot tell; and to leave any you cannot tell. It names the seven counts
-  that step asks for, to be kept while checking and reported alone (never an id, a name or a phone number): clients
-  looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are;
-  services left because they started after the month on the line; services left because you could not tell (on an End
-  service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no
-  client; then the `rm`.
+  line reading `cancelled no date`, as one you cannot tell; and to leave any you cannot tell; that a service already
+  Ended needs nothing, and on a Suspend only line neither does one that is not Active, and that neither is counted. It
+  names the seven counts that step asks for, to be kept while checking and reported alone (never an id, a name or a
+  phone number): clients looked at (the lines you opened); services ended; services suspended; services you chose to
+  leave as they are; services left because they started after the month on the line; services left because you could not
+  tell (on an End service line, one whose status word is none of Active, Suspended and Ended included); clients whose
+  page showed no client; then the `rm`.
 - Control: the copy passes its integrity check (as `standing-readings.php:352` does), the table is in it, and it
   holds at least one application of any status. A row whose `data` is not a JSON object is not read: it is counted,
   and N-SP6 is INDETERMINATE, because a cancellation may be among those rows. "None to check" only when every row
@@ -1375,11 +1378,14 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    there: `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh` (the
    same form as the fee-wording readings, root `docs/80:628`). Its last line is
    `The log: <path> — send it back with:  cat <path>`. Send the **log file** that way, never the terminal and never the
-   private file. If the connection drops before that line appears, the log is still on the server: sign in again, run
-   `ls -t /root/dnb-sales/services-path-readings-*.log | head -1`, and send the file it names with `cat`. Never send a
-   file whose name ends `-ids.txt`: that is the private file (step 2). If it prints
-   `services-path-readings: REFUSED — …`, no log was made and nothing in the container or the book was changed: send
-   that one line.
+   private file. If the connection drops before that line appears, sign in again and run `date -u`, then
+   `ls -t /root/dnb-sales/services-path-readings-*.log | head -1`: it names the newest log, and the date and time in its
+   name (UTC, as `date -u` gives it) are when that log was made. If they are from before you started this run, or no log
+   is named, this run made no log: run this step again. Otherwise look at it with `cat`: if its last line begins
+   `== exit` or `== after`, send it that way; if not, the run is still going: wait a few minutes and `cat` it again, and
+   if after half an hour it still does not end that way, send it as it is. Never send a file whose name ends `-ids.txt`:
+   that is the private file (step 2). If the script prints `services-path-readings: REFUSED — …`, no log was made and
+   nothing in the container or the book was changed: send that one line.
 2. If the log names N-SP6's private file (`/root/dnb-sales/services-path-readings-<stamp>-ids.txt`, mode 600), it stays
    on the server. It is not the log. After sending the log, open it there with `less <path>` (`q` closes it), with
    nobody else reading the screen; never take a picture of that screen or copy it into a message: carry each client
@@ -1390,9 +1396,9 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    `== for the owner ==` asks to check. A `none live` line needs nothing: its client holds no service, or only ones at
    code 2 (ended) or 5 (where End service leaves them), as far as the filtered answer shows. That answer is the one
    N-SP4 judges (§5): when N-SP4 did not read CLEAN, N-SP6's line names `"none live"` too, and those lines are opened as
-   the others. If no line is to be opened, there is nothing to open or report: delete the file. For each line to be
-   opened, open its client by the number after the word `client` (never the application's): with uCRM open in the
-   browser, keep only `https://`, the server's name and its port if it has one (for the fictitious
+   the others. If N-SP6's line is there and asks for none, there is nothing to open or report: delete the file. For each
+   line to be opened, open its client by the number after the word `client` (never the application's): with uCRM open in
+   the browser, keep only `https://`, the server's name and its port if it has one (for the fictitious
    `https://uisp.example.invalid:8443/crm/client/1`, that is `https://uisp.example.invalid:8443`), type
    `/crm/client/<that number>` after it, and before changing anything check that the number in the address is the one on
    the line (as the Part E readings do, `scripts/part-e-readings.php:136`; the plugin builds its links the same way,
