@@ -344,13 +344,14 @@ function counts(array $c, ?array $order = null): string
 function bump(&$c, $k, int $n = 1): void { if (!is_array($c)) $c = []; $c[$k] = ($c[$k] ?? 0) + $n; }
 /** A line's id as the log may print it (scripts/standing-readings.php:136): a word with at most four digits, or "other". */
 function safeChannel($c): string { return is_string($c) && strlen($c) <= 20 && preg_match('/^[a-z]+(-[0-9]{1,4})?$/', $c) ? $c : (($c === '' || $c === null) ? '(none)' : 'other'); }
-/** A why() as the log may print it: the rule's own words, or "HTTP <code>", or "threw <class>"; anything else "other". */
+/** A why() as the log may print it: "read" for none (the read was had), the rule's own words, "HTTP <code>" or
+ *  "threw <class>"; anything else "another reason (not printed)". */
 function safeWhy(string $w): string
 {
     static $words = ['', 'no client', 'no uCRM client', 'no connection', 'failed', 'not a list', 'not JSON', 'full page',
         'a row that is not a record', 'a row with no integer clientId', 'a row for another client', 'a row with no integer id',
         'a row with no integer status'];
-    if (in_array($w, $words, true)) return $w === '' ? '(read)' : $w;
+    if (in_array($w, $words, true)) return $w === '' ? 'read' : $w;
     if (preg_match('/^HTTP [0-9]{1,3}$/', $w)) return $w;
     if (preg_match('/^threw [A-Za-z_\\\\][A-Za-z0-9_\\\\]{0,80}$/', $w)) return $w;
     return 'another reason (not printed)';
@@ -863,10 +864,11 @@ section(function () use ($crm, $sample, $after, &$per, &$notReached, &$stopAt) {
         $r['a'] = $res; $r['acut'] = $crm->cut($pa);
         if ($after) {
             $inst = null; $instWhy = '';
-            try { $inst = UcrmClientServices::read($crm, $id); } catch (Throwable $e) { $instWhy = 'the installed read threw ' . get_class($e); }
+            try { $inst = UcrmClientServices::read($crm, $id); } catch (Throwable $e) { $instWhy = 'threw ' . get_class($e); }
             // N-SP4 (a) is judged on the installed read with --after (root docs/83 §7.2 step 2); a throw is "not read"
             $r['ai'] = $inst ?? SprServicesResult::refused($instWhy === '' ? 'failed' : 'threw');
-            if ($inst === null) $r['cmp'] = ['differ', '(read)', $instWhy];
+            // each side as it happened: the copy's own why() ("read" when it read), the installed read's "threw <class>"
+            if ($inst === null) $r['cmp'] = ['differ', $res->why(), $instWhy === '' ? 'no result' : $instWhy];
             else {
                 $same = $inst->ok() === $res->ok() && $inst->why() === $res->why();
                 if ($same && $res->ok()) $same = $inst->rows() === $res->rows();
@@ -1060,7 +1062,7 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     // (b) incomplete: no row missing is not known, and rows found missing are a floor
     forOwner('N-SP4: ' . $word . ' — missing ' . ($missing === [] ? ($bOk ? 'none' : 'not known') : counts($missing) . ($bOk ? '' : ', at least')) . '; cut ' . ($bOk ? $cut : 'not known')
         . '; codes that exist ' . ($exist === [] ? 'none' : implode(', ', array_keys($exist))) . '; none exists at ' . $noneSays
-        . '; (d) ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']) . ' (reported for the reminders, docs/83 §5; not part of CLEAN)' . ($ind !== [] ? ' — INDETERMINATE: ' . implode('; ', $ind) : '') . ($short ? ' — PARTIAL' : '')
+        . '; (d) ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']) . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)' . ($ind !== [] ? ' — INDETERMINATE: ' . implode('; ', $ind) : '') . ($short ? ' — PARTIAL' : '')
         . ($sampleLost > 0 ? ' (the sample lost ' . $sampleLost . ' number(s))' : '') . ($sampleRead ? '' : ' (the sample not read)')
         . ($gap > 0 ? ' (' . $gap . ' client(s) not judged: stopped on an error)' : ''));
 });
@@ -1215,7 +1217,9 @@ section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token) {
     if ($tot['not reached'] > 0) partly($tot['not reached'] . ' application(s) not reached' . (count($set) > APPS_MAX ? ' (past ' . APPS_MAX . ')' : '') . ($stop !== null ? ' (' . $stop . ')' : ''));
     if ($tot['unread'] > 0) partly($tot['unread'] . ' application(s) whose client\'s services could not be read under the rule');
     forOwner('N-SP6: ' . counts(array_filter($tot), ['still live', 'none live', 'unread', 'not reached']) . ' of ' . count($set) . ' cancellation(s)'
-        . ($tot['still live'] + $tot['unread'] + $tot['not reached'] > 0 ? ' — check each "still live", "unread" or "not reached" client by hand in uCRM, from the private file (docs/83 §7.4; Q2\'s check)' : '')
+        . ($tot['still live'] + $tot['unread'] + $tot['not reached'] > 0 ? ($written
+            ? ' — check each "still live", "unread" or "not reached" client by hand in uCRM, from the private file (docs/83 §7.4; Q2\'s check)'
+            : ' — check each "still live", "unread" or "not reached" client by hand in uCRM: the private file could not be written, so run the readings again for their ids (docs/83 §7.4; Q2\'s check)') : '')
         . ($tot['not reached'] + $tot['unread'] > 0 ? ' — PARTIAL' : '') . (!$written ? ' — INDETERMINATE (the private file)' : '')
         . ($bad > 0 ? ' — INDETERMINATE (' . $bad . ' application row(s) whose data is not a JSON object, not read)' : ''));
 });
@@ -1240,7 +1244,7 @@ else {
     if ($n3After === null) $pu[] = 'N-SP3 --after not made';
     elseif ($n3After > 0) $pu[] = 'N-SP3 --after differs on ' . $n3After . ' client(s)';
     forOwner('Part U, this script\'s part (docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): '
-        . ($pu === [] ? 'held' : 'NOT held (' . implode('; ', $pu) . ')') . ' — the Part U check\'s part is in its own log');
+        . ($pu === [] ? 'held, if this log ends == exit 0 ==' : 'NOT held (' . implode('; ', $pu) . ')') . ' — the Part U check\'s part is in its own log');
 }
 head('for the owner');
 foreach ($owner as $s) line('  ' . $s);

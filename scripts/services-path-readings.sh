@@ -41,17 +41,20 @@
 # Exit: 0 every reading made (a reading that is not CLEAN is still made); 3 a reading NOT READ, PARTIAL or
 # INDETERMINATE, a request the reader refused or a PHP notice, or the reader stopped (it says why) or did not finish
 # (docker exec itself ending with any other code: the container, its shell or a signal), or the run was interrupted
-# (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or NOT CLEAN: the private file could not be
-# copied out, was not a regular file of the owner's of at most 1 MiB in a folder of mode 700, or could not be checked
-# for, or this run's folders could not be shown removed from the container's /tmp, or that /tmp held another run's
-# folders (a NOT CLEAN after exit 2 or 255 keeps that exit); 1 this wrapper refused, printing one REFUSED line and
-# making no log (a wrong argument; docker, timeout or flock missing; DNB_SP_TMP not an absolute path; the reader not
-# beside this script; no installed plugin; --after with no installed lib/UcrmClientServices.php; no data directory,
-# no book, or its owner unreadable or root; the container's own tools not answering as they should; another run of
-# this script under way here; a reader of another run still running in the container, or that check not made; the
-# token, the log folder, the lock file or the log file not made), having changed nothing (its own log folder and the
-# empty lock file in it aside); 2 the reader refused its arguments (they are checked here first, so it should not
-# happen); 255 PHP itself stopped on a fatal error.
+# (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or NOT CLEAN (after exit 2 or 255 it keeps that
+# exit): the private file could not be copied out, was not a regular file of the owner's of at most 1 MiB in a folder
+# of mode 700, or could not be checked for, or this run's folders could not be shown removed from the container's
+# /tmp, or that /tmp held another run's folders, or a private folder of ids whose file was not kept here (removed,
+# unseen); 1 this wrapper refused, printing one REFUSED line and making no log (a wrong argument; docker, timeout or
+# flock missing; DNB_SP_TMP not an absolute path; the reader not beside this script; no installed plugin; --after with
+# no installed lib/UcrmClientServices.php; no data directory, no book, or its owner unreadable or root; the
+# container's own tools not answering as they should; another run of this script under way here; a reader of another
+# run still running in the container, or that check not made; the token, the log folder, the lock file or the log file
+# not made), having changed nothing (its own log folder and the empty lock file in it aside); 2 the reader refused its
+# arguments (they are checked here first, so it should not happen); 255 PHP itself stopped on a fatal error. With
+# --after, a run ending with any exit but 0 says 'NOT held' once more (Part U, this script's part, root docs/83 §7.3)
+# before '== exit N ==' — or, when a signal interrupted the readings, after the line that says so: a 'held' in the
+# owner's block above it then does not stand.
 #
 # Ctrl-C, or a dropped SSH session: docker exec without a terminal does not pass the signal into the container, so the
 # reader there would go on. A signal to this script is taken when the readings' pipeline has ended (a signal to it
@@ -59,8 +62,9 @@
 # them. As this script ends however it ends, it first stops this run's reader in the container (every process there
 # whose arguments hold this run's token), then removes this run's folders, and then removes the private file here
 # unless the log names it; that cleaning ignores a second Ctrl-C or a hang-up, and each container call in it gives up
-# after 20 s. After a signal (one that interrupted the readings, or one taken when they had ended) it appends one line
-# to the log: whether the reader was found stopped, and what was left in the container's /tmp.
+# after 20 s. After a signal it appends to the log a line saying the readings were interrupted (or that the signal was
+# taken when they had ended), then one saying whether the reader was found stopped and what was left in the
+# container's /tmp.
 set -uo pipefail
 umask 077
 PLUGIN="dishnet-hybrid-sudan"
@@ -280,16 +284,25 @@ trap finish EXIT
          notclean ;;
     esac
   done
+  # with --after, the owner's block above holds a 'held' only if this run ends == exit 0 == (root docs/83 §7.3): a run
+  # that ends otherwise says so once more, here, after every NOT CLEAN
+  if [ "$AFTER" = 1 ] && [ "$rc" != 0 ]; then
+    printf '== Part U, this script\x27s part: NOT held — this run ends with exit %d, and docs/83 §7.3 needs exit 0 ==\n' "$rc"
+  fi
   printf '\n== exit %d ==\n' "$rc"
   exit "$rc"
 } | mask | tee -a "$LOG"
 rc="${PIPESTATUS[0]}"
 # The pipeline ended by a signal (a Ctrl-C, a hang-up, a TERM, or a write to a terminal that is gone): its own end was
-# never reached. Said in the log (written straight to it: tee may be gone) and on the terminal; exit 3.
+# never reached. Said in the log (written straight to it: tee may be gone) and on the terminal, each with Part U's NOT
+# held after it when --after was given; exit 3.
 if [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; then
   ABNORMAL="interrupted (exit $rc${GOT:+, $GOT})"
-  printf '\n== interrupted: the readings were stopped by a signal (exit %s%s) — the log above is incomplete; the line below says what was cleaned up — send the log ==\n' "$rc" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
+  printf '\n== interrupted: the readings were stopped by a signal (exit %s%s) — the log above is incomplete; the last line says what was cleaned up — send the log ==\n' "$rc" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
+  PUI="== Part U, this script's part: NOT held — the readings were interrupted, and docs/83 §7.3 needs exit 0 =="
+  if [ "$AFTER" = 1 ]; then printf '%s\n' "$PUI" | mask >> "$LOG" 2>/dev/null; fi
   printf '\n== interrupted: the readings were stopped by a signal — the log is incomplete ==\n' 2>/dev/null
+  if [ "$AFTER" = 1 ]; then printf '%s\n' "$PUI" 2>/dev/null; fi
   rc=3
 elif [ -n "$GOT" ]; then
   ABNORMAL="a $GOT reached this script"
