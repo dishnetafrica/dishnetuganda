@@ -1231,11 +1231,16 @@ section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token, $n4Word) {
     foreach ($by as $mo => $c) line('    ' . $mo . ': ' . counts($c, ['still live', 'not ended', 'none live', 'unread', 'not reached']));
     line('  in all: ' . counts(array_filter($tot), ['still live', 'not ended', 'none live', 'unread', 'not reached']) . ($unreadWhy !== [] ? ' (unread: ' . counts($unreadWhy) . ')' : ''));
     // the ids, for the owner alone: a private file in a mode-700 folder of this run, which the wrapper copies out and removes
-    $pdir = $tmp . '/sp-private-' . $token; $pf = $pdir . '/ids.txt'; $written = false;
+    $pdir = $tmp . '/sp-private-' . $token; $pf = $pdir . '/ids.txt'; $pfp = $pf . '.part'; $written = false;
+    $body = implode("\n", $lines) . "\n";
+    // written whole as ids.txt.part with its mode, then renamed; on any failure what this reader made is removed: a
+    // file the log calls NOT WRITTEN is never copied out or named (a folder it cannot remove: the wrapper's NOT CLEAN)
     $old = umask(077);
-    if (@mkdir($pdir, 0700) && @chmod($pdir, 0700)) {
-        $written = @file_put_contents($pf, implode("\n", $lines) . "\n") !== false && @chmod($pf, 0600);
+    $made = @mkdir($pdir, 0700);
+    if ($made && @chmod($pdir, 0700)) {
+        $written = @file_put_contents($pfp, $body) === strlen($body) && @chmod($pfp, 0600) && @rename($pfp, $pf);
     }
+    if (!$written && $made) { @unlink($pfp); @unlink($pf); @rmdir($pdir); }
     umask($old);
     line('  the application and uCRM client ids: ' . ($written ? count($lines) . ' line(s) written to this run\'s private file (never printed: the wrapper copies it beside the log and names it below the == done: … == line, or says there that it could not)' : 'NOT WRITTEN — the private file could not be made'));
     if (!$written) indeterminate('the private file of ids could not be written: the owner cannot check the clients by hand');
