@@ -33,10 +33,12 @@
  *    end_service or suspend_only, crm_client_id > 0), counted by month of deleted_at, each client's services read by
  *    the rule: still holding a live service (1 or 3), none live, unread, not reached. Counts only in the log; the
  *    application ids and uCRM client ids go to a private file in a mode-700 folder of this run in the container's
- *    /tmp, which the wrapper copies out beside the log (mode 0600) and removes. Not run with --after. A row whose
- *    data is not a JSON object is not read: it is counted, and N-SP6 is INDETERMINATE (never "none to check").
+ *    /tmp, which the wrapper copies out beside the log (mode 0600), names below this reader's == done: … == line, and
+ *    removes. Not run with --after. A row whose data is not a JSON object is not read: it is counted, and N-SP6 is
+ *    INDETERMINATE (never "none to check", nor "nothing to check by hand").
  *  - N-SP7 uCRM's own leads (isLead, as CustomerStanding::leadFlag reads it) holding a live service, from the full
- *    client list and the full services list. Control: at least one lead and one client with a live service. Q3.
+ *    client list and the full services list. Control: at least one lead and one client with a live service. Q3; with
+ *    --after, its owner line is for comparison (the run before deployment settles Q3).
  *    A client with a live service that the client list leaves out (archived, say) has its own record read
  *    (clients/{id}, at most UNLISTED_MAX of them); one not read leaves N-SP7 INDETERMINATE.
  *    INDETERMINATE when the full services list is not known to hold every live code: a live code it leaves out (asked
@@ -1075,11 +1077,13 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
 // ── N-SP7 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-SP7 — uCRM\'s own leads (isLead) holding a live service (1 or 3)');
 section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $probeBad, $per, $after) {
-    if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP7: NOT READ — Q3: (1)'); return; }
+    // with --after, the owner line's Q3 is for comparison: the run before deployment settles Q3 (root docs/83 §7.1)
+    $q3c = $after ? ' (for comparison: the run before deployment settles Q3)' : '';
+    if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP7: NOT READ — Q3: (1)' . $q3c); return; }
     $stop = $crm->stopWhy();
-    if ($stop !== null) { partly('not read: ' . $stop); forOwner('N-SP7: PARTIAL, not read (' . $stop . ') — Q3: (1)'); return; }
+    if ($stop !== null) { partly('not read: ' . $stop); forOwner('N-SP7: PARTIAL, not read (' . $stop . ') — Q3: (1)' . $q3c); return; }
     [$cl, $note] = pages($crm, 'clients');
-    if ($cl === null) { notRead('the client list could not be read: ' . $note); forOwner('N-SP7: NOT READ (the client list) — Q3: (1)'); return; }
+    if ($cl === null) { notRead('the client list could not be read: ' . $note); forOwner('N-SP7: NOT READ (the client list) — Q3: (1)' . $q3c); return; }
     $live = [];
     foreach ($bBy as $cid => $byCode) foreach (LIVE as $k) if (isset($byCode[$k])) $live[$cid] = true;
     $leads = 0; $absent = 0; $leadLive = 0; $n = 0; $clOdd = 0;
@@ -1150,15 +1154,15 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
     if (count($live) === 0) $ind[] = 'the control: no client with a live service';
     foreach ($ind as $w) indeterminate($w);
     $q3 = $ind === [] && $leadLive === 0 ? '(2)' : '(1)';
-    // what this run's answer means, then the other's; with --after, the run before deployment settles Q3 and this line
-    // is for comparison (root docs/83 §7.1 N-SP7, §7.4 step 3)
+    // what this run's answer means, then the other's; with --after, the run before deployment settles Q3 and this line,
+    // like the owner line's Q3, is for comparison (root docs/83 §7.1 N-SP7, §7.4 step 3)
     $q3Mean = $q3 === '(2)'
         ? '. (2) means: a uCRM lead whose services cannot be read keeps the sign-up posture; (1) would mean: service mode for every read that fails. Nothing for you to do'
         : '. (1) means: service mode for every read that fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to do';
     line('  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): ' . $q3 . $q3Mean
         . ($after ? ' (the run before deployment settles Q3, root docs/83 §7.4 step 3: this line is for comparison)' : ''));
     forOwner('N-SP7: ' . ($ind !== [] ? 'INDETERMINATE (' . implode('; ', $ind) . ')' : 'made') . ' — ' . $leadLive . ' uCRM lead(s) holding a live service; control ' . ($ctl ? 'holds' : 'does not hold') . '; '
-        . $leads . ' lead(s), ' . count($live) . ' client(s) with a live service' . ($unlisted !== [] ? ' (' . count($unlisted) . ' not in the client list)' : '') . ', ' . $absent . ' with isLead absent — Q3: ' . $q3);
+        . $leads . ' lead(s), ' . count($live) . ' client(s) with a live service' . ($unlisted !== [] ? ' (' . count($unlisted) . ' not in the client list)' : '') . ', ' . $absent . ' with isLead absent — Q3: ' . $q3 . $q3c);
 });
 
 // ── N-SP6 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1223,18 +1227,20 @@ section(function () use ($after, &$bk, $hasTable, $crm, $tmp, $token) {
         $written = @file_put_contents($pf, implode("\n", $lines) . "\n") !== false && @chmod($pf, 0600);
     }
     umask($old);
-    line('  the application and uCRM client ids: ' . ($written ? count($lines) . ' line(s) written to this run\'s private file (the wrapper copies it beside the log; never printed)' : 'NOT WRITTEN — the private file could not be made'));
+    line('  the application and uCRM client ids: ' . ($written ? count($lines) . ' line(s) written to this run\'s private file (never printed: the wrapper copies it beside the log and names it below the == done: … == line, or says there that it could not)' : 'NOT WRITTEN — the private file could not be made'));
     if (!$written) indeterminate('the private file of ids could not be written: the owner cannot check the clients by hand');
     if ($tot['not reached'] > 0) partly($tot['not reached'] . ' application(s) not reached' . (count($set) > APPS_MAX ? ' (past ' . APPS_MAX . ')' : '') . ($stop !== null ? ' (' . $stop . ')' : ''));
     if ($tot['unread'] > 0) partly($tot['unread'] . ' application(s) whose client\'s services could not be read under the rule');
     // the words to check by hand: those of "still live", "unread" and "not reached" this run counts, in that order, each
-    // quoted, joined "a" / "a" or "b" / "a", "b" or "c" (root docs/83 §7.1, N-SP6)
+    // quoted, joined "a" / "a" or "b" / "a", "b" or "c" (root docs/83 §7.1, N-SP6); when it counts none of them, read
+    // every application row and wrote the file: nothing to check by hand
     $hand = array_map(fn($w) => '"' . $w . '"', array_keys(array_filter(['still live' => $tot['still live'], 'unread' => $tot['unread'], 'not reached' => $tot['not reached']])));
     $handW = count($hand) > 1 ? implode(', ', array_slice($hand, 0, -1)) . ' or ' . $hand[count($hand) - 1] : implode('', $hand);
     forOwner('N-SP6: ' . counts(array_filter($tot), ['still live', 'none live', 'unread', 'not reached']) . ' of ' . count($set) . ' cancellation(s)'
         . ($tot['still live'] + $tot['unread'] + $tot['not reached'] > 0 ? ($written
-            ? ' — check each ' . $handW . ' client by hand in uCRM, from the private file (root docs/83 §7.4; Q2\'s check)'
-            : ' — check each ' . $handW . ' client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2\'s check)') : '')
+            ? ' — check each ' . $handW . ' client by hand in uCRM, from the private file named below the == done: … == line (root docs/83 §7.4; Q2\'s check)'
+            : ' — check each ' . $handW . ' client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2\'s check)')
+            : ($bad === 0 && $written ? ' — nothing to check by hand' : ''))
         . ($tot['not reached'] + $tot['unread'] > 0 ? ' — PARTIAL' : '') . (!$written ? ' — INDETERMINATE (the private file)' : '')
         . ($bad > 0 ? ' — INDETERMINATE (' . $bad . ' application row(s) whose data is not a JSON object, not read)' : ''));
 });
@@ -1250,8 +1256,9 @@ else line('  uCRM was not asked');
 if ($crm->refused > 0 || $store->refused > 0) partly('a request was refused by this reader: something asked for what this reader does not allow');
 if ($crm->limited > 0) partly($crm->limited . ' request(s) not made: ' . ($crm->stopWhy() ?? 'this run\'s limits'));
 
-// Part U (root docs/83 §7.3): this run's part of the evidence, judged after every section, as the owner block's last line
-if (!$after) forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing');
+// Part U (root docs/83 §7.3): this run's part of the evidence, judged after every section, as the owner block's last
+// line; either form names what else root docs/83 §7.4 step 4 needs, and neither switches anything
+if (!$after) forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.4 step 4 needs, each once you are told, this script with --after, the revised Part U check (the 31 Dec one does not count), a day of the worker\'s log and a look at Customer 360; this run switches nothing');
 else {
     $pu = [];
     if (!allMade()) $pu[] = 'a reading NOT READ, PARTIAL or INDETERMINATE';
@@ -1261,7 +1268,7 @@ else {
     // held only as far as this log's own exit goes: the wrapper's == exit N == line below it decides, and a NOTE and the
     // cleaning's line may follow that line after a signal taken once the readings had ended (root docs/83 §7.3)
     forOwner('Part U, this script\'s part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): '
-        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'
+        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\'s log and a look at Customer 360; send each log, and switch nothing until you are told that all of it holds against root docs/83 §7.3 — the switch is then yours'
             : 'NOT held (' . implode('; ', $pu) . ') — this run switches nothing, and Part U stays off'));
 }
 head('for the owner');
