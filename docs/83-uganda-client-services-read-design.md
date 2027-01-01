@@ -1141,8 +1141,9 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
     `docs/07:18152-18153`), about 0.12 s each. So 3000 GETs take roughly 6 minutes (INFERRED). At the slowest
     answer they would take 50 minutes, and the 20-minute limit stops the run first, as PARTIAL.
 - **Its own harness**, `scripts/harness/services-path-readings/`, with weakened copies of the reader and the wrapper,
-  each caught, as the project requires of a reader (the Part U check: 682 of 682, 135 copies of the reader and 9 of
-  the wrapper, root `docs/07:18148-18149`). Among its cases:
+  each caught, as the project requires of a reader (the Part U check: 682 of 682, 135 copies of the reader and 9 of the
+  wrapper, root `docs/07:18148-18149`). This one: 1,608 of 1,608 on 1 Jan 2027, 231 copies of the reader and 106 of the
+  wrapper, each caught, in three runs, each run alone (§6.6 step 2). Among its cases:
   - **the comparison.** It loads the build branch's `lib/UcrmClientServices.php` from `SPR_BUILD_LIB` (by default
     the build checkout's file; at the cut, a file written by
     `git show <commit>:dishnet-hybrid-sudan/lib/UcrmClientServices.php`) and the script's copy, in one process, and
