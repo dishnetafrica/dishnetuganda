@@ -1042,18 +1042,19 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
   - after a signal, appends a line to the log saying the readings were interrupted (or, when the signal was taken
     once they had ended, `NOTE: a signal (<name>) reached this script while the readings ran: it was taken once
     they had ended, so the log above is whole and its == exit N == line stands`), then an `== after a signal: … ==`
-    line saying whether this run's reader in the container was still running (`not running (it had ended)` or
-    `stopped now`) and what was left.
+    line saying whether this run's reader in the container was still running (`not running (it had ended, or had
+    not started)` or `stopped now`) and what was left.
   A run the signal interrupted is exit 3; a signal taken when the readings had already ended changes no exit. If
-  the log's writing itself stopped before its end (`mask` or `tee` ended with a code other than 0), the log is
-  incomplete: the wrapper says so, `== interrupted: the log's writing stopped before its end (exit N) — … ==`, and
-  exits 3; its cleaning line then begins `== after the log's writing stopped:` unless a signal came too.
+  the log's writing itself ended with an error (`mask` or `tee` ended with a code other than 0), the log may be
+  incomplete: the wrapper says so, `== interrupted: the log's writing ended with an error (exit N) — the log above
+  may be incomplete; … ==` (`(exit N, <signal>)` when a signal came too), and exits 3; its cleaning line then begins
+  `== after the log's writing ended with an error:` unless a signal came too.
 - **Its own copy of the rule.** Before deployment the installed 5.18.109 has no `UcrmClientServices`, so the script
   carries its own copy of `check()` and of `read()`'s reasons, copied from the build branch's file (§6.6 step 1).
   - The comparison case loads the copy without running the reader: the reader returns right after its class
     definitions when the harness has defined `SPR_RULE_ONLY` before including it.
   - Its classes carry the script's own names, never `UcrmClientServices`, `UcrmServicesResult` or
-    `UcrmServicesNotRead`. After deployment the script loads the installed `lib/UcrmClientServices.php` beside its
+    `UcrmServicesNotRead`. With `--after` the script loads the installed `lib/UcrmClientServices.php` beside its
     copy, and a second class of one name is a fatal error (**MEASURED** in scratch, PHP 8.3.6,
     `v5check/collide.php`: exit 255).
   - After deployment, with `--after`, it also runs the installed `UcrmClientServices::read` on every sampled
@@ -1078,7 +1079,7 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
   - 3: a reading NOT READ, PARTIAL or INDETERMINATE (§4, §5, §7.1), a request the reader refused, or a PHP notice;
     the reader stopped (it says why) or did not finish (`docker exec` ended with a code other than 0, 2, 3 or 255);
     the run was interrupted (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or its log's
-    writing stopped before its end; or NOT CLEAN.
+    writing ended with an error; or NOT CLEAN.
     That NOT CLEAN is about what a run left behind, not a reading's result: N-SP6's private file could not be
     copied out; it was not a regular file of the book's owner of at most 1 MiB in a folder of mode 700; it could not
     be checked for; the copy of the book or the private folder could not be shown removed from the container's
@@ -1088,9 +1089,9 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
   - With `--after`, a run that ends with any exit but 0 says so once more, after everything the reader printed,
     just before `== exit N ==`: `== Part U, this script's part: NOT held — this run ends with exit N (the lines
     above say why), and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the
-    log, and run this with --after again only when told ==`. When the log is incomplete (a signal interrupted the
-    readings, or the log's writing stopped before its end), the line instead reads `== Part U, this script's part:
-    NOT held — the log is incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above
+    log, and run this with --after again only when told ==`. When the log may be incomplete (a signal interrupted
+    the readings, or the log's writing ended with an error), the line instead reads `== Part U, this script's part:
+    NOT held — the log may be incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above
     says — send the log, and run this with --after again only when told ==`, after the `== interrupted: … ==` line,
     unless the log already holds the first form. So a `held` in the owner's block above cannot stand alone (§7.3).
   - 1: the wrapper refused before any reader ran, printing one line,
@@ -1130,7 +1131,7 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
     0–9; a shown code outside 0–9 allows 140 clients (2,860; 2,360 after deployment). Each is under the 3000
     limit (INFERRED, by sum). A
     Uganda-shaped rehearsal in the harness's sandbox (fictitious data: 100 numbers, 23 clients, 9 cancellations)
-    made 523, before N-SP7 read the records of clients the list leaves out;
+    made 523; every client with a live service was in its client list there, so N-SP7 read no record;
   - after deployment (`--after`, §7.2) N-SP6 is not run: its question is answered before the release (§7.4). The
     installed read asks N-SP3's path, which the client has memoised, so it adds no GET. The worst case is about
     **2,220** (INFERRED, by sum). Without the memo the installed read would add one GET per sampled client, up to
@@ -1235,21 +1236,26 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
     the wrapper ends;
   - never pasted and never sent; **the owner deletes it when done** (§7.4).
 - "Still live" can be a later re-subscription, and for an "unread" or "not reached" one it is not known whether a
-  service is still live. So each of the three is checked by hand in uCRM (§7.4), and the owner line says so,
-  naming those of the three it counts. When the private file could not be written, that line says so instead, and
-  the readings are run again for the ids. When a private file may have been written and none was kept here (the
-  question whether one was written answered odd or not at all, the copy failing, or a private folder of ids found in
-  the container after the reader with no file kept: a wrapper `== NOT CLEAN: … ==` line says which), the wrapper
-  adds, before `== exit N ==`, `== N-SP6's ids were not kept here: if the N-SP6 line under "== for the owner =="
-  asks you to check clients from the private file, there is no file to open — send this log, then run the readings
-  again, without --after, to get the ids (root docs/83 §7.4 step 2) ==`, whatever N-SP6 wrote; §7.4 step 2 acts on
-  it only when N-SP6's line asks for a check. Neither is printed with `--after`, which writes no private file. The
-  wrapper still asks, with `--after`, whether one was left (a guard), so its `== NOT CLEAN: … ==` lines about
-  N-SP6's file can appear there too: send the log as usual.
+  service is still live. So each of the three is checked by hand in uCRM (§7.4), and the owner line says so, naming
+  those of the three it counts and saying that the private file is named below the `== done: … ==` line; when it counts
+  none of them, read every application row and wrote the file, it ends ` — nothing to check by hand`. When the private
+  file could not be written, that line says so instead, and the readings are run again for the ids. When a private file
+  may have been written and none was kept here (the question whether one was written answered odd or not at all, the
+  copy failing, or, with no file kept, a private folder of ids found in the container after the reader or not checked
+  for there: a wrapper `== NOT CLEAN: … ==` line says which), the wrapper adds, before `== exit N ==`, `== N-SP6's ids,
+  if it wrote any, were not kept here. If the N-SP6 line under "== for the owner ==" says to check clients "from the
+  private file", there is no file to open: send this log, then run the readings again, without --after, to get the ids
+  (root docs/83 §7.4 step 2). If it asks for no check, nothing more is needed for N-SP6 ==`, whatever N-SP6 wrote.
+  Neither is printed with `--after`, which writes no private file. The wrapper still asks, with `--after`, whether one
+  was left (a guard), so its `== NOT CLEAN: … ==` lines about N-SP6's file can appear there too: send the log as usual.
 - The private file's line in the log names its path, says it is not the log, and gives the two commands to open it
-  on the server (`less <path>`, `q` closes it) and to delete it when done (`rm <path>`). It says to open each client
-  in uCRM at `<your uCRM address>/crm/client/<client id>`, never by searching the Clients list for the number (the
-  list can show an account number, `userIdent`, that is not this id: NOT MEASURED on Uganda).
+  on the server (`less <path>`, `q` closes it) and to delete it when done (`rm <path>`). It says that a line which
+  begins `none live` needs nothing, and to open each other line's client by its id: with uCRM open in the browser,
+  keep the address up to the part before the first `/crm` and type `/crm/client/<client id>` after it (the address
+  the owner knows can itself end in `/crm`; the plugin strips it the same way, **READ** `lib/crm_url.php:134-150`),
+  never searching the Clients list for the number (the list can show an account number, `userIdent`, that is not
+  this id: NOT MEASURED on Uganda), and to leave and count a client whose page shows none. Before the `rm`, it asks
+  for the counts §7.4 step 2 names (never an id).
 - Control: the copy passes its integrity check (as `standing-readings.php:352` does), the table is in it, and it
   holds at least one application of any status. A row whose `data` is not a JSON object is not read: it is counted,
   and N-SP6 is INDETERMINATE, because a cancellation may be among those rows. "None to check" only when every row
@@ -1288,8 +1294,9 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   every read that fails. Nothing for you to do`; or `…: (1)`, then `. (1) means: service mode for every read that
   fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to
   do`. With `--after` it adds ` (the run before deployment settles Q3, root docs/83 §7.4 step 3: this line is for
-  comparison)`. Any INDETERMINATE reads (1). When N-SP7 is NOT READ or PARTIAL that line
-  is not printed; its owner line ends `Q3: (1)`.
+  comparison)`, and the owner line's `Q3: (N)` is followed by ` (for comparison: the run before deployment settles
+  Q3)`. Any INDETERMINATE reads (1). When N-SP7 is NOT READ or PARTIAL that line is not printed; its owner line
+  ends `Q3: (1)`, with the same words after it with `--after`.
 - **MEASURED earlier** (N-E4, 3 and 5 Dec): of the clients holding a code-1 service, none had `isLead` (root
   `docs/81:4335`, `:4395`). Not measured since.
 
@@ -1323,14 +1330,18 @@ All of these, after deployment:
 - this script with `--after` exits 0, with N-SP4 CLEAN (§5): no code missing, no cut page, a control at each code
   that exists, and "none exists" for the rest; and `N-SP3 --after` agrees on every client ("differ on none"). Its
   Part U line then reads `held, if the log's == exit N == line below reads == exit 0 == — this run switches
-  nothing, and Part U stays off: …` (the rest names the revised Part U check and §7.4 step 4), and that line reads
-  `== exit 0 ==`. After a signal taken once the readings had ended, a `NOTE: a signal (<name>) … its == exit N ==
-  line stands` line and an `== after a signal: … ==` line follow it; the exit stays 0. A run that ends with another
-  exit says `NOT held` once more before its `== exit N ==`, with `Part U stays off`; an interrupted run, or one
-  whose log's writing stopped before its end, says it after its `== interrupted: … ==` line (§7.1, **Exit**). The run
-  before deployment does not count: its N-SP4 judges the script's copy, not the installed read, and its Part U line
-  says this run does not decide Part U;
-- N-SU4 shows no lead or registered client told "THIS IS AN EXISTING DISHNET CUSTOMER".
+  nothing, and Part U stays off: …` (the rest names what else §7.4 step 4 needs: the revised Part U check, a day
+  of the worker's log and a look at Customer 360), and that line reads `== exit 0 ==`. After a signal taken once
+  the readings had ended, a `NOTE: a signal (<name>) … its == exit N == line stands` line and an
+  `== after a signal: … ==` line follow it; the exit stays 0. A run that ends with another exit says `NOT held`
+  once more before its `== exit N ==`, with `Part U stays off`; an interrupted run, or one whose log's writing
+  ended with an error, says it after its `== interrupted: … ==` line (§7.1, **Exit**). The run before deployment
+  does not count: its N-SP4 judges the script's copy, not the installed read, and its Part U line says this run
+  does not decide Part U;
+- N-SU4 shows no lead or registered client told "THIS IS AN EXISTING DISHNET CUSTOMER";
+- over one day after deployment, the worker log has 0 `services not read` lines (§7.2 step 3; any other count is
+  read, by reason, before anything is switched), and Customer 360 shows a client known to hold a service, labelled
+  (§7.2 step 4).
 
 That is the evidence the owner needs; it switches nothing by itself. Switching Part U on is the owner's act (Part U
 alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs it too, and S1's rule (§3).
@@ -1349,25 +1360,34 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    it), with nobody else reading the screen; never copy that screen. Each line is one cancellation: `still live`,
    `none live`, `unread` or `not reached`, then the application id, the uCRM client id, the month, and what the
    cancel asked for: `end_service` (End service) or `suspend_only` (Suspend only). None made since the 405 began
-   changed anything in uCRM (§9 Q2). Open each client by its id, typing `<your uCRM address>/crm/client/<client id>`
-   into the browser (as the Part E readings do, `scripts/part-e-readings.php:136`), never by searching the Clients
-   list for the number: the list can show an account number that is not this id, and a search could open another
-   client. For each client listed as still live, unread or not reached, look at its services. The cancel asked for
-   every service of the client (**READ** `post_kyc.php:358-366`): End service for each one not already ended,
-   Suspend only for each active one. A service that started after the cancellation's month is not the one it was
-   for (a later re-subscription): leave it. A service already ended needs nothing, and for Suspend only neither
-   does one that is not active. For the rest, decide: do what the cancel asked, or leave it. If you cannot tell
-   which service it was for, leave it and say so when you report back (a count, never an id). This is Q2's check.
-   Never paste or send the file. Delete it when done: `rm <path>`. If N-SP6's line asks for that check but the log
-   names no private file (it says `NOT WRITTEN`, or a wrapper line says `N-SP6's ids were not kept here`), send the
-   log as in step 1, then run step 1 again for them.
+   changed anything in uCRM (§9 Q2). A `none live` line needs nothing. For each other line, open its client by its
+   id: with uCRM open in the browser, keep the address up to the part before the first `/crm` (the server's name,
+   and its port if it has one) and type `/crm/client/<client id>` after it (as the Part E readings do,
+   `scripts/part-e-readings.php:136`; the plugin builds its links the same way, **READ** `lib/crm_url.php:134-150`).
+   Never search the Clients list for the number: the list can show an account number that is not this id, and a
+   search could open another client. If that page shows no client, leave it and count it. Otherwise look at the
+   client's services. The cancel asked for every service of the client (**READ** `post_kyc.php:358-366`): End
+   service for each one not at code 5, ended code-2 ones included (§1.4, S4), and Suspend only for each one at
+   code 1 (active). A service that started after the cancellation's month was not there at the cancellation (a
+   later re-subscription): leave it. The month cannot separate a service started in the cancellation's own month,
+   nor any service on a line reading `cancelled no date`: if such a client holds more than one service, treat it
+   as one you cannot tell. A service already ended needs nothing, and for Suspend only neither does one that is not
+   active. For the rest, decide: do what the cancel asked, or leave it. If you cannot tell whether a service was
+   there at the cancellation, leave it. This is Q2's check. When you are done, report back counts only, never an
+   id or a name: clients looked at; services ended; services suspended; services left because they started after
+   the cancellation's month; services left because you could not tell; clients whose page showed no client. Never
+   paste or send the file. Delete it when done: `rm <path>`. If N-SP6's line asks for that check but the log names
+   no private file (it says `NOT WRITTEN`, a wrapper line says `N-SP6's ids, if it wrote any, were not kept here`,
+   or the log may be incomplete: an `== interrupted: … ==` line), send the log as in step 1, then run step 1 again
+   for them.
 3. Q1–Q10 were decided on 31 Dec (§9). The log of step 1 (before deployment) settles Q3: N-SP7's line reads
    `Q3 (…): (2)` only when it counts 0 uCRM leads holding a live service with its control holding, otherwise (1).
 4. After deployment, once told the revised Part U check is ready: (a) this script again, with `--after`,
    `cd /opt/dishnet && git pull origin claude/study-this-jhe2eg && bash scripts/services-path-readings.sh --after`,
    its log sent as in step 1; (b) the revised Part U check, with the command given with it, its log sent the same
-   way; (c) §7.2 steps 3 and 4. Switch nothing until both logs have been read against §7.3; the switch is then
-   yours.
+   way; (c) §7.2 steps 3 and 4: a day of the worker's log, with the command given when you are told, its log sent
+   the same way, and a look at Customer 360 for a client you know holds a service (say only whether it is shown,
+   labelled). Switch nothing until you are told that all of it holds against §7.3; the switch is then yours.
 
 ## 8. Risks, and what is deliberately not changed
 

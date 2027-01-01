@@ -31,8 +31,10 @@
 # §7.4) go to a PRIVATE FILE and nowhere else: the reader writes it in a mode-700 folder of this run in the container's
 # /tmp; this script copies it beside the log as services-path-readings-<UTC>-ids.txt, mode 600, never through the
 # terminal, names it in the log with its line count, and removes the container's folder. Open it alone; never paste it
-# or send it; delete it when done. Before deployment, a file written there but not kept here is said once more before
-# '== exit N ==': the owner's block's "from the private file" then does not stand, and the readings are run again.
+# or send it; open each client in uCRM by its id (<your uCRM address>/crm/client/<client id>), never by searching for
+# the number; delete it when done. Before deployment, when a file may have been written there and none was kept here,
+# that is said once more before '== exit N ==': if N-SP6's line asks for a check from the private file, there is none
+# to open, and the readings are run again, without --after, for the ids.
 #
 # The log: /root/dnb-sales/services-path-readings-<UTC>.log, mode 600 in a folder of mode 700 (DNB_SALES_LOG_DIR moves
 # it and the lock; DNB_SP_TMP, UCRM_CONTAINER and IN_CONTAINER move the container's folder, the container and the
@@ -42,20 +44,22 @@
 # Exit: 0 every reading made (a reading that is not CLEAN is still made); 3 a reading NOT READ, PARTIAL or
 # INDETERMINATE, a request the reader refused or a PHP notice, or the reader stopped (it says why) or did not finish
 # (docker exec itself ending with any other code: the container, its shell or a signal), or the run was interrupted
-# (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or NOT CLEAN (after exit 2 or 255 it keeps that
-# exit): the private file could not be copied out, was not a regular file of the owner's of at most 1 MiB in a folder
-# of mode 700, or could not be checked for, or this run's folders could not be shown removed from the container's
-# /tmp, or that /tmp held another run's folders, or a private folder of ids whose file was not kept here (removed,
-# unseen); 1 this wrapper refused, printing one REFUSED line and making no log (a wrong argument; docker, timeout or
+# (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or the log's writing stopped before its end (mask
+# or tee ending with a code other than 0), or NOT CLEAN (after exit 2 or 255 it keeps that exit): the private file
+# could not be copied out, was not a regular file of the owner's of at most 1 MiB in a folder of mode 700, or could not
+# be checked for, or this run's folders could not be shown removed from the container's /tmp, or that /tmp held
+# another run's folders, or a private folder of ids whose file was not kept here (removed, unseen); 1 this wrapper
+# refused, printing one REFUSED line and making no log (a wrong argument; docker, timeout or
 # flock missing; DNB_SP_TMP not an absolute path; the reader not beside this script; no installed plugin; --after with
 # no installed lib/UcrmClientServices.php; no data directory, no book, or its owner unreadable or root; the
 # container's own tools not answering as they should; another run of this script under way here; a reader of another
 # run still running in the container, or that check not made; the token, the log folder, the lock file or the log file
 # not made), having changed nothing (its own log folder and the empty lock file in it aside); 2 the reader refused its
 # arguments (they are checked here first, so it should not happen); 255 PHP itself stopped on a fatal error. With
-# --after, a run ending with any exit but 0 says 'NOT held' once more (Part U, this script's part, root docs/83 §7.3)
-# just before '== exit N ==', after every NOT CLEAN — or, when a signal interrupted the readings, after the line that
-# says so, unless the log already holds that 'NOT held': a 'held' in the owner's block above it then does not stand.
+# --after, a run ending with any exit but 0 says 'NOT held' once more (Part U, this script's part, root docs/83 §7.3:
+# Part U stays off) just before '== exit N ==', after every NOT CLEAN — or, when the log is incomplete (a signal
+# interrupted the readings, or the log's writing stopped), after the line that says so, unless the log already holds
+# that 'NOT held': a 'held' in the owner's block above it then does not stand.
 #
 # Ctrl-C, or a dropped SSH session: docker exec without a terminal does not pass the signal into the container, so the
 # reader there would go on. A signal to this script is taken when the readings' pipeline has ended (a signal to it
@@ -63,9 +67,11 @@
 # them. As this script ends however it ends, it first stops this run's reader in the container (every process there
 # whose arguments hold this run's token), then removes this run's folders, and then removes the private file here
 # unless the log names it; that cleaning ignores a second Ctrl-C or a hang-up, and each container call in it gives up
-# after 20 s. After a signal it appends to the log a line saying the readings were interrupted (or that the signal was
-# taken when they had ended), then one saying whether the reader was found stopped and what was left in the
-# container's /tmp.
+# after 20 s. After a signal it appends to the log a line saying the readings were interrupted (or, when the signal was
+# taken once they had ended, a NOTE that the log is whole and its '== exit N ==' stands), then one saying whether this
+# run's reader in the container was still running ('not running (it had ended)', or 'stopped now') and what was left
+# in the container's /tmp. A run whose log's writing stopped (mask or tee ended with a code other than 0) says so in
+# the same way; with no signal taken, its last line begins '== after the log's writing stopped:'.
 set -uo pipefail
 umask 077
 PLUGIN="dishnet-hybrid-sudan"
@@ -171,7 +177,7 @@ sweep() {
 # The token reaches the container's shell in its environment, never among its own arguments, so that only the reader
 # (and docker exec's own client, outside the container) holds it there. The control first: the shell's own arguments,
 # read by the same holds(), must show its marker argument; if they do not, no process could be seen holding anything,
-# and it prints "nocheck" ("!"): never "0 0", which would say the reader was stopped.
+# and it prints "nocheck" ("!"): never "0 0", which would say the reader was not running.
 stop_reader() {
   local r
   r="$(timeout -k 5 20 docker exec -u "$OWNER" -e "SPR_TOKEN=$TOKEN" "$CONTAINER" sh -c 't="$SPR_TOKEN"; me=$$; hit=""; s=0
@@ -188,9 +194,9 @@ stop_reader() {
     echo "$s $a"' _ spr-stop-self </dev/null 2>/dev/null)" || r=""
   case "$r" in nocheck) echo '!' ;; ''|*[!0-9\ ]*) echo '?' ;; *) echo "$r" ;; esac
 }
-stopword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; '!') echo 'NOT KNOWN (the container could not read its own processes: none was checked)' ;; *" 0") echo yes ;; *) echo "NO (${1##* } process(es) of this run still running)" ;; esac; }
+stopword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; '!') echo 'NOT KNOWN (the container could not read its own processes: none was checked)' ;; "0 0") echo 'not running (it had ended)' ;; *" 0") echo 'stopped now' ;; *) echo "NO (${1##* } process(es) of this run still running)" ;; esac; }
 leftword() { case "$1" in '?'|'') echo 'NOT KNOWN (the container could not be asked)' ;; "0 0") echo 'none there' ;; *" 0") echo "${1%% *} removed" ;; *) echo "${1%% *} removed, ${1##* } could NOT be removed" ;; esac; }
-ABNORMAL=""
+ABNORMAL=""; WRITER=""   # WRITER: the exit of mask or tee when the log's writing stopped before its end (below)
 finish() {
   trap '' INT QUIT HUP TERM   # a second Ctrl-C, or the hang-up of a dropped session, must not cut the cleaning short
   local st bk pv
@@ -199,7 +205,9 @@ finish() {
   rm -f -- "$PRIV.part" 2>/dev/null
   if [ -e "$PRIV" ] && ! grep -qF -- "N-SP6's private file (the application and uCRM client ids" "$LOG" 2>/dev/null; then rm -f -- "$PRIV" 2>/dev/null; fi
   if [ -n "$ABNORMAL" ]; then
-    printf '== after a signal: this run\x27s reader in the container stopped: %s · copy of the book in its /tmp: %s · private folder of ids: %s ==\n' \
+    # 'after a signal' whenever one was taken; 'after the log's writing stopped' when that alone made the run abnormal
+    printf '== after %s: this run\x27s reader in the container: %s · copy of the book in its /tmp: %s · private folder of ids: %s ==\n' \
+      "$([ -n "$WRITER" ] && [ -z "$GOT" ] && echo "the log's writing stopped" || echo 'a signal')" \
       "$(stopword "$st")" "$(leftword "$bk")" "$(leftword "$pv")" | mask >> "$LOG" 2>/dev/null
   fi
 }
@@ -239,7 +247,7 @@ trap finish EXIT
   # Copied only if it is a regular file (not a link, a FIFO or a device) of the book's owner, at most 1 MiB, in a folder
   # of the owner's of mode 700 (any process in the container could make the folder first: its name is in the reader's
   # arguments); the copy is bounded to 1 MiB and checked by its lines and its bytes.
-  PF="$CTMP/sp-private-$TOKEN/ids.txt"; KEPT=0
+  PF="$CTMP/sp-private-$TOKEN/ids.txt"; KEPT=0; NK=""
   PFS="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'f="$1"; d="${f%/*}"
     if [ ! -e "$f" ] && [ ! -L "$f" ]; then echo no
     elif [ -f "$f" ] && [ ! -L "$f" ] && [ -d "$d" ] && [ ! -L "$d" ] && [ "$(stat -c "%u %a" "$d")" = "$2 700" ] && [ "$(stat -c %u "$f")" = "$2" ] && [ "$(( $(wc -c < "$f") ))" -le 1048576 ]; then echo yes
@@ -253,7 +261,7 @@ trap finish EXIT
          && NB="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'echo "$(( $(wc -l < "$1") )) $(( $(wc -c < "$1") ))"' _ "$PF" </dev/null 2>/dev/null)" \
          && [[ "$NB" =~ ^[0-9]+\ [0-9]+$ ]] && N="${NB%% *}" && [ "$NB" = "$(( $(wc -l < "$PRIV.part") )) $(( $(wc -c < "$PRIV.part") ))" ] && mv -f -- "$PRIV.part" "$PRIV"; then
         KEPT=1
-        printf '\n  N-SP6\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s\n' "$N" "$PRIV" "$PRIV" "$PRIV"
+        printf '\n  N-SP6\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); open each client in uCRM at <your uCRM address>/crm/client/<client id>, never by searching the Clients list for the number; when every client in it is checked, delete it with:  rm %s\n' "$N" "$PRIV" "$PRIV" "$PRIV"
       else
         rm -f -- "$PRIV.part" "$PRIV" 2>/dev/null
         printf '\n== NOT CLEAN: N-SP6\x27s private file could not be copied out of the container: none was kept here — send the log ==\n'
@@ -263,6 +271,9 @@ trap finish EXIT
     *) printf '\n== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log ==\n'
        notclean ;;
   esac
+  # NK: a private file may have been written, and none is kept here — the question answered odd, or yes with the copy
+  # failing, or not answered; the after-sweep below adds a private folder of ids it finds with no file kept
+  case "$PFS" in no) ;; yes) [ "$KEPT" = 1 ] || NK=1 ;; *) NK=1 ;; esac
   for kind in sp-book- sp-private-; do
     LEFT="$(sweep "$kind")"
     what="$([ "$kind" = sp-book- ] && echo 'copy of the book' || echo 'private folder of ids')"
@@ -274,48 +285,64 @@ trap finish EXIT
     esac
     case "$LEFT" in
       "0 0") ;;
-      *" 0") if [ "$kind" = sp-book- ]; then printf '  NOTE: the reader left %s %s folder(s): removed now\n' "${LEFT%% *}" "$what"
+      *" 0") if [ "$kind" = sp-book- ]; then
+               # one: this run's own; two or more: the NOT CLEAN above already says they were removed
+               [ "$LEFT" = "1 0" ] && printf '  NOTE: this run\x27s reader left its copy of the book in the container\x27s /tmp: removed now\n'
              elif [ "$KEPT" = 1 ]; then printf '  the container\x27s copy of the ids (its private folder): removed — the file named above is now the only copy\n'
              else
                # a private folder this run did not keep a file from: the ids in it were removed unseen
+               NK=1
                printf '== NOT CLEAN: the container held %s private folder(s) of ids whose file was not kept here: removed, unseen — send the log ==\n' "${LEFT%% *}"
                notclean
              fi ;;
-      *) printf '== NOT CLEAN: a %s may remain in the container\x27s %s (%s) — send the log ==\n' "$what" "$CTMP" "$([ "$LEFT" = '?' ] && echo 'it could not be checked' || echo "${LEFT##* } folder(s) could not be removed")"
+      *) [ "$kind" = sp-private- ] && [ "$KEPT" = 0 ] && NK=1   # a private folder of ids that may remain, no file kept
+         printf '== NOT CLEAN: a %s may remain in the container\x27s %s (%s) — send the log ==\n' "$what" "$CTMP" "$([ "$LEFT" = '?' ] && echo 'it could not be checked' || echo "${LEFT##* } folder(s) could not be removed")"
          notclean ;;
     esac
   done
-  # before deployment, N-SP6's private file not kept here when the question above was not answered "no" (answered
-  # odd; yes, with the copy failing; or not answered): the owner's block may say to check the clients "from the
-  # private file", which is not here (root docs/83 §7.4). Said once; the NOT CLEAN line that says why makes the exit 3
-  if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then
-    printf '== N-SP6\x27s ids were not kept here: the owner block\x27s "from the private file" does not stand — run the readings again for them (root docs/83 §7.4) ==\n'
+  # before deployment, N-SP6's ids not kept here where a private file may have been written (NK, above): the owner's
+  # block may say to check the clients "from the private file", which is not here (root docs/83 §7.4 step 2). Said
+  # once, whatever N-SP6 wrote; the NOT CLEAN line that says why makes the exit 3
+  if [ "$AFTER" != 1 ] && [ -n "$NK" ]; then
+    printf '== N-SP6\x27s ids were not kept here: if the N-SP6 line under "== for the owner ==" asks you to check clients from the private file, there is no file to open — send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2) ==\n'
   fi
   # with --after, the owner's block above holds a 'held' only if the == exit N == line below reads == exit 0 == (root
   # docs/83 §7.3): a run that ends otherwise says so once more, here, after every NOT CLEAN (the sweeps' included)
   if [ "$AFTER" = 1 ] && [ "$rc" != 0 ]; then
-    printf '== Part U, this script\x27s part: NOT held — this run ends with exit %d, and root docs/83 §7.3 needs exit 0 ==\n' "$rc"
+    printf '== Part U, this script\x27s part: NOT held — this run ends with exit %d (the lines above say why), and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told ==\n' "$rc"
   fi
   printf '\n== exit %d ==\n' "$rc"
   exit "$rc"
 } | mask | tee -a "$LOG"
-rc="${PIPESTATUS[0]}"
-# The pipeline ended by a signal (a Ctrl-C, a hang-up, a TERM, or a write to a terminal that is gone): its own end was
-# never reached. Said in the log (written straight to it: tee may be gone) and on the terminal, each with Part U's NOT
-# held after it when --after was given, unless the log already holds a NOT held (the pipeline's own, printed just
-# before the signal ended it: said once, not twice); exit 3.
-if [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; then
-  ABNORMAL="interrupted (exit $rc${GOT:+, $GOT})"
-  printf '\n== interrupted: the readings were stopped by a signal (exit %s%s) — the log above is incomplete; the last line says what was cleaned up — send the log ==\n' "$rc" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
-  PUI="== Part U, this script's part: NOT held — the readings were interrupted, and root docs/83 §7.3 needs exit 0 =="
+ps=("${PIPESTATUS[@]}"); rc="${ps[0]}"
+# The log is incomplete in two cases. The signal case: the pipeline ended by a signal (a Ctrl-C, a hang-up, a TERM, or
+# a write to a terminal that is gone), its own end never reached. The writer case: the readings' part ended (rc below
+# 128, or 255), but mask or tee ended with a code other than 0 (a signal to the whole group once the readings had
+# ended, or a write that failed), so the log may lack its last lines; W, its code, is the first of the two not 0.
+# Each is said in the log (written straight to it: tee may be gone) and on the terminal, with Part U's NOT held after
+# it when --after was given, unless the log already holds a NOT held (the pipeline's own, printed before it ended:
+# said once, not twice); exit 3. A signal taken in neither case, once the readings had ended, leaves the log whole.
+if [ "$rc" -lt 128 ] || [ "$rc" = 255 ]; then
+  if [ "${ps[1]:-0}" != 0 ]; then WRITER="${ps[1]}"; elif [ "${ps[2]:-0}" != 0 ]; then WRITER="${ps[2]}"; fi
+fi
+if [ -n "$WRITER" ] || { [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; }; then
+  if [ -n "$WRITER" ]; then
+    ABNORMAL="the log's writing stopped (exit $WRITER${GOT:+, $GOT})"
+    printf '\n== interrupted: the log\x27s writing stopped before its end (exit %s%s) — the log above is incomplete; the last line says what was cleaned up — send the log ==\n' "$WRITER" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
+  else
+    ABNORMAL="interrupted (exit $rc${GOT:+, $GOT})"
+    printf '\n== interrupted: the readings were stopped by a signal (exit %s%s) — the log above is incomplete; the last line says what was cleaned up — send the log ==\n' "$rc" "${GOT:+, $GOT}" | mask >> "$LOG" 2>/dev/null
+  fi
+  PUI="== Part U, this script's part: NOT held — the log is incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told =="
   PUW=""; [ "$AFTER" = 1 ] && ! grep -qF -- "== Part U, this script's part: NOT held" "$LOG" 2>/dev/null && PUW=1
   if [ -n "$PUW" ]; then printf '%s\n' "$PUI" | mask >> "$LOG" 2>/dev/null; fi
-  printf '\n== interrupted: the readings were stopped by a signal — the log is incomplete ==\n' 2>/dev/null
+  if [ -n "$WRITER" ]; then printf '\n== interrupted: the log\x27s writing stopped before its end — the log is incomplete ==\n' 2>/dev/null
+  else printf '\n== interrupted: the readings were stopped by a signal — the log is incomplete ==\n' 2>/dev/null; fi
   if [ -n "$PUW" ]; then printf '%s\n' "$PUI" 2>/dev/null; fi
   rc=3
 elif [ -n "$GOT" ]; then
   ABNORMAL="a $GOT reached this script"
-  printf '\n  NOTE: a %s reached this script while the readings ran: it was taken when they had ended\n' "$GOT" | mask >> "$LOG" 2>/dev/null
+  printf '\n  NOTE: a signal (%s) reached this script while the readings ran: it was taken once they had ended, so the log above is whole and its == exit N == line stands\n' "$GOT" | mask >> "$LOG" 2>/dev/null
 fi
 printf '\nThe log: %s — send it back with:  cat %s\n' "$LOG" "$LOG"
 exit "$rc"

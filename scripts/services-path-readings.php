@@ -750,7 +750,7 @@ section(function () use (&$bk, $hasTable, $config, $data, $sinceTs, $tools, $crm
     line('  ' . count($chats) . ' chat(s) with a message from the customer'
         . ($unmapped !== [] ? '; on other lines, not a WhatsApp role and not read (' . counts($unmapped) . ')' : ''));
     if ($apart !== []) line('  set apart, as N-SU6 sets them apart: ' . counts($apart));
-    line('  ' . $all . ' number(s) wrote in on the sales and support lines; ' . $read . ' read (the most recent ' . SAMPLE . ' at most)'
+    line('  ' . $all . ' number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); ' . $read . ' read (the most recent ' . SAMPLE . ' at most)'
         . ($all > SAMPLE ? ' — ' . ($all - SAMPLE) . ' older number(s) left out, as the sample\'s size asks' : ''));
     line('  the client index: ' . ($store->rows === null ? 'not asked' : ($store->rows === 0 ? 'EMPTY OR ABSENT in the copy — every number was looked up in uCRM' : $store->rows . ' row(s)')));
     line('  who each number is (DishNetTools::identifyCustomerByPhone): ' . counts($kinds, ['one client', 'one client, its record not read', 'several clients', 'no client', 'one client, no id', 'too short to look up', 'look-up failed']));
@@ -1150,8 +1150,13 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
     if (count($live) === 0) $ind[] = 'the control: no client with a live service';
     foreach ($ind as $w) indeterminate($w);
     $q3 = $ind === [] && $leadLive === 0 ? '(2)' : '(1)';
-    line('  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): ' . $q3
-        . ' — (2): a uCRM lead whose services cannot be read keeps the sign-up posture; (1): service mode for every read that fails; nothing for you to do');
+    // what this run's answer means, then the other's; with --after, the run before deployment settles Q3 and this line
+    // is for comparison (root docs/83 §7.1 N-SP7, §7.4 step 3)
+    $q3Mean = $q3 === '(2)'
+        ? '. (2) means: a uCRM lead whose services cannot be read keeps the sign-up posture; (1) would mean: service mode for every read that fails. Nothing for you to do'
+        : '. (1) means: service mode for every read that fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to do';
+    line('  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): ' . $q3 . $q3Mean
+        . ($after ? ' (the run before deployment settles Q3, root docs/83 §7.4 step 3: this line is for comparison)' : ''));
     forOwner('N-SP7: ' . ($ind !== [] ? 'INDETERMINATE (' . implode('; ', $ind) . ')' : 'made') . ' — ' . $leadLive . ' uCRM lead(s) holding a live service; control ' . ($ctl ? 'holds' : 'does not hold') . '; '
         . $leads . ' lead(s), ' . count($live) . ' client(s) with a live service' . ($unlisted !== [] ? ' (' . count($unlisted) . ' not in the client list)' : '') . ', ' . $absent . ' with isLead absent — Q3: ' . $q3);
 });
@@ -1246,7 +1251,7 @@ if ($crm->refused > 0 || $store->refused > 0) partly('a request was refused by t
 if ($crm->limited > 0) partly($crm->limited . ' request(s) not made: ' . ($crm->stopWhy() ?? 'this run\'s limits'));
 
 // Part U (root docs/83 §7.3): this run's part of the evidence, judged after every section, as the owner block's last line
-if (!$after) forOwner('Part U: not decided by this run — root docs/83 §7.3 needs, after deployment, the Part U check and this script with --after; this run switches nothing');
+if (!$after) forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing');
 else {
     $pu = [];
     if (!allMade()) $pu[] = 'a reading NOT READ, PARTIAL or INDETERMINATE';
@@ -1256,7 +1261,7 @@ else {
     // held only as far as this log's own exit goes: the wrapper's == exit N == line below it decides, and a NOTE and the
     // cleaning's line may follow that line after a signal taken once the readings had ended (root docs/83 §7.3)
     forOwner('Part U, this script\'s part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): '
-        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\'s own log (root docs/83 §7.2), then the switch is the owner\'s'
+        . ($pu === [] ? 'held, if the log\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'
             : 'NOT held (' . implode('; ', $pu) . ') — this run switches nothing, and Part U stays off'));
 }
 head('for the owner');

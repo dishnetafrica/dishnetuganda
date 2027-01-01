@@ -137,14 +137,30 @@
 #       (exit 255: the wrapper's NOT held last), S47 and S73 (the ids not kept here, said; not with --after, not when
 #       answered no), S1, S6, S14, S18, S39, S42 and S43 (the owner's lines: Part U, N-SP2's old path, N-SP4's note,
 #       N-SP6's words; the private file's line; Q3's meaning) now assert them.
-# then weakened copies of the reader (R1-R191) and of the wrapper (X1-X70) — each must be caught, and each run must
+#   Round 8 — the log's writing, the cleaning's words, the not-kept line (root docs/83 §7.1, §7.3, §7.4): S142 the
+#       reader leaving its copy of the book: this run's NOTE, once    S143 the log's writing stopped with no signal (a
+#       tee that exits 1): the writer's line, the cleaning's line "after the log's writing stopped"; with --after, NOT
+#       held once; exit 3    S144 --after, a Ctrl-C to the group once == exit 0 == is in the log, tee lingering: the
+#       writer's line (exit 130, INT), NOT held once, no NOTE, exit 3    S145 --after, a Ctrl-C after the reader's
+#       held line: NOT held once    S146 the private file's question answered odd, or not answered, with nothing
+#       found: the not-kept line    S147 N-SP6 counting unread and not reached alone. And S1, S6 and S27 (Part U's
+#       lines; Q3's line, each form exactly, and its note with --after), the numbers' line everywhere (a number counts
+#       once), S36 (answered no, nothing found: no not-kept line), S73 and S89 (the not-kept line, answered no with
+#       the ids removed unseen, and answered odd), S94 (two copies of the book: no NOTE), the stop's words in every
+#       cleaning's line ("not running (it had ended)", "stopped now"), S86, S137 and S139 (the NOTE: the log whole),
+#       the NOT held lines (exit N; the log incomplete) and the private file's line (uCRM's client page) now assert
+#       them.
+# then weakened copies of the reader (R1-R196) and of the wrapper (X1-X83) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
 # and X58-X62 round 6's (Part U against the exit; three owner lines), R186-R191 and X63-X70 round 7's (the held line
-# against the log's exit; the owner's lines; the not-kept line), each run against the scenario whose lines it would
-# undo. A copy that could not be made, or was never run, is never judged
-# (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
+# against the log's exit; the owner's lines; the not-kept line), R192-R196 and X71-X83 round 8's (the Part U lines;
+# Q3's meaning and note; the numbers; the NOT held lines; the log's writing; the stop's words; the NOTEs; the not-kept
+# line; uCRM's client page), each run against the scenario whose lines it would undo; X70 is round 8's now (the
+# after-sweep's not-kept line), its round-7 check (answered no) now S73's own assertion. A copy that could not be
+# made, or was never run, is never judged (caught() and ran() refuse it, on the previous run's output): shown by a
+# control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
 #
@@ -238,9 +254,11 @@ if [ -n "\$inter" ]; then
   if [ -f "$SB/plantdm" ]; then mkdir -m 755 "\$tmpd/sp-private-\$tok"; printf 'x\\n' > "\$tmpd/sp-private-\$tok/ids.txt"; chmod 600 "\$tmpd/sp-private-\$tok/ids.txt"; chown -R 1000:1000 "\$tmpd/sp-private-\$tok"; fi
   if [ -f "$SB/plantfo" ]; then mkdir -m 700 "\$tmpd/sp-private-\$tok"; printf 'x\\n' > "\$tmpd/sp-private-\$tok/ids.txt"; chmod 644 "\$tmpd/sp-private-\$tok/ids.txt"; chown 1000:1000 "\$tmpd/sp-private-\$tok"; chown 1001:1001 "\$tmpd/sp-private-\$tok/ids.txt"; fi
 fi
-# the question "did the reader write the private file?" alone: failing (dockerfail-ask), or answered no (dockerlie-ask)
+# the question "did the reader write the private file?" alone: failing (dockerfail-ask), answered no (dockerlie-ask), or
+# (round 8) answered odd (dockerodd-ask)
 case "\$1 \${3:-}" in "sh "*"then echo yes"*)
   [ -f "$SB/dockerfail-ask" ] && { echo "Error: container is restarting" >&2; exit 1; }
+  [ -f "$SB/dockerodd-ask" ] && { echo odd; exit 0; }
   [ -f "$SB/dockerlie-ask" ] && { echo no; exit 0; } ;; esac
 # the reader's run (the one interactive exec): docker exec's own exit code instead (dockerexit holds it), or the reader
 # detached from the signal, as a process in the container is when docker exec has no terminal (dockerdetach)
@@ -277,6 +295,12 @@ printf '%s\n' '#!/bin/sh' 'exit 0' > "$SB/broken-sed/sed"
 printf '%s\n' '#!/bin/sh' '[ "$1" = -c ] || exit 2' 's="$2"; shift 2' 'exec /bin/sh -c "kill() { return 1; }
 $s" "$@"' > "$SB/broken-kill/sh"
 chmod 755 "$SB"/broken-* "$SB/broken-head/head" "$SB/broken-stat/stat" "$SB/broken-sed/sed" "$SB/broken-kill/sh"
+# round 8 (R5): the log's writing stopped — a tee that passes the log through to the real one, then exits 1 (failtee), or
+# then lingers until a signal ends it (slowtee); put first on the wrapper's PATH by run_wrap's RWPRE or trap_run's TRAPPRE
+TEEBIN="$(command -v tee)"; mkdir -p "$SB/failtee" "$SB/slowtee"
+printf '%s\n' '#!/bin/sh' "\"$TEEBIN\" \"\$@\"" 'exit 1' > "$SB/failtee/tee"
+printf '%s\n' '#!/bin/sh' "\"$TEEBIN\" \"\$@\"" 'exec sleep 30' > "$SB/slowtee/tee"
+chmod 755 "$SB/failtee" "$SB/slowtee" "$SB/failtee/tee" "$SB/slowtee/tee"
 
 # ── the helpers: every one defined here, before the first scenario ──────────────────────────────────────────────────
 snap() { (cd "$SB/plugins" && find . -type f ! -name 'plugin.sqlite3-wal' ! -name 'plugin.sqlite3-shm' -print0 | sort -z | xargs -0 sha256sum); }
@@ -287,9 +311,9 @@ rowsdump() {  # every table's rows, in order, hashed: a write the -wal would hid
     echo hash("sha256", $o);' "$D/plugin.sqlite3"
 }
 run_wrap() {  # $1 = the wrapper (it reads the reader beside it); the rest = its arguments; TMPD overrides the temporary folder,
-  # PWO runs it on a PATH without that command (pathwithout)
+  # PWO runs it on a PATH without that command (pathwithout), RWPRE (round 8) puts a folder first on its PATH
   local w="$1"; shift; rm -f "$SB/logs/"services-path-readings-*; : > "$SB/docker.log"; : > "$SB/fake.log"
-  local pth="$SB/bin:$PATH"; [ -n "${PWO:-}" ] && pth="$SB/bin:$SB/pw-$PWO"   # PWO: a PATH without that command
+  local pth="${RWPRE:+$RWPRE:}$SB/bin:$PATH"; [ -n "${PWO:-}" ] && pth="$SB/bin:$SB/pw-$PWO"   # PWO: a PATH without that command
   OUT="$(PATH="$pth" UCRM_CONTAINER="${CONT:-ucrm}" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_SP_TMP="${TMPD:-$SB/ctmp}" bash "$w" "$@" 2>&1 </dev/null)"; RC=$?; RAN=1
   LOGF="$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | head -1)"; LOGT="$( [ -n "$LOGF" ] && cat "$LOGF")"
   PRIVF="$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | head -1)"
@@ -317,7 +341,7 @@ privacy() { check "$(leaks "$1")" " none" "$2: nothing planted, no number, no id
 ended() { grep -qE '^== done: ' <<< "$OUT"; }
 lastowner() { awk '/^== for the owner ==$/ {f = 1; next} f && /^$/ {exit} f {l = $0} END {print l}' <<< "$OUT"; }   # the owner block's last line
 pfl() {  # $1 = the line count, $2 = the kept file: the private file's line, as the wrapper prints it (root docs/83 §7.1)
-  printf '  N-SP6'\''s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s' "$1" "$2" "$2" "$2"
+  printf '  N-SP6'\''s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); open each client in uCRM at <your uCRM address>/crm/client/<client id>, never by searching the Clients list for the number; when every client in it is checked, delete it with:  rm %s' "$1" "$2" "$2" "$2"
 }
 leftover() { find "$SB/ctmp" -mindepth 1 -maxdepth 1 -name 'sp-*' | wc -l | tr -cd '0-9'; }
 gets() { grep -c '^GET ' "$SB/fake.log" | tr -cd '0-9'; }
@@ -371,9 +395,10 @@ standin() {  # a stand-in reader beside a copy of the wrapper: 10- and 9-digit r
 }
 # S53 and X10: a stand-in reader beside a wrapper that makes a copy folder, says so, and sleeps; the wrapper is started in a
 # session of its own and the whole session gets SIGINT (a Ctrl-C) once the log shows the copy exists.
-trapin() {  # $1 = the wrapper to copy; sets W
-  local d="$SB/w-trap"; rm -rf "$d"; mkdir -p "$d"; cp "$1" "$d/services-path-readings.sh"; RAN=""
-  printf '%s\n' '<?php' '$d = getenv("TMPDIR") . "/sp-book-trap00000001"; @mkdir($d, 0700); touch($d . "/book.sqlite3"); echo "TRAPMARK\n"; sleep(30); echo "== done: stand-in ==\n";' > "$d/services-path-readings.php"
+trapin() {  # $1 = the wrapper to copy; $2, when given (round 8), a line the stand-in prints before TRAPMARK; sets W
+  local d="$SB/w-trap" pre=""; rm -rf "$d"; mkdir -p "$d"; cp "$1" "$d/services-path-readings.sh"; RAN=""
+  [ -n "${2:-}" ] && pre="echo base64_decode('$(printf '%s' "$2" | base64 -w0)') . \"\\n\"; "
+  printf '%s\n' '<?php' "$pre"'$d = getenv("TMPDIR") . "/sp-book-trap00000001"; @mkdir($d, 0700); touch($d . "/book.sqlite3"); echo "TRAPMARK\n"; sleep(30); echo "== done: stand-in ==\n";' > "$d/services-path-readings.php"
   W="$d/services-path-readings.sh"
 }
 trap_run() {  # runs $W in a session of its own, as a terminal's foreground job has it (SIGINT and SIGPIPE at their
@@ -381,11 +406,14 @@ trap_run() {  # runs $W in a session of its own, as a terminal's foreground job 
   # default), to the whole session, or with TRAPWHO=main to the wrapper's own process alone — and again TRAPAGAIN
   # seconds later to the whole session when that is set; waits; sets TRAPLOG, TRAPRC and TRAPOUT (its terminal);
   # TRAPARGS, when set, is the wrapper's one argument (--after); TRAPMARKS, when set, is the text waited for instead of
-  # TRAPMARK (S139 runs the real reader, which prints none)
+  # TRAPMARK (S139 runs the real reader, which prints none); round 8: TRAPPRE puts a folder first on the wrapper's PATH,
+  # TRAPWAIT is how many tenths of a second the mark is waited for (150 by default), TRAPDELAY seconds pass after it,
+  # TRAPMARKX makes the mark a whole line (S144's == exit 0 ==, which Part U's held line also holds)
   rm -f "$SB/logs/"services-path-readings-*; : > "$SB/docker.log"
-  PATH="$SB/bin:$PATH" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_SP_TMP="$SB/ctmp" \
+  PATH="${TRAPPRE:+$TRAPPRE:}$SB/bin:$PATH" IN_CONTAINER="$P" DNB_SALES_LOG_DIR="$SB/logs" DNB_SP_TMP="$SB/ctmp" \
     python3 -I -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.signal(signal.SIGPIPE, signal.SIG_DFL); os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])' bash "$W" ${TRAPARGS:+"$TRAPARGS"} > "$SB/trap.out" 2>&1 < /dev/null & local sp=$!
-  local n=0; until grep -qsF -- "${TRAPMARKS:-TRAPMARK}" "$SB/logs/"services-path-readings-*.log || [ "$n" -ge 150 ]; do sleep 0.1; n=$((n + 1)); done
+  local n=0; until grep -qsF ${TRAPMARKX:+-x} -- "${TRAPMARKS:-TRAPMARK}" "$SB/logs/"services-path-readings-*.log || [ "$n" -ge "${TRAPWAIT:-150}" ]; do sleep 0.1; n=$((n + 1)); done
+  [ -n "${TRAPDELAY:-}" ] && sleep "$TRAPDELAY"
   if [ "${TRAPWHO:-group}" = main ]; then kill -"${TRAPSIG:-INT}" "$sp" 2>/dev/null; else kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
   if [ -n "${TRAPAGAIN:-}" ]; then sleep "$TRAPAGAIN"; kill -"${TRAPSIG:-INT}" -- "-$sp" 2>/dev/null; fi
   wait "$sp" 2>/dev/null; TRAPRC=$?; RAN=1
@@ -518,15 +546,17 @@ WHO9="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 
 N4NOTE=' ("honoured", "ignored", "differs" and "not telling" are for the reminders and decide nothing, root docs/83 §5)'   # round 7
 N4SAMPLENR="  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 1${N4NOTE} — PARTIAL (the sample not read)"
 REQ='  uCRM: 170 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
-PARTU0="  Part U: not decided by this run — root docs/83 §7.3 needs, after deployment, the Part U check and this script with --after; this run switches nothing"
+# round 8 (R1): the Part U lines say Part U stays off, and name the revised Part U check
+PARTU0="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing"
 PARTUP="  Part U, this script's part (root docs/83 §7.3: every reading made, N-SP4 CLEAN, N-SP3 --after differing on none): "
 PARTUE=" — this run switches nothing, and Part U stays off"   # round 7: after NOT held (the reasons)
 # round 7: the reader's held, which the log's == exit N == line below it decides (root docs/83 §7.3)
-PARTUH="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check's own log (root docs/83 §7.2), then the switch is the owner's"
+PARTUH="held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)"
 PUANY="== Part U, this script's part: NOT held"   # the wrapper's line, in either form
-PUX3="== Part U, this script's part: NOT held — this run ends with exit 3, and root docs/83 §7.3 needs exit 0 =="
-PUX255="== Part U, this script's part: NOT held — this run ends with exit 255, and root docs/83 §7.3 needs exit 0 =="
-PUXI="== Part U, this script's part: NOT held — the readings were interrupted, and root docs/83 §7.3 needs exit 0 =="
+# round 8 (R4): the wrapper's NOT held, after an exit other than 0 and after an incomplete log
+PUX3="== Part U, this script's part: NOT held — this run ends with exit 3 (the lines above say why), and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told =="
+PUX255="== Part U, this script's part: NOT held — this run ends with exit 255 (the lines above say why), and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told =="
+PUXI="== Part U, this script's part: NOT held — the log is incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told =="
 NCASK="== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log =="
 INTL="== interrupted: the readings were stopped by a signal (exit 130, INT) — the log above is incomplete; the last line says what was cleaned up — send the log =="
 S129DIFF="  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 0 agree; DIFFER on 11: copy \"read\", installed \"threw RuntimeException\": 11"
@@ -534,12 +564,25 @@ S129DIFF="  --after: this script's copy and the installed UcrmClientServices::re
 N6HT=' — check each %s client by hand in uCRM, from the private file (root docs/83 §7.4; Q2'\''s check)'
 N6HSL="$(printf "$N6HT" '"still live"')"; N6HUR="$(printf "$N6HT" '"unread"')"; N6HNR="$(printf "$N6HT" '"not reached"')"
 N6HSLUR="$(printf "$N6HT" '"still live" or "unread"')"; N6HSLNR="$(printf "$N6HT" '"still live" or "not reached"')"
-N6HALL="$(printf "$N6HT" '"still live", "unread" or "not reached"')"
+N6HALL="$(printf "$N6HT" '"still live", "unread" or "not reached"')"; N6HURNR="$(printf "$N6HT" '"unread" or "not reached"')"   # the last: round 8
 N6HANDNW=" — check each \"still live\" client by hand in uCRM: the private file could not be written, so run the readings again for their ids (root docs/83 §7.4; Q2's check)"
-N6NK="== N-SP6's ids were not kept here: the owner block's \"from the private file\" does not stand — run the readings again for them (root docs/83 §7.4) =="
+# round 8 (R8): said before deployment wherever a private file may have been written and none is kept here
+N6NK="== N-SP6's ids were not kept here: if the N-SP6 line under \"== for the owner ==\" asks you to check clients from the private file, there is no file to open — send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2) =="
 CLEANL="  the container's copy of the ids (its private folder): removed — the file named above is now the only copy"
 N2OLD=" — uCRM's old per-client path, as on 31 Dec; the fix does not use it"
-Q3MEAN=" — (2): a uCRM lead whose services cannot be read keeps the sign-up posture; (1): service mode for every read that fails; nothing for you to do"
+# round 8 (R2): Q3's line says what its own answer means, then the other's; with --after, a note that the run before
+# deployment settles Q3
+Q3M2=". (2) means: a uCRM lead whose services cannot be read keeps the sign-up posture; (1) would mean: service mode for every read that fails. Nothing for you to do"
+Q3M1=". (1) means: service mode for every read that fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to do"
+Q3AFT=" (the run before deployment settles Q3, root docs/83 §7.4 step 3: this line is for comparison)"
+# round 8 (R5, R6, R7): the log's writing stopped; the cleaning's words; the NOTE after a signal; the book's copy
+WCL1="== interrupted: the log's writing stopped before its end (exit 1) — the log above is incomplete; the last line says what was cleaned up — send the log =="
+WCLINT="== interrupted: the log's writing stopped before its end (exit 130, INT) — the log above is incomplete; the last line says what was cleaned up — send the log =="
+WTERM="== interrupted: the log's writing stopped before its end — the log is incomplete =="
+AFTW1="== after the log's writing stopped: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: none there · private folder of ids: none there =="
+AFTS0="== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: none there · private folder of ids: none there =="
+NOTETERM="  NOTE: a signal (TERM) reached this script while the readings ran: it was taken once they had ended, so the log above is whole and its == exit N == line stands"
+BOOKNOTE="  NOTE: this run's reader left its copy of the book in the container's /tmp: removed now"
 CTLH="  the control (at least one lead, at least one client with a live service): holds"
 CTLN="  the control (at least one lead, at least one client with a live service): does not hold"
 PRIVWANT="$(printf 'still live\tapplication 4101\tclient 6001\tcancelled 2026-12\tend_service\nnone live\tapplication 4102\tclient 6003\tcancelled 2026-12\tsuspend_only\nstill live\tapplication 4103\tclient 6004\tcancelled 2026-11\tend_service\nnone live\tapplication 4107\tclient 6099\tcancelled 2026-11\tend_service\nnone live\tapplication 4108\tclient 6006\tcancelled 2026-10\tsuspend_only\nnone live\tapplication 4109\tclient 6005\tcancelled no date\tend_service')"
@@ -615,7 +658,7 @@ if spr_fake_is_ours "$PORT" "$DPID" "$NONCE"; then bad "S0: a dead process is ne
 DPID=""
 
 # ── S1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S1 "the default run" 85
+scen S1 "the default run" 86
 walplant; WAL0="$(walsum)"; MAIN0="$(mainsum)"
 check "$([ -s "$D/plugin.sqlite3-wal" ] && echo frames || echo empty)" frames "S1: the book has frames in its -wal, as a live book does"
 BEFORE="$(snap)"; ROWS0="$(rowsdump)"
@@ -648,7 +691,7 @@ has "$OUT" "  10 chat(s) with a message from the customer" "S1: the chats (befor
 hasnt "$OUT" "  set apart, as N-SU6 sets them apart" "S1: nothing set apart here"
 has "$OUT" "  NOTE: the book has no assistant-off list (wa_no_ai): no number is set apart for it" "S1: no assistant-off list, said"
 has "$OUT" "  NOTE: the book has no staff table (retailers): no number is set apart as a staff member's" "S1: no staff table, said"
-has "$OUT" "  9 number(s) wrote in on the sales and support lines; 9 read (the most recent 100 at most)" "S1: the numbers (one number on two lines once)"
+has "$OUT" "  9 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 9 read (the most recent 100 at most)" "S1: the numbers (one number on two lines once)"
 has "$OUT" "  the client index: 11 row(s)" "S1: the index"
 has "$OUT" "$WHO" "S1: who each number is"
 has "$OUT" "  7 distinct client(s) from the chats" "S1: the chats' clients"
@@ -684,7 +727,8 @@ has "$OUT" "  N-SP1: PluginConfig (the worker, ai_tools) — ucrm.json (the plug
 has "$OUT" "  N-SP7: made — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (2)" "S1: N-SP7 for the owner"
 check "$(grep -cxF -- "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${N6HSL}" <<< "$OUT")" 1 "S1: N-SP6 for the owner: \"still live\" alone named, the one it counts"
 check "$(grep -cxF -- "  N-SP2: HTTP 405: 11${N2OLD}" <<< "$OUT")" 1 "S1: N-SP2 for the owner: uCRM's old per-client path, which the fix does not use"
-check "$(grep -cxF -- "${Q32}${Q3MEAN}" <<< "$OUT")" 1 "S1: Q3's line says what (2) and (1) mean"
+check "$(grep -cxF -- "${Q32}${Q3M2}" <<< "$OUT")" 1 "S1: Q3's line says what its (2) means, then what (1) would mean, exactly"
+hasnt "$OUT" "$Q3AFT" "S1: no --after: Q3's line without the note that the run before deployment settles Q3"
 has "$OUT" "$CTLH" "S1: N-SP7's control, said: holds"
 has "$OUT" "  the sample: 9 of 9 number(s) read, 7 client(s) from the chats; with 4 from the full list, 11 client(s) in all" "S1: the sample for the owner, with the clients from the full list"
 check "$(lastowner)" "$PARTU0" "S1: Part U not decided by this run, the owner block's last line"
@@ -710,7 +754,7 @@ scen S2 "--days 1" 6
 run_wrap "$WRAP" --days 1
 check "$RC" 0 "S2: exit 0"
 has "$OUT" "(1 day), the most recent 100" "S2: the period"
-has "$OUT" "  8 number(s) wrote in on the sales and support lines; 8 read (the most recent 100 at most)" "S2: n411 (1 day 9 h ago) left out"
+has "$OUT" "  8 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 8 read (the most recent 100 at most)" "S2: n411 (1 day 9 h ago) left out"
 has "$OUT" "  6 distinct client(s) from the chats" "S2: six clients"
 has "$OUT" "  10 of 10 client(s) asked; by the kind of answer: HTTP 405: 10" "S2: 6011 not sampled (code 1 already has three)"
 privacy "$OUT" "S2"
@@ -737,7 +781,7 @@ has "$OUT" "--after: the installed plugin has no lib/UcrmClientServices.php (the
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S5: the reader never run"
 check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S5: no log made"
 
-scen S6 "--after: the build's rule installed, read beside the copy" 16
+scen S6 "--after: the build's rule installed, read beside the copy" 17
 instlib; run_wrap "$WRAP" --after
 check "$RC" 0 "S6: exit 0"
 has "$OUT" " — read only — after deployment (--after) ==" "S6: the header says --after"
@@ -751,6 +795,7 @@ has "$OUT" "$N3CLEAN" "S6: N-SP3 CLEAN"
 check "$(grep -cxF -- "  N-SP2: HTTP 405: 11${N2OLD}" <<< "$OUT")" 1 "S6: N-SP2 for the owner, with --after too: uCRM's old per-client path"
 hasnt "$OUT" "$N6NK" "S6: --after: no \"not kept here\" line"
 check "$(lastowner)" "${PARTUP}${PARTUH}" "S6: Part U, this script's part: held, the owner block's last line"
+check "$(grep -cxF -- "${Q32}${Q3M2}${Q3AFT}" <<< "$OUT")" 1 "S6: --after: Q3's line, then the note that the run before deployment settles Q3, exactly"
 hasnt "$OUT" "$PUANY" "S6: exit 0: no NOT held from the wrapper"
 hasnt "$OUT" "$PARTU0" "S6: never \"not decided\" with --after"
 has "$OUT" "== done: every reading made — send the log ==" "S6: the last line"
@@ -927,10 +972,11 @@ has "$OUT" "$N4CLEAN" "S26: N-SP4 CLEAN (a control at 5)"
 has "$OUT" "$Q32" "S26: N-SP7 unaffected"
 check "$RC" 0 "S26: exit 0"
 
-scen S27 "a live code the full list leaves out (3)" 4
+scen S27 "a live code the full list leaves out (3)" 5
 build hidden3; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — the full services list leaves out live code(s) 3" "S27: N-SP7 INDETERMINATE"
 has "$OUT" "$Q31" "S27: Q3 (1)"
+check "$(grep -cxF -- "${Q31}${Q3M1}" <<< "$OUT")" 1 "S27: Q3's line says what its (1) means, then what (2) would mean, exactly"
 has "$OUT" "clients with a live service (the full services list): 6" "S27: 6004 not seen live"
 check "$RC" 3 "S27: exit 3"
 
@@ -998,11 +1044,12 @@ has "$OUT" "  N-SP7: INDETERMINATE (the control: no client with isLead true) —
 check "$RC" 3 "S35: exit 3"
 
 # ── N-SP6 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-scen S36 "no cancellation to check" 4
+scen S36 "no cancellation to check" 5
 build apps-none; run_wrap "$WRAP"; build
 has "$OUT" "  cancelled with End service or Suspend only, with a uCRM client: none to check" "S36: none to check"
 check "$PRIVF" "" "S36: no private file"
 hasnt "$OUT" "$CLEANL" "S36: no private folder made"
+hasnt "$OUT" "$N6NK" "S36: the question answered no, nothing found: no not-kept line"
 check "$RC" 0 "S36: exit 0"
 
 scen S37 "no kyc_applications table" 3
@@ -1030,14 +1077,14 @@ privacy "$OUT" "S39"
 # ── the sample ───────────────────────────────────────────────────────────────────────────────────────────────────────
 scen S40 "more than 100 numbers" 4
 build many; run_wrap "$WRAP"; build
-has "$OUT" "  104 number(s) wrote in on the sales and support lines; 100 read (the most recent 100 at most) — 4 older number(s) left out, as the sample's size asks" "S40: 100 read"
+has "$OUT" "  104 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 100 read (the most recent 100 at most) — 4 older number(s) left out, as the sample's size asks" "S40: 100 read"
 has "$OUT" "  who each number is (DishNetTools::identifyCustomerByPhone): one client: 7 · several clients: 1 · no client: 92" "S40: who"
 check "$RC" 0 "S40: exit 0"
 privacy "$OUT" "S40"
 
 scen S41 "no number in the period" 3
 build quiet; run_wrap "$WRAP"; build
-has "$OUT" "  0 number(s) wrote in on the sales and support lines; 0 read (the most recent 100 at most)" "S41: none"
+has "$OUT" "  0 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 0 read (the most recent 100 at most)" "S41: none"
 has "$OUT" "  added to the sample from the full list: 1: 3 · 2: 1 · 3: 1 · 4: 1 · 6: 1 (by code" "S41: the sample from the full list alone"
 check "$RC" 0 "S41: exit 0"
 
@@ -1344,7 +1391,7 @@ scen S70 "the lines and numbers set apart (the registry on, a paused line, the a
 build apart; run_wrap "$WRAP"; build
 has "$OUT" "  16 chat(s) with a message from the customer; on other lines, not a WhatsApp role and not read (other: 1)" "S70: the chats"
 has "$OUT" "$SETAPART" "S70: each set apart, named"
-has "$OUT" "  9 number(s) wrote in on the sales and support lines; 9 read (the most recent 100 at most)" "S70: the numbers read"
+has "$OUT" "  9 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 9 read (the most recent 100 at most)" "S70: the numbers read"
 has "$OUT" "$WHO" "S70: who each number is: none of the six looked up"
 has "$OUT" "  7 distinct client(s) from the chats" "S70: the chats' clients"
 check "$(gets)" 170 "S70: 170 GETs, as without them"
@@ -1437,7 +1484,7 @@ has "$OUT" "  set apart, as N-SU6 sets them apart: line sales (paused): 11 · li
 build apart regoff salespaused; run_wrap "$WRAP"; build
 has "$OUT" "  16 chat(s) with a message from the customer; on other lines, not a WhatsApp role and not read (other: 1 · sales-7: 1)" "S84: sales-7 a line of no role, as without the registry"
 has "$OUT" "  set apart, as N-SU6 sets them apart: a staff member's number: 1 · on the assistant-off list: 1 · only photos, videos, stickers, documents or voice notes: 1 · the accounts line (N-SU6 reads sales and support only): 1" "S84: no line set apart by the registry"
-has "$OUT" "  9 number(s) wrote in on the sales and support lines; 9 read (the most recent 100 at most)" "S84: the sales line read"
+has "$OUT" "  9 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 9 read (the most recent 100 at most)" "S84: the sales line read"
 has "$OUT" "$WHO" "S84: who each number is"
 check "$RC" 0 "S84: exit 0"
 
@@ -1474,7 +1521,7 @@ hasnt "$OUT" "could not be checked in the container" "S73: answered no: nothing 
 has "$OUT" "== NOT CLEAN: the container held 1 private folder(s) of ids whose file was not kept here: removed, unseen — send the log ==" "S73: the after-sweep's count catches it"
 check "$PRIVF" "" "S73: no private file"
 check "$RC" 3 "S73: exit 3, never 0 with ids deleted unseen"
-hasnt "$OUT" "$N6NK" "S73: answered no: no \"not kept here\" line (the NOT CLEAN line says what was removed)"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S73: answered no while the ids existed (removed, unseen): the not-kept line, just before == exit 3 =="
 : > "$SB/dockerfail-ask"; instlib; run_wrap "$WRAP" --after; uninstlib; rm -f "$SB/dockerfail-ask"
 has "$OUT" "== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log ==" "S73: --after (no private file written): the question failing, said"
 check "$RC" 3 "S73: --after: exit 3 by that alone (no folder for the after-sweep to find)"
@@ -1502,7 +1549,7 @@ check "$(leftover)" 0 "S75: nothing written in the container's /tmp after the wr
 has "$TRAPLOG" "TRAPMARK" "S75: the reader was running when the signal came"
 hasnt "$TRAPLOG" "== done: stand-in" "S75: the reader never reached its end"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" 0 "S75: no private file kept"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S75: the cleaning, said in the log"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: stopped now · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S75: the cleaning, said in the log"
 check "$TRAPRC" 3 "S75: exit 3 (the readings cut short by the signal, however the shell saw it)"
 ctclean
 
@@ -1515,7 +1562,7 @@ privacy "$OUT" "S76"
 privacy "$LOGT" "S76 (the log)"
 
 scen S77 "the private file kept only where the log names it (a probe copy that never prints the naming line)" 3
-mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" && run_wrap "$W"
+mkcopy S77 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); open each client in uCRM at <your uCRM address>/crm/client/<client id>, never by searching the Clients list for the number; when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" && run_wrap "$W"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S77: not named, so not kept (nor a part file)"
 check "$(leftover)" 0 "S77: the container's folder removed"
 check "$RC" 0 "S77: exit 0 (the copy was made; only its naming line is missing)"
@@ -1524,7 +1571,7 @@ check "$RC" 0 "S77: exit 0 (the copy was made; only its naming line is missing)"
 scen S85 "a second Ctrl-C while the cleaning runs: ignored, the reader found stopped, the copy removed, exit 3" 7
 : > "$SB/dockerslow-stop"; trapin "$WRAP"; TRAPAGAIN=1 trap_run; rm -f "$SB/dockerslow-stop"
 check "$(leftover)" 0 "S85: the copy removed"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==" "S85: the cleaning, said in the log"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==" "S85: the cleaning, said in the log"
 has "$TRAPLOG" "$INTL" "S85: interrupted, said in the log"
 hasnt "$TRAPLOG$TRAPOUT" "$PUANY" "S85: no --after: no NOT held from the wrapper"
 hasnt "$TRAPLOG" "== done: stand-in" "S85: the reader was stopped before its end"
@@ -1535,30 +1582,31 @@ scen S86 "a TERM to the wrapper alone: the readings finish, then it is taken" 5
 termin "$WRAP"; TRAPSIG=TERM TRAPWHO=main trap_run
 has "$TRAPLOG" "== done: stand-in ==" "S86: the reader reached its end"
 has "$TRAPLOG" "== exit 0 ==" "S86: the readings' own end reached"
-has "$TRAPLOG" "  NOTE: a TERM reached this script while the readings ran: it was taken when they had ended" "S86: said"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S86: the cleaning, said"
+has "$TRAPLOG" "$NOTETERM" "S86: said: taken once the readings had ended, the log whole and its == exit N == line standing"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S86: the cleaning, said"
 check "$TRAPRC" 0 "S86: exit 0: every reading the stand-in makes was made"
 
 scen S87 "the reader not stopped (the stop refused its signals): said NO, exit 3" 3
 : > "$SB/dockerdetach"; : > "$SB/dockerstop-as"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach" "$SB/dockerstop-as"
-has "$TRAPLOG" "this run's reader in the container stopped: NO (1 process(es) of this run still running)" "S87: said"
+has "$TRAPLOG" "this run's reader in the container: NO (1 process(es) of this run still running)" "S87: said"
 check "$(standin_left)" alive "S87: indeed still running (the harness ends it)"
 check "$TRAPRC" 3 "S87: exit 3"
 ctclean
 
 scen S88 "the stop hanging: given up after 20 s, said NOT KNOWN" 4
 : > "$SB/dockerhang-stop"; trapin "$WRAP"; T0="$(date +%s)"; trap_run; T1="$(date +%s)"; rm -f "$SB/dockerhang-stop"
-has "$TRAPLOG" "this run's reader in the container stopped: NOT KNOWN (the container could not be asked)" "S88: said"
+has "$TRAPLOG" "this run's reader in the container: NOT KNOWN (the container could not be asked)" "S88: said"
 check "$([ $((T1 - T0)) -lt 28 ] && echo bounded || echo "$((T1 - T0)) s")" bounded "S88: the call given up (the run ended within 28 s; the call hangs 30 s)"
 check "$(leftover)" 0 "S88: the sweeps after it still ran"
 check "$TRAPRC" 3 "S88: exit 3"
 
-scen S89 "N-SP6's private folder made first by another user, its file a link to the book: not copied" 5
+scen S89 "N-SP6's private folder made first by another user, its file a link to the book: not copied" 6
 : > "$SB/plantlink"; run_wrap "$WRAP"; rm -f "$SB/plantlink"
 has "$OUT" "== NOT CLEAN: N-SP6's private file is not a regular file of the book's owner of at most 1 MiB in a folder of the owner's of mode 700 (something else made it, or it is too large): not copied, none was kept here — send the log ==" "S89: said"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S89: nothing kept here"
 has "$OUT" "== NOT CLEAN: a private folder of ids may remain in the container's $SB/ctmp (1 folder(s) could not be removed) — send the log ==" "S89: the planted folder, not the owner's, cannot be removed: said"
 has "$LOGT" "is not a regular file of the book's owner" "S89: in the log too"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S89: answered odd: the not-kept line, just before == exit 3 =="
 check "$RC" 3 "S89: exit 3"
 ctclean
 
@@ -1588,9 +1636,10 @@ check "$RC" 1 "S93: refused"
 has "$OUT" "whether a reader of another run is still running in the 'ucrm' container could not be checked" "S93: the reason"
 check "$(ls "$SB/logs/"services-path-readings-*.log 2>/dev/null | wc -l)" 0 "S93: no log made"
 
-scen S94 "another run's folders in the container's /tmp beside this run's, after its first sweep: NOT CLEAN, exit 3" 4
+scen S94 "another run's folders in the container's /tmp beside this run's, after its first sweep: NOT CLEAN, exit 3" 5
 : > "$SB/plantextra"; run_wrap "$WRAP"; rm -f "$SB/plantextra"
 has "$OUT" "== NOT CLEAN: the container's $SB/ctmp held 2 folder(s) of one kind (copy of the book) after the reader, more than this run makes: another run's were removed, unseen — send the log ==" "S94: the copies, said"
+hasnt "$OUT" "$BOOKNOTE" "S94: two copies of the book: no NOTE for this run's (the NOT CLEAN above says they were removed)"
 has "$OUT" "== NOT CLEAN: the container's $SB/ctmp held 2 folder(s) of one kind (private folder of ids) after the reader, more than this run makes: another run's were removed, unseen — send the log ==" "S94: the private folders, said"
 check "$(leftover)" 0 "S94: none left"
 check "$RC" 3 "S94: exit 3"
@@ -1599,7 +1648,7 @@ scen S95 "Ctrl-C with a docker client that dies of SIGINT (S75's other form): in
 : > "$SB/dockerdetach"; : > "$SB/dockerdie"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach" "$SB/dockerdie"
 check "$(standin_left)" gone "S95: the reader not alive once the wrapper ended"
 has "$TRAPLOG" "== interrupted: the readings were stopped by a signal (exit 130, INT)" "S95: interrupted, said"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S95: the cleaning, said"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: stopped now · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S95: the cleaning, said"
 check "$TRAPRC" 3 "S95: exit 3"
 ctclean
 # ── round 3 of the review ───────────────────────────────────────────────────────────────────────────────────────────
@@ -1670,7 +1719,7 @@ check "$RC" 3 "S101: exit 3 (ignored)"
 scen S102 "chat numbers of 9 and of 7 digits: the first looked up (one client), the second too short" 5
 build nine shortnum; run_wrap "$WRAP"; build
 has "$OUT" "$WHO9" "S102: one more client, one number too short"
-has "$OUT" "  11 number(s) wrote in on the sales and support lines; 11 read (the most recent 100 at most)" "S102: both counted"
+has "$OUT" "  11 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 11 read (the most recent 100 at most)" "S102: both counted"
 has "$OUT" "  8 distinct client(s) from the chats" "S102: the 9-digit number's client sampled"
 has "$OUT" "  N-SP3: CLEAN — read: 12; control 11 client(s) holding a service" "S102: its client read"
 check "$RC" 0 "S102: exit 0"
@@ -1718,10 +1767,11 @@ check "$RC" 1 "S107: refused beside such a reader"
 has "$OUT" "whether a reader of another run is still running in the 'ucrm' container could not be checked" "S107: the reason beside such a reader"
 check "$(grep -cE ' php .*-- ' "$SB/docker.log")" 0 "S107: the reader never run"
 
-scen S108 "the stop unable to read the container's processes, after a Ctrl-C with the reader detached: NOT KNOWN, never yes" 4
+scen S108 "the stop unable to read the container's processes, after a Ctrl-C with the reader detached: NOT KNOWN, never \"not running\" or \"stopped now\"" 5
 : > "$SB/dockerdetach"; : > "$SB/dockerbrokentr-stop"; detachin "$WRAP"; trap_run; rm -f "$SB/dockerdetach" "$SB/dockerbrokentr-stop"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: NOT KNOWN (the container could not read its own processes: none was checked) · " "S108: said"
-hasnt "$TRAPLOG" "this run's reader in the container stopped: yes" "S108: never yes"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: NOT KNOWN (the container could not read its own processes: none was checked) · " "S108: said"
+hasnt "$TRAPLOG" "this run's reader in the container: not running" "S108: never \"not running\" (a blind count is no count)"
+hasnt "$TRAPLOG" "this run's reader in the container: stopped now" "S108: never \"stopped now\""
 check "$(standin_left)" alive "S108: the reader was still running (the harness stops it)"
 check "$TRAPRC" 3 "S108: exit 3"
 ctclean
@@ -1808,16 +1858,16 @@ done
 
 scen S115 "after a Ctrl-C: a reader that ignores TERM is killed; a container that cannot be asked, and a folder that cannot be removed, each said" 7
 : > "$SB/dockerdetach"; termignin "$WRAP"; trap_run; rm -f "${SB:?}/dockerdetach"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · " "S115: a reader ignoring TERM: stopped, said"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: stopped now · " "S115: a reader ignoring TERM: stopped, said"
 check "$(standin_left)" gone "S115: indeed gone (killed)"
 check "$TRAPRC" 3 "S115: exit 3 (TERM ignored)"
 ctclean
 : > "$SB/dockerfail-sh"; termin "$WRAP"; TRAPSIG=TERM TRAPWHO=main trap_run; rm -f "${SB:?}/dockerfail-sh"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: NOT KNOWN (the container could not be asked) · copy of the book in its /tmp: NOT KNOWN (the container could not be asked) · private folder of ids: NOT KNOWN (the container could not be asked) ==" "S115: the container not asked: NOT KNOWN, each"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: NOT KNOWN (the container could not be asked) · copy of the book in its /tmp: NOT KNOWN (the container could not be asked) · private folder of ids: NOT KNOWN (the container could not be asked) ==" "S115: the container not asked: NOT KNOWN, each"
 check "$TRAPRC" 3 "S115: exit 3 (not asked)"
 ctclean
 : > "$SB/plantlink"; termin "$WRAP"; TRAPSIG=TERM TRAPWHO=main trap_run; rm -f "${SB:?}/plantlink"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: 0 removed, 1 could NOT be removed ==" "S115: a folder that cannot be removed: said"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: none there · private folder of ids: 0 removed, 1 could NOT be removed ==" "S115: a folder that cannot be removed: said"
 check "$TRAPRC" 3 "S115: exit 3 (a folder left)"
 ctclean
 
@@ -2089,7 +2139,7 @@ check "$RC" 3 "S135: exit 3"
 # ── Round 6: Part U's line against the run's exit (root docs/83 §7.1 Exit, §7.3) ──
 scen S136 "--after, Ctrl-C while the reader runs: NOT held (interrupted) in the log after the interrupted line, and on the terminal" 7
 instlib; trapin "$WRAP"; TRAPARGS=--after trap_run; uninstlib
-check "$(tail -n 3 <<< "$TRAPLOG")" "$(printf '%s\n%s\n%s' "$INTL" "$PUXI" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==")" "S136: the interrupted line, then NOT held, then the cleaning's line, last"
+check "$(tail -n 3 <<< "$TRAPLOG")" "$(printf '%s\n%s\n%s' "$INTL" "$PUXI" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==")" "S136: the interrupted line, then NOT held, then the cleaning's line, last"
 check "$(grep -cF -- "$PUANY" <<< "$TRAPLOG")" 1 "S136: said once (the readings' own end never reached)"
 hasnt "$TRAPLOG" "== exit " "S136: no == exit N == in the log"
 check "$(grep -A1 -F -- "== interrupted: the readings were stopped by a signal — the log is incomplete ==" <<< "$TRAPOUT" | tail -n 1)" "$PUXI" "S136: on the terminal, after the interrupted line"
@@ -2102,8 +2152,8 @@ scen S137 "--after, a TERM taken when the readings had ended: exit 0, no NOT hel
 instlib; termin "$WRAP"; TRAPSIG=TERM TRAPWHO=main TRAPARGS=--after trap_run; uninstlib
 has "$TRAPLOG" " — read only — after deployment (--after) ==" "S137: the run was an --after run (the control)"
 has "$TRAPLOG" "== exit 0 ==" "S137: the readings' own end reached, exit 0"
-has "$TRAPLOG" "  NOTE: a TERM reached this script while the readings ran: it was taken when they had ended" "S137: the signal, said"
-has "$TRAPLOG" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S137: the cleaning, said"
+has "$TRAPLOG" "$NOTETERM" "S137: the signal, said: the log whole, its == exit N == line standing"
+has "$TRAPLOG" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: none there · private folder of ids: none there ==" "S137: the cleaning, said"
 hasnt "$TRAPLOG$TRAPOUT" "$PUANY" "S137: no NOT held from the wrapper, in the log or on the terminal"
 check "$TRAPRC" 0 "S137: exit 0"
 ctclean
@@ -2124,7 +2174,7 @@ scen S139 "--after, the real reader (S6's fixture) and a TERM taken when the rea
 instlib; W="$WRAP"; TRAPMARKS="== services-path-readings — " TRAPSIG=TERM TRAPWHO=main TRAPARGS=--after trap_run; uninstlib
 has "$TRAPLOG" " — read only — after deployment (--after) ==" "S139: the run was an --after run (the control)"
 check "$(OUT="$TRAPLOG"; lastowner)" "${PARTUP}${PARTUH}" "S139: the owner block's last line: held, in the new wording"
-check "$(tail -n 4 <<< "$TRAPLOG")" "$(printf '%s\n\n%s\n%s' "== exit 0 ==" "  NOTE: a TERM reached this script while the readings ran: it was taken when they had ended" "== after a signal: this run's reader in the container stopped: yes · copy of the book in its /tmp: none there · private folder of ids: none there ==")" "S139: == exit 0 ==, then the NOTE and the cleaning's line after it, last"
+check "$(tail -n 4 <<< "$TRAPLOG")" "$(printf '%s\n\n%s\n%s' "== exit 0 ==" "$NOTETERM" "$AFTS0")" "S139: == exit 0 ==, then the NOTE and the cleaning's line after it, last"
 hasnt "$TRAPLOG$TRAPOUT" "$PUANY" "S139: no NOT held from the wrapper, in the log or on the terminal"
 check "$TRAPRC" 0 "S139: exit 0"
 check "$(leftover)" 0 "S139: nothing left in the container's /tmp"
@@ -2142,11 +2192,69 @@ instlib "$SB/lib-empty.php"; build strstatus; run_wrap "$WRAP" --after; build; u
 has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1" "S141: the installed side \"failed\", its reason empty"
 hasnt "$OUT" "installed \"read\"" "S141: never \"read\" for a side that did not read"
 check "$RC" 3 "S141: exit 3"
+
+# ── Round 8: the log's writing, the cleaning's words, the book's NOTE, the not-kept line (root docs/83 §7.1, §7.3) ──
+scen S142 "the reader leaving its copy of the book (a probe copy, R14's edit): this run's NOTE, once; the exit unchanged" 3
+mkcopy S142 php "    if (\$copyDir !== null && is_dir(\$copyDir)) { foreach (glob(\$copyDir . '/*') ?: [] as \$f) @unlink(\$f); @rmdir(\$copyDir); }" "" && run_wrap "$W"
+check "$(grep -cxF -- "$BOOKNOTE" <<< "$OUT")" 1 "S142: one copy of the book left: this run's NOTE, once"
+check "$(leftover)" 0 "S142: the copy removed by the wrapper's sweep"
+check "$RC" 0 "S142: exit 0 (the NOTE changes no exit)"
+
+scen S143 "the log's writing stopped with no signal (a tee that passes the log through, then exits 1): said in the log and on the terminal; with --after, NOT held once; exit 3" 10
+RWPRE="$SB/failtee" run_wrap "$WRAP"
+check "$(tail -n 4 <<< "$LOGT")" "$(printf '%s\n\n%s\n%s' "== exit 0 ==" "$WCL1" "$AFTW1")" "S143: == exit 0 ==, then the writer's line (exit 1) and the cleaning's line, which begins == after the log's writing stopped:, last"
+has "$OUT" "$WTERM" "S143: said on the terminal"
+hasnt "$LOGT$OUT" "$PUANY" "S143: no --after: no NOT held from the wrapper"
+hasnt "$LOGT" "  NOTE: a signal (" "S143: no signal, no NOTE"
+check "$(mode "$PRIVF")" 600 "S143: the private file kept (the log names it)"
+check "$RC" 3 "S143: exit 3, whatever == exit N == the readings printed"
+instlib; RWPRE="$SB/failtee" run_wrap "$WRAP" --after; uninstlib
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n%s\n%s' "$WCL1" "$PUXI" "$AFTW1")" "S143: --after: the writer's line, then NOT held (the log is incomplete), then the cleaning's line, last"
+check "$(grep -cF -- "$PUANY" <<< "$LOGT")" 1 "S143: --after: NOT held said once"
+check "$(grep -A1 -F -- "$WTERM" <<< "$OUT" | tail -n 1)" "$PUXI" "S143: --after: on the terminal, after the writer's line"
+check "$RC" 3 "S143: --after: exit 3"
+
+scen S144 "--after, a Ctrl-C to the whole group once == exit 0 == is in the log, tee lingering (a stand-in that passes the log through, then waits): the log's writing stopped, said; NOT held once; exit 3; no NOTE" 8
+instlib; W="$WRAP"; TRAPPRE="$SB/slowtee" TRAPMARKS="== exit 0 ==" TRAPMARKX=1 TRAPWAIT=900 TRAPDELAY=1 TRAPARGS=--after trap_run; uninstlib
+has "$TRAPLOG" "== exit 0 ==" "S144: the readings' own end reached (the control: the signal came after it)"
+check "$(OUT="$TRAPLOG"; lastowner)" "${PARTUP}${PARTUH}" "S144: held in the owner's block, which the lines after == exit 0 == overrule"
+check "$(tail -n 3 <<< "$TRAPLOG")" "$(printf '%s\n%s\n%s' "$WCLINT" "$PUXI" "$AFTS0")" "S144: the writer's line (exit 130, INT), then NOT held (the log is incomplete), then the cleaning's line, last"
+check "$(grep -cF -- "$PUANY" <<< "$TRAPLOG")" 1 "S144: NOT held said once"
+hasnt "$TRAPLOG" "  NOTE: a signal (" "S144: no NOTE (the log is not whole)"
+check "$(grep -A1 -F -- "$WTERM" <<< "$TRAPOUT" | tail -n 1)" "$PUXI" "S144: on the terminal, after the writer's line"
+check "$TRAPRC" 3 "S144: exit 3"
+check "$(leftover)" 0 "S144: nothing left in the container's /tmp"
+ctclean
+
+scen S145 "--after, a Ctrl-C while the reader runs, the reader having printed its held line first: NOT held (the log is incomplete), once" 4
+instlib; trapin "$WRAP" "${PARTUP}${PARTUH}"; TRAPARGS=--after trap_run; uninstlib
+has "$TRAPLOG" "${PARTUP}${PARTUH}" "S145: the reader's held line in the log (the control: a line holding \"Part U, this script's part\")"
+check "$(grep -cF -- "$PUANY" <<< "$TRAPLOG")" 1 "S145: NOT held said once, the held line notwithstanding"
+check "$(tail -n 3 <<< "$TRAPLOG")" "$(printf '%s\n%s\n%s' "$INTL" "$PUXI" "== after a signal: this run's reader in the container: not running (it had ended) · copy of the book in its /tmp: 1 removed · private folder of ids: none there ==")" "S145: the interrupted line, then NOT held, then the cleaning's line, last"
+check "$TRAPRC" 3 "S145: exit 3"
+ctclean
+
+scen S146 "before deployment, nothing written (no cancellation): the private file's question answered odd, or not answered — the not-kept line, just before == exit 3 ==" 8
+build apps-none; : > "$SB/dockerodd-ask"; run_wrap "$WRAP"; rm -f "${SB:?}/dockerodd-ask"
+has "$OUT" "$PFSL" "S146: answered odd, said"
+hasnt "$OUT" "removed, unseen" "S146: answered odd: the after-sweep found nothing (the control: the not-kept line is the question's own)"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S146: answered odd: the not-kept line, just before == exit 3 =="
+check "$RC" 3 "S146: answered odd: exit 3"
+: > "$SB/dockerfail-ask"; run_wrap "$WRAP"; rm -f "${SB:?}/dockerfail-ask"; build
+has "$OUT" "$NCASK" "S146: not answered, said"
+hasnt "$OUT" "removed, unseen" "S146: not answered: the after-sweep found nothing (the control)"
+check "$(tail -n 3 <<< "$LOGT")" "$(printf '%s\n\n%s' "$N6NK" "== exit 3 ==")" "S146: not answered: the not-kept line, just before == exit 3 =="
+check "$RC" 3 "S146: not answered: exit 3"
+
+scen S147 "N-SP6 counting unread and not reached, none still live (every request 500, past 500 cancellations): the instruction names the two, in that order" 2
+build down apps-many; run_wrap "$WRAP"; build
+check "$(grep -cxF -- "  N-SP6: unread: 500 · not reached: 106 of 606 cancellation(s)${N6HURNR} — PARTIAL" <<< "$OUT")" 1 "S147: N-SP6's instruction: \"unread\" or \"not reached\", the two it counts"
+check "$RC" 3 "S147: exit 3"
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R191) and of the wrapper (X1-X70), each with its control"
+echo "-- the weakened copies of the reader (R1-R196) and of the wrapper (X1-X83), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -2195,13 +2303,13 @@ caught R12 "$(ny "  PARTIAL — 106 application(s) not reached (past 500)")" "N-
 mkcopy R13 php "    \$pdir = \$tmp . '/sp-private-' . \$token;" "    line('  ' . \$lines[0]); \$pdir = \$tmp . '/sp-private-' . \$token;" && run_wrap "$W"; r
 caught R13 "$([ "$(leaks "$OUT")" != " none" ] && echo yes || echo no)" "an id printed to the log"
 mkcopy R14 php "    if (\$copyDir !== null && is_dir(\$copyDir)) { foreach (glob(\$copyDir . '/*') ?: [] as \$f) @unlink(\$f); @rmdir(\$copyDir); }" "" && run_wrap "$W"; r
-caught R14 "$(yn "  NOTE: the reader left 1 copy of the book folder(s): removed now")" "the copy of the book not removed by the reader"
+caught R14 "$(yn "$BOOKNOTE")" "the copy of the book not removed by the reader"
 build s6-on; mkcopy R15 php "        else { \$s6 = spr_s6_built(\$bookKyc) ? 'yes' : 'no';" "        else { \$s6 = spr_s6_built(\$config) ? 'yes' : 'no';" && run_wrap "$W"; build; r
 caught R15 "$(ny "  S6's client built: yes")" "S6 read over the settings file, not the book's settings"
 build many; mkcopy R16 php "    foreach (array_slice(\$phones, 0, SAMPLE) as \$ph) {" "    foreach (\$phones as \$ph) {" && run_wrap "$W"; build; r
-caught R16 "$(ny "  104 number(s) wrote in on the sales and support lines; 100 read")" "the sample not cut at 100"
+caught R16 "$(ny "  104 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 100 read")" "the sample not cut at 100"
 mkcopy R17 php "\$sinceTs = \$now - \$days * 86400;" "\$sinceTs = \$now - 14 * 86400;" && run_wrap "$W" --days 1; r
-caught R17 "$(ny "  8 number(s) wrote in on the sales and support lines; 8 read")" "--days ignored"
+caught R17 "$(ny "  8 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 8 read")" "--days ignored"
 cp "$BUILDLIB" "$SB/lib-weak.php"; edit "$SB/lib-weak.php" "if (!is_int(\$row['status'] ?? null))" "if (!isset(\$row['status']))"
 instlib "$SB/lib-weak.php"; build strstatus; mkcopy R18 php "                \$same = \$inst->ok() === \$res->ok() && \$inst->why() === \$res->why();" "                \$same = true;" && run_wrap "$W" --after; build; uninstlib; r
 caught R18 "$(ny "DIFFER on 1")" "--after: every client said to agree"
@@ -2825,7 +2933,7 @@ instlib "$SB/lib-drop5.php"; mkcopy R185 php "return \$w === '' ? 'read' : \$w;"
 caught R185 "$(ny "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1")" "safeWhy: a read said (read) again (S69)"
 # ── round 7: the held wording, the owner's lines, the --after detail — each copy run where only its change shows ──
 # R186: the held wording back to round 6's — S6
-mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\\'s own log (root docs/83 §7.2), then the switch is the owner\\'s'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
 caught R186 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held back to round 6's 'if this log ends == exit 0 ==' (S6)"
 # R187: the (d) note back to round 6's — S1
 mkcopy R187 php " . '${N4NOTE}'" " . ' (honoured, ignored, differs and not telling are for the reminders and decide nothing, docs/83 §5)'" && run_wrap "$W"; r
@@ -2836,12 +2944,28 @@ caught R188 "$(ny "  N-SP6: still live: 2 · none live: 4 of 6 cancellation(s)${
 # R189: N-SP2's note on uCRM's old per-client path dropped — S1
 mkcopy R189 php ". (\$only405 ? ' — uCRM" ". (false ? ' — uCRM" && run_wrap "$W"; r
 caught R189 "$(ny "  N-SP2: HTTP 405: 11${N2OLD}")" "N-SP2's owner line: the old per-client path not named (S1)"
-# R190: Q3's line without what (2) and (1) mean — S1
-mkcopy R190 php "        . ' — (2): a uCRM lead whose services cannot be read keeps the sign-up posture; (1): service mode for every read that fails; nothing for you to do');" "        . '');" && run_wrap "$W"; r
-caught R190 "$(ny "${Q32}${Q3MEAN}")" "Q3's line: what (2) and (1) mean dropped (S1)"
+# R190: Q3's line without what its answer means and what the other would — S1
+mkcopy R190 php "): ' . \$q3 . \$q3Mean" "): ' . \$q3" && run_wrap "$W"; r
+caught R190 "$(ny "${Q32}${Q3M2}")" "Q3's line: what (2) means and what (1) would mean dropped (S1)"
 # R191: the --after detail back to each side's why() — S141 (an installed refusal with an empty reason said "read")
 instlib "$SB/lib-empty.php"; build strstatus; mkcopy R191 php "\$side = fn(\$x): string => \$x->ok() ? '' : (\$x->why() === '' ? 'failed' : \$x->why());" "\$side = fn(\$x): string => \$x->why();" && run_wrap "$W" --after; build; uninstlib; r
 caught R191 "$(ny "DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1")" "the --after detail: a refusal with an empty reason said \"read\" (S141)"
+# ── round 8: the Part U lines, Q3's meaning and its note, the numbers' counting — each copy run where its change shows ──
+# R192: the before-deployment Part U line back to round 7's — S1
+mkcopy R192 php "forOwner('Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing');" "forOwner('Part U: not decided by this run — root docs/83 §7.3 needs, after deployment, the Part U check and this script with --after; this run switches nothing');" && run_wrap "$W"; r
+caught R192 "$([ "$(lastowner)" != "$PARTU0" ] && echo yes || echo no)" "Part U's line before deployment back to round 7's: neither \"stays off\" nor the revised check (S1)"
+# R193: the held back to round 7's — S6
+mkcopy R193 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: it also needs the revised Part U check, run after deployment once you are told it is ready (the 31 Dec one does not count); send both logs, and switch nothing until both are read against root docs/83 §7.3 — the switch is then yours (root docs/83 §7.4 step 4)'" "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing: Part U also needs the Part U check\\'s own log (root docs/83 §7.2), then the switch is the owner\\'s'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R193 "$([ "$(lastowner)" != "${PARTUP}${PARTUH}" ] && echo yes || echo no)" "Part U's held back to round 7's: the 31 Dec check not excluded, both logs not asked for (S6)"
+# R194: Q3's (1) given the (2) form's sentences — S27
+build hidden3; mkcopy R194 php "        : '. (1) means: service mode for every read that fails; (2) would mean: a uCRM lead whose services cannot be read keeps the sign-up posture. Nothing for you to do';" "        : '. (2) means: a uCRM lead whose services cannot be read keeps the sign-up posture; (1) would mean: service mode for every read that fails. Nothing for you to do';" && run_wrap "$W"; build; r
+caught R194 "$(ny "${Q31}${Q3M1}")" "Q3's (1) saying what (2) means as its own (S27)"
+# R195: Q3's note with --after dropped — S6
+mkcopy R195 php "        . (\$after ? ' (the run before deployment settles Q3, root docs/83 §7.4 step 3: this line is for comparison)' : ''));" "        . '');" && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R195 "$(ny "${Q32}${Q3M2}${Q3AFT}")" "--after: Q3's line without the note that the run before deployment settles Q3 (S6)"
+# R196: the numbers line without how a number is counted — S1
+mkcopy R196 php " number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); " " number(s) wrote in on the sales and support lines; " && run_wrap "$W"; r
+caught R196 "$(ny "  9 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 9 read (the most recent 100 at most)")" "the numbers line: a number counted once, unsaid (S1)"
 
 # ── weakened copies of the wrapper ──────────────────────────────────────────────────────────────────────────────────
 mkcopy X0 sh "PLUGIN=\"dishnet-hybrid-sudan\"" "PLUGIN=\"dishnet-hybrid-sudan\"" && run_wrap "$W"
@@ -2892,7 +3016,7 @@ X13A="$(standin_left)"
 if ! ran X13; then :; elif [ "$X13A" = alive ] || [ "$(leftover)" != 0 ]; then ok "X13 caught (the reader left running: $X13A; it wrote its folder after the sweep: $(leftover))"; else bad "X13 NOT caught (the reader not stopped)"; fi
 ctclean
 # F12: the private file kept although the log never names it
-mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" \
+mkcopy X14 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it); open each client in uCRM at <your uCRM address>/crm/client/<client id>, never by searching the Clients list for the number; when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        :" \
   "  if [ -e \"\$PRIV\" ] && ! grep -qF -- \"N-SP6's private file (the application and uCRM client ids\" \"\$LOG\" 2>/dev/null; then rm -f -- \"\$PRIV\" 2>/dev/null; fi
 " "" && run_wrap "$W"; r
 if ! ran X14; then :; elif [ "$(ls "$SB/logs/"services-path-readings-*-ids.txt 2>/dev/null | wc -l)" != 0 ]; then ok "X14 caught (a private file kept that the log does not name)"; else bad "X14 NOT caught (a private file kept that the log does not name)"; fi
@@ -2922,7 +3046,7 @@ CA="$(cat <<'EOS'
 EOS
 )"
 : > "$SB/dockerslow-stop"; mkcopy X19 sh "$CA" "  :" && { trapin "$W"; TRAPAGAIN=1 trap_run; }; rm -f "$SB/dockerslow-stop"; r
-if ! ran X19; then :; elif [ -n "$TRAPLOG" ] && ! grep -qF "this run's reader in the container stopped: yes" <<< "$TRAPLOG"; then ok "X19 caught (a second Ctrl-C cut the stop short: the reader not shown stopped)"; else bad "X19 NOT caught (the cleaning not shielded)"; fi
+if ! ran X19; then :; elif [ -n "$TRAPLOG" ] && ! grep -qF "this run's reader in the container: not running (it had ended)" <<< "$TRAPLOG"; then ok "X19 caught (a second Ctrl-C cut the stop short: the reader not shown stopped)"; else bad "X19 NOT caught (the cleaning not shielded)"; fi
 ctclean
 # F10: nothing recorded after an interruption
 CA="$(cat <<'EOS'
@@ -2943,7 +3067,7 @@ EOS
 )"
 : > "$SB/dockerdetach"; : > "$SB/dockerstop-as"; mkcopy X21 sh "$CA" "$CB" && { detachin "$W"; trap_run; }; rm -f "$SB/dockerdetach" "$SB/dockerstop-as"; r
 X21A="$(standin_left)"
-if ! ran X21; then :; elif [ "$X21A" = alive ] && ! grep -qF "stopped: NO (1 process(es)" <<< "$TRAPLOG"; then ok "X21 caught (a reader still running reported stopped)"; else bad "X21 NOT caught (the stop's re-count: $X21A)"; fi
+if ! ran X21; then :; elif [ "$X21A" = alive ] && ! grep -qF "this run's reader in the container: NO (1 process(es)" <<< "$TRAPLOG"; then ok "X21 caught (a reader still running reported stopped)"; else bad "X21 NOT caught (the stop's re-count: $X21A)"; fi
 ctclean
 # F11: the private file asked about as before (exists, nothing more): a link to the book is copied out
 CA="$(cat <<'EOS'
@@ -3014,7 +3138,7 @@ mkcopy X28 sh "$CA" "$CC" && run_wrap "$W"; rm -f "$SB/plantextra"; r
 caught X28 "$(ny "held 2 folder(s) of one kind (private folder of ids)")" "another run's private folder of ids removed unseen"
 # F13: an interrupted run passing its signal's exit code through
 CA="$(cat <<'EOS'
-if [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; then
+if [ -n "$WRITER" ] || { [ "$rc" -ge 128 ] && [ "$rc" != 255 ]; }; then
 EOS
 )"
 mkcopy X29 sh "$CA" "if false; then" && { trapin "$W"; trap_run; }; r
@@ -3049,7 +3173,7 @@ EOS
 )"
 : > "$SB/dockerdetach"; : > "$SB/dockerbrokentr-stop"; mkcopy X33 sh "$CA" "" && { detachin "$W"; trap_run; }; rm -f "$SB/dockerdetach" "$SB/dockerbrokentr-stop"; r
 X33A="$(standin_left)"
-if ! ran X33; then :; elif [ "$X33A" = alive ] && grep -qF "this run's reader in the container stopped: yes" <<< "$TRAPLOG"; then ok "X33 caught (a stop that could see no process reported the reader stopped while it ran)"; else bad "X33 NOT caught (the stop's own control: the reader $X33A)"; fi
+if ! ran X33; then :; elif [ "$X33A" = alive ] && grep -qE "this run's reader in the container: (not running \(it had ended\)|stopped now)" <<< "$TRAPLOG"; then ok "X33 caught (a stop that could see no process reported the reader stopped while it ran)"; else bad "X33 NOT caught (the stop's own control: the reader $X33A)"; fi
 ctclean
 # round 4 (the mutation sweep): the reviewer's own weakened copies of the wrapper, each against its scenario
 # X34 = W68: S109 (plantfl)
@@ -3131,7 +3255,7 @@ ctclean
 # X53 = W41: S115 (TERM ignored)
 : > "$SB/dockerdetach"; mkcopy X53 sh '    for n in $hit; do kill -KILL "$n" 2>/dev/null; done; [ -n "$hit" ] && sleep 1' '    :; [ -n "$hit" ] && sleep 1' && { termignin "$W"; trap_run; }; rm -f "${SB:?}/dockerdetach"; r
 X53A="$(standin_left)"
-if ! ran X53; then :; elif [ "$X53A" = alive ] || ! grep -qF "this run's reader in the container stopped: yes" <<< "$TRAPLOG"; then ok "X53 caught (a reader ignoring TERM, never killed: $X53A)"; else bad "X53 NOT caught (a reader ignoring TERM: $X53A)"; fi
+if ! ran X53; then :; elif [ "$X53A" = alive ] || ! grep -qF "this run's reader in the container: stopped now" <<< "$TRAPLOG"; then ok "X53 caught (a reader ignoring TERM, never killed: $X53A)"; else bad "X53 NOT caught (a reader ignoring TERM: $X53A)"; fi
 ctclean
 # X54 = W46: S115 (not asked)
 : > "$SB/dockerfail-sh"; mkcopy X54 sh 'leftword() { case "$1" in '\''?'\''|'\'''\'') echo '\''NOT KNOWN (the container could not be asked)'\'' ;; "0 0") echo '\''none there'\'' ;; *" 0") echo "${1%% *} removed" ;; *) echo "${1%% *} removed, ${1##* } could NOT be removed" ;; esac; }' 'leftword() { case "$1" in '\''?'\''|'\'''\'') echo '\''none there'\'' ;; "0 0") echo '\''none there'\'' ;; *" 0") echo "${1%% *} removed" ;; *) echo "${1%% *} removed, ${1##* } could NOT be removed" ;; esac; }' && { termin "$W"; TRAPSIG=TERM TRAPWHO=main trap_run; }; rm -f "${SB:?}/dockerfail-sh"; r
@@ -3147,7 +3271,7 @@ judged X56 "$([ "$RC" != 2 ] && echo yes || echo no)" "the reader's exit 2 repla
 ctclean
 # X57 = round 5 (O18): S86 — a signal taken when the readings had ended leaves no line after a signal
 mkcopy X57 sh '  ABNORMAL="a $GOT reached this script"' '  :' && { termin "$W"; TRAPSIG=TERM TRAPWHO=main trap_run; }; r
-tjudge X57 "== after a signal: this run's reader in the container stopped:" "a signal taken when the readings had ended: the cleaning not recorded"
+tjudge X57 "== after a signal: this run's reader in the container:" "a signal taken when the readings had ended: the cleaning not recorded"
 ctclean
 # ── round 6: the wrapper's Part U line (root docs/83 §7.1 Exit, §7.3) — each copy run where only its change shows ──
 # X58: the pipeline's NOT held dropped — S73's --after run (exit 3 by a NOT CLEAN, after a held)
@@ -3190,15 +3314,15 @@ mkcopy X64 sh 'if [ "$AFTER" = 1 ] && [ "$rc" != 0 ]; then' 'if [ "$AFTER" = 1 ]
 judged X64 "$(ny "$PUX255")" "--after, exit 255: the wrapper's NOT held only on exit 3 (S8)"
 ctclean
 # X65: the not-kept line dropped — S47 (the copy failing)
-: > "$SB/dockerfail-cat"; mkcopy X65 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if false; then' && run_wrap "$W"; rm -f "${SB:?}/dockerfail-cat"; r
+: > "$SB/dockerfail-cat"; mkcopy X65 sh 'if [ "$AFTER" != 1 ] && [ -n "$NK" ]; then' 'if false; then' && run_wrap "$W"; rm -f "${SB:?}/dockerfail-cat"; r
 caught X65 "$(ny "$N6NK")" "the ids not kept here, unsaid: the owner block's \"from the private file\" left standing (S47)"
 ctclean
 # X66: the not-kept line with --after — S73's --after run (the question not answered)
-: > "$SB/dockerfail-ask"; mkcopy X66 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' && { instlib; run_wrap "$W" --after; uninstlib; }; rm -f "${SB:?}/dockerfail-ask"; r
+: > "$SB/dockerfail-ask"; mkcopy X66 sh 'if [ "$AFTER" != 1 ] && [ -n "$NK" ]; then' 'if [ -n "$NK" ]; then' && { instlib; run_wrap "$W" --after; uninstlib; }; rm -f "${SB:?}/dockerfail-ask"; r
 caught X66 "$(yn "$N6NK")" "the not-kept line with --after, which writes no private file (S73)"
 ctclean
 # X67: the not-kept line when the file was kept — S1
-mkcopy X67 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$AFTER" != 1 ] && [ "$PFS" != no ]; then' && run_wrap "$W"; r
+mkcopy X67 sh 'if [ "$AFTER" != 1 ] && [ -n "$NK" ]; then' 'if [ "$AFTER" != 1 ]; then' && run_wrap "$W"; r
 caught X67 "$(yn "$N6NK")" "the not-kept line although the file was kept (S1)"
 # X68: the private file's line without its rm command — S1
 mkcopy X68 sh "; when every client in it is checked, delete it with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\"" && run_wrap "$W"; r
@@ -3207,11 +3331,69 @@ caught X68 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && echo y
 mkcopy X69 sh "&& ! grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" "&& grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
 tjudge X69 "$PUXI" "--after, interrupted: the skip inverted, the NOT held never said (S136)"
 ctclean
-# X70: the not-kept line when the question was answered no — S73's second run (answered no while the file exists)
-: > "$SB/dockerlie-ask"; mkcopy X70 sh 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ] && [ "$PFS" != no ]; then' 'if [ "$AFTER" != 1 ] && [ "$KEPT" = 0 ]; then' && run_wrap "$W"; rm -f "${SB:?}/dockerlie-ask"; r
-caught X70 "$(yn "$N6NK")" "the not-kept line although the question was answered no (S73)"
+# X70: the not-kept line not set where the after-sweep removes, unseen, a private folder this run kept no file from —
+# S73's second run (answered no while the file exists: the after-sweep alone can say it)
+CA="$(cat <<'EOS'
+               NK=1
+               printf '== NOT CLEAN: the container held %s private folder(s)
+EOS
+)"
+CB="$(cat <<'EOS'
+               printf '== NOT CLEAN: the container held %s private folder(s)
+EOS
+)"
+: > "$SB/dockerlie-ask"; mkcopy X70 sh "$CA" "$CB" && run_wrap "$W"; rm -f "${SB:?}/dockerlie-ask"; r
+caught X70 "$(ny "$N6NK")" "ids removed unseen by the after-sweep: the not-kept line unsaid (S73)"
+# ── round 8: the NOT held's words, the log's writing, the cleaning's words, the NOTEs, the not-kept line, uCRM's page ──
+# X71: the pipeline's NOT held back to round 7's words — S138 (exit 3 from the after-sweep alone)
+mkdir -m 755 "$SB/ctmp/sp-private-root00000001"; : > "$SB/ctmp/sp-private-root00000001/ids.txt"
+mkcopy X71 sh "printf '== Part U, this script\\x27s part: NOT held — this run ends with exit %d (the lines above say why), and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told ==\\n' \"\$rc\"" "printf '== Part U, this script\\x27s part: NOT held — this run ends with exit %d, and root docs/83 §7.3 needs exit 0 ==\\n' \"\$rc\"" && { instlib; run_wrap "$W" --after; uninstlib; }; rm -rf "${SB:?}/ctmp/sp-private-root00000001"; r
+caught X71 "$(ny "$PUX3")" "--after, exit 3: the NOT held back to round 7's words, Part U staying off unsaid (S138)"
 ctclean
-check "$COPIES" 261 "every weakened copy was run (191 of the reader, 70 of the wrapper)"
+# X72: the incomplete log's NOT held back to "the readings were interrupted" — S136
+mkcopy X72 sh "  PUI=\"== Part U, this script's part: NOT held — the log is incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told ==\"" "  PUI=\"== Part U, this script's part: NOT held — the readings were interrupted, and root docs/83 §7.3 needs exit 0 ==\"" && { instlib; trapin "$W"; TRAPARGS=--after trap_run; uninstlib; }; r
+tjudge X72 "$PUXI" "--after, interrupted: the NOT held back to round 7's words (S136)"
+ctclean
+# X73: the exit taken from PIPESTATUS[0] alone, the log's writer never looked at — S144
+mkcopy X73 sh 'ps=("${PIPESTATUS[@]}"); rc="${ps[0]}"' 'rc="${PIPESTATUS[0]}"; ps=("$rc")' && { instlib; TRAPPRE="$SB/slowtee" TRAPMARKS="== exit 0 ==" TRAPMARKX=1 TRAPWAIT=900 TRAPDELAY=1 TRAPARGS=--after trap_run; uninstlib; }; r
+tjudge X73 "$WCLINT" "--after, tee ended by the Ctrl-C after == exit 0 ==: the log's writing stopping unseen, the log read as whole (S144)"
+ctclean
+# X74: the writer's line not written to the log — S143
+mkcopy X74 sh "    printf '\\n== interrupted: the log\\x27s writing stopped before its end (exit %s%s) — the log above is incomplete; the last line says what was cleaned up — send the log ==\\n' \"\$WRITER\" \"\${GOT:+, \$GOT}\" | mask >> \"\$LOG\" 2>/dev/null" "    :" && RWPRE="$SB/failtee" run_wrap "$W"; r
+caught X74 "$(grep -qF -- "$WCL1" <<< "$LOGT" && echo no || echo yes)" "the log's writing stopped: unsaid in the log (S143)"
+# X75: the stop's words back to "yes" — S86 (a TERM taken once the readings had ended)
+mkcopy X75 sh "\"0 0\") echo 'not running (it had ended)' ;; *\" 0\") echo 'stopped now' ;;" "*\" 0\") echo yes ;;" && { termin "$W"; TRAPSIG=TERM TRAPWHO=main trap_run; }; r
+tjudge X75 "this run's reader in the container: not running (it had ended)" "the stop's word back to \"yes\", a reader that had ended reported stopped (S86)"
+ctclean
+# X76: the cleaning's line always "after a signal" — S143 (no signal)
+mkcopy X76 sh "\"\$([ -n \"\$WRITER\" ] && [ -z \"\$GOT\" ] && echo \"the log's writing stopped\" || echo 'a signal')\"" "'a signal'" && RWPRE="$SB/failtee" run_wrap "$W"; r
+caught X76 "$(grep -qF -- "== after the log's writing stopped: " <<< "$LOGT" && echo no || echo yes)" "the cleaning's line after a signal that never came (S143)"
+# X77: the NOTE back to round 7's words — S86
+mkcopy X77 sh "'\\n  NOTE: a signal (%s) reached this script while the readings ran: it was taken once they had ended, so the log above is whole and its == exit N == line stands\\n'" "'\\n  NOTE: a %s reached this script while the readings ran: it was taken when they had ended\\n'" && { termin "$W"; TRAPSIG=TERM TRAPWHO=main trap_run; }; r
+tjudge X77 "$NOTETERM" "the NOTE back to round 7's words: the log's == exit N == not said to stand (S86)"
+ctclean
+# X78: the book's NOTE for two copies too — S94
+mkcopy X78 sh "[ \"\$LEFT\" = \"1 0\" ] && printf '  NOTE: this run" "printf '  NOTE: this run" && { : > "$SB/plantextra"; run_wrap "$W"; rm -f "${SB:?}/plantextra"; }; r
+caught X78 "$(yn "$BOOKNOTE")" "two copies of the book: a NOTE calling them this run's (S94)"
+ctclean
+# X79: the book's NOTE dropped — S142 (the reader leaving its copy)
+mkcopy X79 sh "               [ \"\$LEFT\" = \"1 0\" ] && printf '  NOTE: this run\\x27s reader left its copy of the book in the container\\x27s /tmp: removed now\\n'" "               :" && edit "$R" "    if (\$copyDir !== null && is_dir(\$copyDir)) { foreach (glob(\$copyDir . '/*') ?: [] as \$f) @unlink(\$f); @rmdir(\$copyDir); }" "" && run_wrap "$W"; r
+caught X79 "$(ny "$BOOKNOTE")" "the reader leaving its copy of the book: unsaid (S142)"
+# X80: the not-kept line not set when the question was answered odd — S146
+build apps-none; : > "$SB/dockerodd-ask"; mkcopy X80 sh '  case "$PFS" in no) ;; yes) [ "$KEPT" = 1 ] || NK=1 ;; *) NK=1 ;; esac' '  case "$PFS" in no|odd) ;; yes) [ "$KEPT" = 1 ] || NK=1 ;; *) NK=1 ;; esac' && run_wrap "$W"; rm -f "${SB:?}/dockerodd-ask"; build; r
+caught X80 "$(ny "$N6NK")" "answered odd, nothing kept: the not-kept line unsaid (S146)"
+# X81: the not-kept line not set when the question was not answered — S146
+build apps-none; : > "$SB/dockerfail-ask"; mkcopy X81 sh '  case "$PFS" in no) ;; yes) [ "$KEPT" = 1 ] || NK=1 ;; *) NK=1 ;; esac' "  case \"\$PFS\" in no|'') ;; yes) [ \"\$KEPT\" = 1 ] || NK=1 ;; *) NK=1 ;; esac" && run_wrap "$W"; rm -f "${SB:?}/dockerfail-ask"; build; r
+caught X81 "$(ny "$N6NK")" "the question not answered, nothing kept: the not-kept line unsaid (S146)"
+# X82: the private file's line without uCRM's client page — S1
+mkcopy X82 sh "open each client in uCRM at <your uCRM address>/crm/client/<client id>, never by searching the Clients list for the number; " "" && run_wrap "$W"; r
+caught X82 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && echo yes || echo no)" "the private file's line without how to open a client in uCRM (S1)"
+# X83: the incomplete log's skip broadened to any Part U line of this script's — S145 (the reader's held line in the log)
+mkcopy X83 sh "&& ! grep -qF -- \"== Part U, this script's part: NOT held\" \"\$LOG\" 2>/dev/null && PUW=1" "&& ! grep -qF -- \"Part U, this script's part\" \"\$LOG\" 2>/dev/null && PUW=1" && { instlib; trapin "$W" "${PARTUP}${PARTUH}"; TRAPARGS=--after trap_run; uninstlib; }; r
+tjudge X83 "$PUXI" "--after, interrupted after the reader's held line: the skip taking it for a NOT held (S145)"
+ctclean
+ctclean
+check "$COPIES" 279 "every weakened copy was run (196 of the reader, 83 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"
