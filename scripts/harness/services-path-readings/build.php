@@ -50,6 +50,10 @@
  * shortnum (a chat whose number has 7 digits: too short to look up), nochattables (no wa_messages table: the sample
  * NOT READ), nosvc (no client holds a service), appsbad (every kyc_applications row's data not JSON), appsbad1 (4110's
  * alone, not a cancellation); and fake-ucrm.php's cempty5, probe-empty5, crefk1, d500, dref, dsi (named there).
+ * Round 4: c4 (6001 holds a code-4 service too), arclead (client 6014, uCRM's lead, archived: out of the client list and
+ * the index, no chat; it holds a live service, code 1); and fake-ucrm.php's anc, p2nc, p2ncall, altpc, phone500,
+ * search500, phonenojson, bnojson, bobject, probeobj, probestr3, cempty1, dupb, code10, codes11, bbigid, arc404 (named
+ * there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -126,12 +130,16 @@ if ($is('nolive')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn
 if ($is('x0')) $clients[6012][2] = [0];
 if ($is('lead3')) $clients[6005][2] = [3];
 if ($is('lead2')) $clients[6012][0] = true;
+if ($is('c4')) $clients[6001][2] = [1, 4];
+if ($is('arclead')) $clients[6014] = [true, '0700000417', [1], false];   // archived: left out of the client list
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_p3', 'clients' => []];
 foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 'empty-all', 'bigpage', 'omit', 'c-ignored', 'd-honour', 'd-empty',
           'hidden5', 'hidden3', 'probe-ignored', 'bigb', 'b-repeat', 'b-endless', 'b-fail', 'cl-fail', 'down', 'slow',
           'omit5both', 'hidden0str', 'probe500k3', 'probe-empty3', 'bomit6001', 'rec500', 'rec404',
           'recnojson', 'recnoid', 'c500k1', 'aomit6001', 'bstrlead', 'bigcl', 'cl2fail', 'clodd',
-          'cempty5', 'probe-empty5', 'crefk1', 'd500', 'dref', 'dsi'] as $v) $fx[$v] = $is($v);
+          'cempty5', 'probe-empty5', 'crefk1', 'd500', 'dref', 'dsi',
+          'anc', 'p2nc', 'p2ncall', 'altpc', 'phone500', 'search500', 'phonenojson', 'bnojson', 'bobject', 'probeobj', 'probestr3',
+          'cempty1', 'dupb', 'code10', 'codes11', 'bbigid', 'arc404'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];
@@ -139,7 +147,7 @@ foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rec = ['id' => $id, 'firstName' => 'PLANT_NAME_' . $id, 'lastName' => 'PLANT_LAST', 'clientType' => 1, 'accountBalance' => 0,
             'contacts' => [['phone' => $phone, 'email' => 'plant' . $id . '@example.invalid']]];
     if ($lead !== null) $rec['isLead'] = $lead;
-    $fx['clients'][$id] = ['record' => $rec, 'services' => $rows];
+    $fx['clients'][$id] = ['record' => $rec, 'services' => $rows] + ($is('arclead') && $id === 6014 ? ['archived' => true] : []);
 }
 $w($FX, $fx);
 

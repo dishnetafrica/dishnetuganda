@@ -21,6 +21,16 @@
  *   round 3: cempty5 ((c) at code 5 answers []), probe-empty5 (asked by code, code 5 answers []), crefk1 ((c) for 6001
  *   at code 1 gives its row a string status), d500 ((d)'s status[]=1 for 6001 answers 500), dref ((d)'s status[]=1
  *   gives every row a string status), dsi ((d)'s statuses[]=1 ignores statuses[])
+ *   round 4 (the mutation sweep): anc / p2nc (6002's (a) / its clients/6002/services cut short: a Content-Length never
+ *   reached, which cURL reports as an error, the reader's "no connection"), p2ncall (every clients/{id}/services cut
+ *   short), altpc (every clients/{id}/services cut short, every clientId= read HTTP 500), phone500 / search500 /
+ *   phonenojson (the number search by phone answering 500, by name answering 500, by phone a 2xx page of HTML), bnojson /
+ *   bobject (the full list answering HTML / a JSON object), probeobj (asked by code, a JSON object), probestr3 (asked by
+ *   code 3, its row with a string clientId), cempty1 ((c) for 6001 at code 1 answers []), dupb / code10 / codes11 /
+ *   bbigid (the full list alone with 6001's first row twice / a row at code 10 for 6001 / a row at each code 0-10 for
+ *   clients 7700-7710 / a row at code 8 for an 11-digit client id); a client marked archived (build.php's arclead) is
+ *   left out of the client list; arc404 (its record answers 404); bigb and b-endless put their clients 770001-770600
+ *   in the client list, as bigcl does
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -40,6 +50,27 @@ $p = $pm[1];
 parse_str($query, $q);
 $cl = $fx['clients'];
 $rowsOf = function (int $cid) use ($cl): array { return (array)($cl[(string)$cid]['services'] ?? []); };
+// round 4: an answer cut short, and answers that are not what was asked for (each named in the header)
+$cut = function (): void { header('Content-Length: 500'); echo '[{"id":1'; flush(); exit; };
+$isA = $p === 'clients/services' && isset($q['clientId']) && !isset($q['statuses']) && !isset($q['status']);
+$isB = $p === 'clients/services' && !isset($q['clientId']) && !isset($q['statuses']);
+$isProbe = $p === 'clients/services' && !isset($q['clientId']) && isset($q['statuses']) && is_array($q['statuses']);
+if (!empty($fx['anc']) && $isA && (int)$q['clientId'] === 6002) $cut();
+if (!empty($fx['p2nc']) && $p === 'clients/6002/services') $cut();
+if ((!empty($fx['p2ncall']) || !empty($fx['altpc'])) && preg_match('#^clients/[0-9]+/services$#', $p)) $cut();
+if (!empty($fx['altpc']) && $p === 'clients/services' && isset($q['clientId'])) $say(500, ['message' => 'error']);
+if (!empty($fx['phone500']) && $p === 'clients' && isset($q['phone'])) $say(500, ['message' => 'error']);
+if (!empty($fx['search500']) && $p === 'clients' && isset($q['search'])) $say(500, ['message' => 'error']);
+if (!empty($fx['phonenojson']) && $p === 'clients' && isset($q['phone'])) { http_response_code(200); header('Content-Type: text/html'); echo '<html>x</html>'; exit; }
+if (!empty($fx['bnojson']) && $isB) { http_response_code(200); header('Content-Type: text/html'); echo '<html>maintenance</html>'; exit; }
+if (!empty($fx['bobject']) && $isB) $say(200, ['message' => 'ok']);
+if (!empty($fx['probeobj']) && $isProbe) $say(200, ['message' => 'ok']);
+if (!empty($fx['probestr3']) && $isProbe && (int)$q['statuses'][0] === 3) {
+    foreach ($cl as $c) foreach ((array)$c['services'] as $r) if ($r['status'] === 3) { $r['clientId'] = (string)$r['clientId']; $say(200, [$r]); }
+    $say(200, []);
+}
+if (!empty($fx['cempty1']) && $p === 'clients/services' && (int)($q['clientId'] ?? 0) === 6001 && isset($q['statuses'], $q['limit']) && (int)$q['statuses'][0] === 1) $say(200, []);
+if (!empty($fx['arc404']) && $p === 'clients/6014') $say(404, ['message' => 'Client not found']);
 $all = function () use ($cl, $fx): array {
     $out = [];
     foreach ($cl as $c) foreach ((array)$c['services'] as $r) $out[] = $r;
@@ -120,6 +151,11 @@ if ($p === 'clients/services') {
     if (!empty($fx['hidden0str'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 0));
     if (!empty($fx['bomit6001'])) $rows = array_values(array_filter($rows, fn($r) => !($r['clientId'] === 6001 && $r['status'] === 1)));
     if (!empty($fx['bstrlead'])) $rows = array_map(function ($r) { if ($r['clientId'] === 6005) $r['clientId'] = '6005'; return $r; }, $rows);   // (b) only
+    $x = fn(int $i, int $c, int $k): array => ['id' => $i, 'clientId' => $c, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => $k];
+    if (!empty($fx['dupb'])) $rows[] = $cl['6001']['services'][0];
+    if (!empty($fx['code10'])) $rows[] = $x(69991, 6001, 10);
+    if (!empty($fx['codes11'])) for ($k = 0; $k <= 10; $k++) $rows[] = $x(69800 + $k, 7700 + $k, $k);
+    if (!empty($fx['bbigid'])) $rows[] = $x(69990, 12345678901, 8);
     if (!empty($fx['b-repeat'])) $offset = 0;
     $say(200, array_slice($rows, $offset, $limit));
 }
@@ -135,9 +171,9 @@ if ($p === 'clients') {
     if (!empty($fx['cl-fail'])) $say(500, ['message' => 'error']);
     $limit = (int)($q['limit'] ?? 100); $offset = (int)($q['offset'] ?? 0);
     if (!empty($fx['cl2fail']) && $offset >= 500) $say(500, ['message' => 'error']);   // page 2 of the client list fails
-    $recs = array_values(array_map(fn($c) => $c['record'], $cl));
+    $recs = array_values(array_map(fn($c) => $c['record'], array_filter($cl, fn($c) => empty($c['archived']))));   // arclead: 6014 archived
     if (!empty($fx['clodd'])) $recs = array_map(function ($r) { if ($r['id'] === 6005) $r['id'] = '6005'; return $r; }, $recs);
-    if (!empty($fx['bigcl'])) for ($i = 1; $i <= 600; $i++) $recs[] = ['id' => 770000 + $i, 'firstName' => 'PLANT_NAME_BIG', 'isLead' => false, 'contacts' => []];
+    if (!empty($fx['bigcl']) || !empty($fx['bigb']) || !empty($fx['b-endless'])) for ($i = 1; $i <= 600; $i++) $recs[] = ['id' => 770000 + $i, 'firstName' => 'PLANT_NAME_BIG', 'isLead' => false, 'contacts' => []];
     $say(200, array_slice($recs, $offset, $limit));
 }
 $say(404, ['message' => 'no such path']);

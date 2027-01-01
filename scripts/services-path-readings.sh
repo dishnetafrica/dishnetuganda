@@ -35,16 +35,19 @@
 # it, for a rehearsal). Send back the LOG FILE (cat it), never a copy of the terminal, and never the private file.
 #
 # Exit: 0 every reading made (a reading that is not CLEAN is still made); 3 a reading NOT READ, PARTIAL or
-# INDETERMINATE, or the reader stopped or did not finish (docker exec itself ending with any other code: the container,
-# its shell or a signal), or the run was interrupted (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or
-# 143), or the private file could not be copied out, was not a regular file of the owner's in a folder of mode 700, or
-# could not be checked for, or this run's folders could not be shown removed from the container's /tmp, or the
-# container's /tmp held another run's folders (NOT CLEAN); 1 this wrapper refused (a wrong argument, no container, no
-# installed plugin, a root-owned book, --after with no installed lib/UcrmClientServices.php, another run of this script
-# under way here, a reader of another run still running in the container or that check not made, the container's own
-# tools not answering as they should, timeout or flock missing), having changed nothing (its own log folder and the
-# empty lock file in it aside); 2 the reader refused its arguments (they are checked
-# here first, so it should not happen); 255 PHP itself stopped on a fatal error.
+# INDETERMINATE, a request the reader refused or a PHP notice, or the reader stopped (it says why) or did not finish
+# (docker exec itself ending with any other code: the container, its shell or a signal), or the run was interrupted
+# (Ctrl-C, a dropped SSH session, a TERM: never 129, 130, 141 or 143), or NOT CLEAN: the private file could not be
+# copied out, was not a regular file of the owner's of at most 1 MiB in a folder of mode 700, or could not be checked
+# for, or this run's folders could not be shown removed from the container's /tmp, or that /tmp held another run's
+# folders (a NOT CLEAN after exit 2 or 255 keeps that exit); 1 this wrapper refused, printing one REFUSED line and
+# making no log (a wrong argument; docker, timeout or flock missing; DNB_SP_TMP not an absolute path; the reader not
+# beside this script; no installed plugin; --after with no installed lib/UcrmClientServices.php; no data directory,
+# no book, or its owner unreadable or root; the container's own tools not answering as they should; another run of
+# this script under way here; a reader of another run still running in the container, or that check not made; the
+# token, the log folder, the lock file or the log file not made), having changed nothing (its own log folder and the
+# empty lock file in it aside); 2 the reader refused its arguments (they are checked here first, so it should not
+# happen); 255 PHP itself stopped on a fatal error.
 #
 # Ctrl-C, or a dropped SSH session: docker exec without a terminal does not pass the signal into the container, so the
 # reader there would go on. A signal to this script is taken when the readings' pipeline has ended (a signal to it

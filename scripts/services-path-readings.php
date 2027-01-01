@@ -37,6 +37,8 @@
  *    data is not a JSON object is not read: it is counted, and N-SP6 is INDETERMINATE (never "none to check").
  *  - N-SP7 uCRM's own leads (isLead, as CustomerStanding::leadFlag reads it) holding a live service, from the full
  *    client list and the full services list. Control: at least one lead and one client with a live service. Q3.
+ *    A client with a live service that the client list leaves out (archived, say) has its own record read
+ *    (clients/{id}, at most UNLISTED_MAX of them); one not read leaves N-SP7 INDETERMINATE.
  *    INDETERMINATE when the full services list is not known to hold every live code: a live code it leaves out (asked
  *    by code, or seen in a sampled client's own answer), or a live code it does not show that asking did not settle.
  * The sample, drawn as N-SU2 and N-SU6 draw theirs (scripts/standing-readings.php:548-640): the chats with a message
@@ -288,6 +290,8 @@ const LIST_PAGE = 500;
 const LIST_PAGES = 20;
 /** N-SP6: at most this many applications read; past it, the rest are counted not reached, and it is PARTIAL. */
 const APPS_MAX = 500;
+/** N-SP7: at most this many records read of the clients with a live service the client list leaves out; past it, not read. */
+const UNLISTED_MAX = 50;
 /** The codes (c) asks for and (b) probes; and the live ones (ExistingCustomer::LIVE_STATUSES). */
 const CODES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const LIVE = [1, 3];
@@ -1070,10 +1074,30 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
         if ($f === true) { $leads++; if (isset($live[$c['id']])) $leadLive++; }
     }
     line('  ' . $n . ' client(s) read' . ($note === '' ? ', to the list\'s end' : '') . ($clOdd > 0 ? '; ' . $clOdd . ' row(s) with no integer id, not counted' : '') . '; isLead true: ' . $leads . '; isLead absent: ' . $absent . '; clients with a live service (the full services list): ' . count($live));
+    // A client with a live service that the client list leaves out (archived, say: root docs/81 N-E4) is never counted
+    // above: its own record is read (clients/{id}, memoised, at most UNLISTED_MAX), its isLead as leadFlag reads it; a
+    // record not read (a failure, a 404, this run's limits, past UNLISTED_MAX, an id no path of this reader takes)
+    // leaves whether it is a lead not known.
+    $listed = [];
+    foreach ($cl as $c) if (is_array($c) && is_int($c['id'] ?? null)) $listed[$c['id']] = true;
+    $unlisted = array_values(array_diff(array_keys($live), array_keys($listed)));
+    sort($unlisted);
+    $ul = ['isLead true' => 0, 'isLead false' => 0, 'isLead absent' => 0, 'not read' => 0];
+    foreach ($unlisted as $i => $cid) {
+        $rec = ($i < UNLISTED_MAX && $cid > 0 && $cid <= 9999999999) ? $crm->get('clients/' . $cid) : null;
+        if (!is_array($rec) || ($rec['id'] ?? null) !== $cid) { $ul['not read']++; continue; }
+        $f = CustomerStanding::leadFlag(['_raw' => $rec]);
+        if ($f === null) { $ul['isLead absent']++; $absent++; }
+        elseif ($f === true) { $ul['isLead true']++; $leads++; $leadLive++; }
+        else $ul['isLead false']++;
+    }
+    line('  of the clients with a live service, in the client list: ' . (count($live) - count($unlisted)) . ' of ' . count($live)
+        . ($unlisted === [] ? '' : '; not in it: ' . count($unlisted) . ' — their own records' . (count($unlisted) > UNLISTED_MAX ? ' (the first ' . UNLISTED_MAX . ' asked)' : '') . ': ' . counts(array_filter($ul), array_keys($ul))));
     line('  uCRM leads holding a live service: ' . $leadLive);
     $ind = [];
+    if ($ul['not read'] > 0) $ind[] = $ul['not read'] . ' client(s) with a live service are not in the client list and their record was not read: whether any is a lead is not known';
     if ($note !== '') $ind[] = 'the client list is incomplete: ' . $note;
-    if ($clOdd > 0) $ind[] = $clOdd . ' row(s) of the client list could not be read (no integer id): a lead there is not counted';
+    if ($clOdd > 0) $ind[] = $clOdd . ' row(s) of the client list could not be read (no integer id): not counted from the list (a client with a live service among them is read from its own record, above)';
     if ($bRows === null || $bNote !== '') $ind[] = 'the full services list is incomplete';
     if ($bOdd > 0) $ind[] = $bOdd . ' row(s) of the full services list could not be read (no integer clientId, id or status): a live service there is not counted';
     // Is every live row in the full services list? A live code asked by code and found (hidden), or one a sampled
@@ -1109,7 +1133,7 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
     $q3 = $ind === [] && $leadLive === 0 ? '(2)' : '(1)';
     line('  Q3 (decided 31 Dec: (2) only if this counts 0 with its control holding; otherwise (1)): ' . $q3);
     forOwner('N-SP7: ' . ($ind !== [] ? 'INDETERMINATE (' . implode('; ', $ind) . ')' : 'made') . ' — ' . $leadLive . ' uCRM lead(s) holding a live service; '
-        . $leads . ' lead(s), ' . count($live) . ' client(s) with a live service, ' . $absent . ' with isLead absent — Q3: ' . $q3);
+        . $leads . ' lead(s), ' . count($live) . ' client(s) with a live service' . ($unlisted !== [] ? ' (' . count($unlisted) . ' not in the client list)' : '') . ', ' . $absent . ' with isLead absent — Q3: ' . $q3);
 });
 
 // ── N-SP6 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
