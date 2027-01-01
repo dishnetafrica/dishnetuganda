@@ -54,6 +54,9 @@
  * the index, no chat; it holds a live service, code 1); and fake-ucrm.php's anc, p2nc, p2ncall, altpc, phone500,
  * search500, phonenojson, bnojson, bobject, probeobj, probestr3, cempty1, dupb, code10, codes11, bbigid, arc404 (named
  * there).
+ * Round 10: six5 (6006's service at code 5, not 6: with nolive, no client holds a service at a code other than 2 or 5,
+ * so every cancellation reads none live), endx6 (4108's action End service: its client's only service, at code 6, is
+ * neither live nor ended: not ended).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -127,6 +130,7 @@ if ($is('nine')) $clients[6013] = [false, '0700000416', [1], true];   // a chat 
 if ($is('nosvc')) foreach ($clients as $i => $c) $clients[$i][2] = [];
 if ($is('noleads')) $clients[6005][0] = false;
 if ($is('nolive')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn($k) => in_array($k, [1, 3], true) ? 2 : $k, $c[2]);
+if ($is('six5')) $clients[6006][2] = [5];
 if ($is('x0')) $clients[6012][2] = [0];
 if ($is('lead3')) $clients[6005][2] = [3];
 if ($is('lead2')) $clients[6012][0] = true;
@@ -209,11 +213,12 @@ if (!$is('no-apps-table')) {
         4105 => ['status' => 'cancelled', 'crm_action' => 'none', 'crm_client_id' => 6002, 'deleted_at' => '2026-11-18 08:00:00'],          // the KYC only: not counted
         4106 => ['status' => 'approved', 'crm_action' => 'end_service', 'crm_client_id' => 6002],                                          // not cancelled: not counted
         4107 => ['status' => 'cancelled', 'crm_action' => 'end_service', 'crm_client_id' => 6099, 'deleted_at' => '2026-11-02 12:00:00'],   // 2026-11: none live (uCRM gives [])
-        4108 => ['status' => 'cancelled', 'crm_action' => 'suspend_only', 'crm_client_id' => '6006', 'deleted_at' => '2026-10-15 07:00:00'], // 2026-10: none live (6); the id a string
+        4108 => ['status' => 'cancelled', 'crm_action' => 'suspend_only', 'crm_client_id' => '6006', 'deleted_at' => '2026-10-15 07:00:00'], // 2026-10: not ended (6); the id a string
         4109 => ['status' => 'cancelled', 'crm_action' => 'end_service', 'crm_client_id' => 6005],                                         // no date: none live (6005 none)
         4110 => ['status' => 'pending', 'first_name' => 'PLANT_APPLICANT', 'phone' => '0700000420'],                                       // not counted
     ];
     if ($is('leadlive')) {}   // 4109's client 6005 then holds a live service: still live
+    if ($is('endx6')) $apps[4108]['crm_action'] = 'end_service';   // 4108's client, at code 6: not ended
     if ($is('apps-none')) foreach ([4101, 4102, 4103, 4107, 4108, 4109] as $k) $apps[$k]['crm_action'] = 'none';
     if ($is('apps-empty')) $apps = [];
     $aq = $pdo->prepare('INSERT INTO kyc_applications (id, data) VALUES (?, ?)');

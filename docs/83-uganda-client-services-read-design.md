@@ -1221,9 +1221,9 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
   of `deleted_at`.
 - For each, the strict list read (§2.3), at most 500 (above). Counts: still holding a live service (1 or 3); not ended
   (none live, but one at a code other than 2, which is ended, or 5, where End service leaves a service: End service
-  asked to end it, and Uganda showed no such code in Dec, §5); none live (every service at 2 or 5, or none at all);
-  unread (its client's services not read under the rule: PARTIAL, exit 3); not reached (past 500, or past this run's
-  limits: PARTIAL, exit 3).
+  would have ended it, Suspend only would have left it, and Uganda showed no such code in Dec, §5); none live (every
+  service at 2 or 5, or none at all); unread (its client's services not read under the rule: PARTIAL, exit 3); not
+  reached (past 500, or past this run's limits: PARTIAL, exit 3).
 - **Only counts go in the log.** The application ids and uCRM client ids go to a private file, for the owner alone:
   - `/root/dnb-sales/services-path-readings-<the log's stamp>-ids.txt`, beside the log, mode 0600. One line per
     cancellation, tab-separated: `still live`, `not ended`, `none live`, `unread` or `not reached`; `application <id>`;
@@ -1237,32 +1237,39 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
     copied is kept and named in the log: the owner still deletes it. A file the log does not name is removed as
     the wrapper ends;
   - never pasted and never sent; **the owner deletes it when done** (§7.4).
-- "Still live" can be a later re-subscription, a "not ended" client holds a service that End service asked to end, and
-  for an "unread" or "not reached" one it is not known whether a service is still live. So each of the four is checked
-  by hand in uCRM (§7.4), and the owner line says so, naming those of the four it counts and saying that the private
-  file is named below the `== done: … ==` line; when it counts none of them, read every application row and wrote the
-  file, it ends ` — nothing to check by hand`. When the private file could not be written, that line says so instead,
-  and the readings are run again for the ids. When a private file may have been written and none was kept here (the
-  question whether one was written answered odd or not at all, the copy failing, or, with no file kept, a private folder
-  of ids found in the container after the reader or not checked for there: a wrapper `== NOT CLEAN: … ==` line says
-  which), the wrapper adds, before `== exit N ==`, `== N-SP6's ids, if it wrote any, were not kept here. If the N-SP6
-  line under "== for the owner ==" says to check clients "from the private file", there is no file to open: send this
-  log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2). If it asks for no check,
-  the ids are not needed ==`, whatever N-SP6 wrote. Neither is printed with `--after`, which writes no private file. The
-  wrapper still asks, with `--after`, whether one was left (a guard), so its `== NOT CLEAN: … ==` lines about N-SP6's
-  file can appear there too: send the log as usual.
+- "Still live" can be a later re-subscription, a "not ended" client holds a service End service would have ended (on a
+  `suspend_only` line, one the cancel left alone), and for an "unread" or "not reached" one it is not known whether a
+  service is still live. So each of the four is checked by hand in uCRM (§7.4). So is each "none live" one when N-SP4
+  did not read CLEAN: N-SP6 reads the same filtered answer that N-SP4 judges (§5), which may then have left a live
+  service out. The owner line says so, naming those it counts of the four, and "none live" too in that case, adding
+  ` — "none live" is checked too: N-SP4 did not read CLEAN, and N-SP6 reads the same filtered answer`, and saying that
+  the private file is named below the `== done: … ==` line; when it counts none of them, N-SP4 read CLEAN, and N-SP6
+  read every application row and wrote the file, it ends ` — nothing to check by hand`. When the private file could not
+  be written, that line says so instead, and the readings are run again for the ids. When a private file may have been
+  written and none was kept here (the question whether one was written answered odd or not at all, the copy failing, or,
+  with no file kept, a private folder of ids found in the container after the reader or not checked for there: a wrapper
+  `== NOT CLEAN: … ==` line says which), the wrapper adds, before `== exit N ==`, `== N-SP6's ids, if it wrote any, were
+  not kept here. If the N-SP6 line under "== for the owner ==" says to check clients "from the private file", there is
+  no file to open: send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step
+  2). If it asks for no check, the ids are not needed ==`, whatever N-SP6 wrote. Neither is printed with `--after`,
+  which writes no private file. The wrapper still asks, with `--after`, whether one was left (a guard), so its
+  `== NOT CLEAN: … ==` lines about N-SP6's file can appear there too: send the log as usual.
 - The private file's line in the log names its path, says it is not the log, and gives the two commands to open it on
-  the server (`less <path>`, `q` closes it) and to delete it when done (`rm <path>`). It says that a line which begins
-  `none live` needs nothing, and that if every line does there is nothing to open or report: the file is simply deleted.
-  It says to open each other line's client by the number after the word `client` (never the application's): with uCRM
-  open in the browser, keep only `https://`, the server's name and its port if it has one, type
-  `/crm/client/<that number>` after it, and before changing anything check that the number in the address is the one on
-  the line (the address the owner knows can itself end in `/crm`; the plugin builds its links from the same part,
-  **READ** `lib/crm_url.php:134-150`). It says never to search the Clients list for the number (the list can show an
-  account number, `userIdent`, that is not this id: NOT MEASURED on Uganda), to leave and count a client whose page
-  shows none, and to change a client's services only as §7.4 step 2 says: a service that started after the month on the
-  line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status
-  word, leave it. Before the `rm`, it asks for the counts that step names (never an id).
+  the server (`less <path>`, `q` closes it) and to delete it when done (`rm <path>`). It says to open only the lines
+  that begin with a word the N-SP6 line under `== for the owner ==` asks to check (`none live` needs nothing unless that
+  line names it too), and that if there are none there is nothing to open or report: the file is simply deleted. It says
+  to open each such line's client by the number after the word `client` (never the application's): with uCRM open in the
+  browser, keep only `https://`, the server's name and its port if it has one, type `/crm/client/<that number>` after
+  it, and before changing anything check that the number in the address is the one on the line (the address the owner
+  knows can itself end in `/crm`; the plugin builds its links from the same part, **READ** `lib/crm_url.php:134-150`).
+  It says never to search the Clients list for the number (the list can show an account number, `userIdent`, that is not
+  this id: NOT MEASURED on Uganda), and to leave and count a client whose page shows none. It says to change a client's
+  services only as §7.4 step 2 says, and gives that step's rules: what the cancel asked (with End service, to end each
+  service that is Active or Suspended; with Suspend only, to suspend each one that is Active), to do that or choose to
+  leave it, and to change nothing else; to leave a service whose status word is none of Active, Suspended and Ended, or
+  that started after the month on the line (a later sign-up); when the client holds more than one service, to leave one
+  that started in that month, or any on a line reading `cancelled no date`, as one you cannot tell; and to leave any you
+  cannot tell. Before the `rm`, it asks for the counts that step names (never an id, a name or a phone number).
 - Control: the copy passes its integrity check (as `standing-readings.php:352` does), the table is in it, and it
   holds at least one application of any status. A row whose `data` is not a JSON object is not read: it is counted,
   and N-SP6 is INDETERMINATE, because a cancellation may be among those rows. "None to check" only when every row
@@ -1339,12 +1346,14 @@ All of these, after deployment:
   exists, and "none exists" for the rest; and `N-SP3 --after` agrees on every client ("differ on none"). Its Part U line
   then reads `held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U
   stays off: …` (the rest names what else §7.4 step 4 needs: the revised Part U check, a day of the worker's log and a
-  look at Customer 360, and that the switch, once you are told, is Part U alone), and that line reads `== exit 0 ==`.
-  After a signal taken once the readings had ended, a `NOTE: a signal (<name>) … its == exit N == line stands` line and
-  an `== after a signal: … ==` line follow it; the exit stays 0. A run that ends with another exit says `NOT held` once
-  more before its `== exit N ==`, with `Part U stays off`; an interrupted run, or one whose log's writing ended with an
-  error, says it after its `== interrupted: … ==` line (§7.1, **Exit**). The run before deployment does not count: its
-  N-SP4 judges the script's copy, not the installed read, and its Part U line says this run does not decide Part U;
+  look at Customer 360, what to say of that look (only whether Customer 360 showed the service with the status word uCRM
+  shows for it, never a name, a phone number or an id), and that the switch, once you are told, is Part U alone), and
+  that line reads `== exit 0 ==`. After a signal taken once the readings had ended, a
+  `NOTE: a signal (<name>) … its == exit N == line stands` line and an `== after a signal: … ==` line follow it; the
+  exit stays 0. A run that ends with another exit says `NOT held` once more before its `== exit N ==`, with
+  `Part U stays off`; an interrupted run, or one whose log's writing ended with an error, says it after its
+  `== interrupted: … ==` line (§7.1, **Exit**). The run before deployment does not count: its N-SP4 judges the script's
+  copy, not the installed read, and its Part U line says this run does not decide Part U;
 - N-SU4 shows no lead or registered client told "THIS IS AN EXISTING DISHNET CUSTOMER";
 - over one day after deployment, the worker log has 0 `services not read` lines (§7.2 step 3; with any other count this
   does not hold: its lines are read, by reason, and nothing is switched), and Customer 360 shows a client known to hold
@@ -1368,30 +1377,37 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    number to the browser by typing it, or by pasting it alone into the address bar. Each line is one cancellation:
    `still live`, `not ended`, `none live`, `unread` or `not reached`, then the application id, the uCRM client id, the
    month, and what the cancel asked for: `end_service` (End service) or `suspend_only` (Suspend only). None made since
-   the 405 began changed anything in uCRM (§9 Q2). A `none live` line needs nothing: its client holds no service, or
-   only ones at code 2 (ended) or 5 (where End service leaves them). If every line begins `none live`, there is nothing
-   to open or report: delete the file. For each other line, open its client by the number after the word `client` (never
-   the application's): with uCRM open in the browser, keep only `https://`, the server's name and its port if it has one
-   (for the fictitious `https://uisp.example.invalid:8443/crm/client/1`, that is `https://uisp.example.invalid:8443`),
-   type `/crm/client/<that number>` after it, and before changing anything check that the number in the address is the
-   one on the line (as the Part E readings do, `scripts/part-e-readings.php:136`; the plugin builds its links the same
-   way, **READ** `lib/crm_url.php:134-150`). Never search the Clients list for the number: the list can show an account
+   the 405 began changed anything in uCRM (§9 Q2). Open only the lines that begin with a word N-SP6's line under
+   `== for the owner ==` asks to check. A `none live` line needs nothing: its client holds no service, or only ones at
+   code 2 (ended) or 5 (where End service leaves them), as far as the filtered answer shows. That answer is the one
+   N-SP4 judges (§5): when N-SP4 did not read CLEAN, N-SP6's line names `"none live"` too, and those lines are opened as
+   the others. If no line is to be opened, there is nothing to open or report: delete the file. For each line to be
+   opened, open its client by the number after the word `client` (never the application's): with uCRM open in the
+   browser, keep only `https://`, the server's name and its port if it has one (for the fictitious
+   `https://uisp.example.invalid:8443/crm/client/1`, that is `https://uisp.example.invalid:8443`), type
+   `/crm/client/<that number>` after it, and before changing anything check that the number in the address is the one on
+   the line (as the Part E readings do, `scripts/part-e-readings.php:136`; the plugin builds its links the same way,
+   **READ** `lib/crm_url.php:134-150`). Never search the Clients list for the number: the list can show an account
    number that is not this id, and a search could open another client. If that page shows no client, leave it and count
    it. Otherwise look at the client's services, each with the status word and the start date uCRM shows for it. The
    cancel asked for every service of the client (**READ** `post_kyc.php:358-366`): End service for each one not at code
-   5, ended code-2 ones included (§1.4, S4), and Suspend only for each one at code 1 (Active). By hand, in uCRM's words:
-   for End service, end each service that is not already Ended; for Suspend only, suspend each one that is Active (the
-   plugin itself would have set it to code 2, Ended, §1.4 S4: if you end it instead, count it as ended). A service that
-   started after the cancellation's month was not there at the cancellation (a later re-subscription): leave it. The
-   month cannot separate a service started in the cancellation's own month, nor any service on a line reading
-   `cancelled no date`: if such a client holds more than one service, treat it as one you cannot tell. A service already
-   ended needs nothing, and for Suspend only neither does one that is not Active. For the rest, decide: do what the
-   cancel asked, or leave it. If you cannot tell whether a service was there at the cancellation, or its status word is
-   one you do not know, leave it. This is Q2's check. When you are done, report back counts only, never an id or a name:
-   clients looked at (the lines that do not begin `none live`); services ended; services suspended; services you chose
-   to leave as they are; services left because they started after the cancellation's month; services left because you
-   could not tell; clients whose page showed no client. Never paste or send the file. Delete it when done: `rm <path>`.
-   If N-SP6's line asks for that check but the log names no private file (it says `NOT WRITTEN`, a wrapper line says
+   5, ended code-2 ones included (§1.4, S4), and Suspend only for each one at code 1 (Active). By hand, in uCRM's words
+   (Q6): for End service, end each service that is Active or Suspended; for Suspend only, suspend each one that is
+   Active (the plugin itself would have set it to code 2, Ended, §1.4 S4: if you end it instead, count it as ended).
+   Change nothing else. On an End service line, leave a service whose status word is none of Active, Suspended and
+   Ended, and count it as one you could not tell: End service leaves code 5 alone, whose word is not recorded here (§3),
+   and a `not ended` line's client holds no Active or Suspended service but at least one at another code, none of which
+   Uganda showed in Dec (§5). A service that started after the cancellation's month was not there at the cancellation (a
+   later re-subscription): leave it. The month cannot separate a service started in the cancellation's own month, nor
+   any service on a line reading `cancelled no date`: if such a client holds more than one service, treat it as one you
+   cannot tell. A service already Ended needs nothing, and for Suspend only neither does one that is not Active: neither
+   is counted. For the rest, decide: do what the cancel asked, or leave it. If you cannot tell whether a service was
+   there at the cancellation, leave it. This is Q2's check. When you are done, report back counts only, never an id, a
+   name or a phone number: clients looked at (the lines you opened); services ended; services suspended; services you
+   chose to leave as they are; services left because they started after the cancellation's month; services left because
+   you could not tell (their status word none of Active, Suspended and Ended included); clients whose page showed no
+   client. Never paste or send the file. Delete it when done: `rm <path>`. If N-SP6's line asks for that check but the
+   log names no private file (it says `NOT WRITTEN`, a wrapper line says
    `N-SP6's ids, if it wrote any, were not kept here`, or the log may be incomplete: an `== interrupted: … ==` line),
    send the log as in step 1, then run step 1 again for them.
 3. Q1–Q10 were decided on 31 Dec (§9). The log of step 1 (before deployment) settles Q3: N-SP7's line reads
@@ -1401,9 +1417,9 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    log sent as in step 1; (b) the revised Part U check, with the command given with it, its log sent the same way; (c)
    §7.2 steps 3 and 4: a day of the worker's log, with the command given when you are told, its log sent the same way,
    and a look at Customer 360 for a client you know holds a service (say only whether its service is shown, and whether
-   its status word is the one uCRM shows for that service; never its name or id). Switch nothing until you are told that
-   all of it holds against §7.3; then switching Part U on is yours, Part U alone: Part E and Part V stay off (§7.3,
-   AC-O2 (a)).
+   its status word is the one uCRM shows for that service; never a name, a phone number or an id). Switch nothing until
+   you are told that all of it holds against §7.3; then switching Part U on is yours, Part U alone: Part E and Part V
+   stay off (§7.3, AC-O2 (a)).
 
 ## 8. Risks, and what is deliberately not changed
 

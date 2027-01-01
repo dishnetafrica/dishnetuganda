@@ -31,13 +31,15 @@
 # §7.4) go to a PRIVATE FILE and nowhere else: the reader writes it in a mode-700 folder of this run in the container's
 # /tmp; this script copies it beside the log as services-path-readings-<UTC>-ids.txt, mode 600, never through the
 # terminal, names it in the log (below the reader's '== done: … ==' line) with its line count, and removes the
-# container's folder. Open it alone; never paste it or send it. A line that begins "none live" needs nothing; open each
-# other line's client by its id (uCRM's address up to the part before the first /crm, then /crm/client/<client id>),
-# never by searching for the number, and count one whose page shows no client; report back counts only (§7.4 step 2),
-# never an id; then delete it. Before deployment, when a file may have been written there and none was kept here, that
-# is said once more before '== exit N ==': if N-SP6's line says to check clients "from the private file", there is none
-# to open, and the readings are run again, without --after, for the ids; if it asks for no check, nothing more is
-# needed.
+# container's folder. Open it alone; never paste it or send it. A line that begins "none live" needs nothing, and if
+# every line does, the file is simply deleted. Open each other line's client by the number after the word client (never
+# the application's): uCRM's address kept to https://, the server's name and any port, then /crm/client/<that number>,
+# that number checked in the address before anything is changed; never by searching for the number; count one whose
+# page shows no client. Change its services only as §7.4 step 2 says (a later sign-up, one already ended, or one you
+# cannot tell or whose status word you do not know, is left alone); report back counts only (that step), never an id;
+# then delete it. Before deployment, when a file may have been written there and none was kept here, that is said once
+# more before '== exit N ==': if N-SP6's line says to check clients "from the private file", there is none to open,
+# and the readings are run again, without --after, for the ids; if it asks for no check, the ids are not needed.
 #
 # The log: /root/dnb-sales/services-path-readings-<UTC>.log, mode 600 in a folder of mode 700 (DNB_SALES_LOG_DIR moves
 # it and the lock; DNB_SP_TMP, UCRM_CONTAINER and IN_CONTAINER move the container's folder, the container and the
@@ -266,7 +268,7 @@ trap finish EXIT
          && NB="$(timeout -k 5 20 docker exec -u "$OWNER" "$CONTAINER" sh -c 'echo "$(( $(wc -l < "$1") )) $(( $(wc -c < "$1") ))"' _ "$PF" </dev/null 2>/dev/null)" \
          && [[ "$NB" =~ ^[0-9]+\ [0-9]+$ ]] && N="${NB%% *}" && [ "$NB" = "$(( $(wc -l < "$PRIV.part") )) $(( $(wc -c < "$PRIV.part") ))" ] && mv -f -- "$PRIV.part" "$PRIV"; then
         KEPT=1
-        printf '\n  N-SP6\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). A line that begins "none live" needs nothing. For each other line, open its client by its id: with uCRM open in the browser, keep the address up to the part before the first /crm and type /crm/client/<client id> after it; never search the Clients list for the number, and if that page shows no client, leave it and count it. When every such line is checked, report back the counts root docs/83 §7.4 step 2 asks for (never an id), then delete the file with:  rm %s\n' "$N" "$PRIV" "$PRIV" "$PRIV"
+        printf '\n  N-SP6\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). A line that begins "none live" needs nothing; if every line does, there is nothing to open or report: just delete the file. For each other line, open its client by the number after the word client (never the application\x27s): with uCRM open in the browser, keep only https://, the server\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\x27s services only as root docs/83 §7.4 step 2 says: a service that started after the month on the line is a later sign-up (leave it), one already ended needs nothing, and if you cannot tell, or do not know its status word, leave it. When every such line is checked, report back the counts that step asks for (never an id), then delete the file with:  rm %s\n' "$N" "$PRIV" "$PRIV" "$PRIV"
       else
         rm -f -- "$PRIV.part" "$PRIV" 2>/dev/null
         printf '\n== NOT CLEAN: N-SP6\x27s private file could not be copied out of the container: none was kept here — send the log ==\n'
@@ -308,10 +310,10 @@ trap finish EXIT
   done
   # before deployment, N-SP6's ids not kept here where a private file may have been written (NK, above): the owner's
   # block may say to check the clients "from the private file", which is not here (root docs/83 §7.4 step 2); if it
-  # asks for no check, nothing more is needed. Said once, whatever N-SP6 wrote; the NOT CLEAN line that says why makes
+  # asks for no check, the ids are not needed. Said once, whatever N-SP6 wrote; the NOT CLEAN line that says why makes
   # the exit 3
   if [ "$AFTER" != 1 ] && [ -n "$NK" ]; then
-    printf '== N-SP6\x27s ids, if it wrote any, were not kept here. If the N-SP6 line under "== for the owner ==" says to check clients "from the private file", there is no file to open: send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2). If it asks for no check, nothing more is needed for N-SP6 ==\n'
+    printf '== N-SP6\x27s ids, if it wrote any, were not kept here. If the N-SP6 line under "== for the owner ==" says to check clients "from the private file", there is no file to open: send this log, then run the readings again, without --after, to get the ids (root docs/83 §7.4 step 2). If it asks for no check, the ids are not needed ==\n'
   fi
   # with --after, the owner's block above holds a 'held' only if the == exit N == line below reads == exit 0 == (root
   # docs/83 §7.3): a run that ends otherwise says so once more, here, after every NOT CLEAN (the sweeps' included)
