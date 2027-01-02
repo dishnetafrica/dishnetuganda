@@ -666,8 +666,9 @@ asked by a code it does not show (§7.1 gives the limits).
 
 1. (a) the filtered answer, `clientId=N&limit=100`.
 2. (b) the full list, paged by `limit=500&offset=`, stopped on a repeated first page as WinBack does, grouped by
-   `clientId`. For each code 0–9 the full list does not show, `statuses[]=k&limit=1`, as N-E1 does (**READ**
-   `scripts/part-e-readings.php:141-148`). A code with no service anywhere is reported "none exists".
+   `clientId`. For each code 0–9 the full list does not show, `statuses[]=k&limit=1`, in N-E1's form (**READ**
+   `scripts/part-e-readings.php:141-148`), but a failed answer is never "none" (N-E1 read it so, §5). For each code it
+   shows, the same request, as the probe form's control (§5). A code with no service anywhere is reported "none exists".
 3. (c) for each code k from 0 to 9, `clientId=N&statuses[]=k&limit=100`. Every row must carry status k, or uCRM
    ignores that filter, and N-SP4 is INDETERMINATE (exit 3; that uCRM ignores the filter is then reported as a
    result).
@@ -1383,7 +1384,8 @@ All of these, after deployment:
 - every services read by the installed code answered and passed the rule;
 - the control holds: at least one client with a live service is judged `existing`;
 - this script with `--after` exits 0, with N-SP4 CLEAN (§5): no code missing, no cut page, a control at each code that
-  exists, and "none exists" for the rest; and `N-SP3 --after` agrees on every client ("differ on none"). Its Part U line
+  exists, and "none exists" for the rest, or "refused by uCRM" at code 9 under its rule (§5); and `N-SP3 --after` agrees
+  on every client ("differ on none"). Its Part U line
   then reads `held, if the log's == exit N == line below reads == exit 0 == — this run switches nothing, and Part U
   stays off: …` (the rest names what else §7.4 step 4 needs: the revised Part U check, a day of the worker's log and a
   look at Customer 360 for a client you know holds an Active service, what to say of that look (only whether Customer
