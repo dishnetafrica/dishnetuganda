@@ -19,12 +19,18 @@
  *    N-SP3 and N-SP4 are PARTIAL, never CLEAN, when the sample is not read to its end (NOT READ, or a stop in it),
  *    when it lost a chat number, or when the readings of each client stopped part-way.
  *  - N-SP4 status coverage (root docs/83 §5): (a) the filtered answer; (b) the full list, paged by limit=500&offset=,
- *    stopped on a repeated first page, and asked statuses[]=k&limit=1 for each code 0-9 it does not show; (c)
+ *    stopped on a repeated first page, and asked statuses[]=k&limit=1 for each code 0-9 it does not show, and at each
+ *    code 0-9 it shows as the probe form's control (a row at that code, or INDETERMINATE); (c)
  *    clientId=N&statuses[]=k&limit=100 for each code 0-9; (d) clientId=N&status[]=1 against clientId=N&statuses[]=1.
  *    Per code: the clients whose (a) lacks a row (b) or (c) holds; "cut": the clients whose (b) holds more rows than
  *    their (a); (d) honoured, ignored or differs. CLEAN: none missing, none cut, a control at each code that exists.
  *    A code exists where (b), the asking by code, (a) or (c) shows one: "none" asked by code at a code that (a) or (c)
  *    holds is INDETERMINATE, and so is a (d) with no result (an answer the rule refuses, or statuses[]=1 ignored).
+ *    (c) at each code a client's (a) holds must hold every row (a) holds there, and at each code that exists (with a
+ *    control, none missing) one client's (c) must show it so: else INDETERMINATE. (c)'s failures are printed by code.
+ *    Q11: a code in REFUSABLE (9 alone) reads "refused by uCRM", never "none exists" and never PARTIAL, only when every
+ *    request at it answered HTTP 400 and the rest of root docs/83 §5's rule holds in the same run; any other HTTP 400
+ *    asked by code is INDETERMINATE, with the code and the first condition that failed.
  *  - N-SP5 the switches N-SU1 did not read, as the installed code reads them, each with an in-memory "1" as its
  *    control: Part V (winback_ended_enabled, WinBack's own test), the shadow (ai_shadow_compare), install authorisation
  *    (InstallAuth::enabled), and Parts U and E again; S6's client (WaAutoReplyService::getCrm), from a VERBATIM copy of
@@ -304,6 +310,9 @@ const LIVE = [1, 3];
 /** N-SP6: 2 is ended; 5 is where End service leaves a service (root docs/83 §7.1 N-SP6). A client with no row at a
  *  LIVE code is "not ended" when a row is at any code but these, and "none live" when every row is at one of them. */
 const ENDED = [2, 5];
+/** Q11 (root docs/83 §5, decided 2 Jan 2027): the one code that may read "refused by uCRM", never "none exists", and
+ *  only under N-SP4's rule. It may share no code with LIVE or ENDED, the plugin's codes: checked at run time. */
+const REFUSABLE = [9];
 /** The paths these readings use, and nothing else. */
 const CRM_PATHS = '#^(clients\?(phone|search)=[0-9]{9}&limit=10'
     . '|clients/[1-9][0-9]{0,9}(/services)?'
@@ -805,10 +814,15 @@ function pages(SprCrm $crm, string $base): array
     return [$all, LIST_PAGES . ' pages of ' . LIST_PAGE . ' read and the list goes on'];
 }
 
-// ── N-SP4 (b): the full services list, and the codes it does not show ─────────────────────────────────────────────────
+// ── N-SP4 (b): the full services list, the codes it does not show, the probe form's control at those it shows ────────
+// Q11's run-time check (root docs/83 §5): a code REFUSABLE shares with LIVE or ENDED is never refused, nor is any other
+// while one does; N-SP4 is then INDETERMINATE and says so
+$refClash = array_values(array_intersect(REFUSABLE, array_merge(LIVE, ENDED)));
+$refusable = $refClash === [] ? REFUSABLE : [];
 $bRows = null; $bNote = 'not read'; $bBy = []; $bCount = []; $bCodes = []; $bOdd = 0; $hidden = []; $none = []; $probeBad = [];
-head('N-SP4 (b) — the full services list, and each code 0-9 it does not show');
-section(function () use ($crm, &$bRows, &$bNote, &$bBy, &$bCount, &$bCodes, &$bOdd, &$hidden, &$none, &$probeBad, &$sample) {
+$ctlAsked = []; $ctlBad = []; $ctlNo = [];   // the probe form's control: codes asked; a request not had; no row at k
+head('N-SP4 (b) — the full services list; each code 0-9 it does not show, and the probe form\'s control at each it shows');
+section(function () use ($crm, $refusable, &$bRows, &$bNote, &$bBy, &$bCount, &$bCodes, &$bOdd, &$hidden, &$none, &$probeBad, &$ctlAsked, &$ctlBad, &$ctlNo, &$sample) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); return; }
     [$bRows, $bNote] = pages($crm, 'clients/services');
     if ($bRows === null) { notRead('the full services list could not be read: ' . $bNote); return; }
@@ -835,9 +849,31 @@ section(function () use ($crm, &$bRows, &$bNote, &$bBy, &$bCount, &$bCodes, &$bO
         $hidden[] = $k;
         if (is_int($row['clientId'] ?? null) && $row['clientId'] > 0 && !isset($sample[$row['clientId']])) { $sample[$row['clientId']] = 'code ' . $k; bump($added, $k); }
     }
+    // the probe form's control (root docs/83 §5): at each code 0-9 the full list shows, the same request must return a
+    // row at that code (a code past 9 cannot be asked: the path takes one digit). Its clients are not sampled
+    foreach (CODES as $k) {
+        if (!isset($bCodes[$k])) continue;
+        $p = 'clients/services?statuses[]=' . $k . '&limit=1';
+        $ctlAsked[] = $k;
+        $r = $crm->get($p);
+        if ($r === null) { $ctlBad[$k] = $crm->cut($p) ? 'not asked' : SprCrm::kindOf($crm->errorOf($p)); continue; }
+        $row = ($r !== [] && array_keys($r) === range(0, count($r) - 1) && is_array($r[0] ?? null)) ? $r[0] : null;
+        if ($r === []) $ctlNo[$k] = 'no row';
+        elseif ($row === null || !is_int($row['status'] ?? null)) $ctlNo[$k] = 'an answer that is not a list of records';
+        elseif ($row['status'] !== $k) $ctlNo[$k] = 'a row of another code';
+    }
     if ($hidden !== []) line('  the full list LEAVES OUT code(s) ' . implode(', ', $hidden) . ': asked by code, uCRM holds a service at each');
     if ($none !== []) line('  asked by code, none exists at: ' . implode(', ', $none) . ($bNote !== '' ? ' (INDETERMINATE: the full list is incomplete)' : ''));
-    if ($probeBad !== []) { $o = []; foreach ($probeBad as $k => $w) $o[] = $k . ' (' . $w . ')'; partly('code(s) not settled by asking: ' . implode(', ', $o)); }
+    // an HTTP 400 at a code in REFUSABLE is held back: N-SP4 below judges it by Q11's rule, and prints this PARTIAL
+    // there when the rule does not hold (root docs/83 §5); every other code asking did not settle is PARTIAL here
+    $o = []; $held = [];
+    foreach ($probeBad as $k => $w) { if ($w === 'HTTP 400' && in_array($k, $refusable, true)) $held[] = $k; else $o[] = $k . ' (' . $w . ')'; }
+    if ($held !== []) line('  asked by code, HTTP 400 at: ' . implode(', ', $held) . ' — judged in N-SP4 below, by root docs/83 §5\'s rule for a code uCRM refuses');
+    if ($o !== []) partly('code(s) not settled by asking: ' . implode(', ', $o));
+    $c = [];
+    foreach ($ctlNo + $ctlBad as $k => $w) $c[$k] = $k . ' (' . $w . ')';
+    ksort($c);
+    line('  the probe form\'s control, at each code 0-9 the full list shows: ' . ($ctlAsked === [] ? 'none to ask' : ($c === [] ? 'a row at each (' . implode(', ', $ctlAsked) . ')' : 'not shown at ' . implode(', ', $c))));
     // the sample's second part: at most PER_CODE clients for each code the full list shows, the lowest ids first
     $codesUsed = 0;
     foreach (array_keys($bCodes) as $k) {
@@ -898,7 +934,7 @@ section(function () use ($crm, $sample, $after, &$per, &$notReached, &$stopAt) {
             if (!$cr->ok()) { $r['c'][$k] = ['refused', $cr->why()]; continue; }
             $ids = []; $other = false;
             foreach ($cr->rows() as $row) { if ($row['status'] !== $k) $other = true; $ids[] = $row['id']; }
-            $r['c'][$k] = [$other ? 'ignored' : 'read', $ids];
+            $r['c'][$k] = [$other ? 'ignored' : 'read', $ids, array_values(array_unique(array_column($cr->rows(), 'status')))];
         }
         // (d): status[]=1 against statuses[]=1
         $d = [];
@@ -1006,11 +1042,18 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, &$
 // ── N-SP4 (a) (c) (d) ──────────────────────────────────────────────────────────────────────────────────────────────
 $n4Word = null;   // N-SP4's word (CLEAN, NOT CLEAN, PARTIAL, INDETERMINATE); null: no word (Part U; N-SP6's none live)
 head('N-SP4 — status coverage: (a) against (b) and (c); cut pages; (d) status[] against statuses[]');
-section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $bRows, $bNote, $bBy, $bCount, $bCodes, $hidden, $none, $probeBad, $sampleLost, $sampleRead, &$n4Word) {
+section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $bRows, $bNote, $bBy, $bCount, $bCodes, $bOdd, $hidden, $none, $probeBad, $ctlBad, $ctlNo, $refusable, $refClash, $sampleLost, $sampleRead, &$n4Word) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP4: NOT READ'); return; }
-    if ($nSampled === 0) { indeterminate('no client in the sample'); forOwner('N-SP4: INDETERMINATE (no client in the sample' . ($sampleRead ? '' : '; the sample not read') . ')'); return; }
+    // the probe answers N-SP4 (b) held back (HTTP 400 at a code in REFUSABLE): their PARTIAL is printed here, unless
+    // Q11's rule holds for that code (below)
+    $held = [];
+    foreach ($probeBad as $k => $w) if ($w === 'HTTP 400' && in_array($k, $refusable, true)) $held[] = $k;
+    $heldPartly = function (array $codes): void { if ($codes !== []) partly('code(s) not settled by asking: ' . implode(', ', array_map(fn($k) => $k . ' (HTTP 400)', $codes))); };
+    if ($nSampled === 0) { $heldPartly($held); indeterminate('no client in the sample'); forOwner('N-SP4: INDETERMINATE (no client in the sample' . ($sampleRead ? '' : '; the sample not read') . ')'); return; }
     $bOk = $bRows !== null && $bNote === '';
     $missing = []; $notJudged = 0; $cIgnored = 0; $cRefused = []; $cFailed = 0; $cut = 0; $control = []; $exist = []; $dWords = []; $differ = 0;
+    // (c) not had, by code and kind; (c)'s control (lacking a row, shown); the codes an (a) or (c) row is at (Q11)
+    $cFailBy = []; $cLacks = []; $cShown = []; $rowAt = [];
     foreach (array_keys($bCodes) as $k) $exist[$k] = true;
     foreach ($hidden as $k) $exist[$k] = true;
     foreach ($per as $id => $r) {
@@ -1018,14 +1061,21 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
             if ($st === 'read' && $v !== []) $exist[$k] = true;
             if ($st === 'ignored') $cIgnored++;
             if ($st === 'refused') bump($cRefused, safeWhy($v));
-            if ($st === 'failed') $cFailed++;
+            if ($st === 'failed') { $cFailBy[$k][$v] = ($cFailBy[$k][$v] ?? 0) + 1; $cFailed++; }
         }
+        foreach ($r['c'] as $cv) foreach ($cv[2] ?? [] as $s) $rowAt[$s] = true;
+        foreach ([$r['a'], $r['ai'] ?? null] as $x) if ($x !== null && $x->ok()) foreach ($x->rows() as $row) $rowAt[$row['status']] = true;
         bump($dWords, $r['d']);
         if ($after && ($r['cmp'][0] ?? 'differ') !== 'agree') $differ++;
         $aRes = $after ? $r['ai'] : $r['a'];   // --after: (a) is the installed read's answer, the copy's beside it (N-SP3)
         if (!$aRes->ok()) { $notJudged++; continue; }
         $aIds = [];
         foreach ($aRes->rows() as $row) { $aIds[$row['status']][$row['id']] = true; $control[$row['status']] = true; }
+        // (c)'s control (root docs/83 §5): at each code this client's (a) holds, (c) there, when read, holds every row
+        foreach ($aIds as $k => $set) {
+            if (!in_array($k, CODES, true) || !in_array($r['c'][$k][0] ?? '', ['read', 'ignored'], true)) continue;
+            if (array_diff(array_keys($set), $r['c'][$k][1]) !== []) bump($cLacks, $k); else $cShown[$k] = true;
+        }
         $codes = array_unique(array_merge(CODES, array_keys($bBy[$id] ?? [])));
         foreach ($codes as $k) {
             $want = $bBy[$id][$k] ?? [];
@@ -1037,6 +1087,46 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     ksort($missing); ksort($exist); ksort($control);
     // a code found missing has its evidence (another answer holds the row (a) lacks): it needs no control to be NOT CLEAN
     $noControl = array_values(array_diff(array_keys($exist), array_keys($control), array_keys($missing)));
+    // (c)'s control, at each code 0-9 that exists (with a control, none found missing): one client's (c) shows it
+    $noShown = array_values(array_diff(array_intersect(array_keys($exist), CODES, array_keys($control)), array_keys($cShown), array_keys($missing)));
+    $gap = $nSampled - count($per) - $notReached;   // the readings of each client stopped on an error part-way (above)
+    // Q11 (root docs/83 §5): a code at which a request by code answered HTTP 400 reads "refused by uCRM" only when all
+    // of these hold in this run; otherwise the first that does not is named, and N-SP4 is INDETERMINATE
+    $is400 = fn(string $w): bool => $w === 'HTTP 400';
+    $q11 = function (int $k) use ($is400, $refusable, $probeBad, $ctlBad, $ctlNo, $none, $hidden, $per, $notReached, $gap, $cFailBy, $cLacks, $noShown, $bOk, $bOdd, $bCodes, $rowAt, $notJudged, $cRefused): string {
+        if (!in_array($k, REFUSABLE, true)) return 'code ' . $k . ' is not one uCRM may refuse (REFUSABLE: ' . implode(', ', REFUSABLE) . ')';
+        if (!in_array($k, $refusable, true)) return 'REFUSABLE shares a code with LIVE or ENDED, so no code is refused';
+        if (in_array($k, array_merge(LIVE, ENDED), true)) return 'code ' . $k . ' is one the plugin relies on (LIVE, ENDED: ' . implode(', ', array_merge(LIVE, ENDED)) . ')';
+        // a probe answered with no failure left its code in $none, $hidden, $ctlNo or (b)'s own codes; with (b) not
+        // read no probe was asked
+        $pw = $probeBad[$k] ?? $ctlBad[$k] ?? (in_array($k, array_merge($none, $hidden), true) || isset($ctlNo[$k]) || isset($bCodes[$k]) ? 'answered' : 'not asked');
+        if (!$is400($pw)) return 'the probe at ' . $k . ' did not answer HTTP 400 (' . $pw . ')';
+        if ($notReached + $gap > 0) return ($notReached + $gap) . ' sampled client(s) not reached or not judged: their (c) at ' . $k . ' not had';
+        $other = [];
+        foreach ($per as $r) { $cv = $r['c'][$k] ?? ['failed', 'not asked']; $w = $cv[0] === 'failed' ? $cv[1] : 'answered'; if (!$is400($w)) bump($other, $w); }
+        if ($other !== []) return 'not every (c) at ' . $k . ' answered HTTP 400 (' . counts($other) . ')';
+        $ob = [];
+        foreach ($probeBad + $ctlBad as $j => $w) if ($j !== $k) $ob[] = 'the probe at ' . $j . ' (' . $w . ')';
+        foreach ($cFailBy as $j => $by) if ($j !== $k) $ob[] = '(c) at ' . $j . ' (' . array_sum($by) . ' not had)';
+        if ($ob !== []) return 'not every other code answered: ' . implode(', ', $ob);
+        if ($ctlNo !== []) return 'the probe form\'s control does not hold (no row at ' . implode(', ', array_keys($ctlNo)) . ')';
+        if ($cLacks !== [] || $noShown !== []) return '(c)\'s control does not hold';
+        if (!$bOk) return 'the full list was not read to its end';
+        if ($bOdd > 0) return 'the full list holds ' . $bOdd . ' row(s) whose code could not be read';
+        if (isset($bCodes[$k])) return 'the full list holds a row at ' . $k;
+        if (isset($rowAt[$k])) return 'an (a) or (c) answer holds a row at ' . $k;
+        if ($notJudged > 0 || $cRefused !== []) return 'an (a) or (c) answer not read: a row at ' . $k . ' is not ruled out';
+        return '';
+    };
+    $at400 = [];
+    foreach ($probeBad + $ctlBad as $k => $w) if ($is400($w)) $at400[$k] = true;
+    foreach ($cFailBy as $k => $by) if (isset($by['HTTP 400'])) $at400[$k] = true;
+    ksort($at400);
+    $refused = []; $refWhy = [];
+    foreach (array_keys($at400) as $k) { $w = $q11($k); if ($w === '') $refused[] = $k; else $refWhy[$k] = $w; }
+    foreach ($refused as $k) unset($probeBad[$k]);   // settled: never "not settled by asking", nor "none exists at"
+    foreach ($refused as $k) $cFailed -= array_sum($cFailBy[$k] ?? []);   // uCRM's refusal: not a (c) answer "not had"
+    $refSays = $refused === [] ? '' : '; code ' . implode(', ', $refused) . ' refused by uCRM';
     line('  ' . count($per) . ' of ' . $nSampled . ' client(s) asked; judged (their (a) read): ' . (count($per) - $notJudged));
     if ($after) line('  --after: (a) is judged on the installed UcrmClientServices::read');
     line('  missing, by code (clients whose (a) lacks a row (b) or (c) holds): ' . ($missing === [] ? 'none' : counts($missing)) . ($bOk ? '' : ' — (b) incomplete: INDETERMINATE'));
@@ -1044,7 +1134,17 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     line('  codes that exist (b, the codes asked one by one, or c): ' . ($exist === [] ? 'none' : implode(', ', array_keys($exist))) . '; a control (a sampled client whose (a) holds that code) at: ' . ($control === [] ? 'none' : implode(', ', array_keys($control))));
     $noneSays = $bOk && $probeBad === [] ? ($none === [] ? 'none' : implode(', ', $none)) : 'INDETERMINATE';
     line('  none exists at: ' . $noneSays);
-    line('  (c) by code: ' . ($cIgnored > 0 ? 'statuses[] IGNORED in ' . $cIgnored . ' answer(s) (a row of another code)' : 'statuses[] honoured in every answer read') . ($cRefused !== [] ? '; refused by the rule: ' . counts($cRefused) : '') . ($cFailed > 0 ? '; ' . $cFailed . ' not read' : ''));
+    if ($refused !== []) line('  refused by uCRM at: ' . implode(', ', $refused) . ' (HTTP 400 to each of the ' . (count($per) + 1) . ' request(s) at it; every other code answered)');
+    // (c)'s failures by code and kind (root docs/83 §5's controls); uCRM's refusal apart, never counted as not read
+    $cf = []; $cu = []; $cuN = 0;
+    ksort($cFailBy);
+    foreach ($cFailBy as $k => $by) {
+        ksort($by); $o = [];
+        foreach ($by as $w => $n) $o[] = $w . ' ×' . $n;
+        if (in_array($k, $refused, true)) { $cu[] = 'at ' . $k . ': ' . implode(', ', $o); $cuN += array_sum($by); } else $cf[] = 'at ' . $k . ': ' . implode(', ', $o);
+    }
+    line('  (c) by code: ' . ($cIgnored > 0 ? 'statuses[] IGNORED in ' . $cIgnored . ' answer(s) (a row of another code)' : 'statuses[] honoured in every answer read') . ($cRefused !== [] ? '; refused by the rule: ' . counts($cRefused) : '') . ($cFailed > 0 ? '; ' . $cFailed . ' not read (' . implode('; ', $cf) . ')' : '')
+        . ($cu !== [] ? '; ' . $cuN . ' refused by uCRM (' . implode('; ', $cu) . '), not counted as not read' : ''));
     line('  (d) status[]=1 against statuses[]=1: ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']));
     $ind = [];
     if (!$bOk) $ind[] = '(b) incomplete';
@@ -1059,8 +1159,14 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     if ($differ > 0) $ind[] = '--after: the copy and the installed read differ on ' . $differ . ' client(s)';
     $contra = array_values(array_intersect($none, array_keys($exist + $control)));   // (a) too: a code an (a) row holds exists
     if ($contra !== []) $ind[] = 'asked by code, uCRM said none exists at ' . implode(', ', $contra) . ', yet an answer holds a service there';
+    if ($refClash !== []) $ind[] = 'REFUSABLE shares code(s) ' . implode(', ', $refClash) . ' with LIVE or ENDED: no code is read "refused by uCRM"';
+    foreach ($refWhy as $k => $w) $ind[] = 'HTTP 400 at code ' . $k . ', not "refused by uCRM": ' . $w;
+    if ($ctlNo !== []) $ind[] = 'the probe form shows no row where the list shows one, at code(s) ' . implode(', ', array_keys($ctlNo));
+    if ($ctlBad !== []) $ind[] = 'the probe form\'s control not had at code(s) ' . implode(', ', array_map(fn($k, $w) => $k . ' (' . $w . ')', array_keys($ctlBad), $ctlBad));
+    if ($cLacks !== []) $ind[] = '(c) at a code a client\'s (a) holds lacks one of those rows (clients, by code: ' . counts($cLacks) . ')';
+    if ($noShown !== []) $ind[] = '(c)\'s control not shown at code' . (count($noShown) > 1 ? 's ' : ' ') . implode(', ', $noShown);
     foreach ($ind as $w) indeterminate($w);
-    $gap = $nSampled - count($per) - $notReached;   // the readings of each client stopped on an error part-way (above)
+    $heldPartly(array_values(array_diff($held, $refused)));
     $lost = $notReached + $cFailed + ($dWords['not read'] ?? 0) + $sampleLost + $gap;
     if ($notReached > 0) partly($notReached . ' client(s) not asked: ' . $stopAt);
     if ($cFailed > 0 || ($dWords['not read'] ?? 0) > 0) partly(($cFailed + ($dWords['not read'] ?? 0)) . ' (c) or (d) answer(s) not had');
@@ -1071,11 +1177,11 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     $clean = $ind === [] && !$short && $missing === [] && $cut === 0;
     $word = $ind !== [] ? 'INDETERMINATE' : ($short ? 'PARTIAL' : ($clean ? 'CLEAN' : 'NOT CLEAN'));
     $n4Word = $word;
-    if ($word === 'CLEAN') line('  CLEAN — no code missing, no cut page, a control at each code that exists');
+    if ($word === 'CLEAN') line('  CLEAN — no code missing, no cut page, a control at each code that exists' . $refSays);
     if ($word === 'NOT CLEAN') line('  NOT CLEAN — ' . ($missing !== [] ? 'code(s) missing: ' . counts($missing) : 'no code missing') . '; cut: ' . $cut . ' (a result)');
     // (b) incomplete: no row missing is not known, and rows found missing are a floor
     forOwner('N-SP4: ' . $word . ' — missing ' . ($missing === [] ? ($bOk ? 'none' : 'not known') : counts($missing) . ($bOk ? '' : ', at least')) . '; cut ' . ($bOk ? $cut : 'not known')
-        . '; codes that exist ' . ($exist === [] ? 'none' : implode(', ', array_keys($exist))) . '; none exists at ' . $noneSays
+        . '; codes that exist ' . ($exist === [] ? 'none' : implode(', ', array_keys($exist))) . '; none exists at ' . $noneSays . $refSays
         . '; (d) ' . counts($dWords, ['honoured', 'ignored', 'differs', 'not telling (no row at another code)']) . ' ("honoured", "ignored", "differs" and "not telling" are for the reminders and decide nothing, root docs/83 §5)' . ($ind !== [] ? ' — INDETERMINATE: ' . implode('; ', $ind) : '') . ($short ? ' — PARTIAL' : '')
         . ($sampleLost > 0 ? ' (the sample lost ' . $sampleLost . ' number(s))' : '') . ($sampleRead ? '' : ' (the sample not read)')
         . ($gap > 0 ? ' (' . $gap . ' client(s) not judged: stopped on an error)' : ''));

@@ -31,6 +31,11 @@
  *   clients 7700-7710 / a row at code 8 for an 11-digit client id); a client marked archived (build.php's arclead) is
  *   left out of the client list; arc404 (its record answers 404); bigb and b-endless put their clients 770001-770600
  *   in the client list, as bigcl does
+ *   round 16 (Q11, root docs/83 §5): r400k9 / r400k3 / r400k7 (asked by code, and every (c), at code 9 / 3 / 7 answer
+ *   HTTP 400: 2 Jan 2027's shape at 9), p400k9 (the probe alone at 9), c400k9 (every (c) alone at 9), probe500k8 (asked
+ *   by code 8, HTTP 500), c500k6 (every (c) at code 6 answers 500), a9 ((a) gives 6001 a row at code 9 too), b9 (the
+ *   full list and the probe hold a row at code 9 for 6001); the extras (dupb, code10, codes11, bbigid, b9) are in the
+ *   probe's answer as in the full list's, so the probe form's control sees what the list shows
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -77,6 +82,19 @@ $all = function () use ($cl, $fx): array {
     if (!empty($fx['bigb'])) for ($i = 1; $i <= 600; $i++) $out[] = ['id' => 990000 + $i, 'clientId' => 770000 + $i, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1];
     return $out;
 };
+// the rows the full list alone holds (no client's own answer has them): in the probe's answer too (round 16)
+$extra = function () use ($cl, $fx): array {
+    $x = fn(int $i, int $c, int $k): array => ['id' => $i, 'clientId' => $c, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => $k];
+    $o = [];
+    if (!empty($fx['dupb'])) $o[] = $cl['6001']['services'][0];
+    if (!empty($fx['code10'])) $o[] = $x(69991, 6001, 10);
+    if (!empty($fx['codes11'])) for ($k = 0; $k <= 10; $k++) $o[] = $x(69800 + $k, 7700 + $k, $k);
+    if (!empty($fx['bbigid'])) $o[] = $x(69990, 12345678901, 8);
+    if (!empty($fx['b9'])) $o[] = $x(69993, 6001, 9);
+    return $o;
+};
+// round 16: HTTP 400 by code, as uCRM answered statuses[]=9 on 2 Jan 2027 (root docs/83 §7.5)
+$r400 = fn(int $k): bool => (!empty($fx['r400k9']) && $k === 9) || (!empty($fx['r400k3']) && $k === 3) || (!empty($fx['r400k7']) && $k === 7);
 if (preg_match('#^clients/([0-9]+)$#', $p, $mm)) {
     $c = $cl[$mm[1]] ?? null;
     if ($c === null) $say(404, ['message' => 'Client not found']);
@@ -100,6 +118,9 @@ if ($p === 'clients/services') {
             $k = (int)$q['statuses'][0];
             if (!empty($fx['c500']) && $cid === 6001 && $k === 9) $say(500, ['message' => 'error']);   // c500: one (c) answer fails
             if (!empty($fx['c500k1']) && $cid === 6001 && $k === 1) $say(500, ['message' => 'error']);   // c500k1: at a live code
+            if (isset($q['limit']) && ($r400($k) || (!empty($fx['c400k9']) && $k === 9))) $say(400, ['code' => 400, 'message' => 'Validation failed.']);
+            // c500k6: every (c) at 6
+            if (!empty($fx['c500k6']) && $k === 6 && isset($q['limit'])) $say(500, ['message' => 'error']);
             // round 3: (c) alone carries a limit; (d)'s statuses[]=1 carries none
             if (!empty($fx['cempty5']) && $k === 5 && isset($q['limit'])) $say(200, []);                  // cempty5: (c) at code 5 answers []
             if (!empty($fx['crefk1']) && $cid === 6001 && $k === 1 && isset($q['limit']))                 // crefk1: (c) for 6001 at code 1,
@@ -124,14 +145,17 @@ if ($p === 'clients/services') {
         if (!empty($fx['omit5both'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 5));
         if (!empty($fx['aomit6001']) && $cid === 6001) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 1));
         if (!empty($fx['bigpage']) && $cid === 6001) for ($i = 0; $i < 99; $i++) $rows[] = ['id' => 90000 + $i, 'clientId' => 6001, 'name' => 'PLANT_SVC_BIG', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2];
+        if (!empty($fx['a9']) && $cid === 6001) $rows[] = ['id' => 60019, 'clientId' => 6001, 'name' => 'PLANT_SVC_6001_9', 'servicePlanName' => 'PLANT_PLAN', 'status' => 9];
         $say(200, $rows);
     }
     if (isset($q['statuses']) && is_array($q['statuses'])) {                // the probe by code
         $k = (int)$q['statuses'][0];
+        if ($r400($k) || (!empty($fx['p400k9']) && $k === 9)) $say(400, ['code' => 400, 'message' => 'Validation failed.']);
+        if (!empty($fx['probe500k8']) && $k === 8) $say(500, ['message' => 'error']);
         if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
         if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
         if (!empty($fx['probe-empty5']) && $k === 5) $say(200, []);                                       // probe-empty5: code 5 answers []
-        $rows = $all();
+        $rows = array_merge($all(), $extra());
         if (empty($fx['probe-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
         if (!empty($fx['hidden0str']) && $k === 0) $rows = array_map(function ($r) { $r['clientId'] = (string)$r['clientId']; return $r; }, $rows);
         $say(200, array_slice($rows, 0, max(1, (int)($q['limit'] ?? 1))));
@@ -151,11 +175,7 @@ if ($p === 'clients/services') {
     if (!empty($fx['hidden0str'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] !== 0));
     if (!empty($fx['bomit6001'])) $rows = array_values(array_filter($rows, fn($r) => !($r['clientId'] === 6001 && $r['status'] === 1)));
     if (!empty($fx['bstrlead'])) $rows = array_map(function ($r) { if ($r['clientId'] === 6005) $r['clientId'] = '6005'; return $r; }, $rows);   // (b) only
-    $x = fn(int $i, int $c, int $k): array => ['id' => $i, 'clientId' => $c, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => $k];
-    if (!empty($fx['dupb'])) $rows[] = $cl['6001']['services'][0];
-    if (!empty($fx['code10'])) $rows[] = $x(69991, 6001, 10);
-    if (!empty($fx['codes11'])) for ($k = 0; $k <= 10; $k++) $rows[] = $x(69800 + $k, 7700 + $k, $k);
-    if (!empty($fx['bbigid'])) $rows[] = $x(69990, 12345678901, 8);
+    $rows = array_merge($rows, $extra());
     if (!empty($fx['b-repeat'])) $offset = 0;
     $say(200, array_slice($rows, $offset, $limit));
 }

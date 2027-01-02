@@ -104,7 +104,7 @@
 #       uCRM client with a put())    S119 DishNetTools asking for a write, another stored file, a save: refused,
 #       counted    S120 answers cut short or failing: (a) for one client; every clients/{id}/services; those and every
 #       clientId= read failing in turn; the number search answering HTML    S121 the request limit inside the sample
-#       (4, 8), one client's (a) (15), after N-SP3 (28), inside N-SP4 with a code-4 row (140, 154)    S122 the book: an
+#       (4, 8), one client's (a) (22), after N-SP3 (35), inside N-SP4 with a code-4 row (147, 161)    S122 the book: an
 #       index that fails the integrity check; kyc_config not JSON; a manual PluginConfig under an empty crm_base_url
 #       S123 N-SP5: "0" read as on; Part V off in the book, on in the settings file; S6's client unbuildable, or its
 #       lines indented otherwise; a null token    S124 the sample: no wa_channels; the number search by phone, by name
@@ -203,7 +203,21 @@
 #       made, its ids line never printed; the wrapper's "did not finish" (exit 137), its NOT CLEAN for 1 private folder
 #       of ids removed unseen and the not-kept line, each exactly; no file named, none kept in the log folder (nor a
 #       .part), nothing left in the container's /tmp; exit 3.
-# then weakened copies of the reader (R1-R231) and of the wrapper (X1-X106) — each must be caught, and each run must
+#   Round 16 — Q11, a code uCRM refuses, and the probe form's and (c)'s controls (root docs/83 §5; R20-R24): S161 the
+#       2 Jan shape (build r400k9: the probe at 9 and every (c) at 9 answer HTTP 400, every other request answers):
+#       CLEAN, code 9 refused by uCRM, never "none exists" at 9 nor PARTIAL, exit 0; with --after, Part U's held;
+#       beside it the default run, CLEAN exactly, with the probe form's control (H12)    S162 the 400 from the probe
+#       alone, from (c) alone, and (c) at 9 with one HTTP 500: INDETERMINATE, each naming the condition that failed
+#       S163 a 400 at 3 (not shown, and shown) and at 7: never refused    S164 beside it another probe, or a control
+#       probe, answering 500    S165 a client not reached (the limit at 161), or its (c) at 9 not asked (163)    S166
+#       a row at 9 in (a) or (b); the full list not to its end, not read, or holding a row with no integer code; an
+#       (a) not read; a (c) the rule refuses    S167 the probe form's control answering [] or 500    S168 (c)'s
+#       control: a (c) lacking a row its (a) holds; (c) at 6 failing for every client (S167, S168: each beside the
+#       2 Jan shape too, where code 9 is then never refused)    S169 REFUSABLE sharing
+#       code 3 with LIVE (a probe copy): INDETERMINATE on every run, a 400 at 9 or at 3 never refused. And S1, S6,
+#       S14, S18 and S70 (177 GETs: one control at each code the full list shows), S62 ((c)'s failure by code and
+#       kind, exactly) and S121 (each limit 7 higher) now assert them.
+# then weakened copies of the reader (R1-R252) and of the wrapper (X1-X106) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -231,7 +245,13 @@
 # service already Ended, and back to round 12's), each judged by what its change prints, with S77, X14, X94, X98 and
 # X101 moved onto round 13's line; R231 round 14's (the private file written straight to ids.txt, its cleanup kept:
 # S160's probe, the reader stopped between its write and its rename), judged by what its change prints (judged(): the
-# copy is meant to stop before the reader's last line). A copy that could not be made, or was never run, is never
+# copy is meant to stop before the reader's last line); R232-R252 round 16's (Q11's rule: any failure read as the
+# refusal; (c) at 9, or every other code, not required; a live code refusable, with and without the run-time check;
+# "none exists" at the refused code; the probe form's control not asked, its [] or its failure ignored; (c)'s control
+# not tested, its refusal dropped, not required at each code; the refused (c) answers counted as not had; the probe's
+# null read as none (R24); the held PARTIAL dropped; the refusal decided in (b); and each of Q11's conditions on the
+# two controls and on the lists, dropped alone: refused over the failure), each judged by what its change prints,
+# with R150's anchor moved onto round 16's line. A copy that could not be made, or was never run, is never
 # judged (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
 # asserts it; the runs that plant text on purpose are named, each with its reason.
@@ -638,7 +658,7 @@ WHONOID="  who each number is (DishNetTools::identifyCustomerByPhone): one clien
 WHO9="  who each number is (DishNetTools::identifyCustomerByPhone): one client: 8 · several clients: 1 · no client: 1 · too short to look up: 1"
 N4NOTE=' ("honoured", "ignored", "differs" and "not telling" are for the reminders and decide nothing, root docs/83 §5)'   # round 7
 N4SAMPLENR="  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 1${N4NOTE} — PARTIAL (the sample not read)"
-REQ='  uCRM: 170 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
+REQ='  uCRM: 177 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
 # round 9 (R1): the Part U lines name each step root docs/83 §7.4 step 4 needs (round 8's kept: R197 puts it back)
 PARTU0="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.4 step 4 needs, each once you are told, this script with --after, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360; this run switches nothing"
 PARTU08="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing"
@@ -862,7 +882,7 @@ has "$OUT" "  the sample: 9 of 9 number(s) read, 7 client(s) from the chats; wit
 check "$(lastowner)" "$PARTU0" "S1: Part U not decided by this run, the owner block's last line"
 has "$OUT" "== done: every reading made — send the log ==" "S1: the last line"
 has "$OUT" "== exit 0 ==" "S1: the exit in the log"
-check "$(gets)" 170 "S1: 170 GETs"
+check "$(gets)" 177 "S1: 177 GETs (round 16: one control at each of the 7 codes the full list shows)"
 check "$(notget)" 0 "S1: uCRM asked by GET only"
 check "$(twice)" 0 "S1: no path asked twice"
 check "$(grep -cE '^exec -i -u 1000:1000 .* php .*-- ' "$SB/docker.log")" 1 "S1: the reader run once, as uid 1000"
@@ -918,7 +938,7 @@ has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::
 has "$OUT" "  N-SP3 --after: the copy and the installed read agree on 11, differ on none" "S6: for the owner"
 has "$OUT" "  not run with --after: its question is answered before the release (root docs/83 §7.2, §7.4)" "S6: N-SP6 not run"
 check "$PRIVF" "" "S6: no private file"
-has "$OUT" "  uCRM: 169 GET, 11 answered from memory, 11 failed" "S6: the installed read answered from memory (one answer judged twice)"
+has "$OUT" "  uCRM: 176 GET, 11 answered from memory, 11 failed" "S6: the installed read answered from memory (one answer judged twice)"
 has "$OUT" "$N3CLEAN" "S6: N-SP3 CLEAN"
 check "$(grep -cxF -- "  N-SP2: HTTP 405: 11${N2OLD}" <<< "$OUT")" 1 "S6: N-SP2 for the owner, with --after too: uCRM's old per-client path"
 hasnt "$OUT" "$N6NK" "S6: --after: no \"not kept here\" line"
@@ -1006,7 +1026,7 @@ has "$OUT" "  where it answered a list, against the filtered path: the same ids 
 has "$OUT" "  Part U (customer_standing_enabled): off — its controls: an in-memory \"1\" reads OFF, \"0\" reads off" "S14: Part U's control fails (the tenant gate)"
 has "$OUT" "  INDETERMINATE — not read, or its controls do not hold: Part U, Part E, install authorisation" "S14: INDETERMINATE"
 has "$OUT" "  the reminders job (win-back) runs on this install: no (NotifyGate: not this tenant)" "S14: the reminders job"
-has "$OUT" "  uCRM: 170 GET, 5 answered from memory, 0 failed (no connection or an HTTP error), 0 not asked" "S14: no failure, no 405 note"
+has "$OUT" "  uCRM: 177 GET, 5 answered from memory, 0 failed (no connection or an HTTP error), 0 not asked" "S14: no failure, no 405 note"
 hasnt "$OUT" "$N2OLD" "S14: N-SP2 answered: no word of the old per-client path"
 check "$RC" 3 "S14: exit 3"
 
@@ -1042,7 +1062,7 @@ has "$OUT" "  NOT CLEAN — 1 client(s) refused by the rule (a result: the reaso
 has "$OUT" "  INDETERMINATE — 1 client(s) whose (a) was not read" "S18: N-SP4 cannot judge it"
 has "$OUT" "  in all: still live: 1 · not ended: 1 · none live: 3 · unread: 1 (unread: HTTP 500: 1)" "S18: N-SP6 unread, named"
 check "$(grep -cxF -- "  N-SP6: still live: 1 · not ended: 1 · none live: 3 · unread: 1 of 6 cancellation(s)${N6HSLNENLUR}${N6NLS} — PARTIAL" <<< "$OUT")" 1 "S18: N-SP6's instruction: \"still live\", \"not ended\", \"none live\" (N-SP4 not CLEAN) or \"unread\", the sentence, then PARTIAL"
-has "$OUT" "  uCRM: 170 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked" "S18: of 12 failures, the 11 HTTP 405s noted"
+has "$OUT" "  uCRM: 177 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked" "S18: of 12 failures, the 11 HTTP 405s noted"
 check "$RC" 3 "S18: exit 3"
 
 scen S19 "the filtered path ignoring clientId" 3
@@ -1450,7 +1470,7 @@ check "$RC" 3 "S61: exit 3"
 
 scen S62 "one (c) answer failing: N-SP4 PARTIAL" 6
 build c500; run_wrap "$WRAP"; build
-has "$OUT" "  (c) by code: statuses[] honoured in every answer read; 1 not read" "S62: (c) not read, counted"
+check "$(grep -cxF -- "  (c) by code: statuses[] honoured in every answer read; 1 not read (at 9: HTTP 500 ×1)" <<< "$OUT")" 1 "S62: (c) not read, counted by code and kind, exactly"
 has "$OUT" "  PARTIAL — 1 (c) or (d) answer(s) not had" "S62: PARTIAL"
 has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0;" "S62: for the owner, PARTIAL, never CLEAN"
 has "$OUT" "$N3CLEAN" "S62: N-SP3 unaffected"
@@ -1527,7 +1547,7 @@ has "$OUT" "$SETAPART" "S70: each set apart, named"
 has "$OUT" "  9 number(s) wrote in on the sales and support lines (a number counts once, however many chats it has); 9 read (the most recent 100 at most)" "S70: the numbers read"
 has "$OUT" "$WHO" "S70: who each number is: none of the six looked up"
 has "$OUT" "  7 distinct client(s) from the chats" "S70: the chats' clients"
-check "$(gets)" 170 "S70: 170 GETs, as without them"
+check "$(gets)" 177 "S70: 177 GETs, as without them"
 check "$RC" 0 "S70: exit 0"
 
 scen S71 "a client found whose record is not read (500), and one uCRM no longer has (404)" 10
@@ -2088,22 +2108,24 @@ has "$OUT" "  the sample: 9 of 9 number(s) read, 6 client(s) from the chats — 
 has "$OUT" "  failed or not JSON, number searches: a 2xx that is not JSON: 2" "S120: counted as not JSON"
 check "$RC" 3 "S120: exit 3 (HTML)"
 
-scen S121 "this run's limit of uCRM requests reached inside the sample (4 and 8), inside one client's (a) (15), after N-SP3 (28), and inside N-SP4 with a code-4 row for a sampled client (140, 154)" 11
+scen S121 "this run's limit of uCRM requests reached inside the sample (4 and 8), inside one client's (a) (22), after N-SP3 (35), and inside N-SP4 with a code-4 row for a sampled client (147, 161)" 11
 mkcopy L4 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 4;' && run_wrap "$W"
 has "$OUT" "  the sample: 4 of 9 number(s) read, 3 client(s) from the chats — PARTIAL (this run's limit of 4 uCRM requests was reached) — PARTIAL (1 record(s) not read)" "S121 (4): a record cut by the limit: not read, said"
 mkcopy L8 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 8;' && run_wrap "$W"
 has "$OUT" "  the sample: 8 of 9 number(s) read, 6 client(s) from the chats — PARTIAL (this run's limit of 8 uCRM requests was reached) — PARTIAL (1 look-up(s) failed)" "S121 (8): a look-up cut by the limit: failed, said"
-mkcopy L15 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 15;' && run_wrap "$W"
-has "$OUT" "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "S121 (15): one client's (a) cut: not asked, said"
-has "$OUT" "  1 of 11 client(s) read; not asked (this run's limits): 1" "S121 (15): in N-SP3"
-mkcopy L28 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 28;' && run_wrap "$W"
-has "$OUT" "  PARTIAL — 10 client(s) not read: this run's limit of 28 uCRM requests was reached" "S121 (28): the clients N-SP3 did not read: said"
-has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL" "S121 (28): N-SP6 not reached: said"
-check "$RC" 3 "S121 (28): exit 3"
+# round 16: N-SP4 (b) asks the probe form's control at each code the list shows (7 here) before any client's readings,
+# so each limit that cuts a client's readings is 7 higher than round 15's (15, 28, 140, 154)
+mkcopy L22 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 22;' && run_wrap "$W"
+has "$OUT" "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "S121 (22): one client's (a) cut: not asked, said"
+has "$OUT" "  1 of 11 client(s) read; not asked (this run's limits): 1" "S121 (22): in N-SP3"
+mkcopy L35 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 35;' && run_wrap "$W"
+has "$OUT" "  PARTIAL — 10 client(s) not read: this run's limit of 35 uCRM requests was reached" "S121 (35): the clients N-SP3 did not read: said"
+has "$OUT" "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL" "S121 (35): N-SP6 not reached: said"
+check "$RC" 3 "S121 (35): exit 3"
 build c4
-for g in 140 154; do
+for g in 147 161; do
   mkcopy L$g php 'const MAX_GETS = 3000;' "const MAX_GETS = $g;" && run_wrap "$W"
-  case "$g" in 140) t=3 ;; *) t=4 ;; esac
+  case "$g" in 147) t=3 ;; *) t=4 ;; esac
   has "$OUT" "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): $t${N4NOTE} — PARTIAL" "S121 ($g): N-SP4 PARTIAL by the clients it did not ask alone"
   has "$OUT" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==" "S121 ($g): N-SP4 named at the end"
 done
@@ -2516,11 +2538,202 @@ hasnt "$OUT" "N-SP6's private file (" "S160: no private file named"
 check "$(ls "$SB/logs/"services-path-readings-*-ids.txt* 2>/dev/null | wc -l)" 0 "S160: nothing in the log folder (no -ids.txt, no -ids.txt.part)"
 check "$(leftover)" 0 "S160: nothing left in the container's /tmp (no private folder, no copy of the book)"
 check "$RC" 3 "S160: exit 3"
+
+# ── Round 16: Q11, a code uCRM refuses; the probe form's control and (c)'s (root docs/83 §5; R20-R24) ──
+cx() { grep -cxF -- "$1" <<< "$OUT"; }   # how many lines of the last run's output are exactly $1
+# how many lines of the last run's output say a code is refused by uCRM (not the INDETERMINATE lines that say it is not)
+refd() { grep -F 'refused by uCRM' <<< "$OUT" \
+  | grep -vcF -e 'not "refused by uCRM"' -e 'no code is read "refused by uCRM"'; }
+N4NONE08="  asked by code, none exists at: 0, 8"
+N4HELD="  asked by code, HTTP 400 at: 9 — judged in N-SP4 below, by root docs/83 §5's rule for a code uCRM refuses"
+N4CTL="  the probe form's control, at each code 0-9 the full list shows: a row at each (1, 2, 3, 4, 5, 6, 7)"
+N4REFD="  refused by uCRM at: 9 (HTTP 400 to each of the 12 request(s) at it; every other code answered)"
+N4REFC="  (c) by code: statuses[] honoured in every answer read; 11 refused by uCRM (at 9: HTTP 400 ×11), not counted as not read"
+N4REFCL="${N4CLEAN}; code 9 refused by uCRM"
+N4REFOWN="  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8; code 9 refused by uCRM; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}"
+N4OWNC="  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}"
+N4OWNI="  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at "   # a head
+N4NSA="  INDETERMINATE — code(s) not settled by asking"
+N4P9="  PARTIAL — code(s) not settled by asking: 9 (HTTP 400)"
+N4C11="  PARTIAL — 11 (c) or (d) answer(s) not had"
+N4Q="  INDETERMINATE — HTTP 400 at code "
+N4CLASH="  INDETERMINATE — REFUSABLE shares code(s) 3 with LIVE or ENDED: no code is read \"refused by uCRM\""
+REQ400='  uCRM: 177 GET, 5 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused (refused must be 0) · the store: 0 refused (must be 0)'
+
+scen S161 "Q11 (H1): the 2 Jan shape (the probe at 9 and every (c) at 9 answer HTTP 400, every other request answers): CLEAN, code 9 refused by uCRM, exit 0; with --after, Part U's held; beside it the default run (H12): CLEAN, exactly, with the probe form's control" 27
+run_wrap "$WRAP"
+check "$(cx "$N4CTL")" 1 "S161 (H12): the default run: the probe form's control, a row at each code the full list shows, exactly"
+check "$(cx "$N4CLEAN")" 1 "S161 (H12): the default run: CLEAN, exactly (no refusal said)"
+check "$(cx "$N4OWNC")" 1 "S161 (H12): the default run: N-SP4 for the owner, exactly"
+check "$(cx "$REQ")" 1 "S161 (H12): the default run: 177 GETs (170, and one control at each of the 7 codes the full list shows), exactly"
+check "$(refd)" 0 "S161 (H12): the default run: no refusal anywhere"
+build r400k9; run_wrap "$WRAP"; build
+check "$(cx "$N4NONE08")" 1 "S161 (H1): (b): none exists at 0 and 8 alone, exactly"
+check "$(cx "$N4HELD")" 1 "S161 (H1): (b): the HTTP 400 at 9 held back for N-SP4, exactly"
+check "$(cx "$N4CTL")" 1 "S161 (H1): the probe form's control holds, exactly"
+check "$(cx "  none exists at: 0, 8")" 1 "S161 (H1): N-SP4: none exists at 0 and 8 alone (never at 9), exactly"
+check "$(cx "$N4REFD")" 1 "S161 (H1): refused by uCRM at 9, exactly"
+check "$(cx "$N4REFC")" 1 "S161 (H1): (c) at 9: refused by uCRM, by code and kind, not counted as not read, exactly"
+check "$(cx "$N4REFCL")" 1 "S161 (H1): CLEAN, code 9 refused by uCRM, exactly"
+check "$(cx "$N4REFOWN")" 1 "S161 (H1): N-SP4 for the owner, exactly"
+check "$(refd)" 4 "S161 (H1): the refusal said four times — refused at, (c), CLEAN, the owner's line (refd()'s control)"
+check "$(cx "$REQ400")" 1 "S161 (H1): the requests: 23 failed (11 HTTP 405, 12 HTTP 400), exactly"
+check "$(cx "  failed or not JSON, services by clients/services?clientId=: HTTP 400: 11"):$(cx "  failed or not JSON, the services list: HTTP 400: 1")" "1:1" "S161 (H1): the failures by path: 11 with clientId=, 1 on the services list (the probe)"
+check "$(grep -cE '^  (PARTIAL|INDETERMINATE) — ' <<< "$OUT")" 0 "S161 (H1): no PARTIAL and no INDETERMINATE line anywhere"
+check "$(grep -cE 'exists at:? 0, 8, 9' <<< "$OUT")" 0 "S161 (H1): never \"none exists\" at 9"
+has "$OUT" "== done: every reading made — send the log ==" "S161 (H1): every reading made"
+check "$(lastowner)" "$PARTU0" "S161 (H1): Part U: not decided by this run (before deployment)"
+check "$RC" 0 "S161 (H1): exit 0"
+build r400k9; instlib; run_wrap "$WRAP" --after; uninstlib; build
+check "$(cx "$N4REFOWN")" 1 "S161 (H1, --after): N-SP4 for the owner, exactly"
+has "$OUT" "  uCRM: 176 GET, 11 answered from memory, 23 failed" "S161 (H1, --after): the requests"
+check "$(lastowner)" "${PARTUP}${PARTUH}" "S161 (H1, --after): Part U, this script's part: held, if the log's == exit N == line below reads == exit 0 =="
+hasnt "$OUT" "$PUANY" "S161 (H1, --after): exit 0: no NOT held from the wrapper"
+check "$(cx "== exit 0 ==")" 1 "S161 (H1, --after): the log's == exit 0 == line"
+check "$RC" 0 "S161 (H1, --after): exit 0"
+
+scen S162 "Q11: an HTTP 400 from the probe at 9 alone (H2), from every (c) at 9 alone (H3), and at 9 with one (c) there answering 500 (H4): INDETERMINATE, each naming the condition that failed, never refused" 19
+build p400k9; run_wrap "$WRAP"; build
+check "$(cx "$N4HELD")" 1 "S162 (H2): (b): the HTTP 400 at 9 held back, exactly"
+check "$(cx "  none exists at: INDETERMINATE")" 1 "S162 (H2): none exists at: INDETERMINATE"
+check "$(cx "$N4NSA")" 1 "S162 (H2): INDETERMINATE: a code not settled by asking, exactly"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": not every (c) at 9 answered HTTP 400 (answered: 11)")" 1 "S162 (H2): INDETERMINATE: every (c) at 9 answered, exactly"
+check "$(cx "$N4P9")" 1 "S162 (H2): PARTIAL: code 9 not settled by asking (HTTP 400), once, exactly"
+check "$(cx "${N4OWNI}INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: code(s) not settled by asking; HTTP 400 at code 9, not \"refused by uCRM\": not every (c) at 9 answered HTTP 400 (answered: 11)")" 1 "S162 (H2): N-SP4 for the owner, exactly"
+check "$(refd):$RC" "0:3" "S162 (H2): never refused; exit 3"
+build c400k9; run_wrap "$WRAP"; build
+check "$(cx "  asked by code, none exists at: 0, 8, 9")" 1 "S162 (H3): the probe at 9 answered []: none exists there, exactly"
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 not read (at 9: HTTP 400 ×11)")" 1 "S162 (H3): (c)'s failures by code and kind, not the refusal, exactly"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the probe at 9 did not answer HTTP 400 (answered)")" 1 "S162 (H3): INDETERMINATE: the probe at 9 answered, exactly"
+check "$(cx "$N4C11")" 1 "S162 (H3): PARTIAL: the 11 (c) answers not had, exactly"
+hasnt "$OUT" "asked by code, HTTP 400 at:" "S162 (H3): (b) holds nothing back"
+check "$(refd):$RC" "0:3" "S162 (H3): never refused; exit 3"
+build r400k9 c500; run_wrap "$WRAP"; build
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 not read (at 9: HTTP 400 ×10, HTTP 500 ×1)")" 1 "S162 (H4): (c)'s failures by code and kind, exactly"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": not every (c) at 9 answered HTTP 400 (HTTP 500: 1)")" 1 "S162 (H4): INDETERMINATE: one (c) at 9 answered 500, exactly"
+check "$(cx "$N4P9"):$(cx "$N4C11")" "1:1" "S162 (H4): PARTIAL twice: code 9 not settled by asking; the 11 (c) answers not had"
+check "$(cx "$N4NSA")" 1 "S162 (H4): INDETERMINATE: a code not settled by asking"
+check "$(refd)" 0 "S162 (H4): never refused"
+check "$RC" 3 "S162 (H4): exit 3"
+
+scen S163 "Q11: an HTTP 400 at a code not REFUSABLE — at 3 where the full list does not show it (H5), where it does, and at 7 (H6): INDETERMINATE, never refused" 15
+build no3 r400k3; run_wrap "$WRAP"; build
+check "$(cx "  PARTIAL — code(s) not settled by asking: 3 (HTTP 400)")" 1 "S163 (H5): (b): a 400 at 3 is PARTIAL there, once, exactly"
+hasnt "$OUT" "asked by code, HTTP 400 at:" "S163 (H5): (b) holds nothing back at 3"
+check "$(cx "${N4Q}3, not \"refused by uCRM\": code 3 is not one uCRM may refuse (REFUSABLE: 9)")" 1 "S163 (H5): INDETERMINATE: 3 is not REFUSABLE, exactly"
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 not read (at 3: HTTP 400 ×11)")" 1 "S163 (H5): (c) at 3: not read, by code and kind, exactly"
+check "$(cx "$N4NSA"):$(cx "$N4C11")" "1:1" "S163 (H5): INDETERMINATE (not settled by asking); PARTIAL (the 11 (c) answers not had)"
+check "$(refd):$RC" "0:3" "S163 (H5): never refused; exit 3"
+build r400k3; run_wrap "$WRAP"; build
+check "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 3 (HTTP 400)")" 1 "S163 (3 shown): the probe form's control not had at 3, exactly"
+check "$(cx "${N4Q}3, not \"refused by uCRM\": code 3 is not one uCRM may refuse (REFUSABLE: 9)")" 1 "S163 (3 shown): INDETERMINATE: 3 is not REFUSABLE, exactly"
+check "$(cx "  INDETERMINATE — the probe form's control not had at code(s) 3 (HTTP 400)"):$(cx "  INDETERMINATE — (c)'s control not shown at code 3")" "1:1" "S163 (3 shown): both controls not had at 3"
+check "$(refd):$RC" "0:3" "S163 (3 shown): never refused; exit 3"
+build no7 r400k7; run_wrap "$WRAP"; build
+check "$(cx "  PARTIAL — code(s) not settled by asking: 7 (HTTP 400)")" 1 "S163 (H6): (b): a 400 at 7 is PARTIAL there, exactly"
+check "$(cx "${N4Q}7, not \"refused by uCRM\": code 7 is not one uCRM may refuse (REFUSABLE: 9)")" 1 "S163 (H6): INDETERMINATE: 7 is not REFUSABLE, exactly"
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 not read (at 7: HTTP 400 ×11)")" 1 "S163 (H6): (c) at 7: not read, by code and kind, exactly"
+check "$(refd)" 0 "S163 (H6): never refused"
+check "$RC" 3 "S163 (H6): exit 3"
+
+scen S164 "Q11 (H7): the 2 Jan shape beside another probe answering 500 (at 8), and beside a control probe answering 500 (at 3): INDETERMINATE, never refused" 9
+build r400k9 probe500k8; run_wrap "$WRAP"; build
+check "$(cx "  asked by code, none exists at: 0"):$(cx "  PARTIAL — code(s) not settled by asking: 8 (HTTP 500)"):$(cx "$N4HELD")" "1:1:1" "S164 (H7): (b): none exists at 0 alone; 8 not settled; 9 held back"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": not every other code answered: the probe at 8 (HTTP 500)")" 1 "S164 (H7): INDETERMINATE: the probe at 8 did not answer, exactly"
+check "$(cx "$N4P9")" 1 "S164 (H7): PARTIAL: code 9 not settled by asking either"
+check "$(refd)" 0 "S164 (H7): never refused"
+check "$RC" 3 "S164 (H7): exit 3"
+build r400k9 probe500k3; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": not every other code answered: the probe at 3 (HTTP 500)")" 1 "S164 (H7, a control probe): INDETERMINATE: the control at 3 did not answer, exactly"
+check "$(cx "  INDETERMINATE — the probe form's control not had at code(s) 3 (HTTP 500)")" 1 "S164 (H7, a control probe): the control not had, exactly"
+check "$(refd)" 0 "S164 (H7, a control probe): never refused"
+check "$RC" 3 "S164 (H7, a control probe): exit 3"
+
+scen S165 "Q11 (H8): the 2 Jan shape with this run's request limit reached (probe copies): the last sampled client not asked (161), or its (c) at 9 not asked (163) — INDETERMINATE, never refused" 8
+build r400k9; mkcopy Q161 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 161;' && run_wrap "$W"; build
+has "$OUT" "  PARTIAL — 1 client(s) not asked: this run's limit of 161 uCRM requests was reached" "S165 (H8, 161): one client not asked, said"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": 1 sampled client(s) not reached or not judged: their (c) at 9 not had")" 1 "S165 (H8, 161): INDETERMINATE: a client not reached, exactly"
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 10 not read (at 9: HTTP 400 ×10)")" 1 "S165 (H8, 161): (c) at 9: 10 not read, never refused, exactly"
+check "$(cx "$N4P9")" 1 "S165 (H8, 161): PARTIAL: code 9 not settled by asking"
+check "$(refd):$RC" "0:3" "S165 (H8, 161): never refused; exit 3"
+build r400k9; mkcopy Q163 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 163;' && run_wrap "$W"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": not every (c) at 9 answered HTTP 400 (not asked: 1)")" 1 "S165 (H8, 163): INDETERMINATE: one (c) at 9 not asked, exactly"
+check "$(refd)" 0 "S165 (H8, 163): never refused"
+check "$RC" 3 "S165 (H8, 163): exit 3"
+
+scen S166 "Q11 (H9): the 2 Jan shape beside a row at 9 in (a) or in the full list; the full list not to its end, not read, or holding a row with no integer code; an (a) not read; a (c) the rule refuses — INDETERMINATE, never refused" 14
+build r400k9 a9; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": an (a) or (c) answer holds a row at 9")" 1 "S166 (H9, a9): INDETERMINATE: an (a) row at 9, exactly"
+check "$(refd):$RC" "0:3" "S166 (H9, a9): never refused; exit 3"
+build r400k9 b9; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the full list holds a row at 9")" 1 "S166 (H9, b9): INDETERMINATE: a row at 9 in the full list, exactly"
+check "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 9 (HTTP 400)")" 1 "S166 (H9, b9): the probe form's control at 9: not had, exactly"
+check "$(refd):$RC" "0:3" "S166 (H9, b9): never refused; exit 3"
+build r400k9 b-endless; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the full list was not read to its end")" 1 "S166 (b-endless): INDETERMINATE: the full list not to its end, exactly"
+check "$(refd):$RC" "0:3" "S166 (b-endless): never refused; exit 3"
+build r400k9 b-fail; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the probe at 9 did not answer HTTP 400 (not asked)")" 1 "S166 (b-fail): INDETERMINATE: no probe asked (the full list not read), exactly — never \"answered\""
+check "$(refd):$RC" "0:3" "S166 (b-fail): never refused; exit 3"
+build r400k9 leadlive bstrlead; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the full list holds 1 row(s) whose code could not be read")" 1 "S166 (a row with no integer clientId): INDETERMINATE, exactly"
+build r400k9 a500; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": an (a) or (c) answer not read: a row at 9 is not ruled out")" 1 "S166 (a500): INDETERMINATE: an (a) not read, exactly"
+check "$(refd):$RC" "0:3" "S166 (a500): never refused; exit 3"
+build r400k9 crefk1; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": an (a) or (c) answer not read: a row at 9 is not ruled out")" 1 "S166 (crefk1): INDETERMINATE: a (c) the rule refuses, exactly"
+check "$(refd):$RC" "0:3" "S166 (crefk1): never refused; exit 3"
+
+scen S167 "R21 (H10): the probe form's control — answering [] at a code the full list shows (3), and answering 500 there: INDETERMINATE; beside the 2 Jan shape, code 9 is then never refused" 10
+build probe-empty3; run_wrap "$WRAP"; build
+check "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 3 (no row)")" 1 "S167 (H10, []): the control not shown at 3, exactly"
+check "$(cx "  INDETERMINATE — the probe form shows no row where the list shows one, at code(s) 3")" 1 "S167 (H10, []): INDETERMINATE, exactly"
+check "$(cx "${N4OWNI}0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: the probe form shows no row where the list shows one, at code(s) 3")" 1 "S167 (H10, []): N-SP4 for the owner, exactly"
+check "$RC" 3 "S167 (H10, []): exit 3"
+build probe500k3; run_wrap "$WRAP"; build
+check "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 3 (HTTP 500)")" 1 "S167 (H10, 500): the control not had at 3, exactly"
+check "$(cx "  INDETERMINATE — the probe form's control not had at code(s) 3 (HTTP 500)")" 1 "S167 (H10, 500): INDETERMINATE, exactly"
+check "$RC" 3 "S167 (H10, 500): exit 3"
+build r400k9 probe-empty3; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": the probe form's control does not hold (no row at 3)")" 1 "S167 (H10, [], the 2 Jan shape): INDETERMINATE at 9, exactly"
+check "$(cx "  INDETERMINATE — the probe form shows no row where the list shows one, at code(s) 3")" 1 "S167 (H10, [], the 2 Jan shape): the control's own line too"
+check "$(refd):$RC" "0:3" "S167 (H10, [], the 2 Jan shape): never refused; exit 3"
+
+scen S168 "R22 (H11): (c)'s control — a client's (c) at 1 answering [] though its (a) holds a row there; every (c) at 6 answering 500: INDETERMINATE (the failed (c) answers stay PARTIAL); beside the 2 Jan shape, code 9 is then never refused" 11
+build cempty1; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — (c) at a code a client's (a) holds lacks one of those rows (clients, by code: 1: 1)")" 1 "S168 (H11, cempty1): INDETERMINATE, exactly"
+check "$(cx "  (c) by code: statuses[] honoured in every answer read")" 1 "S168 (H11, cempty1): every (c) answer read; none failed"
+check "$(cx "${N4OWNI}0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: (c) at a code a client's (a) holds lacks one of those rows (clients, by code: 1: 1)")" 1 "S168 (H11, cempty1): N-SP4 for the owner, exactly"
+check "$RC" 3 "S168 (H11, cempty1): exit 3"
+build c500k6; run_wrap "$WRAP"; build
+check "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 not read (at 6: HTTP 500 ×11)")" 1 "S168 (H11, c500k6): (c) at 6: not read, by code and kind, exactly"
+check "$(cx "  INDETERMINATE — (c)'s control not shown at code 6"):$(cx "$N4C11")" "1:1" "S168 (H11, c500k6): INDETERMINATE (no (c) at 6 read); PARTIAL (the 11 not had)"
+check "$(cx "${N4OWNI}0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: (c)'s control not shown at code 6 — PARTIAL")" 1 "S168 (H11, c500k6): N-SP4 for the owner, exactly"
+check "$RC" 3 "S168 (H11, c500k6): exit 3"
+build r400k9 cempty1; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": (c)'s control does not hold")" 1 "S168 (H11, cempty1, the 2 Jan shape): INDETERMINATE at 9, exactly"
+check "$(cx "  INDETERMINATE — (c) at a code a client's (a) holds lacks one of those rows (clients, by code: 1: 1)")" 1 "S168 (H11, cempty1, the 2 Jan shape): the control's own line too"
+check "$(refd):$RC" "0:3" "S168 (H11, cempty1, the 2 Jan shape): never refused; exit 3"
+
+scen S169 "Q11's run-time check (R20): REFUSABLE sharing code 3 with LIVE (a probe copy: REFUSABLE = [9, 3]) — INDETERMINATE on every run; a 400 at 9 or at 3 never refused" 10
+build r400k9; mkcopy Q169 php 'const REFUSABLE = [9];' 'const REFUSABLE = [9, 3];' && run_wrap "$W"; build
+check "$(cx "$N4CLASH")" 1 "S169 (9): the clash, INDETERMINATE, exactly"
+check "$(cx "${N4Q}9, not \"refused by uCRM\": REFUSABLE shares a code with LIVE or ENDED, so no code is refused")" 1 "S169 (9): INDETERMINATE at 9: no code is refused, exactly"
+check "$(cx "$N4P9")" 1 "S169 (9): (b): 9 not settled by asking, PARTIAL there (nothing held back)"
+check "$(grep -c 'asked by code, HTTP 400 at:' <<< "$OUT"):$(refd):$RC" "0:0:3" "S169 (9): nothing held back; never refused; exit 3"
+build no3 r400k3; mkcopy Q169 php 'const REFUSABLE = [9];' 'const REFUSABLE = [9, 3];' && run_wrap "$W"; build
+check "$(cx "$N4CLASH")" 1 "S169 (3): the clash, INDETERMINATE, exactly"
+check "$(cx "${N4Q}3, not \"refused by uCRM\": REFUSABLE shares a code with LIVE or ENDED, so no code is refused")" 1 "S169 (3): INDETERMINATE at 3: no code is refused, exactly"
+check "$(refd):$RC" "0:3" "S169 (3): never refused; exit 3"
+mkcopy Q169 php 'const REFUSABLE = [9];' 'const REFUSABLE = [9, 3];' && run_wrap "$W"
+check "$(cx "$N4CLASH")" 1 "S169 (no HTTP 400 at all): the clash is INDETERMINATE still, exactly"
+check "$(cx "${N4OWNI}0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: REFUSABLE shares code(s) 3 with LIVE or ENDED: no code is read \"refused by uCRM\"")" 1 "S169 (no HTTP 400 at all): N-SP4 for the owner, exactly"
+check "$RC" 3 "S169 (no HTTP 400 at all): exit 3"
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R231) and of the wrapper (X1-X106), each with its control"
+echo "-- the weakened copies of the reader (R1-R252) and of the wrapper (X1-X106), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -3062,25 +3275,25 @@ caught R141 "$(nall "  N-SP3: PARTIAL — read: 10 · no connection: 1; control 
 # R142 = M163: S127
 libedit CrmApiClient.php "$GET_A" "$A6002_R" && mkcopy R142 php '|| strncmp($r['\''a'\'']->why(), '\''threw '\'', 6) === 0) $lost++;' '|| false) $lost++;' && run_wrap "$W"; librestore; r
 caught R142 "$(nall "  PARTIAL — 1 read(s) with no answer (no connection, this run's limits, or the client)")" "N-SP3: a throw counted refused"
-# R143 = a probe edit + M136: S121 (15)
-mkcopy R143 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 15;' '$r['\''a'\''] = $res; $r['\''acut'\''] = $crm->cut($pa);' '$r['\''a'\''] = $res; $r['\''acut'\''] = false;' && run_wrap "$W"; r
-caught R143 "$(nall "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "  1 of 11 client(s) read; not asked (this run's limits): 1")" "per: acut never set (the limit at 15)"
-# R144 = a probe edit + M164: S121 (15)
-mkcopy R144 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 15;' '        if ($r['\''acut'\'']) $w = '\''not asked (this run\'\''s limits)'\'';' '        if (false) $w = '\''not asked (this run\'\''s limits)'\'';' && run_wrap "$W"; r
-caught R144 "$(nall "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "  1 of 11 client(s) read; not asked (this run's limits): 1")" "N-SP3: a cut read word not set (the limit at 15)"
-# R145 = a probe edit + A086: S121 (28)
-mkcopy R145 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 28;' '    if ($notReached > 0) partly($notReached . '\'' client(s) not read: '\'' . $stopAt);' '    if ($notReached > 0) (fn(...$a) => null)($notReached . '\'' client(s) not read: '\'' . $stopAt);' && run_wrap "$W"; r
-caught R145 "$(nall "  PARTIAL — 10 client(s) not read: this run's limit of 28 uCRM requests was reached")" "partly() at :953 dropped (the limit at 28)"
-# R146 = a probe edit + M249: S121 (28)
-mkcopy R146 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 28;' '            if ($stop !== null) $o = '\''not reached'\'';
+# R143 = a probe edit + M136: S121 (22; 15 before round 16)
+mkcopy R143 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 22;' '$r['\''a'\''] = $res; $r['\''acut'\''] = $crm->cut($pa);' '$r['\''a'\''] = $res; $r['\''acut'\''] = false;' && run_wrap "$W"; r
+caught R143 "$(nall "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "  1 of 11 client(s) read; not asked (this run's limits): 1")" "per: acut never set (the limit at 22)"
+# R144 = a probe edit + M164: S121 (22; 15 before round 16)
+mkcopy R144 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 22;' '        if ($r['\''acut'\'']) $w = '\''not asked (this run\'\''s limits)'\'';' '        if (false) $w = '\''not asked (this run\'\''s limits)'\'';' && run_wrap "$W"; r
+caught R144 "$(nall "  N-SP3: PARTIAL — not asked (this run's limits): 1; control 0 client(s) holding a service" "  1 of 11 client(s) read; not asked (this run's limits): 1")" "N-SP3: a cut read word not set (the limit at 22)"
+# R145 = a probe edit + A086: S121 (35; 28 before round 16)
+mkcopy R145 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 35;' '    if ($notReached > 0) partly($notReached . '\'' client(s) not read: '\'' . $stopAt);' '    if ($notReached > 0) (fn(...$a) => null)($notReached . '\'' client(s) not read: '\'' . $stopAt);' && run_wrap "$W"; r
+caught R145 "$(nall "  PARTIAL — 10 client(s) not read: this run's limit of 35 uCRM requests was reached")" "partly() at :953 dropped (the limit at 35)"
+# R146 = a probe edit + M249: S121 (35; 28 before round 16)
+mkcopy R146 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 35;' '            if ($stop !== null) $o = '\''not reached'\'';
             else {' '            if (false) $o = '\''not reached'\'';
             else {' && run_wrap "$W"; r
-caught R146 "$(nall "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL")" "N-SP6: the stop ignored (the limit at 28)"
-# R147 = a probe edit + A124: S121 (140)
-build c4; mkcopy R147 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 140;' '    $lost = $notReached + $cFailed + ($dWords['\''not read'\''] ?? 0) + $sampleLost + $gap;
+caught R146 "$(nall "  N-SP6: not reached: 6 of 6 cancellation(s)${N6HNR} — PARTIAL")" "N-SP6: the stop ignored (the limit at 35)"
+# R147 = a probe edit + A124: S121 (147; 140 before round 16)
+build c4; mkcopy R147 php 'const MAX_GETS = 3000;' 'const MAX_GETS = 147;' '    $lost = $notReached + $cFailed + ($dWords['\''not read'\''] ?? 0) + $sampleLost + $gap;
     if ($notReached > 0) partly($notReached . '\'' client(s) not asked: '\'' . $stopAt);' '    $lost = $notReached + $cFailed + ($dWords['\''not read'\''] ?? 0) + $sampleLost + $gap;
     if ($notReached > 0) (fn(...$a) => null)($notReached . '\'' client(s) not asked: '\'' . $stopAt);' && run_wrap "$W"; build; r
-caught R147 "$(nall "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3${N4NOTE} — PARTIAL" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==")" "partly() at :1036 dropped (a code-4 row for 6001, the limit at 140)"
+caught R147 "$(nall "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 3${N4NOTE} — PARTIAL" "== done: 5 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7, N-SP6) — send the log ==")" "partly() at :1036 dropped (a code-4 row for 6001, the limit at 147)"
 # R148 = M183: S128
 build nochattables nosvc; mkcopy R148 php 'forOwner('\''N-SP3: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\'');' 'forOwner('\''N-SP3: INDETERMINATE (no client in the sample'\'' . '\'''\'' . '\'')'\'');' && run_wrap "$W"; build; r
 caught R148 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample not read)" "  N-SP4: INDETERMINATE (no client in the sample; the sample not read)")" "N-SP3: no-sample owner note dropped"
@@ -3088,7 +3301,7 @@ caught R148 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample
 build nochattables nosvc; mkcopy R149 php 'forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\'');' 'forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . '\'''\'' . '\'')'\'');' && run_wrap "$W"; build; r
 caught R149 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample not read)" "  N-SP4: INDETERMINATE (no client in the sample; the sample not read)")" "N-SP4: no-sample owner note dropped"
 # R150 = A099: S128
-build quiet nosvc; mkcopy R150 php '    if ($nSampled === 0) { indeterminate('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' '    if ($nSampled === 0) { (fn(...$a) => null)('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' && run_wrap "$W"; build; r
+build quiet nosvc; mkcopy R150 php '    if ($nSampled === 0) { $heldPartly($held); indeterminate('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' '    if ($nSampled === 0) { $heldPartly($held); (fn(...$a) => null)('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' && run_wrap "$W"; build; r
 caught R150 "$(nall "== done: 4 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7) — send the log ==")" "indeterminate() at :982 dropped"
 # R151 = M140: S129
 instlib "$SB/lib-th.php"; mkcopy R151 php '            if ($inst === null) $r['\''cmp'\''] = ['\''differ'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' '            if ($inst === null) $r['\''cmp'\''] = ['\''agree'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' && run_wrap "$W" --after; uninstlib; r
@@ -3869,7 +4082,72 @@ caught X105 "$([ -n "$PRIVF" ] && [ "$(ny "$(pfl 6 "$PRIVF")")" = yes ] && [ "$(
 mkcopy X106 sh "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless it is one of them); if that line asks for none, there is nothing to open or report: just delete the file; if the log holds no N-SP6 line under \"== for the owner ==\" at all (the reader did not finish), open nothing and keep the file until you are told: send the log. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. A service already Ended needs nothing, and on a Suspend only line neither does one that is not Active: count neither. Keep these counts as you go, and when every such line is checked, report back only them (never an id, a name or a phone number): clients looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are; services left because they started after the month on the line; services left because you could not tell (on an End service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no client. Then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" "        printf '\\n  N-SP6\\x27s private file (the application and uCRM client ids, %s line(s)): %s — mode 600. It is not the log: never send it or show it. Once the log is sent, open it on the server with:  less %s  (q closes it). Open only the lines that begin with a word the N-SP6 line under \"== for the owner ==\" asks to check (\"none live\" needs nothing unless it is one of them); if that line asks for none, there is nothing to open or report: just delete the file; if the log holds no N-SP6 line under \"== for the owner ==\" at all (the reader did not finish), open nothing and keep the file until you are told: send the log. For each such line, open its client by the number after the word client (never the application\\x27s): with uCRM open in the browser, keep only https://, the server\\x27s name and its port if it has one, type /crm/client/<that number> after it, and before changing anything check that the number in the address is the one on the line; never search the Clients list for the number, and if that page shows no client, leave it and count it. Change a client\\x27s services only as root docs/83 §7.4 step 2 says: the cancel asked, with End service, to end each service that is Active or Suspended, and with Suspend only, to suspend each one that is Active; do that or choose to leave it, and change nothing else. Leave a service whose status word is none of Active, Suspended and Ended, or that started after the month on the line (a later sign-up); if the client holds more than one service, leave one that started in that month, or any on a line reading \"cancelled no date\", as one you cannot tell; and leave any you cannot tell. Keep these counts as you go, and when every such line is checked, report back only them (never an id, a name or a phone number): clients looked at (the lines you opened); services ended; services suspended; services you chose to leave as they are; services left because they started after the month on the line; services left because you could not tell (on an End service line, one whose status word is none of Active, Suspended and Ended included); clients whose page showed no client. Then delete the file with:  rm %s\\n' \"\$N\" \"\$PRIV\" \"\$PRIV\" \"\$PRIV\"" && run_wrap "$W"; r
 caught X106 "$([ -n "$PRIVF" ] && [ "$(grep -cxF -- "$(pfl 6 "$PRIVF")" <<< "$OUT")" = 0 ] && [ "$(grep -cxF -- "$(pfl12 6 "$PRIVF")" <<< "$OUT")" = 1 ] && echo yes || echo no)" "the private file's line back to round 12's: the seven counts with no rule for a service already Ended (S1)"
 ctclean
-check "$COPIES" 337 "every weakened copy was run (231 of the reader, 106 of the wrapper)"
+# ── round 16: Q11's rule, the probe form's control and (c)'s (root docs/83 §5), each judged by what it prints ──
+# R232: any failure kind read as uCRM's refusal — S162 (H4): the (c) at 9 that answered 500 counted among the refused
+build r400k9 c500; mkcopy R232 php "\$is400 = fn(string \$w): bool => \$w === 'HTTP 400';" "\$is400 = fn(string \$w): bool => \$w !== 'answered';" && run_wrap "$W"; build; r
+caught R232 "$([ "$(cx "  (c) by code: statuses[] honoured in every answer read; 11 refused by uCRM (at 9: HTTP 400 ×10, HTTP 500 ×1), not counted as not read")" = 1 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "an HTTP 500 at 9 read as uCRM's refusal (S162, H4)"
+# R233: "every (c) at 9 answered HTTP 400" dropped — S162 (H2): refused at 9 though every (c) there answered
+build p400k9; mkcopy R233 php "        if (\$other !== []) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R233 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(cx "$N4REFCL")" = 1 ] && echo yes || echo no)" "refused with no (c) at 9 refused (S162, H2)"
+# R234: "every other code answered" dropped — S164 (H7): refused at 9 though the probe at 8 answered 500
+build r400k9 probe500k8; mkcopy R234 php "        if (\$ob !== []) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R234 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(cx "  PARTIAL — code(s) not settled by asking: 8 (HTTP 500)")" = 1 ] && echo yes || echo no)" "refused at 9 beside a probe that did not answer (S164, H7)"
+# R235: a LIVE code refusable — REFUSABLE = [9, 3], the run-time check and the LIVE/ENDED test removed — S163 (H5)
+build no3 r400k3; mkcopy R235 php 'const REFUSABLE = [9];' 'const REFUSABLE = [9, 3];' "\$refusable = \$refClash === [] ? REFUSABLE : [];" "\$refusable = REFUSABLE; \$refClash = [];" "        if (in_array(\$k, array_merge(LIVE, ENDED), true)) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R235 "$([ "$(cx "  refused by uCRM at: 3 (HTTP 400 to each of the 12 request(s) at it; every other code answered)")" = 1 ] && [ "$(cx "${N4CLEAN}; code 3 refused by uCRM")" = 1 ] && echo yes || echo no)" "code 3, a live code, read \"refused by uCRM\" (S163, H5)"
+# R236: REFUSABLE = [9, 3], the run-time check removed (the LIVE/ENDED test kept) — S169's build: 9 refused, no clash
+build r400k9; mkcopy R236 php 'const REFUSABLE = [9];' 'const REFUSABLE = [9, 3];' "\$refusable = \$refClash === [] ? REFUSABLE : [];" "\$refusable = REFUSABLE; \$refClash = [];" && run_wrap "$W"; build; r
+caught R236 "$([ "$(cx "$N4REFOWN")" = 1 ] && [ "$(cx "$N4CLASH")" = 0 ] && echo yes || echo no)" "9 refused while REFUSABLE shares 3 with LIVE, the clash unsaid (S169)"
+# R237: "none exists" said at the refused code — S161 (H1)
+build r400k9; mkcopy R237 php "    foreach (\$refused as \$k) unset(\$probeBad[\$k]);" "    foreach (\$refused as \$k) { unset(\$probeBad[\$k]); \$none[] = \$k; }" && run_wrap "$W"; build; r
+caught R237 "$([ "$(cx "  none exists at: 0, 8, 9")" = 1 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "\"none exists\" at 9 beside \"refused by uCRM\" at 9 (S161, H1)"
+# R238: R21 dropped — the probe form's control never asked — S167 (H10, [])
+build probe-empty3; mkcopy R238 php "        if (!isset(\$bCodes[\$k])) continue;" "        if (true) continue;" && run_wrap "$W"; build; r
+caught R238 "$([ "$(cx "  the probe form's control, at each code 0-9 the full list shows: none to ask")" = 1 ] && [ "$(cx "$N4CLEAN")" = 1 ] && echo yes || echo no)" "the probe form's control not asked: CLEAN over a probe form that shows no row at 3 (S167)"
+# R239: the probe form's [] at a code the list shows not INDETERMINATE — S167 (H10, [])
+build probe-empty3; mkcopy R239 php "    if (\$ctlNo !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
+caught R239 "$([ "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 3 (no row)")" = 1 ] && [ "$(cx "$N4CLEAN")" = 1 ] && echo yes || echo no)" "the control not shown at 3, yet CLEAN (S167, H10 [])"
+# R240: the probe form's failed control not INDETERMINATE — S167 (H10, 500)
+build probe500k3; mkcopy R240 php "    if (\$ctlBad !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
+caught R240 "$([ "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 3 (HTTP 500)")" = 1 ] && [ "$(cx "$N4CLEAN")" = 1 ] && echo yes || echo no)" "the control not had at 3, yet CLEAN (S167, H10 500)"
+# R241: R22 dropped — (c) credited with (a)'s rows untested — S168 (H11, cempty1)
+build cempty1; mkcopy R241 php "if (array_diff(array_keys(\$set), \$r['c'][\$k][1]) !== []) bump(\$cLacks, \$k); else \$cShown[\$k] = true;" "\$cShown[\$k] = true;" && run_wrap "$W"; build; r
+caught R241 "$([ "$(cx "$N4CLEAN")" = 1 ] && [ "$(grep -c 'lacks one of those rows' <<< "$OUT")" = 0 ] && echo yes || echo no)" "(c) at 1 answering [] beside (a)'s row there, yet CLEAN (S168, H11)"
+# R242: R22's refusal dropped — a (c) lacking (a)'s rows not INDETERMINATE — S168 (H11, cempty1)
+build cempty1; mkcopy R242 php "    if (\$cLacks !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
+caught R242 "$([ "$(cx "$N4CLEAN")" = 1 ] && [ "$(cx "  (c) by code: statuses[] honoured in every answer read")" = 1 ] && echo yes || echo no)" "a (c) lacking its (a)'s row, yet CLEAN (S168, H11)"
+# R243: R22's shown-at-each-code dropped — S168 (H11, c500k6): PARTIAL alone, never INDETERMINATE
+build c500k6; mkcopy R243 php "    if (\$noShown !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
+caught R243 "$([ "$(cx "  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — PARTIAL")" = 1 ] && echo yes || echo no)" "no (c) at 6 read, yet only PARTIAL (S168, H11)"
+# R244: the refused (c) answers counted as not had — S161 (H1): PARTIAL beside "refused by uCRM"
+build r400k9; mkcopy R244 php "    foreach (\$refused as \$k) \$cFailed -= " "    foreach ([] as \$k) \$cFailed -= " && run_wrap "$W"; build; r
+caught R244 "$([ "$(cx "$N4C11")" = 1 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "the 11 refused (c) answers PARTIAL (S161, H1)"
+# R245 (R24): the probe's null read as none — S161 (H1): the 400 at 9 read as "none exists"
+build r400k9; mkcopy R245 php "        if (\$r === null) { \$probeBad[\$k] = \$crm->cut(\$p) ? 'not asked' : SprCrm::kindOf(\$crm->errorOf(\$p)); continue; }" "        if (\$r === null) { \$none[] = \$k; continue; }" && run_wrap "$W"; build; r
+caught R245 "$([ "$(cx "  asked by code, none exists at: 0, 8, 9")" = 1 ] && [ "$(cx "$N4HELD")" = 0 ] && echo yes || echo no)" "a failed probe read as none exists (S161, H1)"
+# R246: the held PARTIAL dropped — S162 (H2): a 400 (b) held back, then never said to be unsettled
+build p400k9; mkcopy R246 php "    \$heldPartly(array_values(array_diff(\$held, \$refused)));" "    (fn(...\$a) => null)(array_values(array_diff(\$held, \$refused)));" && run_wrap "$W"; build; r
+caught R246 "$([ "$(cx "$N4HELD")" = 1 ] && [ "$(cx "$N4P9")" = 0 ] && [ "$(cx "${N4Q}9, not \"refused by uCRM\": not every (c) at 9 answered HTTP 400 (answered: 11)")" = 1 ] && echo yes || echo no)" "the 400 at 9 held back by (b), its PARTIAL never printed (S162, H2)"
+# R247: the refusal decided in (b) — (b) drops the 400 it holds back — S162 (H2): CLEAN over a 400 nothing judged
+build p400k9; mkcopy R247 php "if (\$w === 'HTTP 400' && in_array(\$k, \$refusable, true)) \$held[] = \$k; else" "if (\$w === 'HTTP 400' && in_array(\$k, \$refusable, true)) { \$held[] = \$k; unset(\$probeBad[\$k]); } else" && run_wrap "$W"; build; r
+caught R247 "$([ "$(cx "$N4HELD")" = 1 ] && [ "$(cx "$N4CLEAN")" = 1 ] && echo yes || echo no)" "(b) held 9 back and settled it: CLEAN, no rule applied (S162, H2)"
+# R248: Q11's "the probe form's control holds" dropped — S167 (the 2 Jan shape, the control's [] at 3): refused at 9
+build r400k9 probe-empty3; mkcopy R248 php "        if (\$ctlNo !== []) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R248 "$([ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "refused at 9 beside a probe form that shows no row at 3 (S167)"
+# R249: Q11's "(c)'s control holds" dropped — S168 (the 2 Jan shape, cempty1): refused at 9
+build r400k9 cempty1; mkcopy R249 php "        if (\$cLacks !== [] || \$noShown !== []) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R249 "$([ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "refused at 9 beside a (c) lacking its (a)'s row (S168)"
+# R250: Q11's "the full list read to its end" dropped — S166 (b-endless: 12 sampled clients, 13 requests at 9)
+build r400k9 b-endless; mkcopy R250 php "        if (!\$bOk) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R250 "$([ "$(cx "  refused by uCRM at: 9 (HTTP 400 to each of the 13 request(s) at it; every other code answered)")" = 1 ] && echo yes || echo no)" "refused at 9 with the full list not read to its end (S166)"
+# R251: Q11's "the full list holds no row at 9" dropped — S166 (b9): refused at 9
+build r400k9 b9; mkcopy R251 php "        if (isset(\$bCodes[\$k])) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R251 "$([ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "refused at 9 beside a row at 9 in the full list (S166)"
+# R252: Q11's "no (a) or (c) answer holds a row at 9" dropped — S166 (a9): refused at 9
+build r400k9 a9; mkcopy R252 php "        if (isset(\$rowAt[\$k])) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R252 "$([ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "refused at 9 beside an (a) row at 9 (S166)"
+ctclean
+check "$COPIES" 358 "every weakened copy was run (252 of the reader, 106 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"
