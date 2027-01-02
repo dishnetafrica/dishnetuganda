@@ -1941,7 +1941,7 @@ scen S105 "no service anywhere: INDETERMINATE, no code exists anywhere; none exi
 build nosvc; run_wrap "$WRAP"; build
 has "$OUT" "  INDETERMINATE — no code exists anywhere" "S105: said"
 has "$OUT" "  N-SP4: INDETERMINATE — missing none; cut 0; codes that exist none; none exists at INDETERMINATE; (d) not telling (no row at another code): 7${N4NOTE} — INDETERMINATE: no code exists anywhere" "S105: N-SP4 for the owner"
-check "$(cx "  asked by code, none exists at: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (INDETERMINATE: the probe form's control was shown at no code)")" 1 "S105: (b)'s none exists INDETERMINATE (the probe form's control asked at no code), exactly"
+check "$(grep -cxF -- "  asked by code, none exists at: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (INDETERMINATE: the probe form's control was shown at no code)" <<< "$OUT")" 1 "S105: (b)'s none exists INDETERMINATE (the probe form's control asked at no code), exactly"
 has "$OUT" "  N-SP3: INDETERMINATE — read: 7; control 0 client(s) holding a service" "S105: N-SP3 for the owner"
 check "$RC" 3 "S105: exit 3"
 
