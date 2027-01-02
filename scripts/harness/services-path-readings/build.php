@@ -68,7 +68,8 @@
  * be asked at), keep1 (with only10, 6001's service stays at code 1); and fake-ucrm.php's c500k0, probe-other3, cign9
  * (named there). Round 18: fake-ucrm.php's probe-empty1 (named there). Round 21: fake-ucrm.php's ctlout1 and cign5
  * (named there). Round 22: fake-ucrm.php's ctlnoid1, ctlstrid1, ctlfresh1, ctlcross1, ctlout2 and cignlead (named
- * there).
+ * there). Round 23: fake-ucrm.php's cignlead4, cref4lead, dreflead, dsilead, pf0lead, probeobj0, ctl2lead, ctlobj2
+ * and ctl500k2 (named there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -163,7 +164,8 @@ foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 
           'cempty1', 'dupb', 'code10', 'codes11', 'bbigid', 'arc404',
           'r400k9', 'p400k9', 'c400k9', 'r400k3', 'r400k7', 'probe500k8', 'c500k6', 'a9', 'b9',
           'c500k0', 'probe-other3', 'cign9', 'probe-empty1', 'ctlout1', 'cign5',
-          'ctlnoid1', 'ctlstrid1', 'ctlfresh1', 'ctlcross1', 'ctlout2', 'cignlead'] as $v) $fx[$v] = $is($v);
+          'ctlnoid1', 'ctlstrid1', 'ctlfresh1', 'ctlcross1', 'ctlout2', 'cignlead',
+          'cignlead4', 'cref4lead', 'dreflead', 'dsilead', 'pf0lead', 'probeobj0', 'ctl2lead', 'ctlobj2', 'ctl500k2'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];

@@ -51,7 +51,15 @@
  *   6001, whose code-1 row the list holds too: the list holds that id, and a row at code 1 for 6001, but not both
  *   together), ctlout2 (asked by code 2, ctlout1's row at code 2: client 6099, id 69995), cignlead (6005's (c) at
  *   code 1 — uCRM's lead's — answers a row of its own at code 1, id 69999, and one at code 2, id 69992, that no other
- *   answer holds: statuses[] ignored there)
+ *   answer holds: statuses[] ignored there); round 23: cignlead4 (6005's (c) at code 4, a code not live, answers
+ *   cignlead's two rows: statuses[] ignored there), cref4lead (6005's (c) at 4 answers its own code-1 row, id 69999,
+ *   and one of id 69992 with the string status "4": refused by the rule), dreflead (6005's (d) status[]=1 answers
+ *   the same code-1 row and one of id 69992 with the string status "1": refused by the rule), dsilead (6005's (d)
+ *   statuses[]=1 answers the code-1 row and one at code 2, id 69992: statuses[]=1 itself ignored), pf0lead (asked by
+ *   code 0, a code the full list does not show, the lead's code-1 row, id 69999: statuses[] ignored), probeobj0
+ *   (asked by code 0, a JSON object), ctl2lead (asked by code 2, a code the full list shows, not live, the lead's
+ *   code-1 row, id 69999: a row of another code), ctlobj2 (asked by code 2, a JSON object), ctl500k2 (asked by code
+ *   2, HTTP 500); no other answer holds 69999 or 69992
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -149,6 +157,18 @@ if ($p === 'clients/services') {
             if (!empty($fx['cignlead']) && $cid === 6005 && $k === 1 && isset($q['limit']))
                 $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1],
                            ['id' => 69992, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2]]);
+            // round 23: cignlead4: 6005's (c) at 4 (the lead's, a code not live), cignlead's two rows: ignored there
+            if (!empty($fx['cignlead4']) && $cid === 6005 && $k === 4 && isset($q['limit']))
+                $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1],
+                           ['id' => 69992, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2]]);
+            // round 23: cref4lead: 6005's (c) at 4, its code-1 row and a row with a string status: refused by the rule
+            if (!empty($fx['cref4lead']) && $cid === 6005 && $k === 4 && isset($q['limit']))
+                $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1],
+                           ['id' => 69992, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => '4']]);
+            // round 23: dsilead: 6005's (d) statuses[]=1 (no limit), its code-1 row and one at code 2: itself ignored
+            if (!empty($fx['dsilead']) && $cid === 6005 && !isset($q['limit']))
+                $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1],
+                           ['id' => 69992, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2]]);
             // round 3: (c) alone carries a limit; (d)'s statuses[]=1 carries none
             if (!empty($fx['cempty5']) && $k === 5 && isset($q['limit'])) $say(200, []);                  // cempty5: (c) at code 5 answers []
             if (!empty($fx['crefk1']) && $cid === 6001 && $k === 1 && isset($q['limit']))                 // crefk1: (c) for 6001 at code 1,
@@ -159,6 +179,10 @@ if ($p === 'clients/services') {
         }
         if (isset($q['status']) && is_array($q['status'])) {                // (d)'s status[]=1
             if (!empty($fx['d-empty'])) $say(200, []);
+            // round 23: dreflead: 6005's status[]=1, its code-1 row and a row with a string status: refused by the rule
+            if (!empty($fx['dreflead']) && $cid === 6005)
+                $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1],
+                           ['id' => 69992, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => '1']]);
             if (!empty($fx['d500']) && $cid === 6001) $say(500, ['message' => 'error']);                  // d500: (d) alone fails, for 6001
             if (!empty($fx['dref'])) $say(200, array_map(function ($r) { $r['status'] = (string)$r['status']; return $r; }, $rows));   // dref: a string status
             if (!empty($fx['d-honour'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === 1));
@@ -181,6 +205,7 @@ if ($p === 'clients/services') {
         if ($r400($k) || (!empty($fx['p400k9']) && $k === 9)) $say(400, ['code' => 400, 'message' => 'Validation failed.']);
         if (!empty($fx['probe500k8']) && $k === 8) $say(500, ['message' => 'error']);
         if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
+        if (!empty($fx['ctl500k2']) && $k === 2) $say(500, ['message' => 'error']);   // round 23: ctl500k2
         if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
         if (!empty($fx['probe-empty5']) && $k === 5) $say(200, []);                                       // probe-empty5: code 5 answers []
         if (!empty($fx['probe-empty1']) && $k === 1) $say(200, []);                                       // round 18: probe-empty1 (R255)
@@ -194,6 +219,11 @@ if ($p === 'clients/services') {
         if (!empty($fx['ctlcross1']) && $k === 1) $say(200, [['id' => 60090, 'clientId' => 6001, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1]]);
         // round 22: ctlout2: asked at 2 (a code the list shows, not live), a row of client 6099 the list does not hold
         if (!empty($fx['ctlout2']) && $k === 2) $say(200, [['id' => 69995, 'clientId' => 6099, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 2]]);
+        // round 23: pf0lead / ctl2lead: asked at 0 (not shown) / at 2 (shown, not live), the lead's code-1 row
+        if ((!empty($fx['pf0lead']) && $k === 0) || (!empty($fx['ctl2lead']) && $k === 2))
+            $say(200, [['id' => 69999, 'clientId' => 6005, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 1]]);
+        // round 23: probeobj0 / ctlobj2: asked at 0 / at 2, a JSON object (not a list of records)
+        if ((!empty($fx['probeobj0']) && $k === 0) || (!empty($fx['ctlobj2']) && $k === 2)) $say(200, ['message' => 'ok']);
         // probe-other3: asked at 3, one row of code 1 (the control: a row of another code)
         if (!empty($fx['probe-other3']) && $k === 3) foreach ($all() as $r) if ($r['status'] === 1) $say(200, [$r]);
         $rows = array_merge($all(), $extra());

@@ -278,7 +278,21 @@
 #       exactly, beside the 2 Jan shape and alone    S195 the control's row at code 2 (not live) one the list lacks,
 #       no HTTP 400 anywhere (ctlout2): (b)'s LACKS line beside N-SP4 CLEAN, N-SP7 made, Q3 (2), exit 0. And S161
 #       (the 2 Jan shape's N-SP7: made, exactly) asserts them.
-# then weakened copies of the reader (R1-R297) and of the wrapper (X1-X106) — each must be caught, and each run must
+#   Round 23 — N-SP7 against the probe form's control, an ignored (c) at any code, and every answer that may hold a live
+#       row N-SP7 does not check against the full list (root docs/83 §5, §7.1 N-SP7; Q3 is settled from N-SP7's line
+#       alone, §7.4 step 3): S196 asking by code said none at code 3, live, which the full list does not show, while
+#       the probe form's control does not hold — no row at 1 (no3 probe-empty1) or HTTP 500 at 2 (no3 ctl500k2) — and,
+#       where the control was shown at no code (only10), the item's own words    S197 the lead's (c) at 4, not live,
+#       ignoring its filter with a live row the full list and its (a) lack (cignlead4)    S198 the probe at 0 answering
+#       the lead's code-1 row (pf0lead) or a JSON object (probeobj0)    S199 the control at 2, shown and not live,
+#       answering the same (ctl2lead, ctlobj2)    S200 the lead's (c) at 4 refused by the rule, its live row in it
+#       (cref4lead)    S201 the lead's (d) refused by the rule (dreflead) or ignoring statuses[]=1 (dsilead), its
+#       live row in it    S202 the readings of each client stopping on an error at the third client (S98's probe
+#       copy)    S203 N-SP4 (b) stopping on an error in the control at code 1, the full list read (a probe copy): each
+#       N-SP7 INDETERMINATE, exactly, Q3 (1), exit 3, alone and, but for ctl500k2, only10, probeobj0, ctlobj2 and
+#       dsilead, beside the 2 Jan shape. And S161 (the 2 Jan shape's N-SP7: made, exactly) and S194 (the ignored (c)'s
+#       item in its new words) assert them.
+# then weakened copies of the reader (R1-R311) and of the wrapper (X1-X106) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -344,7 +358,19 @@
 # fresh id, and by an id anywhere in the list, on S193's crossed id; N-SP7's item on an ignored (c) at a live code
 # dropped, on S194's), each judged by what its change prints. No earlier scenario or copy moved: round 22's checks
 # decide only shapes no earlier one builds, but for S24's and R7's c-ignored, where N-SP7 now reads INDETERMINATE,
-# which neither asserts (R7 is still judged by N-SP4's line, which it drops).
+# which neither asserts (R7 is still judged by N-SP4's line, which it drops); R298-R311 round 23's (N-SP7's item on
+# "none" at a live code under a control that does not hold dropped, then without the control's failure, then without
+# the control shown at no code; the ignored (c) back to a live code alone; the probe's and the control's part of the
+# item on an answer not checked dropped, and each without the answer that is not a list of records; the item on a (c)
+# refused at a code not live dropped; the item on a (d) not checked dropped, and without the (d) that ignored
+# statuses[]=1; the items on the sampled clients not read and on (b) stopped dropped, each with its throw (caught():
+# crash-ok); (b) never marked read to its end), each judged by what its change prints: N-SP7 made, Q3 (2), or for
+# R300 and R311 the item's own line. Only S194's words and R297's anchor moved (the ignored (c)'s item no longer says
+# "at a live code"). Round 23's items also decide N-SP7 on S24's c-ignored (INDETERMINATE since round 22, now naming
+# every code and its (d)), S28's, S125's and S173's probe shapes, S101's dref and dsi, S105's, S128's, S170's, S171's
+# and S180's nosvc and only10 (INDETERMINATE already, by the live-client control), S174's cign9, S188's cign5 and S98's
+# copy, where N-SP7 reads INDETERMINATE, which none asserts; every copy on those shapes is judged by a (b), N-SP3,
+# N-SP4 or N-SP6 line, or by a done line already naming N-SP7 (R150), none of which round 23 changes.
 # A copy that could not be made, or was never run, is never
 # judged (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
@@ -3131,7 +3157,7 @@ N4NOROW1="  INDETERMINATE — the probe form shows no row where the list shows o
 N4CTLNO1="${N4Q}9, not \"refused by uCRM\": the probe form's control does not hold (no row at 1)"
 N7ODD="the probe form's control returned a live service row with no integer clientId or id at code(s) 1"
 N7ODDOWN="  N-SP7: INDETERMINATE (${N7ODD}) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
-N7IGN="a sampled client's (c) at a live code ignored its filter, at code(s) 1"
+N7IGN="a sampled client's (c) ignored its filter, at code(s) 1"
 N7IGNOWN="  N-SP7: INDETERMINATE (${N7IGN}) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
 PUNH="${PARTUP}NOT held (a reading NOT READ, PARTIAL or INDETERMINATE; N-SP4 not CLEAN)${PARTUE}"
 
@@ -3194,13 +3220,136 @@ check "$(cx "$N4CLEAN")" 1 "S195: N-SP4 CLEAN, exactly"
 check "$(cx "$N7OWN")" 1 "S195: N-SP7 made, exactly: code 2 is not live"
 check "$(cx "${Q32}${Q3M2}")" 1 "S195: Q3 (2), exactly"
 check "$RC" 0 "S195: exit 0"
+# round 23: N-SP7 against the probe form's control (K1), an ignored (c) at any code (K2), and the class (K3): each
+# answer that may hold a live row the full list is not checked against
+N7REST1="0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
+n7own() { printf '  N-SP7: INDETERMINATE (%s) — %s' "$1" "$N7REST1"; }   # N-SP7's owner line with that one item, Q3 (1)
+N7LZ="asking by code said none at live code(s) 3, which the full services list does not show: the probe form's control does not hold"
+N7LZOWN="  N-SP7: INDETERMINATE (${N7LZ}) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 6 client(s) with a live service, 1 with isLead absent — Q3: (1)"
+N7LZMADE="  N-SP7: made — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 6 client(s) with a live service, 1 with isLead absent — Q3: (2)"
+N7LZNC="  INDETERMINATE — asking by code said none at live code(s) 1, 3, which the full services list does not show: the probe form's control was shown at no code"
+N7IGN4="a sampled client's (c) ignored its filter, at code(s) 4"
+N7PU="asking by code (the probe or its control) gave an answer not checked for a live row, at code(s) "
+N7PU0="${N7PU}0 (statuses[] ignored (a row of another code))"
+N7PU0O="${N7PU}0 (an answer that is not a list of records)"
+N7PU2="${N7PU}2 (a row of another code)"
+N7PU2O="${N7PU}2 (an answer that is not a list of records)"
+N7CREF="a sampled client's (c) at a code not live was refused by the rule, at code(s) 4"
+N7DREF="sampled client(s)' (d) not checked against the full services list: refused by the rule: 1"
+N7DSI="sampled client(s)' (d) not checked against the full services list: statuses[]=1 itself ignored: 1"
+N7GAP="9 sampled client(s) not read: the readings of each client stopped on an error (above)"
+N7BST="N-SP4 (b) stopped on an error (above): the full services list is not known to hold every live code"
+# the throws of S202 and S203 (and of R309 to R311): S98's, at the third client; and one in (b)'s control, at code 1
+GAPA="        \$r = ['from' => \$from];"
+GAPB="        if (count(\$per) === 2) throw new RuntimeException('probe'); \$r = ['from' => \$from];"
+BSTA="        \$ctlAsked[] = \$k;
+        \$r = \$crm->get(\$p);"
+BSTB="        \$ctlAsked[] = \$k;
+        if (\$k === 1) throw new RuntimeException('probe');
+        \$r = \$crm->get(\$p);"
+
+scen S196 "round 23 (K1): asking by code said none at code 3, a live code the full list does not show, while the probe form's control does not hold — no row at 1 (no3 probe-empty1), HTTP 500 at 2 (no3 ctl500k2): N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape; where the control was shown at no code (only10), its own words" 10
+build no3 probe-empty1; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7LZ")" 1 "S196 (no row at 1): N-SP7's INDETERMINATE line naming code 3, the control not holding, exactly"
+check "$(cx "$N7LZOWN")" 1 "S196 (no row at 1): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S196 (no row at 1): Q3 (1), exactly"
+check "$RC" 3 "S196 (no row at 1): exit 3"
+build r400k9 no3 probe-empty1; run_wrap "$WRAP"; build
+check "$(cx "$N7LZOWN")" 1 "S196 (no row at 1, the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S196 (no row at 1, the 2 Jan shape): exit 3"
+build no3 ctl500k2; run_wrap "$WRAP"; build
+check "$(cx "  the probe form's control, at each code 0-9 the full list shows: not shown at 2 (HTTP 500)")" 1 "S196 (HTTP 500 at 2): the shape: (b): the control not shown at 2, exactly"
+check "$(cx "$N7LZOWN")" 1 "S196 (HTTP 500 at 2): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S196 (HTTP 500 at 2): exit 3"
+build only10; run_wrap "$WRAP"; build
+check "$(cx "$N7LZNC")" 1 "S196 (only10): N-SP7's line naming codes 1 and 3, the control shown at no code, exactly"
+
+scen S197 "round 23 (K2): the lead's (c) at 4, a code not live, ignoring its filter with its own code-1 row and a code-2 row the full list and its (a) lack (cignlead4) — N-SP7 INDETERMINATE, Q3 (1), beside the 2 Jan shape and alone" 6
+build r400k9 cignlead4; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7IGN4")" 1 "S197 (the 2 Jan shape): N-SP7's INDETERMINATE line naming code 4, exactly"
+check "$(cx "$(n7own "$N7IGN4")")" 1 "S197 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S197 (the 2 Jan shape): Q3 (1), exactly"
+check "$RC" 3 "S197 (the 2 Jan shape): exit 3"
+build cignlead4; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7IGN4")")" 1 "S197 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S197 (alone): exit 3"
+
+scen S198 "round 23 (K3): the probe at code 0, not live and not shown, answering the lead's code-1 row (pf0lead) or a JSON object (probeobj0) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 8
+build pf0lead; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7PU0")" 1 "S198 (a row of another code): N-SP7's INDETERMINATE line naming code 0, exactly"
+check "$(cx "$(n7own "$N7PU0")")" 1 "S198 (a row of another code): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S198 (a row of another code): Q3 (1), exactly"
+check "$RC" 3 "S198 (a row of another code): exit 3"
+build r400k9 pf0lead; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7PU0")")" 1 "S198 (a row of another code, the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S198 (a row of another code, the 2 Jan shape): exit 3"
+build probeobj0; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7PU0O")")" 1 "S198 (not a list of records): N-SP7 for the owner: INDETERMINATE naming code 0, Q3 (1), exactly"
+check "$RC" 3 "S198 (not a list of records): exit 3"
+
+scen S199 "round 23 (K3): the probe form's control at code 2, shown and not live, answering the lead's code-1 row (ctl2lead) or a JSON object (ctlobj2) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 8
+build ctl2lead; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7PU2")" 1 "S199 (a row of another code): N-SP7's INDETERMINATE line naming code 2, exactly"
+check "$(cx "$(n7own "$N7PU2")")" 1 "S199 (a row of another code): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S199 (a row of another code): Q3 (1), exactly"
+check "$RC" 3 "S199 (a row of another code): exit 3"
+build r400k9 ctl2lead; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7PU2")")" 1 "S199 (a row of another code, the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S199 (a row of another code, the 2 Jan shape): exit 3"
+build ctlobj2; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7PU2O")")" 1 "S199 (not a list of records): N-SP7 for the owner: INDETERMINATE naming code 2, Q3 (1), exactly"
+check "$RC" 3 "S199 (not a list of records): exit 3"
+
+scen S200 "round 23 (K3): the lead's (c) at 4, a code not live, refused by the rule, its own code-1 row in it (cref4lead) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 6
+build cref4lead; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7CREF")" 1 "S200 (alone): N-SP7's INDETERMINATE line naming code 4, exactly"
+check "$(cx "$(n7own "$N7CREF")")" 1 "S200 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S200 (alone): Q3 (1), exactly"
+check "$RC" 3 "S200 (alone): exit 3"
+build r400k9 cref4lead; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7CREF")")" 1 "S200 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S200 (the 2 Jan shape): exit 3"
+
+scen S201 "round 23 (K3): the lead's (d), its own code-1 row in it, refused by the rule (dreflead) or with statuses[]=1 itself ignored (dsilead) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 8
+build dreflead; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7DREF")" 1 "S201 (refused by the rule): N-SP7's INDETERMINATE line, exactly"
+check "$(cx "$(n7own "$N7DREF")")" 1 "S201 (refused by the rule): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S201 (refused by the rule): Q3 (1), exactly"
+check "$RC" 3 "S201 (refused by the rule): exit 3"
+build r400k9 dreflead; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7DREF")")" 1 "S201 (refused by the rule, the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S201 (refused by the rule, the 2 Jan shape): exit 3"
+build dsilead; run_wrap "$WRAP"; build
+check "$(cx "$(n7own "$N7DSI")")" 1 "S201 (statuses[]=1 itself ignored): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S201 (statuses[]=1 itself ignored): exit 3"
+
+scen S202 "round 23 (K3): the readings of each client stopping on an error at the third client (S98's probe copy) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 6
+mkcopy S202 php "$GAPA" "$GAPB" && run_wrap "$W"
+check "$(cx "  INDETERMINATE — $N7GAP")" 1 "S202 (alone): N-SP7's INDETERMINATE line counting the 9 not read, exactly"
+check "$(cx "$(n7own "$N7GAP")")" 1 "S202 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S202 (alone): Q3 (1), exactly"
+check "$RC" 3 "S202 (alone): exit 3"
+build r400k9; run_wrap "$W"; build
+check "$(cx "$(n7own "$N7GAP")")" 1 "S202 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S202 (the 2 Jan shape): exit 3"
+
+scen S203 "round 23 (K3): N-SP4 (b) stopping on an error once the full list is read, in the probe form's control at code 1 (a probe copy) — N-SP7 INDETERMINATE, Q3 (1), alone and beside the 2 Jan shape" 7
+mkcopy S203 php "$BSTA" "$BSTB" && run_wrap "$W"
+check "$(cx "  N-SP4: STOPPED (RuntimeException, above)")" 1 "S203 (alone): the shape: N-SP4 (b) stopped, for the owner, exactly"
+check "$(cx "  INDETERMINATE — $N7BST")" 1 "S203 (alone): N-SP7's INDETERMINATE line, exactly"
+check "$(cx "$(n7own "$N7BST")")" 1 "S203 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S203 (alone): Q3 (1), exactly"
+check "$RC" 3 "S203 (alone): exit 3"
+build r400k9; run_wrap "$W"; build
+check "$(cx "$(n7own "$N7BST")")" 1 "S203 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S203 (the 2 Jan shape): exit 3"
 ctclean
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 check "$(cat "$SB/noterec" 2>/dev/null)" "" "no PHP notice, warning, deprecation or error over every run of the wrapper inside a scenario and of the reader alone there (rdalone), every error level reported — S58's and S59's own runs are judged in their blocks ($NOTERUNS runs; exempt: $(cut -d: -f1 "$SB/noteexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R297) and of the wrapper (X1-X106), each with its control"
+echo "-- the weakened copies of the reader (R1-R311) and of the wrapper (X1-X106), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -4773,10 +4922,61 @@ caught R295 "$([ "$(cx "$N4CLK1")" = 0 ] && [ "$(cx "$N4REFD")" = 1 ] && echo ye
 build r400k9 ctlcross1; mkcopy R296 php "!in_array(\$row['id'], \$bBy[\$row['clientId']][\$k] ?? [], true)" "!in_array(\$row['id'], array_merge([], ...array_map(fn(\$c) => array_merge([], ...array_values(\$c)), array_values(\$bBy))), true)" && run_wrap "$W"; build; r
 caught R296 "$([ "$(cx "$N4CLK1")" = 0 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "the control's row matched by its id anywhere in the list: refused at 9 (S193, another client's id)"
 # R297: N-SP7's item on an ignored (c) at a live code dropped — S194 (cignlead): N-SP7 made, Q3 (2)
-build r400k9 cignlead; mkcopy R297 php "    if (\$cIgn !== []) \$ind[] = 'a sampled client\\'s (c) at a live code ignored its filter, at code(s) ' . implode(', ', array_keys(\$cIgn));
+build r400k9 cignlead; mkcopy R297 php "    if (\$cIgn !== []) \$ind[] = 'a sampled client\\'s (c) ignored its filter, at code(s) ' . implode(', ', array_keys(\$cIgn));
 " "" && run_wrap "$W"; build; r
 caught R297 "$(ny "$N7IGNOWN")" "N-SP7 without its item on an ignored (c) at a live code (S194)"
-check "$COPIES" 403 "every weakened copy was run (297 of the reader, 106 of the wrapper)"
+# round 23: R298-R311, N-SP7's new items (K1, K2, K3), each on its scenario's shape: made, Q3 (2), where it is dropped
+# R298: N-SP7's item on "none" at a live code while the probe form's control does not hold dropped — S196 (no row at 1)
+build no3 probe-empty1; mkcopy R298 php "    if (\$lz !== []) \$ind[] = 'asking by code said none at live code(s) ' . implode(', ', \$lz) . ', which the full services list does not show: the probe form\\'s control ' . (\$ctlAsked === [] ? 'was shown at no code' : 'does not hold');
+" "" && run_wrap "$W"; build; r
+caught R298 "$([ "$(cx "$N7LZOWN")" = 0 ] && [ "$(cx "$N7LZMADE")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), with none at live code 3 and no row at 1 from the probe form's control (S196)"
+# R299: that item without the control's failure — S196 (HTTP 500 at 2)
+build no3 ctl500k2; mkcopy R299 php "\$lz = \$ctlNo !== [] || \$ctlBad !== [] || \$ctlAsked === [] ?" "\$lz = \$ctlNo !== [] || \$ctlAsked === [] ?" && run_wrap "$W"; build; r
+caught R299 "$([ "$(cx "$N7LZOWN")" = 0 ] && [ "$(cx "$N7LZMADE")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), with none at live code 3 and the probe form's control failing at 2 (S196)"
+# R300: that item without the control shown at no code — S196 (only10): the live-client control still INDETERMINATE
+build only10; mkcopy R300 php "\$lz = \$ctlNo !== [] || \$ctlBad !== [] || \$ctlAsked === [] ?" "\$lz = \$ctlNo !== [] || \$ctlBad !== [] ?" && run_wrap "$W"; build; r
+caught R300 "$([ "$(cx "$N7LZNC")" = 0 ] && [ "$(cx "  INDETERMINATE — the control: no client with a live service")" = 1 ] && echo yes || echo no)" "N-SP7 without its item on none at live codes 1 and 3 with the control shown at no code (S196, only10)"
+# R301: N-SP7's ignored (c) back to a live code alone — S197 (cignlead4, the 2 Jan shape)
+build r400k9 cignlead4; mkcopy R301 php "        foreach (\$r['c'] as \$k => \$cv) if (\$cv[0] === 'ignored') \$cIgn[\$k] = true;" "        foreach (LIVE as \$k) if ((\$r['c'][\$k][0] ?? '') === 'ignored') \$cIgn[\$k] = true;" && run_wrap "$W"; build; r
+caught R301 "$([ "$(cx "$(n7own "$N7IGN4")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the lead's (c) ignoring its filter at 4, a code not live (S197)"
+# R302: the probe's part of N-SP7's item on an answer not checked dropped — S198 (pf0lead)
+build pf0lead; mkcopy R302 php "    foreach (\$probeBad as \$k => \$w) if (!in_array(\$k, LIVE, true) && in_array(\$w, ['statuses[] ignored (a row of another code)', 'an answer that is not a list of records'], true)) \$pu[\$k] = \$w;
+" "" && run_wrap "$W"; build; r
+caught R302 "$([ "$(cx "$(n7own "$N7PU0")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the probe at 0 answering the lead's code-1 row (S198)"
+# R303: that part without the answer that is not a list of records — S198 (probeobj0)
+build probeobj0; mkcopy R303 php "in_array(\$w, ['statuses[] ignored (a row of another code)', 'an answer that is not a list of records'], true)) \$pu[\$k] = \$w;" "in_array(\$w, ['statuses[] ignored (a row of another code)'], true)) \$pu[\$k] = \$w;" && run_wrap "$W"; build; r
+caught R303 "$([ "$(cx "$(n7own "$N7PU0O")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the probe at 0 answering a JSON object (S198)"
+# R304: the control's part of that item dropped — S199 (ctl2lead)
+build ctl2lead; mkcopy R304 php "    foreach (\$ctlNo as \$k => \$w) if (in_array(\$w, ['a row of another code', 'an answer that is not a list of records'], true)) \$pu[\$k] = \$w;
+" "" && run_wrap "$W"; build; r
+caught R304 "$([ "$(cx "$(n7own "$N7PU2")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the control at 2 answering the lead's code-1 row (S199)"
+# R305: that part without the answer that is not a list of records — S199 (ctlobj2)
+build ctlobj2; mkcopy R305 php "if (in_array(\$w, ['a row of another code', 'an answer that is not a list of records'], true)) \$pu[\$k] = \$w;" "if (in_array(\$w, ['a row of another code'], true)) \$pu[\$k] = \$w;" && run_wrap "$W"; build; r
+caught R305 "$([ "$(cx "$(n7own "$N7PU2O")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the control at 2 answering a JSON object (S199)"
+# R306: N-SP7's item on a (c) the rule refused at a code not live dropped — S200 (cref4lead)
+build cref4lead; mkcopy R306 php "    if (\$cRef !== []) \$ind[] = 'a sampled client\\'s (c) at a code not live was refused by the rule, at code(s) ' . implode(', ', array_keys(\$cRef));
+" "" && run_wrap "$W"; build; r
+caught R306 "$([ "$(cx "$(n7own "$N7CREF")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the lead's (c) at 4 refused by the rule (S200)"
+# R307: N-SP7's item on a (d) not checked dropped — S201 (dreflead)
+build dreflead; mkcopy R307 php "    if (\$dNot !== []) \$ind[] = 'sampled client(s)\\' (d) not checked against the full services list: ' . counts(\$dNot, ['refused by the rule', 'statuses[]=1 itself ignored']);
+" "" && run_wrap "$W"; build; r
+caught R307 "$([ "$(cx "$(n7own "$N7DREF")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the lead's (d) refused by the rule (S201)"
+# R308: that item without the (d) that ignored statuses[]=1 — S201 (dsilead)
+build dsilead; mkcopy R308 php "        if (in_array(\$r['d'], ['refused by the rule', 'statuses[]=1 itself ignored'], true)) bump(\$dNot, \$r['d']);" "        if (in_array(\$r['d'], ['refused by the rule'], true)) bump(\$dNot, \$r['d']);" && run_wrap "$W"; build; r
+caught R308 "$([ "$(cx "$(n7own "$N7DSI")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the lead's (d) with statuses[]=1 itself ignored (S201)"
+# R309: N-SP7's item on the sampled clients not read dropped, with S98's throw — S202 (meant to stop on an error)
+mkcopy R309 php "$GAPA" "$GAPB" "    if (\$gap > 0) \$ind[] = \$gap . ' sampled client(s) not read: the readings of each client stopped on an error (above)';
+" "" && run_wrap "$W"; r
+caught R309 "$([ "$(cx "$(n7own "$N7GAP")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), with 9 sampled clients not read (S202)" crash-ok
+# R310: N-SP7's item on N-SP4 (b) stopped dropped, with (b)'s throw — S203 (meant to stop on an error)
+mkcopy R310 php "$BSTA" "$BSTB" "    if (\$bRows !== null && !\$bDone) \$ind[] = 'N-SP4 (b) stopped on an error (above): the full services list is not known to hold every live code';
+" "" && run_wrap "$W"; r
+caught R310 "$([ "$(cx "$(n7own "$N7BST")")" = 0 ] && [ "$(cx "$N7OWN")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), with N-SP4 (b) stopped on an error (S203)" crash-ok
+# R311: (b) never marked read to its end — the 2 Jan shape (S161): N-SP7 INDETERMINATE where (b) read to its end
+build r400k9; mkcopy R311 php "    \$bDone = true;
+" "" && run_wrap "$W"; build; r
+caught R311 "$([ "$(cx "$N7OWN")" = 0 ] && [ "$(cx "  INDETERMINATE — $N7BST")" = 1 ] && echo yes || echo no)" "N-SP7 INDETERMINATE on the 2 Jan shape, (b) read to its end taken as stopped (S161)"
+check "$COPIES" 417 "every weakened copy was run (311 of the reader, 106 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"
