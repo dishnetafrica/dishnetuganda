@@ -41,9 +41,11 @@ Two findings: **F-109-S1**, the per-client path (§1.1–§1.4), and **F-109-S2*
   - What the records do say (**READ**): Parts E, V and U were each off at deployment (root `docs/07:17917`); Part U
     "is not switched on" and "stays off" (`:18147`, `:18160`); Part E stays off by the owner's AC-O2 (a)
     (`:18131-18132`). N-SP5 reads every switch again (§7.1).
-- **MEASURED** earlier: the full services list held every ended service, status 2 (5 Dec, N-V2). Uganda held
-  services at codes 1 and 2 only; asked for every other code 0–9, none existed, so no suspended (code 3) service
-  (3 and 5 Dec, N-E1, root `docs/81:4327-4330`, `:4393-4394`).
+- **MEASURED** earlier: the full services list held every ended service, status 2 (5 Dec, N-V2). Uganda held services at
+  codes 1 and 2 only; asked for every other code 0–9, none existed, so no suspended (code 3) service (3 and 5 Dec, N-E1,
+  root `docs/81:4327-4330`, `:4393-4394`). **Corrected 2 Jan 2027:** N-E1 read an error as "none" (**READ**
+  `scripts/part-e-readings.php:143-150`), and on 2 Jan uCRM answered HTTP 400 at code 9, so "none" at 9 was never
+  measured; at 0 and 3–8 the 2 Jan reading found empty answers (§7.5).
 - **The 26 Sep runs.** **READ** root `docs/39:64`: two runs of `scripts/journey-audit.sh` on 26 Sep, the `--identity`
   and `--chain` runs for one client, at 08:40–08:41 and at 09:44. Root `docs/39:69` records the client's service at
   status 1, with price, since-date and period. Only the `--identity` block prints those (**READ** at HEAD
@@ -645,8 +647,12 @@ The fix removes no row that uCRM returns. It cannot restore a row uCRM leaves ou
 | Staff screens, support block | all | a service is not shown |
 
 - **MEASURED** (5 Dec, N-V2): the full list holds every ended service (code 2).
-- **MEASURED** (3 and 5 Dec, N-E1): on Uganda only codes 1 and 2 exist; asked for each other code 0–9, none exists.
-  So no code-3 service can be observed today.
+- **MEASURED** (2 Jan 2027, N-SP4 (b), §7.5): the full list, read to its end, holds 74 rows, at codes 1 (52) and 2 (22)
+  only. Asked by code, uCRM answered an empty list at 0 and 3–8, with the filter not ignored, and HTTP 400 at 9. So no
+  code-3 service can be observed today. That the asking form returns a row where one exists was last shown on 5 Dec
+  (N-V2, `statuses[]=2`); the reader now shows it in the same run (below). **Corrected:** the 3 and 5 Dec N-E1 line
+  ("none exists" at each other code 0–9) read an error as "none" (**READ** `scripts/part-e-readings.php:143-150`): at 9
+  it was never measured.
 - **MEASURED** (31 Dec, N-SU6), for the 33 clients only: integer `id`, integer `status` and the asked integer
   `clientId` on every row (§1.1). Standings `existing` and `former` were both judged. By the code (**READ**
   `CustomerStanding.php:55-66`), `existing` needs a row at 1 or 3, and `former` rows only at 2 or 5. So the filtered
@@ -674,16 +680,39 @@ Results, counts and codes only:
 - (d), one word per client: honoured; "not telling" (the client's (a) holds no row at a code other than 1);
   ignored; differs; `statuses[]=1` itself ignored; refused by the rule; or not read.
 
-**CLEAN**: zero missing for every code, zero cut, and a control at each code that (b) or (c) shows exists: at least
-one sampled client whose (a) holds a row at that code. A code that exists nowhere is "none exists", not a missing
-control. On Uganda today that would be every code but 1 and 2 (N-E1). And nothing holds the reading back:
-- N-SP4 is INDETERMINATE, never CLEAN, when (b) is incomplete (below), a code asking did not settle, a (c) or (d)
-  answer is refused by the rule, uCRM ignores `statuses[]` in (c) or `statuses[]=1` in (d), a code that exists has
-  no control and no sampled client is found missing a row there (a code found missing needs no control: it is NOT
-  CLEAN), a sampled client's (a) was not read, no code exists at all, asking by code says none exists where an
-  answer holds one, or (with `--after`) the copy and the installed read differ;
-- and PARTIAL when a sampled client was not asked, a (c) or (d) answer was not had, a chat number's client could not
-  be identified or read, the readings of a client stopped on an error, or the sample was not read to its end.
+**CLEAN**: zero missing for every code, zero cut, and a control at each code that (b) or (c) shows exists: at least one
+sampled client whose (a) holds a row at that code. A code that exists nowhere is "none exists", not a missing control;
+code 9 may instead read "refused by uCRM", only under its own rule (below). On Uganda on 2 Jan 2027 "none exists" was 0
+and 3–8, and uCRM refused 9 (§7.5). And nothing holds the reading back:
+- N-SP4 is INDETERMINATE, never CLEAN, when (b) is incomplete (below), a code asking did not settle (a refusal at 9
+  under the rule below settles it), a code other than 9 is refused, the probe form shows no row at a code the full list
+  shows, (c) at a code a sampled client's (a) holds lacks one of those rows, a (c) or (d) answer is refused by the rule,
+  uCRM ignores `statuses[]` in (c) or `statuses[]=1` in (d), a code that exists has no control and no sampled client is
+  found missing a row there (a code found missing needs no control: it is NOT CLEAN), a sampled client's (a) was not
+  read, no code exists at all, asking by code says none exists where an answer holds one, or (with `--after`) the copy
+  and the installed read differ;
+- and PARTIAL when a sampled client was not asked, a (c) or (d) answer was not had (a (c) answer at 9 refused under the
+  rule is not counted), a chat number's client could not be identified or read, the readings of a client stopped on an
+  error, or the sample was not read to its end.
+
+**A code uCRM refuses: code 9 only (Q11, decided 2 Jan 2027).** The reader names the one code that may be read so
+(`REFUSABLE = [9]`). Code 9 reads "refused by uCRM", never "none exists", only when all of these hold in the same run:
+every request at 9 (the probe and each sampled client's (c)) answered HTTP 400, and none answered otherwise (another
+HTTP code, no connection, not asked); every other code's probe and (c) answered; the two controls below hold; the full
+list was read to its end and holds no row at 9, and no (a) or (c) answer holds one; and 9 is none of 1, 2, 3 and 5, the
+codes the plugin relies on. Otherwise 9 is "not settled", INDETERMINATE, as before. A refusal at any other code is never
+"refused": INDETERMINATE, so a new refusal (after a uCRM upgrade, say) is never taken in silently. The refused code
+stands in CLEAN's own line (`CLEAN — …; code 9 refused by uCRM`), and "none exists at" lists only the codes that
+answered empty.
+
+**Controls added on 2 Jan 2027** (corrections, no decision: the first run showed them missing, §7.5):
+- the probe form `statuses[]=k&limit=1` is also asked at each code the full list shows, and must return a row at that
+  code: otherwise INDETERMINATE (the probe form shows no row where the list shows one). On Uganda that is two more
+  requests;
+- for each sampled client, (c) at each code its (a) holds must hold every row (a) holds there: otherwise INDETERMINATE;
+- (c)'s failures are printed by code and kind, not only as a total;
+- a limit, not a control: the installed client decodes an empty JSON object and an empty list alike (**READ**
+  `lib/CrmApiClient.php:444-450`, `:487-489`), so "none" cannot tell them apart.
 
 With no client in the sample at all, N-SP4 reads `INDETERMINATE (no client in the sample)` (with `; the sample not
 read` before the `)` when the sample was not read to its end) and judges nothing.
@@ -1373,6 +1402,10 @@ All of these, after deployment:
 That is the evidence the owner needs; it switches nothing by itself. Switching Part U on is the owner's act (Part U
 alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs it too, and S1's rule (§3).
 
+**2 Jan 2027 (§7.5).** With the reader as it ran (`4b80754842f1`), uCRM's HTTP 400 at code 9 made N-SP4 INDETERMINATE,
+so this list could not be met on this uCRM, before or after deployment. Q11 (decided 2 Jan) lets code 9 read "refused by
+uCRM" under its rule (§5); the `--after` run of §7.4 step 4 (a) uses the reader that carries it.
+
 ### 7.4 The owner's steps
 
 1. Run the readings script on Uganda, as root, on its own (read only), from `/opt/dishnet`, after bringing the script
@@ -1444,6 +1477,33 @@ alone, Part E off: AC-O2 (a)). Part V needs the same N-SP4 result. Part E needs 
    nothing until you are told that all of it holds against §7.3; then switching Part U on is yours, Part U alone: Part E
    and Part V stay off (§7.3, AC-O2 (a)).
 
+### 7.5 The first run, 2 Jan 2027 (Uganda, before deployment)
+
+Run by the owner at 07:41 UTC, read only (installed `3dceff8`, the reader `4b80754842f1`); exit 3. Counts only. The text
+sent was the terminal, not `cat` of the log: it carries the same lines, and nothing secret.
+
+- **The requests:** 490 uCRM GETs in 51 s, the slowest 0.8 s; 0 refused, 0 not asked. 43 failed: 21 HTTP 405 on
+  `clients/{id}/services` (N-SP2), 1 HTTP 400 on `clients/services?statuses[]=9&limit=1` (N-SP4 (b)), and 21 HTTP 400 on
+  `clients/services?clientId=N&…`. By the log's counts each of those 21 is a (c) request, one per sampled client; at
+  which code is not printed (INFERRED 9; not 1 or 3, since N-SP7 reads made). The reader now prints it (§5).
+- **N-SP1:** all three configurations read `ucrm.json`. **N-SP5:** Parts U, E and V off; the shadow and install
+  authorisation on; S6's client not built; `ai_tools_token` absent.
+- **The sample:** 100 of 100 numbers read; 15 clients from the chats and 6 from the full list, 21 in all.
+- **N-SP2:** HTTP 405 for all 21, as on 31 Dec. **N-SP3:** CLEAN, 21 read, the control 8 clients holding a service.
+- **N-SP4:** INDETERMINATE and PARTIAL, for code 9 alone: missing none, cut 0, codes that exist 1 and 2, with a control
+  at each; the full list 74 rows, at 1 (52) and 2 (22); an empty answer at 0 and 3–8; HTTP 400 at 9. Had 9 answered
+  empty, the same code would read CLEAN on this data (a read-only review ran the reader's own N-SP4 lines over data of
+  the log's counts). (d): `status[]=1` ignored for 7 clients, not telling for 14. So uCRM ignores the singular
+  `status[]=1` with `clientId`, and §3.1's inference about `InvoiceReminders` is now **MEASURED**; it decides nothing
+  (§5), and the fix filters locally.
+- **N-SP7:** 510 clients read, 448 of them leads; 42 clients with a live service, all in the client list; 0 leads hold a
+  live service; the control holds. **Q3 is (2)** (§9).
+- **N-SP6:** 33 applications read; none was cancelled with End service or Suspend only and a uCRM client. Nothing to
+  check by hand, and no private file. So the KYC cancel's false "CRM services ended." or "suspended." (§1.4, S4) touched
+  no client on Uganda, as far as the book shows.
+- **What follows:** Q11 (§9) and the controls of §5 go into the reader, with harness scenarios and weakened copies,
+  before §7.4 step 4 (a). No re-run before deployment is needed: the fix does not wait for N-SP4 (§5).
+
 ## 8. Risks, and what is deliberately not changed
 
 Risks:
@@ -1507,6 +1567,9 @@ Not changed, deliberately:
 > - **Q3: (2) only if N-SP7 counts 0 uCRM leads holding a live service, with its control holding; otherwise (1).**
 >   The readings decide it; the owner is told which.
 > - **Q4 to Q10:** accepted as recommended.
+>
+> **Decided 2 Jan 2027:** **Q11: code 9 may read "refused by uCRM"**, under the rule of §5 (the owner's answer:
+> "Count 9 as refused").
 
 Most consequential first. Each has a recommended answer.
 
@@ -1589,6 +1652,10 @@ other code uses it, and its answer is unmeasured.
 
 **Q10. Measure whether the per-client path takes only POST (an `OPTIONS` request)?** It widens a GET-only reader.
 **Recommended: no.** The fix does not depend on it.
+
+**Q11. uCRM refuses code 9 (HTTP 400, §7.5): how does N-SP4 treat it?** (a) As "refused by uCRM", code 9 only, under
+same-run controls (§5); (b) keep it blocking: then N-SP4 cannot read CLEAN on this uCRM, and §7.3 cannot be met.
+**Recommended: (a). Decided 2 Jan 2027: (a).**
 
 ## 10. What this fix unblocks, and what it depends on
 

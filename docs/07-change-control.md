@@ -18614,3 +18614,10 @@ applied there too, and stays empty.
      designed separately, next; on a refused read, uCRM's own lead flag keeps the sign-up posture only if N-SP7
      counts no uCRM lead holding a live service; Q4 to Q10 accepted. Next: the shared read's file, then the
      readings script, for the owner to run.
+   - **The readings ran 2 Jan 2027 07:41 UTC** (read only, before deployment; root docs/83 §7.5): 490 uCRM GETs, 0
+     refused. N-SP2: HTTP 405 for all 21 sampled clients; N-SP3 CLEAN; N-SP7: 0 uCRM leads hold a live service, so Q3 is
+     (2); N-SP6: none of the 33 applications was cancelled with End service or Suspend only, so nothing to check by
+     hand, and the false "CRM services ended." touched no client. N-SP4 INDETERMINATE for one cause: uCRM answers HTTP
+     400 to `statuses[]=9`, which the 3 and 5 Dec N-E1 reading had counted as "none" (corrected in root docs/81 and
+     docs/83). Decided by the owner the same day (Q11): code 9 may read "refused by uCRM", under same-run controls, code
+     9 only. Part U stays off.

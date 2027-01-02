@@ -4328,6 +4328,10 @@ lacked. Fixed, with each book section isolated so one failure no longer stops th
   - 55 services in all: **code 1 — 37 services (32 clients); code 2 — 18 services (17 clients)**;
   - asked directly for each code 0 and 3–9, uCRM holds none. **No service has code 3 or 4 today: there is no suspended
     service to observe.**
+    **Corrected 2 Jan 2027 (root `docs/83` §5, §7.5):** N-E1 counted any answer that was not a row at the code asked, an
+    error included, as none (`scripts/part-e-readings.php:143-150`). On 2 Jan uCRM answered HTTP 400 at code 9, so
+    "none" at 9 was never measured. At 0 and 3–8 the 2 Jan reading found empty answers, and "no service at 3 or 4"
+    stands on that reading.
   - The owner is reading the word uCRM shows for each of the two examples (they are in the owner's log, not here).
     **Code 1: "ACTIVE"; code 2: "ENDED"**, each on the example service's own page (`/crm/client/service/<id>`; two
     screenshots, 3 Dec). **N-E1 is complete.**
@@ -4392,6 +4396,7 @@ the first.
 N-U1, §Z.1.5 and §Z.2.4). Counts only; the owner's log holds the example ids, not this file.
 - **N-E1:** 58 services: **code 1 — 40 services (35 clients); code 2 — 18 services (17 clients)**. Asked directly for
   each other code 0–9: none exists. Still no suspended service; `LIVE_STATUSES` stays `[1, 3]`.
+  **Corrected 2 Jan 2027:** as on 3 Dec (above): at 9 this "none" was never measured (root `docs/83` §5, §7.5).
 - **N-E4:** code 1: 7 clients with `clientType` 1 and 28 with `clientType` 2, none `isLead`; code 2: 2, 10, and 5
   absent from the client list, as on 3 Dec.
 - **N-E2:** the settings, the lines and their hand-over targets are unchanged. States: `new` 5055, `human_active` 1008
