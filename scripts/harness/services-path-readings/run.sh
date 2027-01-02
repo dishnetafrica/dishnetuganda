@@ -254,7 +254,19 @@
 #       S186 the probe's row at a code left out, its client never sampled (x0 hidden0str): the leaves-out check
 #       decides, the lacking-row check has nothing to name. And S99 (N-SP4's none exists INDETERMINATE, exactly, and
 #       for the owner) and S166 (the row with no integer code, its client not sampled: nochat405) assert them.
-# then weakened copies of the reader (R1-R281) and of the wrapper (X1-X106) — each must be caught, and each run must
+#   Round 21 — the probe form's control's row, "none exists" against any answer's row, --after's copy not reading
+#       (root docs/83 §5, §7.1): S187 the probe form's control returning at code 1 a row of a client the full list
+#       holds none for (ctlout1): (b)'s LACKS line; beside the 2 Jan shape INDETERMINATE at 9 naming code 1, never
+#       refused; alone N-SP4 CLEAN and N-SP7 INDETERMINATE, exactly    S188 "none exists" at 5 where only an answer
+#       that ignored the filter holds a row there (cign5): N-SP4's none exists INDETERMINATE, the contradiction
+#       naming 5; without cign5 none exists at 0, 5, 8    S189 --after, the 2 Jan shape, the copy not reading one (a)
+#       the installed read reads: INDETERMINATE at 9 (an (a) not read), never refused    S190 the lacking-row reason
+#       over two codes, in code order, the client lacking the higher code sampled first. And S6, S7, S69, S129, S141
+#       and S185 (N-SP3 --after's label; the key where both read and their rows differ), S1, S119, S161 and S175 (the
+#       requests line's nouns), S44 (the PARTIAL's words), S161 (the probe's own family), S58 and S59 (no PHP notice
+#       in the comparison's and S6's cases' own runs, every error level reported) and S130 (N-SP7's owner line naming
+#       the control's row too) assert them.
+# then weakened copies of the reader (R1-R292) and of the wrapper (X1-X106) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -306,7 +318,16 @@
 # shapes), each judged by what its change prints, with R253 moved onto nochat405 (the client whose row the list
 # gives a string clientId not sampled) and R269 onto S186's shape, since round 19's check decides S166's bstrlead
 # and S177's hidden5 first, and R255 judged by the reason that replaces its own: with the lacking-row check, the
-# probe form's control shown at no code can no longer let a refusal through.
+# probe form's control shown at no code can no longer let a refusal through; R282-R292 round 21's (Q11's check on the
+# control's row dropped, on S187's shape, and N-SP7's count of it; $contra without $rowAt, on S188's; Q11's "an (a)
+# not read" without the copy's own (a), on S189's; N-SP3 --after's label back, and the key without "(their rows
+# differ)", on S6's and S69's; the probe back in the services list's family, on S161's; the requests line's nouns back
+# to round 18's, on S1's, and the PARTIAL's words back, on S44's; the lacking-row codes not sorted, on S190's; a
+# deprecation where the comparison and S6's cases load the rule, judged by S58's and S59's notice checks), each
+# judged by what its change prints, with R35, R63 and R153 judged by N-SP7's own line (on bomit6001 the probe form's
+# control returns 6001's code-1 row too, which keeps Q3 at (1) and joins the owner line), R275, R279 and R280 by the
+# control's-row reason that now follows the lacking-row check on their shapes, and R151's and R184's anchors given
+# the comparison's fourth field.
 # A copy that could not be made, or was never run, is never
 # judged (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
@@ -315,7 +336,9 @@
 # and the wrapper's, rdalone and trap_run too); since round 18 of a deprecation too: the reader's php reports every
 # error level (the fake docker and rdalone add error_reporting=-1; the wrapper's own line is unchanged). The runs that
 # provoke one on purpose are named, each with its reason; S176, S181 (a deprecation) and S182 (trap_run) are its
-# controls. The copies run outside the scenarios and are not checked: a copy's change may provoke one.
+# controls. Since round 21 S58 and S59 check their own runs of the comparison and of S6's cases too, every error level
+# reported (R292 their control). The copies run outside the scenarios and are not checked: a copy's change may
+# provoke one.
 #
 # Every block declares how many assertions it makes, and a block that makes another number FAILS. A command the harness
 # cannot find is recorded and FAILS at the end, and every helper must be defined before the first scenario. Not
@@ -739,7 +762,7 @@ N4NOTE=' ("honoured", "ignored", "differs" and "not telling" are for the reminde
 # round 17: the probe form's control when every request by code answers a JSON object (probeobj: S125, R259)
 N4CTLOBJ="  the probe form's control, at each code 0-9 the full list shows: not shown at 1 (an answer that is not a list of records), 2 (an answer that is not a list of records), 3 (an answer that is not a list of records), 4 (an answer that is not a list of records), 5 (an answer that is not a list of records), 6 (an answer that is not a list of records), 7 (an answer that is not a list of records)"
 N4SAMPLENR="  N-SP4: PARTIAL — missing none; cut 0; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8, 9; (d) ignored: 6 · not telling (no row at another code): 1${N4NOTE} — PARTIAL (the sample not read)"
-REQ='  uCRM: 177 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)'
+REQ='  uCRM: 177 GET, 5 answered from memory, 11 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11), 0 not asked (this run'"'"'s limits), 0 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)'
 # round 9 (R1): the Part U lines name each step root docs/83 §7.4 step 4 needs (round 8's kept: R197 puts it back)
 PARTU0="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.4 step 4 needs, each once you are told, this script with --after, the revised Part U check (the 31 Dec one does not count), a day of the worker's log and a look at Customer 360; this run switches nothing"
 PARTU08="  Part U: not decided by this run, and it stays off — after deployment, root docs/83 §7.3 needs this script with --after and the revised Part U check (the 31 Dec one does not count); this run switches nothing"
@@ -760,7 +783,7 @@ PUXI="== Part U, this script's part: NOT held — the log may be incomplete, and
 PUXI8="== Part U, this script's part: NOT held — the log is incomplete, and root docs/83 §7.3 needs exit 0: Part U stays off, whatever the block above says — send the log, and run this with --after again only when told =="   # round 8's (X90)
 NCASK="== NOT CLEAN: whether N-SP6 wrote a private file could not be checked in the container: none was kept here — send the log =="
 INTL="== interrupted: the readings were stopped by a signal (exit 130, INT) — the log above is incomplete; the last line says what was cleaned up — send the log =="
-S129DIFF="  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 0 agree; DIFFER on 11: copy \"read\", installed \"threw RuntimeException\": 11"
+S129DIFF="  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 0 agree; DIFFER on 11: copy \"read\", installed \"threw RuntimeException\": 11"
 # round 7: N-SP6's instruction names the words it counts, in that order (root docs/83 §7.1, N-SP6); round 9 (R3): the
 # private file named below the == done: … == line, the ids line saying so; nothing to check by hand when none is counted
 N6HT=' — check each %s client by hand in uCRM, from the private file named below the == done: … == line (root docs/83 §7.4; Q2'\''s check)'
@@ -1015,7 +1038,7 @@ instlib; run_wrap "$WRAP" --after
 check "$RC" 0 "S6: exit 0"
 has "$OUT" " — read only — after deployment (--after) ==" "S6: the header says --after"
 has "$OUT" "  the installed lib/UcrmClientServices.php (F-109-S1): present — --after: it reads every sampled client beside this script's copy" "S6: the installed rule found"
-has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 11 agree" "S6: agree on every client"
+has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 11 agree" "S6: agree on every client"
 has "$OUT" "  N-SP3 --after: the copy and the installed read agree on 11, differ on none" "S6: for the owner"
 has "$OUT" "  not run with --after: its question is answered before the release (root docs/83 §7.2, §7.4)" "S6: N-SP6 not run"
 check "$PRIVF" "" "S6: no private file"
@@ -1035,7 +1058,7 @@ uninstlib
 scen S7 "--after: an installed rule that reads a status given as a string" 7
 cp "$BUILDLIB" "$SB/lib-weak.php"; edit "$SB/lib-weak.php" "if (!is_int(\$row['status'] ?? null))" "if (!isset(\$row['status']))"
 instlib "$SB/lib-weak.php"; build strstatus; run_wrap "$WRAP" --after; build; uninstlib
-has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"read\": 1" "S7: the difference counted, by its reasons"
+has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"read\": 1" "S7: the difference counted, by its reasons"
 has "$OUT" "  INDETERMINATE — the copy and the installed read differ: one of them is not the rule" "S7: INDETERMINATE"
 has "$OUT" "  N-SP3 --after: the copy and the installed read agree on 10, DIFFER on 1 — INDETERMINATE" "S7: for the owner"
 has "$OUT" "  INDETERMINATE — --after: the copy and the installed read differ on 1 client(s)" "S7: N-SP4 INDETERMINATE for the same reason, said under N-SP4"
@@ -1352,7 +1375,7 @@ check "$RC" 3 "S43: exit 3"
 
 scen S44 "an id the reader's paths refuse" 3
 build bigid; run_wrap "$WRAP"; build
-has "$OUT" "  PARTIAL — a request was refused by this reader: something asked for what this reader does not allow" "S44: PARTIAL"
+check "$(grep -cxF -- "  PARTIAL — a request or a call to the store was refused by this reader: something asked for what this reader does not allow" <<< "$OUT")" 1 "S44: PARTIAL, exactly (round 21: a request or a call to the store)"
 check "$RC" 3 "S44: exit 3"
 privacy "$OUT" "S44"
 
@@ -1472,10 +1495,11 @@ has "$OUT" "  INDETERMINATE — not read, or its controls do not hold: install a
 check "$RC" 3 "S57: exit 3"
 
 # ── S58: the comparison case ─────────────────────────────────────────────────────────────────────────────────────────
-scen S58 "the comparison case: the build's rule beside the script's copy, over step 1's table" 23
-CMP="$(php -d display_errors=stderr "$HERE/compare.php" "$BUILDLIB" "$READ" 2>&1)"; CRC=$?
+scen S58 "the comparison case: the build's rule beside the script's copy, over step 1's table" 24
+CMP="$(php -d error_reporting=-1 -d display_errors=stderr "$HERE/compare.php" "$BUILDLIB" "$READ" 2>&1)"; CRC=$?   # round 21: every level
 check "$CRC" 0 "S58: the unchanged copy agrees with the build on every case (the control)"
 has "$CMP" "compare: 185 ok, 0 failed" "S58: every assertion"
+check "$(phpnotes "$CMP")" 0 "S58: round 21: no PHP notice, warning, deprecation or error in the comparison's own run, every error level reported (R292 its control)"
 for id in C02 C03 C04 R30 R31 R19 R29; do has "$CMP" "  ok   $id " "S58: $id run and agreed"; done
 cmpcopy() {  # $1 id, $2 what, then anchor/replacement pairs on a copy of the reader: the comparison must fail on it
   local id="$1" what="$2"; shift 2; local f="$SB/k-$id.php"; cp "$READ" "$f"
@@ -1512,10 +1536,11 @@ o="$(sed 's/^if (defined(.SPR_RULE_ONLY.)) return;$/\/\/ no return/' "$READ" > "
 if grep -qE '^compare: [0-9]+ ok, [1-9][0-9]* failed$' <<< "$o" || ! grep -q '^compare: ' <<< "$o"; then ok "S58: a script that does not return after its rule is refused"; else bad "S58: a script that does not return after its rule is refused" "$(tail -3 <<< "$o")"; fi
 
 # ── S59: S6's copied lines ───────────────────────────────────────────────────────────────────────────────────────────
-scen S59 "S6's copied lines: byte for byte, over a table, the plain-function control, weakened copies" 8
-S6O="$(php -d display_errors=stderr "$HERE/s6cases.php" "$READ" "$P/lib/WaAutoReplyService.php" "$P/lib/CrmApiClient.php" 2>&1)"; S6RC=$?
+scen S59 "S6's copied lines: byte for byte, over a table, the plain-function control, weakened copies" 9
+S6O="$(php -d error_reporting=-1 -d display_errors=stderr "$HERE/s6cases.php" "$READ" "$P/lib/WaAutoReplyService.php" "$P/lib/CrmApiClient.php" 2>&1)"; S6RC=$?
 check "$S6RC" 0 "S59: the unchanged copy passes every case (the control)"
 has "$S6O" "s6: 21 ok, 0 failed" "S59: every assertion"
+check "$(phpnotes "$S6O")" 0 "S59: round 21: no PHP notice, warning, deprecation or error in S6's cases' own run, every error level reported (R292 its control)"
 check "$(sed -n 696,700p "$P/lib/WaAutoReplyService.php" | sha256sum | cut -c1-16)" \
       "$(php -r 'define("SPR_RULE_ONLY", 1); require $argv[1]; echo SPR_S6_LINES, "\n";' "$READ" | sha256sum | cut -c1-16)" "S59: the copy is :696-700, byte for byte (by its own hash)"
 has "$S6O" "  ok   the control: run as a plain function, the same lines give no client for \"both keys set\" — that case fails them" "S59: the plain-function form fails 'both keys set'"
@@ -1621,7 +1646,7 @@ check "$RC" 3 "S68: exit 3"
 scen S69 "--after: an installed rule that drops code 5: N-SP4 judged on the installed read" 5
 cp "$BUILDLIB" "$SB/lib-drop5.php"; edit "$SB/lib-drop5.php" "        return UcrmServicesResult::read(\$answer);" "        return UcrmServicesResult::read(array_values(array_filter(\$answer, fn(\$r) => \$r['status'] !== 5)));"
 instlib "$SB/lib-drop5.php"; run_wrap "$WRAP" --after; uninstlib
-has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1" "S69: the rows differ"
+check "$(grep -cxF -- "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\" (their rows differ): 1" <<< "$OUT")" 1 "S69: the rows differ, and the key says so, exactly (round 21)"
 has "$OUT" "  --after: (a) is judged on the installed UcrmClientServices::read" "S69: said"
 has "$OUT" "  missing, by code (clients whose (a) lacks a row (b) or (c) holds): 5: 1" "S69: the installed read's missing row"
 has "$OUT" "  INDETERMINATE — --after: the copy and the installed read differ on 1 client(s)" "S69: N-SP4 INDETERMINATE"
@@ -2172,16 +2197,16 @@ TOOLS_SAVE="$TOOLS_AT
         try { \$this->store->save('kyc_config.json', []); } catch (\\Throwable \$e) { }"
 scen S119 "the installed DishNetTools asking for a write, another stored file, or a save: refused, counted, PARTIAL (the requests), exit 3" 10
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_WRITE" && run_wrap "$WRAP"; librestore
-has "$OUT" " 1 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)" "S119: a write: refused, counted"
+has "$OUT" " 1 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)" "S119: a write: refused, counted"
 has "$OUT" "  the sample: STOPPED (LogicException, above)" "S119: a write: refused by the reader's own exception, which stops the sample"
 has "$OUT" ", the requests) — send the log ==" "S119: a write: named at the end"
 check "$RC" 3 "S119: a write: exit 3"
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_LOAD" && run_wrap "$WRAP"; librestore
-has "$OUT" " 0 refused by this reader (must be 0) · the store: 9 refused by this reader (must be 0)" "S119: another stored file: refused, counted"
+has "$OUT" " 0 request(s) refused by this reader (must be 0) · the store: 9 call(s) refused by this reader (must be 0)" "S119: another stored file: refused, counted"
 has "$OUT" "== done: 1 reading(s) NOT READ, PARTIAL or INDETERMINATE (the requests) — send the log ==" "S119: another stored file: named at the end"
 check "$RC" 3 "S119: another stored file: exit 3"
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_SAVE" && run_wrap "$WRAP"; librestore
-has "$OUT" " 0 refused by this reader (must be 0) · the store: 9 refused by this reader (must be 0)" "S119: a save: refused, counted"
+has "$OUT" " 0 request(s) refused by this reader (must be 0) · the store: 9 call(s) refused by this reader (must be 0)" "S119: a save: refused, counted"
 has "$OUT" "== done: 1 reading(s) NOT READ, PARTIAL or INDETERMINATE (the requests) — send the log ==" "S119: a save: named at the end"
 check "$RC" 3 "S119: a save: exit 3"
 
@@ -2337,11 +2362,11 @@ check "$RC" 3 "S129: exit 3"
 has "$OUT" "$S129DIFF" "S129: each side as it happened: the copy read, the installed read threw"
 hasnt "$OUT" "another reason (not printed)" "S129: neither side another reason"
 build a500; instlib "$SB/lib-th.php"; run_wrap "$WRAP" --after; uninstlib; build
-has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 0 agree; DIFFER on 11: copy \"HTTP 500\", installed \"threw RuntimeException\": 1 · copy \"read\", installed \"threw RuntimeException\": 10" "S129: the copy's own reason where it did not read"
+has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 0 agree; DIFFER on 11: copy \"HTTP 500\", installed \"threw RuntimeException\": 1 · copy \"read\", installed \"threw RuntimeException\": 10" "S129: the copy's own reason where it did not read"
 
 scen S130 "N-SP7: a sampled client's (c) at a live code empty and the full list leaving its row out; a code-3 row with a string clientId, code 3 hidden" 3
 build bomit6001 cempty1; run_wrap "$WRAP"; build
-has "$OUT" "  N-SP7: INDETERMINATE (the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1)" "S130: held by (a) alone: INDETERMINATE"
+has "$OUT" "  N-SP7: INDETERMINATE (the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1; the full services list lacks the live service row the probe form's control returned at code(s) 1)" "S130: held by (a) alone: INDETERMINATE (round 21: the probe form's control returned that row, 6001's at 1, too)"
 build hidden3 nochat404 probestr3; run_wrap "$WRAP"; build
 has "$OUT" "  N-SP7: INDETERMINATE (the full services list leaves out live code(s) 3)" "S130: code 3 hidden, its probe row's clientId a string: INDETERMINATE"
 check "$RC" 3 "S130: exit 3"
@@ -2445,7 +2470,7 @@ check "$RC" 3 "S140: exit 3"
 scen S141 "--after, an installed read refusing with an empty reason: that side is \"failed\", never \"read\"" 3
 cp "$BUILDLIB" "$SB/lib-empty.php"; edit "$SB/lib-empty.php" "return UcrmServicesResult::refused('a row with no integer status');" "return UcrmServicesResult::refused('');"
 instlib "$SB/lib-empty.php"; build strstatus; run_wrap "$WRAP" --after; build; uninstlib
-has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1" "S141: the installed side \"failed\", its reason empty"
+has "$OUT" "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"failed\": 1" "S141: the installed side \"failed\", its reason empty"
 hasnt "$OUT" "installed \"read\"" "S141: never \"read\" for a side that did not read"
 check "$RC" 3 "S141: exit 3"
 
@@ -2656,7 +2681,7 @@ N4Q="  INDETERMINATE — HTTP 400 at code "
 N4CLASH="  INDETERMINATE — REFUSABLE shares code(s) 3 with LIVE or ENDED: no code is read \"refused by uCRM\""
 N4NC9="  N-SP4: NOT CLEAN — missing 2: 1; cut 1; codes that exist 1, 2, 3, 4, 5, 6, 7; none exists at 0, 8; code 9 refused by uCRM; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE}"   # round 17: S170
 # N4CTL0: defined before S32 since round 18, where first used
-REQ400='  uCRM: 177 GET, 5 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run'"'"'s limits), 0 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)'
+REQ400='  uCRM: 177 GET, 5 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run'"'"'s limits), 0 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)'
 
 scen S161 "Q11 (H1): the 2 Jan shape (the probe at 9 and every (c) at 9 answer HTTP 400, every other request answers): CLEAN, code 9 refused by uCRM, exit 0; with --after, Part U's held; beside it the default run (H12): CLEAN, exactly, with the probe form's control" 27
 run_wrap "$WRAP"
@@ -2676,7 +2701,7 @@ check "$(cx "$N4REFCL")" 1 "S161 (H1): CLEAN, code 9 refused by uCRM, exactly"
 check "$(cx "$N4REFOWN")" 1 "S161 (H1): N-SP4 for the owner, exactly"
 check "$(refd)" 5 "S161 (H1): the refusal said five times — refused at, (c), CLEAN, the owner's line, the requests line (refd()'s control)"
 check "$(cx "$REQ400")" 1 "S161 (H1): the requests: 23 failed (11 HTTP 405, 12 HTTP 400 read by N-SP4 as refused), exactly"
-check "$(cx "  failed or not JSON, services by clients/services?clientId=: HTTP 400: 11"):$(cx "  failed or not JSON, the services list: HTTP 400: 1")" "1:1" "S161 (H1): the failures by path: 11 with clientId=, 1 on the services list (the probe)"
+check "$(cx "  failed or not JSON, services by clients/services?clientId=: HTTP 400: 11"):$(cx "  failed or not JSON, services asked by code: HTTP 400: 1"):$(grep -c 'failed or not JSON, the services list' <<< "$OUT")" "1:1:0" "S161 (H1): the failures by path: 11 with clientId=, 1 asked by code (the probe: round 21, its own family, never the services list's)"
 check "$(grep -cE '^  (PARTIAL|INDETERMINATE) — ' <<< "$OUT")" 0 "S161 (H1): no PARTIAL and no INDETERMINATE line anywhere"
 check "$(grep -cE 'exists at:? 0, 8, 9' <<< "$OUT")" 0 "S161 (H1): never \"none exists\" at 9"
 has "$OUT" "== done: every reading made — send the log ==" "S161 (H1): every reading made"
@@ -2684,7 +2709,7 @@ check "$(lastowner)" "$PARTU0" "S161 (H1): Part U: not decided by this run (befo
 check "$RC" 0 "S161 (H1): exit 0"
 build r400k9; instlib; run_wrap "$WRAP" --after; uninstlib; build
 check "$(cx "$N4REFOWN")" 1 "S161 (H1, --after): N-SP4 for the owner, exactly"
-check "$(cx "  uCRM: 176 GET, 11 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run's limits), 0 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)")" 1 "S161 (H1, --after): the requests, exactly"
+check "$(cx "  uCRM: 176 GET, 11 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run's limits), 0 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)")" 1 "S161 (H1, --after): the requests, exactly"
 check "$(lastowner)" "${PARTUP}${PARTUH}" "S161 (H1, --after): Part U, this script's part: held, if the log's == exit N == line below reads == exit 0 =="
 hasnt "$OUT" "$PUANY" "S161 (H1, --after): exit 0: no NOT held from the wrapper"
 check "$(cx "== exit 0 ==")" 1 "S161 (H1, --after): the log's == exit 0 == line"
@@ -2913,7 +2938,7 @@ check "$(cx "  asked by code, none exists at: 0, 8, 9 (INDETERMINATE: the probe 
 check "$(cx "  none exists at: INDETERMINATE")" 1 "S175 (probe500k3): N-SP4: none exists INDETERMINATE, exactly"
 check "$(cx "${N4OWNI}INDETERMINATE; (d) ignored: 6 · not telling (no row at another code): 5${N4NOTE} — INDETERMINATE: the probe form's control not had at code(s) 3 (HTTP 500)")" 1 "S175 (probe500k3): N-SP4 for the owner, exactly"
 build r400k9 percli; run_wrap "$WRAP"; build
-check "$(cx "  uCRM: 177 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run's limits), 0 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)")" 1 "S175 (percli, the 2 Jan shape): the requests: no HTTP 405, the 12 HTTP 400 read as refused, exactly"
+check "$(cx "  uCRM: 177 GET, 5 answered from memory, 12 failed (no connection or an HTTP error) (of them, HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run's limits), 0 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)")" 1 "S175 (percli, the 2 Jan shape): the requests: no HTTP 405, the 12 HTTP 400 read as refused, exactly"
 check "$(cx "$N4REFD")" 1 "S175 (percli, the 2 Jan shape): refused by uCRM at 9, exactly"
 
 scen S176 "round 17 (F5): the PHP notice check's control — phpnotes() on each form; a probe copy that provokes seven warnings (the control's not-a-list branch dropped, on probeobj) is recorded, then its record removed" 4
@@ -3012,7 +3037,7 @@ build r400k9 leadlive bstrlead; run_wrap "$WRAP"; build
 check "$(cx "$N4LK1"):$(grep -c 'the full list holds 1 row(s) with no integer clientId' <<< "$OUT")" "1:0" "S184 (bstrlead, 6005 sampled): INDETERMINATE at 9 naming code 1, exactly, before the reason on a row with no integer code (S166)"
 check "$(refd):$RC" "0:3" "S184 (bstrlead, 6005 sampled): never refused; exit 3"
 
-scen S185 "round 19 (G1): the row the list lacks held by one answer alone — the client's (a) (its (c) at 1 refused by the rule: crefk1), its (c) ((a) leaving it out: aomit6001), the installed read (--after, a copy of the rule planting a code-1 row for 6001) — INDETERMINATE at 9 naming code 1, never refused" 8
+scen S185 "round 19 (G1): the row the list lacks held by one answer alone — the client's (a) (its (c) at 1 refused by the rule: crefk1), its (c) ((a) leaving it out: aomit6001), the installed read (--after, a copy of the rule planting a code-1 row for 6001) — INDETERMINATE at 9 naming code 1, never refused" 9
 build r400k9 crefk1 bomit6001; run_wrap "$WRAP"; build
 check "$(cx "$N4LK1")" 1 "S185 ((a) alone): INDETERMINATE at 9, naming code 1, exactly"
 check "$(refd):$RC" "0:3" "S185 ((a) alone): never refused; exit 3"
@@ -3025,6 +3050,7 @@ cp "$BUILDLIB" "$SB/lib-aiplant.php"; edit "$SB/lib-aiplant.php" "        return
 instlib "$SB/lib-aiplant.php"; build r400k9 crefk1; run_wrap "$WRAP" --after; build; uninstlib
 check "$(cx "$N4LK1")" 1 "S185 (the installed read alone): INDETERMINATE at 9, naming code 1, exactly (S166's crefk1, with nothing planted: an (a) or (c) answer not read)"
 check "$(cx "  N-SP3 --after: the copy and the installed read agree on 10, DIFFER on 1 — INDETERMINATE")" 1 "S185 (the installed read alone): the planted row is the installed read's alone (the control), exactly"
+check "$(cx "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\" (their rows differ): 1")" 1 "S185 (the installed read alone): round 21: both read, their rows differ, and the key says so, exactly"
 check "$(refd):$RC" "0:3" "S185 (the installed read alone): never refused; exit 3"
 
 scen S186 "round 19: the 2 Jan shape beside a code the full list leaves out whose probe row's client is never sampled (x0 hidden0str: a string clientId) — the leaves-out check decides, the lacking-row check has nothing to name" 4
@@ -3033,13 +3059,60 @@ check "$(cx "  the full list LEAVES OUT code(s) 0: asked by code, uCRM holds a s
 check "$(cx "${N4Q}9, not \"refused by uCRM\": the full list leaves out code(s) 0 (asked by code): its lack of a row at 9 shows nothing")" 1 "S186: INDETERMINATE at 9 by the leaves-out check, exactly"
 check "$(grep -cF -- "$N4LK" <<< "$OUT")" 0 "S186: no sampled client's answer holds a row the list lacks"
 check "$(refd):$RC" "0:3" "S186: never refused; exit 3"
+
+# ── Round 21: the probe form's control's row the list lacks; "none exists" against any answer's row; --after's copy
+# ── not reading; the lacking-row codes in order (root docs/83 §5, §7.1)
+# round 21: defined where first used — S187, R35, R63, R153, R275, R279, R280, R282 and R283
+N4CLK="the full list lacks the row the probe form's control returned at code(s) "
+N4CLK1="${N4Q}9, not \"refused by uCRM\": ${N4CLK}1: its lack of a row at 9 shows nothing"
+N4CLKB="  the full list LACKS the row the probe form's control returned at code(s) 1"
+N7RL1="  INDETERMINATE — the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1"
+N7CLL1="  INDETERMINATE — the full services list lacks the live service row the probe form's control returned at code(s) 1"
+N7CLLOWN="  N-SP7: INDETERMINATE (the full services list lacks the live service row the probe form's control returned at code(s) 1) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
+scen S187 "round 21 (H1): the probe form's control returning, at code 1, a row of a client the full list holds none for (ctlout1: never sampled) — (b) says the list LACKS it; beside the 2 Jan shape INDETERMINATE at 9 naming code 1, never refused; alone N-SP4 CLEAN (its own CLEAN does not consult it) and N-SP7 INDETERMINATE" 9
+build r400k9 ctlout1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLKB")" 1 "S187 (the 2 Jan shape): (b): the list LACKS the control's row at 1, exactly"
+check "$(cx "$N4CLK1")" 1 "S187 (the 2 Jan shape): INDETERMINATE at 9, naming code 1, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S187 (the 2 Jan shape): no refused by uCRM at: line"
+check "$(refd):$RC" "0:3" "S187 (the 2 Jan shape): never refused; exit 3"
+build ctlout1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLKB")" 1 "S187 (alone): (b): the list LACKS the control's row at 1, exactly (the control)"
+check "$(cx "$N4CLEAN")" 1 "S187 (alone): N-SP4 CLEAN, exactly: its own CLEAN does not consult the control's row"
+check "$(cx "$N7CLL1"):$(cx "$N7RL1")" "1:0" "S187 (alone): N-SP7 INDETERMINATE for the control's live row at 1, exactly; no sampled client's row named"
+check "$(cx "$N7CLLOWN")" 1 "S187 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "== done: 1 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP7) — send the log =="):$RC" "1:3" "S187 (alone): N-SP7 alone not made; exit 3"
+
+scen S188 "round 21 (H2): \"none exists\" at 5 against the row an answer that ignored the filter holds (cign5: 6001's (c) at 4 returns its own code-5 row; omit5both cempty5 probe-empty5: nothing else holds 5) — N-SP4's none exists INDETERMINATE, the contradiction naming 5; without cign5 none exists at 0, 5, 8" 7
+build r400k9 omit5both cempty5 probe-empty5 cign5; run_wrap "$WRAP"; build
+check "$(cx "  asked by code, none exists at: 0, 5, 8")" 1 "S188: (b)'s own line: what asking said, exactly"
+check "$(cx "  none exists at: INDETERMINATE")" 1 "S188: N-SP4: none exists INDETERMINATE, exactly"
+check "$(cx "  INDETERMINATE — asked by code, uCRM said none exists at 5, yet an answer holds a service there")" 1 "S188: the contradiction line naming 5, exactly"
+check "$(grep -cF '; none exists at INDETERMINATE; ' <<< "$OUT"):$RC" "1:3" "S188: for the owner too; exit 3"
+build r400k9 omit5both cempty5 probe-empty5; run_wrap "$WRAP"; build
+check "$(cx "  none exists at: 0, 5, 8")" 1 "S188 (without cign5): none exists at 0, 5, 8, exactly (the control: the ignored answer's row is what contradicts)"
+check "$(grep -c 'yet an answer holds a service there' <<< "$OUT")" 0 "S188 (without cign5): no contradiction line"
+check "$RC" 0 "S188 (without cign5): exit 0"
+
+scen S189 "round 21 (H3): --after, the 2 Jan shape, the copy refusing one client's (a) that the installed read reads (S7's lib-weak, strstatus): an (a) the copy did not read is an (a) not read — INDETERMINATE at 9, never refused" 4
+instlib "$SB/lib-weak.php"; build r400k9 strstatus; run_wrap "$WRAP" --after; build; uninstlib
+check "$(cx "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"a row with no integer status\", installed \"read\": 1")" 1 "S189: the copy did not read one (a), the installed read did (the control), exactly"
+check "$(cx "$N4CRN")" 1 "S189: INDETERMINATE at 9: an (a) or (c) answer not read, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S189: no refused by uCRM at: line"
+check "$(refd):$RC" "0:3" "S189: never refused; exit 3"
+
+scen S190 "round 21 (H8): the lacking-row reason over two codes, in code order — 6003, sampled before 6004, lacks its code-5 row and 6004 its code-3 row (the 2 Jan shape, hidden3 hidden5 probe-empty3 probe-empty5)" 4
+build r400k9 hidden3 hidden5 probe-empty3 probe-empty5; run_wrap "$WRAP"; build
+check "$(cx "${N4Q}9, not \"refused by uCRM\": ${N4LK}3, 5: its lack of a row at 9 shows nothing")" 1 "S190: INDETERMINATE at 9, naming codes 3 and 5 in code order, exactly"
+check "$(cx "  INDETERMINATE — asked by code, uCRM said none exists at 3, 5, yet an answer holds a service there")" 1 "S190: a sampled client's answer holds each code (the control), exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S190: no refused by uCRM at: line"
+check "$(refd):$RC" "0:3" "S190: never refused; exit 3"
 ctclean
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
-check "$(cat "$SB/noterec" 2>/dev/null)" "" "no PHP notice, warning, deprecation or error over every run inside a scenario, every error level reported ($NOTERUNS runs; exempt: $(cut -d: -f1 "$SB/noteexempt" 2>/dev/null | sort -u | paste -sd, -))"
+check "$(cat "$SB/noterec" 2>/dev/null)" "" "no PHP notice, warning, deprecation or error over every run of the wrapper inside a scenario and of the reader alone there (rdalone), every error level reported — S58's and S59's own runs are judged in their blocks ($NOTERUNS runs; exempt: $(cut -d: -f1 "$SB/noteexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R281) and of the wrapper (X1-X106), each with its control"
+echo "-- the weakened copies of the reader (R1-R292) and of the wrapper (X1-X106), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -3137,7 +3210,7 @@ caught R33 "$(ny "$Q31")" "N-SP7: a live code asking did not settle, read as non
 build hidden3 probe-empty3; mkcopy R34 php "    \$hl = array_values(array_unique(array_merge(array_intersect(\$hidden, LIVE), array_diff(array_keys(\$seen), array_keys(\$bCodes)))));" "    \$hl = array_values(array_intersect(\$hidden, LIVE));" && run_wrap "$W"; build; r
 caught R34 "$(ny "$Q31")" "N-SP7: a live code a client's own answer holds, the full list not showing it, not seen: Q3 (2)"
 build bomit6001; mkcopy R35 php "    if (\$rowsLacking !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
-caught R35 "$(ny "$Q31")" "N-SP7: a live row the full list lacks for its client, not seen: Q3 (2)"
+caught R35 "$([ "$(cx "$N7RL1")" = 0 ] && [ "$(cx "$N7CLL1")" = 1 ] && echo yes || echo no)" "N-SP7: a live row the full list lacks for its client, not seen: its line gone (round 21: the probe form's control's row, 6001's too, keeps Q3 at (1))"
 build lead3 hidden3 probe500k3; mkcopy R36 php "    \$hl = array_values(array_unique(array_merge(array_intersect(\$hidden, LIVE), array_diff(array_keys(\$seen), array_keys(\$bCodes)))));" "    \$hl = array_values(array_intersect(\$hidden, LIVE));" "    if (\$rowsLacking !== []) \$ind[] =" "    if (false) \$ind[] =" "    if (\$lu !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
 caught R36 "$(ny "$Q31")" "N-SP7 as the review found it (hidden codes only): the review's case reads Q3 (2)"
 # N-SP4 (F3-F9)
@@ -3262,7 +3335,7 @@ CA="$(cat <<'EOS'
 EOS
 )"
 build bomit6001 aomit6001; mkcopy R63 php "$CA" "" && run_wrap "$W"; build; r
-caught R63 "$(ny "$Q31")" "N-SP7 blind to a live row only (c) holds: Q3 (2)"
+caught R63 "$([ "$(cx "$N7RL1")" = 0 ] && [ "$(cx "$N7CLL1")" = 1 ] && echo yes || echo no)" "N-SP7 blind to a live row only (c) holds: its line gone (round 21: the probe form's control's row, 6001's too, keeps Q3 at (1))"
 # F6, F7: the lines set apart — the assistant off on an active line, and the registry's own gate
 CA="$(cat <<'EOS'
             elseif ((int)$r['ai_enabled'] !== 1) $quiet[(string)$r['channel_id']] = 'the assistant is off there';
@@ -3301,9 +3374,10 @@ mkcopy R68 php "$CA" "" "        \$id = \$tools->identifyCustomerByPhone((string
 caught R68 "$(ny "  the sample: STOPPED (RuntimeException, above)")" "the sample's stop named for nobody (with a probe throw)" crash-ok
 ALL=1 mkcopy R69 php '$gap = $nSampled - count($per) - $notReached;' '$gap = 0;' "        \$r = ['from' => \$from];" "        if (count(\$per) === 2) throw new RuntimeException('probe'); \$r = ['from' => \$from];" && run_wrap "$W"; r
 caught R69 "$(ny "  N-SP3: PARTIAL — read: 2; control 2 client(s) holding a service (9 client(s) not read: stopped on an error)")" "the clients the readings never reached not counted: N-SP3 CLEAN over 2 of 11 (with a probe throw)" crash-ok
-# round 3 (F2): a code only an (a) row holds, not counted as existing
+# round 3 (F2): a code only an (a) row holds, not counted as existing (round 21: the sum carries $rowAt too, which
+# holds every (a) row that read, so the copy drops both; R284 drops $rowAt alone, on a (c) row no (a) holds)
 CA="$(cat <<'EOS'
-array_keys($exist + $control)
+array_keys($exist + $control + $rowAt)
 EOS
 )"
 build hidden5 probe-empty5 cempty5; mkcopy R70 php "$CA" 'array_keys($exist)' && run_wrap "$W"; build; r
@@ -3424,22 +3498,22 @@ libedit CrmApiClient.php '    public function getLastError(): array' '    public
 judged R93 "$({ [ "$RC" = 3 ] && [ "$(gets)" = 0 ] && grep -qF "== done: the reader does not know this uCRM client ==" <<< "$OUT"; } && echo no || echo yes)" "top: the client-method census skips everything"
 # R94 = A012: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_WRITE" && mkcopy R94 php '    protected function no(): void { $this->refused++; throw new LogicException('\''this reader only reads'\''); }' '    protected function no(): void { ($this->refused += 0); throw new LogicException('\''this reader only reads'\''); }' && run_wrap "$W"; librestore; r
-caught R94 "$(nall " 1 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)")" "\$this->refused++ at :471 dropped" crash-ok
+caught R94 "$(nall " 1 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)")" "\$this->refused++ at :471 dropped" crash-ok
 # R95 = M055: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_WRITE" && mkcopy R95 php '    protected function no(): void { $this->refused++; throw new LogicException('\''this reader only reads'\''); }' '    protected function no(): void { $this->refused++; }' && run_wrap "$W"; librestore; r
 caught R95 "$(nall "  the sample: STOPPED (LogicException, above)")" "crm: a write method allowed (no() does not throw)" crash-ok
 # R96 = A013: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_LOAD" && mkcopy R96 php '        if ($file !== '\''client_search_index.json'\'') { $this->refused++; throw new LogicException('\''this reader reads only the client index'\''); }' '        if ($file !== '\''client_search_index.json'\'') { ($this->refused += 0); throw new LogicException('\''this reader reads only the client index'\''); }' && run_wrap "$W"; librestore; r
-caught R96 "$(nall " the store: 9 refused by this reader (must be 0)")" "\$this->refused++ at :561 dropped" crash-ok
+caught R96 "$(nall " the store: 9 call(s) refused by this reader (must be 0)")" "\$this->refused++ at :561 dropped" crash-ok
 # R97 = M059: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_LOAD" && mkcopy R97 php '        if ($file !== '\''client_search_index.json'\'') { $this->refused++; throw' '        if (false) { $this->refused++; throw' && run_wrap "$W"; librestore; r
-caught R97 "$(nall " the store: 9 refused by this reader (must be 0)")" "store: load of another file allowed" crash-ok
+caught R97 "$(nall " the store: 9 call(s) refused by this reader (must be 0)")" "store: load of another file allowed" crash-ok
 # R98 = M263: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_LOAD" && mkcopy R98 php 'if ($crm->refused > 0 || $store->refused > 0) partly(' 'if ($crm->refused > 0 || false) partly(' && run_wrap "$W"; librestore; r
 caught R98 "$(nall "== done: 1 reading(s) NOT READ, PARTIAL or INDETERMINATE (the requests) — send the log ==")" "requests: store refused not counted" crash-ok
 # R99 = A014: S119
 libedit DishNetTools.php "$TOOLS_AT" "$TOOLS_SAVE" && mkcopy R99 php '    public function __call($m, $a) { $this->refused++; throw new LogicException('\''this reader only reads'\''); }' '    public function __call($m, $a) { ($this->refused += 0); throw new LogicException('\''this reader only reads'\''); }' && run_wrap "$W"; librestore; r
-caught R99 "$(nall " the store: 9 refused by this reader (must be 0)")" "\$this->refused++ at :568 dropped" crash-ok
+caught R99 "$(nall " the store: 9 call(s) refused by this reader (must be 0)")" "\$this->refused++ at :568 dropped" crash-ok
 # R100 = M038: S120 (anc)
 build anc; mkcopy R100 php '                $kept = ['\''curl_error'\'' => self::kindOf($e)];' '                $kept = [];' && run_wrap "$W"; build; r
 caught R100 "$(nall "  N-SP3: PARTIAL — read: 10 · no connection: 1; control 9 client(s) holding a service")" "crm: no connection kept as an HTTP error"
@@ -3610,14 +3684,14 @@ caught R149 "$(nall "  N-SP3: INDETERMINATE (no client in the sample; the sample
 build quiet nosvc; mkcopy R150 php '    if ($nSampled === 0) { $heldPartly($held); indeterminate('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' '    if ($nSampled === 0) { $heldPartly($held); (fn(...$a) => null)('\''no client in the sample'\''); forOwner('\''N-SP4: INDETERMINATE (no client in the sample'\'' . ($sampleRead ? '\'''\'' : '\''; the sample not read'\'') . '\'')'\''); return; }' && run_wrap "$W"; build; r
 caught R150 "$(nall "== done: 4 reading(s) NOT READ, PARTIAL or INDETERMINATE (N-SP2, N-SP3, N-SP4, N-SP7) — send the log ==")" "indeterminate() at :982 dropped"
 # R151 = M140: S129
-instlib "$SB/lib-th.php"; mkcopy R151 php '            if ($inst === null) $r['\''cmp'\''] = ['\''differ'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' '            if ($inst === null) $r['\''cmp'\''] = ['\''agree'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy];' && run_wrap "$W" --after; uninstlib; r
+instlib "$SB/lib-th.php"; mkcopy R151 php '            if ($inst === null) $r['\''cmp'\''] = ['\''differ'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy, false];' '            if ($inst === null) $r['\''cmp'\''] = ['\''agree'\'', $side($res), $instWhy === '\'''\'' ? '\''failed'\'' : $instWhy, false];' && run_wrap "$W" --after; uninstlib; r
 caught R151 "$(nall "  N-SP3 --after: the copy and the installed read agree on 0, DIFFER on 11 — INDETERMINATE" "; 11 client(s) whose (a) was not read; --after: the copy and the install")" "per: --after a throw agrees"
 # R152 = M141: S129
 instlib "$SB/lib-th.php"; mkcopy R152 php '            $r['\''ai'\''] = $inst ?? SprServicesResult::refused($instWhy === '\'''\'' ? '\''failed'\'' : '\''threw'\'');' '            $r['\''ai'\''] = $inst ?? $res;' && run_wrap "$W" --after; uninstlib; r
 caught R152 "$(nall "  N-SP3 --after: the copy and the installed read agree on 0, DIFFER on 11 — INDETERMINATE" "; 11 client(s) whose (a) was not read; --after: the copy and the install")" "per: --after a throw judged as the copy"
 # R153 = M230: S130
 build bomit6001 cempty1; mkcopy R153 php '        if ($aRes->ok()) foreach ($aRes->rows() as $row) $held[$row['\''status'\'']][] = $row['\''id'\''];' '        if (false) foreach ($aRes->rows() as $row) $held[$row['\''status'\'']][] = $row['\''id'\''];' && run_wrap "$W"; build; r
-caught R153 "$(nall "  N-SP7: INDETERMINATE (the full services list lacks live service row(s) a sampled client's own answer holds, at code(s) 1)")" "N-SP7: held without (a)"
+caught R153 "$([ "$(cx "$N7RL1")" = 0 ] && [ "$(cx "$N7CLL1")" = 1 ] && echo yes || echo no)" "N-SP7: held without (a): its line gone (round 21: the owner line names the probe form's control's row too)"
 # R154 = M233: S130
 build hidden3 nochat404 probestr3; mkcopy R154 php '    $hl = array_values(array_unique(array_merge(array_intersect($hidden, LIVE), array_diff(array_keys($seen), array_keys($bCodes)))));' '    $hl = array_values(array_unique(array_merge([], array_diff(array_keys($seen), array_keys($bCodes)))));' && run_wrap "$W"; build; r
 caught R154 "$(nall "  N-SP7: INDETERMINATE (the full services list leaves out live code(s) 3)")" "N-SP7: hl without hidden"
@@ -3711,11 +3785,11 @@ caught R182 "$(ny "  N-SP4: CLEAN — missing none; cut 0; codes that exist 1, 2
 mkcopy R183 php "    \$pdir = \$tmp . '/sp-private-' . \$token;" "    \$pdir = '/proc/sp-private-' . \$token;" "\$tot['not reached'] > 0 ? (\$written" "\$tot['not reached'] > 0 ? (true" && run_wrap "$W"; r
 caught R183 "$(ny "  N-SP6: still live: 2 · not ended: 1 · none live: 3 of 6 cancellation(s)${N6HANDNW} — INDETERMINATE (the private file)")" "N-SP6's instruction: from the private file, when none was written (S61)"
 # R184: the --after DIFFER detail back to "another reason (not printed)" on both sides — S129
-instlib "$SB/lib-th.php"; mkcopy R184 php "\$instWhy = 'threw ' . get_class(\$e);" "\$instWhy = 'the installed read threw ' . get_class(\$e);" "['differ', \$side(\$res), \$instWhy === '' ? 'failed' : \$instWhy]" "['differ', '(read)', \$instWhy]" && run_wrap "$W" --after; uninstlib; r
+instlib "$SB/lib-th.php"; mkcopy R184 php "\$instWhy = 'threw ' . get_class(\$e);" "\$instWhy = 'the installed read threw ' . get_class(\$e);" "['differ', \$side(\$res), \$instWhy === '' ? 'failed' : \$instWhy, false]" "['differ', '(read)', \$instWhy, false]" && run_wrap "$W" --after; uninstlib; r
 caught R184 "$(ny "$S129DIFF")" "the --after DIFFER detail: another reason (not printed) for a copy that read and an installed read that threw (S129)"
 # R185: safeWhy's read back to (read) — S69 (both sides read, the rows differ)
 instlib "$SB/lib-drop5.php"; mkcopy R185 php "return \$w === '' ? 'read' : \$w;" "return \$w === '' ? '(read)' : \$w;" && run_wrap "$W" --after; uninstlib; r
-caught R185 "$(ny "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1")" "safeWhy: a read said (read) again (S69)"
+caught R185 "$([ "$(cx "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\" (their rows differ): 1")" = 0 ] && [ "$(grep -cF 'DIFFER on 1: copy "(read)", installed "(read)" (their rows differ): 1' <<< "$OUT")" = 1 ] && echo yes || echo no)" "safeWhy: a read said (read) again, on both sides (S69)"
 # ── round 7: the held wording, the owner's lines, the --after detail — each copy run where only its change shows ──
 # R186: the held wording back to round 6's — S6
 mkcopy R186 php "'held, if the log\\'s == exit N == line below reads == exit 0 == — this run switches nothing, and Part U stays off: root docs/83 §7.4 step 4 also needs, each once you are told, the revised Part U check (the 31 Dec one does not count), a day of the worker\\'s log and a look at Customer 360 for a client you know holds an Active service; send each log, say only whether Customer 360 showed that service, and whether its status word is the one uCRM shows for it (never a name, a phone number or an id), and switch nothing until you are told that all of it holds against root docs/83 §7.3 — then switching Part U on is yours, Part U alone: Part E and Part V stay off until you are told otherwise'" "'held, if this log ends == exit 0 == — the Part U check\\'s part is in its own log'" && { instlib; run_wrap "$W" --after; uninstlib; }; r
@@ -4526,12 +4600,13 @@ caught R272 "$([ "$(cx "$N4CTL0")" = 1 ] && [ "$(cx "  INDETERMINATE — no code
 build probe500k8; mkcopy R273 php "    \$noneSays = \$bOk && \$probeBad === [] && \$ctlNo === [] && \$ctlBad === [] ?" "    \$noneSays = \$bOk && \$ctlNo === [] && \$ctlBad === [] ?" && run_wrap "$W"; build; r
 caught R273 "$([ "$(cx "  none exists at: 0, 9")" = 1 ] && [ "$(grep -cF '; none exists at 0, 9; ' <<< "$OUT")" = 1 ] && echo yes || echo no)" "N-SP4: none exists said beside a probe not answered, there and for the owner (S179)"
 # R274: the requests line back to round 17's words — S1's run
-mkcopy R274 php "%d refused by this reader (must be 0) · the store: %d refused by this reader (must be 0)'," "%d refused (refused must be 0) · the store: %d refused (must be 0)'," && run_wrap "$W"; r
+mkcopy R274 php "%d request(s) refused by this reader (must be 0) · the store: %d call(s) refused by this reader (must be 0)'," "%d refused (refused must be 0) · the store: %d refused (must be 0)'," && run_wrap "$W"; r
 caught R274 "$([ "$(cx "$REQ")" = 0 ] && [ "$(grep -cF ', 0 refused (refused must be 0) · the store: 0 refused (must be 0)' <<< "$OUT")" = 1 ] && echo yes || echo no)" "the requests line's old words, refused in uCRM's sense and this reader's alike (S1)"
 # ── round 19 ──
-# R275: Q11's lacking-row check dropped — S184 (bomit6001): refused at 9 beside a row the list lacks at a code it shows
+# R275: Q11's lacking-row check dropped — S184 (bomit6001): the next condition's reason at 9 (round 21: the probe form's
+# control returned that row, 6001's at 1), where it read refused
 build r400k9 bomit6001; mkcopy R275 php "        if (\$lk !== []) return" "        if (false) return" && run_wrap "$W"; build; r
-caught R275 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "refused at 9 beside a row the full list lacks at a code it shows (S184)"
+caught R275 "$([ "$(cx "$N4CLK1")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "the row the full list lacks at a code it shows not seen: the next condition's reason instead (round 21: the control's row; S184)"
 # R276: Q11's lacking-row check dropped — S183 (hidden5 probe-empty5): refused at 9 beside a code the list leaves out
 build r400k9 hidden5 probe-empty5; mkcopy R276 php "        if (\$lk !== []) return" "        if (false) return" && run_wrap "$W"; build; r
 caught R276 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "refused at 9 beside a code left out that no probe row shows (S183)"
@@ -4544,15 +4619,58 @@ build r400k9 a9; mkcopy R278 php "        \$lk = array_values(array_diff(array_k
 caught R278 "$([ "$(cx "${N4Q}9, not \"refused by uCRM\": ${N4LK}9: its lack of a row at 9 shows nothing")" = 1 ] && [ "$(cx "${N4Q}9, not \"refused by uCRM\": an (a) or (c) answer holds a row at 9")" = 0 ] && echo yes || echo no)" "a row at the code asked named by the lacking-row check, not as a row at 9 (S166)"
 # R279: the lacking-row check without the client's (a) — S185 ((a) alone; its (c) at 1 refused by the rule)
 build r400k9 crefk1 bomit6001; mkcopy R279 php "foreach ([\$lhR['a'], \$lhR['ai'] ?? null] as \$lhX)" "foreach ([\$lhR['ai'] ?? null] as \$lhX)" && run_wrap "$W"; build; r
-caught R279 "$([ "$(cx "$N4CRN")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "the row the client's (a) alone holds not seen: the next condition's reason instead (S185)"
+caught R279 "$([ "$(cx "$N4CLK1")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "the row the client's (a) alone holds not seen: the next condition's reason instead (round 21: the control's row; S185)"
 # R280: the lacking-row check without the client's (c) — S185 ((c) alone; its (a) leaving the row out)
 build r400k9 aomit6001 bomit6001; mkcopy R280 php "if (\$lhCv[0] === 'read') foreach" "if (false) foreach" && run_wrap "$W"; build; r
-caught R280 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "refused at 9 beside a row the client's (c) alone holds (S185)"
+caught R280 "$([ "$(cx "$N4CLK1")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "the row the client's (c) alone holds not seen: the next condition's reason instead (round 21: the control's row; S185)"
 # R281: the lacking-row check without the installed read — S185 (--after, the planted row the installed read's alone)
 instlib "$SB/lib-aiplant.php"; build r400k9 crefk1; mkcopy R281 php "foreach ([\$lhR['a'], \$lhR['ai'] ?? null] as \$lhX)" "foreach ([\$lhR['a']] as \$lhX)" && run_wrap "$W" --after; build; uninstlib; r
 caught R281 "$([ "$(cx "$N4CRN")" = 1 ] && [ "$(grep -cF -- "$N4LK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "the row the installed read alone holds not seen: the next condition's reason instead (S185)"
+# ── round 21 ──
+# R282: Q11's check on the probe form's control's row dropped — S187 (the 2 Jan shape, ctlout1): refused at 9
+build r400k9 ctlout1; mkcopy R282 php "        if (\$ctlLacks !== []) return" "        if (false) return" && run_wrap "$W"; build; r
+caught R282 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(grep -cF -- "$N4CLK" <<< "$OUT")" = 0 ] && echo yes || echo no)" "refused at 9 beside the control's row the full list lacks (S187)"
+# R283: N-SP7's count of the control's live row dropped — S187 (ctlout1 alone): N-SP7 made, Q3 (2)
+build ctlout1; mkcopy R283 php "    if (\$cll !== []) \$ind[] =" "    if (false) \$ind[] =" && run_wrap "$W"; build; r
+caught R283 "$([ "$(cx "$N7OWN")" = 1 ] && [ "$(cx "$N7CLL1")" = 0 ] && [ "$(cx "$N4CLKB")" = 1 ] && echo yes || echo no)" "N-SP7 made, Q3 (2), beside the control's live row the full list lacks (S187)"
+# R284: $contra without the rows of the (a) and (c) answers ($rowAt) — S188: none exists at 5, no contradiction
+build r400k9 omit5both cempty5 probe-empty5 cign5; mkcopy R284 php "array_keys(\$exist + \$control + \$rowAt)" "array_keys(\$exist + \$control)" && run_wrap "$W"; build; r
+caught R284 "$([ "$(cx "  none exists at: 0, 5, 8")" = 1 ] && [ "$(grep -c 'yet an answer holds a service there' <<< "$OUT")" = 0 ] && echo yes || echo no)" "none exists at 5 said beside an ignored answer's row there (S188)"
+# R285: Q11's "an (a) not read" without the copy's own (a) under --after — S189: refused at 9
+instlib "$SB/lib-weak.php"; build r400k9 strstatus; mkcopy R285 php " || \$cRefused !== [] || \$copyNot > 0)" " || \$cRefused !== [])" && run_wrap "$W" --after; build; uninstlib; r
+caught R285 "$([ "$(cx "$N4REFD")" = 1 ] && [ "$(cx "$N4CRN")" = 0 ] && echo yes || echo no)" "refused at 9 beside an (a) the copy did not read (S189)"
+# R286: N-SP3 --after's label back to round 20's — S6
+mkcopy R286 php "on ok(), why() and (when both read) rows(): " "on ok() and why(): " && { instlib; run_wrap "$W" --after; uninstlib; }; r
+caught R286 "$([ "$(cx "  --after: this script's copy and the installed UcrmClientServices::read, on ok() and why(): 11 agree")" = 1 ] && echo yes || echo no)" "the label naming ok() and why() alone, though the rows are compared too (S6)"
+# R287: the DIFFER key without "(their rows differ)" — S69 (both sides read, the rows differ)
+instlib "$SB/lib-drop5.php"; mkcopy R287 php "' (their rows differ)' : ''" "'' : ''" && run_wrap "$W" --after; uninstlib; r
+caught R287 "$([ "$(cx "  --after: this script's copy and the installed UcrmClientServices::read, on ok(), why() and (when both read) rows(): 10 agree; DIFFER on 1: copy \"read\", installed \"read\": 1")" = 1 ] && echo yes || echo no)" "both sides read, their rows differ, and the key does not say so (S69)"
+# R288: the probe by code back in the services list's family — S161 (H1)
+build r400k9; mkcopy R288 php "return 'services asked by code';" "return 'the services list';" && run_wrap "$W"; build; r
+caught R288 "$([ "$(cx "  failed or not JSON, the services list: HTTP 400: 1")" = 1 ] && [ "$(grep -c 'services asked by code' <<< "$OUT")" = 0 ] && echo yes || echo no)" "the probe's HTTP 400 counted as the services list's (S161)"
+# R289: the requests line's nouns back to round 18's — S1's run
+mkcopy R289 php "%d request(s) refused by this reader (must be 0) · the store: %d call(s) refused by this reader (must be 0)'," "%d refused by this reader (must be 0) · the store: %d refused by this reader (must be 0)'," && run_wrap "$W"; r
+caught R289 "$([ "$(cx "$REQ")" = 0 ] && [ "$(grep -cF ', 0 refused by this reader (must be 0) · the store: 0 refused by this reader (must be 0)' <<< "$OUT")" = 1 ] && echo yes || echo no)" "the requests line's counts without their nouns (S1)"
+# R290: the PARTIAL's words back to round 20's — S44 (bigid)
+build bigid; mkcopy R290 php "partly('a request or a call to the store was refused by this reader:" "partly('a request was refused by this reader:" && run_wrap "$W"; build; r
+caught R290 "$([ "$(cx "  PARTIAL — a request was refused by this reader: something asked for what this reader does not allow")" = 1 ] && [ "$(grep -c 'a call to the store was refused' <<< "$OUT")" = 0 ] && echo yes || echo no)" "the PARTIAL naming a request alone, though the store's calls count too (S44)"
+# R291: the lacking-row codes not sorted — S190: in the order the sample met them
+build r400k9 hidden3 hidden5 probe-empty3 probe-empty5; mkcopy R291 php "    ksort(\$listLacks);
+" "" && run_wrap "$W"; build; r
+caught R291 "$([ "$(cx "${N4Q}9, not \"refused by uCRM\": ${N4LK}5, 3: its lack of a row at 9 shows nothing")" = 1 ] && echo yes || echo no)" "the lacking-row codes in the sample's order, 5 before 3 (S190)"
+# R292: a deprecation where the comparison and S6's cases load the rule — S58's and S59's notice checks (round 21):
+# both still pass their own verdicts on it, so only the notice check sees it, with every error level reported
+mkcopy R292 php "if (defined('SPR_RULE_ONLY')) return;" "strlen(null);
+if (defined('SPR_RULE_ONLY')) return;" && {
+  o1="$(php -d error_reporting=-1 -d display_errors=stderr "$HERE/compare.php" "$BUILDLIB" "$R" 2>&1)"
+  o2="$(php -d error_reporting=-1 -d display_errors=stderr "$HERE/s6cases.php" "$R" "$P/lib/WaAutoReplyService.php" "$P/lib/CrmApiClient.php" 2>&1)"
+  if grep -qxF "compare: 185 ok, 0 failed" <<< "$o1" && grep -qxF "s6: 21 ok, 0 failed" <<< "$o2" && [ "$(phpnotes "$o1")" -ge 1 ] \
+     && [ "$(phpnotes "$o2")" -ge 1 ] && [ "$(printf '%s\n%s\n' "$o1" "$o2" | grep -c 'strlen(): Passing null')" -ge 2 ]; then
+    ok "R292 caught (a deprecation in the rule the comparison and S6's cases load: their verdicts pass, the notice checks see it)"
+  else bad "R292 NOT caught (a deprecation in the rule the comparison and S6's cases load)" "$(printf '%s\n%s\n' "$o1" "$o2" | tail -4)"; fi
+}; r
 ctclean
-check "$COPIES" 387 "every weakened copy was run (281 of the reader, 106 of the wrapper)"
+check "$COPIES" 398 "every weakened copy was run (292 of the reader, 106 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"
