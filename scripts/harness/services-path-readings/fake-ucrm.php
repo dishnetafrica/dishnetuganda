@@ -35,7 +35,9 @@
  *   HTTP 400: 2 Jan 2027's shape at 9), p400k9 (the probe alone at 9), c400k9 (every (c) alone at 9), probe500k8 (asked
  *   by code 8, HTTP 500), c500k6 (every (c) at code 6 answers 500), a9 ((a) gives 6001 a row at code 9 too), b9 (the
  *   full list and the probe hold a row at code 9 for 6001); the extras (dupb, code10, codes11, bbigid, b9) are in the
- *   probe's answer as in the full list's, so the probe form's control sees what the list shows
+ *   probe's answer as in the full list's, so the probe form's control sees what the list shows; round 17: c500k0
+ *   (every (c) at code 0 answers 500), probe-other3 (asked by code 3, a code the full list shows, one row at code 1),
+ *   cign9 (6001's (c) at code 4 answers one row at code 9 that its (a) lacks: statuses[] ignored there)
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -121,6 +123,11 @@ if ($p === 'clients/services') {
             if (isset($q['limit']) && ($r400($k) || (!empty($fx['c400k9']) && $k === 9))) $say(400, ['code' => 400, 'message' => 'Validation failed.']);
             // c500k6: every (c) at 6
             if (!empty($fx['c500k6']) && $k === 6 && isset($q['limit'])) $say(500, ['message' => 'error']);
+            // c500k0: every (c) at 0
+            if (!empty($fx['c500k0']) && $k === 0 && isset($q['limit'])) $say(500, ['message' => 'error']);
+            // cign9: 6001's (c) at 4, a row at code 9 (a valid row by the rule: its clientId, an integer id and status)
+            if (!empty($fx['cign9']) && $cid === 6001 && $k === 4 && isset($q['limit']))
+                $say(200, [['id' => 69994, 'clientId' => 6001, 'name' => 'PLANT_SVC_X', 'servicePlanName' => 'PLANT_PLAN', 'status' => 9]]);
             // round 3: (c) alone carries a limit; (d)'s statuses[]=1 carries none
             if (!empty($fx['cempty5']) && $k === 5 && isset($q['limit'])) $say(200, []);                  // cempty5: (c) at code 5 answers []
             if (!empty($fx['crefk1']) && $cid === 6001 && $k === 1 && isset($q['limit']))                 // crefk1: (c) for 6001 at code 1,
@@ -155,6 +162,8 @@ if ($p === 'clients/services') {
         if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
         if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
         if (!empty($fx['probe-empty5']) && $k === 5) $say(200, []);                                       // probe-empty5: code 5 answers []
+        // probe-other3: asked at 3, one row of code 1 (the control: a row of another code)
+        if (!empty($fx['probe-other3']) && $k === 3) foreach ($all() as $r) if ($r['status'] === 1) $say(200, [$r]);
         $rows = array_merge($all(), $extra());
         if (empty($fx['probe-ignored'])) $rows = array_values(array_filter($rows, fn($r) => $r['status'] === $k));
         if (!empty($fx['hidden0str']) && $k === 0) $rows = array_map(function ($r) { $r['clientId'] = (string)$r['clientId']; return $r; }, $rows);

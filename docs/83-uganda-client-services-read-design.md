@@ -667,8 +667,10 @@ asked by a code it does not show (§7.1 gives the limits).
 1. (a) the filtered answer, `clientId=N&limit=100`.
 2. (b) the full list, paged by `limit=500&offset=`, stopped on a repeated first page as WinBack does, grouped by
    `clientId`. For each code 0–9 the full list does not show, `statuses[]=k&limit=1`, in N-E1's form (**READ**
-   `scripts/part-e-readings.php:141-148`), but a failed answer is never "none" (N-E1 read it so, §5). For each code it
-   shows, the same request, as the probe form's control (§5). A code with no service anywhere is reported "none exists".
+   `scripts/part-e-readings.php:141-148`), but a failed answer is never "none" (N-E1 read it so, §5). For each code 0–9
+   it shows, the same request, as the probe form's control (§5): a code past 9 cannot be asked (the path takes one
+   digit), and the control's clients are not sampled. A code with no service anywhere is reported "none exists", while
+   that control holds (§5).
 3. (c) for each code k from 0 to 9, `clientId=N&statuses[]=k&limit=100`. Every row must carry status k, or uCRM
    ignores that filter, and N-SP4 is INDETERMINATE (exit 3; that uCRM ignores the filter is then reported as a
    result).
@@ -686,34 +688,67 @@ sampled client whose (a) holds a row at that code. A code that exists nowhere is
 code 9 may instead read "refused by uCRM", only under its own rule (below). On Uganda on 2 Jan 2027 "none exists" was 0
 and 3–8, and uCRM refused 9 (§7.5). And nothing holds the reading back:
 - N-SP4 is INDETERMINATE, never CLEAN, when (b) is incomplete (below), a code asking did not settle (a refusal at 9
-  under the rule below settles it), a code other than 9 is refused, the probe form shows no row at a code the full list
-  shows, (c) at a code a sampled client's (a) holds lacks one of those rows, a (c) or (d) answer is refused by the rule,
-  uCRM ignores `statuses[]` in (c) or `statuses[]=1` in (d), a code that exists has no control and no sampled client is
-  found missing a row there (a code found missing needs no control: it is NOT CLEAN), a sampled client's (a) was not
-  read, no code exists at all, asking by code says none exists where an answer holds one, or (with `--after`) the copy
-  and the installed read differ;
-- and PARTIAL when a sampled client was not asked, a (c) or (d) answer was not had (a (c) answer at 9 refused under the
-  rule is not counted), a chat number's client could not be identified or read, the readings of a client stopped on an
-  error, or the sample was not read to its end.
+  under the rule below settles it), an HTTP 400 asked by code is not read "refused by uCRM" under the rule below (at a
+  code other than 9, never is), the probe form's control or (c)'s control does not hold, the probe form's control was
+  asked at no code while a code exists (below), a (c) or (d) answer is refused by the rule, uCRM ignores `statuses[]` in
+  (c) or `statuses[]=1` in (d), a code that exists has no control and no sampled client is found missing a row there (a
+  code found missing needs no control: it is NOT CLEAN), a sampled client's (a) was not read, no code exists at all,
+  asking by code says none exists where an answer holds one, or (with `--after`) the copy and the installed read differ;
+- and PARTIAL when a code asking did not settle (INDETERMINATE too; a probe at 9 held for the rule below is printed
+  under N-SP4, with no client in the sample too), a sampled client was not asked, a (c) or (d) answer was not had (a (c)
+  answer at 9 refused under the rule is not counted), a chat number's client could not be identified or read, the
+  readings of a client stopped on an error, or the sample was not read to its end.
 
 **A code uCRM refuses: code 9 only (Q11, decided 2 Jan 2027).** The reader names the one code that may be read so
 (`REFUSABLE = [9]`). Code 9 reads "refused by uCRM", never "none exists", only when all of these hold in the same run:
 every request at 9 (the probe and each sampled client's (c)) answered HTTP 400, and none answered otherwise (another
-HTTP code, no connection, not asked); every other code's probe and (c) answered; the two controls below hold; the full
-list was read to its end and holds no row at 9, and no (a) or (c) answer holds one; and 9 is none of 1, 2, 3 and 5, the
-codes the plugin relies on. Otherwise 9 is "not settled", INDETERMINATE, as before. A refusal at any other code is never
-"refused": INDETERMINATE, so a new refusal (after a uCRM upgrade, say) is never taken in silently. The refused code
-stands in CLEAN's own line (`CLEAN — …; code 9 refused by uCRM`), and "none exists at" lists only the codes that
-answered empty.
+HTTP code, no connection, not asked), every sampled client being reached and judged; every other code's probe and (c)
+answered; the two controls below hold, each shown at one code at least (the probe form's control returning a row at a
+code, and one client's (c) holding its (a)'s rows at a code); the full list was read to its end, and holds no row at 9
+and no row it could not count (no integer `clientId`, `id` or `status`); every (a) and (c) answer was read (none refused
+by the rule), and none holds a row at 9; and 9 is none of 1, 2, 3 and 5, the codes the plugin relies on. Otherwise N-SP4
+is INDETERMINATE and names code 9 and the first condition that does not hold
+(`HTTP 400 at code 9, not "refused by uCRM": <the condition>`); a probe at 9 that answered HTTP 400 is then also "not
+settled by asking", INDETERMINATE and PARTIAL, as before. A refusal at any other code is never "refused": INDETERMINATE
+(`HTTP 400 at code k, not "refused by uCRM": code k is not one uCRM may refuse (REFUSABLE: 9)`), so a new refusal (after
+a uCRM upgrade, say) is never taken in silently. The reader checks at run time that `REFUSABLE` shares no code with 1,
+2, 3 and 5; if it does, no code is refused and N-SP4 is INDETERMINATE on every run
+(`REFUSABLE shares code(s) k with LIVE or ENDED: no code is read "refused by uCRM"`).
+
+**What the log says.** N-SP4 (b) holds the probe's HTTP 400 at 9 back for this rule
+(`asked by code, HTTP 400 at: 9 — judged in N-SP4 below, by root docs/83 §5's rule for a code uCRM refuses`); its
+PARTIAL, if any, is printed under N-SP4. When the rule holds, the refused code stands in CLEAN's own line
+(`CLEAN — …; code 9 refused by uCRM`) and in N-SP4's line for the owner whatever its word, after "none exists at", which
+lists only the codes that answered empty. N-SP4 also prints
+`refused by uCRM at: 9 (HTTP 400 to each of the N request(s) at it; every other code answered)`, N being the sampled
+clients and the probe (22 on 2 Jan's counts), and
+`(c) by code: …; M refused by uCRM (at 9: HTTP 400 ×M), not counted as not read`, M being the sampled clients. uCRM's
+refusals still count among the run's failed requests: the requests line names them, beside N-SP2's HTTP 405s (`(of them,
+HTTP 405 on clients/{id}/services, as N-SP2 expects: 21; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 22)` on 2
+Jan's counts), so a CLEAN run's failures are not a fault. That part is printed only for a code N-SP4 read as refused.
 
 **Controls added on 2 Jan 2027** (corrections, no decision: the first run showed them missing, §7.5):
-- the probe form `statuses[]=k&limit=1` is also asked at each code the full list shows, and must return a row at that
-  code: otherwise INDETERMINATE (the probe form shows no row where the list shows one). On Uganda that is two more
-  requests;
-- for each sampled client, (c) at each code its (a) holds must hold every row (a) holds there: otherwise INDETERMINATE;
-- (c)'s failures are printed by code and kind, not only as a total;
+- the probe form `statuses[]=k&limit=1` is also asked at each code 0–9 the full list shows (a code past 9 cannot be
+  asked: the path takes one digit), and must return a row at that code. Otherwise INDETERMINATE:
+  `the probe form shows no row where the list shows one, at code(s) k` (an empty answer, one that is not a list of
+  records, or a row of another code), or `the probe form's control not had at code(s) k (<why>)` (the request failed or
+  was not asked). N-SP4 (b) prints `the probe form's control, at each code 0-9 the full list shows: a row at each (…)`,
+  `not shown at k (<why>)`, or `none to ask` where the list shows no code 0–9. With `none to ask` and a code that
+  exists, the form has shown nothing in this run: INDETERMINATE
+  (`the probe form's control was shown at no code (the full list shows no code 0-9 to ask it at)`). On Uganda that is
+  two more requests;
+- "none exists" stands on that control: while the control does not hold, or was asked at no code, "none exists" is
+  INDETERMINATE in (b) (`asked by code, none exists at: … (INDETERMINATE: <why>)`), in N-SP4
+  (`none exists at: INDETERMINATE`) and on the owner line, as it is while the full list is incomplete;
+- for each sampled client, (c) at each code 0–9 its (a) holds, when that (c) answer was read, must hold every row (a)
+  holds there; and at each code 0–9 that exists, with a control and no client found missing a row there, at least one
+  client's (c) must show it so. Otherwise INDETERMINATE:
+  `(c) at a code a client's (a) holds lacks one of those rows (clients, by code: …)`, or
+  `(c)'s control not shown at code k`. A (c) answer not had stays PARTIAL;
+- (c)'s failures are printed by code and kind, not only as a total (`N not read (at k: HTTP 500 ×n, …)`);
 - a limit, not a control: the installed client decodes an empty JSON object and an empty list alike (**READ**
-  `lib/CrmApiClient.php:444-450`, `:487-489`), so "none" cannot tell them apart.
+  `lib/CrmApiClient.php:87`, `:487-489`: `get()` goes through `request()`, whose `json_decode($raw, true)` makes `{}`
+  and `[]` the same empty array), so "none" cannot tell them apart.
 
 With no client in the sample at all, N-SP4 reads `INDETERMINATE (no client in the sample)` (with `; the sample not
 read` before the `)` when the sample was not read to its end) and judges nothing.
@@ -1148,20 +1183,21 @@ A small new script, `scripts/services-path-readings.sh` with its `.php`, on the 
     client uCRM gives when asked by a code the list leaves out, for at most **10** codes;
   - per sampled client: N-SP2 **1** GET; N-SP3 and N-SP4 (a) **1**, shared (one path, memoised); N-SP4 (c) at most
     **10**; N-SP4 (d) **2**. So at most **14** each;
-  - the full lists (N-SP4 (b), N-SP7): `limit=500`, at most **20** pages each (10,000 rows). A list not read to its
-    end, or one of exactly 20 full pages (page 21 is not asked), is incomplete: an incomplete (b) is PARTIAL (NOT
-    READ when its first page cannot be read) and makes N-SP4 and N-SP7 INDETERMINATE; an incomplete client list
-    makes N-SP7 INDETERMINATE. Plus at most **10** GETs by code;
+  - the full lists (N-SP4 (b), N-SP7): `limit=500`, at most **20** pages each (10,000 rows). A list not read to its end,
+    or one of exactly 20 full pages (page 21 is not asked), is incomplete: an incomplete (b) is PARTIAL (NOT READ when
+    its first page cannot be read) and makes N-SP4 and N-SP7 INDETERMINATE; an incomplete client list makes N-SP7
+    INDETERMINATE. Plus at most **10** GETs by code, one at each code 0–9: the settling probe where the full list leaves
+    the code out, the probe form's control where it shows it (§5);
   - N-SP6: at most **500** applications, one GET each. Past 500 it reads no more, counts those not reached, and is
     PARTIAL: exit 3;
   - N-SP7: at most **50** GETs, one record for each client with a live service that the client list leaves out.
     Past 50 the rest are not read, and N-SP7 is INDETERMINATE;
   - before deployment the worst case is about **2,720** GETs: 300 to identify, 130 clients × 14 = 1,820, 50 for the
-    lists and codes, 50 for N-SP7's records, 500 for N-SP6. 130 holds while every code the full list shows is
-    0–9; a shown code outside 0–9 allows 140 clients (2,860; 2,360 after deployment). Each is under the 3000
-    limit (INFERRED, by sum). A
-    Uganda-shaped rehearsal in the harness's sandbox (fictitious data: 100 numbers, 23 clients, 9 cancellations)
-    made 523; every client with a live service was in its client list there, so N-SP7 read no record;
+    lists and codes, 50 for N-SP7's records, 500 for N-SP6. 130 holds while every code the full list shows is 0–9; a
+    shown code outside 0–9 allows 140 clients (2,860; 2,360 after deployment). Each is under the 3000 limit (INFERRED,
+    by sum). A Uganda-shaped rehearsal in the harness's sandbox (fictitious data: 100 numbers, 23 clients, 9
+    cancellations) made 523 (before §5's probe-form control, which adds one GET at each code 0–9 the full list shows);
+    every client with a live service was in its client list there, so N-SP7 read no record;
   - after deployment (`--after`, §7.2) N-SP6 is not run: its question is answered before the release (§7.4). The
     installed read asks N-SP3's path, which the client has memoised, so it adds no GET. The worst case is about
     **2,220** (INFERRED, by sum). Without the memo the installed read would add one GET per sampled client, up to
@@ -1360,10 +1396,11 @@ does. It reads Parts U and E again, so a change since 31 Dec is seen. And it set
    `standing-readings.php:286-301`), and the fixed code asks the filtered path, which `CRM_PATHS` already allows
    (`:92`). Its harness is run again. Expect 0 installed services reads failed or refused, and N-SU3 and N-SU4
    judged, not INCONCLUSIVE.
-2. This script again, with `--after` (§7.1): the installed read on every sampled client, beside the script's copy;
-   N-SP4 (a) judged on the installed read; N-SP6 not run. Expect exit 0, `N-SP3 --after: … differ on none`,
-   N-SP4 CLEAN, its Part U line `held`, and no `== Part U, this script's part: NOT held … ==` after it. `N-SP2`
-   still reads `HTTP 405`: that is uCRM's old per-client path, which the fix does not use, and its owner line says so.
+2. This script again, with `--after` (§7.1): the installed read on every sampled client, beside the script's copy; N-SP4
+   (a) judged on the installed read; N-SP6 not run. Expect exit 0, `N-SP3 --after: … differ on none`, N-SP4 CLEAN (on
+   Uganda, while uCRM still refuses 9: `CLEAN — …; code 9 refused by uCRM`, §5), its Part U line `held`, and no
+   `== Part U, this script's part: NOT held … ==` after it. `N-SP2` still reads `HTTP 405`: that is uCRM's old
+   per-client path, which the fix does not use, and its owner line says so.
 3. The worker log over one day: `services not read` lines, by reason. Expect 0.
 4. The owner opens Customer 360 for a client known to hold an Active service: that service is shown, and its status word
    is the one uCRM shows for it (Active; Q6 gives Active, Ended and Suspended for codes 1 to 3 and `code N` for any
@@ -1503,8 +1540,9 @@ sent was the terminal, not `cat` of the log: it carries the same lines, and noth
 - **N-SP6:** 33 applications read; none was cancelled with End service or Suspend only and a uCRM client. Nothing to
   check by hand, and no private file. So the KYC cancel's false "CRM services ended." or "suspended." (§1.4, S4) touched
   no client on Uganda, as far as the book shows.
-- **What follows:** Q11 (§9) and the controls of §5 go into the reader, with harness scenarios and weakened copies,
-  before §7.4 step 4 (a). No re-run before deployment is needed: the fix does not wait for N-SP4 (§5).
+- **What follows:** Q11 (§9) and the controls of §5 went into the reader on 2 Jan 2027 (harness scenarios S161–S176,
+  weakened copies R232–R268), before §7.4 step 4 (a). No re-run before deployment is needed: the fix does not wait for
+  N-SP4 (§5).
 
 ## 8. Risks, and what is deliberately not changed
 

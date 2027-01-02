@@ -64,6 +64,9 @@
  * Round 16: no3 (6004's code-3 service at code 4: no service at code 3 anywhere), no7 (6008's at code 1 alone: none
  * at code 7 anywhere); and fake-ucrm.php's r400k9, p400k9, c400k9, r400k3, r400k7, probe500k8, c500k6, a9, b9 (named
  * there).
+ * Round 17: only10 (every service at code 10: the full list shows no code 0-9, so the probe form's control has none to
+ * be asked at), keep1 (with only10, 6001's service stays at code 1); and fake-ucrm.php's c500k0, probe-other3, cign9
+ * (named there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -145,6 +148,8 @@ if ($is('lead2')) $clients[6012][0] = true;
 if ($is('c4')) $clients[6001][2] = [1, 4];
 if ($is('no3')) $clients[6004][2] = [4];      // round 16: no service at code 3 anywhere (6004's is at 4)
 if ($is('no7')) $clients[6008][2] = [1];      // round 16: no service at code 7 anywhere (6008's is at 1 alone)
+if ($is('only10')) foreach ($clients as $i => $c) $clients[$i][2] = array_map(fn($k) => 10, $c[2]);   // round 17: at 10
+if ($is('keep1')) $clients[6001][2] = [1];    // round 17: with only10, 6001's service at code 1 still
 if ($is('arclead')) $clients[6014] = [true, '0700000417', [1], false];   // archived: left out of the client list
 $fx = ['key' => $is('bad-key') ? 'PLANT_OTHER_KEY' : 'PLANT_APPKEY_p3', 'clients' => []];
 foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 'empty-all', 'bigpage', 'omit', 'c-ignored', 'd-honour', 'd-empty',
@@ -154,7 +159,8 @@ foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 
           'cempty5', 'probe-empty5', 'crefk1', 'd500', 'dref', 'dsi',
           'anc', 'p2nc', 'p2ncall', 'altpc', 'phone500', 'search500', 'phonenojson', 'bnojson', 'bobject', 'probeobj', 'probestr3',
           'cempty1', 'dupb', 'code10', 'codes11', 'bbigid', 'arc404',
-          'r400k9', 'p400k9', 'c400k9', 'r400k3', 'r400k7', 'probe500k8', 'c500k6', 'a9', 'b9'] as $v) $fx[$v] = $is($v);
+          'r400k9', 'p400k9', 'c400k9', 'r400k3', 'r400k7', 'probe500k8', 'c500k6', 'a9', 'b9',
+          'c500k0', 'probe-other3', 'cign9'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];
