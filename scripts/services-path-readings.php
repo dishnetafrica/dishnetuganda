@@ -32,8 +32,9 @@
  *    control, none missing) one client's (c) must show it so: else INDETERMINATE. (c)'s failures are printed by code.
  *    Q11: a code in REFUSABLE (9 alone) reads "refused by uCRM", never "none exists" and never PARTIAL, only when every
  *    request at it answered HTTP 400 and the rest of root docs/83 §5's rule holds in the same run, each control shown
- *    at one code at least; any other HTTP 400 asked by code is INDETERMINATE, with the code and the first condition
- *    that failed. The requests line counts the requests so read among its failures.
+ *    at one code at least, and (round 18) the full list leaves out no code that asking by code finds; any other HTTP
+ *    400 asked by code is INDETERMINATE, with the code and the first condition that failed. The requests line counts
+ *    the requests so read among its failures; its "refused by this reader" counts this reader's refusals, not uCRM's.
  *  - N-SP5 the switches N-SU1 did not read, as the installed code reads them, each with an in-memory "1" as its
  *    control: Part V (winback_ended_enabled, WinBack's own test), the shadow (ai_shadow_compare), install authorisation
  *    (InstallAuth::enabled), and Parts U and E again; S6's client (WaAutoReplyService::getCrm), from a VERBATIM copy of
@@ -1126,6 +1127,8 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
         if ($cLacks !== [] || $noShown !== []) return '(c)\'s control does not hold';
         if ($cShown === []) return '(c)\'s control was shown at no code';
         if (!$bOk) return 'the full list was not read to its end';
+        // a full list that asking by code shows to leave out a code is no evidence by lacking a row at $k (round 18)
+        if ($hidden !== []) return 'the full list leaves out code(s) ' . implode(', ', $hidden) . ' (asked by code): its lack of a row at ' . $k . ' shows nothing';
         if ($bOdd > 0) return 'the full list holds ' . $bOdd . ' row(s) with no integer clientId, id or status (not counted): a row at ' . $k . ' is not ruled out';
         if (isset($bCodes[$k])) return 'the full list holds a row at ' . $k;
         if (isset($rowAt[$k])) return 'an (a) or (c) answer holds a row at ' . $k;
@@ -1395,7 +1398,7 @@ $n405 = $crm->why['services by clients/{id}/services']['HTTP 405'] ?? 0;   // am
 // and the HTTP 400s at a code N-SP4 read "refused by uCRM" (Q11), each said only where N-SP4 read one so
 $of = $n405 > 0 ? ['HTTP 405 on clients/{id}/services, as N-SP2 expects: ' . $n405] : [];
 foreach ($n4Ref as $k => $n) $of[] = 'HTTP 400 at code ' . $k . ', read by N-SP4 as refused by uCRM: ' . $n;
-line(sprintf('  uCRM: %d GET, %d answered from memory, %d failed (no connection or an HTTP error)%s, %d not asked (this run\'s limits), %d refused (refused must be 0) · the store: %d refused (must be 0)',
+line(sprintf('  uCRM: %d GET, %d answered from memory, %d failed (no connection or an HTTP error)%s, %d not asked (this run\'s limits), %d refused by this reader (must be 0) · the store: %d refused by this reader (must be 0)',
     $crm->gets, $crm->memo, $crm->failed, $of !== [] ? ' (of them, ' . implode('; ', $of) . ')' : '', $crm->limited, $crm->refused, $store->refused));
 $fams = ['number searches', 'client records', 'services by clients/{id}/services', 'services by clients/services?clientId=', 'the services list', 'the client list', 'other'];
 foreach ($fams as $fam) if (isset($crm->why[$fam])) line('  failed or not JSON, ' . $fam . ': ' . counts($crm->why[$fam]));

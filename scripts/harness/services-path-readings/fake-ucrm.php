@@ -37,7 +37,9 @@
  *   full list and the probe hold a row at code 9 for 6001); the extras (dupb, code10, codes11, bbigid, b9) are in the
  *   probe's answer as in the full list's, so the probe form's control sees what the list shows; round 17: c500k0
  *   (every (c) at code 0 answers 500), probe-other3 (asked by code 3, a code the full list shows, one row at code 1),
- *   cign9 (6001's (c) at code 4 answers one row at code 9 that its (a) lacks: statuses[] ignored there)
+ *   cign9 (6001's (c) at code 4 answers one row at code 9 that its (a) lacks: statuses[] ignored there); round 18:
+ *   probe-empty1 (asked by code, code 1 answers []: with only10 keep1 bomit6001, code 1 is left out of the full list
+ *   and the probe alike, so no code reads "LEAVES OUT" and the probe form's control is shown at no code)
  *   /__spr_nonce                              this harness's nonce (FAKE_NONCE), not logged: the guard's proof that the
  *                                             server on the port is this fake and nothing else
  */
@@ -162,6 +164,7 @@ if ($p === 'clients/services') {
         if (!empty($fx['probe500k3']) && $k === 3) $say(500, ['message' => 'error']);
         if (!empty($fx['probe-empty3']) && $k === 3) $say(200, []);
         if (!empty($fx['probe-empty5']) && $k === 5) $say(200, []);                                       // probe-empty5: code 5 answers []
+        if (!empty($fx['probe-empty1']) && $k === 1) $say(200, []);                                       // round 18: probe-empty1 (R255)
         // probe-other3: asked at 3, one row of code 1 (the control: a row of another code)
         if (!empty($fx['probe-other3']) && $k === 3) foreach ($all() as $r) if ($r['status'] === 1) $say(200, [$r]);
         $rows = array_merge($all(), $extra());

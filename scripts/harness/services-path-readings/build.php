@@ -66,7 +66,7 @@
  * there).
  * Round 17: only10 (every service at code 10: the full list shows no code 0-9, so the probe form's control has none to
  * be asked at), keep1 (with only10, 6001's service stays at code 1); and fake-ucrm.php's c500k0, probe-other3, cign9
- * (named there).
+ * (named there). Round 18: fake-ucrm.php's probe-empty1 (named there).
  * The harness's expected lines are counted from the comments here by hand, never from the reader's output.
  */
 [$P, $D, $URL, $FX] = [rtrim($argv[1], '/'), rtrim($argv[2], '/'), rtrim($argv[3], '/'), $argv[4]];
@@ -160,7 +160,7 @@ foreach (['percli', 'percli-differ', 'a500', 'c500', 'unfiltered', 'strstatus', 
           'anc', 'p2nc', 'p2ncall', 'altpc', 'phone500', 'search500', 'phonenojson', 'bnojson', 'bobject', 'probeobj', 'probestr3',
           'cempty1', 'dupb', 'code10', 'codes11', 'bbigid', 'arc404',
           'r400k9', 'p400k9', 'c400k9', 'r400k3', 'r400k7', 'probe500k8', 'c500k6', 'a9', 'b9',
-          'c500k0', 'probe-other3', 'cign9'] as $v) $fx[$v] = $is($v);
+          'c500k0', 'probe-other3', 'cign9', 'probe-empty1'] as $v) $fx[$v] = $is($v);
 if ($is('south')) $fx['percli'] = true;
 foreach ($clients as $id => [$lead, $phone, $codes, $inIndex]) {
     $rows = [];
