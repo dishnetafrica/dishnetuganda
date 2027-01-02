@@ -266,7 +266,19 @@
 #       requests line's nouns), S44 (the PARTIAL's words), S161 (the probe's own family), S58 and S59 (no PHP notice
 #       in the comparison's and S6's cases' own runs, every error level reported) and S130 (N-SP7's owner line naming
 #       the control's row too) assert them.
-# then weakened copies of the reader (R1-R292) and of the wrapper (X1-X106) — each must be caught, and each run must
+#   Round 22 — the probe form's control's row with no integer clientId or id, the id it must match, an ignored (c) at
+#       a live code, the control's lacking row at a code not live (root docs/83 §5): S191 the control returning at
+#       code 1 a row with no id (ctlnoid1): beside the 2 Jan shape (b)'s not-shown line, N-SP4's INDETERMINATE
+#       control line, Q11's reason, never refused, and N-SP7's item on its owner line, exactly; alone N-SP4 not CLEAN
+#       and N-SP7 INDETERMINATE, exactly; with --after Part U NOT held    S192 the same with a string id (ctlstrid1)
+#       S193 the control's row matched by its id under its client: a fresh id under a client whose own code-1 row
+#       the list keeps (ctlfresh1), and another client's id, which the list holds, under a client whose code-1 row
+#       the list holds too (ctlcross1): each INDETERMINATE at 9 naming code 1, never refused    S194 the lead's (c)
+#       at 1 ignoring its filter, its live row one the list and its (a) lack (cignlead): N-SP7 INDETERMINATE, Q3 (1),
+#       exactly, beside the 2 Jan shape and alone    S195 the control's row at code 2 (not live) one the list lacks,
+#       no HTTP 400 anywhere (ctlout2): (b)'s LACKS line beside N-SP4 CLEAN, N-SP7 made, Q3 (2), exit 0. And S161
+#       (the 2 Jan shape's N-SP7: made, exactly) asserts them.
+# then weakened copies of the reader (R1-R297) and of the wrapper (X1-X106) — each must be caught, and each run must
 # reach the reader's last line (a crashed copy proves nothing; the copies of a refusal or a stop, judged(), are judged
 # on what they print instead) — with the unchanged reader and wrapper as their controls. R80-R158 and X34-X56 are the
 # round-4 sweep's own copies (its ids in a comment on each), R159-R180 and X57 round 5's (the owner block), R181-R185
@@ -327,7 +339,12 @@
 # judged by what its change prints, with R35, R63 and R153 judged by N-SP7's own line (on bomit6001 the probe form's
 # control returns 6001's code-1 row too, which keeps Q3 at (1) and joins the owner line), R275, R279 and R280 by the
 # control's-row reason that now follows the lacking-row check on their shapes, and R151's and R184's anchors given
-# the comparison's fourth field.
+# the comparison's fourth field; R293-R297 round 22's (the control's row with no integer clientId or id read as held,
+# on S191's shape, and N-SP7's item on it dropped; the control's row matched by its client's code alone, on S193's
+# fresh id, and by an id anywhere in the list, on S193's crossed id; N-SP7's item on an ignored (c) at a live code
+# dropped, on S194's), each judged by what its change prints. No earlier scenario or copy moved: round 22's checks
+# decide only shapes no earlier one builds, but for S24's and R7's c-ignored, where N-SP7 now reads INDETERMINATE,
+# which neither asserts (R7 is still judged by N-SP4's line, which it drops).
 # A copy that could not be made, or was never run, is never
 # judged (caught() and ran() refuse it, on the previous run's output): shown by a control before the copies (C0).
 # Privacy is checked on EVERY run of the wrapper inside a scenario (its terminal and its log), not only where a block
@@ -2683,7 +2700,7 @@ N4NC9="  N-SP4: NOT CLEAN — missing 2: 1; cut 1; codes that exist 1, 2, 3, 4, 
 # N4CTL0: defined before S32 since round 18, where first used
 REQ400='  uCRM: 177 GET, 5 answered from memory, 23 failed (no connection or an HTTP error) (of them, HTTP 405 on clients/{id}/services, as N-SP2 expects: 11; HTTP 400 at code 9, read by N-SP4 as refused by uCRM: 12), 0 not asked (this run'"'"'s limits), 0 request(s) refused by this reader (must be 0) · the store: 0 call(s) refused by this reader (must be 0)'
 
-scen S161 "Q11 (H1): the 2 Jan shape (the probe at 9 and every (c) at 9 answer HTTP 400, every other request answers): CLEAN, code 9 refused by uCRM, exit 0; with --after, Part U's held; beside it the default run (H12): CLEAN, exactly, with the probe form's control" 27
+scen S161 "Q11 (H1): the 2 Jan shape (the probe at 9 and every (c) at 9 answer HTTP 400, every other request answers): CLEAN, code 9 refused by uCRM, exit 0; with --after, Part U's held; beside it the default run (H12): CLEAN, exactly, with the probe form's control" 28
 run_wrap "$WRAP"
 check "$(cx "$N4CTL")" 1 "S161 (H12): the default run: the probe form's control, a row at each code the full list shows, exactly"
 check "$(cx "$N4CLEAN")" 1 "S161 (H12): the default run: CLEAN, exactly (no refusal said)"
@@ -2704,6 +2721,7 @@ check "$(cx "$REQ400")" 1 "S161 (H1): the requests: 23 failed (11 HTTP 405, 12 H
 check "$(cx "  failed or not JSON, services by clients/services?clientId=: HTTP 400: 11"):$(cx "  failed or not JSON, services asked by code: HTTP 400: 1"):$(grep -c 'failed or not JSON, the services list' <<< "$OUT")" "1:1:0" "S161 (H1): the failures by path: 11 with clientId=, 1 asked by code (the probe: round 21, its own family, never the services list's)"
 check "$(grep -cE '^  (PARTIAL|INDETERMINATE) — ' <<< "$OUT")" 0 "S161 (H1): no PARTIAL and no INDETERMINATE line anywhere"
 check "$(grep -cE 'exists at:? 0, 8, 9' <<< "$OUT")" 0 "S161 (H1): never \"none exists\" at 9"
+check "$(cx "$N7OWN")" 1 "S161 (H1): round 22: N-SP7 made, exactly (no (c) at a live code ignored its filter; the control's rows matched)"
 has "$OUT" "== done: every reading made — send the log ==" "S161 (H1): every reading made"
 check "$(lastowner)" "$PARTU0" "S161 (H1): Part U: not decided by this run (before deployment)"
 check "$RC" 0 "S161 (H1): exit 0"
@@ -3106,13 +3124,83 @@ check "$(cx "${N4Q}9, not \"refused by uCRM\": ${N4LK}3, 5: its lack of a row at
 check "$(cx "  INDETERMINATE — asked by code, uCRM said none exists at 3, 5, yet an answer holds a service there")" 1 "S190: a sampled client's answer holds each code (the control), exactly"
 check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S190: no refused by uCRM at: line"
 check "$(refd):$RC" "0:3" "S190: never refused; exit 3"
+# round 22: the probe form's control's row with no integer clientId or id, the id it must match, an ignored (c) at a
+# live code (N-SP7), and the control's lacking row at a code not live
+N4ODD1="  the probe form's control, at each code 0-9 the full list shows: not shown at 1 (a row with no integer clientId or id)"
+N4NOROW1="  INDETERMINATE — the probe form shows no row where the list shows one, at code(s) 1"
+N4CTLNO1="${N4Q}9, not \"refused by uCRM\": the probe form's control does not hold (no row at 1)"
+N7ODD="the probe form's control returned a live service row with no integer clientId or id at code(s) 1"
+N7ODDOWN="  N-SP7: INDETERMINATE (${N7ODD}) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
+N7IGN="a sampled client's (c) at a live code ignored its filter, at code(s) 1"
+N7IGNOWN="  N-SP7: INDETERMINATE (${N7IGN}) — 0 uCRM lead(s) holding a live service; control holds; 1 lead(s), 7 client(s) with a live service, 1 with isLead absent — Q3: (1)"
+PUNH="${PARTUP}NOT held (a reading NOT READ, PARTIAL or INDETERMINATE; N-SP4 not CLEAN)${PARTUE}"
+
+scen S191 "round 22 (J1): the probe form's control returning at code 1 a row with no id, of a client the full list holds no row for (ctlnoid1) — the control does not hold at 1: beside the 2 Jan shape INDETERMINATE at 9, never refused, N-SP7 INDETERMINATE; alone N-SP4 not CLEAN and N-SP7 INDETERMINATE; with --after Part U NOT held" 11
+build r400k9 ctlnoid1; run_wrap "$WRAP"; build
+check "$(cx "$N4ODD1")" 1 "S191 (the 2 Jan shape): (b): the control not shown at 1, a row with no integer clientId or id, exactly"
+check "$(cx "$N4NOROW1")" 1 "S191 (the 2 Jan shape): N-SP4's INDETERMINATE control line naming 1, exactly"
+check "$(cx "$N4CTLNO1")" 1 "S191 (the 2 Jan shape): Q11: INDETERMINATE at 9, the control not holding at 1, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S191 (the 2 Jan shape): no refused by uCRM at: line"
+check "$(cx "$N7ODDOWN")" 1 "S191 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, naming the control's row, Q3 (1), exactly"
+check "$(refd):$RC" "0:3" "S191 (the 2 Jan shape): never refused; exit 3"
+build ctlnoid1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLEAN"):$(cx "$N4NOROW1")" "0:1" "S191 (alone): N-SP4 not CLEAN: INDETERMINATE for the control at 1, exactly"
+check "$(cx "$N7ODDOWN")" 1 "S191 (alone): N-SP7 for the owner: INDETERMINATE, naming the control's row, Q3 (1), exactly"
+check "$RC" 3 "S191 (alone): exit 3"
+build ctlnoid1; instlib; run_wrap "$WRAP" --after; uninstlib; build
+check "$(lastowner)" "$PUNH" "S191 (--after): Part U NOT held (a reading INDETERMINATE; N-SP4 not CLEAN), exactly"
+check "$RC" 3 "S191 (--after): exit 3"
+
+scen S192 "round 22 (J1): the same with a string id (ctlstrid1) — beside the 2 Jan shape INDETERMINATE at 9, never refused, N-SP7 INDETERMINATE; alone N-SP4 not CLEAN and N-SP7 INDETERMINATE" 9
+build r400k9 ctlstrid1; run_wrap "$WRAP"; build
+check "$(cx "$N4ODD1")" 1 "S192 (the 2 Jan shape): (b): the control not shown at 1, a row with no integer clientId or id, exactly"
+check "$(cx "$N4NOROW1")" 1 "S192 (the 2 Jan shape): N-SP4's INDETERMINATE control line naming 1, exactly"
+check "$(cx "$N4CTLNO1")" 1 "S192 (the 2 Jan shape): Q11: INDETERMINATE at 9, the control not holding at 1, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S192 (the 2 Jan shape): no refused by uCRM at: line"
+check "$(cx "$N7ODDOWN")" 1 "S192 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, naming the control's row, Q3 (1), exactly"
+check "$(refd):$RC" "0:3" "S192 (the 2 Jan shape): never refused; exit 3"
+build ctlstrid1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLEAN"):$(cx "$N4NOROW1")" "0:1" "S192 (alone): N-SP4 not CLEAN: INDETERMINATE for the control at 1, exactly"
+check "$(cx "$N7ODDOWN")" 1 "S192 (alone): N-SP7 for the owner: INDETERMINATE, naming the control's row, Q3 (1), exactly"
+check "$RC" 3 "S192 (alone): exit 3"
+
+scen S193 "round 22 (J2): the control's row matched by its id under its client — a fresh id under 6001, whose own code-1 row the list keeps (ctlfresh1), and 6009's code-1 id, which the list holds, under 6001 (ctlcross1): each beside the 2 Jan shape INDETERMINATE at 9 naming code 1, never refused" 8
+build r400k9 ctlfresh1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLKB")" 1 "S193 (a fresh id): (b): the list LACKS the control's row at 1, exactly"
+check "$(cx "$N4CLK1")" 1 "S193 (a fresh id): INDETERMINATE at 9, naming code 1, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S193 (a fresh id): no refused by uCRM at: line"
+check "$(refd):$RC" "0:3" "S193 (a fresh id): never refused; exit 3"
+build r400k9 ctlcross1; run_wrap "$WRAP"; build
+check "$(cx "$N4CLKB")" 1 "S193 (another client's id): (b): the list LACKS the control's row at 1, exactly"
+check "$(cx "$N4CLK1")" 1 "S193 (another client's id): INDETERMINATE at 9, naming code 1, exactly"
+check "$(grep -c 'refused by uCRM at:' <<< "$OUT")" 0 "S193 (another client's id): no refused by uCRM at: line"
+check "$(refd):$RC" "0:3" "S193 (another client's id): never refused; exit 3"
+
+scen S194 "round 22 (J3): the lead's (c) at 1 ignoring its filter, its code-1 row one the full list and its (a) lack (cignlead) — N-SP7 INDETERMINATE, Q3 (1), beside the 2 Jan shape and alone" 6
+build r400k9 cignlead; run_wrap "$WRAP"; build
+check "$(cx "  INDETERMINATE — $N7IGN")" 1 "S194 (the 2 Jan shape): N-SP7's INDETERMINATE line naming code 1, exactly"
+check "$(cx "$N7IGNOWN")" 1 "S194 (the 2 Jan shape): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$(cx "${Q31}${Q3M1}")" 1 "S194 (the 2 Jan shape): Q3 (1), exactly"
+check "$RC" 3 "S194 (the 2 Jan shape): exit 3"
+build cignlead; run_wrap "$WRAP"; build
+check "$(cx "$N7IGNOWN")" 1 "S194 (alone): N-SP7 for the owner: INDETERMINATE, Q3 (1), exactly"
+check "$RC" 3 "S194 (alone): exit 3"
+
+scen S195 "round 22 (J4): the control's row at code 2 (not live) one the full list lacks (ctlout2), no HTTP 400 anywhere — (b) says so; N-SP4 CLEAN, N-SP7 made, Q3 (2), exit 0" 6
+build ctlout2; run_wrap "$WRAP"; build
+check "$(grep -c 'HTTP 400' <<< "$OUT")" 0 "S195: no HTTP 400 anywhere (the shape)"
+check "$(cx "  the full list LACKS the row the probe form's control returned at code(s) 2")" 1 "S195: (b): the list LACKS the control's row at 2, exactly"
+check "$(cx "$N4CLEAN")" 1 "S195: N-SP4 CLEAN, exactly"
+check "$(cx "$N7OWN")" 1 "S195: N-SP7 made, exactly: code 2 is not live"
+check "$(cx "${Q32}${Q3M2}")" 1 "S195: Q3 (2), exactly"
+check "$RC" 0 "S195: exit 0"
 ctclean
 scen_close
 check "$(cat "$SB/privrec" 2>/dev/null)" "" "privacy over every wrapper run inside a scenario ($PRIVRUNS runs; exempt: $(cut -d: -f1 "$SB/privexempt" 2>/dev/null | sort -u | paste -sd, -))"
 check "$(cat "$SB/noterec" 2>/dev/null)" "" "no PHP notice, warning, deprecation or error over every run of the wrapper inside a scenario and of the reader alone there (rdalone), every error level reported — S58's and S59's own runs are judged in their blocks ($NOTERUNS runs; exempt: $(cut -d: -f1 "$SB/noteexempt" 2>/dev/null | sort -u | paste -sd, -))"
 
 # ── weakened copies of the reader: each must be caught ─────────────────────────────────────────────────────────────
-echo "-- the weakened copies of the reader (R1-R292) and of the wrapper (X1-X106), each with its control"
+echo "-- the weakened copies of the reader (R1-R297) and of the wrapper (X1-X106), each with its control"
 COPIES=0
 r() { COPIES=$((COPIES + 1)); }
 # C0, the control on caught() and ran(): a run that passes (the unchanged reader) is left in OUT and RC, then a copy is
@@ -4670,7 +4758,25 @@ if (defined('SPR_RULE_ONLY')) return;" && {
   else bad "R292 NOT caught (a deprecation in the rule the comparison and S6's cases load)" "$(printf '%s\n%s\n' "$o1" "$o2" | tail -4)"; fi
 }; r
 ctclean
-check "$COPIES" 398 "every weakened copy was run (292 of the reader, 106 of the wrapper)"
+# R293: the control's row with no integer clientId or id read as held (round 21) — S191 (ctlnoid1): refused at 9
+build r400k9 ctlnoid1; mkcopy R293 php "        elseif (!is_int(\$row['clientId'] ?? null) || !is_int(\$row['id'] ?? null)) { \$ctlNo[\$k] = 'a row with no integer clientId or id'; \$ctlOdd[] = \$k; }
+" "" && run_wrap "$W"; build; r
+caught R293 "$([ "$(cx "$N4ODD1")" = 0 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "a control row with no id read as held: refused at 9 (S191)"
+# R294: N-SP7's item on that row dropped — S191's owner line
+build r400k9 ctlnoid1; mkcopy R294 php "    if (\$cod !== []) \$ind[] = 'the probe form\\'s control returned a live service row with no integer clientId or id at code(s) ' . implode(', ', \$cod);
+" "" && run_wrap "$W"; build; r
+caught R294 "$(ny "$N7ODDOWN")" "N-SP7 without its item on the control's row with no id (S191)"
+# R295 (W1): the control's row matched by its client holding any row at that code — S193's fresh id: refused at 9
+build r400k9 ctlfresh1; mkcopy R295 php "!in_array(\$row['id'], \$bBy[\$row['clientId']][\$k] ?? [], true)" "!isset(\$bBy[\$row['clientId']][\$k])" && run_wrap "$W"; build; r
+caught R295 "$([ "$(cx "$N4CLK1")" = 0 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "the control's row matched by its client's code alone: refused at 9 (S193, a fresh id)"
+# R296 (W2): the control's row matched by its id anywhere in the list — S193's crossed id: refused at 9
+build r400k9 ctlcross1; mkcopy R296 php "!in_array(\$row['id'], \$bBy[\$row['clientId']][\$k] ?? [], true)" "!in_array(\$row['id'], array_merge([], ...array_map(fn(\$c) => array_merge([], ...array_values(\$c)), array_values(\$bBy))), true)" && run_wrap "$W"; build; r
+caught R296 "$([ "$(cx "$N4CLK1")" = 0 ] && [ "$(cx "$N4REFD")" = 1 ] && echo yes || echo no)" "the control's row matched by its id anywhere in the list: refused at 9 (S193, another client's id)"
+# R297: N-SP7's item on an ignored (c) at a live code dropped — S194 (cignlead): N-SP7 made, Q3 (2)
+build r400k9 cignlead; mkcopy R297 php "    if (\$cIgn !== []) \$ind[] = 'a sampled client\\'s (c) at a live code ignored its filter, at code(s) ' . implode(', ', array_keys(\$cIgn));
+" "" && run_wrap "$W"; build; r
+caught R297 "$(ny "$N7IGNOWN")" "N-SP7 without its item on an ignored (c) at a live code (S194)"
+check "$COPIES" 403 "every weakened copy was run (297 of the reader, 106 of the wrapper)"
 
 # ── the end ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 check "$(cat "$SB/cnf")" "" "no command the harness could not find"

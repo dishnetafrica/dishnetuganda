@@ -20,9 +20,9 @@
  *    when it lost a chat number, or when the readings of each client stopped part-way.
  *  - N-SP4 status coverage (root docs/83 §5): (a) the filtered answer; (b) the full list, paged by limit=500&offset=,
  *    stopped on a repeated first page, and asked statuses[]=k&limit=1 for each code 0-9 it does not show, and at each
- *    code 0-9 it shows as the probe form's control: a row at that code, or INDETERMINATE, and "none exists" with it
- *    ("none exists" is INDETERMINATE too where the list shows no code 0-9 to ask the control at; so is N-SP4 where a
- *    code exists); (c)
+ *    code 0-9 it shows as the probe form's control: a row at that code (round 22: with an integer clientId and id, else
+ *    the control does not hold there), or INDETERMINATE, and "none exists" with it ("none exists" is INDETERMINATE too
+ *    where the list shows no code 0-9 to ask the control at; so is N-SP4 where a code exists); (c)
  *    clientId=N&statuses[]=k&limit=100 for each code 0-9; (d) clientId=N&status[]=1 against clientId=N&statuses[]=1.
  *    Per code: the clients whose (a) lacks a row (b) or (c) holds; "cut": the clients whose (b) holds more rows than
  *    their (a); (d) honoured, ignored or differs. CLEAN: none missing, none cut, a control at each code that exists.
@@ -64,7 +64,8 @@
  *    INDETERMINATE when the full services list is not known to hold every live code: a live code it leaves out (asked
  *    by code, or seen in a sampled client's own answer), or a live code it does not show that asking did not settle;
  *    and so it is where the list lacks a live row a sampled client's own answer holds, or (round 21) the live row the
- *    probe form's control returned (asked at a live code the list shows).
+ *    probe form's control returned (asked at a live code the list shows), or (round 22) where that row has no integer
+ *    clientId or id, or a sampled client's (c) at a live code ignored its filter (its rows are not taken: not checked).
  * The sample, drawn as N-SU2 and N-SU6 draw theirs (scripts/standing-readings.php:548-640): the chats with a message
  * IN from the customer during the last <days> days on the sales and support lines (a line's role read through the
  * channel registry when it is on); set apart, as the worker never answers them, a line paused or with the assistant
@@ -835,9 +836,11 @@ $refClash = array_values(array_intersect(REFUSABLE, array_merge(LIVE, ENDED)));
 $refusable = $refClash === [] ? REFUSABLE : [];
 $bRows = null; $bNote = 'not read'; $bBy = []; $bCount = []; $bCodes = []; $bOdd = 0; $hidden = []; $none = []; $probeBad = [];
 $ctlAsked = []; $ctlBad = []; $ctlNo = [];   // the probe form's control: codes asked; a request not had; no row at k
+// (round 22: $ctlNo also takes a row at k with no integer clientId or id, which cannot be matched against the list)
 $ctlLacks = [];   // round 21: the codes at which the control's row (at its code) is one the full list lacks
+$ctlOdd = [];     // round 22: the codes at which the control's row (at its code) has no integer clientId or id
 head('N-SP4 (b) — the full services list; each code 0-9 it does not show, and the probe form\'s control at each it shows');
-section(function () use ($crm, $refusable, &$bRows, &$bNote, &$bBy, &$bCount, &$bCodes, &$bOdd, &$hidden, &$none, &$probeBad, &$ctlAsked, &$ctlBad, &$ctlNo, &$ctlLacks, &$sample) {
+section(function () use ($crm, $refusable, &$bRows, &$bNote, &$bBy, &$bCount, &$bCodes, &$bOdd, &$hidden, &$none, &$probeBad, &$ctlAsked, &$ctlBad, &$ctlNo, &$ctlLacks, &$ctlOdd, &$sample) {
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); return; }
     [$bRows, $bNote] = pages($crm, 'clients/services');
     if ($bRows === null) { notRead('the full services list could not be read: ' . $bNote); return; }
@@ -867,7 +870,10 @@ section(function () use ($crm, $refusable, &$bRows, &$bNote, &$bBy, &$bCount, &$
     // the probe form's control (root docs/83 §5): at each code 0-9 the full list shows, the same request must return a
     // row at that code (a code past 9 cannot be asked: the path takes one digit). Its clients are not sampled. Round
     // 21: that row, with an integer clientId and id, is one the full list must hold for that client at that code; where
-    // it does not, the code is in $ctlLacks (Q11 and N-SP7 below: the list then lacks a row uCRM holds)
+    // it does not, the code is in $ctlLacks (Q11 and N-SP7 below: the list then lacks a row uCRM holds). Round 22: a
+    // row with no integer clientId or id cannot be matched against the list, so it is not known to be held: the control
+    // does not hold there ($ctlNo, as a row the rule refuses in (a) or (c)), and its code is in $ctlOdd (N-SP7 below);
+    // the next branch keeps its own tests, so that each branch reads alone
     foreach (CODES as $k) {
         if (!isset($bCodes[$k])) continue;
         $p = 'clients/services?statuses[]=' . $k . '&limit=1';
@@ -878,6 +884,7 @@ section(function () use ($crm, $refusable, &$bRows, &$bNote, &$bBy, &$bCount, &$
         if ($r === []) $ctlNo[$k] = 'no row';
         elseif ($row === null || !is_int($row['status'] ?? null)) $ctlNo[$k] = 'an answer that is not a list of records';
         elseif ($row['status'] !== $k) $ctlNo[$k] = 'a row of another code';
+        elseif (!is_int($row['clientId'] ?? null) || !is_int($row['id'] ?? null)) { $ctlNo[$k] = 'a row with no integer clientId or id'; $ctlOdd[] = $k; }
         elseif (is_int($row['clientId'] ?? null) && is_int($row['id'] ?? null) && !in_array($row['id'], $bBy[$row['clientId']][$k] ?? [], true)) $ctlLacks[] = $k;
     }
     if ($hidden !== []) line('  the full list LEAVES OUT code(s) ' . implode(', ', $hidden) . ': asked by code, uCRM holds a service at each');
@@ -1120,7 +1127,8 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
     // (c)'s control, at each code 0-9 that exists (with a control, none found missing): one client's (c) shows it
     $noShown = array_values(array_diff(array_intersect(array_keys($exist), CODES, array_keys($control)), array_keys($cShown), array_keys($missing)));
     $gap = $nSampled - count($per) - $notReached;   // the readings of each client stopped on an error part-way (above)
-    // the codes at which the probe form's control returned a row at its code (Q11 needs one at least, as with $cShown)
+    // the codes at which the probe form's control returned a row at its code (Q11 needs one at least, as with $cShown),
+    // round 22: with an integer clientId and id
     $ctlShown = array_values(array_diff($ctlAsked, array_keys($ctlNo), array_keys($ctlBad)));
     // the codes at which the full list lacks a service row a sampled client's own answer holds (round 19, as N-SP7's
     // $rowsLacking, over every code): a row of its (a), and with --after of the installed read's, or an id of its (c)
@@ -1259,7 +1267,7 @@ section(function () use ($per, $nSampled, $notReached, $stopAt, $crm, $after, $b
 
 // ── N-SP7 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 head('N-SP7 — uCRM\'s own leads (isLead) holding a live service (1 or 3)');
-section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $probeBad, $ctlLacks, $per, $after) {
+section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $probeBad, $ctlLacks, $ctlOdd, $per, $after) {
     // with --after, the owner line's Q3 is for comparison: the run before deployment settles Q3 (root docs/83 §7.1)
     $q3c = $after ? ' (for comparison: the run before deployment settles Q3)' : '';
     if (!$crm->isConfigured()) { notRead('uCRM is not configured for the plugin'); forOwner('N-SP7: NOT READ — Q3: (1)' . $q3c); return; }
@@ -1310,12 +1318,14 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
     // client's own answer holds ((a), or (c) at that code) that the full list does not show, is left out of it; a live
     // service row such an answer holds and the full list lacks for that client is too; a live code the full list does
     // not show that asking did not settle is not known. A sampled client whose own answer was not read ((a), or (c)
-    // at a live code refused or failed) cannot be checked against the full list: its live rows are not known.
-    $seen = []; $rowsLacking = []; $unread = 0;
+    // at a live code refused or failed) cannot be checked against the full list: its live rows are not known. Round
+    // 22: nor can a (c) at a live code that ignored its filter, whose rows are not taken below ($cIgn: its codes).
+    $seen = []; $rowsLacking = []; $unread = 0; $cIgn = [];
     foreach ($per as $cid => $r) {
         $aRes = $after && isset($r['ai']) ? $r['ai'] : $r['a'];
         $cBad = false;
         foreach (LIVE as $k) if (isset($r['c'][$k]) && in_array($r['c'][$k][0], ['refused', 'failed'], true)) $cBad = true;
+        foreach (LIVE as $k) if (($r['c'][$k][0] ?? '') === 'ignored') $cIgn[$k] = true;
         if (!$aRes->ok() || $cBad) $unread++;
         $held = [];
         if ($aRes->ok()) foreach ($aRes->rows() as $row) $held[$row['status']][] = $row['id'];
@@ -1334,8 +1344,13 @@ section(function () use ($crm, $bRows, $bNote, $bBy, $bCodes, $bOdd, $hidden, $p
     // round 21: so does the live row the probe form's control returned (N-SP4 (b)), its client sampled or not
     $cll = array_values(array_intersect($ctlLacks, LIVE));
     if ($cll !== []) $ind[] = 'the full services list lacks the live service row the probe form\'s control returned at code(s) ' . implode(', ', $cll);
+    // round 22: nor is a live row the control returned with no integer clientId or id known to be held (N-SP4 (b))
+    $cod = array_values(array_intersect($ctlOdd, LIVE));
+    if ($cod !== []) $ind[] = 'the probe form\'s control returned a live service row with no integer clientId or id at code(s) ' . implode(', ', $cod);
     if ($lu !== []) $ind[] = 'live code(s) ' . implode(', ', $lu) . ' not settled by asking: the full services list does not show them';
     if ($unread > 0) $ind[] = $unread . ' sampled client(s) whose own answer could not be read ((a), or (c) at a live code): the full services list is not checked against them';
+    ksort($cIgn);
+    if ($cIgn !== []) $ind[] = 'a sampled client\'s (c) at a live code ignored its filter, at code(s) ' . implode(', ', array_keys($cIgn));
     if ($leads === 0) $ind[] = 'the control: no client with isLead true';
     if (count($live) === 0) $ind[] = 'the control: no client with a live service';
     foreach ($ind as $w) indeterminate($w);
